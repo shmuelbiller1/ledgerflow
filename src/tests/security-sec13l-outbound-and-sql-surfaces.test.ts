@@ -348,9 +348,89 @@ describe('SEC-13(l) Part 2 — All 78 sql-function-definition surfaces & Postgre
     'public.lf_apply_patch',
   ]);
 
+/**
+ * Extract only the attribute clauses of the single `CREATE [OR REPLACE] FUNCTION`
+ * statement starting at 1-based `startLine`, stopping at its terminating `;` outside
+ * quotes/comments and eliding dollar-quoted function bodies (`$$...$$` / `$tag$...$tag$`)
+ * so neither body SQL nor an adjacent statement after `;` can satisfy header checks.
+ */
+function extractSqlFunctionAttributes(fileText: string, startLine: number): string {
+  const lines = fileText.split('\n');
+  let offset = 0;
+  for (let idx = 0; idx < startLine - 1 && idx < lines.length; idx += 1) {
+    offset += lines[idx].length + 1;
+  }
+  let out = '';
+  let i = offset;
+  const n = fileText.length;
+  while (i < n) {
+    const ch = fileText[i];
+    // Line comment `-- ...`
+    if (ch === '-' && fileText[i + 1] === '-') {
+      while (i < n && fileText[i] !== '\n') i += 1;
+      out += '\n';
+      i += 1;
+      continue;
+    }
+    // Block comment `/* ... */`
+    if (ch === '/' && fileText[i + 1] === '*') {
+      i += 2;
+      while (i < n && !(fileText[i] === '*' && fileText[i + 1] === '/')) i += 1;
+      i += 2;
+      out += ' ';
+      continue;
+    }
+    // Dollar-quoted body `$$...$$` or `$tag$...$tag$` -> elided from attribute text
+    if (ch === '$') {
+      const tagMatch = /^\$[A-Za-z0-9_]*\$/.exec(fileText.slice(i));
+      if (tagMatch) {
+        const tag = tagMatch[0];
+        const closeIdx = fileText.indexOf(tag, i + tag.length);
+        if (closeIdx !== -1) {
+          out += ' __FUNCTION_BODY__ ';
+          i = closeIdx + tag.length;
+          continue;
+        }
+      }
+    }
+    // Single-quoted literal `'...'` (kept in output for `SET search_path TO 'public'`,
+    // while ignoring any `;` inside the literal)
+    if (ch === "'") {
+      out += ch;
+      i += 1;
+      while (i < n) {
+        const c = fileText[i];
+        out += c;
+        i += 1;
+        if (c === "'" && fileText[i] === "'") {
+          out += fileText[i];
+          i += 1;
+          continue;
+        }
+        if (c === "'") break;
+      }
+      continue;
+    }
+    if (ch === ';') {
+      break;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
   test('all 78 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
     const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
     assert.equal(sqlSurfaces.length, 78, `Expected 78 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
+
+    // Guard helper sanity: semicolon boundary prevents adjacent function bleed
+    const syntheticAdjacent = [
+      'CREATE OR REPLACE FUNCTION public.f_one() RETURNS int LANGUAGE sql AS $$ select 1 $$;',
+      "CREATE OR REPLACE FUNCTION public.f_two() RETURNS int LANGUAGE sql SET search_path = '' AS $$ select 2 $$;",
+    ].join('\n');
+    assert.equal(/\bset\s+search_path\b/i.test(extractSqlFunctionAttributes(syntheticAdjacent, 1)), false);
+    assert.equal(/\bset\s+search_path\b/i.test(extractSqlFunctionAttributes(syntheticAdjacent, 2)), true);
 
     const byOperation = new Map<string, typeof sqlSurfaces>();
     for (const surface of sqlSurfaces) {
@@ -372,16 +452,16 @@ describe('SEC-13(l) Part 2 — All 78 sql-function-definition surfaces & Postgre
     for (const [op, defs] of byOperation.entries()) {
       const ordered = [...defs].sort((a, b) => a.source.localeCompare(b.source) || a.line - b.line);
       const latest = ordered[ordered.length - 1];
-      const lines = fs.readFileSync(latest.source, 'utf8').split('\n');
-      const headerWindow = lines.slice(latest.line - 1, latest.line + 30).join('\n');
-      const hasInlineSearchPath = /\bset\s+search_path\b/i.test(headerWindow);
+      const fileText = fs.readFileSync(latest.source, 'utf8');
+      const attrClause = extractSqlFunctionAttributes(fileText, latest.line);
+      const hasInlineSearchPath = /\bset\s+search_path\s*(?:=|\bto\b)\s*(?:''|'public'|public\b)/i.test(attrClause);
 
       if (latest.details.securityDefiner === true) {
         finalDefinerCount += 1;
         assert.equal(
           hasInlineSearchPath,
           true,
-          `Final SECURITY DEFINER function ${op} (${latest.source}:${latest.line}) MUST pin SET search_path`,
+          `Final SECURITY DEFINER function ${op} (${latest.source}:${latest.line}) MUST pin SET search_path to '' or public`,
         );
       } else if (!hasInlineSearchPath) {
         assert.ok(
@@ -396,7 +476,7 @@ describe('SEC-13(l) Part 2 — All 78 sql-function-definition surfaces & Postgre
   });
 
   describe(
-    'SEC-13(l) Live PostgreSQL pg_proc catalog, search_path, & anon/authenticated privilege verification',
+    'SEC-13(l) Migrated Test PostgreSQL pg_proc catalog, overload-keyed search_path/ACL audit, & live role invocation (hosted deployment drift tracked separately via deploymentVerified: false)',
     { skip: !process.env.LF_TEST_DATABASE_URL },
     () => {
       let ctx: Sec13LiveContext;
@@ -409,7 +489,7 @@ describe('SEC-13(l) Part 2 — All 78 sql-function-definition surfaces & Postgre
         if (ctx) await ctx.close();
       });
 
-      test('live pg_proc matches all 51 deployed routines, pins search_path on 100%, and denies anon/authenticated direct execution of every public SECURITY DEFINER routine', async () => {
+      test('migrated pg_proc keyed by (schema, name, identity_args) matches all 51 routines, pins approved search_path ("" or public), and enforces PUBLIC/anon/authenticated EXECUTE revocations', async () => {
         const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
         const expectedFinalSchemaByOp = new Map<string, { schema: string; name: string; definer: boolean }>();
         const grouped = new Map<string, typeof sqlSurfaces>();
@@ -435,22 +515,36 @@ describe('SEC-13(l) Part 2 — All 78 sql-function-definition surfaces & Postgre
         }
         assert.equal(expectedFinalSchemaByOp.size, 51, `Expected 51 deployed routines, got ${expectedFinalSchemaByOp.size}`);
 
+        const APPROVED_SEARCH_PATHS = new Set(['', 'public']);
+        const REVOKED_PUBLIC_NON_TRIGGER_SIGS = [
+          'public.lf_period_open(ws text, d text)',
+          'public.lf_rebuild_workspace_transaction_lines(target_ws text)',
+          'public.lf_workspace_books_currency(ws text)',
+          'public.lf_extract_transaction_lines(tx_id text, ws text, data jsonb)',
+          'public.lf_extract_transaction_lines_in(tx_id text, ws text, data jsonb, books_currency text)',
+          'public.lf_tx_is_postable(tx_id text, ws text, data jsonb)',
+        ];
+
         const client = await ctx.db.pool.connect();
         try {
           const { rows } = await client.query<{
             schema: string;
             name: string;
+            identity_args: string;
             prosecdef: boolean;
             proconfig: string[] | null;
             rettype: string;
+            public_exec: boolean;
             anon_exec: boolean;
             auth_exec: boolean;
           }>(`
             SELECT n.nspname AS schema,
                    p.proname AS name,
+                   pg_catalog.pg_get_function_identity_arguments(p.oid) AS identity_args,
                    p.prosecdef,
                    p.proconfig,
                    pg_catalog.format_type(p.prorettype, NULL) AS rettype,
+                   has_function_privilege('public', p.oid, 'EXECUTE') AS public_exec,
                    has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_exec,
                    has_function_privilege('authenticated', p.oid, 'EXECUTE') AS auth_exec
               FROM pg_proc p
@@ -460,48 +554,281 @@ describe('SEC-13(l) Part 2 — All 78 sql-function-definition surfaces & Postgre
                AND (n.nspname IN ('private', 'sandbox') OR p.proname LIKE 'lf_%')
           `);
 
-          const deployedMap = new Map(rows.map((r) => [`${r.schema}.${r.name}`, r]));
-
-          // 1. None of the 3 moved helpers remain in `public`
-          for (const moved of MOVED_TO_PRIVATE) {
-            assert.equal(deployedMap.has(moved), false, `${moved} should have been moved to schema private`);
+          const byOverloadSig = new Map<string, (typeof rows)[number]>();
+          const overloadsByBaseName = new Map<string, Array<(typeof rows)[number]>>();
+          for (const r of rows) {
+            const sig = `${r.schema}.${r.name}(${r.identity_args})`;
+            assert.equal(byOverloadSig.has(sig), false, `Duplicate overload signature in pg_proc: ${sig}`);
+            byOverloadSig.set(sig, r);
+            const baseKey = `${r.schema}.${r.name}`;
+            const list = overloadsByBaseName.get(baseKey) ?? [];
+            list.push(r);
+            overloadsByBaseName.set(baseKey, list);
           }
 
-          // 2. Every expected routine exists in pg_proc with matching prosecdef and pinned search_path
+          // 1. None of the 3 moved helpers remain in `public` under any overload
+          for (const moved of MOVED_TO_PRIVATE) {
+            assert.equal(overloadsByBaseName.has(moved), false, `${moved} should have been moved to schema private`);
+          }
+
+          // 2. Every expected routine has an exact single overload with matching prosecdef and approved search_path ('' or 'public')
+          assert.equal(overloadsByBaseName.size, 51, `Expected 51 distinct routine base names in pg_proc, got ${overloadsByBaseName.size}`);
           for (const [key, expected] of expectedFinalSchemaByOp.entries()) {
-            const actual = deployedMap.get(key);
-            assert.ok(actual, `Missing deployed SQL function in pg_proc: ${key}`);
-            assert.equal(actual.prosecdef, expected.definer, `SECURITY DEFINER mismatch on ${key}`);
+            const overloads = overloadsByBaseName.get(key);
+            assert.ok(overloads && overloads.length > 0, `Missing deployed SQL function in pg_proc: ${key}`);
+            assert.equal(
+              overloads.length,
+              1,
+              `Unexpected multiple overloads for ${key}: ${overloads.map((o) => `${o.schema}.${o.name}(${o.identity_args})`).join(', ')}`,
+            );
+            const actual = overloads[0];
+            assert.equal(actual.prosecdef, expected.definer, `SECURITY DEFINER mismatch on ${actual.schema}.${actual.name}(${actual.identity_args})`);
+            const spConfigs = (actual.proconfig ?? []).filter((cfg) => cfg.startsWith('search_path='));
+            assert.equal(
+              spConfigs.length,
+              1,
+              `Deployed SQL function ${actual.schema}.${actual.name}(${actual.identity_args}) must pin search_path in pg_proc.proconfig: ${JSON.stringify(actual.proconfig)}`,
+            );
+            const normalizedSearchPath = spConfigs[0].slice('search_path='.length).replace(/^['"]|['"]$/g, '');
             assert.ok(
-              Array.isArray(actual.proconfig) && actual.proconfig.some((cfg) => cfg.startsWith('search_path=')),
-              `Deployed SQL function ${key} lacks pinned search_path in pg_proc.proconfig: ${JSON.stringify(actual.proconfig)}`,
+              APPROVED_SEARCH_PATHS.has(normalizedSearchPath),
+              `Unapproved search_path=${JSON.stringify(normalizedSearchPath)} on ${actual.schema}.${actual.name}(${actual.identity_args})`,
             );
           }
 
-          // 3. Schema USAGE denied to `anon` on `private` and `sandbox`, and `anon` denied EXECUTE on all 4 write RPCs + all sandbox functions
-          const schemaPriv = await client.query<{ priv_private: boolean; priv_sandbox: boolean }>(`
-            SELECT has_schema_privilege('anon', 'private', 'USAGE') AS priv_private,
-                   has_schema_privilege('anon', 'sandbox', 'USAGE') AS priv_sandbox
+          // 3. Schema USAGE denied to `anon` on `private` and `sandbox`, and to `authenticated` on `sandbox`
+          const schemaPriv = await client.query<{
+            anon_private: boolean;
+            anon_sandbox: boolean;
+            auth_sandbox: boolean;
+          }>(`
+            SELECT has_schema_privilege('anon', 'private', 'USAGE') AS anon_private,
+                   has_schema_privilege('anon', 'sandbox', 'USAGE') AS anon_sandbox,
+                   has_schema_privilege('authenticated', 'sandbox', 'USAGE') AS auth_sandbox
           `);
-          assert.equal(schemaPriv.rows[0].priv_private, false, 'anon must not have USAGE on schema private');
-          assert.equal(schemaPriv.rows[0].priv_sandbox, false, 'anon must not have USAGE on schema sandbox');
+          assert.equal(schemaPriv.rows[0].anon_private, false, 'anon must not have USAGE on schema private');
+          assert.equal(schemaPriv.rows[0].anon_sandbox, false, 'anon must not have USAGE on schema sandbox');
+          assert.equal(schemaPriv.rows[0].auth_sandbox, false, 'authenticated must not have USAGE on schema sandbox');
 
           for (const writeRpc of ['public.lf_set', 'public.lf_update', 'public.lf_delete', 'public.lf_batch']) {
-            const r = deployedMap.get(writeRpc)!;
-            assert.equal(r.anon_exec, false, `anon must NOT hold EXECUTE on ${writeRpc}`);
+            for (const r of overloadsByBaseName.get(writeRpc) ?? []) {
+              assert.equal(r.public_exec, false, `PUBLIC must NOT hold EXECUTE on ${r.schema}.${r.name}(${r.identity_args})`);
+              assert.equal(r.anon_exec, false, `anon must NOT hold EXECUTE on ${r.schema}.${r.name}(${r.identity_args})`);
+            }
           }
           for (const r of rows.filter((row) => row.schema === 'sandbox')) {
-            assert.equal(r.anon_exec, false, `anon must NOT hold EXECUTE on sandbox.${r.name}`);
-            assert.equal(r.auth_exec, false, `authenticated must NOT hold EXECUTE on sandbox.${r.name}`);
+            const sig = `${r.schema}.${r.name}(${r.identity_args})`;
+            assert.equal(r.public_exec, false, `PUBLIC must NOT hold EXECUTE on ${sig}`);
+            assert.equal(r.anon_exec, false, `anon must NOT hold EXECUTE on ${sig}`);
+            assert.equal(r.auth_exec, false, `authenticated must NOT hold EXECUTE on ${sig}`);
           }
 
-          // 4. Every SECURITY DEFINER routine in `public` is either a trigger function (rettype = 'trigger',
-          //    which PostgreSQL forbids calling directly via SQL) or has EXECUTE revoked from both anon & authenticated
+          // 4. Explicit per-signature revocation check on non-trigger internal/maintenance routines in `public`
+          for (const sig of REVOKED_PUBLIC_NON_TRIGGER_SIGS) {
+            const r = byOverloadSig.get(sig);
+            assert.ok(r, `Expected signature ${sig} in pg_proc; found: ${[...byOverloadSig.keys()].filter((k) => k.startsWith(sig.split('(')[0])).join(', ')}`);
+            assert.equal(r.public_exec, false, `PUBLIC must NOT hold EXECUTE on ${sig}`);
+            assert.equal(r.anon_exec, false, `anon must NOT hold EXECUTE on ${sig}`);
+            assert.equal(r.auth_exec, false, `authenticated must NOT hold EXECUTE on ${sig}`);
+          }
+
+          // 5. Every SECURITY DEFINER routine in `public` is either a trigger function (`rettype = 'trigger'`,
+          //    which PostgreSQL forbids calling directly via SQL) or has EXECUTE revoked from PUBLIC, anon, and authenticated
           for (const r of rows.filter((row) => row.schema === 'public' && row.prosecdef)) {
+            const sig = `${r.schema}.${r.name}(${r.identity_args})`;
+            assert.equal(r.public_exec, false, `PUBLIC must NOT hold EXECUTE on SECURITY DEFINER ${sig}`);
+            assert.equal(r.anon_exec, false, `anon must NOT hold EXECUTE on SECURITY DEFINER ${sig}`);
             if (r.rettype !== 'trigger') {
-              assert.equal(r.anon_exec, false, `Non-trigger SECURITY DEFINER public.${r.name} must not be executable by anon`);
-              assert.equal(r.auth_exec, false, `Non-trigger SECURITY DEFINER public.${r.name} must not be executable by authenticated`);
+              assert.equal(r.auth_exec, false, `Non-trigger SECURITY DEFINER ${sig} must not be executable by authenticated`);
             }
+          }
+        } finally {
+          client.release();
+        }
+      });
+
+      test('live SQL invocation under ROLE authenticated & ROLE anon enforces positive membership/RLS reads, cross-tenant denial, MFA aal1 gate, and CMD-1/revoked routine denials', async () => {
+        const client = await ctx.db.pool.connect();
+        try {
+          await client.query('BEGIN');
+          try {
+            const { rows: ownerEmailRows } = await client.query<{ email: string }>(
+              'SELECT email FROM auth.users WHERE id = $1::uuid',
+              [ctx.uids.ownerA],
+            );
+            const ownerAEmail = ownerEmailRows[0]?.email ?? 'ownerA@ledgerflow.test';
+
+            // Seed one customer in tenant A and one in tenant B via server privileges inside the rolled-back tx
+            await client.query(
+              `SELECT public.lf_set('customers', 'sec13l_cust_a', $1::jsonb, false),
+                      public.lf_set('customers', 'sec13l_cust_b', $2::jsonb, false)`,
+              [
+                JSON.stringify({ workspaceId: ctx.wsA, name: 'Tenant A Customer' }),
+                JSON.stringify({ workspaceId: ctx.wsB, name: 'Tenant B Customer' }),
+              ],
+            );
+
+            // Switch to `authenticated` as ownerA (`aal2`)
+            await client.query(
+              `SELECT set_config('request.jwt.claims', $1, true)`,
+              [
+                JSON.stringify({
+                  role: 'authenticated',
+                  sub: ctx.uids.ownerA,
+                  email: ownerAEmail,
+                  aal: 'aal2',
+                }),
+              ],
+            );
+            await client.query('SET LOCAL ROLE authenticated');
+
+            // 1. Positive authorized SQL helper + RLS evaluations for tenant A vs negative cross-tenant evaluations for tenant B
+            const { rows: helperRows } = await client.query<{
+              uid: string | null;
+              email: string | null;
+              is_client: boolean;
+              is_admin: boolean;
+              member_a: boolean;
+              member_b: boolean;
+              write_a: boolean;
+              write_b: boolean;
+              admin_a: boolean;
+              admin_b: boolean;
+              ws_role_a: string | null;
+              ws_role_b: string | null;
+              mfa_ok: boolean;
+            }>(
+              `SELECT public.lf_uid() AS uid,
+                      public.lf_email() AS email,
+                      public.lf_is_client() AS is_client,
+                      public.lf_is_platform_admin() AS is_admin,
+                      public.lf_is_member($1) AS member_a,
+                      public.lf_is_member($2) AS member_b,
+                      public.lf_can_write($1) AS write_a,
+                      public.lf_can_write($2) AS write_b,
+                      public.lf_can_admin($1) AS admin_a,
+                      public.lf_can_admin($2) AS admin_b,
+                      private.lf_ws_role($1) AS ws_role_a,
+                      private.lf_ws_role($2) AS ws_role_b,
+                      private.lf_mfa_ok() AS mfa_ok`,
+              [ctx.wsA, ctx.wsB],
+            );
+            assert.equal(helperRows[0].uid, ctx.uids.ownerA);
+            assert.equal(helperRows[0].email, ownerAEmail);
+            assert.equal(helperRows[0].is_client, true);
+            assert.equal(helperRows[0].is_admin, false);
+            assert.equal(helperRows[0].member_a, true);
+            assert.equal(helperRows[0].member_b, false, 'ownerA must not evaluate as member of wsB');
+            assert.equal(helperRows[0].write_a, true);
+            assert.equal(helperRows[0].write_b, false, 'ownerA must not evaluate as writer of wsB');
+            assert.equal(helperRows[0].admin_a, true);
+            assert.equal(helperRows[0].admin_b, false, 'ownerA must not evaluate as admin of wsB');
+            assert.equal(helperRows[0].ws_role_a, 'owner');
+            assert.equal(helperRows[0].ws_role_b, null, 'private.lf_ws_role must return null on non-member workspace');
+            assert.equal(helperRows[0].mfa_ok, true);
+
+            // Tenant-isolated RLS SELECT: ownerA sees wsA customer only, never wsB customer
+            const { rows: visibleCustomers } = await client.query<{ id: string }>(
+              `SELECT id FROM public.customers WHERE id IN ('sec13l_cust_a', 'sec13l_cust_b') ORDER BY id`,
+            );
+            assert.deepEqual(
+              visibleCustomers.map((r) => r.id),
+              ['sec13l_cust_a'],
+              'RLS SELECT under ROLE authenticated must return wsA row and hide wsB row',
+            );
+
+            // Helper to assert SQL statement failure under current role without aborting the outer transaction
+            const expectSqlDenied = async (label: string, sql: string, params: unknown[] = []) => {
+              await client.query('SAVEPOINT sp_sec13l_denied');
+              let failed = false;
+              try {
+                await client.query(sql, params);
+              } catch {
+                failed = true;
+                await client.query('ROLLBACK TO SAVEPOINT sp_sec13l_denied');
+              }
+              if (!failed) {
+                await client.query('RELEASE SAVEPOINT sp_sec13l_denied');
+                assert.fail(`${label}: expected SQL invocation to be denied, but it succeeded`);
+              }
+              await client.query('RELEASE SAVEPOINT sp_sec13l_denied');
+            };
+
+            // 2. Negative privilege/CMD-1 checks under `ROLE authenticated`
+            await expectSqlDenied(
+              'CMD-1 blocks direct lf_set mutation on own workspace from ROLE authenticated',
+              `SELECT public.lf_set('customers', 'sec13l_cli_write_a', $1::jsonb, false)`,
+              [JSON.stringify({ workspaceId: ctx.wsA, name: 'Blocked Client Write' })],
+            );
+            await expectSqlDenied(
+              'CMD-1/RLS blocks cross-tenant lf_set mutation on wsB from ROLE authenticated',
+              `SELECT public.lf_set('customers', 'sec13l_cli_write_b', $1::jsonb, false)`,
+              [JSON.stringify({ workspaceId: ctx.wsB, name: 'Blocked Cross-Tenant Write' })],
+            );
+            await expectSqlDenied(
+              'revoked SECURITY DEFINER public.lf_period_open denied to ROLE authenticated',
+              `SELECT public.lf_period_open($1, '2026-06-01')`,
+              [ctx.wsA],
+            );
+            await expectSqlDenied(
+              'revoked maintenance public.lf_rebuild_workspace_transaction_lines denied to ROLE authenticated',
+              `SELECT public.lf_rebuild_workspace_transaction_lines($1)`,
+              [ctx.wsA],
+            );
+            await expectSqlDenied(
+              'revoked helper public.lf_workspace_books_currency denied to ROLE authenticated',
+              `SELECT public.lf_workspace_books_currency($1)`,
+              [ctx.wsA],
+            );
+            await expectSqlDenied(
+              'sandbox schema function sandbox.active_id denied to ROLE authenticated',
+              `SELECT sandbox.active_id()`,
+            );
+            await expectSqlDenied(
+              'trigger function public.lf_guard cannot be invoked directly as SQL',
+              `SELECT public.lf_guard()`,
+            );
+
+            // 3. MFA two-step gate (`requireTwoStep = true` + `aal1` session) flips `private.lf_mfa_ok()` to false and hides rows
+            await client.query('RESET ROLE');
+            await client.query(
+              `UPDATE public.workspaces SET data = jsonb_set(data, '{requireTwoStep}', 'true'::jsonb) WHERE id = $1`,
+              [ctx.wsA],
+            );
+            await client.query(
+              `SELECT set_config('request.jwt.claims', $1, true)`,
+              [
+                JSON.stringify({
+                  role: 'authenticated',
+                  sub: ctx.uids.ownerA,
+                  email: ownerAEmail,
+                  aal: 'aal1',
+                }),
+              ],
+            );
+            await client.query('SET LOCAL ROLE authenticated');
+            const { rows: aal1Rows } = await client.query<{ mfa_ok: boolean; visible_cnt: number }>(
+              `SELECT private.lf_mfa_ok() AS mfa_ok,
+                      (SELECT count(*)::int FROM public.customers WHERE id = 'sec13l_cust_a') AS visible_cnt`,
+            );
+            assert.equal(aal1Rows[0].mfa_ok, false, 'aal1 session on requireTwoStep workspace must fail lf_mfa_ok()');
+            assert.equal(aal1Rows[0].visible_cnt, 0, 'aal1 session on requireTwoStep workspace must not read protected rows');
+
+            // 4. `ROLE anon` cannot execute write RPCs or private helpers
+            await client.query('RESET ROLE');
+            await client.query(`SELECT set_config('request.jwt.claims', '{"role":"anon"}', true)`);
+            await client.query('SET LOCAL ROLE anon');
+            await expectSqlDenied(
+              'ROLE anon denied EXECUTE on public.lf_set',
+              `SELECT public.lf_set('customers', 'sec13l_anon_write', '{}'::jsonb, false)`,
+            );
+            await expectSqlDenied(
+              'ROLE anon denied USAGE/EXECUTE on private.lf_ws_role',
+              `SELECT private.lf_ws_role($1)`,
+              [ctx.wsA],
+            );
+          } finally {
+            await client.query('ROLLBACK');
           }
         } finally {
           client.release();

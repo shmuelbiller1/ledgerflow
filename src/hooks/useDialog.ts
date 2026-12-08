@@ -134,9 +134,19 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
   };
 }
 
+const leaveGuards = new Set<{ message: string }>();
+
+/** Ask before switching tabs when any active form has unsaved changes. */
+export function confirmUnsavedLeave(): boolean {
+  for (const guard of leaveGuards) {
+    if (!safeConfirm(guard.message)) return false;
+  }
+  return true;
+}
+
 /**
  * F-9 / P2-63: while a form has unsaved changes, leaving the page asks first (`beforeunload`),
- * and closing the dialog asks `safeConfirm` so the person can keep editing.
+ * switching views asks `safeConfirm`, and closing the dialog asks `safeConfirm` so the person can keep editing.
  */
 export function useUnsavedChangesGuard(
   dirty: boolean,
@@ -144,13 +154,21 @@ export function useUnsavedChangesGuard(
   active = true,
 ): void {
   useEffect(() => {
-    if (!dirty || !active || typeof window === 'undefined') return;
+    if (!dirty || !active) return;
+    const guard = { message };
+    leaveGuards.add(guard);
+    if (typeof window === 'undefined') {
+      return () => { leaveGuards.delete(guard); };
+    }
     const handler = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = message;
     };
     window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
+    return () => {
+      leaveGuards.delete(guard);
+      window.removeEventListener('beforeunload', handler);
+    };
   }, [dirty, message, active]);
 }
 

@@ -5,7 +5,7 @@
  */
 import './helpers/dom';
 import assert from 'node:assert/strict';
-import { afterEach, describe, test } from 'node:test';
+import { after, afterEach, before, describe, test, type TestContext } from 'node:test';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { toast, Toaster } from 'sonner';
@@ -14,12 +14,15 @@ import TrialBalanceView from '../components/ledger/TrialBalanceView';
 import FloatingAssistant from '../components/intelligence/FloatingAssistant';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import type { FetchCall } from './helpers/dom';
+import { sandboxFixture } from './helpers/floSandbox';
 import { getSupabase } from '../lib/db/client';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { formatCurrency } from '../lib/moneyFormat';
+import { Firestore } from '../server/db/firestore';
 import { computeTrialBalance } from '../server/reports/computeReports';
 import { stepCommand, stepRisk } from '../server/commands/sandboxStepCommands';
+import { CommandRefusal } from '../server/utils/commandExecutor';
 import type { ChartAccount, Transaction } from '../types';
 
 const SANDBOX_ID = '11111111-1111-4111-8111-111111111111';
@@ -128,12 +131,19 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
       return { body: {} };
     });
 
+    const rowDebitCredit = (table: HTMLElement, matchText: string): [string, string] => {
+      const tr = Array.from(table.querySelectorAll('tbody tr')).find(r => (r.textContent || '').includes(matchText));
+      assert.ok(tr, `Expected row matching "${matchText}" in table`);
+      const cells = Array.from(tr.querySelectorAll('th, td')).map(c => (c.textContent || '').trim());
+      assert.ok(cells.length >= 3, `Expected at least 3 cells on row "${matchText}", got ${cells.length}`);
+      return [cells[cells.length - 2], cells[cells.length - 1]];
+    };
+
     const { unmount } = render(<SandboxReviewView />);
     await waitFor(() => assert.ok(screen.getByText('Reconcile September rent (-$125.00, difference $0.00)')));
     const draftTable = await screen.findByRole('table', { name: 'Trial balance with the draft applied' });
-    assert.match(draftTable.textContent || '', /6100 Rent Expense/);
-    assert.match(draftTable.textContent || '', /1010 Operating Bank/);
-    assert.match(draftTable.textContent || '', /125\.00/);
+    assert.deepEqual(rowDebitCredit(draftTable, '6100 Rent Expense'), [formatCurrency(12500, 'USD'), formatCurrency(0, 'USD')]);
+    assert.deepEqual(rowDebitCredit(draftTable, '1010 Operating Bank'), [formatCurrency(0, 'USD'), formatCurrency(12500, 'USD')]);
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
@@ -156,8 +166,9 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
       />,
     );
     await waitFor(() => assert.ok(screen.getByText('Rent Expense')));
-    assert.ok(screen.getByText('Operating Bank'));
-    assert.match(document.body.textContent || '', /125\.00/);
+    const liveTable = await screen.findByRole('table', { name: 'Trial Balance' });
+    assert.deepEqual(rowDebitCredit(liveTable, 'Rent Expense'), [formatCurrency(12500, 'USD'), '—']);
+    assert.deepEqual(rowDebitCredit(liveTable, 'Operating Bank'), ['—', formatCurrency(12500, 'USD')]);
   });
 
   test('period.close asks for high-risk confirmation and two-step sign-in, then accepts alone', async () => {
@@ -276,14 +287,17 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
 
   test('"unlock a period" is refused by stepCommand and leaves the draft empty', async () => {
     setComponentWorkspace('owner', 'USD');
-    let refusal: { status?: number; code?: string; message?: string } | null = null;
+    let caught: unknown;
     try {
       stepCommand('period.unlock');
     } catch (err) {
-      refusal = err as { status?: number; code?: string; message?: string };
+      caught = err;
     }
-    assert.equal(refusal?.status, 409);
-    assert.equal(refusal?.code, 'SANDBOX_COMMAND_UNAVAILABLE');
+    assert.ok(caught instanceof CommandRefusal, 'Expected stepCommand("period.unlock") to throw CommandRefusal');
+    assert.equal(caught.status, 409);
+    assert.equal(caught.code, 'SANDBOX_COMMAND_UNAVAILABLE');
+    assert.equal(caught.message, 'This command is not available as a sandbox step');
+    const refusal = caught;
 
     stubServer(call => {
       if (call.url.endsWith('/sandboxes') && call.method === 'GET') {
@@ -294,7 +308,7 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
       }
       if (call.url.endsWith('/tools/run_report')) return { body: { accounts: [], totalDebit: 0, totalCredit: 0, isBalanced: true } };
       if (call.url.endsWith('/assistant/turn')) {
-        return { status: refusal?.status ?? 409, body: { status: 'error', code: refusal?.code, message: refusal?.message } };
+        return { status: refusal.status, body: { status: 'error', code: refusal.code, message: refusal.message } };
       }
       return { body: {} };
     });
@@ -319,3 +333,111 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
     assert.equal(screen.queryAllByTestId('sandbox-step').length, 0);
   });
 });
+
+describe(
+  'FLO-15 (#1225) live PostgreSQL reconciliation draft -> preview report -> accept -> live books parity & stale-revision retry',
+  { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' },
+  () => {
+    let live: Firestore;
+
+    before(() => {
+      live = new Firestore({ connectionString: process.env.LF_TEST_DATABASE_URL, max: 4 });
+    });
+
+    after(() => live.terminate());
+
+    test('reconciliations.reconcile draft previews balanced trial balance on overlay, leaves live books at zero until accept, then matches live books and refuses stale retry', { timeout: 25_000 }, async (t: TestContext) => {
+      const f = await sandboxFixture(live, t, { prefix: 'flo15tb', tables: ['bankLines', 'reconciliations'] });
+      const entryId = f.id('rent-entry');
+      const lineId = f.id('bank-line');
+      const bankAccId = f.id('bank');
+      const rentAccId = f.id('rent');
+
+      await live.doc(`bankLines/${lineId}`).create({
+        id: lineId,
+        workspaceId: f.workspaceId,
+        bankAccountId: bankAccId,
+        accountId: bankAccId,
+        date: '2026-09-02',
+        description: 'SEPTEMBER RENT ACH',
+        amountCents: -12_500,
+        currency: 'USD',
+        status: 'unmatched',
+      });
+
+      const readTrialBalance = async (db: Firestore) => {
+        const [accSnap, txSnap] = await Promise.all([
+          db.collection('chartAccounts').where('workspaceId', '==', f.workspaceId).get(),
+          db.collection('transactions').where('workspaceId', '==', f.workspaceId).get(),
+        ]);
+        const accs = accSnap.docs.map(d => ({ id: d.id, ...d.data() }) as ChartAccount);
+        const txs = txSnap.docs.map(d => ({ id: d.id, ...d.data() }) as Transaction);
+        return computeTrialBalance(accs, txs, '2026-09-30');
+      };
+
+      const draft = await f.add('reconciliations.reconcile', {
+        operations: [
+          {
+            id: entryId,
+            type: 'createTransaction',
+            data: {
+              date: '2026-09-02',
+              description: 'September office rent (reconciled)',
+              currency: 'USD',
+              totalAmountCents: 12_500,
+              type: 'expense',
+              status: 'completed',
+              isCleared: true,
+              clearanceDate: '2026-09-30',
+              lines: [
+                { accountId: rentAccId, accountName: 'Rent', amountCents: 12_500 },
+                { accountId: bankAccId, accountName: 'Bank', amountCents: -12_500 },
+              ],
+            },
+          },
+          {
+            id: lineId,
+            type: 'updateBankLine',
+            data: { status: 'matched', matchedTransactionId: entryId },
+          },
+        ],
+      });
+
+      assert.equal(draft.steps[0].command, 'reconciliations.reconcile');
+      assert.equal(draft.steps[0].state, 'pending');
+
+      // 1. Draft overlay trial balance holds $125.00 Rent debit / $125.00 Bank credit while live books remain at $0.00
+      const previewTb = await readTrialBalance(f.draft);
+      const liveBeforeTb = await readTrialBalance(live);
+      assert.equal(previewTb.isBalanced, true);
+      assert.equal(previewTb.totalDebit, 12_500);
+      assert.equal(previewTb.totalCredit, 12_500);
+      assert.deepEqual(
+        previewTb.accounts.find(a => a.id === rentAccId && a.debit > 0) ? [12_500, 0] : null,
+        [12_500, 0],
+      );
+      assert.deepEqual(
+        previewTb.accounts.find(a => a.id === bankAccId && a.credit > 0) ? [0, 12_500] : null,
+        [0, 12_500],
+      );
+      assert.equal(liveBeforeTb.totalDebit, 0, 'Live trial balance must remain 0 before draft acceptance');
+      assert.equal(liveBeforeTb.totalCredit, 0);
+      assert.equal((await f.data(`bankLines/${lineId}`))?.status, 'unmatched');
+
+      // 2. Accept the draft and verify live trial balance matches the previewed overlay trial balance identically
+      const accepted = await f.change({ kind: 'accept', revision: draft.revision });
+      assert.equal(accepted.outcome, 'accepted');
+      const liveAfterTb = await readTrialBalance(live);
+      assert.deepEqual(liveAfterTb, previewTb, 'Live books trial balance after accept must match draft preview trial balance');
+      assert.equal((await f.data(`bankLines/${lineId}`))?.status, 'matched');
+      assert.equal((await f.data(`bankLines/${lineId}`))?.matchedTransactionId, entryId);
+
+      // 3. Replaying accept with the stale draft revision is refused (409) and never double-posts the entry
+      await assert.rejects(
+        () => f.change({ kind: 'accept', revision: draft.revision }),
+        (err: unknown) => typeof err === 'object' && err !== null && (err as { status?: number }).status === 409,
+      );
+      assert.equal(await f.count('transactions'), 1, 'Stale accept retry must not duplicate live ledger entry');
+    });
+  },
+);

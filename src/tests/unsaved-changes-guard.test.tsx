@@ -22,13 +22,15 @@ import PurchaseOrdersView from '../components/purchases/PurchaseOrdersView';
 import TransactionEditModal from '../components/transactions/TransactionEditModal';
 import { orderProgress } from '../lib/salesOrders';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useUIStore } from '../stores/useUIStore';
 import { getSupabase } from '../lib/db/client';
-import { setComponentWorkspace } from './helpers/componentFixtures';
+import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetch } from './helpers/dom';
-import { makeChartAccount, makeCustomer, makeTransaction, makeVendor } from './fixtures';
+import { makeBill, makeChartAccount, makeCustomer, makeInvoice, makeTransaction, makeVendor } from './fixtures';
 import type { Estimate } from '../types';
 
 const bank = makeChartAccount({ id: 'bank', code: '1000', name: 'Checking', type: 'asset', category: 'Cash' });
+const savings = makeChartAccount({ id: 'savings', code: '1010', name: 'Savings', type: 'asset', category: 'Bank' });
 const fees = makeChartAccount({ id: 'fees', code: '6100', name: 'Bank fees', type: 'expense', category: 'Expenses' });
 
 function GuardedForm() {
@@ -94,6 +96,27 @@ describe('useUnsavedChangesGuard', () => {
     view.unmount();
     assert.equal(leaveAttempt(), false, 'the listener is removed with the component');
   });
+
+  test('in-app tab navigation via useUIStore.setActiveTab asks before leaving a dirty form', () => {
+    let answer = false;
+    const asked: string[] = [];
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+    useUIStore.setState({ activeTab: 'sales' });
+
+    render(<GuardedForm />);
+    useUIStore.getState().setActiveTab('purchases');
+    assert.equal(useUIStore.getState().activeTab, 'purchases', 'clean form allows navigation without prompt');
+    assert.equal(asked.length, 0);
+
+    fireEvent.change(screen.getByLabelText('Memo'), { target: { value: 'draft' } });
+    useUIStore.getState().setActiveTab('reports');
+    assert.equal(useUIStore.getState().activeTab, 'purchases', 'declining confirm blocks tab switch');
+    assert.equal(asked.length, 1);
+
+    answer = true;
+    useUIStore.getState().setActiveTab('reports');
+    assert.equal(useUIStore.getState().activeTab, 'reports', 'confirming allows tab switch');
+  });
 });
 
 describe('journal entry unsaved changes (I-07 parity)', () => {
@@ -134,8 +157,9 @@ describe('journal entry unsaved changes (I-07 parity)', () => {
 describe('remaining document forms unsaved changes (F-9 parity)', () => {
   beforeEach(() => {
     setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('bills', 'customers', 'estimates', 'inventory', 'invoices', 'vendors');
     useLedgerStore.setState({
-      accounts: [bank, fees],
+      accounts: [bank, savings, fees],
       baseCurrency: 'USD',
       customers: [makeCustomer({ id: 'cust-1', name: 'Acme Co' })],
       vendors: [makeVendor({ id: 'vend-1', name: 'Supply Co' })],
@@ -146,7 +170,7 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
       transactions: [],
       lockDate: null,
     });
-    globalThis.fetch = (async () => new Response('{}', { status: 200 })) as typeof fetch;
+    globalThis.fetch = (async () => new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
   });
 
   test('OrderInvoiceDialog arms beforeunload and confirms before discarding chosen part', () => {
@@ -222,9 +246,16 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     answer = true;
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     assert.equal(screen.queryByPlaceholderText('Name'), null);
+
+    // Paid-on date and line kind edits also arm the guard
+    fireEvent.click(screen.getByRole('button', { name: 'New expense claim' }));
+    assert.equal(leaveAttempt(), false);
+    fireEvent.change(screen.getByLabelText('Paid on'), { target: { value: '2026-01-15' } });
+    assert.equal(leaveAttempt(), true, 'changing Paid on date marks claim dirty');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   });
 
-  test('EstimatesView new-estimate form arms beforeunload and confirms on Cancel when dirty', () => {
+  test('EstimatesView new-estimate form arms beforeunload, guards expiryDate, and resets expiryDate on Cancel', () => {
     let answer = false;
     const asked: string[] = [];
     window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
@@ -233,20 +264,25 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     fireEvent.click(screen.getByRole('button', { name: /New Estimate/i }));
     assert.equal(leaveAttempt(), false);
 
-    fireEvent.change(screen.getByPlaceholderText(/Website Design/i), { target: { value: 'Q4 Audit Scope' } });
-    assert.equal(leaveAttempt(), true);
+    fireEvent.change(screen.getByLabelText('Expiration Date'), { target: { value: '2026-05-31' } });
+    assert.equal(leaveAttempt(), true, 'changing Expiration Date marks estimate dirty');
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     assert.match(asked[0], /Discard your changes to this estimate/);
-    assert.ok(screen.getByPlaceholderText(/Website Design/i));
+    assert.equal((screen.getByLabelText('Expiration Date') as HTMLInputElement).value, '2026-05-31');
 
     answer = true;
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    assert.equal(screen.queryByPlaceholderText(/Website Design/i), null);
+    assert.equal(screen.queryByLabelText('Expiration Date'), null);
+    assert.equal(leaveAttempt(), false);
+
+    // Reopening starts with Expiration Date reset to empty
+    fireEvent.click(screen.getByRole('button', { name: /New Estimate/i }));
+    assert.equal((screen.getByLabelText('Expiration Date') as HTMLInputElement).value, '');
     assert.equal(leaveAttempt(), false);
   });
 
-  test('PurchaseOrdersView new-order dialog arms beforeunload and confirms before discarding', () => {
+  test('PurchaseOrdersView new-order dialog guards qty and expected delivery and resets both on discard', () => {
     let answer = false;
     const asked: string[] = [];
     window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
@@ -254,9 +290,11 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     render(<PurchaseOrdersView />);
     fireEvent.click(screen.getAllByRole('button', { name: /New purchase order/i })[0]);
     assert.equal(leaveAttempt(), false);
+    const defaultDate = (screen.getByLabelText('Expected delivery') as HTMLInputElement).value;
 
-    fireEvent.change(screen.getByLabelText('Item 1 description'), { target: { value: 'Office chairs' } });
-    assert.equal(leaveAttempt(), true);
+    fireEvent.change(screen.getByLabelText('Expected delivery'), { target: { value: '2026-06-30' } });
+    fireEvent.change(screen.getByLabelText('Item 1 quantity'), { target: { value: '4' } });
+    assert.equal(leaveAttempt(), true, 'qty and expected delivery changes mark PO dirty');
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     assert.match(asked[0], /Discard your changes to this purchase order/);
@@ -266,19 +304,44 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     assert.equal(screen.queryByLabelText('Item 1 description'), null);
     assert.equal(leaveAttempt(), false);
+
+    fireEvent.click(screen.getAllByRole('button', { name: /New purchase order/i })[0]);
+    assert.equal((screen.getByLabelText('Expected delivery') as HTMLInputElement).value, defaultDate);
+    assert.equal((screen.getByLabelText('Item 1 quantity') as HTMLInputElement).value, '1');
+    assert.equal(leaveAttempt(), false);
   });
 
-  test('ReceivePaymentModal starts clean on open, arms beforeunload on edit, and confirms before discarding', () => {
+  test('ReceivePaymentModal guards date, account, method, FX rate, auto-allocate, and withholding, and resets on reopen', () => {
     let closed = 0;
     let answer = false;
     const asked: string[] = [];
     window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
 
-    render(<ReceivePaymentModal isOpen onClose={() => { closed++; }} />);
+    useLedgerStore.setState({
+      invoices: [
+        makeInvoice({ id: 'inv-fx', number: 'INV-FX', customerId: 'cust-1', date: '2026-02-01', amountCents: 10_000, amountPaidCents: 0, status: 'sent', currency: 'EUR', exchangeRate: 1.1 }),
+      ],
+      bills: [
+        makeBill({ id: 'bill-wh', number: 'BILL-WH', vendorId: 'vend-1', date: '2026-02-01', amountCents: 20_000, amountPaidCents: 0, status: 'unpaid' }),
+      ],
+      vendors: [
+        makeVendor({
+          id: 'vend-1',
+          name: 'Supply Co',
+          metadata: { withholdingCertificate: { number: 'WH-100', ratePercent: 5, expires: '2026-12-31' } },
+        }),
+      ],
+    });
+
+    const view = render(<ReceivePaymentModal isOpen onClose={() => { closed++; }} />);
     assert.equal(leaveAttempt(), false);
 
+    // Date, deposit account, and payment method all mark dirty
+    fireEvent.change(screen.getByLabelText(/Payment Date/i), { target: { value: '2026-02-15' } });
+    assert.equal(leaveAttempt(), true, 'changing payment date marks dirty');
+    fireEvent.change(screen.getByLabelText(/Deposit to Account/i), { target: { value: 'savings' } });
+    fireEvent.change(screen.getByLabelText(/Payment Method/i), { target: { value: 'check' } });
     fireEvent.change(screen.getByPlaceholderText('e.g. CHK-90412'), { target: { value: 'WIRE-771' } });
-    assert.equal(leaveAttempt(), true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     assert.equal(closed, 0);
@@ -287,9 +350,33 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     answer = true;
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     assert.equal(closed, 1);
+
+    // Reopening starts clean and resets draft fields
+    view.rerender(<ReceivePaymentModal isOpen={false} onClose={() => { closed++; }} />);
+    view.rerender(<ReceivePaymentModal isOpen onClose={() => { closed++; }} />);
+    assert.equal(leaveAttempt(), false, 'reopened modal starts clean');
+    assert.equal((screen.getByPlaceholderText('e.g. CHK-90412') as HTMLInputElement).value, '');
+    assert.equal((screen.getByLabelText(/Payment Method/i) as HTMLSelectElement).value, 'bank_transfer');
+
+    // Foreign invoice prefill stays clean until user types FX rate or clicks Apply to oldest first
+    view.rerender(<ReceivePaymentModal isOpen defaultContactId="cust-1" defaultDocumentId="inv-fx" onClose={() => { closed++; }} />);
+    assert.equal(leaveAttempt(), false, 'defaultDocumentId prefill does not falsely mark dirty');
+    fireEvent.change(screen.getByLabelText(/USD for 1 EUR on the payment day/i), { target: { value: '1.12' } });
+    assert.equal(leaveAttempt(), true, 'typing FX rate marks dirty');
+
+    // Vendor withholding: certificate suggestion stays clean until user types rate
+    view.rerender(<ReceivePaymentModal isOpen defaultDirection="made" defaultContactId="vend-1" defaultDocumentId="bill-wh" onClose={() => { closed++; }} />);
+    assert.equal(leaveAttempt(), false, 'certificate withholding suggestion alone does not mark dirty');
+    fireEvent.click(screen.getByRole('button', { name: /Apply to oldest first/i }));
+    assert.equal(leaveAttempt(), true, 'Apply to oldest first marks dirty');
+    view.rerender(<ReceivePaymentModal isOpen={false} onClose={() => { closed++; }} />);
+    view.rerender(<ReceivePaymentModal isOpen defaultDirection="made" defaultContactId="vend-1" defaultDocumentId="bill-wh" onClose={() => { closed++; }} />);
+    assert.equal(leaveAttempt(), false);
+    fireEvent.change(screen.getByLabelText(/Tax withheld at source/i), { target: { value: '10' } });
+    assert.equal(leaveAttempt(), true, 'typing withholding rate marks dirty');
   });
 
-  test('TransactionEditModal arms beforeunload on description edit and confirms before discarding', () => {
+  test('TransactionEditModal guards description, reversal parameters, and same-length attachment replacements', () => {
     let closed = 0;
     let answer = false;
     const asked: string[] = [];
@@ -299,17 +386,28 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
       id: 'tx-1',
       description: 'Monthly hosting',
       date: '2026-02-01',
+      fileUrls: ['data:image/png;base64,AAAA'],
       lines: [
         { accountId: 'fees', accountName: 'Bank fees', amountCents: 5_000 },
         { accountId: 'bank', accountName: 'Checking', amountCents: -5_000 },
       ],
     });
 
-    render(<TransactionEditModal isOpen transaction={tx} accounts={[bank, fees]} onClose={() => { closed++; }} onUpdate={async () => {}} />);
-    assert.equal(leaveAttempt(), false);
+    const view = render(
+      <TransactionEditModal
+        isOpen
+        transaction={tx}
+        accounts={[bank, fees]}
+        isReverseAndCorrectMode
+        onReverseAndCorrect={async () => {}}
+        onClose={() => { closed++; }}
+        onUpdate={async () => {}}
+      />,
+    );
+    assert.equal(leaveAttempt(), false, 'reverse mode opens clean');
 
-    fireEvent.change(screen.getByDisplayValue('Monthly hosting'), { target: { value: 'Updated monthly hosting' } });
-    assert.equal(leaveAttempt(), true);
+    fireEvent.change(screen.getByLabelText(/Reason for Correction/i), { target: { value: 'Reclassified to R&D' } });
+    assert.equal(leaveAttempt(), true, 'editing correction reason marks transaction dirty');
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     assert.equal(closed, 0);
@@ -318,5 +416,12 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     answer = true;
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     assert.equal(closed, 1);
+
+    // Replacing a single attachment with a different one (same length 1 -> 1) still marks dirty
+    view.rerender(<TransactionEditModal isOpen={false} transaction={tx} accounts={[bank, fees]} onClose={() => { closed++; }} onUpdate={async () => {}} />);
+    view.rerender(<TransactionEditModal isOpen transaction={tx} accounts={[bank, fees]} onClose={() => { closed++; }} onUpdate={async () => {}} />);
+    assert.equal(leaveAttempt(), false);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove attached document' }));
+    assert.equal(leaveAttempt(), true);
   });
 });

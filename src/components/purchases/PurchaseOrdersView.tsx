@@ -78,7 +78,15 @@ export const PurchaseOrdersView: React.FC = () => {
   const [isCreatingPO, setIsCreatingPO] = useState(false);
   const [poVendorId, setPoVendorId] = useState('');
   const [poExpectedDate, setPoExpectedDate] = useState(today);
+  const [poBaseDate, setPoBaseDate] = useState(today);
   const [poItems, setPoItems] = useState<DraftLine[]>([newLine()]);
+  const resetNewPo = () => {
+    setIsCreatingPO(false);
+    setPoVendorId('');
+    setPoExpectedDate(today);
+    setPoBaseDate(today);
+    setPoItems([newLine()]);
+  };
   const poCurrency = workspace?.currency || 'USD';
   // K-23 + A-120: evaluate PO approval threshold against the draft total in the workspace currency
   const draftPoTotalCents = useMemo(() => poItems.reduce((sum, l) => {
@@ -138,11 +146,7 @@ export const PurchaseOrdersView: React.FC = () => {
       currency: workspace?.currency || 'USD', receipts: [],
     }, asRequest ? `Purchase order ${poNumber} sent for approval` : `Purchase order ${poNumber} saved`);
     setSaving(false);
-    if (saved) {
-      setIsCreatingPO(false);
-      setPoVendorId('');
-      setPoItems([newLine()]);
-    }
+    if (saved) resetNewPo();
   };
 
   const openReceive = (po: PurchaseOrder) => {
@@ -234,12 +238,13 @@ export const PurchaseOrdersView: React.FC = () => {
   const statusClass = (status: string) => status === 'received' || status === 'billed' || status === 'matched'
     ? 'bg-[var(--pos)]/10 text-[var(--pos)]' : status === 'cancelled' ? 'bg-[var(--line)] text-[var(--muted)]' : 'bg-[var(--brass-soft)] text-[var(--text)]';
 
-  const poDirty = Boolean(poVendorId || !linesEmpty || poItems.length > 1);
-  const closeNewPo = useGuardedClose(poDirty, 'purchase order', () => {
-    setIsCreatingPO(false);
-    setPoVendorId('');
-    setPoItems([newLine()]);
-  }, isCreatingPO);
+  const poDirty = Boolean(
+    poVendorId ||
+    poExpectedDate !== poBaseDate ||
+    poItems.length !== 1 ||
+    poItems.some(l => l.desc.trim() || l.unitPrice || l.qty !== '1' || l.itemId),
+  );
+  const closeNewPo = useGuardedClose(poDirty, 'purchase order', resetNewPo, isCreatingPO);
   const { dialogProps: newPoDialogProps } = useDialog(closeNewPo, isCreatingPO);
   const { dialogProps: receiveDialogProps } = useDialog(() => setReceivingPO(null), !!receivingPO);
 
@@ -250,7 +255,7 @@ export const PurchaseOrdersView: React.FC = () => {
         description={<>Order from a vendor, record what arrives, then turn the order into a bill. The 3-way match compares all three.
           {poRule.enabled && poRule.thresholdCents > 0 ? ` Orders above ${formatCurrency(poRule.thresholdCents, workspace?.currency)} require approval before receiving or billing.` : ''}</>}>
         {canEdit && (
-          <button type="button" onClick={() => setIsCreatingPO(true)} id="create-po-btn"
+          <button type="button" onClick={() => { setPoBaseDate(today); setPoExpectedDate(today); setIsCreatingPO(true); }} id="create-po-btn"
             className="px-4 py-2 text-xs font-semibold bg-[var(--brass)] text-[var(--ink)] rounded-lg flex items-center gap-1.5">
             <Plus className="w-3.5 h-3.5" aria-hidden="true" /> New purchase order
           </button>

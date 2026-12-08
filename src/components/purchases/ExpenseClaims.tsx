@@ -150,10 +150,12 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
   const [cardImport, setCardImport] = useState<{ result: CorporateCardImportResult; fileName: string } | null>(null);
   const [cardProblem, setCardProblem] = useState('');
   const cardReadSeqRef = useRef(0);
-  const claimDirty = Boolean(
-    payeeName.trim() || note.trim() || gsa !== null || cardImport !== null || lines.length > 1 ||
-    lines.some(l => [l.description, l.amount, l.distance, l.days, l.locality, l.from, l.to].some(v => v.trim())),
-  );
+  const claimSnap = JSON.stringify([
+    payeeName, date, note, gsa !== null, cardImport !== null,
+    lines.map(({ key: _key, ...rest }) => rest),
+  ]);
+  const [initialClaimSnap] = useState(claimSnap);
+  const claimDirty = claimSnap !== initialClaimSnap;
   const requestClose = useGuardedClose(claimDirty, 'expense claim', onClose);
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const worked = lines.map(l => toClaimLine(l, currency));

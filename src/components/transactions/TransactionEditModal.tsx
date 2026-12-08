@@ -396,23 +396,15 @@ function useTransactionEditModalModel({
   const handleSaveRef = useRef(handleSave);
   useEffect(() => { handleSaveRef.current = handleSave; });
 
-  const initialDate = initialReverseMode && isOriginalLocked
-    ? (todayISO > (lockDate || '') ? todayISO : initialTxDate)
-    : initialTxDate;
-  const txDirty = Boolean(
-    date !== initialDate ||
-    description !== (transaction?.description || '') ||
-    payee !== (transaction?.payee || '') ||
-    project !== (transaction?.project || '') ||
-    type !== (transaction.type || 'actual') ||
-    status !== (transaction.status || 'completed') ||
-    isCleared !== Boolean(transaction?.isCleared) ||
-    isFlagged !== Boolean(transaction?.isFlagged) ||
-    draftCurrencyChanged ||
-    draftRateChanged ||
-    fileUrls.length !== (transaction?.fileUrls?.length ?? 0) ||
-    JSON.stringify(lines) !== JSON.stringify(transaction?.lines ?? []),
-  );
+  const txSnapshot = JSON.stringify([
+    date, description, payee, project, type, status, isCleared, isFlagged,
+    originalCurrency, exchangeRate, fileUrls, lines,
+    isReverseMode, reversalDate, correctionReason, fxAccountId, fxLabelsChosen,
+  ]);
+  const txInitKey = `${isOpen}:${transaction?.id ?? ''}:${initialReverseMode}`;
+  const [txInit, setTxInit] = useState({ key: txInitKey, snap: txSnapshot });
+  if (txInit.key !== txInitKey) setTxInit({ key: txInitKey, snap: txSnapshot });
+  const txDirty = txSnapshot !== txInit.snap;
   const requestClose = useGuardedClose(txDirty, 'transaction', onClose, isOpen);
 
   useEffect(() => {

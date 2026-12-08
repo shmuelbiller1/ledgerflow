@@ -31,6 +31,7 @@ import { mountSpaStaticRoutes } from '../server/http/serveApp';
 
 import {
   addPasskey,
+  Auth,
   AuthError,
   createUserWithEmailAndPassword,
   getAuth,
@@ -412,10 +413,33 @@ describe('SEC-13(k) Part 2 — All 82 browser-db-function surfaces & isolation c
   });
 
   test('client.ts getSupabase uses publishable/anon configuration only and disables session persistence in test env', () => {
+    const isSafeBrowserPublishableKey = (key: string): boolean => {
+      if (!key || key.startsWith('sb_secret_')) return false;
+      if (key.startsWith('sb_publishable_')) return key.length > 'sb_publishable_'.length;
+      const parts = key.split('.');
+      if (parts.length !== 3) return false;
+      try {
+        const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as { role?: unknown };
+        return payload.role === 'anon';
+      } catch {
+        return false;
+      }
+    };
+
     assert.ok(SUPABASE_URL.startsWith('https://'), `Unexpected SUPABASE_URL: ${SUPABASE_URL}`);
-    assert.ok(SUPABASE_PUBLISHABLE_KEY.length > 0);
-    // Browser client must never embed a service_role secret key
-    assert.ok(!/service_role/i.test(SUPABASE_PUBLISHABLE_KEY));
+    assert.equal(
+      isSafeBrowserPublishableKey(SUPABASE_PUBLISHABLE_KEY),
+      true,
+      'SUPABASE_PUBLISHABLE_KEY must be an sb_publishable_* key or a JWT with role === "anon"',
+    );
+    const makeUnsignedJwt = (payload: Record<string, unknown>) =>
+      `${Buffer.from(JSON.stringify({ alg: 'ES256', typ: 'JWT' })).toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`;
+    assert.equal(isSafeBrowserPublishableKey('sb_publishable_live_example_123'), true);
+    assert.equal(isSafeBrowserPublishableKey(makeUnsignedJwt({ role: 'anon' })), true);
+    assert.equal(isSafeBrowserPublishableKey('sb_secret_live_example_123'), false);
+    assert.equal(isSafeBrowserPublishableKey(makeUnsignedJwt({ role: 'service_role' })), false);
+    assert.equal(isSafeBrowserPublishableKey('arbitrary-opaque-secret'), false);
+
     const sb = getSupabase();
     assert.ok(sb && typeof sb.from === 'function' && typeof sb.rpc === 'function');
   });
@@ -609,5 +633,165 @@ describe('SEC-13(k) Part 2 — All 82 browser-db-function surfaces & isolation c
       signInWithPasskey, signInWithPopup, signOut, verifySecondFactor,
     ];
     for (const fn of authExports) assert.equal(typeof fn, 'function');
+  });
+
+  test('auth.ts behavioral invariants: MFA aal1 holdback, app_metadata-only admin claims, error wrapping, and recovery reset', async () => {
+    const sbAuth = getSupabase().auth as unknown as Record<string, unknown>;
+    const origGetSession = sbAuth.getSession;
+    const origOnAuthStateChange = sbAuth.onAuthStateChange;
+    const origSetSession = sbAuth.setSession;
+    const origSignUp = sbAuth.signUp;
+    const origUpdateUser = sbAuth.updateUser;
+    const origSignOut = sbAuth.signOut;
+    const origMfa = sbAuth.mfa;
+    const origFetch = globalThis.fetch;
+
+    const encodeJwt = (payload: Record<string, unknown>) =>
+      `${Buffer.from(JSON.stringify({ alg: 'ES256', typ: 'JWT' })).toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`;
+
+    let activeSession: Record<string, unknown> | null = null;
+    const listenerRef: { cb: ((event: string, session: unknown) => void) | null } = { cb: null };
+    const mfaCalls: Array<{ factorId: string; code: string }> = [];
+
+    try {
+      const totpUser = {
+        id: 'u-mfa-1',
+        email: 'mfa@example.com',
+        email_confirmed_at: '2026-01-01T00:00:00.000Z',
+        user_metadata: { admin: true, role: 'admin', full_name: 'Spoofed Meta' },
+        app_metadata: { provider: 'email' },
+        factors: [{ id: 'factor-totp-1', factor_type: 'totp', status: 'verified' }],
+      };
+      const aal1Token = encodeJwt({
+        sub: 'u-mfa-1',
+        aal: 'aal1',
+        role: 'authenticated',
+        exp: 1_900_000_000,
+        iat: 1_800_000_000,
+        user_metadata: { admin: true, role: 'admin' },
+        app_metadata: { provider: 'email' },
+      });
+      const aal2AdminToken = encodeJwt({
+        sub: 'u-mfa-1',
+        aal: 'aal2',
+        role: 'authenticated',
+        exp: 1_900_000_000,
+        iat: 1_800_000_000,
+        app_metadata: { admin: true, role: 'admin' },
+      });
+
+      sbAuth.getSession = async () => ({ data: { session: activeSession }, error: null });
+      sbAuth.onAuthStateChange = (cb: (event: string, session: unknown) => void) => {
+        listenerRef.cb = cb;
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      };
+      sbAuth.setSession = async ({ access_token }: { access_token: string; refresh_token: string }) => {
+        activeSession = { access_token, refresh_token: 'rt-1', user: totpUser };
+        listenerRef.cb?.('SIGNED_IN', activeSession);
+        return { data: { session: activeSession, user: totpUser }, error: null };
+      };
+      sbAuth.mfa = {
+        challengeAndVerify: async ({ factorId, code }: { factorId: string; code: string }) => {
+          mfaCalls.push({ factorId, code });
+          if (code !== '654321') return { data: null, error: { message: 'Invalid TOTP code', code: 'mfa_verification_failed' } };
+          activeSession = { access_token: aal2AdminToken, refresh_token: 'rt-2', user: totpUser };
+          listenerRef.cb?.('MFA_CHALLENGE_VERIFIED', activeSession);
+          return { data: { access_token: aal2AdminToken }, error: null };
+        },
+      };
+      sbAuth.updateUser = async ({ password }: { password: string }) =>
+        password.length < 8
+          ? { data: { user: null }, error: { message: 'Password too short', code: 'weak_password' } }
+          : { data: { user: totpUser }, error: null };
+      sbAuth.signUp = async () => ({ data: { user: null }, error: { message: 'Signups disabled', code: 'signup_disabled' } });
+      sbAuth.signOut = async () => {
+        activeSession = null;
+        listenerRef.cb?.('SIGNED_OUT', null);
+        return { error: null };
+      };
+
+      const auth = new Auth();
+      const readCurrentUser = () => auth.currentUser;
+      const observedUsers: Array<string | null> = [];
+      const observedFactors: Array<string | null> = [];
+      const stopUser = onAuthStateChanged(auth, (u) => observedUsers.push(u?.uid ?? null));
+      const stopFactor = onSecondFactorRequired(auth, (f) => observedFactors.push(f));
+
+      // 1. 401 from /api/v1/auth/password-sign-in surfaces AuthError without falling back to direct GoTrue
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ error: 'Wrong password', code: 'invalid-credential' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        })) as typeof fetch;
+      await assert.rejects(
+        () => signInWithEmailAndPassword(auth, 'mfa@example.com', 'bad-pass'),
+        (err: unknown) => err instanceof AuthError && err.code === 'auth/invalid-credential',
+      );
+
+      // 2. Successful password step on a TOTP-enrolled account stays withheld (currentUser === null) at aal1
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ access_token: aal1Token, refresh_token: 'rt-1', user: totpUser }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })) as typeof fetch;
+      const cred = await signInWithEmailAndPassword(auth, 'mfa@example.com', 'good-pass');
+      assert.equal(cred.secondFactorRequired, true);
+      assert.equal(auth.currentUser, null, 'aal1 session with verified TOTP factor must not expose currentUser');
+      assert.equal(auth.pendingSecondFactor, 'factor-totp-1');
+      assert.equal(observedFactors.at(-1), 'factor-totp-1');
+
+      // Client-writable user_metadata cannot forge claims.admin or claims.role === 'admin'
+      const aal1Claims = await cred.user.getIdTokenResult();
+      assert.equal(aal1Claims.claims.admin, false);
+      assert.equal(aal1Claims.claims.role, 'authenticated');
+
+      // 3. Wrong TOTP code throws AuthError; valid code trims input and promotes session to aal2
+      await assert.rejects(
+        () => verifySecondFactor(auth, '000000'),
+        (err: unknown) => err instanceof AuthError && err.code === 'auth/mfa_verification_failed',
+      );
+      await verifySecondFactor(auth, '  654321  ');
+      assert.deepEqual(mfaCalls.at(-1), { factorId: 'factor-totp-1', code: '654321' });
+      assert.equal(auth.pendingSecondFactor, null);
+      const verifiedUser = readCurrentUser();
+      assert.ok(verifiedUser);
+      assert.equal(verifiedUser.uid, 'u-mfa-1');
+
+      // Server-controlled app_metadata.admin === true is reflected in getIdTokenResult
+      const aal2Claims = await verifiedUser.getIdTokenResult();
+      assert.equal(aal2Claims.claims.admin, true);
+      assert.equal(aal2Claims.claims.role, 'admin');
+
+      // 4. Password recovery state + error propagation on setNewPassword / createUserWithEmailAndPassword / signOut
+      listenerRef.cb?.('PASSWORD_RECOVERY', activeSession);
+      assert.equal(auth.passwordRecovery, true);
+      await assert.rejects(
+        () => setNewPassword(auth, 'short'),
+        (err: unknown) => err instanceof AuthError && err.code === 'auth/weak_password',
+      );
+      assert.equal(auth.passwordRecovery, true, 'failed password update preserves recovery state');
+      await setNewPassword(auth, 'StrongEnoughPassword!1');
+      assert.equal(auth.passwordRecovery, false, 'successful password update clears recovery state');
+
+      await assert.rejects(
+        () => createUserWithEmailAndPassword(auth, 'new@example.com', 'StrongEnoughPassword!1'),
+        (err: unknown) => err instanceof AuthError && err.code === 'auth/signup_disabled',
+      );
+
+      await signOut(auth);
+      assert.equal(auth.currentUser, null);
+
+      stopUser();
+      stopFactor();
+    } finally {
+      sbAuth.getSession = origGetSession;
+      sbAuth.onAuthStateChange = origOnAuthStateChange;
+      sbAuth.setSession = origSetSession;
+      sbAuth.signUp = origSignUp;
+      sbAuth.updateUser = origUpdateUser;
+      sbAuth.signOut = origSignOut;
+      sbAuth.mfa = origMfa;
+      globalThis.fetch = origFetch;
+    }
   });
 });

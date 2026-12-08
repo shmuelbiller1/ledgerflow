@@ -1,19 +1,22 @@
 import { test, expect } from '@playwright/test';
 import { mountJourney, remountJourney, setLedgerField } from './support/journeyFixture';
 import { stepCommand, stepRisk } from '../src/server/commands/sandboxStepCommands';
+import { CommandRefusal } from '../src/server/utils/commandExecutor';
 import { computeTrialBalance } from '../src/server/reports/computeReports';
 import type { ChartAccount, Transaction } from '../src/types';
 
 /**
- * FLO-15 (#1225) browser tests on the assistant sandbox review screen (`SandboxReviewView`),
- * live books (`TrialBalanceView`), and assistant panel (`FloatingAssistant`):
+ * FLO-15 (#1225) browser UI contract tests on the assistant sandbox review screen (`SandboxReviewView`),
+ * live books (`TrialBalanceView`), and assistant panel (`FloatingAssistant`) — paired with the live
+ * PostgreSQL overlay -> preview -> accept -> live Trial Balance parity & stale-revision retry suite in
+ * `src/tests/sandbox-review-flo15.test.tsx` and `src/tests/flo15-area-steps.test.ts`:
  *  1. A reconciliation draft (`reconciliations.reconcile`) is previewed and accepted, and the
- *     live books (`TrialBalanceView`) match the draft's previewed trial balance to the cent.
+ *     live books (`TrialBalanceView`) match the draft's previewed per-account Debit/Credit columns to the cent.
  *  2. A high-risk period close step (`period.close`) asks for confirmation AND two-step sign-in
  *     (`TWO_STEP_REQUIRED`), and once two-step sign-in is satisfied is accepted alone while
  *     leaving adjacent pending steps untouched in the draft.
- *  3. "unlock a period" (`period.unlock`) is refused with the server's real `SANDBOX_COMMAND_UNAVAILABLE`
- *     gate and leaves nothing drafted or accepted.
+ *  3. "unlock a period" (`period.unlock`) is refused with the server's real `CommandRefusal` (`409`,
+ *     `SANDBOX_COMMAND_UNAVAILABLE`) gate and leaves nothing drafted or accepted.
  */
 
 const SANDBOX_ID = 'flo15-browser-draft';
@@ -133,9 +136,12 @@ test('reconciliation draft is accepted on the review screen and the live books m
   await expect(stepRow).toHaveAccessibleDescription(/reconciliations\.reconcile.*Ready to accept/);
 
   const draftTable = page.getByRole('table', { name: 'Trial balance with the draft applied' });
-  await expect(draftTable).toContainText('6100 Rent Expense');
-  await expect(draftTable).toContainText('1010 Operating Bank');
-  await expect(draftTable).toContainText('125.00');
+  const draftRentRow = draftTable.locator('tbody tr', { hasText: '6100 Rent Expense' });
+  const draftBankRow = draftTable.locator('tbody tr', { hasText: '1010 Operating Bank' });
+  await expect(draftRentRow.locator('th, td').nth(1)).toHaveText('$125.00');
+  await expect(draftRentRow.locator('th, td').nth(2)).toHaveText('$0.00');
+  await expect(draftBankRow.locator('th, td').nth(1)).toHaveText('$0.00');
+  await expect(draftBankRow.locator('th, td').nth(2)).toHaveText('$125.00');
 
   // Inspect step preview dialog before accepting
   await stepRow.getByRole('button', { name: 'Preview' }).click();
@@ -163,9 +169,13 @@ test('reconciliation draft is accepted on the review screen and the live books m
     },
   ]);
 
-  await expect(page.getByText('Rent Expense')).toBeVisible();
-  await expect(page.getByText('Operating Bank')).toBeVisible();
-  await expect(page.locator('body')).toContainText('125.00');
+  const liveTable = page.getByRole('table', { name: 'Trial Balance' });
+  const liveRentRow = liveTable.locator('tbody tr', { hasText: 'Rent Expense' });
+  const liveBankRow = liveTable.locator('tbody tr', { hasText: 'Operating Bank' });
+  await expect(liveRentRow.locator('th, td').nth(2)).toHaveText('$125.00');
+  await expect(liveRentRow.locator('th, td').nth(3)).toHaveText('—');
+  await expect(liveBankRow.locator('th, td').nth(2)).toHaveText('—');
+  await expect(liveBankRow.locator('th, td').nth(3)).toHaveText('$125.00');
   expect(errors).toEqual([]);
 });
 
@@ -319,22 +329,22 @@ test('period.close asks for high-risk confirmation and two-step sign-in, and is 
 test('"unlock a period" is refused by the real sandbox admission gate and leaves the draft untouched', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  let realServerRefusal: { status: number; code: string; message: string } | null = null;
+  let caught: unknown;
   try {
     stepCommand('period.unlock');
   } catch (err) {
-    const refusal = err as { status?: number; code?: string; message?: string };
-    realServerRefusal = {
-      status: refusal.status ?? 409,
-      code: refusal.code ?? 'SANDBOX_COMMAND_UNAVAILABLE',
-      message: refusal.message ?? 'This command is not available as a sandbox step',
-    };
+    caught = err;
   }
-  expect(realServerRefusal).toEqual({
-    status: 409,
-    code: 'SANDBOX_COMMAND_UNAVAILABLE',
-    message: 'This command is not available as a sandbox step',
-  });
+  expect(caught).toBeInstanceOf(CommandRefusal);
+  const refusal = caught as CommandRefusal;
+  expect(refusal.status).toBe(409);
+  expect(refusal.code).toBe('SANDBOX_COMMAND_UNAVAILABLE');
+  expect(refusal.message).toBe('This command is not available as a sandbox step');
+  const realServerRefusal = {
+    status: refusal.status,
+    code: refusal.code,
+    message: refusal.message,
+  };
 
   const { errors } = await mountJourney(page, {
     workspaceId: 'flo15-unlock-refused',

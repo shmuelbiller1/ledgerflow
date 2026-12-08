@@ -25,6 +25,7 @@ import type { Server } from 'node:http';
 import test, { after, before, describe } from 'node:test';
 import express from 'express';
 
+import { getLocalDateISO } from '../lib/calendarDate';
 import { DAILY_JOBS } from '../lib/jobSchedule';
 import { issueAssistantToken } from '../server/auth/assistantToken';
 import type { Firestore } from '../server/db/firestore';
@@ -423,42 +424,129 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
     { skip: !process.env.LF_TEST_DATABASE_URL },
     () => {
       let ctx: Sec13LiveContext;
-      const prevLiveCronSecret = process.env.CRON_SECRET;
+      let prevLiveCronSecret: string | undefined;
 
       before(async () => {
-        process.env.CRON_SECRET = 'sec13m-live-cron-secret-with-32-chars!!';
+        prevLiveCronSecret = process.env.CRON_SECRET;
         ctx = await bootSec13LiveContext('sec13m_live');
+        process.env.CRON_SECRET = 'sec13m-live-cron-secret-with-32-chars!!';
       });
 
       after(async () => {
-        if (prevLiveCronSecret === undefined) delete process.env.CRON_SECRET;
-        else process.env.CRON_SECRET = prevLiveCronSecret;
-        if (ctx) await ctx.close();
+        try {
+          if (ctx) {
+            await ctx.db.pool
+              .query('DELETE FROM sandbox.sandboxes WHERE workspace_id = ANY($1::text[])', [[ctx.wsA, ctx.wsA2, ctx.wsB]])
+              .catch(() => {});
+            await ctx.close(['customers', 'recurring', 'invoices', 'notifications', 'counters']);
+          }
+        } finally {
+          if (prevLiveCronSecret === undefined) delete process.env.CRON_SECRET;
+          else process.env.CRON_SECRET = prevLiveCronSecret;
+        }
       });
 
-      test('live GET /api/cron/daily runs cleanly twice with valid CRON_SECRET and sandbox read tools enforce foreign-proposal 403', async () => {
-        // 1. Live cron execution rejects bad secret (401) and runs cleanly twice on the same UTC date with valid secret
+      test('live GET /api/cron/daily rejects bad secret with 401, returns 200 with all 15 jobs ok, and enforces durable recurring-invoice replay idempotency', async () => {
         const cronSecret = process.env.CRON_SECRET!;
         const rBad = await fetch(`${ctx.base}/api/cron/daily`, {
           headers: { Authorization: 'Bearer wrong-cron-secret-for-live-suite!!' },
         });
         assert.equal(rBad.status, 401);
 
-        const r1 = await fetch(`${ctx.base}/api/cron/daily`, {
-          headers: { Authorization: `Bearer ${cronSecret}` },
-        });
-        assert.ok([200, 500].includes(r1.status), `expected 200 or 500 from /api/cron/daily, received ${r1.status}`);
-        const body1 = (await r1.json()) as { results?: Record<string, string> };
-        assert.equal(Object.keys(body1.results ?? {}).length, 15, 'All 15 scheduled jobs must report in results');
+        const dueDate = getLocalDateISO();
+        const ruleId = `${ctx.wsA}_sec13m_rec_inv`;
+        const occurrenceKey = `${ruleId}:${dueDate}`;
+        const notifEventKey = `invoice.draft_ready:${occurrenceKey}`;
 
-        const r2 = await fetch(`${ctx.base}/api/cron/daily`, {
-          headers: { Authorization: `Bearer ${cronSecret}` },
+        await ctx.db.collection('recurring').doc(ruleId).set({
+          id: ruleId,
+          workspaceId: ctx.wsA,
+          uid: ctx.uids.ownerA,
+          type: 'invoice',
+          isActive: true,
+          frequency: 'monthly',
+          nextOccurrence: dueDate,
+          createdAt: `${dueDate}T00:00:00.000Z`,
+          amountCents: 12500,
+          payee: 'Cron Replay Co',
+          description: 'Monthly SaaS Retainer',
+          invoiceTemplate: {
+            customerName: 'Cron Replay Co',
+            amountCents: 12500,
+            dueDays: 30,
+            currency: 'USD',
+          },
         });
-        assert.ok([200, 500].includes(r2.status), `expected 200 or 500 from second /api/cron/daily call, received ${r2.status}`);
-        const body2 = (await r2.json()) as { results?: Record<string, string> };
-        assert.equal(Object.keys(body2.results ?? {}).length, 15);
 
-        // 2. Open sandboxes in wsA (ownerA) and wsB (ownerB) and verify assistant read-tool isolation over HTTP
+        // Serialize global `/api/cron/daily` execution against `workspace-purge-db.test.ts` and `retention.test.ts`
+        const lockClient = await ctx.db.pool.connect();
+        try {
+          await lockClient.query('SELECT pg_advisory_lock(913013013)');
+
+          const r1 = await fetch(`${ctx.base}/api/cron/daily`, {
+            headers: { Authorization: `Bearer ${cronSecret}` },
+          });
+          const body1 = (await r1.json()) as { status?: string; results?: Record<string, string> };
+          assert.equal(r1.status, 200, `Expected 200 from first /api/cron/daily call, got ${r1.status}: ${JSON.stringify(body1)}`);
+          assert.equal(body1.status, 'ok');
+          assert.equal(Object.keys(body1.results ?? {}).length, 15, 'All 15 scheduled jobs must report in results');
+          for (const [jobId, jobStatus] of Object.entries(body1.results ?? {})) {
+            assert.equal(jobStatus, 'ok', `Expected scheduled job ${jobId} to report 'ok', got ${jobStatus}`);
+          }
+
+          const invAfter1 = await ctx.db
+            .collection('invoices')
+            .where('workspaceId', '==', ctx.wsA)
+            .where('recurrenceOccurrenceKey', '==', occurrenceKey)
+            .get();
+          assert.equal(invAfter1.docs.length, 1, 'First cron pass must generate exactly 1 draft invoice for the due schedule');
+          const firstInvId = invAfter1.docs[0].id;
+          const firstInvNumber = String(invAfter1.docs[0].data().number ?? '');
+          assert.ok(firstInvNumber.length > 0, 'Generated recurring draft invoice must allocate an invoice number');
+
+          const notifAfter1 = await ctx.db
+            .collection('notifications')
+            .where('workspaceId', '==', ctx.wsA)
+            .where('eventKey', '==', notifEventKey)
+            .get();
+          assert.equal(notifAfter1.docs.length, 1, 'First cron pass must emit exactly 1 draft_ready notification');
+
+          // Rewind nextOccurrence to `dueDate` before replay so the second pass exercises recurrenceOccurrenceKey + eventKey idempotency
+          await ctx.db.collection('recurring').doc(ruleId).update({ nextOccurrence: dueDate });
+
+          const r2 = await fetch(`${ctx.base}/api/cron/daily`, {
+            headers: { Authorization: `Bearer ${cronSecret}` },
+          });
+          const body2 = (await r2.json()) as { status?: string; results?: Record<string, string> };
+          assert.equal(r2.status, 200, `Expected 200 from second /api/cron/daily call, got ${r2.status}: ${JSON.stringify(body2)}`);
+          assert.equal(body2.status, 'ok');
+          assert.equal(Object.keys(body2.results ?? {}).length, 15);
+          for (const [jobId, jobStatus] of Object.entries(body2.results ?? {})) {
+            assert.equal(jobStatus, 'ok', `Expected scheduled job ${jobId} on replay to report 'ok', got ${jobStatus}`);
+          }
+
+          const invAfter2 = await ctx.db
+            .collection('invoices')
+            .where('workspaceId', '==', ctx.wsA)
+            .where('recurrenceOccurrenceKey', '==', occurrenceKey)
+            .get();
+          assert.equal(invAfter2.docs.length, 1, 'Same-day cron replay must not duplicate the generated recurring invoice');
+          assert.equal(invAfter2.docs[0].id, firstInvId);
+          assert.equal(invAfter2.docs[0].data().number, firstInvNumber);
+
+          const notifAfter2 = await ctx.db
+            .collection('notifications')
+            .where('workspaceId', '==', ctx.wsA)
+            .where('eventKey', '==', notifEventKey)
+            .get();
+          assert.equal(notifAfter2.docs.length, 1, 'Same-day cron replay must not duplicate the draft_ready notification');
+        } finally {
+          await lockClient.query('SELECT pg_advisory_unlock(913013013)').catch(() => {});
+          lockClient.release();
+        }
+      });
+
+      test('live sandbox HTTP read tools enforce foreign-sandbox 403, foreign-proposal 403, cross-tenant get_record 404, and 200 on own workspace', async () => {
         const openA = await ctx.call('POST', `/api/v1/workspaces/${ctx.wsA}/sandboxes`, ctx.tokens.ownerA, {});
         const openB = await ctx.call('POST', `/api/v1/workspaces/${ctx.wsB}/sandboxes`, ctx.tokens.ownerB, {});
         assert.equal(openA.status, 201);
@@ -522,8 +610,23 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
 
         const crossCustGet = await callToolB('get_record', { collection: 'customers', id: `${ctx.wsA}_secret_cust` });
         assert.equal(crossCustGet.status, 404);
+      });
 
-        // FLO-12 batch drafting route (`POST /:sandboxId/steps/batch`): 401 signed-out, 403 foreign/viewer, 201 owner
+      test('live FLO-12 batch drafting route POST /:sandboxId/steps/batch enforces 401 signed-out, 403 foreign/cross-member/viewer, and 201 owner', async () => {
+        const openA = await ctx.call('POST', `/api/v1/workspaces/${ctx.wsA}/sandboxes`, ctx.tokens.ownerA, {});
+        const openB = await ctx.call('POST', `/api/v1/workspaces/${ctx.wsB}/sandboxes`, ctx.tokens.ownerB, {});
+        assert.equal(openA.status, 201);
+        assert.equal(openB.status, 201);
+        const sbxA = String((openA.json as { sandbox?: { id?: string } }).sandbox?.id);
+        const sbxB = String((openB.json as { sandbox?: { id?: string } }).sandbox?.id);
+
+        const assistantTokB = issueAssistantToken({
+          sandboxId: sbxB,
+          workspaceId: ctx.wsB,
+          personId: ctx.uids.ownerB,
+          role: 'owner',
+        }).token;
+
         const batchPayload = {
           steps: [
             { command: 'tasks.create', input: { task: { assignee: ctx.uids.ownerB, title: 'Follow up batch 1', due: '2026-04-10' } } },

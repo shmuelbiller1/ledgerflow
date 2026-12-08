@@ -3,16 +3,24 @@
  * (`SUPABASE_JWT_SECRET` / `alg: 'HS256'` in `src/server/auth/supabaseAuth.ts`), so PQ-3 can remove
  * it safely without breaking an unnoticed caller.
  *
- * Findings pinned here:
+ * Findings & PQ-3 removal preconditions pinned here:
  *  1. Production code (`src/**` outside `src/tests/**`, `server.ts`, `api/**`, `scripts/**`, `e2e/**`,
  *     `supabase/**`, `.github/**`): ZERO callers mint HS256 sign-in tokens or read `SUPABASE_JWT_SECRET`
  *     outside the legacy verification branch in `src/server/auth/supabaseAuth.ts` (and descriptive
  *     comments in `src/server/auth/signingPolicy.ts` / `docs/security/crypto-inventory.md`).
- *  2. Test code (`src/tests/**`): an exact, named list of test helpers and test files still mint HS256
- *     JWTs or seed `process.env.SUPABASE_JWT_SECRET` for route tests. No new HS256 caller may appear.
- *  3. Runtime contract: when `SUPABASE_JWT_SECRET` is unset, `verifyIdToken` refuses any HS256 token
- *     with `AuthError('auth/invalid-id-token')` while asymmetric `SIGNIN_TOKEN_ALGORITHMS` continue to
- *     verify through `signingKeys`.
+ *  2. Historical `audit/` probe scripts (`PINNED_AUDIT_HS256_CALLERS`, 2 files) and test code (`src/tests/**`):
+ *     exact manifests cover shared HS256 test helpers (`PINNED_HS256_TEST_HELPERS`), direct HS256 signer
+ *     tests (`PINNED_DIRECT_HS256_SIGNER_TESTS`), env-only tests (`PINNED_ENV_ONLY_HS256_TESTS`), AND
+ *     indirect helper callers (`PINNED_INDIRECT_HELPER_CALLER_TESTS`) that call `signTestJwt` /
+ *     `startLiveApiServer` / `mintJwt` / `bootSec13LiveContext`.
+ *  3. Static repository checks are necessary but NOT sufficient on their own to delete the `alg === 'HS256'`
+ *     branch in `supabaseAuth.ts`. Live operational gates (`PQ3_LIVE_REMOVAL_PRECONDITIONS`) MUST also hold:
+ *       (a) Hosted Supabase GoTrue project configured with asymmetric JWT signing keys (`ES256`/`RS256`) active;
+ *       (b) Production `noteLegacySignIn()` / `alg=HS256` verification telemetry observed at `0` across at least
+ *           one full access-token + refresh-session overlap window;
+ *       (c) End-to-end staging/production sign-in smoke check passing with `SUPABASE_JWT_SECRET` unset;
+ *       (d) Migration of `liveApiServer.ts` and `secHarness.ts` (+ 12 direct signer tests + 2 audit probes)
+ *           to `setSigningKeysForTests` local asymmetric JWKS.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -63,7 +71,54 @@ const PINNED_HS256_REJECTION_OR_INVENTORY_TESTS = [
   'src/tests/security-s16-s18-s34-data-protection.test.ts',
 ] as const;
 
-const SCAN_ROOTS = ['src', 'scripts', 'e2e', 'api', 'supabase', '.github', 'server.ts', 'vercel.json'];
+/** Historical live-probe scripts under `audit/` that still sign HS256 tokens via `SUPABASE_JWT_SECRET`. */
+const PINNED_AUDIT_HS256_CALLERS = [
+  'audit/agent10-2026-11-16/probes/probe-02-tx-fx-partial-update-and-report-brain-500s.ts',
+  'audit/agent6-2026-11-16/probes/run-all-live-probes.ts',
+] as const;
+
+/**
+ * Indirect test callers that do not mention `HS256` or `SUPABASE_JWT_SECRET` directly,
+ * but invoke `signTestJwt`, `startLiveApiServer`, `mintJwt`, or `bootSec13LiveContext`
+ * from `liveApiServer.ts` / `secHarness.ts` (automatically migrated once those 2 helpers switch to JWKS).
+ */
+const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
+  'src/tests/aup01-branding-profiles.test.ts',
+  'src/tests/aup10-14-api-reads.test.ts',
+  'src/tests/aup19-audit-log-ids.test.ts',
+  'src/tests/auth-sessions-945.test.ts',
+  'src/tests/helpers/sec13RouteMatrix.ts',
+  'src/tests/member-sign-in-facts-945.test.ts',
+  'src/tests/refusal-status-914.test.ts',
+  'src/tests/s5-1133-headerless-retry.test.ts',
+  'src/tests/s5-942-payout-run-idempotency.test.ts',
+  'src/tests/sec11-restore-proof.test.ts',
+  'src/tests/security-s11-session-hardening.test.ts',
+  'src/tests/security-s26-admin-audit.test.ts',
+  'src/tests/security-s42-assistant-scopes.test.ts',
+  'src/tests/security-s5-idempotency-matrix.test.ts',
+  'src/tests/security-sec0-bypass-closures.test.ts',
+  'src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts',
+  'src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts',
+  'src/tests/security-sec2-cross-workspace.test.ts',
+  'src/tests/security-sec2b-money-ai-read.test.ts',
+  'src/tests/security-sec2c-idempotency-membership.test.ts',
+  'src/tests/security-sec2d-cache-periodlocks.test.ts',
+  'src/tests/security-sec3-stored-records-presets-tasks.test.ts',
+  'src/tests/security-sec4-sandbox-agents.test.ts',
+  'src/tests/security-sec5-keys-stepup-outbound.test.ts',
+  'src/tests/security-sec6-money-integrity.test.ts',
+  'src/tests/workspace-csv-export-962.test.ts',
+] as const;
+
+export const PQ3_LIVE_REMOVAL_PRECONDITIONS = [
+  'supabase-gotrue-asymmetric-jwks-enabled',
+  'legacy-hs256-signin-telemetry-zero-over-token-expiry-window',
+  'live-asymmetric-signin-smoke-verified-without-shared-secret',
+  'test-harnesses-and-audit-probes-migrated-to-local-jwks',
+] as const;
+
+const SCAN_ROOTS = ['src', 'scripts', 'e2e', 'api', 'audit', 'supabase', '.github', 'server.ts', 'vercel.json'];
 const TEXT_EXT = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.json', '.sql', '.yml', '.yaml']);
 
 function walkRepoFiles(): string[] {
@@ -103,43 +158,60 @@ describe('PQ-3 caller inventory — legacy HS256 sign-in path (supabaseAuth.ts)'
     else process.env.SUPABASE_URL = prevUrl;
   });
 
-  test('zero production, CI, script, SQL, or e2e files reference SUPABASE_JWT_SECRET or mint HS256 tokens outside supabaseAuth.ts', () => {
+  test('zero production, CI, script, SQL, or e2e files reference SUPABASE_JWT_SECRET or mint HS256 tokens outside supabaseAuth.ts, and audit/ probe callers match pinned manifest', () => {
     const files = walkRepoFiles();
     assert.ok(files.length > 500, 'Repo walk must inspect the real codebase');
 
     const nonTestRefs: string[] = [];
+    const auditRefs: string[] = [];
     for (const rel of files) {
       if (rel.startsWith('src/tests/')) continue;
       const code = stripComments(fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8'));
       const mentionsSecret = /\bSUPABASE_JWT_SECRET\b/.test(code);
       const mentionsHs256 = /['"`]HS256['"`]/.test(code);
       if (mentionsSecret || mentionsHs256) {
-        nonTestRefs.push(rel);
+        if (rel.startsWith('audit/')) auditRefs.push(rel);
+        else nonTestRefs.push(rel);
       }
     }
 
-    // Only the legacy verifier branch in supabaseAuth.ts may reference HS256 / SUPABASE_JWT_SECRET in non-test code.
+    // Only the legacy verifier branch in supabaseAuth.ts may reference HS256 / SUPABASE_JWT_SECRET in production/runtime code.
     assert.deepEqual(
       nonTestRefs,
       ['src/server/auth/supabaseAuth.ts'],
       `Unexpected non-test HS256 / SUPABASE_JWT_SECRET caller(s): ${nonTestRefs.join(', ')}`,
     );
+    assert.deepEqual(
+      auditRefs,
+      [...PINNED_AUDIT_HS256_CALLERS],
+      `Unexpected audit/ HS256 / SUPABASE_JWT_SECRET caller(s): ${auditRefs.join(', ')}`,
+    );
+    assert.equal(PQ3_LIVE_REMOVAL_PRECONDITIONS.length, 4);
   });
 
-  test('every test helper and test file referencing HS256 or SUPABASE_JWT_SECRET matches the pinned PQ-3 migration manifest', () => {
+  test('every direct, env-only, and indirect test caller referencing HS256, SUPABASE_JWT_SECRET, or HS256 mint helpers matches the pinned PQ-3 migration manifest', () => {
     const testFiles = walkRepoFiles().filter(f => f.startsWith('src/tests/'));
 
     const helpers: string[] = [];
     const directSigners: string[] = [];
     const envOnly: string[] = [];
     const rejectionOrInventory: string[] = [];
+    const indirectHelperCallers: string[] = [];
 
     for (const rel of testFiles) {
       const raw = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
       const code = stripComments(raw);
       const hasSecret = /\bSUPABASE_JWT_SECRET\b/.test(code);
       const hasHs256 = /['"`]HS256['"`]/.test(code);
-      if (!hasSecret && !hasHs256) continue;
+      if (!hasSecret && !hasHs256) {
+        if (
+          rel !== 'src/tests/pq3-hs256-callers.test.ts' &&
+          /\b(?:signTestJwt|startLiveApiServer|mintJwt|bootSec13LiveContext)\b/.test(code)
+        ) {
+          indirectHelperCallers.push(rel);
+        }
+        continue;
+      }
 
       if (rel === 'src/tests/pq3-hs256-callers.test.ts') {
         rejectionOrInventory.push(rel);
@@ -158,6 +230,7 @@ describe('PQ-3 caller inventory — legacy HS256 sign-in path (supabaseAuth.ts)'
     assert.deepEqual(directSigners, [...PINNED_DIRECT_HS256_SIGNER_TESTS]);
     assert.deepEqual(envOnly, [...PINNED_ENV_ONLY_HS256_TESTS]);
     assert.deepEqual(rejectionOrInventory, [...PINNED_HS256_REJECTION_OR_INVENTORY_TESTS]);
+    assert.deepEqual(indirectHelperCallers, [...PINNED_INDIRECT_HELPER_CALLER_TESTS]);
   });
 
   test('without SUPABASE_JWT_SECRET, HS256 tokens fail closed with auth/invalid-id-token while SIGNIN_TOKEN_ALGORITHMS remain asymmetric-only', async () => {
