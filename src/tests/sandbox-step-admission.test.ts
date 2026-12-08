@@ -18,12 +18,12 @@ describe('SBX-1 step admission: the registry, high-risk acceptance and plan limi
     const admitted = new Set(stepCommandNames());
     assert.ok(admitted.size >= 100, `the books' commands are admitted (${admitted.size})`);
     for (const name of ['customer.create', 'invoice.create', 'payment.receive', 'tasks.create', 'bill.create', 'journal.create',
-      'inventory.adjust', 'chartaccount.delete', 'contact.merge', 'vendor.update', 'project.create']) {
+      'inventory.adjust', 'chartaccount.delete', 'vendor.update', 'project.create']) {
       assert.ok(admitted.has(name), `${name} is a step`);
     }
     for (const name of ['workspace.create', 'workspace.addmember', 'workspace.scheduledeletion', 'apikey.provision', 'account.merge',
       'security.twostep', 'period.unlock', 'period.relock', 'payroll.run', 'bank.reconnect', 'support.ticket', 'user.preferences', 'lease.capitalize',
-      'estimate.signlink', 'record.delete', 'no.such']) {
+      'estimate.signlink', 'record.delete', 'contact.merge', 'contact.delete', 'journaltemplate.save', 'journaltemplate.remove', 'no.such']) {
       assert.ok(!admitted.has(name), `${name} is not a step`);
       assert.throws(() => stepCommand(name), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
     }

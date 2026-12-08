@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { toGeminiDeclaration, type GeminiToolDeclaration } from '../../../assistant/gemini';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { RequestUser } from '../auth/requestUser';
-import { stepCommand, stepCommandNames, stepRisk } from '../commands/sandboxStepCommands';
+import { floMoneyDisplay, stepCommand, stepCommandNames, stepRisk } from '../commands/sandboxStepCommands';
 import type { AnyCommandDefinition, CommandDescription } from '../commands/types';
 import { dimensionNodeInput } from '../commands/dimensions';
 import { workspaceSettingsInput } from '../commands/workspaceSettingsPanel';
@@ -21,6 +21,7 @@ const preferred = [
 // matching the enforced subset, not the public command's misleading broader description.
 const safeSettings = workspaceSettingsInput.pick({ name: true, paymentTermDays: true }).extend({
   reportNotes: z.record(z.string(), z.string().max(2000)).optional(),
+  moneyDisplay: floMoneyDisplay.optional(),
 }).strict();
 const safeNode = z.object({
   createOnly: z.literal(true),
@@ -47,7 +48,7 @@ function floDefinition(command: AnyCommandDefinition): AnyCommandDefinition {
     describe = { sentence: 'Append up to ten new informational label axes; include existing axes unchanged in their original order. Never remove, reorder or alter an existing axis. Built-in axis IDs are reserved; old entry tags can appear in reports. A workspace without a saved axis list must be configured in settings first.',
       example: { dimensions: [{ id: 'property', name: 'Property' }, { id: 'region', name: 'Region', role: 'informational' }] }, refusals: subsetRefusal };
   } else if (command.name === 'workspace.settings') {
-    describe = { sentence: 'Change only the workspace name, paymentTermDays, or save reportNotes; note deletion and other settings are unavailable through Flo.',
+    describe = { sentence: 'Change only the workspace name, paymentTermDays, reportNotes or the complete moneyDisplay (locale and negativeStyle). Money display changes formatting, not the currency or stored amounts. Note deletion and other settings are unavailable through Flo.',
       example: { name: 'Example company', paymentTermDays: 30 }, refusals: subsetRefusal };
     input = safeSettings;
   } else if (command.name === 'stages.move') {

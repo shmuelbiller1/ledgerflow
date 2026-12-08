@@ -23,6 +23,10 @@ test('only individually named safe variants enter; messaging and broad dimension
   assert.equal(safeSettings.input.safeParse({ name: 'Name', invoiceApproval: {} }).success, false);
   assert.equal(safeSettings.input.safeParse({ reportNotes: { pl: null } }).success, false);
   assert.equal(safeSettings.input.safeParse({ name: 'Name', paymentTermDays: 30 }).success, true);
+  assert.equal(safeSettings.input.safeParse({ moneyDisplay: { locale: 'he-IL', negativeStyle: 'accounting' } }).success, true);
+  assert.equal(safeSettings.input.safeParse({ moneyDisplay: { locale: 'he-IL' } }).success, false);
+  assert.equal(safeSettings.input.safeParse({ moneyDisplay: { locale: 'invalid_locale', negativeStyle: 'minus' } }).success, false);
+  assert.equal(safeSettings.input.safeParse({ moneyDisplay: { locale: 'en-US', negativeStyle: 'minus', extra: true } }).success, false);
   const safeNode = commands.find(command => command.name === 'workspace.dimensionnode')!;
   assert.equal(safeNode.input.safeParse({ node: { id: 'x', dimensionId: 'property', description: 'X' } }).success, false);
   assert.equal(safeNode.input.safeParse({ createOnly: true, node: { id: 'x', dimensionId: 'property', description: 'X', consignment: null } }).success, false);

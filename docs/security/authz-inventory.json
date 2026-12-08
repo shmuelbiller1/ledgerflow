@@ -20510,6 +20510,7 @@
       "relatedTests": [
         "src/tests/commands-workspace.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/sandbox-assistant.test.ts"
       ],
@@ -21397,6 +21398,9 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/journal-intercompany-command.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/security-sec6-money-integrity.test.ts"
@@ -22591,6 +22595,7 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
+        "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
@@ -22774,6 +22779,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/purchase-order-approval-server.test.ts",
         "src/tests/purchase-orders-inline.test.tsx",
@@ -23689,6 +23695,7 @@
       },
       "relatedTests": [
         "src/tests/commands-workspace.test.ts",
+        "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
         "src/tests/stages.test.tsx"
       ],
@@ -23724,6 +23731,7 @@
         "src/tests/commands-generated.test.ts",
         "src/tests/commands-workspace.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/stages.test.tsx"
@@ -24076,6 +24084,7 @@
         "src/tests/commands-workspace.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/empty-states-next-ten.test.tsx",
+        "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-record-reads.test.ts",
         "src/tests/sandbox-review.test.ts",
@@ -24262,6 +24271,7 @@
         "src/tests/aup08-time-invoice-remount.test.tsx",
         "src/tests/commands-workspace.test.ts",
         "src/tests/empty-states-next-ten.test.tsx",
+        "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/time-by-project-view.test.tsx",
         "src/tests/time-tracking.test.tsx"
       ],
@@ -25469,8 +25479,10 @@
       "relatedTests": [
         "src/tests/assistant-model-eval.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/sandbox-step-admission.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -25503,6 +25515,7 @@
       "relatedTests": [
         "src/tests/assistant-model-eval.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
@@ -25573,8 +25586,10 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/sandbox-step-admission.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -25606,8 +25621,10 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/sandbox-step-admission.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -25966,6 +25983,7 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
+        "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",

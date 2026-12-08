@@ -1,8 +1,8 @@
 {
   "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
   "registryCount": 247,
-  "admittedCount": 144,
-  "deniedCount": 103,
+  "admittedCount": 138,
+  "deniedCount": 109,
   "groups": [
     {
       "classification": "protected-account-security",
@@ -105,6 +105,7 @@
         "groups.keeprates",
         "groups.setlinemerges",
         "groups.update",
+        "journal.intercompany",
         "notification.read",
         "presence.beat",
         "presence.leave",
@@ -164,7 +165,12 @@
       "classification": "transaction-and-preview-candidate",
       "reason": "Not admitted: transactional safety and complete before/after review not yet established; prove safe overlay/replay, authorization, isolation and consequences before reconsideration.",
       "commands": [
+        "contact.delete",
+        "contact.merge",
         "integration.dismissexception",
+        "journaltemplate.remove",
+        "journaltemplate.save",
+        "time.rates",
         "workspace.branding",
         "workspace.brandingprofiles",
         "workspace.savetemplate"

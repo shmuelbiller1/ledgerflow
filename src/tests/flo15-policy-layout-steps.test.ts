@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import type { RequestUser, UserRequest } from '../server/auth/requestUser';
-import { openSandbox, reviewSandbox } from '../server/commands/sandboxReview';
-import { stepCommand, stepRisk } from '../server/commands/sandboxStepCommands';
+import { openSandbox, reviewSandbox, undoSandboxStep } from '../server/commands/sandboxReview';
+import { safeSandboxInverse, stepCommand, stepRisk } from '../server/commands/sandboxStepCommands';
 import { Firestore } from '../server/db/firestore';
 import { assistantToolsFor, draftableCommands } from '../server/services/assistantCatalog';
 import { BudgetBlocked, enforceBudgetControl, type BudgetWarning } from '../server/services/budgetGuard';
@@ -14,6 +14,8 @@ test('only the reviewed restore and budget policy commands are high-risk additio
     assert.equal(stepCommand(name).name, name);
     assert.equal(stepRisk(name), 'high');
   }
+  for (const name of ['workspace.restoremaps', 'period.relock', 'journal.intercompany', 'record.delete', 'workspace.modules', 'stages.define', 'stages.move', 'time.rates']) assert.equal(safeSandboxInverse(name), false, name);
+  assert.equal(safeSandboxInverse('tasks.remove'), true);
   for (const name of ['workspace.restorebackup', 'workspace.standardcosting', 'workspace.retention'])
     assert.throws(() => stepCommand(name), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
   const workspace = { uid: 'o', members: ['o', 'a', 'b'], roles: { a: 'accountant', b: 'bookkeeper' } };
@@ -30,6 +32,28 @@ describe('FLO-15 budget policy and layout restore against PostgreSQL', { skip: !
   let live: Firestore;
   before(() => { live = new Firestore({ connectionString: url, max: 4 }); });
   after(() => live.terminate());
+
+  test('layout changes cannot undo by restoring an old full snapshot without fresh review', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-layout-undo' });
+    const scope = { workspaceId: f.workspaceId, sandboxId: f.sandboxId };
+    const signature = 'csv_2_12345678';
+    const draft = await f.add('workspace.importmap', { signature, columns: { date: 'Date' }, skipRows: 0 });
+    const accepted = await f.change({ kind: 'accept', revision: draft.revision });
+    const step = accepted.steps[0];
+    assert.equal(step.inverse, null, 'new steps must not offer stale full-snapshot undo');
+    const later = { ...((await f.data(`workspaces/${f.workspaceId}`))?.importColumnMaps as Record<string, unknown>), csv_2_87654321: { columns: { date: 'Later' }, skipRows: 0 } };
+    await live.doc(`workspaces/${f.workspaceId}`).update({ importColumnMaps: later });
+    await assert.rejects(undoSandboxStep({ user: f.owner } as UserRequest, scope, step.id, live), { code: 'SANDBOX_NO_INVERSE' });
+    assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.importColumnMaps, later);
+
+    // A previously accepted step can still have an inverse from before this protection.
+    await live.pool.query(`update sandbox."sandboxSteps" set inverse=$3::jsonb where sandbox_id=$1 and id=$2`, [f.sandboxId, step.id, JSON.stringify({ command: 'workspace.restoremaps', input: { maps: {} } })]);
+    await assert.rejects(undoSandboxStep({ user: f.confirmed } as UserRequest, scope, step.id, live), { code: 'SANDBOX_NO_INVERSE' });
+    assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.importColumnMaps, later);
+    await live.pool.query(`update sandbox."sandboxSteps" set inverse=$3::jsonb where sandbox_id=$1 and id=$2`, [f.sandboxId, step.id, JSON.stringify({ command: 'period.relock', input: {} })]);
+    await assert.rejects(undoSandboxStep({ user: f.confirmed } as UserRequest, scope, step.id, live), { code: 'SANDBOX_NO_INVERSE' });
+    assert.equal((await f.change({ kind: 'review' })).steps[0].state, 'accepted');
+  });
 
   test('budget enforcement can only be weakened after explicit, individual two-step confirmation', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-budget-policy', workspace: { budgetControl: 'block' } });

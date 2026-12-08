@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { STAGE_KINDS } from '../../lib/stages';
 import { commandStageReader, recordCommandReads } from '../db/pg/commandStage';
@@ -36,6 +37,16 @@ const STEP_AREAS: ReadonlySet<string> = new Set([
   'payment', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
 ]);
+/** Full replacement of display preferences, not a partial patch or a change to currency. */
+const validDisplayLocale = (value: string) => {
+  try { return Intl.getCanonicalLocales(value).length === 1; } catch { return false; }
+};
+export const floMoneyDisplay = z.object({
+  locale: z.string().min(1).max(64).regex(/^[A-Za-z0-9-]+$/).refine(validDisplayLocale, 'Use a valid locale'),
+  negativeStyle: z.enum(['minus', 'accounting']),
+}).strict();
+const storedMoneyDisplay = floMoneyDisplay.partial();
+
 /** Individually reviewed commands; neither workspace nor stages is admitted wholesale. */
 const EXTRA_STEPS: ReadonlySet<string> = new Set([
   'query.close', 'stages.define', 'stages.move', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete',
@@ -69,6 +80,10 @@ export function stepRisk(name: string): CommandRisk {
 //    person confirms, from a two-step sign-in (the checklist and a sign-off are `normal`: they change no figure);
 //  - payroll.*: payroll is its own high-risk area with worked-figure tests still to come;
 //  - reportschedule.send and integration.sync/stripeconnect*: an email or a provider call leaves the sandbox;
+//  - journal.intercompany: posts to two workspaces and is not a workspace-scoped sandbox step;
+//  - contact.merge/delete and journaltemplate.save/remove start their own transaction and cannot
+//    actually draft inside the stage. Refuse them at discovery until their handlers are transaction-safe;
+//  - time.rates: its generic preview reports only a count, not the old/new rates;
 //  - numbering.update: not scoped to one workspace;
 //  - consolidation.verify and tax.file: they read other companies' books / the year's filings;
 //  - revenue.recognize and lease.capitalize: two-phase, a live job designs the step first;
@@ -76,14 +91,15 @@ export function stepRisk(name: string): CommandRisk {
 //    query.close uses the transaction and sends no notification; the other query actions stay out.
 //  - workspace.budgetcontrol and workspace.restoremaps: high risk, alone after two-step confirmation;
 //    expose policy consequences and every changed or removed layout before accepting.
-//  - workspace.settings: only workspace name, payment term default and non-deleting report notes;
+//  - workspace.settings: only workspace name, payment term default, non-deleting report notes,
+//    and complete known money-display preferences (not currency);
 //    security, approval, currency, tax, schedules and all other settings stay out.
 //  - workspace.dimensionnode(s): only new active non-consignment values may be drafted; batches
 //    refuse overwrites, duplicates, unknown axes and inactive parents.
 //  - workspace.dimensionaxes: append-only informational axes, retaining every existing axis exactly;
 //    updates, migrations, consignment and broad dimension configuration stay out.
 //  - stages.move: clearing a stage is refused; stage definitions show all before/after lists.
-const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete',
+const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete', 'journaltemplate.save', 'journaltemplate.remove', 'time.rates',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock']);
 
 export function stepCommand(name: string) {
@@ -93,6 +109,15 @@ export function stepCommand(name: string) {
     throw new CommandRefusal('This command is not available as a sandbox step', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
   }
   return command;
+}
+
+/** Undo is an immediate direct command, not the reviewed high-risk step flow. Never use it for
+ * an excluded or high-risk inverse; the person must use the dedicated screen or a new reviewed step. */
+const SNAPSHOT_UNDO_DENIED = new Set(['workspace.modules', 'stages.define', 'stages.move']);
+export function safeSandboxInverse(command: string): boolean {
+  // Full snapshots can erase intervening edits; stage move can clear a stage, which Flo refuses.
+  if (SNAPSHOT_UNDO_DENIED.has(command)) return false;
+  try { stepCommand(command); return stepRisk(command) !== 'high'; } catch { return false; }
 }
 
 /** The commands the assistant may draft, for the tool list and the admission test. */
@@ -193,10 +218,13 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   }
   if (command.name === 'workspace.settings') {
     const keys = Object.keys(fields ?? {});
-    const permitted = new Set(['name', 'paymentTermDays', 'reportNotes']);
+    const permitted = new Set(['name', 'paymentTermDays', 'reportNotes', 'moneyDisplay']);
     const notes = fields?.reportNotes === undefined ? undefined : object(fields.reportNotes);
-    if (!keys.length || keys.some(key => !permitted.has(key)) || (notes && Object.values(notes).some(value => typeof value !== 'string'))) {
-      throw new CommandRefusal('Flo can only change the workspace name, default payment term, or save report notes; note deletion and other settings are unavailable', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    const before = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    const display = fields?.moneyDisplay;
+    if (!keys.length || keys.some(key => !permitted.has(key)) || (notes && Object.values(notes).some(value => typeof value !== 'string')) ||
+      (display !== undefined && (!floMoneyDisplay.safeParse(display).success || (before?.moneyDisplay !== undefined && !storedMoneyDisplay.safeParse(before.moneyDisplay).success)))) {
+      throw new CommandRefusal('Flo can only change the workspace name, default payment term, report notes or a complete supported money display; unknown display fields and other settings are unavailable', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
   }
   const beforeSettings = command.name === 'workspace.settings' || command.name === 'workspace.dimensionaxes'
@@ -223,7 +251,9 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   } }, tx, input,
     db.sandboxId ? false : undefined,
     db.sandboxId ? false : undefined);
-  return { result, summary, date, input, beforeQuery, beforeSettings, inverse: db.sandboxId ? null : command.inverse?.(input, result) ?? null };
+  const inverse = db.sandboxId ? null : command.inverse?.(input, result) ?? null;
+  // Undo executes immediately: it cannot bypass the admission list or high-risk confirmation.
+  return { result, summary, date, input, beforeQuery, beforeSettings, inverse: inverse && safeSandboxInverse(inverse.command) ? inverse : null };
 }
 
 function object(value: unknown): Record<string, unknown> | undefined {
@@ -314,6 +344,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   const settingsLines = settingsInput ? [
     ...(typeof settingsInput.name === 'string' ? [`Workspace name: ${String(settingsBefore?.name ?? '(not set)')} → ${settingsInput.name}`] : []),
     ...(typeof settingsInput.paymentTermDays === 'number' ? [`Default payment term: ${String(settingsBefore?.paymentTermDays ?? '(not set)')} → ${settingsInput.paymentTermDays} days (future defaults)`] : []),
+    ...(settingsInput.moneyDisplay !== undefined ? [`Replace money display: before ${JSON.stringify({ locale: object(settingsBefore?.moneyDisplay)?.locale ?? '(browser default)', negativeStyle: object(settingsBefore?.moneyDisplay)?.negativeStyle ?? 'minus' })}; after ${JSON.stringify({ locale: object(settingsInput.moneyDisplay)?.locale, negativeStyle: object(settingsInput.moneyDisplay)?.negativeStyle })}. This changes display, not stored amounts or currency.`] : []),
     ...Object.entries(object(settingsInput.reportNotes) ?? {}).sort(([a], [b]) => byCodeUnit(a, b))
       .map(([key, value]) => `Report note ${key}: ${String(oldNotes[key] ?? '(not set)')} → ${String(value)}`),
   ] : [];

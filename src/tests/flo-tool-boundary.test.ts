@@ -43,7 +43,7 @@ const NEVER_AREAS = ['account', 'apikey', 'security', 'user', 'groups', 'invite'
 const NEVER_COMMANDS = [
   'workspace.addmember', 'workspace.removemember', 'workspace.invite', 'workspace.revokeinvite', 'workspace.updaterole',
   'workspace.apicreate', 'workspace.create', 'workspace.scheduledeletion', 'workspace.canceldeletion', 'workspace.restorebackup',
-  'workspace.retention', 'period.unlock', 'period.relock', 'transaction.reset', 'billing.recordcompute',
+  'workspace.retention', 'journal.intercompany', 'period.unlock', 'period.relock', 'transaction.reset', 'billing.recordcompute',
   'integration.stripeconnectstart', 'integration.stripeconnectrefresh', 'portal.linkcreate', 'portal.linkrevoke',
   'estimate.signlink', 'document.remove', 'record.delete', 'assistant.setmemory', 'assistant.forgetmemory', 'assistant.forgetremembered',
 ];
