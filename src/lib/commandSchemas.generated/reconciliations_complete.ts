@@ -4,10 +4,10 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part110,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part111,
     "accountId": COMMAND_SCHEMA_PARTS.part52,
-    "statementDate": COMMAND_SCHEMA_PARTS.part131,
-    "statementBalanceCents": COMMAND_SCHEMA_PARTS.part164,
+    "statementDate": COMMAND_SCHEMA_PARTS.part132,
+    "statementBalanceCents": COMMAND_SCHEMA_PARTS.part165,
     "reconciledTransactionIds": {
       "default": COMMAND_SCHEMA_PARTS.part0,
       "maxItems": 5000,

@@ -9961,24 +9961,12 @@
                 "type": "object",
                 "propertyNames": {
                   "type": "string",
-                  "enum": [
-                    "bank",
-                    "opening-balances",
-                    "first-invoice",
-                    "first-reconciliation",
-                    "first-vat-report"
-                  ]
+                  "minLength": 1,
+                  "maxLength": 60
                 },
                 "additionalProperties": {
                   "type": "boolean"
-                },
-                "required": [
-                  "bank",
-                  "opening-balances",
-                  "first-invoice",
-                  "first-reconciliation",
-                  "first-vat-report"
-                ]
+                }
               }
             },
             "required": [

@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "subscriptionId": COMMAND_SCHEMA_PARTS.part110,
+    "subscriptionId": COMMAND_SCHEMA_PARTS.part111,
     "url": COMMAND_SCHEMA_PARTS.part52,
     "description": COMMAND_SCHEMA_PARTS.part26,
     "events": COMMAND_SCHEMA_PARTS.part314,

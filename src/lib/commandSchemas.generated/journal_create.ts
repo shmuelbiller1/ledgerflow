@@ -10,20 +10,20 @@ export const COMMAND_INPUT_SCHEMA = {
         "id": COMMAND_SCHEMA_PARTS.part26,
         "uid": COMMAND_SCHEMA_PARTS.part26,
         "workspaceId": COMMAND_SCHEMA_PARTS.part26,
-        "date": COMMAND_SCHEMA_PARTS.part131,
-        "description": COMMAND_SCHEMA_PARTS.part105,
-        "totalAmountCents": COMMAND_SCHEMA_PARTS.part142,
+        "date": COMMAND_SCHEMA_PARTS.part132,
+        "description": COMMAND_SCHEMA_PARTS.part106,
+        "totalAmountCents": COMMAND_SCHEMA_PARTS.part143,
         "currency": {
           "type": "string",
           "pattern": "^[A-Z]{3}$"
         },
         "originalCurrency": COMMAND_SCHEMA_PARTS.part26,
-        "exchangeRate": COMMAND_SCHEMA_PARTS.part121,
+        "exchangeRate": COMMAND_SCHEMA_PARTS.part122,
         "payee": COMMAND_SCHEMA_PARTS.part26,
         "status": COMMAND_SCHEMA_PARTS.part250,
         "type": COMMAND_SCHEMA_PARTS.part230,
         "lines": COMMAND_SCHEMA_PARTS.part321,
-        "tags": COMMAND_SCHEMA_PARTS.part140,
+        "tags": COMMAND_SCHEMA_PARTS.part141,
         "reference": COMMAND_SCHEMA_PARTS.part61,
         "projectId": COMMAND_SCHEMA_PARTS.part26,
         "isCleared": COMMAND_SCHEMA_PARTS.part71,
@@ -32,7 +32,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "parentEventId": COMMAND_SCHEMA_PARTS.part26,
         "eventId": COMMAND_SCHEMA_PARTS.part26,
         "reversalEventId": COMMAND_SCHEMA_PARTS.part26,
-        "metadata": COMMAND_SCHEMA_PARTS.part167
+        "metadata": COMMAND_SCHEMA_PARTS.part168
       },
       "required": [
         "workspaceId",

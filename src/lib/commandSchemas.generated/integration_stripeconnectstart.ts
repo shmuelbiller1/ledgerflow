@@ -4,8 +4,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "returnUrl": COMMAND_SCHEMA_PARTS.part114,
-    "refreshUrl": COMMAND_SCHEMA_PARTS.part114,
+    "returnUrl": COMMAND_SCHEMA_PARTS.part115,
+    "refreshUrl": COMMAND_SCHEMA_PARTS.part115,
     "country": {
       "type": "string",
       "pattern": "^[A-Za-z]{2}$"
@@ -16,10 +16,10 @@ export const COMMAND_INPUT_SCHEMA = {
       "format": "email",
       "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
     },
-    "displayName": COMMAND_SCHEMA_PARTS.part109,
-    "cashAccountId": COMMAND_SCHEMA_PARTS.part107,
-    "revenueAccountId": COMMAND_SCHEMA_PARTS.part107,
-    "feeAccountId": COMMAND_SCHEMA_PARTS.part107
+    "displayName": COMMAND_SCHEMA_PARTS.part110,
+    "cashAccountId": COMMAND_SCHEMA_PARTS.part108,
+    "revenueAccountId": COMMAND_SCHEMA_PARTS.part108,
+    "feeAccountId": COMMAND_SCHEMA_PARTS.part108
   },
   "required": [
     "returnUrl",

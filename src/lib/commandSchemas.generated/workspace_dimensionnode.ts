@@ -9,17 +9,17 @@ export const COMMAND_INPUT_SCHEMA = {
       "description": "Refuse an existing label instead of replacing it.",
       "type": "boolean"
     },
-    "dimensionId": COMMAND_SCHEMA_PARTS.part107,
-    "nodeId": COMMAND_SCHEMA_PARTS.part107,
+    "dimensionId": COMMAND_SCHEMA_PARTS.part108,
+    "nodeId": COMMAND_SCHEMA_PARTS.part108,
     "fields": {
       "type": "object",
       "properties": {
         "description": COMMAND_SCHEMA_PARTS.part64,
-        "aliases": COMMAND_SCHEMA_PARTS.part160,
+        "aliases": COMMAND_SCHEMA_PARTS.part161,
         "status": COMMAND_SCHEMA_PARTS.part100,
         "parentId": {
           "anyOf": [
-            COMMAND_SCHEMA_PARTS.part107,
+            COMMAND_SCHEMA_PARTS.part108,
             COMMAND_SCHEMA_PARTS.part20
           ]
         },

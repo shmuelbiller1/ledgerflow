@@ -5,7 +5,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "collection": COMMAND_SCHEMA_PARTS.part216,
-    "id": COMMAND_SCHEMA_PARTS.part111
+    "id": COMMAND_SCHEMA_PARTS.part112
   },
   "required": [
     "collection",

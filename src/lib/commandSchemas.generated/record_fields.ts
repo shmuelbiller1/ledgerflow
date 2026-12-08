@@ -18,7 +18,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "vendors"
       ]
     },
-    "id": COMMAND_SCHEMA_PARTS.part111,
+    "id": COMMAND_SCHEMA_PARTS.part112,
     "fields": COMMAND_SCHEMA_PARTS.part289,
     "expected": COMMAND_SCHEMA_PARTS.part289
   },

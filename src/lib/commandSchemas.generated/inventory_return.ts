@@ -10,7 +10,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "string",
       "pattern": "^ret_[a-z0-9]{8,40}$"
     },
-    "date": COMMAND_SCHEMA_PARTS.part131,
+    "date": COMMAND_SCHEMA_PARTS.part132,
     "lines": COMMAND_SCHEMA_PARTS.part283,
     "inventoryAccountId": COMMAND_SCHEMA_PARTS.part52,
     "cogsAccountId": COMMAND_SCHEMA_PARTS.part52,

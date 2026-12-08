@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part110,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part111,
     "name": COMMAND_SCHEMA_PARTS.part58,
     "description": COMMAND_SCHEMA_PARTS.part63,
     "adjusting": COMMAND_SCHEMA_PARTS.part29,
@@ -14,9 +14,9 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "accountId": COMMAND_SCHEMA_PARTS.part108,
-          "debitCents": COMMAND_SCHEMA_PARTS.part142,
-          "creditCents": COMMAND_SCHEMA_PARTS.part142,
+          "accountId": COMMAND_SCHEMA_PARTS.part109,
+          "debitCents": COMMAND_SCHEMA_PARTS.part143,
+          "creditCents": COMMAND_SCHEMA_PARTS.part143,
           "dimensions": {
             "type": "object",
             "propertyNames": {

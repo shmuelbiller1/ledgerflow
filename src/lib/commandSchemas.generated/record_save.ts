@@ -5,16 +5,16 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "collection": COMMAND_SCHEMA_PARTS.part216,
-    "id": COMMAND_SCHEMA_PARTS.part111,
+    "id": COMMAND_SCHEMA_PARTS.part112,
     "data": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part110,
+      "propertyNames": COMMAND_SCHEMA_PARTS.part111,
       "additionalProperties": COMMAND_SCHEMA_PARTS.part1
     },
     "unset": {
       "maxItems": 50,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part110
+      "items": COMMAND_SCHEMA_PARTS.part111
     },
     "create": COMMAND_SCHEMA_PARTS.part29
   },

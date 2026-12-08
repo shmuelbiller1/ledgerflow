@@ -4,15 +4,15 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "date": COMMAND_SCHEMA_PARTS.part131,
+    "date": COMMAND_SCHEMA_PARTS.part132,
     "balances": {
       "maxItems": 300,
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "accountId": COMMAND_SCHEMA_PARTS.part108,
-          "amountCents": COMMAND_SCHEMA_PARTS.part164
+          "accountId": COMMAND_SCHEMA_PARTS.part109,
+          "amountCents": COMMAND_SCHEMA_PARTS.part165
         },
         "required": COMMAND_SCHEMA_PARTS.part46,
         "additionalProperties": false
