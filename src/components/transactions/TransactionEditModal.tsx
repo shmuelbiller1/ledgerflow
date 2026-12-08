@@ -13,7 +13,7 @@ import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { isLockedDate } from '../../lib/periodLock';
 import { isDocumentEntry } from '../../lib/transactionEdits';
 import { TransactionEditModalView } from './TransactionEditModalView';
-import { accountUses, fieldUses, rankBest, rankStrings, todayKey } from '../../lib/suggestionRanking';
+import { accountUses, fieldUses, rankBest, rankStrings, todayKey, fieldValues } from '../../lib/suggestionRanking';
 import { suggestCategory } from '../../lib/entrySuggestions';
 import { previewExchangeDifference, includeExchangeDifference, exchangeDifferenceAccount, sharedExchangeLabels, type ExchangeDifferenceLabels } from '../../lib/exchangeDifferenceDraft';
 
@@ -90,8 +90,8 @@ function useTransactionEditModalModel({
   const transactions = useLedgerStore(s => s.transactions);
   // KBD-2: best first in the payee, project and account lists
   const today = todayKey();
-  const payeeChoices = useMemo(() => rankStrings((transactions || []).map(t => t.payee), fieldUses(transactions, t => t.payee, today)), [transactions, today]);
-  const projectChoices = useMemo(() => rankStrings([...(projects || []).filter(p => p.status !== 'archived').map(p => p.name), ...(transactions || []).map(t => t.project)], fieldUses(transactions, t => t.project, today)), [projects, transactions, today]);
+  const payeeChoices = useMemo(() => rankStrings(fieldValues(transactions, t => t.payee), fieldUses(transactions, t => t.payee, today)), [transactions, today]);
+  const projectChoices = useMemo(() => rankStrings([...(projects || []).filter(p => p.status !== 'archived').map(p => p.name), ...fieldValues(transactions, t => t.project)], fieldUses(transactions, t => t.project, today)), [projects, transactions, today]);
   const guessedAccountId = useMemo(() => suggestCategory(description, transactions || [], accounts)?.id ?? null, [description, transactions, accounts]);
   const rankedAccounts = useMemo(() => rankBest(accounts, { idOf: a => a.id, nameOf: a => a.name, uses: accountUses(transactions, today), firstId: guessedAccountId }), [accounts, transactions, today, guessedAccountId]);
   const activeDimensions = currentWorkspace?.dimensions || DEFAULT_WORKSPACE_DIMENSIONS;

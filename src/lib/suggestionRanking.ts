@@ -12,6 +12,7 @@
  * was typed, so the best one is the one Tab takes.
  */
 import type { Transaction } from '../model/ledger';
+import { isPostable } from './txFilters';
 
 export interface Use { score: number; last: string }
 export type Uses = Map<string, Use>;
@@ -71,7 +72,8 @@ export function rankStrings(values: Iterable<string | null | undefined>, uses: U
   return rankBest([...seen.values()], { idOf: v => v.toLocaleLowerCase(), nameOf: v => v, uses: folded, firstId: firstKey && seen.has(firstKey) ? firstKey : null });
 }
 
-const counted = (tx: Transaction) => tx.status !== 'void' && tx.status !== 'draft' && tx.status !== 'failed';
+// Voided, draft, failed and deleted entries are not suggestions (the same rule the ledger's totals use).
+const counted = (tx: Transaction) => isPostable(tx);
 
 /** How often (and how recently) each account was booked to. */
 export function accountUses(transactions: readonly Transaction[] | null | undefined, today: string): Uses {
@@ -81,6 +83,16 @@ export function accountUses(transactions: readonly Transaction[] | null | undefi
     for (const l of tx.lines ?? []) addUse(uses, l.accountId, tx.date, today);
   }
   return uses;
+}
+
+/** The values a transaction field (payee, project, …) holds on entries that count. */
+export function fieldValues(transactions: readonly Transaction[] | null | undefined, pick: (tx: Transaction) => string | null | undefined): string[] {
+  const values: string[] = [];
+  for (const tx of transactions ?? []) {
+    const value = counted(tx) ? pick(tx) : null;
+    if (value) values.push(value);
+  }
+  return values;
 }
 
 /** How often each value of a transaction field (payee, project, …) was used. */

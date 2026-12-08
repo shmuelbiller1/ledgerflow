@@ -8,7 +8,7 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React, { useState } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { accountUses, addUse, fieldUses, rankBest, rankStrings, type Uses } from '../lib/suggestionRanking';
+import { accountUses, addUse, fieldUses, fieldValues, rankBest, rankStrings, type Uses } from '../lib/suggestionRanking';
 import { forgetPicks, installKeyboardSuggest, orderChoices, pickFieldKey } from '../lib/keyboardSuggest';
 import { mileagePlaces } from '../lib/expenseClaims';
 import type { Transaction } from '../types';
@@ -43,6 +43,18 @@ describe('best-first ranking', () => {
     assert.equal(out[0].toLowerCase(), 'amazon');
     assert.deepEqual(out.slice(1), ['Shufersal', 'Zap']);
     assert.equal(rankStrings(['ILS', 'USD', 'EUR'], new Map(), 'usd')[0], 'USD');
+  });
+
+  test('voided, draft and deleted entries are not suggested and do not count as use', () => {
+    const txs = [
+      tx('2026-12-01', 'a', { payee: 'Kept' }),
+      tx('2026-12-02', 'b', { payee: 'Voided', status: 'void' }),
+      tx('2026-12-03', 'c', { payee: 'Draft', status: 'draft' }),
+      tx('2026-12-04', 'd', { payee: 'Deleted', deletedAt: '2026-12-05' }),
+    ];
+    assert.deepEqual(fieldValues(txs, t => t.payee), ['Kept']);
+    assert.deepEqual([...fieldUses(txs, t => t.payee, TODAY).keys()], ['Kept']);
+    assert.deepEqual([...accountUses(txs, TODAY).keys()], ['a']);
   });
 
   test('earlier picks in a field come right after the guess; one memory per kind of field', () => {

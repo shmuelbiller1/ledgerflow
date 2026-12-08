@@ -8,6 +8,7 @@ import { describeTransfer, transferLines } from '../../lib/assetTransfer';
 import { formatCurrency } from '../../lib/utils';
 import type { ChartAccount, FixedAsset } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { addUse, rankStrings, todayKey, type Uses } from '../../lib/suggestionRanking';
 
 /**
@@ -36,6 +37,7 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
   const [location, setLocation] = useState(asset.location || '');
   // KBD-2: the workspace's locations and where other assets are, the busiest first
   const locationListId = useId();
+  useLedgerCollections('assets');
   const nodes = useLedgerStore(st => st.dimensionNodes);
   const assets = useLedgerStore(st => st.assets);
   const locationChoices = useMemo(() => {
