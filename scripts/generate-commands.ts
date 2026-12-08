@@ -275,12 +275,24 @@ export function renderCommandArtifacts(): Record<string, string> {
   };
 }
 
+/**
+ * Writes every artifact, and removes a generated file whose command no longer exists so a renamed or
+ * deleted command cannot leave a stale module behind.
+ */
 export function writeCommandArtifacts(root = ROOT): string[] {
   const files = renderCommandArtifacts();
   for (const [relativePath, content] of Object.entries(files)) {
     const destination = path.join(root, relativePath);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.writeFileSync(destination, content);
+  }
+  for (const directory of ['src/lib/commandSchemas.generated', 'src/lib/commandManifests.generated']) {
+    const keep = new Set(Object.keys(files).filter(file => file.startsWith(`${directory}/`)).map(file => path.basename(file)));
+    const dir = path.join(root, directory);
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir)) {
+      if (name.endsWith('.ts') && !keep.has(name)) fs.rmSync(path.join(dir, name));
+    }
   }
   return Object.keys(files);
 }

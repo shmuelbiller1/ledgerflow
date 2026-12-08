@@ -804,7 +804,7 @@ jobs:
   security_cross_engine:
     name: security-cross-engine
     needs: changes
-    if: ${{ needs.changes.outputs.browser_mode == 'full' || contains(needs.changes.outputs.targeted_specs, '"e2e/cross-engine-security.spec.ts"') }}
+    if: ${{ needs.changes.outputs.browser_mode == 'full' || contains(needs.changes.outputs.targeted_specs, '"e2e/cross-engine-security.spec.ts"') || contains(needs.changes.outputs.targeted_specs, '"e2e/cross-engine-excel.spec.ts"') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -897,4 +897,4 @@ jobs:
           LF_EXTERNAL_WEB_SERVER=1 \
           LF_REQUIRE_PRODUCTION_SECURITY=1 \
           PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 \
-          node_modules/.bin/playwright test e2e/cross-engine-security.spec.ts --project=chromium --project=firefox --project=webkit
+          node_modules/.bin/playwright test e2e/cross-engine-security.spec.ts e2e/cross-engine-excel.spec.ts --project=chromium --project=firefox --project=webkit
