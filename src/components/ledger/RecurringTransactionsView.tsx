@@ -31,6 +31,7 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { inBackground } from '../../lib/inBackground';
 import { useUIStore } from '../../stores/useUIStore';
+import { useReportText } from '../reporting/useReportText';
 
 /**
  * Recurring invoices and entries. The daily job (src/server/services/recurringService.ts) runs
@@ -40,6 +41,7 @@ import { useUIStore } from '../../stores/useUIStore';
 const FREQUENCIES: RecurringTransaction['frequency'][] = ['daily', 'weekly', 'monthly', 'quarterly', 'yearly'];
 
 export default function RecurringTransactionsView() {
+  const reportText = useReportText();
   const recurring = useLedgerStore(s => s.recurring);
   // I-23: a schedule's name suggests the names and payees the other schedules use, most used first
   const scheduleNames = useMemo(() => suggestionsFrom(recurring || [], r => [r.description, r.payee]), [recurring]);
@@ -188,7 +190,7 @@ emptyRow={<tr>
                   </td>
                 </tr>}
 columns={[
-{ header: "Template Description", headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-3">
+{ header: reportText('r.col-template-description', 'Template Description'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-3">
                       <div className="h-8 w-8 rounded-lg bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 flex items-center justify-center shrink-0">
                         {(rule.type === 'invoice' || rule.invoiceTemplate || rule.template?.tags?.includes('invoice')) ? <FileText aria-hidden="true" size={16} aria-label="Invoice" />
                           : rule.type === 'bill' ? <Receipt aria-hidden="true" size={16} aria-label="Bill" /> : <DollarSign aria-hidden="true" size={16} aria-label="Entry" />}
@@ -201,16 +203,16 @@ columns={[
                         <p className="text-xs text-zinc-500 dark:text-zinc-400">{rule.payee || 'Internal Transfer'}</p>
                       </div>
                     </div>) },
-{ header: "Frequency", headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm text-[var(--text)]">
+{ header: reportText('r.frequency', 'Frequency'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm text-[var(--text)]">
                       <Clock aria-hidden="true" size={14} className="text-zinc-400" />
                       <InlineEdit kind="select" value={rule.frequency} label={`How often ${rule.description} runs`} canEdit={canEdit}
                         options={FREQUENCIES.map(f => ({ value: f, label: getFrequencyLabel(f) }))} display={getFrequencyLabel(rule.frequency)}
                         onSave={v => updateEntity('recurring', rule.id, { frequency: String(v) as RecurringTransaction['frequency'] }, 'Saved')} />
                     </div>) },
-{ header: "Last Run", headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<p className="text-sm text-[var(--text)]">
+{ header: reportText('r.col-last-run', 'Last Run'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<p className="text-sm text-[var(--text)]">
                       {rule.lastOccurrence ? format(parseISO(rule.lastOccurrence), 'MMM dd, yyyy') : 'Never'}
                     </p>) },
-{ header: "Next Occurrence", headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm font-medium text-indigo-500">
+{ header: reportText('r.col-next-occurrence', 'Next Occurrence'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm font-medium text-indigo-500">
                       <Calendar aria-hidden="true" size={14} />
                       {/* the next date also sets the day of the month it keeps to */}
                       <InlineEdit kind="date" value={rule.nextOccurrence} label={`Next date of ${rule.description}`} canEdit={canEdit}
@@ -218,10 +220,10 @@ columns={[
                         validate={v => (!v ? 'Enter a date' : rule.lastOccurrence && String(v) <= rule.lastOccurrence ? `After the last run (${rule.lastOccurrence})` : null)}
                         onSave={v => updateEntity('recurring', rule.id, { nextOccurrence: String(v), anchorDay: Number(String(v).slice(8, 10)) }, 'Next date saved')} />
                     </div>) },
-{ header: "Amount", headClassName: "px-6 py-4 text-right", className: "px-6 py-4 text-right", cell: rule => (<p className="text-sm font-bold text-[var(--text)]">
+{ header: reportText('r.amount', 'Amount'), headClassName: "px-6 py-4 text-right", className: "px-6 py-4 text-right", cell: rule => (<p className="text-sm font-bold text-[var(--text)]">
                       {formatCurrency(rule.amountCents || 0)}
                     </p>) },
-{ header: "Status", headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<><span className={cn(
+{ header: reportText('r.status', 'Status'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<><span className={cn(
                       "px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider border",
                       getStatusColor(rule.isActive ? 'active' : 'paused')
                     )}>
