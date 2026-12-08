@@ -366,6 +366,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const txs = saleSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Transaction);
       const bills = billSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Bill);
       const problem = validateConsignmentSettlement({
+        postingDate: String(document.date || document.issueDate || '').slice(0, 10),
         settlement: settlementMeta,
         vendorId: String(document.vendorId || ''),
         transactions: txs,

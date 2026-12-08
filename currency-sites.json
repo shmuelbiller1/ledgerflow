@@ -217,7 +217,6 @@
  "no-currency|src/components/planning/CashFlowPredictor.tsx|CashFlowPredictor": 7,
  "no-currency|src/components/platform/settings/ImportSettings.tsx|cell": 1,
  "no-currency|src/components/platform/settings/ImportSettings.tsx|WorkspaceImportSettings": 2,
- "no-currency|src/components/platform/settings/MigrationTrialBalanceProof.tsx|amount": 1,
  "no-currency|src/components/platform/settings/RulesSettingsView.tsx|RulesSettingsView": 2,
  "no-currency|src/components/platform/settings/WorkspaceExportDialog.tsx|exportData": 3,
  "no-currency|src/components/projects/ProjectInlineDetails.tsx|ProjectInlineDetails": 1,

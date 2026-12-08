@@ -22,6 +22,14 @@ export interface StagedAttachmentsFieldProps {
   fieldError?: React.ReactNode;
 }
 
+const stagedFileKeys = new WeakMap<File, string>();
+let nextStagedFileKey = 0;
+function stagedFileKey(file: File): string {
+  let key = stagedFileKeys.get(file);
+  if (!key) { key = `staged-file-${++nextStagedFileKey}`; stagedFileKeys.set(file, key); }
+  return key;
+}
+
 interface StagedPreviewState {
   name: string;
   fileUrl: string;
@@ -141,7 +149,7 @@ export default function StagedAttachmentsField({
           <span className="text-xs font-bold text-zinc-600 dark:text-zinc-300 uppercase tracking-widest">
             Drop files here or select files
           </span>
-          <span className="text-[11px] text-[var(--muted)]">
+          <span className="text-xs text-[var(--muted)]">
             Up to 700 KB per file · PDF, JPEG, PNG, WebP preview supported
           </span>
           <input
@@ -163,7 +171,7 @@ export default function StagedAttachmentsField({
           <ul className="space-y-1.5 mt-2" aria-label={`Files to keep with the ${recordNoun}`}>
             {files.map((f, idx) => (
               <li
-                key={`${f.name}-${f.size}-${f.lastModified}-${idx}`}
+                key={stagedFileKey(f)}
                 className="flex items-center justify-between gap-2 px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 text-xs rounded-lg"
               >
                 <div className="min-w-0 flex items-center gap-2 truncate">
@@ -202,11 +210,10 @@ export default function StagedAttachmentsField({
 
       {preview && previewKind && previewSrc && (
         <div
+          {...dialogProps}
           className="fixed inset-0 z-[260] flex items-center justify-center bg-black/60 p-4"
-          onClick={e => { if (e.target === e.currentTarget) setPreview(null); }}
         >
           <div
-            {...dialogProps}
             className="w-full max-w-3xl max-h-[85vh] rounded-xl bg-[var(--surface)] border border-[var(--line)] shadow-xl flex flex-col overflow-hidden"
           >
             <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--line)]">

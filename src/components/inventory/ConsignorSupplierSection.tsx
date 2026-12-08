@@ -104,8 +104,10 @@ export default function ConsignorSupplierSection({
       setLocId('');
       setVendorId('');
       setAgreedCostMajor('');
+      return true;
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -133,8 +135,10 @@ export default function ConsignorSupplierSection({
       );
       toast.success(moveDir === 'receive' ? 'Consigned stock received' : 'Consigned stock returned to supplier');
       onMovesChanged?.();
+      return true;
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -163,6 +167,7 @@ export default function ConsignorSupplierSection({
       toast.success(`Drafted consignment settlement bill (${draft.number})`);
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
+      return false;
     } finally {
       setBusy(false);
     }

@@ -84,6 +84,19 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
         throw Object.assign(new HttpError('That journal entry is not in this workspace.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
       }
     }
+    // SEC-2e: prevent parent-child linking of an attachment to an existing record owned by another workspace
+    const linkedCollection = typeof fields.linkedCollection === 'string' ? fields.linkedCollection.trim() : '';
+    const linkedId = typeof fields.linkedId === 'string' ? fields.linkedId.trim() : '';
+    if (linkedCollection && linkedId) {
+      if (linkedCollection === 'workspaces' && linkedId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('That linked record is not in this workspace.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
+      }
+      const linkedSnap = await tx.get(ctx.db.collection(linkedCollection).doc(linkedId));
+      const linkedWorkspaceId = (linkedSnap.data() as Record<string, unknown> | undefined)?.workspaceId;
+      if (linkedSnap.exists && typeof linkedWorkspaceId === 'string' && linkedWorkspaceId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('That linked record is not in this workspace.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
+      }
+    }
     if (!id) {
       const ref = ctx.db.collection('documents').doc();
       const rowId = (ref as unknown as { id: string }).id;

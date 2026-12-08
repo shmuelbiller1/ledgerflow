@@ -215,15 +215,55 @@ function parseEmailDateISO(rawDate: string | undefined): string | undefined {
   return parsed.toISOString().slice(0, 10);
 }
 
+/** Extract text only; never return HTML for rendering. Drop raw script/style bodies, including malformed endings. */
 function stripSimpleHtml(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const text: string[] = [];
+  let hidden: string | undefined;
+  let i = 0;
+  while (i < html.length) {
+    if (html[i] !== '<') {
+      if (!hidden) text.push(html[i]);
+      i++;
+      continue;
+    }
+    if (!hidden && html.startsWith('<!--', i)) {
+      const end = html.indexOf('-->', i + 4);
+      i = end < 0 ? html.length : end + 3;
+      text.push(' ');
+      continue;
+    }
+    let cursor = i + 1;
+    const closing = html[cursor] === '/';
+    if (closing) cursor++;
+    const start = cursor;
+    while (cursor < html.length && /[a-z0-9]/i.test(html[cursor])) cursor++;
+    const name = html.slice(start, cursor).toLowerCase();
+    if (!name || (cursor < html.length && !/[\s/>]/.test(html[cursor]))) {
+      if (!hidden) text.push('<');
+      i++;
+      continue;
+    }
+    let quote: string | undefined;
+    while (cursor < html.length) {
+      const ch = html[cursor++];
+      if (quote) { if (ch === quote) quote = undefined; }
+      else if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === '>') break;
+    }
+    // An unclosed tag cannot contribute trustworthy receipt text.
+    if (html[cursor - 1] !== '>' || quote) break;
+    if (hidden) {
+      if (closing && name === hidden) { hidden = undefined; text.push(' '); }
+    } else if (!closing && (name === 'script' || name === 'style')) {
+      hidden = name;
+    } else {
+      // Preserve block boundaries for amount labels without joining words across tags.
+      text.push(['p', 'div', 'br', 'tr', 'li'].includes(name) ? '\n' : ' ');
+    }
+    i = cursor;
+  }
+  return text.join('').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&')
+    .replace(/[^\S\n]+/g, ' ').trim();
 }
 
 interface RawMimeLeaf {
@@ -323,13 +363,14 @@ function matchWorkspaceVendor(fromName: string, fromEmail: string, vendors: Vend
 }
 
 const TOTAL_LABELS = [
-  /(?:grand\s+total|amount\s+due|total\s+paid|amount\s+charged|total)\s*[:-]?\s*(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)/i,
-  /(?:סה["״]כ\s+לתשלום|סה["״]כ\s+כולל\s+מע["״]מ|סכום\s+לתשלום|סה["״]כ)\s*[:-]?\s*(?:ILS|NIS|ש["״]ח|₪)?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)/i,
+  /\b(?:grand\s+total|amount\s+due|total\s+paid|amount\s+charged)\b\s*[:-]?\s*(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s*%)/i,
+  /(?:סה["״]כ\s+לתשלום|סה["״]כ\s+כולל\s+מע["״]מ|סכום\s+לתשלום|סה["״]כ)\s*[:-]?\s*(?:ILS|NIS|ש["״]ח|₪)?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s*%)/i,
+  /\btotal\b\s*[:-]?\s*(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|[$₪€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s*%)/i,
 ];
 
 const TAX_LABELS = [
-  /(?:sales\s+tax|vat|gst|input\s+tax|tax)\s*[:-]?\s*(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)/i,
-  /(?:מע["״]מ)\s*[:-]?\s*(?:ILS|NIS|ש["״]ח|₪)?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)/i,
+  /\b(?:sales\s+tax|vat|gst|input\s+tax|tax)\b\s*[:-]?\s*(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s*%)/i,
+  /(?:מע["״]מ)\s*[:-]?\s*(?:ILS|NIS|ש["״]ח|₪)?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s*%)/i,
 ];
 
 /**
@@ -365,6 +406,11 @@ export function parseReceiptEmail(
       const decoded = decodeBytesToText(bytes, leaf.charset).trim();
       if (leaf.contentType === 'text/plain') plainParts.push(decoded);
       else htmlParts.push(stripSimpleHtml(decoded));
+      continue;
+    }
+
+    if (leaf.disposition === 'inline' && leaf.contentType.startsWith('image/')) {
+      skippedAttachments.push({ filename: leaf.filename || 'inline image', reason: 'Inline image is not a receipt attachment' });
       continue;
     }
 
@@ -425,7 +471,8 @@ export function parseReceiptEmail(
   const matchedVendor = matchWorkspaceVendor(fromName, fromEmail, vendors);
 
   for (const att of attachments) {
-    const combinedText = [att.ocrText || '', subject, bodyText].filter(Boolean).join('\n');
+    // Never copy one email-wide amount/reference to several independent receipts.
+    const combinedText = att.ocrText?.trim() || (attachments.length === 1 ? [subject, bodyText].join('\n') : '');
     const currency = detectCurrency(combinedText, defaultCurrency);
     const amountCents = extractLabeledAmountCents(combinedText, TOTAL_LABELS, currency);
     const rawTax = extractLabeledAmountCents(combinedText, TAX_LABELS, currency);

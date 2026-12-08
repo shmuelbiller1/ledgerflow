@@ -8,6 +8,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { useBookCurrency } from './useBookCurrency';
 import { useEntityOperations } from './useEntityOperations';
+import { useLedgerCollections } from './useLedgerCollections';
 import type { Invoice } from '../types';
 
 /**
@@ -15,6 +16,7 @@ import type { Invoice } from '../types';
  * and open Credit Notes so the user can review, adjust, or issue it (A-185).
  */
 export function useDraftCreditNoteFromInvoice() {
+  useLedgerCollections('creditNotes', 'customers');
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   const workspaceCurrency = useBookCurrency();

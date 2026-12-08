@@ -5,7 +5,7 @@ import { validStandardCost } from '../../lib/standardCostSettings';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { MODULES, modulesProblem, type Modules } from '../../lib/modules';
 import { RetentionSettingsSchema, retentionFor } from '../../lib/retention';
-import { allocateInTransaction, formatDocumentNumber, NUMBERED_TYPES, resolveSeries, type NumberedType } from '../services/numberingService';
+import { allocateInTransaction, formatDocumentNumber, numberingDocId, NUMBERED_TYPES, resolveSeries, type NumberedType } from '../services/numberingService';
 import { moduleAuditSummary, ModuleSettingError, setModulesInTransaction } from '../services/moduleService';
 import {
   completeSetupInTransaction,
@@ -223,6 +223,8 @@ export const workspaceRetentionCommand: CommandDefinition<typeof workspaceRetent
 
 export const workspaceNextNumberInput = z.object({
   type: z.enum(NUMBERED_TYPES as unknown as [NumberedType, ...NumberedType[]]),
+  entityId: z.string().trim().min(1).max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -').optional(),
+  language: z.enum(['en', 'he']).optional(),
 }).strict();
 type WorkspaceNextNumberInput = z.output<typeof workspaceNextNumberInput>;
 type WorkspaceNextNumberResult = { type: NumberedType; number: string };
@@ -236,13 +238,13 @@ export const workspaceNextNumberCommand: CommandDefinition<typeof workspaceNextN
   input: workspaceNextNumberInput,
   roles: ['owner', 'accountant', 'bookkeeper'],
   async handler(ctx, tx, input: WorkspaceNextNumberInput) {
-    const number = await allocateInTransaction(ctx.db, tx, ctx.workspaceId, input.type, numberingDate());
+    const number = await allocateInTransaction(ctx.db, tx, ctx.workspaceId, input.type, numberingDate(), input);
     return { type: input.type, number };
   },
   async preview(ctx, input) {
     const today = numberingDate();
-    const stored = await ctx.db.collection('numberingSeries').doc(`${ctx.workspaceId}_${input.type}`).get();
-    const series = resolveSeries(input.type, stored.data(), ctx.workspace, today);
+    const stored = await ctx.db.collection('numberingSeries').doc(numberingDocId(ctx.workspaceId, input.type, input)).get();
+    const series = resolveSeries(input.type, stored.data(), ctx.workspace, today, input);
     return {
       title: `Preview the next ${input.type} number`,
       lines: [formatDocumentNumber(series), 'Preview only; execution reserves this number.'],

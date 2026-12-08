@@ -1,7 +1,7 @@
 import express from 'express';
 import { z } from 'zod';
 import { getDb } from '../db/firestore';
-import { numberingSeriesInput, numberingTypeInput, numberingUpdateCommand } from '../commands/numbering';
+import { numberingEntityInput, numberingLanguageInput, numberingSeriesInput, numberingTypeInput, numberingUpdateCommand } from '../commands/numbering';
 import type { CommandExecutionOutcome } from '../commands/types';
 import { NumberingError, readNumbering, type NumberingView } from '../services/numberingService';
 import type { CommandRunnerDependencies } from '../utils/commandExecutor';
@@ -37,13 +37,24 @@ function numberingCommandResponse(outcome: CommandExecutionOutcome) {
   return commandFailureResponse(outcome, 'Document numbering could not be saved');
 }
 
+const numberingQueryInput = z.object({
+  entityId: numberingEntityInput.optional(),
+  language: numberingLanguageInput.optional(),
+});
+
 /** Factory allows the same registered route to be tested with an isolated command runner database. */
 export function createNumberingRouter(dependencies: CommandRunnerDependencies = {}): express.Router {
   const router = express.Router({ mergeParams: true });
 
   router.get('/', async (req, res) => {
     try {
-      res.json({ status: 'success', series: await readNumbering((dependencies.getDb || getDb)(), String((req.params as Record<string, string>).workspaceId)) });
+      const rawEntity = typeof req.query.entityId === 'string' && req.query.entityId.trim() ? req.query.entityId.trim() : undefined;
+      const rawLanguage = typeof req.query.language === 'string' && req.query.language.trim() ? req.query.language.trim() : undefined;
+      const query = numberingQueryInput.parse({ entityId: rawEntity, language: rawLanguage });
+      res.json({
+        status: 'success',
+        series: await readNumbering((dependencies.getDb || getDb)(), String((req.params as Record<string, string>).workspaceId), undefined, query),
+      });
     } catch (err) { fail(res, err); }
   });
 

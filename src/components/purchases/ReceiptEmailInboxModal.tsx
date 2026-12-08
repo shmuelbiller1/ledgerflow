@@ -9,10 +9,9 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { workspaceActor } from '../../lib/guestActor';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { isArchivedParty } from '../../lib/contacts';
-import { saveDocument } from '../../lib/recordWrites';
+import { stageEmailReceiptDraft, type EmailReceiptFile } from '../../lib/emailReceiptStaging';
 import { getLocalDateISO } from '../../lib/utils';
 import { parseReceiptAmount, receiptAmountText } from '../../lib/snapReceipt';
 import {
@@ -52,7 +51,6 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const vendors = useLedgerStore(s => s.vendors);
   useLedgerCollections('vendors');
-  const { addEntity } = useEntityOperations();
 
   const activeVendors = vendors.filter(v => !isArchivedParty(v));
   const defaultCurrency = useBookCurrency();
@@ -115,8 +113,10 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
       const text = await file.text();
       setRawEml(text);
       applyParsedEmail(text);
+      return true;
     } catch {
       setError('Could not read the .eml file.');
+      return false;
     }
   };
 
@@ -127,6 +127,7 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
   const selectedRows = rows.filter(r => r.selected);
 
   const handleStageDrafts = async () => {
+    if (savingRef.current) return false;
     if (!user || !workspace) {
       setError('Sign in to a workspace before staging receipts.');
       return;
@@ -167,19 +168,6 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
         const matchedVendor = activeVendors.find(v => v.id === row.vendorId);
         const vendorName = matchedVendor ? matchedVendor.name : row.vendorName.trim();
 
-        const savedDoc = await saveDocument(workspace.id, {
-          uid: user.uid,
-          workspaceId: workspace.id,
-          name: row.filename,
-          fileUrl: row.dataUrl,
-          mimeType: row.mimeType,
-          sizeBytes: row.sizeBytes,
-          tags: ['Receipt', 'Email Inbox'],
-          source: 'email-inbox',
-          ...(row.ocrText ? { ocrText: row.ocrText } : {}),
-          createdAt: new Date().toISOString(),
-        });
-
         const draftBill = buildEmailStagedDraftBill({
           vendorId: row.vendorId,
           vendorName,
@@ -188,23 +176,22 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
           currency: row.currency,
           date: row.date,
           ...(row.documentNumber.trim() ? { documentNumber: row.documentNumber.trim() } : {}),
-          receiptDocId: savedDoc.id,
+          receiptDocId: '', // replaced by the server-owned atomic receipt identity
           ...(parsedMeta?.fromEmail ? { emailFrom: parsedMeta.fromEmail } : {}),
           ...(parsedMeta?.subject ? { emailSubject: parsedMeta.subject } : {}),
           ...(parsedMeta?.messageId ? { emailMessageId: parsedMeta.messageId } : {}),
         });
 
-        const createdBill = await addEntity('bills', draftBill);
-        if (!createdBill?.id) {
-          throw new Error(`Could not save draft bill for ${row.filename}.`);
-        }
-
-        await saveDocument(workspace.id, {
-          id: savedDoc.id,
-          linkedCollection: 'bills',
-          linkedId: createdBill.id,
-          linkedLabel: `${vendorName} receipt (draft)`,
+        await stageEmailReceiptDraft(workspace.id, draftBill, {
+          name: row.filename,
+          fileUrl: row.dataUrl,
+          mimeType: row.mimeType as EmailReceiptFile['mimeType'],
+          sizeBytes: row.sizeBytes,
+          ...(row.ocrText ? { ocrText: row.ocrText } : {}),
+          ...(parsedMeta?.messageId ? { messageId: parsedMeta.messageId } : {}),
         });
+        // A later row's refusal leaves completed rows deselected; retry only the unfinished work.
+        setRows(prev => prev.map(r => r.id === row.id ? { ...r, selected: false } : r));
         stagedCount += 1;
       }
 
@@ -212,18 +199,18 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
       savingRef.current = false;
       setSaving(false);
       onClose();
+      return true;
     } catch (err) {
       savingRef.current = false;
       setSaving(false);
-      setError(err instanceof Error ? err.message : 'Could not stage e-mail receipt.');
+      setError(`${stagedCount} receipt(s) staged. ${err instanceof Error ? err.message : 'Could not stage e-mail receipt.'} Retry only the remaining selected receipts.`);
+      return false;
     }
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+    <div {...dialogProps} aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
       <div
-        {...dialogProps}
-        aria-labelledby={titleId}
         className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
       >
         <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4 dark:border-zinc-800">

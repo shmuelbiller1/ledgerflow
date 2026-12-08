@@ -77,6 +77,8 @@ function emailTitle(item: CustomerActivityItem, t: (typeof LABELS)['en'] | (type
   return item.invoiceNumber ? `${base} · ${item.invoiceNumber}` : base;
 }
 
+const EMPTY_EMAIL_EVENTS: CustomerEmailEventInput[] = [];
+
 export default function CustomerActivityTimeline({
   customer,
   invoices,
@@ -88,13 +90,14 @@ export default function CustomerActivityTimeline({
   const isGuest = useAuthStore(s => s.isGuest);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
 
-  const [emailEvents, setEmailEvents] = useState<CustomerEmailEventInput[]>([]);
+  const [emailResult, setEmailResult] = useState<{ workspaceId: string; customerId: string; events: CustomerEmailEventInput[] } | null>(null);
+  const emailEvents = !isGuest && emailResult?.workspaceId === workspaceId && emailResult?.customerId === customer.id
+    ? emailResult.events : EMPTY_EMAIL_EVENTS;
   const [filter, setFilter] = useState<TimelineFilter>('all');
 
   useEffect(() => {
     let active = true;
     if (isGuest || !workspaceId || !customer.id) {
-      setEmailEvents([]);
       return () => { active = false; };
     }
     void runCommand<{ events?: CustomerEmailEventInput[] }>({
@@ -102,7 +105,7 @@ export default function CustomerActivityTimeline({
     })
       .then(json => {
         if (active && Array.isArray(json.events)) {
-          setEmailEvents(json.events);
+          setEmailResult({ workspaceId, customerId: customer.id, events: json.events });
         }
       })
       .catch(() => {
@@ -180,7 +183,7 @@ export default function CustomerActivityTimeline({
                       <div className="font-semibold text-slate-900 dark:text-white">
                         {t.invoicePrefix} <bdi>{item.invoiceNumber}</bdi>
                         {item.status ? (
-                          <span className="ml-2 px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                             {item.status}
                           </span>
                         ) : null}
@@ -208,7 +211,7 @@ export default function CustomerActivityTimeline({
                       <div className="font-semibold text-slate-900 dark:text-white">
                         <bdi>{emailTitle(item, t)}</bdi>
                         {item.emailEvent && item.emailEvent !== 'sent' ? (
-                          <span className="ml-2 px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                             {item.emailEvent}
                           </span>
                         ) : null}

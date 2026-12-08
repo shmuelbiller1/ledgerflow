@@ -319,7 +319,7 @@ columns={[
                               type="button"
                               aria-label={`Issue credit note ${cn.number || ''}`.trim()}
                               onClick={() => void updateEntity('creditNotes', cn.id, { status: 'open' }, `Credit Note ${cn.number || cn.id} issued`)}
-                              className="rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-indigo-700"
+                              className="min-h-11 rounded-md border border-indigo-600 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950"
                             >
                               Issue
                             </button>

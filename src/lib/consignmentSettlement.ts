@@ -3,6 +3,7 @@
  * sale COGS accrual (`Dr Cost of Goods Sold / Cr Consignment payable (accrued)`),
  * and vendor settlement draft + double-settlement validation. Pure.
  */
+import { isIsoDate } from './warehouseRecordUtils';
 import { minorToMajor, minorUnitRate } from './currencyMinorUnits';
 import { singles } from './units';
 import { isPostable } from './txFilters';
@@ -582,6 +583,7 @@ export function buildConsignmentSettlementDraftBill(input: {
  * Returns `{ status, message }` on refusal or `null` when valid.
  */
 export function validateConsignmentSettlement(input: {
+  postingDate: string;
   settlement: unknown;
   vendorId: string;
   transactions: Transaction[];
@@ -591,6 +593,7 @@ export function validateConsignmentSettlement(input: {
   if (!input.settlement || typeof input.settlement !== 'object' || Array.isArray(input.settlement)) {
     return { status: 400, message: 'Invalid consignmentSettlement metadata.' };
   }
+  if (!isIsoDate(input.postingDate)) return { status: 400, message: 'Choose a valid consignment settlement posting date.' };
   const s = input.settlement as Partial<ConsignmentSettlementMeta>;
   if (!s.locationId || typeof s.locationId !== 'string') {
     return { status: 400, message: 'Consignment settlement bill must name a consignor locationId.' };
@@ -629,6 +632,10 @@ export function validateConsignmentSettlement(input: {
     }
     if (String(tx.metadata?.consignmentLocationId || '') !== s.locationId || String(tx.metadata?.vendorId || '') !== s.vendorId) {
       return { status: 400, message: `Consigned sale ${txId} does not belong to consignor location ${s.locationId}.` };
+    }
+    const saleDate = String(tx.date || '').slice(0, 10);
+    if (!isIsoDate(saleDate) || input.postingDate < saleDate) {
+      return { status: 409, message: `Consignment settlement cannot precede sale ${txId} (${saleDate}).` };
     }
     expectedAccrued += Math.round(Number(tx.metadata?.accruedBaseCents ?? tx.totalAmountCents) || 0);
     expectedUnits = round6(expectedUnits + (Number(tx.metadata?.units) || 0));

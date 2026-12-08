@@ -208,7 +208,8 @@ export function buildCustomerActivityTimeline(input: BuildCustomerActivityTimeli
     });
   }
   if (noteLog.length === 0 && typeof customer.notes === 'string' && customer.notes.trim()) {
-    const fallbackTs = normalizeSortKey(customer.createdAt) || { at: '1970-01-01', sortKey: '1970-01-01T00:00:00.000Z' };
+    const legacyCreatedAt = (customer as Customer & { createdAt?: string }).createdAt;
+    const fallbackTs = normalizeSortKey(legacyCreatedAt) || { at: '1970-01-01', sortKey: '1970-01-01T00:00:00.000Z' };
     out.push({
       id: `note:legacy:${customer.id}`,
       kind: 'note',

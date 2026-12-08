@@ -200,11 +200,10 @@ columns={[
 
       {filesPayment && (
         <div
+          {...filesDialog.dialogProps}
           className="fixed inset-0 z-[220] flex items-center justify-center bg-black/50 p-4"
-          onClick={e => { if (e.target === e.currentTarget) setFilesPayment(null); }}
         >
           <div
-            {...filesDialog.dialogProps}
             className="w-full max-w-xl rounded-2xl bg-[var(--surface)] border border-[var(--line)] shadow-xl p-5 space-y-4"
           >
             <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3">

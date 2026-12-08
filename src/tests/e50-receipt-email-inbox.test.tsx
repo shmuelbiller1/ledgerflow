@@ -338,7 +338,7 @@ describe('E-50: parseReceiptEmail & buildEmailStagedDraftBill (EN/HE, USD, ILS, 
     assert.equal(accountBalance(kwdTxs, `${wsKwd}_ap`), -42_375);
   });
 
-  it('stages attachments in ReceiptEmailInboxModal and saves through document.save -> bill.create (draft) -> document.save link', async () => {
+  it('stages attachments in ReceiptEmailInboxModal through one atomic bill.create with its receipt', async () => {
     setComponentWorkspace('owner');
     markComponentCollectionsLoaded('vendors', 'bills');
     useLedgerStore.setState({
@@ -362,7 +362,7 @@ describe('E-50: parseReceiptEmail & buildEmailStagedDraftBill (EN/HE, USD, ILS, 
         const id = typeof body.input.id === 'string' ? body.input.id : `doc-saved-${++docCounter}`;
         return Response.json({ status: 'success', data: { id, created: !body.input.id } });
       }
-      return Response.json({ status: 'success', data: { transactions: [] } });
+      return Response.json({ status: 'success', data: { documentId: 'email-bill-1', transactions: [] } });
     }) as typeof fetch;
 
     const rawEml = [
@@ -397,13 +397,132 @@ describe('E-50: parseReceiptEmail & buildEmailStagedDraftBill (EN/HE, USD, ILS, 
     });
 
     await waitFor(() => assert.equal(closed, 1));
-    assert.deepEqual(writes.map(w => w.command), ['document.save', 'bill.create', 'document.save']);
-    const savedBill = writes[1].input.bill as Record<string, unknown>;
+    assert.deepEqual(writes.map(w => w.command), ['bill.create']);
+    const savedBill = writes[0].input.bill as Record<string, unknown>;
     assert.equal(savedBill.status, 'draft');
     assert.equal(savedBill.vendorId, 'v-cloud');
     assert.equal(savedBill.amountCents, 7_500);
-    assert.equal((savedBill.metadata as Record<string, unknown>).receiptDocId, 'doc-saved-1');
-    assert.equal(writes[2].input.id, 'doc-saved-1');
-    assert.equal(writes[2].input.linkedCollection, 'bills');
+    assert.equal((writes[0].input.emailReceipt as Record<string, unknown>).name, 'ch-55.png');
   });
+});
+
+
+describe('E-50 review regressions: text extraction and document-local amounts', () => {
+  function email(body: string, options: { html?: boolean; images?: number; inlineLogo?: boolean; pdf?: string } = {}) {
+    const parts = [
+      'From: Receipts <receipts@example.test>', 'Subject: Your receipt',
+      'Content-Type: multipart/mixed; boundary="review"', '', '--review',
+      `Content-Type: text/${options.html ? 'html' : 'plain'}; charset=utf-8`, '', body,
+    ];
+    const attach = (type: string, filename: string, content: string, disposition = 'attachment') => {
+      parts.push('--review', `Content-Type: ${type}; name="${filename}"`,
+        `Content-Disposition: ${disposition}; filename="${filename}"`, 'Content-Transfer-Encoding: base64', '', content);
+    };
+    if (options.pdf) attach('application/pdf', 'receipt.pdf', makePdfBase64(options.pdf));
+    else for (let i = 0; i < (options.images ?? 1); i++) attach('image/png', `receipt-${i}.png`, VALID_PNG_B64);
+    if (options.inlineLogo) attach('image/png', 'logo.png', VALID_PNG_B64, 'inline');
+    parts.push('--review--');
+    return parseReceiptEmail(parts.join('\r\n'), { defaultCurrency: 'USD' });
+  }
+
+  it('drops script/style blocks with whitespace endings, quoted > attributes and case variants', () => {
+    const parsed = email('<p>Grand Total: $110.00</p><SCRIPT data-x=">">Total: $900</sCrIpT >' +
+      '<style media="screen">Tax: $800</style\n><p>Tax: $10.00</p>', { html: true });
+    assert.equal(parsed.bodyText.includes('$900'), false);
+    assert.equal(parsed.bodyText.includes('$800'), false);
+    assert.equal(parsed.attachments[0].amountCents, 11000);
+    assert.equal(parsed.attachments[0].taxAmountCents, 1000);
+  });
+
+  it('discards unclosed raw-text blocks and comments rather than treating code as financial evidence', () => {
+    for (const tail of ['<script>Total: $999', '<style>Tax: $999', '<!-- Total: $999']) {
+      const parsed = email('<p>Grand Total: $110.00</p>' + tail, { html: true });
+      assert.equal(parsed.bodyText.includes('$999'), false);
+      assert.equal(parsed.attachments[0].amountCents, 11000);
+    }
+  });
+
+  it('does not interpret Subtotal as Total or VAT percentages as amounts; explicit gross takes priority', () => {
+    const parsed = email('Subtotal: $100.00\nVAT 20%\nTax: $10.00\nGrand Total: $110.00');
+    assert.equal(parsed.attachments[0].amountCents, 11000);
+    // A percentage-only VAT label must not overshadow a real tax amount later in the text.
+    assert.equal(parsed.attachments[0].taxAmountCents, 1000);
+    assert.equal(email('Subtotal: $100.00\nVAT 20%').attachments[0].amountCents, 0);
+  });
+
+  it('keeps exact JPY/KWD gross values and ignores percentage-only tax', () => {
+    for (const [body, currency, total] of [
+      ['Subtotal: JPY 1000\nVAT 20%\nGrand Total: JPY 1100', 'JPY', 1100],
+      ['Subtotal: KWD 10.000\nVAT 20%\nGrand Total: KWD 11.000', 'KWD', 11000],
+    ] as const) {
+      const row = email(body).attachments[0];
+      assert.equal(row.currency, currency);
+      assert.equal(row.amountCents, total);
+      assert.equal(row.taxAmountCents, 0);
+    }
+  });
+
+  it('does not distribute an email-wide amount/reference to several attachments, or include inline logos', () => {
+    const parsed = email('Receipt #ABC-42\nGrand Total: $110.00', { images: 2, inlineLogo: true });
+    assert.equal(parsed.attachments.length, 2);
+    for (const row of parsed.attachments) {
+      assert.equal(row.amountCents, 0);
+      assert.equal(row.documentNumber, undefined);
+    }
+    assert.ok(parsed.skippedAttachments.some(row => row.filename === 'logo.png'));
+  });
+
+  it('prefers embedded receipt evidence over conflicting email totals and references', () => {
+    const parsed = email('Receipt #WRONG-99\nGrand Total: $999.00', {
+      pdf: 'Receipt #RIGHT-42 - Tax: $10.00 - Grand Total: $110.00',
+    });
+    assert.equal(parsed.attachments[0].amountCents, 11000);
+    assert.equal(parsed.attachments[0].documentNumber, 'RIGHT-42');
+  });
+});
+
+
+it('atomic receipt staging rolls back every row on commit refusal, and replays after lost acknowledgement', async () => {
+  for (const [currency, amountCents] of [['JPY', 1100], ['KWD', 11000]] as const) {
+    const db = new MemoryDb();
+    const ws = `atomic-receipt-${currency}`;
+    seedApBooks(db, ws, currency);
+    const input = {
+      bill: buildEmailStagedDraftBill({ vendorId: `${ws}_v1`, vendorName: 'CloudHost Inc', currency,
+        amountCents, taxAmountCents: 0, date: '2026-11-20', receiptDocId: '' }),
+      emailReceipt: { name: 'receipt.png', mimeType: 'image/png', sizeBytes: 24,
+        fileUrl: `data:image/png;base64,${VALID_PNG_B64}`, messageId: '<atomic@example.test>' },
+    };
+    const original = db.runTransaction.bind(db);
+    let failCommit = true;
+    db.runTransaction = handler => original(async tx => {
+      const result = await handler(tx);
+      if (failCommit) throw new Error('Injected failure before atomic commit');
+      return result;
+    });
+    const run = (key: string) => runRegisteredCommand(fakeRequest(owner, input, key),
+      { definition: billCreateCommand, workspaceId: ws, input }, runnerDependencies(db));
+    const refused = await run('atomic-receipt');
+    assert.equal(refused.ok, false);
+    assert.equal(db.entries('documents').length, 0);
+    assert.equal(db.entries('bills').length, 0);
+    assert.equal(db.entries('idempotencyKeys').length, 0);
+    failCommit = false;
+    const saved = await run('atomic-receipt');
+    assert.equal(saved.ok, true);
+    const replay = await run('atomic-receipt');
+    assert.equal(replay.ok, true);
+    assert.equal(replay.ok && replay.replayed, true);
+    assert.equal(db.entries('bills').length, 1);
+    assert.equal(db.entries('documents').length, 1);
+    const bill = db.entries('bills')[0];
+    const receipt = db.entries('documents')[0];
+    assert.equal(receipt.data.linkedId, bill.id);
+    assert.equal((bill.data.metadata as Record<string, unknown>).receiptDocId, receipt.id);
+    assert.equal(bill.data.amountCents, amountCents);
+    assert.equal(db.entries('transactions').length, 0);
+    // Even a different retry key cannot create a second bill for the same source attachment.
+    assert.equal((await run('different-import-key')).ok, false);
+    assert.equal(db.entries('bills').length, 1);
+  }
 });

@@ -4,6 +4,7 @@ import {
   formatDocumentNumber,
   highestUsed,
   numberingAuditSummary,
+  numberingDocId,
   NUMBERED_TYPES,
   resolveSeries,
   updateNumberingInTransaction,
@@ -14,12 +15,16 @@ import {
 import type { CommandDefinition } from './types';
 
 export const numberingTypeInput = z.enum(NUMBERED_TYPES as unknown as [NumberedType, ...NumberedType[]]);
+export const numberingEntityInput = z.string().trim().min(1).max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -');
+export const numberingLanguageInput = z.enum(['en', 'he']);
 
-/** The same strict series shape accepted by the legacy PUT /numbering/:type endpoint. */
+/** The same strict series shape accepted by PUT /numbering/:type, plus optional A-131 entity & language scope. */
 export const numberingSeriesInput = z.object({
   prefix: z.string().max(20).regex(/^[\p{L}\p{N} _\-/.#]*$/u, 'Use letters, digits, spaces and - _ / . #'),
   nextNumber: z.number().int().min(1).max(999_999_999),
   padding: z.number().int().min(1).max(10),
+  entityId: numberingEntityInput.optional(),
+  language: numberingLanguageInput.optional(),
 }).strict();
 
 export const numberingUpdateInput = numberingSeriesInput.extend({ type: numberingTypeInput }).strict();
@@ -39,8 +44,8 @@ export const numberingUpdateCommand: CommandDefinition<typeof numberingUpdateInp
   },
   async preview(ctx, input: NumberingUpdateInput) {
     const today = formatTzDate(new Date());
-    const stored = (await ctx.db.collection('numberingSeries').doc(`${ctx.workspaceId}_${input.type}`).get()).data();
-    const before = resolveSeries(input.type, stored, ctx.workspace, today);
+    const stored = (await ctx.db.collection('numberingSeries').doc(numberingDocId(ctx.workspaceId, input.type, input)).get()).data();
+    const before = resolveSeries(input.type, stored, ctx.workspace, today, input);
     const highestForNewPrefix = highestUsed(await usedDocumentNumbers(ctx.db, ctx.workspaceId, input.type), input.prefix);
     const proposed = { prefix: input.prefix, nextNumber: input.nextNumber, padding: input.padding };
     const collision = input.nextNumber <= highestForNewPrefix;
@@ -75,6 +80,8 @@ export const numberingUpdateCommand: CommandDefinition<typeof numberingUpdateInp
         prefix: result.before.prefix,
         nextNumber: result.before.nextNumber,
         padding: result.before.padding,
+        ...(result.series.entityId ? { entityId: result.series.entityId } : {}),
+        ...(result.series.language ? { language: result.series.language } : {}),
       },
     };
   },

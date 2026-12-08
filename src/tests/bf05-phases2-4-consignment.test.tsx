@@ -43,6 +43,7 @@ import {
   buildConsignmentSettlementDraftBill,
   consignorLocationRows,
   unsettledConsignmentSales,
+  validateConsignmentSettlement,
 } from '../lib/consignmentStock';
 import InventoryItemDialog from '../components/inventory/InventoryItemDialog';
 import ConsignmentStockPanel from '../components/inventory/ConsignmentStockPanel';
@@ -751,4 +752,21 @@ describe('BF-05 phase 4: InventoryItemDialog legacy selector retirement and Cons
     );
     assert.match(screen.getByRole('note').textContent || '', /Legacy item-level consignment/i);
   });
+});
+
+
+it('settlement cannot clear a sale accrual before the sale date (JPY and KWD)', () => {
+  for (const [currency, accruedBaseCents] of [['JPY', 13200], ['KWD', 132000]] as const) {
+    const sale = {
+      id: `sale-${currency}`, date: '2026-11-20', status: 'posted', currency,
+      totalAmountCents: accruedBaseCents,
+      metadata: { type: 'consignment-cogs-auto', consignmentLocationId: 'rack', vendorId: 'supplier',
+        accruedBaseCents, units: 6 },
+    } as unknown as Transaction;
+    const input = { vendorId: 'supplier', transactions: [sale], bills: [],
+      settlement: { locationId: 'rack', vendorId: 'supplier', saleTxIds: [sale.id], units: 6, accruedBaseCents } };
+    assert.equal(validateConsignmentSettlement({ ...input, postingDate: '2026-11-19' })?.status, 409);
+    assert.equal(validateConsignmentSettlement({ ...input, postingDate: '2026-11-20' }), null);
+    assert.equal(validateConsignmentSettlement({ ...input, postingDate: '2026-11-21' }), null);
+  }
 });

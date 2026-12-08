@@ -68,7 +68,9 @@ export function stepRisk(name: string): CommandRisk {
 //  - stages.* and query.*: their services read and write through the live handle rather than the step's
 //    transaction, which the sandbox refuses — they need that service work before the area can open.
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete',
-  'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock']);
+  'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
+  // Supplier-owned stock needs its own reviewed assistant admission before Flo can draft it.
+  'inventory.consignmentmove']);
 
 export function stepCommand(name: string) {
   const command = commandRegistry.get(name);

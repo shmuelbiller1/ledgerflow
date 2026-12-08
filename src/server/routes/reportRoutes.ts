@@ -33,6 +33,7 @@ import { logSafe, logSafeDetail } from '../utils/logSafe';
 import { createOperationalReportRouter } from './operationalReportRoutes';
 import { createRegisteredReportRouter } from './registeredReportRoutes';
 import type { ReportOutput } from '../reports/registry';
+import { buildServerMigrationControls } from '../services/migrationVerificationService';
 import { reportReadScope } from '../reports/readScope';
 import { registerReportCacheInvalidator } from '../events/internalSubscribers';
 
@@ -205,6 +206,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       // CUR-1b: every report converts lines without a stored home amount into the books' own minor units
       // (¥ none, KWD three); without it the helpers assumed USD
       baseCurrency: String((ws as { currency?: string } | undefined)?.currency || 'USD'),
+      defaultAccountMappings: (ws as { defaultAccountMappings?: Record<string, string | undefined> } | undefined)?.defaultAccountMappings,
     };
   }
 
@@ -491,15 +493,44 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       return sendError(res, "Invalid parameters", 400, [{ path: ['asOfDate'], message: "Use YYYY-MM-DD" }]);
     }
 
+    const includeMigrationControls = req.query.includeMigrationControls === '1';
+
     try {
       // L-123: the opening (gross debits and credits) from balancesAsOf, then the entries of the day
       if (asOfDate) {
         const day = await getReportContext(authReq, workspaceId, asOfDate, asOfDate);
         const opening = await openingBefore(db, workspaceId, day.accounts, asOfDate, { gross: true });
-        if (opening) return res.json(withProvenance(computeTrialBalance(day.accounts, day.transactions, asOfDate, grossOf(opening), day.baseCurrency)));
+        if (opening) {
+          const tb = computeTrialBalance(day.accounts, day.transactions, asOfDate, grossOf(opening), day.baseCurrency);
+          if (includeMigrationControls) {
+            const migrationControls = await buildServerMigrationControls(
+              db,
+              workspaceId,
+              day.accounts,
+              tb.accounts,
+              day.baseCurrency,
+              asOfDate,
+              day.defaultAccountMappings,
+            );
+            return res.json(withProvenance({ ...tb, migrationControls }));
+          }
+          return res.json(withProvenance(tb));
+        }
       }
-      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, undefined, asOfDate);
+      const { accounts, transactions, baseCurrency, defaultAccountMappings } = await getReportContext(authReq, workspaceId, undefined, asOfDate);
       const tb = computeTrialBalance(accounts, transactions, asOfDate, undefined, baseCurrency);
+      if (includeMigrationControls) {
+        const migrationControls = await buildServerMigrationControls(
+          db,
+          workspaceId,
+          accounts,
+          tb.accounts,
+          baseCurrency,
+          asOfDate,
+          defaultAccountMappings,
+        );
+        return res.json(withProvenance({ ...tb, migrationControls }));
+      }
       res.json(withProvenance(tb));
     } catch (error) {
       reportError(res, error, 'Trial Balance Failure');

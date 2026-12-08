@@ -1,6 +1,6 @@
 import { useReportDates } from './useReportDates';
 import { RowTable } from '../ui/RowTable';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -64,10 +64,12 @@ export default function DunningLettersReportView() {
   const storedSchedule = useMemo(() => resolveWorkspaceDunningSchedule(workspace), [workspace]);
   const storedEnabled = Boolean(workspace?.reminderSettings?.dunningEnabled);
 
-  const [scheduleText, setScheduleText] = useState<[string, string, string]>(() =>
-    storedSchedule.map(s => String(s.fromDaysOverdue)) as [string, string, string],
-  );
-  const [autoEnabled, setAutoEnabled] = useState<boolean>(storedEnabled);
+  const scheduleScope = JSON.stringify([workspaceId, storedEnabled, storedSchedule]);
+  const [scheduleDraft, setScheduleDraft] = useState<{ scope: string; text: [string, string, string]; enabled: boolean } | null>(null);
+  const scheduleText = scheduleDraft?.scope === scheduleScope ? scheduleDraft.text
+    : storedSchedule.map(s => String(s.fromDaysOverdue)) as [string, string, string];
+  const autoEnabled = scheduleDraft?.scope === scheduleScope ? scheduleDraft.enabled : storedEnabled;
+  const setAutoEnabled = (enabled: boolean) => setScheduleDraft({ scope: scheduleScope, text: scheduleText, enabled });
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [sendingInvoiceId, setSendingInvoiceId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState('');
@@ -76,10 +78,6 @@ export default function DunningLettersReportView() {
   const [selectedId, setSelectedId] = useState('');
   const [language, setLanguage] = useState<DunningLanguage>('en');
 
-  useEffect(() => {
-    setScheduleText(storedSchedule.map(s => String(s.fromDaysOverdue)) as [string, string, string]);
-    setAutoEnabled(storedEnabled);
-  }, [workspaceId, storedEnabled, storedSchedule]);
 
   const home = workspace?.currency || 'USD';
   const company = workspace?.name || 'our company';
@@ -142,7 +140,8 @@ export default function DunningLettersReportView() {
     : null;
 
   const setStepDay = (index: number, value: string) =>
-    setScheduleText(prev => prev.map((v, i) => (i === index ? value : v)) as [string, string, string]);
+    setScheduleDraft({ scope: scheduleScope, enabled: autoEnabled,
+      text: scheduleText.map((v, i) => (i === index ? value : v)) as [string, string, string] });
 
   const handleSaveSchedule = async () => {
     if (!canSaveSchedule || !workspaceId || !schedule.schedule) return;
@@ -171,10 +170,12 @@ export default function DunningLettersReportView() {
       const msg = reportText('r.dunning-schedule-saved', 'Dunning schedule saved.');
       setActionMessage(msg);
       toast.success(msg);
+      return true;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not save dunning schedule.';
       setActionError(msg);
       toast.error(msg);
+      return false;
     } finally {
       setSavingSchedule(false);
     }
@@ -227,10 +228,12 @@ export default function DunningLettersReportView() {
       const msg = fill(reportText('r.dunning-letter-sent', 'Sent step {0} email.'), { 0: res.dunningStep || targetStep });
       setActionMessage(msg);
       toast.success(msg);
+      return true;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'The email could not be sent.';
       setActionError(msg);
       toast.error(msg);
+      return false;
     } finally {
       setSendingInvoiceId(null);
     }

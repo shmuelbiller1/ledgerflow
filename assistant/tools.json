@@ -2054,6 +2054,51 @@
           },
           "postingDay": {
             "type": "string"
+          },
+          "emailReceipt": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "fileUrl": {
+                "type": "string",
+                "maxLength": 1000000,
+                "format": "starts_with",
+                "pattern": "^data:.*"
+              },
+              "mimeType": {
+                "type": "string",
+                "enum": [
+                  "application/pdf",
+                  "image/png",
+                  "image/jpeg",
+                  "image/webp"
+                ]
+              },
+              "sizeBytes": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 716800
+              },
+              "ocrText": {
+                "type": "string",
+                "maxLength": 20000
+              },
+              "messageId": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "name",
+              "fileUrl",
+              "mimeType",
+              "sizeBytes"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -7368,6 +7413,19 @@
             "minimum": 1,
             "maximum": 10
           },
+          "entityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[\\p{L}\\p{N}._:-]+$"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "he"
+            ]
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -11871,6 +11929,19 @@
               "creditNote",
               "vendorCredit",
               "payment"
+            ]
+          },
+          "entityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[\\p{L}\\p{N}._:-]+$"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "he"
             ]
           }
         },
