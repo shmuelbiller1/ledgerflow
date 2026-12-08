@@ -130,3 +130,18 @@ test('A-117 CSV rows say the on-hand column is not tracked and carry the worked 
   assert.ok(loc.some(r => r[0] === 'Widget' && r[1] === 'L1' && r[2] === 3 && r[3] === '15.00'), JSON.stringify(loc));
   assert.ok(loc.some(r => r[0] === 'Gadget' && String(r[5]).includes('starts at 5')), JSON.stringify(loc));
 });
+
+test('#1081 (currency): the stock CSV writes the figures in the book\'s digits', () => {
+  const lots = valuationByLots(
+    [{ itemId: 'widget', itemName: 'Widget', lotNumber: 'L-A', quantity: 10, unitPriceCents: 500, receiptNumber: 'R1', receivedDate: '2026-01-05' }],
+    [],
+  );
+  // A yen book has no minor digits: 500 minor units of value is ¥500, not ¥5.00.
+  assert.deepEqual(stockValueLotCsvRows(lots.rows, 'JPY')[0].slice(4, 6), ['5000', '500']);
+  // Without a currency the file keeps the two-decimal default it always had.
+  assert.deepEqual(stockValueLotCsvRows(lots.rows)[0].slice(4, 6), ['50.00', '5.00']);
+
+  const report = valuationByLocation({ asOf: '2026-01-31', items, toToday });
+  const jpy = stockValueLocationCsvRows(report.items, 'JPY');
+  assert.ok(jpy.some(r => r[0] === 'Widget' && r[1] === 'L1' && r[3] === '1500'), JSON.stringify(jpy));
+});

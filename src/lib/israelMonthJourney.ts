@@ -33,6 +33,8 @@ import { registrationKey, registrationsOn, type TaxProfiles } from './tax/profil
 import { ilVatReportPeriod, type IlVatReportPeriod } from './tax/ilVatFilingFrequency';
 import { withEquipment } from './tax/ilVatEquipment';
 import type { ChartAccount } from '../types';
+import { csvMoneyForCurrency } from './csvExport';
+import { formatMoneyCode } from './moneyFormat';
 
 /** A document as the screens hold it: the VAT fields, its own number, currency and party. */
 export interface IlJourneyDocument extends IlVatDocument {
@@ -195,8 +197,9 @@ const inPeriod = (date: string | undefined, month: string, endMonth?: string) =>
   const of = String(date || '').slice(0, 7);
   return of >= month && of <= (endMonth || month) && /^\d{4}-\d{2}$/.test(of);
 };
-const money = (cents: number, currency: string) =>
-  `${currency} ${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// The journey is a tax form's own work, so its figures are shekels: PCN874 and Form 836 take whole
+// NIS, and an ILS book's minor units are agorot. `currency-fixed: ILS` — this is not a USD fallback.
+const money = (cents: number, currency: string) => formatMoneyCode(cents, currency);
 
 export interface IlVatRegistrationSummary {
   registration: string;
@@ -385,6 +388,7 @@ export function ilPcn874Rows(given: IlPcn874Input): IlPcn874Mapping {
     if (!/^\d{1,9}$/.test(number)) { fail('The document number is not 1–9 digits, and the layout has only a numeric reference.'); return; }
     const docCurrency = doc.currency || currency;
     if (docCurrency !== 'ILS') { fail(`The document is in ${docCurrency}; the draft takes whole shekels from the ILS record.`); return; }
+    // currency-fixed: ILS (the PCN874 row is whole shekels; the doc is already required to be ILS)
     const baseNis = Math.round(calculateDocumentNet(doc) / 100);
     const vatNis = Math.round(calculateDocumentTax(doc) / 100);
     const category = side === 'sale'
@@ -477,6 +481,7 @@ export function ilPcn874Preview(input: IlPcn874Input & {
     }
   }
   const returnTotals = (input.returns || []).reduce((sum, r) => ({
+    // currency-fixed: ILS (PCN874 takes whole shekels, so agorot round to the nearest one)
     taxableSalesNis: sum.taxableSalesNis + Math.round(r.taxableSalesCents / 100),
     outputVatNis: sum.outputVatNis + Math.round(r.outputVatCents / 100),
     zeroRatedSalesNis: sum.zeroRatedSalesNis + Math.round(r.zeroRatedSalesCents / 100),
@@ -760,7 +765,9 @@ export const IL_MONTH_JOURNEY_CSV_HEADERS = [
 /** One row per step, plus one row per registration's return, for the export on the journey screen. */
 export function ilMonthJourneyCsvRows(journey: IsraelMonth): string[][] {
   const rows: string[][] = [];
-  const cents = (n: number) => (n / 100).toFixed(2);
+  // The return's figures are the ILS book's agorot; the file writes them as shekels, in ILS's digits.
+  // currency-fixed: ILS (the form is a shekel form; this column is not a USD fallback)
+  const cents = csvMoneyForCurrency('ILS');
   for (const step of journey.steps) {
     rows.push([journey.month, step.title, step.status, step.what, step.screenLabel, '', '', '', '', '', '', '', '', '', '', '']);
     for (const r of step.returns) {

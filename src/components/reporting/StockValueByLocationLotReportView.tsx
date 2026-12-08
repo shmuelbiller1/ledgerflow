@@ -185,7 +185,7 @@ function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-semibold">{reportText('r.by-location', 'By location')}</h3>
           <button type="button" data-print-hide
-            onClick={() => downloadCsv('stock-value-by-location', STOCK_VALUE_LOCATION_CSV_HEADERS, stockValueLocationCsvRows(byLocation?.items || []))}
+            onClick={() => downloadCsv('stock-value-by-location', STOCK_VALUE_LOCATION_CSV_HEADERS, stockValueLocationCsvRows(byLocation?.items || [], currency))}
             disabled={!byLocation?.items.length || inventoryPartial}
             className="min-h-11 px-3 py-1.5 rounded border text-sm disabled:opacity-50">
             {reportText('r.download-csv', 'Download CSV')}
@@ -241,7 +241,7 @@ function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-semibold">{reportText('r.by-lot', 'By lot')}</h3>
           <button type="button" data-print-hide
-            onClick={() => downloadCsv('stock-value-by-lot', STOCK_VALUE_LOT_CSV_HEADERS, stockValueLotCsvRows(lots.rows))}
+            onClick={() => downloadCsv('stock-value-by-lot', STOCK_VALUE_LOT_CSV_HEADERS, stockValueLotCsvRows(lots.rows, currency))}
             disabled={!lots.rows.length || lotIncomplete}
             className="min-h-11 px-3 py-1.5 rounded border text-sm disabled:opacity-50">
             {reportText('r.download-csv', 'Download CSV')}
