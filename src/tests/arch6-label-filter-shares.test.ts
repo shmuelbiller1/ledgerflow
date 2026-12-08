@@ -99,3 +99,29 @@ describe('ARCH-6 step 2c: the cash-flow label scope shares split lines', () => {
     assert.equal(sumAccount(kept, 'cash'), -700);
   });
 });
+
+describe('ARCH-6 step 2d: snapshots and the drill-down share split lines', () => {
+  const split = () => entry('bill', [
+    { accountId: 'power', amountCents: 9_000, splitAllocations: [
+      { dimensions: { property: 'House 1' }, weight: 1 }, { dimensions: { property: 'House 2' }, weight: 2 },
+    ] },
+    { accountId: 'cash', amountCents: -9_000, dimensions: { property: 'House 1' } },
+  ]);
+
+  test('balance snapshots hold each value its share, and are marked as sharing', async () => {
+    const { sumEntries, snapshotFromEntries } = await import('../server/services/balanceSnapshots');
+    const sums = sumEntries([split()], ['property']);
+    assert.equal(sums.byLabel.property['House 1'].power, 3_000);
+    assert.equal(sums.byLabel.property['House 2'].power, 6_000);
+    assert.equal(snapshotFromEntries('ws', '2026-12-31', [], [split()], 'test').labelShares, true);
+  });
+
+  test("the drill-down filtered by House 2 lists the bill line at House 2's share", async () => {
+    const { explainFigure } = await import('../server/reports/explain');
+    const { makeChartAccount } = await import('./fixtures');
+    const accounts = [makeChartAccount({ id: 'power', code: '6200', name: 'Electricity', type: 'expense', category: 'Expenses' })];
+    const out = explainFigure(accounts, [split()], { accountIds: ['power'], label: { dimensionId: 'property', value: 'House 2' } } as never);
+    assert.deepEqual(out.lines.map(l => l.amountCents), [6_000]);
+    assert.equal(out.totalCents, 6_000);
+  });
+});

@@ -8,6 +8,7 @@
  * and how many files are attached.
  */
 import { lineHasLabel } from '../../lib/dimensionUtils';
+import { lineLabelShares } from '../../lib/labelShares';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { openingDebitCents } from '../../lib/accountUtils';
 import type { ChartAccount, Transaction } from '../../types';
@@ -67,9 +68,12 @@ export function explainFigure(accounts: ChartAccount[], transactions: Transactio
   }
   for (const tx of transactions) {
     if (!isPostable(tx) || !isTransactionInDateRange(tx, filter.startDate, filter.endDate)) continue;
-    for (const [position, line] of (tx.lines || []).entries()) {
-      if (!wanted.has(line.accountId)) continue;
-      if (filter.label && !lineHasLabel(line, tx, filter.label)) continue;
+    for (const [position, whole] of (tx.lines || []).entries()) {
+      if (!wanted.has(whole.accountId)) continue;
+      // ARCH-6: with a label filter, a split line shows only its share for that value (lineLabelShares)
+      const label = filter.label;
+      const line = label ? lineLabelShares(whole, tx, label.dimensionId).map(share => share.line).find(part => lineHasLabel(part, tx, label)) : whole;
+      if (!line) continue;
       const meta = (tx.metadata || {}) as Record<string, unknown>;
       const document = typeof meta.invoiceId === 'string' ? { type: 'invoice' as const, id: meta.invoiceId }
         : typeof meta.billId === 'string' ? { type: 'bill' as const, id: meta.billId }
