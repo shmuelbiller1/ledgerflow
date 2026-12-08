@@ -201,7 +201,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     // the `changes` job does not install the project; it installs only TypeScript and names it here
     const tsModule = await import(process.env.LF_TYPESCRIPT ? pathToFileURL(process.env.LF_TYPESCRIPT).href : 'typescript');
     const ts = tsModule.default ?? tsModule;
-    const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) // NOSONAR: S4036 — CI runner's own PATH, no PATH manipulation
       .split('\0').filter(f => CODE.test(f) && !f.startsWith('node_modules/'));
     result = selectUnitTests(ts, parseNameStatus(raw), files, f => readFileSync(f, 'utf8'));
   } catch (error) {
