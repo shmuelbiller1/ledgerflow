@@ -139,6 +139,32 @@ subscription). **Merged (#1168). Its small migration `20261204100000_subscriptio
 5. **An accounting firm paying one bill for all its clients.** Default: **each client's books pay for
    themselves** (a firm's own plan counts client books, $19 each extra). Say "firm pays" for one bill.
 
+## 8 Dec — Composio for app connections (you chose it; INT-1)
+
+**Why Composio:**
+- One provider gives 2,000+ apps.
+- Its Google app is already verified by Google, so we skip Google's yearly Gmail security assessment.
+- Calls run without AI, so buttons and automations don't need Flo.
+- Connected accounts are unlimited and free.
+
+**Cost:**
+- Hobby is $0: 100,000 tool calls and 50,000 trigger events a month, and 20,000 calls a month through Composio's own apps.
+- Pro is $29 a month: it includes $29 of credit, unlimited team members and a Data Processing Addendum. After that, $0.0003 per call and $0.003 per event. Zero data retention costs +$0.0001 per call.
+- At about 1,000 customers this comes to roughly $300 a month. Polled events through Composio's own apps (such as Gmail) cost $0.006 each, so they are the main cost to watch.
+
+**Rules:**
+- Pilot on Hobby, with test data only.
+- Move to Pro and turn on zero data retention before any real customer data goes through it.
+- Every call goes through LedgerFlow's own checks: workspace isolation, roles, audit, and retried requests applied once.
+- Stripe payouts and bank feeds stay on our direct connections.
+- Where an app lets us, store the tokens ourselves (self-managed credentials).
+
+**Needed from you:**
+1. Create the free Composio account (dashboard.composio.dev).
+2. Add its API key to this environment as `COMPOSIO_API_KEY`. I'll ask for it with the secure form when I start; don't paste it in chat.
+
+Default until then: I don't start INT-1.
+
 ## 3 Dec — SEC-11 restore proof (PR #1152; defaults taken)
 
 - **The nightly backup check now goes red until you add the token.** It used to pass with a warning, so it checked nothing. Add the `SUPABASE_ACCESS_TOKEN` secret in GitHub (repository Settings → Secrets and variables → Actions). Steps: `docs/runbooks/backup-verification.md`. A red scheduled run e-mails you; that e-mail is the alert.
