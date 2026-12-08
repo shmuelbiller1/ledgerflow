@@ -61,3 +61,18 @@ Baseline after this sweep: **1,186** counted places (`npm run currency:scan`). T
 per-folder, and the scanner cannot tell a genuine "missing currency becomes USD" from a UI fallback
 while a workspace loads, nor a US-only figure where dollars are correct by law (which wants the
 documented `// currency-fixed: USD` marker). See #1081 for the current breakdown.
+
+## 6. #132's phase 5 — lot / FIFO costing, and the back-fill of pre-phase-2 provenance
+
+`#132` closed on the four phases that are built (`stockTrail`, `documentLine`/`vendorId`/`sourceBillId`,
+destination `labels`/`purpose`, and `stockSourcesUses`' opening + sources − uses = closing). Two halves were
+deliberately left:
+
+- **Phase 5, lot/FIFO costing.** Moving average is the valuation and must stay the default until the owner
+  approves another policy. Lot/serial lookup exists; lot *costing* does not, and it cannot be slipped in
+  behind a UI phase — it needs the reversal design and the owner's decision.
+- **Back-filling provenance for moves written before phase 2.** Those moves legitimately read "origin not
+  recorded". Filling them in is a migration with its own review; guessing a vendor from an average cost is
+  exactly what the issue forbids.
+
+Owner: **AI #1 with the owner** for the policy; the migration separately.
