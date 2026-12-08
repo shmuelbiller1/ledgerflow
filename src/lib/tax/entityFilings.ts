@@ -5,6 +5,7 @@
  * due and why, what is blocked because a fact is only declared, and what is undecided because facts
  * conflict. Read-only. Pure.
  */
+import { byCodeUnit } from '../codeUnitOrder';
 import { composeFacts, type FactSources } from '../rules/facts';
 import { evaluateRules, type Rule } from '../rules/rules';
 import type { FilingEffect, TaxEffect } from '../rules/packs/shared';
@@ -51,7 +52,7 @@ export function factChangeDates(sources: FactSources, year: number): string[] {
     if (f.validFrom && f.validFrom >= first && f.validFrom <= last) dates.add(f.validFrom.slice(0, 10));
     if (f.validTo && f.validTo >= first && f.validTo <= last) dates.add(f.validTo.slice(0, 10));
   }
-  return [...dates].sort();
+  return [...dates].sort(byCodeUnit);
 }
 
 export function entityFilings(sources: FactSources, entities: string[], year: number, rules: Array<Rule<TaxEffect>> = filingPack().rules): EntityFilings[] {
@@ -76,7 +77,7 @@ export function entityFilings(sources: FactSources, entities: string[], year: nu
       for (const b of o.blocked) if (!blocked.has(b.rule.id)) blocked.set(b.rule.id, { ruleId: b.rule.id, form: formOf(b.rule), unverified: b.unverified });
       for (const u of o.undecided) if (!undecided.has(u.rule.id)) undecided.set(u.rule.id, { ruleId: u.rule.id, form: formOf(u.rule), conflicting: u.conflicting });
     }
-    for (const d of due.values()) d.dates.sort();
+    for (const d of due.values()) d.dates.sort(byCodeUnit);
     // a rule that applied on some date is due; it is not also reported as blocked or undecided
     return {
       entity,
