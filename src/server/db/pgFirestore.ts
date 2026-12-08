@@ -36,8 +36,8 @@ import type {
   WriteResult,
 } from './pg/values';
 import {
-  COLLECTION_ID, Params, compileLimit, compileOrder, compileWhere, effectiveOrders, isIdField, isRetryable,
-  translateError,
+  COLLECTION_ID, CommitOutcomeUnknown, Params, compileLimit, compileOrder, compileWhere, effectiveOrders,
+  isIdField, isLostConnection, isRetryable, translateError,
 } from './pg/sql';
 import type { Cursor, DocRow, QuerySpec, Runner } from './pg/sql';
 import { buildCreate, buildDelete, buildSet, buildUpdate, liveWriteSql, sandboxWriteSql, type WriteOp } from './pg/writes';
@@ -493,7 +493,17 @@ export class Firestore {
         this.scopedRunners.add(client);
       }
       const result = await work(client);
-      await client.query('commit');
+      // A connection lost while COMMIT was in flight leaves the outcome unknown: PostgreSQL may have
+      // committed and only the acknowledgment been lost. Marked so the retry loop never replays the
+      // callback (sql.ts CommitOutcomeUnknown / isRetryable) — a second run could apply the write twice —
+      // and the connection is not handed back to the pool, since it can no longer be trusted.
+      try {
+        await client.query('commit');
+      } catch (err) {
+        if (!isLostConnection(err)) throw err;
+        broken = err instanceof Error ? err : new Error(String(err));
+        throw new CommitOutcomeUnknown(err);
+      }
       return result;
     } catch (err) {
       try {
