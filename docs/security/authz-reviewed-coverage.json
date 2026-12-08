@@ -11077,7 +11077,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.dismissexception#1",
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11107,7 +11107,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.retryexception#1",
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11137,7 +11137,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.stripeconnectrefresh#1",
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11167,7 +11167,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.stripeconnectstart#1",
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11196,7 +11196,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.sync#1",
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
