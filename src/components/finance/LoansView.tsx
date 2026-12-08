@@ -47,6 +47,7 @@ import type { Loan, LoanDraft } from '../../lib/loans';
 import type { ChartAccount, Transaction } from '../../types';
 
 import { BRAND_NAME } from '../../config/brand';
+import { useReportText } from '../reporting/useReportText';
 const inputClass = 'w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]';
 
 const accountLabel = (a: ChartAccount) => (a.code ? `${a.code} · ${a.name}` : a.name);
@@ -128,6 +129,7 @@ function loanSummary(loan: Loan, outstandingCents: number, money: (cents: number
 }
 
 export default function LoansView() {
+  const reportText = useReportText();
   const { loading } = useLedgerCollections('loans');
   const dataHealth = useScreenDataHealth(['loans']);
   // selectors return the stored reference itself (a fresh `|| []` here would rebuild the memos)
@@ -478,24 +480,24 @@ export default function LoansView() {
                             headClassName: 'p-3 text-left whitespace-nowrap', className: 'p-3 whitespace-nowrap',
                             cell: ({ installment }) => installment.dueDate,
                           },
-                          { header: 'Payment', headClassName: 'p-3 text-right', className: 'p-3 text-right whitespace-nowrap', cell: ({ installment }) => money(installment.paymentCents) },
+                          { header: reportText('r.payment', 'Payment'), headClassName: 'p-3 text-right', className: 'p-3 text-right whitespace-nowrap', cell: ({ installment }) => money(installment.paymentCents) },
                           {
-                            header: 'Interest',
+                            header: reportText('r.col-interest', 'Interest'),
                             headClassName: 'p-3 text-right', className: 'p-3 text-right whitespace-nowrap',
                             cell: ({ installment }) => money(installment.interestCents),
                           },
                           {
-                            header: 'Principal',
+                            header: reportText('r.col-principal', 'Principal'),
                             headClassName: 'p-3 text-right', className: 'p-3 text-right whitespace-nowrap',
                             cell: ({ installment }) => money(installment.principalCents),
                           },
                           {
-                            header: 'Balance after',
+                            header: reportText('r.col-balance-after', 'Balance after'),
                             headClassName: 'p-3 text-right', className: 'p-3 text-right whitespace-nowrap',
                             cell: ({ installment }) => money(installment.balanceCents),
                           },
                           {
-                            header: 'Recorded',
+                            header: reportText('r.recorded-2', 'Recorded'),
                             headClassName: 'p-3 text-right', className: 'p-3 text-right whitespace-nowrap',
                             cell: ({ installment, record }) =>
                               record ? (

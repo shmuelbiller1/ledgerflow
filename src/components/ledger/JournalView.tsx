@@ -6,6 +6,7 @@ import { getLocalDateISO } from '../../lib/utils';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import PrintLayoutControl from '../reporting/PrintLayoutControl';
+import { useReportText } from '../reporting/useReportText';
 
 /** A journal entry as the list shows it: what kind it is and how it relates to reversals. */
 export type JournalListEntry = JournalEntry & {
@@ -49,6 +50,7 @@ function keyedLines<L extends { accountId: string; debit: number; credit: number
  * server) or duplicated into a new entry. Totals are what the list shows — nothing else is claimed.
  */
 export default function JournalView({ journalEntries = [], formatCurrency, canEdit = false, onReverse, onDuplicate, onAddEntry, loading = false }: JournalViewProps) {
+  const reportText = useReportText();
   const [manualOnly, setManualOnly] = useState(true);
   const [adjustingOnly, setAdjustingOnly] = useState(false);
   const [search, setSearch] = useState('');
@@ -198,9 +200,9 @@ rows={keyedLines(e.lines)}
 rowKey={({ key }) => key}
 rowHeaderClassName={'font-normal text-start'}
 columns={[
-{ header: "Account", headClassName: "text-left font-semibold", className: "py-0.5", cell: ({ line: l }) => (l.accountName || l.accountId) },
-{ header: "Debit", headClassName: "text-right font-semibold", className: "text-right font-mono", cell: ({ line: l }) => (l.debit ? formatCurrency(l.debit) : '') },
-{ header: "Credit", headClassName: "text-right font-semibold", className: "text-right font-mono", cell: ({ line: l }) => (l.credit ? formatCurrency(l.credit) : '') }
+{ header: reportText('r.account', 'Account'), headClassName: "text-left font-semibold", className: "py-0.5", cell: ({ line: l }) => (l.accountName || l.accountId) },
+{ header: reportText('r.debit', 'Debit'), headClassName: "text-right font-semibold", className: "text-right font-mono", cell: ({ line: l }) => (l.debit ? formatCurrency(l.debit) : '') },
+{ header: reportText('r.credit', 'Credit'), headClassName: "text-right font-semibold", className: "text-right font-mono", cell: ({ line: l }) => (l.credit ? formatCurrency(l.credit) : '') }
 ]}
 />
                 )}

@@ -13,8 +13,10 @@ import { toast } from 'sonner';
 import { calculateAccountRegisterBalances, visibleAccountRegisterEntries } from '../../lib/accountRegister';
 import { useServerOpening } from '../../hooks/useServerOpening';
 import { BookOpen, Search, CheckCircle2, Circle, Filter, Building2 } from 'lucide-react';
+import { useReportText } from '../reporting/useReportText';
 
 export const AccountRegisterView: React.FC = () => {
+  const reportText = useReportText();
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
   const updateTransaction = useLedgerStore(s => s.updateTransaction);
@@ -310,7 +312,7 @@ renderDetail={entry => (clearing === entry.txId && (<div className="flex flex-wr
                         <button type="button" onClick={() => setClearing(null)} className="text-[var(--text-muted)] hover:underline">Cancel</button>
                       </div>))}
 columns={[
-{ header: "Clr", headClassName: "py-2.5 px-3 w-10 text-center", className: "py-2.5 px-3 text-center", cell: entry => (<button aria-label={entry.isCleared ? "Mark transaction as uncleared" : "Mark transaction as cleared"}
+{ header: reportText('r.col-clr', 'Clr'), headClassName: "py-2.5 px-3 w-10 text-center", className: "py-2.5 px-3 text-center", cell: entry => (<button aria-label={entry.isCleared ? "Mark transaction as uncleared" : "Mark transaction as cleared"}
                       onClick={() => void handleToggleCleared(entry.txId, entry.isCleared)}
                       disabled={!canClear}
                       title={entry.isCleared ? `Cleared${entry.clearanceDate ? ` on ${entry.clearanceDate}` : ''}${canClear ? ' (click to unmark)' : ''}` : canClear ? 'Not cleared (click to mark cleared)' : 'Not cleared'}
@@ -322,14 +324,14 @@ columns={[
                         <Circle aria-hidden="true" className="w-4 h-4 opacity-40 hover:opacity-100" />
                       )}
                     </button>) },
-{ header: "Date", headClassName: "py-2.5 px-3 w-28", className: "py-2.5 px-3 font-mono text-xs", cell: entry => (<>{entry.date}
+{ header: reportText('r.rov.col.date', 'Date'), headClassName: "py-2.5 px-3 w-28", className: "py-2.5 px-3 font-mono text-xs", cell: entry => (<>{entry.date}
                     {entry.isCleared && entry.clearanceDate && <div className="text-xs text-emerald-600">cleared {entry.clearanceDate}</div>}</>) },
-{ header: "Ref / Chk", headClassName: "py-2.5 px-3 w-24", className: "py-2.5 px-3 font-mono text-xs text-[var(--text-muted)] truncate max-w-[96px]", cell: entry => (entry.reference || '—') },
-{ header: "Payee", headClassName: "py-2.5 px-3 w-40", className: "py-2.5 px-3 truncate max-w-[160px] font-medium", cell: entry => (entry.payee || '—') },
-{ header: "Description / Memo", rowHeader: true, headClassName: "py-2.5 px-3", className: "py-2.5 px-3 truncate max-w-[280px] text-[var(--text-muted)]", cell: entry => (entry.description) },
-{ header: "Increase (Dr)", headClassName: "py-2.5 px-3 text-right w-28", className: "py-2.5 px-3 text-right font-mono text-emerald-400 font-medium tabular-nums", cell: entry => (entry.debitMinor > 0 ? formatDecimal(entry.debitMinor) : '') },
-{ header: "Decrease (Cr)", headClassName: "py-2.5 px-3 text-right w-28", className: "py-2.5 px-3 text-right font-mono text-rose-400 font-medium tabular-nums", cell: entry => (entry.creditMinor > 0 ? formatDecimal(entry.creditMinor) : '') },
-{ header: "Running Balance", headClassName: "py-2.5 px-3 text-right w-32", className: "py-2.5 px-3 text-right font-mono font-semibold tabular-nums", cell: entry => (formatDecimal(entry.runningBalanceMinor)) }
+{ header: reportText('r.col-ref-chk', 'Ref / Chk'), headClassName: "py-2.5 px-3 w-24", className: "py-2.5 px-3 font-mono text-xs text-[var(--text-muted)] truncate max-w-[96px]", cell: entry => (entry.reference || '—') },
+{ header: reportText('r.col-payee', 'Payee'), headClassName: "py-2.5 px-3 w-40", className: "py-2.5 px-3 truncate max-w-[160px] font-medium", cell: entry => (entry.payee || '—') },
+{ header: reportText('r.col-description-memo', 'Description / Memo'), rowHeader: true, headClassName: "py-2.5 px-3", className: "py-2.5 px-3 truncate max-w-[280px] text-[var(--text-muted)]", cell: entry => (entry.description) },
+{ header: reportText('r.col-increase-dr', 'Increase (Dr)'), headClassName: "py-2.5 px-3 text-right w-28", className: "py-2.5 px-3 text-right font-mono text-emerald-400 font-medium tabular-nums", cell: entry => (entry.debitMinor > 0 ? formatDecimal(entry.debitMinor) : '') },
+{ header: reportText('r.col-decrease-cr', 'Decrease (Cr)'), headClassName: "py-2.5 px-3 text-right w-28", className: "py-2.5 px-3 text-right font-mono text-rose-400 font-medium tabular-nums", cell: entry => (entry.creditMinor > 0 ? formatDecimal(entry.creditMinor) : '') },
+{ header: reportText('r.col-running-balance', 'Running Balance'), headClassName: "py-2.5 px-3 text-right w-32", className: "py-2.5 px-3 text-right font-mono font-semibold tabular-nums", cell: entry => (formatDecimal(entry.runningBalanceMinor)) }
 ]}
 />
         <ShowMoreRows shown={paged.visible.length} total={paged.total} noun="lines" onMore={paged.more} onAll={paged.all} />

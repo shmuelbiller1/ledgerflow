@@ -17,6 +17,7 @@ import { AccountGroupToggle } from './AccountGroupControls';
 import { EmptyState } from '../ui/EmptyState';
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { saveChartAccount } from '../../lib/recordWrites';
+import { useReportText } from '../reporting/useReportText';
 
 /** Edit in place (I-22): one field of an account. System accounts keep their code (the database refuses it). */
 async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 'description' | 'category', value: string | number) {
@@ -54,6 +55,7 @@ interface ChartOfAccountsViewProps {
 }
 
 export default function ChartOfAccountsView({ accounts, searchTerm, formatCurrency, onDrillDown, onDeleteAccount, onAddAccount }: ChartOfAccountsViewProps) {
+  const reportText = useReportText();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [showOptionsId, setShowOptionsId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -157,7 +159,7 @@ emptyRow={accounts.length === 0 ? <tr>
                 </td>
               </tr> : undefined}
 columns={[
-{ header: "Code", headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4 font-mono text-xs text-[var(--muted)]", cellProps: ({ account, hasChildren }) => ({ "onClick": () => hasChildren && toggleExpand(account.id) }), cell: ({ account, depth, hasChildren, isExpanded }) => (<div className="flex items-center gap-2" style={{ paddingInlineStart: `${depth * ACCOUNT_GROUP_INDENT_PX}px` }}>
+{ header: reportText('r.code', 'Code'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4 font-mono text-xs text-[var(--muted)]", cellProps: ({ account, hasChildren }) => ({ "onClick": () => hasChildren && toggleExpand(account.id) }), cell: ({ account, depth, hasChildren, isExpanded }) => (<div className="flex items-center gap-2" style={{ paddingInlineStart: `${depth * ACCOUNT_GROUP_INDENT_PX}px` }}>
               {hasChildren ? (
                 <AccountGroupToggle label={account.name} expanded={isExpanded}
                   onToggle={(event) => { event.stopPropagation(); toggleExpand(account.id); }} />
@@ -168,13 +170,13 @@ columns={[
                 validate={v => !String(v) ? 'An account needs a code' : codes.has(String(v)) && codes.get(String(v)) !== account.id ? `${v} is already used` : null}
                 onSave={v => saveAccountField(account, 'code', v)} />
             </div>) },
-{ header: "Account name", rowHeader: true, headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cellProps: ({ account }) => ({ "onClick": () => onDrillDown(account.name) }), cell: ({ account }) => (<><InlineEdit value={account.name} label={`Name of ${account.name}`} canEdit={canEdit}
+{ header: reportText('r.col-account-name-lower', 'Account name'), rowHeader: true, headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cellProps: ({ account }) => ({ "onClick": () => onDrillDown(account.name) }), cell: ({ account }) => (<><InlineEdit value={account.name} label={`Name of ${account.name}`} canEdit={canEdit}
               validate={v => String(v) ? null : 'An account needs a name'} onSave={v => saveAccountField(account, 'name', v)}
               className="font-bold text-[var(--text)] uppercase tracking-tight text-xs block" />
             {account.isArchived && <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--ink)] text-[var(--muted)] border border-[var(--line)]">Archived</span>}
             <InlineEdit value={account.description} label={`Description of ${account.name}`} placeholder={canEdit ? 'Add description' : undefined} canEdit={canEdit}
               onSave={v => saveAccountField(account, 'description', v)} className="text-xs text-[var(--muted)] mt-0.5 truncate max-w-md block" /></>) },
-{ header: "Type", headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cell: ({ account }) => (<span className={cn(
+{ header: reportText('r.type', 'Type'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cell: ({ account }) => (<span className={cn(
               "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider border",
               account.type === 'asset' ? "bg-blue-50 border-blue-100 text-blue-700" :
               account.type === 'liability' ? "bg-amber-50 border-amber-100 text-amber-700" :
@@ -183,7 +185,7 @@ columns={[
             )}>
               {account.type}
             </span>) },
-{ header: "Category", headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4 text-[var(--muted)] text-xs font-medium", cell: ({ account, parent }) => (<><InlineEdit value={account.category} label={`Category of ${account.name}`} placeholder="Uncategorized" canEdit={canEdit}
+{ header: reportText('r.category', 'Category'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4 text-[var(--muted)] text-xs font-medium", cell: ({ account, parent }) => (<><InlineEdit value={account.category} label={`Category of ${account.name}`} placeholder="Uncategorized" canEdit={canEdit}
               suggestions={categories} onSave={v => saveAccountField(account, 'category', v)} />
             {/* K-14: which account this one sits inside, chosen in place; a viewer reads it */}
             <div className="flex items-center gap-1.5 mt-1">
@@ -194,7 +196,7 @@ columns={[
                 validate={value => accountParentProblem(accounts, account, String(value))}
                 onSave={value => saveAccountParent(account, String(value) || null)} />
             </div></>) },
-{ header: "Balance", headClassName: "p-4 font-bold text-xs text-[var(--muted)] text-right", cellProps: ({ account }) => ({ "className": cn(
+{ header: reportText('r.balance', 'Balance'), headClassName: "p-4 font-bold text-xs text-[var(--muted)] text-right", cellProps: ({ account }) => ({ "className": cn(
             "p-4 text-right font-bold font-mono text-xs tabular-nums",
             account.balanceCents < 0 ? "text-rose-600" : "text-[var(--text)]"
           ) }), cell: ({ account }) => (formatCurrency(account.balanceCents)) },

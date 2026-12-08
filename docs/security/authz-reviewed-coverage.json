@@ -11077,7 +11077,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.dismissexception#1",
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11107,7 +11107,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.retryexception#1",
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11137,7 +11137,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.stripeconnectrefresh#1",
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11167,7 +11167,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.stripeconnectstart#1",
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11196,7 +11196,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.sync#1",
-      "fingerprint": "3ba2dd487218c174950b1fbe3a2f95bd350bb39e1ebbf3529b66e4af3e80a49f",
+      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14734,7 +14734,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.addmember#1",
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14763,7 +14763,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.apicreate#1",
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -14792,7 +14792,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.removemember#1",
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14821,7 +14821,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.restorebackup#1",
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17842,7 +17842,7 @@
     },
     {
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.get \"/api/v1/ledger\"#1",
-      "fingerprint": "92a802dd7eb02263e52e6afeddf3a185e045fbc943759b8b3c04bae45ea0151b",
+      "fingerprint": "e1f1c861d1b181abcb465463c62df86a7f3a767045906051727f004ce93a99e1",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -17851,7 +17851,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace"
+          "authorizedWorkspace"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -17890,7 +17890,7 @@
     },
     {
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.get \"/api/v1/projects\"#1",
-      "fingerprint": "537d41e03f436f4c064976b9c0b1e1a87e466a375caa8606bc323ffe9e66dd88",
+      "fingerprint": "3484fd26f2346f8141a9535c892dc6a9c20ac1ef8614ff521ae3f29d538f039f",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -17899,7 +17899,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace"
+          "authorizedWorkspace"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -17940,7 +17940,7 @@
     },
     {
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.post \"/api/v1/brain/classify-batch\"#1",
-      "fingerprint": "58e461d2205e0ceffaa0367e56586eb5028afe959e479e73fe92a506a9ad3e3d",
+      "fingerprint": "4f25b5ac5410c28603f12a87e392cee2c16ca669a9ef119670eeac0061b427fb",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -17950,7 +17950,7 @@
           "brainRateLimiter"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace"
+          "authorizedWorkspace"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -17966,7 +17966,7 @@
     },
     {
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.post \"/api/v1/ledger\"#1",
-      "fingerprint": "3b679ed1da9c5f5eea84b96f301c4a61e728f03006088f0d9d878918f84421a1",
+      "fingerprint": "baeacff2fdb6db6599cf24cbdb0bffcf3455aedfa3fef12d24058aa6d7f96771",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -17975,7 +17975,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace",
+          "authorizedWorkspace",
           "executeCommand"
         ],
         "pathResolution": "literal-local-path",
@@ -17992,7 +17992,7 @@
     },
     {
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.post \"/api/v1/projects\"#1",
-      "fingerprint": "5b60d29150d1cd7fb95e7f3108aa3619fa4c2b1d20bda9861ba01fb0cf4f7d41",
+      "fingerprint": "5b05aa5388f2889b528d3e2188fe66a4960ee6cc8036190ccd5c2a8363c2bc5b",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -18001,7 +18001,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
-          "authorizeWorkspace",
+          "authorizedWorkspace",
           "executeCommand"
         ],
         "pathResolution": "literal-local-path",
@@ -19649,7 +19649,7 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/apply'#1",
-      "fingerprint": "c9fe9ab488af086a9c6e516c720a3ffd099420d484e919470515b6f16f081972",
+      "fingerprint": "8896fe411eebb96816fe20a0be9771ca9bd390d80d826d9e660dba47776e6471",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -19669,7 +19669,7 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/void'#1",
-      "fingerprint": "cf52c76b1d7ca0a92e93e4dbf414a37f4f925b143caa2583b4b8b97695bb85c0",
+      "fingerprint": "7e66554340322d5cc0ec2fea6d39656d5df6cb557c5bebb42b5408d4102a0c4c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -20296,18 +20296,15 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
-      "fingerprint": "fc9bd00564f4324205eb0c5a7f59ae964244ff8f83e70fea93ca1b40dbe9c3ae",
+      "fingerprint": "c33be6a33796a48915352e41daa29bfdb2f7295041ee56e42a6c55c288fa3811",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/:token'",
         "middleware": [],
         "guardCallCandidates": [
-          "db.collection('invoices').where('paymentToken', '==', token).limit",
-          "db.collection('invoices').where('paymentToken', '==', token).limit(1).get",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get",
-          "publicInvoiceTokenParamsSchema.safeParse"
+          "invoiceForToken",
+          "paymentTokenOf"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -20320,18 +20317,15 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
-      "fingerprint": "d5bdc1c46cc21c788a7c2144053d3a205e5a14ce52f64cc9ff76e37cdd76ffa4",
+      "fingerprint": "8ee0b1711b39153a4cbdc53d0e2700ace484196743663d7200341b414709e4c9",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:token/pay'",
         "middleware": [],
         "guardCallCandidates": [
-          "db.collection('invoices').where('paymentToken', '==', token).limit",
-          "db.collection('invoices').where('paymentToken', '==', token).limit(1).get",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit",
-          "db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get",
-          "publicInvoiceTokenParamsSchema.safeParse",
+          "invoiceForToken",
+          "paymentTokenOf",
           "stripe.checkout.sessions.create",
           "token.slice"
         ],

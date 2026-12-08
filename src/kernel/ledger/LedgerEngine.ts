@@ -1,4 +1,5 @@
 import { normalizeSearchText } from '../../lib/textNormalization';
+import { lineLabel } from '../../lib/canonicalLineDimensions';
 import { ChartAccount, Transaction, JournalEntry } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { allocateCents } from '../../lib/Allocation';
@@ -348,7 +349,7 @@ export class LedgerEngine {
                   }
                 });
               } else {
-                const proj = (typeof line.project === 'string' && line.project) || (typeof tx.projectId === 'string' && tx.projectId);
+                const proj = lineLabel(line, 'project') || (typeof tx.projectId === 'string' && tx.projectId);
                 if (proj) {
                   accData.projects.set(proj, (accData.projects.get(proj) || 0) + amount);
                 }
