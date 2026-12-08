@@ -4,7 +4,8 @@
  *   INV-1  2 × 150.00 = 300.00 + 10% 30.00 = 330.00 (A/R +330.00)
  *   CN-1   for INV-1: 100.00 + 10% 10.00 = 110.00 → A/R −110.00, the other side +110.00 (100.00 revenue back, 10.00 VAT)
  *   VC-1   from Paper Co: 100.00 + 18% 18.00 = 118.00 → A/P +118.00, the other side −118.00
- *   INV-1 deleted → its live entries reversed: A/R nets to −110.00 (only CN-1 is left)
+ *   INV-1 deletion refused while CN-1 is issued. Void CN-1 first, retain a standalone 110.00 credit,
+ *   then delete INV-1 → its live entries reversed: A/R nets to −110.00 (only the standalone credit is left)
  *   INV-2  dated 15 Sep, the books closed to 30 Sep → deleting it is refused (409), nothing changes
  * Every entry is the one the browser's builder makes from the same books. /transactions/bulk refuses an invoice save
  * and entries that name a document (400), and still takes a journal.
@@ -187,7 +188,28 @@ describe('L94-STEP2B: credit notes, vendor credits and deletes posted by the ser
     assert.ok((await db.collection('vendorCredits').doc(vcId).get()).exists);
   });
 
-  test('INV-1 deleted: its entry reversed on the server, A/R nets to −110.00 (CN-1 alone), the deletion in the audit trail', async () => {
+  test('INV-1 deletion requires correcting its linked credit first; a standalone credit remains −110.00 and deletion is audited', async () => {
+    const before = await everything();
+    const refused = await post('invoices', inv1, 'delete');
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    assert.match(String(refused.body.error), /Correct or void the linked issued credits/);
+    assert.equal((await db.collection('invoices').doc(inv1).get()).exists, true);
+    assert.deepEqual(await everything(), before, 'refusal changes no persisted posting');
+    assert.equal(sum(before, 'ar'), 22_000, '330.00 invoice less 110.00 linked credit');
+
+    // Explicit correction: reverse the unapplied linked credit before deleting its invoice.
+    const corrected = await command('creditnote.update', { id: `${ws}_cn1`, data: { status: 'void' } });
+    assert.equal(corrected.status, 200, JSON.stringify(corrected.body));
+    assert.equal(sum(await entries('creditNoteId', `${ws}_cn1`), 'ar'), 0, 'CN-1 reversal restores its 110.00');
+    assert.equal(sum(await everything(), 'ar'), 33_000);
+    // An unrelated standalone credit is still valid and must not block the invoice correction.
+    const standalone = await post('creditNotes', `${ws}_standalone_cn`, 'create', {
+      id: `${ws}_standalone_cn`, workspaceId: ws, number: 'CN-STANDALONE', customerId: 'c1', customerName: 'Acme',
+      date: '2026-10-21', status: 'open', currency: 'USD', amountCents: 11_000, remainingCents: 11_000,
+      taxAmountCents: 1_000, taxVersion: 2,
+    });
+    assert.equal(standalone.status, 200, JSON.stringify(standalone.body));
+    assert.equal(sum(await entries('creditNoteId', `${ws}_standalone_cn`), 'ar'), -11_000);
     const expected = postingFingerprint(await browserBuild(c => deletePostings(inv1, 'invoiceId', ws, { collection: 'invoices', docId: inv1, action: 'delete' }, c)));
     const res = await post('invoices', inv1, 'delete');
     assert.equal(res.status, 200, JSON.stringify(res.body));
