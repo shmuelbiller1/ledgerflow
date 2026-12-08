@@ -10,8 +10,20 @@ import { test, expect } from '@playwright/test';
  * - import: an .xlsx made in Node is read by the browser on the Import data screen (Hebrew included).
  */
 test.setTimeout(120_000);
+// requests answered from the plain-HTTP server below must not be taken over by the app's service worker
+test.use({ serviceWorkers: 'block' });
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, baseURL }) => {
+  // CI serves the production build over plain HTTP on 127.0.0.1. Its CSP has `upgrade-insecure-requests`, and WebKit
+  // applies that to 127.0.0.1 too (Chromium and Firefox treat it as trustworthy), so WebKit asks for every file over
+  // HTTPS and the page stays blank. Answer those upgraded requests from the HTTP server, as production's HTTPS would.
+  const base = new URL(baseURL || 'http://127.0.0.1:3000');
+  if (base.protocol === 'http:') {
+    await page.route(url => url.protocol === 'https:' && url.host === base.host, async route => {
+      const response = await route.fetch({ url: route.request().url().replace(/^https:/, 'http:') });
+      await route.fulfill({ response });
+    });
+  }
   await page.addInitScript(() => {
     localStorage.setItem('isGuest', 'true');
     localStorage.setItem('has_seen_onboarding', 'true');
