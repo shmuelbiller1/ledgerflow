@@ -18158,7 +18158,7 @@
     },
     {
       "id": "express-route:src/server/routes/emailRoutes.ts:emailRouter.post '/invoices/:invoiceId'#1",
-      "fingerprint": "dbea133443e25856bf703629510daabbd13161d4959887d70c4cfb491182b899",
+      "fingerprint": "0378ac00e10a759915457aab9085dd93d7088ad1a8b079597905674e98bba024",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -18170,11 +18170,13 @@
       },
       "tests": [
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
-        "src/tests/email-events-replay.test.ts"
+        "src/tests/email-events-replay.test.ts",
+        "src/tests/ai4-review-concurrency.test.ts",
+        "src/tests/a70-dunning-send-and-schedule.test.tsx"
       ],
-      "assertions": "SEC-13(f): webhook/inbound provider endpoint verifies cryptographic signature or shared webhook token before processing; unsigned or forged payloads are refused with 400/401.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "dbea133443e25856bf703629510daabbd13161d4959887d70c4cfb491182b899",
+      "assertions": "AI #4: live PostgreSQL HTTP tests prove signed-out 401, owner-only dunning reconciliation (viewer/bookkeeper/accountant/foreign owner 403), malformed evidence 400, wrong invoice 409 and owner success 200 without a resend. Refused requests leave the ambiguous claim unchanged; recovery is part of the existing delivery protocol and claim workspace/invoice/status/role are transactionally checked. Memory tests cover provider acceptance followed by logging failure and explicit sent/non-delivery recovery. Mail transport is fake, not provider certification.",
+      "reviewedAtRevision": "c6c37e4dca582f83895091b6e5bcb5916fcda8a8",
+      "reviewedFingerprint": "0378ac00e10a759915457aab9085dd93d7088ad1a8b079597905674e98bba024",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -24086,25 +24088,6 @@
       "assertions": "FLO-12: batch shape is limited to 1–50, forbidden and invalid entries leave no partial draft, read-only and cross-workspace/low-role calls cannot use it, and live records do not change during a successful model draft. Batch service tests exercise atomic rollback and separate partial acceptance; the period suite separately checks the existing high-risk and two-step acceptance gates. AI #6 checked this change; independent agent #1 audit remains requested.",
       "reviewedAtRevision": "8306e83f9c6695ca4b505b0fbdaf1067a305e671",
       "reviewer": "AI #6; agent #1 audit requested"
-    },
-    {
-      "id": "express-route:src/server/routes/emailRoutes.ts:emailRouter.post '/dunning/:claimId/reconcile'#1",
-      "fingerprint": "43574a863f0c4f6bab37748e3f7b22190dba5b4b0ec56f675ac8e2f37ce1c9c8",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/dunning/:claimId/reconcile'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/ai4-review-concurrency.test.ts",
-        "src/tests/a70-dunning-send-and-schedule.test.tsx"
-      ],
-      "assertions": "AI #4 PR #1237: live PostgreSQL HTTP test proves parent workspace isolation and signed-out 401, viewer/bookkeeper/accountant/foreign-owner 403, malformed evidence 400 and unchanged claim, owner 200 with recorded provider evidence; memory tests refuse active claims for 15 minutes, permit verified sent/non-delivery recovery, and never automatically resend ambiguous outcomes. Workspace owner role and claim workspace/status are re-read in the same serializable transaction. This is not a provider-delivery certification.",
-      "reviewedAtRevision": "87b4766e12dc689419b4e0313bc910e31f7ec2b7"
     }
   ]
 }

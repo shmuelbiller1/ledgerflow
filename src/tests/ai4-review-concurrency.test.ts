@@ -47,14 +47,16 @@ test('AI #4: PostgreSQL concurrent invoice-credit issuance and durable dunning/r
       assert.equal(claim.data().event, 'sent');
       // Simulate a crash after acceptance but before recording the result; recovering never sends.
       await claim.ref.update({ event: 'ambiguous', timestamp: '2026-01-01T00:00:00Z' });
-      const route = `/api/v1/workspaces/${ctx.wsA}/emails/dunning/${claim.id}/reconcile`;
-      assert.equal((await ctx.call('POST', route, undefined, { sent: true, evidence: 'Unsigned request' })).status, 401);
-      assert.equal((await ctx.call('POST', route, ctx.tokens.ownerA, { sent: true, evidence: '' })).status, 400);
+      const route = `/api/v1/workspaces/${ctx.wsA}/emails/invoices/${invoiceId}`;
+      const reconcile = (evidence: string) => ({ reconciliation: { claimId: claim.id, sent: true, evidence } });
+      assert.equal((await ctx.call('POST', route, undefined, reconcile('Unsigned request'))).status, 401);
+      assert.equal((await ctx.call('POST', route, ctx.tokens.ownerA, reconcile(''))).status, 400);
       for (const token of [ctx.tokens.viewerA, ctx.tokens.accountantA, ctx.tokens.bookkeeperA, ctx.tokens.ownerB]) {
-        assert.equal((await ctx.call('POST', route, token, { sent: true, evidence: 'Provider confirms accepted' })).status, 403);
+        assert.equal((await ctx.call('POST', route, token, reconcile('Provider confirms accepted'))).status, 403);
       }
       assert.equal((await claim.ref.get()).data()?.event, 'ambiguous', 'refused requests do not release the claim');
-      const recovered = await ctx.call('POST', route, ctx.tokens.ownerA, { sent: true, evidence: 'Provider confirms pg-provider-accepted' });
+      assert.equal((await ctx.call('POST', route.replace(invoiceId, 'wrong-invoice'), ctx.tokens.ownerA, reconcile('Wrong invoice'))).status, 409);
+      const recovered = await ctx.call('POST', route, ctx.tokens.ownerA, reconcile('Provider confirms pg-provider-accepted'));
       assert.equal(recovered.status, 200, recovered.text);
       await assert.rejects(() => send(false));
       assert.equal(messages.length, 1);
