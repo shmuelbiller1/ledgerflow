@@ -276,6 +276,23 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantBatchTool.ts:propose_batch#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_batch",
+      "source": "src/server/services/assistantBatchTool.ts",
+      "line": 1,
+      "fingerprint": "2ae67996a1cad4245a1ff38ab2131b0b10a3f016f862b26f4fcf395911f9392c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "multiple; each checked against draftableCommands and reviewSandbox",
+        "maxSteps": 50
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_account_importarchive#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_account_importarchive",
@@ -9706,6 +9723,7 @@
         "src/tests/budget-actual-ui.test.tsx",
         "src/tests/budgets-inline.test.tsx",
         "src/tests/by-label.test.tsx",
+        "src/tests/c93-report-keyboard-walk.test.tsx",
         "src/tests/cash-basis-ui.test.tsx",
         "src/tests/cash-movement-ui.test.tsx",
         "src/tests/chart-drill-shapes.test.tsx",
@@ -21971,6 +21989,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/audit-idempotency-body-limits.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
         "src/tests/evt1-int1-audit-regressions.test.tsx",
@@ -24934,6 +24953,7 @@
         "capacity": "seats"
       },
       "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -28591,7 +28611,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 449,
+      "line": 451,
       "operation": "app.use '/api/v1/sandboxes'",
       "fingerprint": "40725a598bbd841983cdccd49fb9088585d637f5a2a24f62d801b670fd3d27b2",
       "policy": "route-unreviewed",
@@ -28621,7 +28641,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/workspaces/:workspaceId/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 448,
+      "line": 450,
       "operation": "app.use '/api/v1/workspaces/:workspaceId/sandboxes'",
       "fingerprint": "9fedfa198d042844fcdc53a016d8b679360e6f057c3c32ecd43cd55239ee15d6",
       "policy": "route-unreviewed",
@@ -28678,7 +28698,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 436,
+      "line": 438,
       "operation": "router.use (pathless middleware)",
       "fingerprint": "99391b4e123fd6a6fc4e31955eeafb5c76b8afc8ddf9dab03fc1e679ec4ba371",
       "policy": "route-unreviewed",
@@ -39587,7 +39607,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/assistant/turn/:turnId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 406,
+      "line": 407,
       "operation": "router.get '/:sandboxId/assistant/turn/:turnId'",
       "fingerprint": "8431cfc5376e198bab5173dbe63025f6ffc44350e91d26fb4bf8e9b7548c2be8",
       "policy": "route-unreviewed",
@@ -39737,7 +39757,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/assistant/turn/:turnId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 405,
+      "line": 406,
       "operation": "router.get '/assistant/turn/:turnId'",
       "fingerprint": "fa38254be6618f8ae10572b16358fc384b2049504dd9426224e1dca49ae4e289",
       "policy": "route-unreviewed",
@@ -39890,7 +39910,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/accept'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 416,
+      "line": 418,
       "operation": "router.post '/:sandboxId/accept'",
       "fingerprint": "ce7e85467304e03b608809ccbd9a5bb13e2190e3565490f082973e1baeee4a21",
       "policy": "route-unreviewed",
@@ -39921,9 +39941,9 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 408,
+      "line": 409,
       "operation": "router.post '/:sandboxId/assistant/turn'",
-      "fingerprint": "34dccac725dee9140cd287c35cacebcb9c7437937bdf15902a76d4d6016cd56f",
+      "fingerprint": "8b5817a4d71008fa89fbff477c5d348016909fe2baff53d9e75cd2e60491a633",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -39931,7 +39951,7 @@
         "middleware": [
           "floRouteLimiter",
           "options.turnRateLimit ?? brainRateLimiter",
-          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add intent only (the assistant token's intent) draftStep: (req, scope, command, input) => reviewSandbox(req, scope, { kind: 'add', command, input }, live), }, options))"
+          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add or atomic add-batch intent only draftStep: (req, scope, command, input) => reviewSandbox(req, scope, { kind: 'add', command, input }, live), draftBatch: (req, scope, steps) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live), }, options))"
         ],
         "guardCallCandidates": [
           "reviewSandbox"
@@ -39953,7 +39973,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 420,
+      "line": 422,
       "operation": "router.post '/:sandboxId/reject'",
       "fingerprint": "09e2476fa91a4be01ac005b8ebb9461b6c83339833bcc7a81fbc9922cbfccd7d",
       "policy": "route-unreviewed",
@@ -40015,7 +40035,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/:stepId/undo'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 424,
+      "line": 426,
       "operation": "router.post '/:sandboxId/steps/:stepId/undo'",
       "fingerprint": "1430d5c70c5bcae47620f900df25ea735359c0d0fe24fc95a95c089131419c47",
       "policy": "route-unreviewed",
@@ -40140,7 +40160,7 @@
       "source": "src/server/routes/sandboxRoutes.ts",
       "line": 399,
       "operation": "router.post '/assistant/turn'",
-      "fingerprint": "c2711f698361a5df5b5054d8dc3255130e6ff921e81bae146823acefc788bdc3",
+      "fingerprint": "e2d868c7a3728e43f69c1be7601b76af533923766cf3a3cd31846096c7523352",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -40148,7 +40168,7 @@
         "middleware": [
           "floRouteLimiter",
           "options.turnRateLimit ?? brainRateLimiter",
-          "guarded(assistantTurnHandler(live, { readableSandbox: readableLiveBooks, runReadTool, readOnly: true, draftStep: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); }, }, options))"
+          "guarded(assistantTurnHandler(live, { readableSandbox: readableLiveBooks, runReadTool, readOnly: true, draftStep: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); }, draftBatch: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); }, }, options))"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -45146,6 +45166,7 @@
         "src/tests/budget-actual-ui.test.tsx",
         "src/tests/budgets-inline.test.tsx",
         "src/tests/by-label.test.tsx",
+        "src/tests/c93-report-keyboard-walk.test.tsx",
         "src/tests/cash-basis-ui.test.tsx",
         "src/tests/cash-movement-ui.test.tsx",
         "src/tests/chart-drill-shapes.test.tsx",
@@ -46383,7 +46404,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurnHandler.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurnHandler.ts",
-      "line": 252,
+      "line": 270,
       "operation": "client.models.generateContent",
       "fingerprint": "5743ebae0e94b745e697e15bf6e976e690787c75fb6ca0801cf958453e742ad0",
       "policy": "outbound-unreviewed",
