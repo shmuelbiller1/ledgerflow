@@ -799,6 +799,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
 
             // 3. MFA two-step gate (`requireTwoStep = true` + `aal1` session) flips `private.lf_mfa_ok()` to false and hides rows
             await client.query('RESET ROLE');
+            await client.query(`SELECT set_config('request.jwt.claims', '', true)`);
             await client.query(
               `UPDATE public.workspaces SET data = jsonb_set(data, '{requireTwoStep}', 'true'::jsonb) WHERE id = $1`,
               [ctx.wsA],
