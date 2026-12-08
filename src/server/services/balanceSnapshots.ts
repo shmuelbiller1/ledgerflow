@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import type { ChartAccount, Transaction } from '../../types';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { calculateNetIncome, isPostable, lineAmount, transactionDate } from '../../lib/txFilters';
-import { getLineDimension } from '../../lib/dimensionUtils';
+import { lineLabelShares } from '../../lib/labelShares';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 export const UNASSIGNED = 'Unassigned';
@@ -21,6 +21,8 @@ export interface PeriodBalances {
   credits?: Cents;
   lines?: Cents;
   labelLines?: Record<string, Cents>;
+  /** ARCH-6: by-label figures share split lines by weight (lineLabelShares); older snapshots are not used by label */
+  labelShares?: boolean;
   builtAt: string;
   builtBy: string;
   stale?: boolean;
@@ -135,12 +137,15 @@ export function sumEntries(entries: Transaction[], kinds: Iterable<string> = [],
       if (cents > 0) add(debits, line.accountId, cents);
       if (cents < 0) add(credits, line.accountId, -cents);
       for (const kind of kindList) {
-        const value = getLineDimension(line, tx, kind) || UNASSIGNED;
-        const values = byLabel.get(kind)!;
-        let perValue = values.get(value);
-        if (!perValue) { perValue = new Map(); values.set(value, perValue); }
-        add(perValue, line.accountId, cents);
-        add(labelLines.get(kind)!, value, 1);
+        // ARCH-6: the same split as the by-label reports (a split line counts its share under each value)
+        for (const share of lineLabelShares(line, tx, kind)) {
+          const value = share.value || UNASSIGNED;
+          const values = byLabel.get(kind)!;
+          let perValue = values.get(value);
+          if (!perValue) { perValue = new Map(); values.set(value, perValue); }
+          add(perValue, line.accountId, share.line === line ? cents : lineAmount(share.line, tx, homeCurrency));
+          add(labelLines.get(kind)!, value, 1);
+        }
       }
     }
   }
@@ -176,7 +181,7 @@ export function snapshotFromEntries(workspaceId: string, asOf: string, accounts:
     workspaceId, asOf, accounts: prune(sums.accounts), byLabel,
     retainedEarnings: calculateNetIncome(mine, accounts, '1970-01-01', asOf, homeCurrency).netIncome,
     entryCount: sums.count, checksum: checksumOf(mine),
-    debits: sums.debits, credits: sums.credits, lines: sums.lines, labelLines: sums.labelLines, builtAt: new Date().toISOString(), builtBy, stale: false,
+    debits: sums.debits, credits: sums.credits, lines: sums.lines, labelLines: sums.labelLines, builtAt: new Date().toISOString(), builtBy, stale: false, labelShares: true,
   };
 }
 
@@ -234,7 +239,9 @@ const plus = (base: Cents | undefined, more: Cents): Cents => sumOf(base, more);
 /** Every account's balance (and, on request, by label) at the end of `date`. */
 export async function balancesAsOf(db: Firestore, workspaceId: string, date: string, options: { byLabel?: boolean } = {}): Promise<BalancesAsOf> {
   if (!DATE.test(date)) throw new Error(`A balance date is YYYY-MM-DD (got "${date}")`);
-  const snapshot = await freshSnapshot(db, workspaceId, date);
+  const found = await freshSnapshot(db, workspaceId, date);
+  // ARCH-6: a snapshot built before split lines were shared by label is not used for by-label figures
+  const snapshot = options.byLabel && found && found.labelShares !== true ? null : found;
   let query = db.collection('transactions').where('workspaceId', '==', workspaceId).where('date', '<', nextDay(date));
   if (snapshot) query = query.where('date', '>=', nextDay(snapshot.asOf));
   // the post-snapshot entries are converted with the books' currency, like the snapshot itself (CUR-1b, Codex #1086)

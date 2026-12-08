@@ -19,7 +19,8 @@
 import type { ChartAccount, DimensionNode, Invoice, Transaction } from '../types';
 import { isPostable, isTransactionInDateRange, lineAmount } from './txFilters';
 import { resolveAccountRole } from './accountUtils';
-import { getLineDimension, resolveDimensionLabel } from './dimensionUtils';
+import { resolveDimensionLabel } from './dimensionUtils';
+import { lineLabelShares } from './labelShares';
 import { INVOICE_IS_ISSUED } from '../server/reports/computeReports';
 import { postedCogsByInvoiceLine } from '../server/reports/itemReports';
 import { toBaseCents } from '../server/reports/partyReports';
@@ -159,8 +160,10 @@ export function computeProjectProfitability(input: ProjectProfitabilityInput): P
     for (const line of tx.lines || []) {
       const role = resolveAccountRole(accountById.get(line.accountId));
       if (role !== 'expense' && role !== 'cogs') continue;
-      const project = getLineDimension(line, tx, 'project') || UNASSIGNED_PROJECT;
-      rowFor(project).expenseCents += lineAmount(line, tx);
+      // ARCH-6: a cost line split across projects counts its share in each (lineLabelShares)
+      for (const share of lineLabelShares(line, tx, 'project')) {
+        rowFor(share.value || UNASSIGNED_PROJECT).expenseCents += lineAmount(share.line, tx);
+      }
     }
   }
 

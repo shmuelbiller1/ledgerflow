@@ -112,18 +112,46 @@ export function keyForVersion(version: number): Buffer {
   return key;
 }
 
-/** `1` for the legacy `enc:iv:tag:payload` shape, N for `enc:vN:iv:tag:payload`, else null. */
-export function parseBlobVersion(cipherText: string): number | null {
+/**
+ * PQ-5: the cipher a blob was written with. Versioned writes name it (`enc:vN:aes256gcm:iv:tag:payload`) so a
+ * future cipher can be added beside it; blobs without a name are AES-256-GCM, the only cipher ever used.
+ */
+export const FIELD_CIPHER = 'aes256gcm';
+const KNOWN_CIPHERS = new Set([FIELD_CIPHER]);
+
+export type ParsedBlob = { version: number; cipher: string; named: boolean; iv: string; tag: string; payload: string };
+
+/**
+ * Reads the three blob shapes: legacy `enc:iv:tag:payload` (version 1), `enc:vN:iv:tag:payload`, and
+ * `enc:vN:<cipher>:iv:tag:payload`. Anything else is null. The cipher is returned as written; callers
+ * refuse one they do not know.
+ */
+export function parseBlob(cipherText: string): ParsedBlob | null {
   const parts = cipherText.split(':');
-  if (parts.length === 4 && parts[0] === 'enc') return LEGACY_KEY_VERSION;
-  if (parts.length === 5 && parts[0] === 'enc' && /^v\d+$/.test(parts[1])) {
-    return Number.parseInt(parts[1].slice(1), 10);
-  }
+  if (parts[0] !== 'enc') return null;
+  if (parts.length === 4) return { version: LEGACY_KEY_VERSION, cipher: FIELD_CIPHER, named: false, iv: parts[1], tag: parts[2], payload: parts[3] };
+  if (!/^v\d+$/.test(parts[1] ?? '')) return null;
+  const version = Number.parseInt(parts[1].slice(1), 10);
+  if (parts.length === 5) return { version, cipher: FIELD_CIPHER, named: false, iv: parts[2], tag: parts[3], payload: parts[4] };
+  if (parts.length === 6 && /^[a-z0-9]+$/.test(parts[2])) return { version, cipher: parts[2], named: true, iv: parts[3], tag: parts[4], payload: parts[5] };
   return null;
 }
 
-/** True when the blob is already encrypted under the version new writes use. */
+export function isKnownCipher(cipher: string): boolean {
+  return KNOWN_CIPHERS.has(cipher);
+}
+
+/** The blob's key version (1 for the legacy shape), else null. */
+export function parseBlobVersion(cipherText: string): number | null {
+  return parseBlob(cipherText)?.version ?? null;
+}
+
+/**
+ * True when the blob is already in the shape new writes use: the current key version and, for a versioned
+ * key, the cipher named. A versioned blob without the name is re-encrypted by the re-encryption job.
+ */
 export function isBlobCurrent(cipherText: string): boolean {
-  const version = parseBlobVersion(cipherText);
-  return version !== null && version === currentKeyVersion();
+  const blob = parseBlob(cipherText);
+  if (!blob || blob.version !== currentKeyVersion()) return false;
+  return blob.version === LEGACY_KEY_VERSION || (blob.named && blob.cipher === FIELD_CIPHER);
 }

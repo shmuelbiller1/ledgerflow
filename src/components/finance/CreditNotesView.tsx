@@ -32,8 +32,10 @@ import ReturnedGoodsFields from './ReturnedGoodsFields';
 import VendorReturnFields from './VendorReturnFields';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { returnableBillLines, vendorReturnLines, vendorReturnProblem } from '../../lib/vendorReturns';
+import { useReportText } from '../reporting/useReportText';
 
 export default function CreditNotesView() {
+  const reportText = useReportText();
   const [activeTab, setActiveTab] = useState<'customer' | 'vendor'>('customer');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [filesFor, setFilesFor] = useState<{ workspaceId: string; key: string } | null>(null);
@@ -295,20 +297,20 @@ hidePaginationOnSinglePage
 getRowProps={() => ({ className: "hover:bg-gray-50 dark:hover:bg-gray-800/50" })}
 renderDetail={({ cn, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'creditNotes', id: cn.id, label }} />))}
 columns={[
-{ id: 'number', header: "Number", accessorFn: ({ cn }) => cn.number, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit value={cn.number} label={`Number of credit note ${cn.number || ''}`.trim()} canEdit={canEdit}
+{ id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ cn }) => cn.number, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit value={cn.number} label={`Number of credit note ${cn.number || ''}`.trim()} canEdit={canEdit}
                           validate={x => duplicateNumber(creditNotes, cn.id, String(x))}
                           onSave={x => updateEntity('creditNotes', cn.id, { number: String(x) }, 'Credit note number saved')} />) },
-{ id: 'customer', header: "Customer", accessorFn: ({ cn }) => cn.customerName, cell: ({ row: { original: { cn } } }) => (cn.customerName) },
-{ id: 'date', header: "Date", accessorFn: ({ cn }) => cn.date, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit kind="date" value={cn.date?.slice(0, 10)} label={`Date of credit note ${cn.number}`} canEdit={canEdit && creditDateEditable(cn)}
+{ id: 'customer', header: reportText('r.customer', 'Customer'), accessorFn: ({ cn }) => cn.customerName, cell: ({ row: { original: { cn } } }) => (cn.customerName) },
+{ id: 'date', header: reportText('r.rov.col.date', 'Date'), accessorFn: ({ cn }) => cn.date, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit kind="date" value={cn.date?.slice(0, 10)} label={`Date of credit note ${cn.number}`} canEdit={canEdit && creditDateEditable(cn)}
                           onSave={x => updateEntity('creditNotes', cn.id, { date: String(x) }, 'Date saved')} />) },
-{ id: 'reason', header: "Reason", accessorFn: ({ cn }) => cn.reason, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit value={cn.reason} label={`Reason for credit note ${cn.number}`} placeholder="Add a reason" canEdit={canEdit} suggestions={reasonSuggestions}
+{ id: 'reason', header: reportText('r.reason', 'Reason'), accessorFn: ({ cn }) => cn.reason, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit value={cn.reason} label={`Reason for credit note ${cn.number}`} placeholder="Add a reason" canEdit={canEdit} suggestions={reasonSuggestions}
                           onSave={x => updateEntity('creditNotes', cn.id, { reason: String(x) }, 'Reason saved')} />) },
-{ id: 'amount', header: "Amount", accessorFn: ({ cn }) => cn.amountCents, cell: ({ row: { original: { cn } } }) => (<div className="text-end tabular-nums">{<Money cents={cn.amountCents} currency={cn.currency} colored />}</div>) },
-{ id: 'remaining-credit', header: "Remaining Credit", accessorFn: ({ cn }) => cn.remainingCents, cell: ({ row: { original: { cn } } }) => (<div className="text-end tabular-nums">{<Money cents={cn.remainingCents} currency={cn.currency} colored />}</div>) },
-{ id: 'status', header: "Status", accessorFn: ({ cn }) => cn.status, cell: ({ row: { original: { cn } } }) => (<span className={`px-2 py-1 text-xs rounded-full font-semibold ${cn.status === 'draft' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : cn.status === 'void' ? 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'}`}>
+{ id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: ({ cn }) => cn.amountCents, cell: ({ row: { original: { cn } } }) => (<div className="text-end tabular-nums">{<Money cents={cn.amountCents} currency={cn.currency} colored />}</div>) },
+{ id: 'remaining-credit', header: reportText('r.col-remaining-credit', 'Remaining Credit'), accessorFn: ({ cn }) => cn.remainingCents, cell: ({ row: { original: { cn } } }) => (<div className="text-end tabular-nums">{<Money cents={cn.remainingCents} currency={cn.currency} colored />}</div>) },
+{ id: 'status', header: reportText('r.status', 'Status'), accessorFn: ({ cn }) => cn.status, cell: ({ row: { original: { cn } } }) => (<span className={`px-2 py-1 text-xs rounded-full font-semibold ${cn.status === 'draft' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : cn.status === 'void' ? 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'}`}>
                           {cn.status.toUpperCase()}
                         </span>) },
-{ id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: { cn, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
+{ id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: { cn, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
                           <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for credit note ${cn.number || ''}`.trim()}
                             onClick={() => toggleFiles(attachmentKey)}
                             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-gray-500 hover:text-indigo-600 focus-visible:outline focus-visible:outline-2" title="Files">
@@ -374,20 +376,20 @@ hidePaginationOnSinglePage
 getRowProps={() => ({ className: "hover:bg-gray-50 dark:hover:bg-gray-800/50" })}
 renderDetail={({ vc, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'vendorCredits', id: vc.id, label }} />))}
 columns={[
-{ id: 'number', header: "Number", accessorFn: ({ vc }) => vc.number, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.number} label={`Number of vendor credit ${vc.number || ''}`.trim()} canEdit={canEdit}
+{ id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ vc }) => vc.number, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.number} label={`Number of vendor credit ${vc.number || ''}`.trim()} canEdit={canEdit}
                           validate={x => duplicateNumber(vendorCredits, vc.id, String(x))}
                           onSave={x => updateEntity('vendorCredits', vc.id, { number: String(x) }, 'Vendor credit number saved')} />) },
-{ id: 'vendor', header: "Vendor", accessorFn: ({ vc }) => vc.vendorName, cell: ({ row: { original: { vc } } }) => (vc.vendorName) },
-{ id: 'date', header: "Date", accessorFn: ({ vc }) => vc.date, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit kind="date" value={vc.date?.slice(0, 10)} label={`Date of vendor credit ${vc.number}`} canEdit={canEdit && creditDateEditable(vc)}
+{ id: 'vendor', header: reportText('r.vendor', 'Vendor'), accessorFn: ({ vc }) => vc.vendorName, cell: ({ row: { original: { vc } } }) => (vc.vendorName) },
+{ id: 'date', header: reportText('r.rov.col.date', 'Date'), accessorFn: ({ vc }) => vc.date, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit kind="date" value={vc.date?.slice(0, 10)} label={`Date of vendor credit ${vc.number}`} canEdit={canEdit && creditDateEditable(vc)}
                           onSave={x => updateEntity('vendorCredits', vc.id, { date: String(x) }, 'Date saved')} />) },
-{ id: 'reason', header: "Reason", accessorFn: ({ vc }) => vc.reason, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.reason} label={`Reason for vendor credit ${vc.number}`} placeholder="Add a reason" canEdit={canEdit} suggestions={reasonSuggestions}
+{ id: 'reason', header: reportText('r.reason', 'Reason'), accessorFn: ({ vc }) => vc.reason, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.reason} label={`Reason for vendor credit ${vc.number}`} placeholder="Add a reason" canEdit={canEdit} suggestions={reasonSuggestions}
                           onSave={x => updateEntity('vendorCredits', vc.id, { reason: String(x) }, 'Reason saved')} />) },
-{ id: 'amount', header: "Amount", accessorFn: ({ vc }) => vc.amountCents, cell: ({ row: { original: { vc } } }) => (<div className="text-end tabular-nums">{<Money cents={vc.amountCents} currency={vc.currency} colored />}</div>) },
-{ id: 'remaining-credit', header: "Remaining Credit", accessorFn: ({ vc }) => vc.remainingCents, cell: ({ row: { original: { vc } } }) => (<div className="text-end tabular-nums">{<Money cents={vc.remainingCents} currency={vc.currency} colored />}</div>) },
-{ id: 'status', header: "Status", accessorFn: ({ vc }) => vc.status, cell: ({ row: { original: { vc } } }) => (<span className="px-2 py-1 text-xs rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 font-semibold">
+{ id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: ({ vc }) => vc.amountCents, cell: ({ row: { original: { vc } } }) => (<div className="text-end tabular-nums">{<Money cents={vc.amountCents} currency={vc.currency} colored />}</div>) },
+{ id: 'remaining-credit', header: reportText('r.col-remaining-credit', 'Remaining Credit'), accessorFn: ({ vc }) => vc.remainingCents, cell: ({ row: { original: { vc } } }) => (<div className="text-end tabular-nums">{<Money cents={vc.remainingCents} currency={vc.currency} colored />}</div>) },
+{ id: 'status', header: reportText('r.status', 'Status'), accessorFn: ({ vc }) => vc.status, cell: ({ row: { original: { vc } } }) => (<span className="px-2 py-1 text-xs rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 font-semibold">
                           {vc.status.toUpperCase()}
                         </span>) },
-{ id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: { vc, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
+{ id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: { vc, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
                           <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for vendor credit ${vc.number || ''}`.trim()}
                             onClick={() => toggleFiles(attachmentKey)}
                             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-gray-500 hover:text-indigo-600 focus-visible:outline focus-visible:outline-2" title="Files">

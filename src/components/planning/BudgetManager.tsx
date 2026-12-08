@@ -31,6 +31,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { Labelled } from '../ui/Labelled';
 import { displayDimensionName, lineHasLabel } from '../../lib/dimensionUtils';
+import { lineAllocationParts } from '../../lib/labelShares';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import BudgetControlSetting from './BudgetControlSetting';
 import { EmptyState } from '../ui/EmptyState';
@@ -132,12 +133,13 @@ export default function BudgetManager() {
       const actualCents = (transactions || []).filter(isPostable).reduce((sum: number, t) => {
         // EU-E5: a label budget counts only the lines carrying its label value
         const label = budgetLabel(budget);
-        const lines = t.lines?.filter((l) =>
+        // ARCH-6: a line split across label values counts only its share for the budget's value
+        const lines = (t.lines || []).flatMap(l => (label ? lineAllocationParts(l, [label.dimensionId]) : [l])).filter((l) =>
           (l.accountId === budget.targetId ||
           (matchingAccount && l.accountId === matchingAccount.id) ||
           (l.accountName || '').toLowerCase() === targetLower) &&
           (!label || lineHasLabel(l, t, label, allNodes))
-        ) || [];
+        );
         return sum + lines.reduce((s: number, l) => s + Math.max(0, lineAmount(l, t) || 0), 0);
       }, 0);
       

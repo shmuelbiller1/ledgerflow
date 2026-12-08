@@ -190,7 +190,7 @@ doc-reading suite is added to the pinned docs-only selector test, not excluded f
 
 ## AI #4 follow-up, 4 December 2026 (PR #1237)
 
-The current source inventory has 1,260 entries. This follow-up retains the distinction between discovered
+The current source inventory has 1,261 entries. This follow-up retains the distinction between discovered
 surfaces, manually associated assertions, memory-database execution and live PostgreSQL/deployed authority.
 Changed fingerprints were re-reviewed with unchanged role/scope/risk metadata; receipt staging and foreign
 attachment-link checks add behavior tests rather than treating snapshot regeneration as authorization proof.

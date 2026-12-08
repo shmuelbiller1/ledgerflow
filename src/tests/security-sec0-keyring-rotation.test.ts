@@ -86,7 +86,8 @@ describe('SEC-0(d): the field-encryption keyring splits SYSTEM_SALT from field k
       assert.equal(currentKeyVersion(), 2, 'the highest configured version becomes the current one');
       const v2 = SecurityService.encryptSensitiveField('token-under-v2');
       assert.equal(v2.startsWith('enc:v2:'), true, 'versioned blobs carry their key version');
-      assert.equal(v2.split(':').length, 5);
+      assert.equal(v2.startsWith('enc:v2:aes256gcm:'), true, 'PQ-5: versioned blobs also name their cipher');
+      assert.equal(v2.split(':').length, 6);
       assert.equal(parseBlobVersion(v2), 2);
       assert.equal(isBlobCurrent(v2), true);
       assert.equal(isBlobCurrent(legacy), false, 'legacy blobs read as stale once a versioned key exists');

@@ -17,6 +17,7 @@ import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import ListSavedFiltersMenu from '../ui/ListSavedFiltersMenu';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { useReportText } from '../reporting/useReportText';
 
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -29,6 +30,7 @@ function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
 }
 
 export default function PaymentsView() {
+  const reportText = useReportText();
   const role = useCurrentRole();
   // cheques (BE-13) are printed by the people who can pay bills
   const canPrintCheques = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
@@ -123,32 +125,32 @@ emptyState={<div className="p-4 text-center">
                   </div>}
 getRowProps={() => ({ className: "group hover:bg-[var(--ink)]/30 transition-all" })}
 columns={[
-{ id: 'date', header: "Date", accessorFn: payment => payment.date, cell: ({ row: { original: payment } }) => (formatDate(payment.date)) },
-{ id: 'entity', header: "Entity", accessorFn: payment => payment.contactName, cell: ({ row: { original: payment } }) => (<div className="flex flex-col">
+{ id: 'date', header: reportText('r.rov.col.date', 'Date'), accessorFn: payment => payment.date, cell: ({ row: { original: payment } }) => (formatDate(payment.date)) },
+{ id: 'entity', header: reportText('r.entity-2', 'Entity'), accessorFn: payment => payment.contactName, cell: ({ row: { original: payment } }) => (<div className="flex flex-col">
                       <span className="font-black text-[var(--text)] text-base tracking-tight">{payment.contactName || payment.contactId}</span>
                       <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1">
                         {payment.direction === 'received' ? 'Customer' : payment.direction === 'made' ? 'Vendor' : 'Entity'}
                       </span>
                     </div>) },
-{ id: 'method-ref', header: "Method & Ref", accessorFn: payment => payment.method, cell: ({ row: { original: payment } }) => (<div className="flex flex-col">
+{ id: 'method-ref', header: reportText('r.col-method-ref', 'Method & Ref'), accessorFn: payment => payment.method, cell: ({ row: { original: payment } }) => (<div className="flex flex-col">
                       <span className="font-bold text-[var(--text)] capitalize">{payment.method}</span>
                       {payment.reference && (
                         <span className="text-xs font-mono text-[var(--muted)] mt-1">{payment.reference}</span>
                       )}
                     </div>) },
-{ id: 'amount', header: "Amount", accessorFn: payment => payment.amountCents, cell: ({ row: { original: payment } }) => (<div className="text-end tabular-nums">{<span className={cn(
+{ id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: payment => payment.amountCents, cell: ({ row: { original: payment } }) => (<div className="text-end tabular-nums">{<span className={cn(
                       payment.direction === 'received' ? "text-emerald-500" : "text-rose-500"
                     )}>
                       {payment.direction === 'received' ? '+' : '-'}{formatCurrency(payment.amountCents || 0, payment.currency)}
                     </span>}</div>) },
-{ id: 'allocations', header: "Allocations", enableSorting: false, cell: ({ row: { original: payment } }) => (<div className="flex flex-col gap-1">
+{ id: 'allocations', header: reportText('r.col-allocations', 'Allocations'), enableSorting: false, cell: ({ row: { original: payment } }) => (<div className="flex flex-col gap-1">
                       {payment.allocations && withOccurrenceKeys(payment.allocations, alloc => JSON.stringify([alloc.documentType, alloc.documentId, alloc.amountCents])).map(({ item: alloc, key }) => (
                         <span key={key} className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest bg-[var(--surface)] px-2 py-1 rounded-md border border-[var(--line)]">
                           {alloc.documentType}: {documentLabel(alloc)} ({formatCurrency(alloc.amountCents, payment.currency)})
                         </span>
                       ))}
                     </div>) },
-{ id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: payment } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-2">
+{ id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: payment } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-2">
                       <button
                         type="button"
                         aria-label={`Files for payment ${payment.reference || payment.contactName || payment.id}`}

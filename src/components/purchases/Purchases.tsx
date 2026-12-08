@@ -100,6 +100,7 @@ export default function Purchases() {
   // A record link (#purchases/bill/<id>, e.g. from Data Health) opens this bill's record page.
   const focusedBillId = useRecordFocus('bill', { ready: bills.length > 0, onFocus: () => { setActiveSubTab('bills'); setSelectedVendorId(null); setSearchTerm(''); } });
   const billOpenerId = useDetailReturnFocus(focusedBillId);
+  const focusedVendorId = useRecordFocus('vendor', { ready: false, onFocus: () => { setActiveSubTab('vendors'); setSelectedVendorId(null); setSearchTerm(''); } });
   const [isVendorModalOpen, setIsVendorModalOpen] = useState(false);
   useNewRecord('bill', canEditContacts, () => {
     setActiveSubTab('bills'); setSelectedVendorId(null); setEditingBill(undefined); setIsBillModalOpen(true);
@@ -460,7 +461,7 @@ export default function Purchases() {
     </>
   );
 
-  if (selectedVendorId) {
+  if (selectedVendorId && !focusedVendorId && !focusedBillId) {
     return <>
       <VendorRecordPage vendorId={selectedVendorId} onBack={() => setSelectedVendorId(null)}
         onNewBill={vendor => {
@@ -470,6 +471,11 @@ export default function Purchases() {
         }} />
       {modals}
     </>;
+  }
+
+  if (focusedVendorId) {
+    return <><VendorRecordPage vendorId={focusedVendorId} scopedLink onBack={clearFocusRecord}
+      onNewBill={vendor => { clearFocusRecord(); setEditingBill({ vendorId: vendor.id, vendorName: vendor.name }); setIsBillModalOpen(true); }} />{modals}</>;
   }
 
   if (focusedBillId) {
