@@ -1,11 +1,15 @@
-# AI #1 lead review — issue sweep, 7 Dec 2026
+# AI #1 lead review — issue sweep, 7–8 Dec 2026
 
-Branch `arena/8615ef2f-ledgerflow` from main `635ebab`. This note is the review record for the
-issue sweep: what this PR fixes and closes, what it verifies as already fixed, and what is a
-product/server contract decision that only the owner can make. Nothing here is a silent drop —
-every open issue from the sweep appears in one of the three tables.
+Branch `arena/8615ef2f-ledgerflow`. This note is the review record for the issue sweep: what was fixed
+and closed, what was verified as already fixed, and what is a product/server contract decision that only
+the owner can make. Nothing here is a silent drop — every open issue from the sweep appears in one of the
+tables, and the parts of an issue that were **not** done are listed in
+[`open-follow-ups-2026-12-08.md`](open-follow-ups-2026-12-08.md).
 
-## 1. Closed by code in this PR
+**This pass (8 Dec, after §1 landed in main as `3d722f05`)** is §1b/§1c: #1204 closed on the lead review,
+#1226 implemented, and nine currency defects fixed, taking the ratchet from 1,189 to 1,101.
+
+## 1. Closed by code in the first pass (merged in #1263)
 
 | Issue | What was wrong | Fix | Evidence |
 |---|---|---|---|
@@ -23,7 +27,7 @@ callback twice. `CommitOutcomeUnknown` (`pg/sql.ts`) is now refused by `isRetrya
 `sandbox-review.test.ts` fails COMMIT at the socket: red without the fix (callback twice), green with it (once,
 caller told the outcome is unknown). Losses before COMMIT still retry, which is the #953 case.
 
-## 1b. Second pass (later the same sweep): #1204, #1028, #1263-carried, #1226, and the currency ratchet
+## 1b. This pass: #1204, #1226, and the currency ratchet
 
 | Issue | Outcome | Evidence |
 |---|---|---|

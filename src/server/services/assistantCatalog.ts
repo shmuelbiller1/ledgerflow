@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { toGeminiDeclaration, type GeminiToolDeclaration } from '../../../assistant/gemini';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { RequestUser } from '../auth/requestUser';
-import { stepCommand, stepCommandNames, stepRisk } from '../commands/sandboxStepCommands';
+import { floMoneyDisplay, stepCommand, stepCommandNames, stepRisk } from '../commands/sandboxStepCommands';
 import type { AnyCommandDefinition, CommandDescription } from '../commands/types';
 import { dimensionNodeInput } from '../commands/dimensions';
 import { workspaceSettingsInput } from '../commands/workspaceSettingsPanel';
@@ -21,12 +21,14 @@ const preferred = [
 // matching the enforced subset, not the public command's misleading broader description.
 const safeSettings = workspaceSettingsInput.pick({ name: true, paymentTermDays: true }).extend({
   reportNotes: z.record(z.string(), z.string().max(2000)).optional(),
+  moneyDisplay: floMoneyDisplay.optional(),
 }).strict();
 const safeNode = z.object({
   createOnly: z.literal(true),
   node: dimensionNodeInput.shape.node.unwrap().pick({ id: true, dimensionId: true, description: true, aliases: true, parentId: true })
     .extend({ status: z.literal('active').optional() }).strict(),
 }).strict();
+const safeNodes = z.object({ nodes: z.array(safeNode.shape.node).min(1).max(50) }).strict();
 const subsetRefusal = [{ code: 'SANDBOX_COMMAND_UNAVAILABLE', when: 'The request exceeds Flo’s safe subset.', next: 'Use the dedicated settings screen or ask for one supported change.' }];
 const bounded = new WeakMap<AnyCommandDefinition, AnyCommandDefinition>();
 function floDefinition(command: AnyCommandDefinition): AnyCommandDefinition {
@@ -38,8 +40,15 @@ function floDefinition(command: AnyCommandDefinition): AnyCommandDefinition {
     describe = { sentence: 'Create one new active label value; existing values, consignment and migrations are unavailable through Flo.',
       example: { createOnly: true, node: { dimensionId: 'property', id: 'north', description: 'North building' } }, refusals: subsetRefusal };
     input = safeNode;
+  } else if (command.name === 'workspace.dimensionnodes') {
+    describe = { sentence: 'Create up to 50 new active label values on existing axes; never overwrite or migrate values.',
+      example: { nodes: [{ dimensionId: 'property', id: 'north', description: 'North building' }] }, refusals: subsetRefusal };
+    input = safeNodes;
+  } else if (command.name === 'workspace.dimensionaxes') {
+    describe = { sentence: 'Append up to ten new informational label axes; include existing axes unchanged in their original order. Never remove, reorder or alter an existing axis. Built-in axis IDs are reserved; old entry tags can appear in reports. A workspace without a saved axis list must be configured in settings first.',
+      example: { dimensions: [{ id: 'property', name: 'Property' }, { id: 'region', name: 'Region', role: 'informational' }] }, refusals: subsetRefusal };
   } else if (command.name === 'workspace.settings') {
-    describe = { sentence: 'Change only the workspace name, paymentTermDays, or save reportNotes; note deletion and other settings are unavailable through Flo.',
+    describe = { sentence: 'Change only the workspace name, paymentTermDays, reportNotes or the complete moneyDisplay (locale and negativeStyle). Money display changes formatting, not the currency or stored amounts. Note deletion and other settings are unavailable through Flo.',
       example: { name: 'Example company', paymentTermDays: 30 }, refusals: subsetRefusal };
     input = safeSettings;
   } else if (command.name === 'stages.move') {
@@ -105,7 +114,7 @@ export const QUESTION_AREAS: ReadonlyArray<readonly [RegExp, readonly string[]]>
   [/\b(estimates?|quotes?|quotations?)\b/i, ['estimate', 'customer']],
   [/\b(journals?|entries|entry|reclass\w*|recategori[sz]\w*|accruals?|reverse|reversal|intercompany)\b/i, ['journal', 'journaltemplate', 'chartaccount']],
   [/\b(accounts?|chart of accounts|ledger accounts?)\b/i, ['chartaccount']],
-  [/\b(modules?|screens? on|screens? off|workspace name|payment terms?|report notes?|column mappings?|import (?:mapping|layout)|finish (?:workspace )?setup)\b/i, ['workspace']],
+  [/\b(modules?|screens? on|screens? off|workspace name|payment terms?|report notes?|budget (?:control|policy|enforcement)|restor(?:e|ing) (?:saved )?(?:csv |bank )?(?:maps?|layouts?)|column mappings?|import (?:mapping|layout)|finish (?:workspace )?setup)\b/i, ['workspace']],
   [/\b(inventory|stock|sku|items?|products?|units?|warehouses?|landed cost|cogs|returns?|rma|warrant(y|ies))\b/i, ['inventory', 'inventoryitem', 'rma', 'warranty']],
   [/\b(assets?|depreciat\w*|equipment|dispos\w*)\b/i, ['asset']],
   [/\b(bank lines?|bank transactions?|reconcil\w*|clearing)\b/i, ['reconciliations']],
