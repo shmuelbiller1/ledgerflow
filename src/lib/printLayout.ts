@@ -9,35 +9,22 @@
  *
  * Kept pure (string in, string out) so the rules can be checked without a browser.
  */
-export type PrintPaper = 'a4' | 'letter';
+import { PRINT_PAPER_STORAGE_KEY, PRINT_PAPER_SIZES, isPrintPaper, type PrintPaper, type PrintPaperSize } from './printPaper';
+
+export type { PrintPaper } from './printPaper';
+export { PRINT_PAPER_STORAGE_KEY, PRINT_PAPER_SIZES, isPrintPaper };
 export type PrintOrientation = 'portrait' | 'landscape';
 
-export interface PrintPaperSize {
-  value: PrintPaper;
-  label: string;
-  /** the CSS `size:` keyword browsers understand */
-  cssName: string;
-  widthMm: number;
-  heightMm: number;
-}
-
-export const PRINT_PAPER_SIZES: readonly PrintPaperSize[] = [
-  { value: 'a4', label: 'A4 (210 × 297 mm)', cssName: 'A4', widthMm: 210, heightMm: 297 },
-  { value: 'letter', label: 'US Letter (8.5 × 11 in)', cssName: 'Letter', widthMm: 215.9, heightMm: 279.4 },
-];
+export type { PrintPaperSize } from './printPaper';
 
 /** The margin every printed screen already uses (src/index.css `@page { margin: 12mm }`). */
 export const PRINT_MARGIN_MM = 12;
 
-/** Where the chosen paper is remembered; a browser-only preference, not a workspace setting. */
-export const PRINT_PAPER_STORAGE_KEY = 'lf_print_paper';
+// The paper's own names and the remembered key live in ./printPaper (which imports nothing), so the PDF
+// download path can ask for the paper without pulling this module's print measuring into its bundle.
 
 export function paperSize(paper: PrintPaper): PrintPaperSize {
   return PRINT_PAPER_SIZES.find(p => p.value === paper) || PRINT_PAPER_SIZES[0];
-}
-
-export function isPrintPaper(value: unknown): value is PrintPaper {
-  return value === 'a4' || value === 'letter';
 }
 
 /**
