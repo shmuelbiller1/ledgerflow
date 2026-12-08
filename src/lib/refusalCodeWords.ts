@@ -14,6 +14,9 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   CONFLICT: { keepsServerWords: true,
     en: { title: 'This changed since you opened it', remedy: 'Refresh to see the latest version, then make your change again.' },
     he: { title: 'הרשומה השתנתה מאז שנפתחה', remedy: 'יש לרענן כדי לראות את הגרסה העדכנית ולבצע את השינוי שוב.' } },
+  LINK_TARGET_NOT_FOUND: {
+    en: { title: 'That linked record is unavailable', remedy: 'Refresh and choose a record in this workspace, then attach the file again.' },
+    he: { title: 'הרשומה המקושרת אינה זמינה', remedy: 'יש לרענן, לבחור רשומה בסביבת העבודה הזו ולצרף את הקובץ שוב.' } },
   ACCOUNT_NOT_FOUND: { keepsServerWords: true,
     en: { title: 'That account is not in the chart of accounts', remedy: 'Choose another account, or add it in the chart of accounts first.' },
     he: { title: 'החשבון לא נמצא בתרשים החשבונות', remedy: 'יש לבחור חשבון אחר או להוסיף אותו קודם לתרשים החשבונות.' } },

@@ -201,8 +201,11 @@ function parseFromHeader(rawFrom: string): { fromName: string; fromEmail: string
     const fromName = decoded.slice(0, angleOpen).trim().replace(/^"(.*)"$/, '$1').trim();
     return { fromName: fromName || fromEmail, fromEmail };
   }
-  const emailMatch = decoded.match(/[^\s<>@]+@[^\s<>@]+/);
-  const fromEmail = emailMatch ? emailMatch[0].toLowerCase() : '';
+  const emailToken = decoded.split(/[\s<>]+/).find(token => {
+    const at = token.indexOf('@');
+    return at > 0 && at === token.lastIndexOf('@') && at < token.length - 1;
+  });
+  const fromEmail = emailToken?.toLowerCase() || '';
   return { fromName: decoded.replace(/^"(.*)"$/, '$1').trim() || fromEmail, fromEmail };
 }
 
@@ -314,7 +317,12 @@ function detectCurrency(text: string, fallback: string): string {
 }
 
 function normalizeNumericToken(raw: string): string {
-  const cleaned = raw.replace(/[^\d.,]/g, '').replace(/^[.,]+|[.,]+$/g, '');
+  const token = raw.replace(/[^\d.,]/g, '');
+  let start = 0;
+  let end = token.length;
+  while (start < end && (token[start] === '.' || token[start] === ',')) start++;
+  while (end > start && (token[end - 1] === '.' || token[end - 1] === ',')) end--;
+  const cleaned = token.slice(start, end);
   if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(cleaned)) {
     return cleaned.replace(/,/g, '');
   }
@@ -337,8 +345,8 @@ function extractLabeledAmountCents(text: string, labels: RegExp[], currency: str
 
 function extractDocumentNumber(text: string): string | undefined {
   const patterns = [
-    /(?:invoice|receipt|bill)\s*(?:#|no\.?|number)\s*[:-]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,28})/i,
-    /(?:חשבונית(?:\s+מס)?(?:\s+קבלה)?|קבלה)\s*(?:מס['׳]?|מספר|#)\s*[:-]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,28})/i,
+    /(?:invoice|receipt|bill)\s{0,32}(?:#|no\.?|number)\s{0,32}[:-]?\s{0,32}([A-Za-z0-9][A-Za-z0-9\-/]{1,28})/i,
+    /(?:חשבונית(?:\s{1,32}מס)?(?:\s{1,32}קבלה)?|קבלה)\s{0,32}(?:מס['׳]?|מספר|#)\s{0,32}[:-]?\s{0,32}([A-Za-z0-9][A-Za-z0-9\-/]{1,28})/i,
   ];
   for (const re of patterns) {
     const m = text.match(re);
@@ -363,14 +371,14 @@ function matchWorkspaceVendor(fromName: string, fromEmail: string, vendors: Vend
 }
 
 const TOTAL_LABELS = [
-  /\b(?:grand\s+total|amount\s+due|total\s+paid|amount\s+charged)\b\s*[:-]?\s*(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s*%)/i,
-  /(?:סה["״]כ\s+לתשלום|סה["״]כ\s+כולל\s+מע["״]מ|סכום\s+לתשלום|סה["״]כ)\s*[:-]?\s*(?:ILS|NIS|ש["״]ח|₪)?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s*%)/i,
-  /\btotal\b\s*[:-]?\s*(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|[$₪€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s*%)/i,
+  /\b(?:grand\s{1,32}total|amount\s{1,32}due|total\s{1,32}paid|amount\s{1,32}charged)\b\s{0,32}[:-]?\s{0,32}(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
+  /(?:סה["״]כ\s{1,32}לתשלום|סה["״]כ\s{1,32}כולל\s{1,32}מע["״]מ|סכום\s{1,32}לתשלום|סה["״]כ)\s{0,32}[:-]?\s{0,32}(?:ILS|NIS|ש["״]ח|₪)?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
+  /\btotal\b\s{0,32}[:-]?\s{0,32}(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|[$₪€£¥])?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
 ];
 
 const TAX_LABELS = [
-  /\b(?:sales\s+tax|vat|gst|input\s+tax|tax)\b\s*[:-]?\s*(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s*%)/i,
-  /(?:מע["״]מ)\s*[:-]?\s*(?:ILS|NIS|ש["״]ח|₪)?\s*([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s*%)/i,
+  /\b(?:sales\s{1,32}tax|vat|gst|input\s{1,32}tax|tax)\b\s{0,32}[:-]?\s{0,32}(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
+  /(?:מע["״]מ)\s{0,32}[:-]?\s{0,32}(?:ILS|NIS|ש["״]ח|₪)?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
 ];
 
 /**

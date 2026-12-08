@@ -17,8 +17,8 @@ import { prepareStockClosing, writeStockClosingInTransaction } from '../services
 import { setNegativeStockPolicyInTransaction } from '../services/stockPolicyService';
 import { prepareTransferStock, transferStockInTransaction } from '../services/stockTransferService';
 import { consignmentMoveInTransaction, prepareConsignmentMove } from '../services/consignmentMoveService';
-import type { CommandDefinition } from './types';
-import { money, STOCK_ROLES, todayIn } from './inventoryStock';
+import type { CommandContext, CommandDefinition } from './types';
+import { money, STOCK_PERIOD_REFUSAL, STOCK_ROLES, todayIn } from './inventoryStock';
 
 /**
  * The stock settings and the goods that leave (W-06, BF-08, EG-6, EG-7, W-01): the negative-stock
@@ -28,6 +28,17 @@ import { money, STOCK_ROLES, todayIn } from './inventoryStock';
 
 const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const groupIdLike = (value: string) => value.trim();
+
+// These services write their own audit inside the transaction and have no generic undo.
+const serviceAudited = {
+  audit() { return null; },
+  inverse() { return null; },
+} as const;
+
+/** Command admission supplies the authoritative workspace/actor, never the caller's legacy fields. */
+function scopedInput<T>(ctx: Pick<CommandContext, 'workspaceId' | 'actor' | 'email'>, input: T, includeEmail = true) {
+  return { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, ...(includeEmail ? { email: ctx.email } : {}) };
+}
 
 // --------------------------------------------------------------------------- inventory.stockpolicy
 
@@ -78,8 +89,7 @@ export const inventoryStockPolicyCommand: CommandDefinition<typeof inventoryStoc
     };
   },
   // the service writes the audit line itself (inside the same transaction), so the runner adds none
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'An owner chooses whether a sale may take stock below zero, or whether stock leaves with the invoice or with the delivery; do not use it to change stock quantities.',
@@ -142,13 +152,13 @@ export const inventoryDeliverCommand: CommandDefinition<typeof inventoryDeliverI
   roles: STOCK_ROLES,
   dated: 'date',
   async prepare(ctx, input: InventoryDeliverInput) {
-    return prepareDeliverOrder(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    return prepareDeliverOrder(ctx.db, scopedInput(ctx, input));
   },
   async handler(ctx, tx, input: InventoryDeliverInput) {
-    return deliverOrderInTransaction(ctx.db, tx, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, ctx.prepared as DeliveryAccounts);
+    return deliverOrderInTransaction(ctx.db, tx, scopedInput(ctx, input), ctx.prepared as DeliveryAccounts);
   },
   async preview(ctx, input: InventoryDeliverInput) {
-    const prepared = await prepareDeliverOrder(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    const prepared = await prepareDeliverOrder(ctx.db, scopedInput(ctx, input, false));
     return {
       title: `Deliver from order ${input.orderId}`,
       lines: [
@@ -159,8 +169,7 @@ export const inventoryDeliverCommand: CommandDefinition<typeof inventoryDeliverI
     };
   },
   // the delivery / landed-cost service writes its own audit line in the same transaction
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'Deliver units from an accepted order: stock leaves and the cost of those units is booked, never more than is left to deliver; do not use it in a workspace where the invoice ships the goods.',
@@ -169,7 +178,7 @@ export const inventoryDeliverCommand: CommandDefinition<typeof inventoryDeliverI
       { code: 'INVALID_INPUT', when: 'A line, an account or an id is malformed, or the two accounts match.', next: 'Fix the named field.' },
       { code: 'NOT_FOUND', when: 'The order or an item is not in this workspace.', next: 'Use an order and items of this workspace.' },
       { code: 'CONFLICT', when: 'The workspace ships with invoices, the order is still a quote, or more is sent than is left.', next: 'Check the shipping setting and the quantity left on the line.' },
-      { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+      STOCK_PERIOD_REFUSAL,
     ],
   },
 };
@@ -180,13 +189,13 @@ export const inventoryReturnCommand: CommandDefinition<typeof inventoryReturnInp
   roles: STOCK_ROLES,
   dated: 'date',
   async prepare(ctx, input: InventoryReturnInput) {
-    return prepareReturnDelivered(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    return prepareReturnDelivered(ctx.db, scopedInput(ctx, input));
   },
   async handler(ctx, tx, input: InventoryReturnInput) {
-    return returnDeliveredInTransaction(ctx.db, tx, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, ctx.prepared as DeliveryAccounts);
+    return returnDeliveredInTransaction(ctx.db, tx, scopedInput(ctx, input), ctx.prepared as DeliveryAccounts);
   },
   async preview(ctx, input: InventoryReturnInput) {
-    const prepared = await prepareReturnDelivered(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    const prepared = await prepareReturnDelivered(ctx.db, scopedInput(ctx, input, false));
     return {
       title: `Take back units from order ${input.orderId}`,
       lines: [
@@ -197,8 +206,7 @@ export const inventoryReturnCommand: CommandDefinition<typeof inventoryReturnInp
     };
   },
   // the delivery / landed-cost service writes its own audit line in the same transaction
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'Record goods that came back after a delivery: the units come back in and the cost booked for them is taken back; do not use it to deliver new units.',
@@ -206,7 +214,7 @@ export const inventoryReturnCommand: CommandDefinition<typeof inventoryReturnInp
     refusals: [
       { code: 'INVALID_INPUT', when: 'A line, an account or an id is malformed.', next: 'Fix the named field.' },
       { code: 'CONFLICT', when: 'More comes back than was delivered and kept.', next: 'Check what that line still has out.' },
-      { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+      STOCK_PERIOD_REFUSAL,
     ],
   },
 };
@@ -217,28 +225,27 @@ export const inventoryUndoDeliveryCommand: CommandDefinition<typeof inventoryUnd
   roles: STOCK_ROLES,
   dated: 'date',
   async prepare(ctx, input: InventoryUndoDeliveryInput) {
-    await prepareUndoDelivery(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    await prepareUndoDelivery(ctx.db, scopedInput(ctx, input));
   },
   async handler(ctx, tx, input: InventoryUndoDeliveryInput) {
-    return undoDeliveryInTransaction(ctx.db, tx, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    return undoDeliveryInTransaction(ctx.db, tx, scopedInput(ctx, input));
   },
   async preview(ctx, input: InventoryUndoDeliveryInput) {
-    await prepareUndoDelivery(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    await prepareUndoDelivery(ctx.db, scopedInput(ctx, input, false));
     return {
       title: 'Undo a delivery',
       lines: [`Delivery ${input.deliveryId} of order ${input.orderId}`, 'Its entries are reversed and the units come back'],
     };
   },
   // the delivery / landed-cost service writes its own audit line in the same transaction
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'Undo a delivery: its cost entries are reversed and the units come back; do not use it once the delivery has been invoiced.',
     example: { orderId: 'est_123', deliveryId: 'dlv_abcdef12', date: '2026-11-03' },
     refusals: [
       { code: 'NOT_FOUND', when: 'That delivery is not on this order.', next: 'Check the delivery id on the order.' },
-      { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+      STOCK_PERIOD_REFUSAL,
     ],
   },
 };
@@ -265,13 +272,13 @@ export const inventoryTransferCommand: CommandDefinition<typeof inventoryTransfe
   roles: STOCK_ROLES,
   dated: 'date',
   async prepare(ctx, input: InventoryTransferInput) {
-    await prepareTransferStock(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    await prepareTransferStock(ctx.db, scopedInput(ctx, input));
   },
   async handler(ctx, tx, input: InventoryTransferInput) {
-    return transferStockInTransaction(ctx.db, tx, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    return transferStockInTransaction(ctx.db, tx, scopedInput(ctx, input));
   },
   async preview(ctx, input: InventoryTransferInput) {
-    await prepareTransferStock(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    await prepareTransferStock(ctx.db, scopedInput(ctx, input, false));
     return {
       title: 'Move stock between locations',
       lines: [
@@ -282,8 +289,7 @@ export const inventoryTransferCommand: CommandDefinition<typeof inventoryTransfe
     };
   },
   // the transfer service writes its own audit line in the same transaction
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'Move units of an item between two locations; the total on hand and the books do not change. Do not use it to add or remove stock — that is inventory.adjust.',
@@ -440,8 +446,7 @@ export const inventoryLandedCostUndoCommand: CommandDefinition<typeof inventoryL
     };
   },
   // the delivery / landed-cost service writes its own audit line in the same transaction
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'Undo a landed cost, reversing its entry and its stock moves together; do not use it to undo an ordinary bill or journal entry.',
@@ -510,8 +515,7 @@ export const inventoryConsignmentMoveCommand: CommandDefinition<
       ],
     };
   },
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'Receive supplier-owned consigned units into a consignor location or return unsold consigned units to the supplier without posting to the general ledger.',

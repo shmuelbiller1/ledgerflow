@@ -472,6 +472,14 @@ describe('E-50 review regressions: text extraction and document-local amounts', 
     assert.ok(parsed.skippedAttachments.some(row => row.filename === 'logo.png'));
   });
 
+  it('handles long malformed headers and amount separators without scanning suffixes repeatedly', () => {
+    const header = `From: ${'x'.repeat(50000)}\r\nContent-Type: text/plain\r\n\r\nNo receipt`;
+    assert.equal(parseReceiptEmail(header, { defaultCurrency: 'JPY' }).fromEmail, '');
+    const parsed = email(`VAT${' '.repeat(50000)}20%\nGrand Total: KWD 11.000`);
+    assert.equal(parsed.attachments[0].amountCents, 11000);
+    assert.equal(parsed.attachments[0].taxAmountCents, 0);
+  });
+
   it('prefers embedded receipt evidence over conflicting email totals and references', () => {
     const parsed = email('Receipt #WRONG-99\nGrand Total: $999.00', {
       pdf: 'Receipt #RIGHT-42 - Tax: $10.00 - Grand Total: $110.00',

@@ -13,6 +13,7 @@ import type { CommandDefinition } from './types';
  */
 
 export const STOCK_ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
+export const STOCK_PERIOD_REFUSAL = { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' } as const;
 const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 /** The workspace-local date the legacy routes defaulted to. */
@@ -83,7 +84,7 @@ export const inventoryCogsCommand: CommandDefinition<typeof inventoryCogsInput, 
       { code: 'INVALID_INPUT', when: 'A field is missing, the quantity is not a positive whole number, or an account is not in this workspace.', next: 'Send the item, a whole quantity above zero, and two accounts of this workspace.' },
       { code: 'NOT_FOUND', when: 'The item is not in this workspace.', next: 'Choose an item of this workspace.' },
       { code: 'CONFLICT', when: 'There are fewer units on hand than the quantity sold.', next: 'Check the quantity on hand, or adjust the stock first.' },
-      { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+      STOCK_PERIOD_REFUSAL,
     ],
   },
 };
@@ -210,7 +211,7 @@ function stockCommand<Input extends InventoryAdjustInput | InventoryCountInput>(
         { code: 'INVALID_INPUT', when: 'A field is missing, a quantity is zero, or the two accounts are the same.', next: 'Fix the named field; a change is never zero.' },
         { code: 'NOT_FOUND', when: 'An item or an account is not in this workspace.', next: 'Use items and accounts of this workspace.' },
         { code: 'CONFLICT', when: 'The change would take the quantity below zero, or nothing would change.', next: 'Check the quantity on hand first.' },
-        { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+        STOCK_PERIOD_REFUSAL,
       ],
     },
   };
@@ -312,7 +313,7 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
       { code: 'INVALID_INPUT', when: 'The new cost, the reason or the request id is invalid, the date is after today, or an account is the wrong kind.', next: 'Fix the field; a revaluation takes effect from today.' },
       { code: 'NOT_FOUND', when: 'The item or an account is not in this workspace.', next: 'Use items and accounts of this workspace.' },
       { code: 'CONFLICT', when: 'The cost already is that, no stock is on hand, the change is under a cent, or the stock moved after the date.', next: 'Date the revaluation on or after the last stock change.' },
-      { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+      STOCK_PERIOD_REFUSAL,
     ],
   },
 };

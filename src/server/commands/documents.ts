@@ -95,10 +95,11 @@ export const billUpdateInput = z.object({ id: requiredDocumentId, data: billUpda
 export const creditNoteUpdateInput = z.object({ id: requiredDocumentId, data: creditNoteUpdateData, postingDay: postingDayInput }).strict();
 export const vendorCreditUpdateInput = z.object({ id: requiredDocumentId, data: vendorCreditUpdateData, postingDay: postingDayInput }).strict();
 
-export const invoiceDeleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
-export const billDeleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
-export const creditNoteDeleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
-export const vendorCreditDeleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
+const deleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
+export const invoiceDeleteInput = deleteInput;
+export const billDeleteInput = deleteInput;
+export const creditNoteDeleteInput = deleteInput;
+export const vendorCreditDeleteInput = deleteInput;
 
 type DocumentAction = DocumentPostInput['action'];
 
@@ -199,21 +200,6 @@ function prepareCreate(
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
   return preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
-}
-
-function prepareUpdate(
-  ctx: PrepareContext,
-  collection: PostedDocumentType,
-  id: string,
-  data: Record<string, unknown>,
-  postingDay?: string,
-  creditLimitOverride?: { reason: string },
-): Promise<PreparedDocumentCommand> {
-  return preparePost(ctx, collection, id, 'update', data, postingDay, creditLimitOverride);
-}
-
-function prepareDelete(ctx: PrepareContext, collection: PostedDocumentType, id: string, postingDay?: string): Promise<PreparedDocumentCommand> {
-  return preparePost(ctx, collection, id, 'delete', {}, postingDay);
 }
 
 function previewLines(prepared: PreparedDocumentCommand): string[] {
@@ -326,6 +312,17 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
   const { collection, field, input } = config;
+  const prepare = (ctx: PrepareContext, raw: z.output<Schema>) => {
+    const inputRecord = raw as Record<string, unknown>;
+    const document = recordAt(inputRecord, field);
+    return prepareCreate(
+      ctx,
+      collection,
+      document,
+      typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
+      inputRecord.creditLimitOverride as { reason: string } | undefined,
+    );
+  };
   return {
     name: config.name,
     apiKeyScope: 'write:transactions',
@@ -336,30 +333,10 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
       const inputRecord = raw as Record<string, unknown>;
       return postingDate(recordAt(inputRecord, field), typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined, ctx.workspace);
     },
-    prepare(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      const document = recordAt(inputRecord, field);
-      return prepareCreate(
-        ctx,
-        collection,
-        document,
-        typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
-        inputRecord.creditLimitOverride as { reason: string } | undefined,
-      );
-    },
-    handler(ctx, tx) {
-      return commitPrepared(ctx, tx);
-    },
+    prepare,
+    handler(ctx, tx) { return commitPrepared(ctx, tx); },
     async preview(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      const prepared = await prepareCreate(
-        ctx,
-        collection,
-        recordAt(inputRecord, field),
-        typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
-        inputRecord.creditLimitOverride as { reason: string } | undefined,
-      );
-      return previewPrepared(ctx, prepared);
+      return previewPrepared(ctx, await prepare(ctx, raw));
     },
     audit: (_input, result) => auditFor(result),
     inverse: () => null,
@@ -374,35 +351,28 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
   const { collection, input } = config;
+  const prepare = (ctx: PrepareContext, raw: z.output<Schema>) => {
+    const inputRecord = raw as Record<string, unknown>;
+    const data = (inputRecord.data || {}) as Record<string, unknown>;
+    return preparePost(
+      ctx,
+      collection,
+      String(inputRecord.id),
+      'update',
+      data,
+      typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
+      inputRecord.creditLimitOverride as { reason: string } | undefined,
+    );
+  };
   return {
     name: config.name,
     apiKeyScope: 'write:transactions',
     input,
     roles: ROLES,
-    prepare(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      const data = (inputRecord.data || {}) as Record<string, unknown>;
-      return prepareUpdate(
-        ctx,
-        collection,
-        String(inputRecord.id),
-        data,
-        typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
-        inputRecord.creditLimitOverride as { reason: string } | undefined,
-      );
-    },
+    prepare,
     handler(ctx, tx) { return commitPrepared(ctx, tx); },
     async preview(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      const prepared = await prepareUpdate(
-        ctx,
-        collection,
-        String(inputRecord.id),
-        (inputRecord.data || {}) as Record<string, unknown>,
-        typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
-        inputRecord.creditLimitOverride as { reason: string } | undefined,
-      );
-      return previewPrepared(ctx, prepared);
+      return previewPrepared(ctx, await prepare(ctx, raw));
     },
     audit: (_input, result) => auditFor(result),
     inverse: () => null,
@@ -417,20 +387,19 @@ function deleteCommand<Schema extends z.ZodTypeAny>(config: {
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
   const { collection, input } = config;
+  const prepare = (ctx: PrepareContext, raw: z.output<Schema>) => {
+    const inputRecord = raw as Record<string, unknown>;
+    return preparePost(ctx, collection, String(inputRecord.id), 'delete', {}, typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined);
+  };
   return {
     name: config.name,
     apiKeyScope: 'write:transactions',
     input,
     roles: ROLES,
-    prepare(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      return prepareDelete(ctx, collection, String(inputRecord.id), typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined);
-    },
+    prepare,
     handler(ctx, tx) { return commitPrepared(ctx, tx); },
     async preview(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      const prepared = await prepareDelete(ctx, collection, String(inputRecord.id), typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined);
-      return previewPrepared(ctx, prepared);
+      return previewPrepared(ctx, await prepare(ctx, raw));
     },
     audit: (_input, result) => auditFor(result),
     inverse: () => null,

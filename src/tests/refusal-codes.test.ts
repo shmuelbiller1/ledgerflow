@@ -62,3 +62,12 @@ test('an API key refused with PERSON_ONLY or WORKSPACE_SCOPE is told what the ke
   }
   assert.equal(commandErrorMessage(new ServerCommandError(403, 'nope')), 'Your role cannot do that. Ask an owner or admin.');
 });
+
+test('an unavailable attachment target offers a workspace-local remedy in both languages', async () => {
+  await loadRefusalWords();
+  const en = describeRefusalCode('LINK_TARGET_NOT_FOUND', 'internal target identity', 'en');
+  const he = describeRefusalCode('LINK_TARGET_NOT_FOUND', 'internal target identity', 'he');
+  assert.match(en!.remedy, /record in this workspace/);
+  assert.match(he!.remedy, /סביבת העבודה הזו/);
+  assert.doesNotMatch(JSON.stringify([en, he]), /internal target identity/);
+});

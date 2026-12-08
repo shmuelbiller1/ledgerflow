@@ -94,58 +94,32 @@ export async function computeSubledgerMigrationControls(
   baseCurrency: string,
   asOfDate?: string,
 ): Promise<MigrationSubledgerControls> {
-  const [invSnap, cnSnap, billSnap, vcSnap] = await Promise.all([
-    db.collection('invoices').where('workspaceId', '==', workspaceId).get(),
-    db.collection('creditNotes').where('workspaceId', '==', workspaceId).get(),
-    db.collection('bills').where('workspaceId', '==', workspaceId).get(),
-    db.collection('vendorCredits').where('workspaceId', '==', workspaceId).get(),
-  ]);
-
-  let openArCount = 0;
-  let openArCents = 0;
-  for (const doc of invSnap.docs) {
-    const row = doc.data();
-    const status = String(row.status || '').toLowerCase();
-    if (status === 'draft' || status === 'void' || status === 'cancelled' || status === 'paid') continue;
-    if (!isOnOrBefore(row, asOfDate)) continue;
-    const due = Math.max(0, (Number(row.amountCents) || 0) - (Number(row.amountPaidCents) || 0) - (Number(row.depositCents) || 0));
-    if (due <= 0) continue;
-    openArCount += 1;
-    openArCents += toBaseMinorUnits(due, row, baseCurrency);
-  }
-  for (const doc of cnSnap.docs) {
-    const row = doc.data();
-    const status = String(row.status || '').toLowerCase();
-    if (status === 'draft' || status === 'void' || status === 'applied') continue;
-    if (!isOnOrBefore(row, asOfDate)) continue;
-    const rem = Math.max(0, typeof row.remainingCents === 'number' ? row.remainingCents : (Number(row.amountCents) || 0));
-    if (rem <= 0) continue;
-    openArCount += 1;
-    openArCents -= toBaseMinorUnits(rem, row, baseCurrency);
-  }
-
-  let openApCount = 0;
-  let openApCents = 0;
-  for (const doc of billSnap.docs) {
-    const row = doc.data();
-    const status = String(row.status || '').toLowerCase();
-    if (status === 'draft' || status === 'void' || status === 'cancelled' || status === 'paid') continue;
-    if (!isOnOrBefore(row, asOfDate)) continue;
-    const due = Math.max(0, (Number(row.amountCents) || 0) - (Number(row.amountPaidCents) || 0) - (Number(row.depositCents) || 0));
-    if (due <= 0) continue;
-    openApCount += 1;
-    openApCents += toBaseMinorUnits(due, row, baseCurrency);
-  }
-  for (const doc of vcSnap.docs) {
-    const row = doc.data();
-    const status = String(row.status || '').toLowerCase();
-    if (status === 'draft' || status === 'void' || status === 'applied') continue;
-    if (!isOnOrBefore(row, asOfDate)) continue;
-    const rem = Math.max(0, typeof row.remainingCents === 'number' ? row.remainingCents : (Number(row.amountCents) || 0));
-    if (rem <= 0) continue;
-    openApCount += 1;
-    openApCents -= toBaseMinorUnits(rem, row, baseCurrency);
-  }
+  // A/R and A/P have the same document rules; use one reducer so their exclusions,
+  // remaining-credit fallback and currency conversion cannot drift apart.
+  const totals = await Promise.all(([
+    ['invoices', false], ['creditNotes', true], ['bills', false], ['vendorCredits', true],
+  ] as const).map(async ([collection, credit]) => {
+    const snap = await db.collection(String(collection)).where('workspaceId', '==', workspaceId).get();
+    let count = 0;
+    let cents = 0;
+    const excluded = credit ? ['draft', 'void', 'applied'] : ['draft', 'void', 'cancelled', 'paid'];
+    for (const doc of snap.docs) {
+      const row = doc.data();
+      if (excluded.includes(String(row.status || '').toLowerCase()) || !isOnOrBefore(row, asOfDate)) continue;
+      const amount = Number(row.amountCents) || 0;
+      const remaining = credit
+        ? (typeof row.remainingCents === 'number' ? row.remainingCents : amount)
+        : amount - (Number(row.amountPaidCents) || 0) - (Number(row.depositCents) || 0);
+      if (remaining <= 0) continue;
+      count++;
+      cents += toBaseMinorUnits(remaining, row, baseCurrency) * (credit ? -1 : 1);
+    }
+    return { count, cents };
+  }));
+  const openArCount = totals[0].count + totals[1].count;
+  const openArCents = totals[0].cents + totals[1].cents;
+  const openApCount = totals[2].count + totals[3].count;
+  const openApCents = totals[2].cents + totals[3].cents;
 
   return { openArCount, openArCents, openApCount, openApCents };
 }
