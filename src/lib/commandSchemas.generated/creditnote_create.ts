@@ -18,7 +18,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "remainingCents": COMMAND_SCHEMA_PARTS.part142,
         "date": COMMAND_SCHEMA_PARTS.part26,
         "reason": COMMAND_SCHEMA_PARTS.part72,
-        "status": COMMAND_SCHEMA_PARTS.part189,
+        "status": COMMAND_SCHEMA_PARTS.part190,
         "currency": COMMAND_SCHEMA_PARTS.part60,
         "exchangeRate": COMMAND_SCHEMA_PARTS.part82,
         "tags": COMMAND_SCHEMA_PARTS.part87,
@@ -26,8 +26,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "taxAmountCents": COMMAND_SCHEMA_PARTS.part142,
         "taxInclusive": COMMAND_SCHEMA_PARTS.part29,
         "taxVersion": COMMAND_SCHEMA_PARTS.part47,
-        "taxTreatment": COMMAND_SCHEMA_PARTS.part181,
-        "returnedGoods": COMMAND_SCHEMA_PARTS.part294
+        "taxTreatment": COMMAND_SCHEMA_PARTS.part182,
+        "returnedGoods": COMMAND_SCHEMA_PARTS.part295
       },
       "required": [
         "customerId",

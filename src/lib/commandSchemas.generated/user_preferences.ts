@@ -46,6 +46,26 @@ export const COMMAND_INPUT_SCHEMA = {
         "values"
       ],
       "additionalProperties": false
+    },
+    "firstMonthProgress": {
+      "type": "object",
+      "properties": {
+        "workspaceId": COMMAND_SCHEMA_PARTS.part110,
+        "steps": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "enum": COMMAND_SCHEMA_PARTS.part173
+          },
+          "additionalProperties": COMMAND_SCHEMA_PARTS.part29,
+          "required": COMMAND_SCHEMA_PARTS.part173
+        }
+      },
+      "required": [
+        "workspaceId",
+        "steps"
+      ],
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

@@ -13,7 +13,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "email": COMMAND_SCHEMA_PARTS.part65,
         "phone": COMMAND_SCHEMA_PARTS.part61,
         "status": COMMAND_SCHEMA_PARTS.part102,
-        "pipelineStage": COMMAND_SCHEMA_PARTS.part187,
+        "pipelineStage": COMMAND_SCHEMA_PARTS.part188,
         "customerSegment": COMMAND_SCHEMA_PARTS.part165,
         "expectedRevenueCents": COMMAND_SCHEMA_PARTS.part164,
         "probability": COMMAND_SCHEMA_PARTS.part86,

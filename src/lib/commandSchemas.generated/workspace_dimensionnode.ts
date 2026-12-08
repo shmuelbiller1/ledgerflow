@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "node": COMMAND_SCHEMA_PARTS.part314,
+    "node": COMMAND_SCHEMA_PARTS.part315,
     "createOnly": {
       "description": "Refuse an existing label instead of replacing it.",
       "type": "boolean"
@@ -23,7 +23,7 @@ export const COMMAND_INPUT_SCHEMA = {
             COMMAND_SCHEMA_PARTS.part20
           ]
         },
-        "consignment": COMMAND_SCHEMA_PARTS.part279,
+        "consignment": COMMAND_SCHEMA_PARTS.part280,
         "updatedAt": COMMAND_SCHEMA_PARTS.part56
       },
       "additionalProperties": false

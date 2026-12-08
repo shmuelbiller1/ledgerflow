@@ -99,3 +99,79 @@ test('the screen layout is saved whole on the caller’s profile, so a reset els
   const tooMany = Object.fromEntries(Array.from({ length: 301 }, (_, i) => [`lf_columns:${i}`, '[]']));
   assert.equal(userPreferencesInput.safeParse({ layoutPreferences: { values: tooMany } }).success, false);
 });
+
+/**
+ * #1226: the first-month checklist's marks travel with the person, per book.
+ *
+ * The contract agreed on the issue: bounded step ids and booleans, the caller's own row only, per-step
+ * writes so two devices marking different steps both land, nothing else on the row disturbed, and the
+ * browser copy never presented as proof that the work was done.
+ */
+test('#1226: two devices marking different steps both land, and nothing else is rewritten', async () => {
+  const db = new MemoryDb();
+  db.seed(`users/${owner.uid}`, { uid: owner.uid, email: 'owner@example.test', notificationPrefs: { mentions: true } });
+  const ws = 'ws-1';
+
+  assert.equal((await run({ firstMonthProgress: { workspaceId: ws, steps: { bank: true } } }, db)).ok, true);
+  // The second device read the row before the first one wrote: it names only its own step.
+  assert.equal((await run({ firstMonthProgress: { workspaceId: ws, steps: { 'first-invoice': true } } }, db)).ok, true);
+
+  const row = db.read(`users/${owner.uid}`)!;
+  assert.deepEqual(row.firstMonthProgress, { [ws]: { bank: true, 'first-invoice': true } });
+  assert.deepEqual(row.notificationPrefs, { mentions: true }, 'the other settings are untouched');
+});
+
+test('#1226: another book’s marks are kept, and a repeated mark does not move the timestamp', async () => {
+  const db = new MemoryDb();
+  db.seed(`users/${owner.uid}`, { uid: owner.uid });
+  await run({ firstMonthProgress: { workspaceId: 'ws-a', steps: { bank: true } } }, db);
+  await run({ firstMonthProgress: { workspaceId: 'ws-b', steps: { bank: true, 'first-vat-report': true } } }, db);
+  await run({ firstMonthProgress: { workspaceId: 'ws-a', steps: { 'opening-balances': true } } }, db);
+
+  const row = db.read(`users/${owner.uid}`)!;
+  assert.deepEqual(row.firstMonthProgress, {
+    'ws-a': { bank: true, 'opening-balances': true },
+    'ws-b': { bank: true, 'first-vat-report': true },
+  });
+
+  const before = db.read(`users/${owner.uid}`)!.updatedAt;
+  await new Promise(resolve => setTimeout(resolve, 5));
+  const again = await run({ firstMonthProgress: { workspaceId: 'ws-a', steps: { bank: true } } }, db);
+  assert.equal(again.ok, true);
+  assert.deepEqual(db.read(`users/${owner.uid}`)!.firstMonthProgress, {
+    'ws-a': { bank: true, 'opening-balances': true },
+    'ws-b': { bank: true, 'first-vat-report': true },
+  }, 'a repeated mark changes nothing');
+  assert.equal(db.read(`users/${owner.uid}`)!.updatedAt, before, 'a no-op does not rewrite the row');
+});
+
+test('#1226: an unmark removes only that step, and the row cannot be used as a general store', async () => {
+  const db = new MemoryDb();
+  db.seed(`users/${owner.uid}`, { uid: owner.uid });
+  await run({ firstMonthProgress: { workspaceId: 'ws-1', steps: { bank: true, 'first-reconciliation': true } } }, db);
+  const unmarked = await run({ firstMonthProgress: { workspaceId: 'ws-1', steps: { bank: false } } }, db);
+  assert.equal(unmarked.ok, true);
+  assert.deepEqual(db.read(`users/${owner.uid}`)!.firstMonthProgress, { 'ws-1': { 'first-reconciliation': true } });
+
+  // Bounded: only the five steps, only booleans, and at least one step named.
+  assert.equal(userPreferencesInput.safeParse({ firstMonthProgress: { workspaceId: 'ws-1', steps: { 'not-a-step': true } } }).success, false);
+  assert.equal(userPreferencesInput.safeParse({ firstMonthProgress: { workspaceId: 'ws-1', steps: { bank: 'yes' } } }).success, false);
+  assert.equal(userPreferencesInput.safeParse({ firstMonthProgress: { workspaceId: 'ws-1', steps: {} } }).success, false);
+  assert.equal(userPreferencesInput.safeParse({ firstMonthProgress: { workspaceId: '', steps: { bank: true } } }).success, false);
+  assert.equal(userPreferencesInput.safeParse({ firstMonthProgress: { workspaceId: 'ws-1', steps: { bank: true }, extra: 1 } }).success, false);
+});
+
+test('#1226: the row written is always the caller’s, never the workspace’s or another person’s', async () => {
+  const db = new MemoryDb();
+  db.seed(`users/${owner.uid}`, { uid: owner.uid });
+  db.seed('users/someone-else', { uid: 'someone-else', createdAt: '2020-01-01T00:00:00.000Z' });
+  const other = { ...owner, uid: 'someone-else' };
+  await executeCommand(fakeRequest(other, { input: { firstMonthProgress: { workspaceId: 'ws-1', steps: { bank: true } } } }),
+    captureResponse().response,
+    { definition: userPreferencesCommand, workspaceId: '', input: userPreferencesInput.parse({ firstMonthProgress: { workspaceId: 'ws-1', steps: { bank: true } } }) },
+    runnerDependencies(db));
+
+  assert.deepEqual(db.read(`users/${owner.uid}`), { uid: owner.uid }, 'the first person’s row was not written');
+  assert.deepEqual(db.read('users/someone-else')!.firstMonthProgress, { 'ws-1': { bank: true } });
+  assert.equal(db.read('users/someone-else')!.createdAt, '2020-01-01T00:00:00.000Z');
+});
