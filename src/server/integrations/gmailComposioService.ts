@@ -134,26 +134,46 @@ export async function startGmailConnect(
   const authConfigId = gmailAuthConfigId();
   const userId = composioUserIdForWorkspace(input.workspaceId);
   const existing = await findGmailConnection(db, input.workspaceId);
+  if (existing?.status === 'connected') {
+    throw httpErr('Gmail is already connected; disconnect it before signing in again.', 409, 'ALREADY_CONNECTED');
+  }
+  // Reconnect (a pending sign-in whose link expired, or an ended one): the same connection takes the new Composio
+  // account, so its cursor and links carry on and nothing is imported twice. A different mailbox from scratch is
+  // Disconnect, then Connect: that makes a new connection with a fresh window.
   const link = await createComposioConnectLink({ authConfigId, userId, callbackUrl });
-  const connection = await upsertIntegrationConnection(db, {
-    workspaceId: input.workspaceId,
-    connectionId: existing?.id,
-    provider: 'gmail',
-    displayName: input.displayName?.trim() || existing?.displayName || 'Gmail (receipts inbox)',
-    externalAccountId: link.connectedAccountId,
-    status: 'pending_auth',
-    scopes: [...COMPOSIO_READ_TOOLS],
-    credentials: { extra: { composioConnectedAccountId: link.connectedAccountId, composioUserId: userId, via: 'composio' } },
-    metadata: {
-      ...((existing?.metadata ?? {}) as Record<string, string | number | boolean | null>),
-      via: 'composio',
-      consentScope: 'workspace',
-      consentByUid: input.actorUid,
-      consentAt: (input.now ? input.now() : new Date()).toISOString(),
-    },
-    actorUid: input.actorUid,
-    now: input.now,
-  });
+  let replaced = null as string | null;
+  let connection: PublicIntegrationConnection;
+  try {
+    connection = await upsertIntegrationConnection(db, {
+      workspaceId: input.workspaceId,
+      connectionId: existing?.id,
+      provider: 'gmail',
+      displayName: input.displayName?.trim() || existing?.displayName || 'Gmail (receipts inbox)',
+      externalAccountId: link.connectedAccountId,
+      status: 'pending_auth',
+      scopes: [...COMPOSIO_READ_TOOLS],
+      credentials: { extra: { composioConnectedAccountId: link.connectedAccountId, composioUserId: userId, via: 'composio' } },
+      metadata: {
+        ...((existing?.metadata ?? {}) as Record<string, string | number | boolean | null>),
+        via: 'composio',
+        consentScope: 'workspace',
+        consentByUid: input.actorUid,
+        consentAt: (input.now ? input.now() : new Date()).toISOString(),
+      },
+      actorUid: input.actorUid,
+      now: input.now,
+      rebind: { onRebind: previous => { replaced = previous; } },
+    });
+  } catch (err) {
+    // nothing local points at the new sign-in: remove it at Composio rather than leave it behind
+    await deleteComposioConnectedAccount(link.connectedAccountId).catch(() => undefined);
+    throw err;
+  }
+  // the sign-in this one replaced (an older link, or one a concurrent start made) is removed at Composio; it was
+  // never connected here, and a failed removal must not undo the new link the person is about to open
+  if (replaced && replaced !== link.connectedAccountId) {
+    await deleteComposioConnectedAccount(replaced).catch(() => undefined);
+  }
   return { connection, connectUrl: link.connectUrl, expiresAt: link.expiresAt };
 }
 

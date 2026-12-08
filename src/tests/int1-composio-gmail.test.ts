@@ -412,3 +412,104 @@ describe('Gmail through Composio, on the real database', { skip: !url && 'LF_TES
     await assert.rejects(disconnectGmail(db as never, { workspaceId: other, connectionId, actorUid: OWNER }), (err: { code?: string }) => err.code === 'NOT_FOUND');
   });
 });
+
+describe('Gmail reconnect: a new Composio account on the same connection (owner review, P1)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
+  const tag = crypto.randomBytes(4).toString('hex');
+  const ws = `ws_gmail_re_${tag}`;
+  const OWNER = `owner_re_${tag}`;
+  let db: Firestore;
+  let n = 0;
+  let status = 'INITIATED';
+  let links: string[] = [];
+  let deleted: string[] = [];
+  const fake = async (input: string, init?: RequestInit): Promise<Response> => {
+    const method = String(init?.method ?? 'GET');
+    if (input.endsWith('/connected_accounts/link')) {
+      const id = `ca_re_${++n}`;
+      links.push(id);
+      // a little delay so two starts really overlap
+      await new Promise(resolve => setTimeout(resolve, 5));
+      return json({ redirect_url: `https://connect.composio.dev/link/${id}`, connected_account_id: id, expires_at: null });
+    }
+    const m = /\/connected_accounts\/(ca_re_\d+)$/.exec(input);
+    if (m && method === 'DELETE') { deleted.push(m[1]); return json({ success: true }); }
+    if (m) return json({ id: m[1], status, user_id: `lf_${ws}`, toolkit: { slug: 'gmail' }, auth_config: { id: 'ac_test' } });
+    return json({ error: { message: 'unexpected' } }, 500);
+  };
+  const start = (database: unknown = db) => startGmailConnect(database as never, { workspaceId: ws, actorUid: OWNER, callbackUrl: 'https://app.example/api-hub' });
+  const row = async (id: string) => (await db.collection('integrationConnections').doc(id).get()).data() as { status: string; externalAccountId: string; syncCursor: string | null };
+
+  before(async () => {
+    process.env.DATABASE_URL = url;
+    process.env.COMPOSIO_API_KEY = 'test-composio-key';
+    process.env.COMPOSIO_GMAIL_AUTH_CONFIG_ID = 'ac_test';
+    const { getDb } = await import('../server/db/firestore');
+    db = getDb() as unknown as Firestore;
+    await db.collection('workspaces').doc(ws).set({ id: ws, uid: OWNER, name: 'Reconnect books', currency: 'USD', timezone: 'UTC', members: [OWNER], roles: { [OWNER]: 'owner' } });
+    setComposioFetchForTests(fake);
+  });
+  after(async () => {
+    setComposioFetchForTests(null);
+    for (const table of ['integrationConnections', 'auditLogs', 'outboxEvents']) {
+      await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [ws]).catch(() => undefined);
+    }
+    await db.pool.query('delete from public.workspaces where id = $1', [ws]);
+  });
+
+  let id = '';
+  it('a second Connect while pending takes the new account on the same connection and removes the old one at Composio', async () => {
+    id = (await start()).connection.id;
+    assert.equal((await row(id)).externalAccountId, 'ca_re_1');
+    const again = await start();
+    assert.equal(again.connection.id, id, 'the same connection, so its cursor and links carry on');
+    assert.equal((await row(id)).externalAccountId, 'ca_re_2');
+    assert.deepEqual(deleted, ['ca_re_1']);
+  });
+
+  it('Connect on a connected mailbox is refused before any sign-in link is made', async () => {
+    status = 'ACTIVE';
+    assert.equal((await refreshGmailConnect(db as never, { workspaceId: ws, connectionId: id, actorUid: OWNER })).connection.status, 'connected');
+    links = [];
+    await assert.rejects(start(), (err: { code?: string }) => err.code === 'ALREADY_CONNECTED');
+    assert.deepEqual(links, []);
+  });
+
+  it('after the sign-in ended, Connect rebinds the connection and keeps its cursor', async () => {
+    status = 'EXPIRED';
+    assert.equal((await refreshGmailConnect(db as never, { workspaceId: ws, connectionId: id, actorUid: OWNER })).connection.status, 'reauth_required');
+    await db.collection('integrationConnections').doc(id).update({ syncCursor: JSON.stringify({ after: 1_790_000_000 }) });
+    deleted = [];
+    const again = await start();
+    assert.equal(again.connection.id, id);
+    const saved = await row(id);
+    assert.equal(saved.externalAccountId, 'ca_re_3');
+    assert.equal(saved.status, 'pending_auth');
+    assert.equal(JSON.parse(String(saved.syncCursor)).after, 1_790_000_000, 'the window carries on: nothing is imported twice');
+    assert.deepEqual(deleted, ['ca_re_2']);
+  });
+
+  it('if the connection cannot be saved, the new sign-in is removed at Composio', async () => {
+    deleted = [];
+    const failing = new Proxy(db, {
+      get(target, key) {
+        return key === 'runTransaction' ? async () => { throw new Error('database unavailable'); } : Reflect.get(target, key);
+      },
+    });
+    await assert.rejects(start(failing), /database unavailable/);
+    assert.deepEqual(deleted, [links[links.length - 1]]);
+    assert.equal((await row(id)).externalAccountId, 'ca_re_3', 'the stored sign-in is unchanged');
+  });
+
+  it('two Connects at once leave one sign-in: the other is removed at Composio', async () => {
+    deleted = [];
+    const before = (await row(id)).externalAccountId;
+    const [a, b] = await Promise.all([start(), start()]);
+    assert.equal(a.connection.id, id);
+    assert.equal(b.connection.id, id);
+    const kept = (await row(id)).externalAccountId;
+    const made = links.slice(-2);
+    assert.ok(made.includes(kept));
+    const loser = made.find(x => x !== kept);
+    assert.deepEqual([...deleted].sort(), [before, loser].sort(), 'the old sign-in and the losing new one are both removed');
+  });
+});
