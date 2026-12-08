@@ -75,3 +75,27 @@ describe('ARCH-6 step 2b: project profitability shares split cost lines', () => 
     assert.deepEqual(cost, { Kitchen: 2_500, Roof: 7_500 });
   });
 });
+
+describe('ARCH-6 step 2c: the cash-flow label scope shares split lines', () => {
+  test("a bill split 1:2 between houses keeps House 1's share and the unlabelled cash line", async () => {
+    const { scopeEntriesContainingLabel } = await import('../lib/reportLabelScope');
+    const bill = entry('bill', [
+      { accountId: 'power', amountCents: 9_000, splitAllocations: [
+        { dimensions: { property: 'House 1' }, weight: 1 }, { dimensions: { property: 'House 2' }, weight: 2 },
+      ] },
+      { accountId: 'cash', amountCents: -9_000 },
+    ]);
+    const kept = scopeEntriesContainingLabel([bill], { dimensionId: 'property', value: 'House 1' });
+    assert.equal(sumAccount(kept, 'power'), 3_000);
+    // House 2's share is another label on the entry, so the shared cash line is not attributed to House 1 alone
+    assert.equal(sumAccount(kept, 'cash'), 0);
+  });
+
+  test('an unsplit entry is scoped exactly as before', async () => {
+    const { scopeEntriesContainingLabel } = await import('../lib/reportLabelScope');
+    const e = entry('e', [{ accountId: 'repairs', amountCents: 700, dimensions: { property: 'House 1' } }, { accountId: 'cash', amountCents: -700 }]);
+    const kept = scopeEntriesContainingLabel([e], { dimensionId: 'property', value: 'House 1' });
+    assert.equal(sumAccount(kept, 'repairs'), 700);
+    assert.equal(sumAccount(kept, 'cash'), -700);
+  });
+});
