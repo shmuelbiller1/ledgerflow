@@ -202,3 +202,20 @@ test('line labels: a save that finishes after the user left the books and came b
   });
   assert.deepEqual(useLedgerStore.getState().dimensionNodes, [], 'A → B → A: the reopened books load their own labels');
 });
+
+test('line labels: a save that finishes after the same account signed in again is not put into the screen\'s labels', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const ws = useAuthStore.getState().currentWorkspaceId!;
+  useLedgerStore.setState({ dimensionNodes: [] } as never);
+  await prepareImportLabels(ws, [{ row: 2, label: 'Class', name: 'Wholesale' }], {
+    canAddLabelType: true,
+    readSaved: async () => ({ axes: [...DEFAULT_WORKSPACE_DIMENSIONS], nodes: [] }),
+    writes: {
+      saveAxes: async () => {},
+      // a new sign-in to test-user, same books still open (AUD-13 counts it as a new identity)
+      saveNodes: async () => { useAuthStore.getState().setUser(useAuthStore.getState().user); },
+    },
+  });
+  assert.equal(useAuthStore.getState().currentWorkspaceId, ws, 'the same books are open');
+  assert.deepEqual(useLedgerStore.getState().dimensionNodes, [], 'the old sign-in\'s save does not fill the new one\'s labels');
+});
