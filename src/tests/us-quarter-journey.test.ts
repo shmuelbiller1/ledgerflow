@@ -443,3 +443,17 @@ test('#1081 (currency): the journey states money in the book\'s own minor unit, 
   assert.match(run('JPY'), /with ¥825 of tax/, 'yen has no minor unit: 825 minor units is 825 yen');
   assert.match(run('KWD'), /with KWD\s0\.825 of tax/, 'the fils is the third decimal');
 });
+
+test('#1081 (currency): the journey CSV writes amounts in the book\'s digits', () => {
+  const j = journey();
+  const usd = usQuarterJourneyCsvRows(j, 'USD');
+  const returnsRow = usd.find(row => String(row[5]).includes(' '));
+  assert.ok(returnsRow, JSON.stringify(usd.slice(0, 4)));
+  const amountColumns = 6; // gross, exempt, taxable, tax collected
+  assert.ok(/\d+\.\d{2}$/.test(String(returnsRow![amountColumns])), `USD keeps two decimals: ${returnsRow![amountColumns]}`);
+
+  // A yen book's figures have no minor digits: 1,000 minor units is 1000, not 10.00.
+  const jpy = usQuarterJourneyCsvRows(j, 'JPY').find(row => String(row[5]).includes(' '))!;
+  assert.ok(!/\./.test(String(jpy[amountColumns])), `JPY has no decimal point: ${jpy[amountColumns]}`);
+  assert.equal(jpy[amountColumns], String(Number(jpy[amountColumns])), 'a whole number of yen writes no point');
+});

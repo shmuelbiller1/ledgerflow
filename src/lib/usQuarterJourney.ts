@@ -17,7 +17,7 @@
  * the deadline, and nothing here knows a holiday, a marketplace facilitator, a local return or a
  * transaction-count nexus test. Read-only; money is whole cents in the workspace currency.
  */
-import { formatCurrency } from './moneyFormat';
+import { formatCurrency, formatDecimal } from './moneyFormat';
 import { COUNTED_SALES, type TaxReturnBox } from './taxCodes';
 import { exemptionOn } from './taxExemption';
 import {
@@ -239,7 +239,7 @@ export function usQuarterPermits(profiles: TaxProfiles | null | undefined, endDa
  * Money text for a detail line, in the currency's own minor unit (JPY has none, KWD three decimals):
  * a division by 100 with two decimals was right only for dollars (#1081, currency ratchet).
  */
-function money(cents: number, currency: string): string {
+function money(cents: number, currency?: string): string {
   return formatCurrency(cents, currency);
 }
 
@@ -262,7 +262,10 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
   const customers = input.customers || [];
   const invoices = input.invoices || [];
   const creditNotes = input.creditNotes || [];
-  const currency = input.currency || 'USD';
+  const currency = input.currency;
+  // Every figure is whole cents of the book's currency. A caller that names none still gets the
+  // dollar default the money text always had (formatMoney's own fallback), stated once, here.
+  const homeCurrency = input.currency || 'USD';
   const filed = new Set(input.filedReturns || []);
   const quarterKey = quarter?.quarter || '';
 
@@ -334,7 +337,7 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
   const useTax: UseTaxReview | null = useTaxState
     ? reviewUseTax({
       bills: input.bills || [], items: input.items || [], state: useTaxState,
-      from: startDate, to: endDate, homeCurrency: currency,
+      from: startDate, to: endDate, homeCurrency,
     })
     : null;
 
@@ -375,7 +378,7 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
   // 5. the 1099 preview for the quarter's tax year. The threshold table covers 2020 and later, so an
   //    earlier quarter says so instead of asking a table that has no row for it.
   const readiness: VendorReadinessReport | null = input.vendors && input.payments && taxYear >= 2020 && taxYear <= 2099
-    ? vendor1099Readiness({ vendors: input.vendors, payments: input.payments, taxYear, homeCurrency: currency })
+    ? vendor1099Readiness({ vendors: input.vendors, payments: input.payments, taxYear, homeCurrency: homeCurrency })
     : null;
 
   // 6. closing the quarter's months
@@ -539,28 +542,35 @@ export const US_QUARTER_JOURNEY_CSV_HEADERS = [
 ];
 
 /** T-08: the changes of one filed return as one CSV cell: "box 3: filed 15, now 20 (+5); ...". */
-function changesSummary(changes: FiledReturnChange[] | undefined): string {
+function changesSummary(changes: FiledReturnChange[] | undefined, currency?: string): string {
   if (!changes) return '';
   if (changes.length === 0) return 'unchanged';
-  return changes.map(c => `box ${c.key}: filed ${(c.filedCents / 100).toFixed(2)}, now ${(c.nowCents / 100).toFixed(2)} (${(c.nowCents - c.filedCents) / 100 >= 0 ? '+' : ''}${((c.nowCents - c.filedCents) / 100).toFixed(2)})`).join('; ');
+  // A CSV cell stays a plain decimal (a currency sign would make it text in a spreadsheet), written
+  // in the book's digits: a yen book's figures have no decimal point, a dinar book's three digits.
+  return changes.map(c => {
+    const delta = c.nowCents - c.filedCents;
+    return `box ${c.key}: filed ${formatDecimal(c.filedCents, currency)}, now ${formatDecimal(c.nowCents, currency)} (${delta >= 0 ? '+' : ''}${formatDecimal(delta, currency)})`;
+  }).join('; ');
 }
 
 /** One row per step, plus one row per state return, for the export on the journey screen. */
-export function usQuarterJourneyCsvRows(journey: UsQuarter): string[][] {
+export function usQuarterJourneyCsvRows(journey: UsQuarter, currency?: string): string[][] {
   const rows: string[][] = [];
+  // Plain decimals for a spreadsheet cell, in the book's digits (a yen column has none).
+  const cell = (minor: number) => formatDecimal(minor, currency);
   for (const step of journey.steps) {
     rows.push([journey.quarter, step.title, step.status, step.what, step.screenLabel, '', '', '', '', '', '', '', '']);
     for (const r of step.returns) {
       rows.push([
         journey.quarter, `${step.title} — ${r.state}`, step.status, `Permit ${r.permitNumber}`, step.screenLabel,
         `${r.state} ${r.permitNumber}`,
-        (r.grossSalesCents / 100).toFixed(2),
-        (r.exemptSalesCents / 100).toFixed(2),
-        (r.taxableSalesCents / 100).toFixed(2),
-        (r.taxCollectedCents / 100).toFixed(2),
+        cell(r.grossSalesCents),
+        cell(r.exemptSalesCents),
+        cell(r.taxableSalesCents),
+        cell(r.taxCollectedCents),
         r.dueDate || 'not in the planning calendar',
         r.filed ? 'yes' : 'no',
-        changesSummary(r.changes),
+        changesSummary(r.changes, currency),
       ]);
     }
   }
