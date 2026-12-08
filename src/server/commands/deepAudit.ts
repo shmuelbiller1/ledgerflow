@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { requireLiveDb } from '../db/firestore';
 import { processDeepAuditInBackground } from '../services/deepAuditWorker';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';

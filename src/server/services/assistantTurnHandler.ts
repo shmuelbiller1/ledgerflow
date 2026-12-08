@@ -20,7 +20,7 @@ import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { assistantFacts, todayIn } from './assistantFacts';
 import type express from 'express';
 import type { FunctionDeclaration } from '@google/genai';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { ASSISTANT_SYSTEM_PROMPT } from '../../../assistant/systemPrompt.generated';
 import type { reviewSandbox } from '../commands/sandboxReview';
 import type { Firestore } from '../db/firestore';

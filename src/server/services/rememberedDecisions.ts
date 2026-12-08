@@ -12,7 +12,7 @@
  * Only ids and short codes are kept (an account id, a tax code) against a normalised subject (the
  * payee/vendor/customer id or name); no amounts, memos or other book text.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { transactionRunner } from '../db/pg/commandStage';
 import type { CommandDefinition } from '../commands/types';
 import type { Runner } from '../db/pg/sql';

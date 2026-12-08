@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { calculateNetIncome, transactionDate } from '../../lib/txFilters';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { lockMessage, monthCloseState, monthEnd, postingLock, type PeriodLockSettings } from '../../lib/periodLock';

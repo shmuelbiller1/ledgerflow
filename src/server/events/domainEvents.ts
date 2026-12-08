@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { AnyCommandDefinition, CommandAuditSummary, CommandEmittedEvent } from '../commands/types';
 import type { Firestore } from '../db/firestore';
 import { commandStageId } from '../db/pg/commandStage';

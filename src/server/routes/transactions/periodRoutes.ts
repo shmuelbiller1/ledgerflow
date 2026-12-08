@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from 'zod';
+import { z } from '../../../lib/validation';
 import { getDb, validateWorkspaceMember } from '../../db/firestore';
 import { executeCommand } from '../../utils/commandExecutor';
 import type { CommandExecutionOutcome, CommandInvocation } from '../../commands/types';

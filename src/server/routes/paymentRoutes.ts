@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { Firestore } from '../db/firestore';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
 import { committedPaymentReplay, createPaymentIdempotent, PaymentApplyError } from '../services/paymentService';

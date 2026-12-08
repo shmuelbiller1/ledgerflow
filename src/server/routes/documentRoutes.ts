@@ -13,7 +13,7 @@ import { contactTerms, documentLanguage, type DocumentLanguage } from '../../lib
 import { ChequeError, generateChequePdf, layoutCheque } from '../services/chequePdf';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { zipStore } from '../utils/zip';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { documentPostRouter } from './documentPostRoutes';
 import { trimEndChar } from '../../lib/textShape';
 

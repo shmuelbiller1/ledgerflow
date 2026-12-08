@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { revenueRecognizeCommand } from '../commands/verticalAccounting';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../utils/commandExecutor';
 import { journalDocumentAnswer } from '../utils/journalDocumentAnswer';

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { computeLoanInstallmentBreakdown } from '../../domain/accounting';
 import type { AlgorithmDefinition } from '../../lib/algorithms/types';
 import { currencyDigits } from '../../lib/currencyMinorUnits';

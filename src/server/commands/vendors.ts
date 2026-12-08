@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { HttpError } from '../auth/requestUser';
 import { mergeMetadataPatch } from '../../lib/metadataPatch';
 import type { CommandDefinition } from './types';

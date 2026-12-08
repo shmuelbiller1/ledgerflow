@@ -5,7 +5,7 @@
  * hold stops all of it: nothing is pruned and a deleted workspace is never purged.
  * Shared by the server (enforcement) and Settings (the form).
  */
-import { z } from 'zod';
+import { z } from './validation';
 import {
   RETENTION_DEFAULTS,
   RETENTION_LIMITS,

@@ -2,7 +2,7 @@
  * Canonical budget, tax, inventory, and payment-ledger report definitions for `ReportRegistry`
  * (`#1073 §6 RPT-1` Phase 2 & `EG-2`).
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { budgetMonthAmount, type SavedBudget } from '../../lib/budgetActual';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';

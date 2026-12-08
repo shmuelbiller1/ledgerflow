@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { AnyCommandDefinition, CommandDefinition } from '../../server/commands/types';
 import {
   postJournalDocumentInTransaction,

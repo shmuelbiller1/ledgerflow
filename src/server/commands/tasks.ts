@@ -1,5 +1,5 @@
 import { deferEffects, type EffectIntent } from '../services/sandboxEffects';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { TASK_KIND, taskProblem, type Task, type TaskInput } from '../../lib/tasks';
 import { workspaceRole } from '../../lib/periodLock';
 import { notify } from '../services/notificationService';

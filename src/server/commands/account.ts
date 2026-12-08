@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { EMAIL_MODE_LABEL, EMAIL_MODES, type NotificationEmailMode } from '../../lib/notificationEmail';
 import { getNotificationEmail, setNotificationEmailInTransaction } from '../services/notificationEmailService';
 import {

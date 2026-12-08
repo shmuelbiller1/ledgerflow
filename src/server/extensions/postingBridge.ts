@@ -5,7 +5,7 @@
  * while routing any `extCtx.postBalancedLedgerEntry(...)` call through `journalDocumentService`
  * (period-lock verification, minor-unit balanced-entry validation, and atomic audit logging).
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import {
   registerExtensionPostingPort,
   type ExtensionBalancedEntrySpec,

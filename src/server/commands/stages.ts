@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { STAGE_KINDS, stagesProblem, type StageKind, type StageSets } from '../../lib/stages';
 import { readStages, defineStagesInTransaction, moveToStageInTransaction, StageError } from '../services/stageService';
 import type { CommandDefinition } from './types';

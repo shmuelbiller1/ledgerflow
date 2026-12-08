@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { consigneeLocationHoldings, consignorLocationHoldings, resolveLocationNode } from '../../lib/consignmentStock';
 import type { StockMove } from '../../lib/stockMoves';
 import type { DimensionNode } from '../../types';

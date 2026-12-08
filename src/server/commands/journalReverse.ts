@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
 import { FieldValue, isWorkspaceMemberData, type DocumentData } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';

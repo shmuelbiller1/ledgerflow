@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { registerPlaidItemWebhook } from '../services/plaidClient';
 import { deferEffects } from '../services/sandboxEffects';
 import { CommandRefusal } from '../utils/commandExecutor';

@@ -17,7 +17,7 @@
  * raises the basis every later depreciation run divides, so it reads the asset's own list inside the
  * runner's transaction and derives the new total from the same read.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { disposeAsset, undoDisposal } from '../services/assetDisposalService';
 import { transferAsset, undoTransfer } from '../services/assetTransferService';
 import { placeInService, undoPlaceInService } from '../services/placeInServiceService';

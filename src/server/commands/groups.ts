@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { authAdmin } from '../auth/supabaseAuth';
 import { HttpError } from '../auth/requestUser';
 import type { Firestore } from '../db/firestore';

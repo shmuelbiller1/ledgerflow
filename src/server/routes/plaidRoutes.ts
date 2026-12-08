@@ -1,6 +1,6 @@
 import { guardEffect } from '../services/sandboxEffects';
 import express from "express";
-import { z } from "zod";
+import { z } from '../../lib/validation';
 import { getPlaidClient, plaidErrorCode, type PlaidClientLike } from '../services/plaidClient';
 import { bankReconnectCommand } from '../commands/bankFeeds';
 import { executeCommand } from '../utils/commandExecutor';

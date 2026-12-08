@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { isDeepStrictEqual } from 'node:util';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { computeIntercompanyIdentityHash } from '../../lib/selfBalancingDimensions';

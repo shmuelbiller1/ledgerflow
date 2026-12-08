@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 
 export const workspaceInviteRevokeInput = z.object({

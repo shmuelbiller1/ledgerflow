@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { SecurityService } from '../../services/securityService';
 import type {
   IntegrationConnectionRecord,
@@ -11,12 +11,20 @@ import {
   type StartStripeConnectOnboardingResult,
 } from '../integrations/stripeConnectService';
 import {
+  createGmailComposioSyncAdapter,
+  disconnectGmail,
+  refreshGmailConnect,
+  startGmailConnect,
+  type StartGmailConnectResult,
+} from '../integrations/gmailComposioService';
+import {
   registerIntegrationSyncAdapter,
   retryQuarantinedSyncException,
   runIntegrationConnectionSync,
 } from '../integrations/syncEngine';
 
 registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
+registerIntegrationSyncAdapter('gmail', createGmailComposioSyncAdapter());
 import {
   redactSyncExceptionForClient,
   type PublicSyncExceptionRecord,
@@ -429,10 +437,197 @@ export const integrationStripeConnectRefreshCommand: CommandDefinition<
   },
 };
 
+function composioRefusal(err: unknown, fallback: string): CommandRefusal {
+  const status = typeof (err as { status?: unknown })?.status === 'number' ? Number((err as { status?: number }).status) : 500;
+  const code = typeof (err as { code?: unknown })?.code === 'string' ? String((err as { code?: string }).code) : 'GMAIL_CONNECT_FAILED';
+  return new CommandRefusal(err instanceof Error ? err.message : fallback, status, code);
+}
+
+// one list for the three Gmail commands: the browser's command manifest keeps a single copy of it
+const gmailRefusals = [
+  ...integrationAdminRefusals('manage the Gmail connection'),
+  {
+    code: 'INTEGRATION_NOT_CONFIGURED',
+    when: 'The server has no Composio key or Gmail sign-in configuration yet.',
+    next: 'Ask whoever runs this app to set COMPOSIO_API_KEY and COMPOSIO_GMAIL_AUTH_CONFIG_ID.',
+  },
+];
+
+export const integrationGmailConnectStartInput = z.object({
+  callbackUrl: z.string().trim().min(1).max(2048),
+  displayName: z.string().trim().min(1).max(120).optional(),
+}).strict();
+
+export const integrationGmailConnectStartCommand: CommandDefinition<
+  typeof integrationGmailConnectStartInput,
+  StartGmailConnectResult,
+  StartGmailConnectResult
+> = {
+  name: 'integration.gmailconnectstart',
+  apiKeyScope: 'write:workspaces',
+  input: integrationGmailConnectStartInput,
+  roles: [...ADMIN_ROLES],
+  peopleOnly: true,
+  risk: 'high',
+  describe: {
+    sentence: 'Connect Gmail read-only; attachments of new mail become Vault documents. Returns the sign-in link.',
+    example: { callbackUrl: 'https://app.example/api-hub' },
+    refusals: gmailRefusals,
+  },
+  async preview(_ctx, input) {
+    return {
+      title: `Connect ${input.displayName || 'Gmail'}`,
+      lines: [
+        'Opens Google sign-in through Composio; mail and attachments can only be read',
+        'Attachments of new mail (PDFs, images, spreadsheets) are kept as Vault documents; nothing is posted',
+      ],
+    };
+  },
+  async prepare(ctx, input) {
+    try {
+      return await startGmailConnect(ctx.db, {
+        workspaceId: ctx.workspaceId,
+        actorUid: ctx.actor,
+        callbackUrl: input.callbackUrl,
+        ...(input.displayName ? { displayName: input.displayName } : {}),
+      });
+    } catch (err) {
+      throw composioRefusal(err, 'Gmail connection could not start');
+    }
+  },
+  async handler(ctx) {
+    const prepared = ctx.prepared as StartGmailConnectResult | undefined;
+    if (!prepared) throw new CommandRefusal('Gmail connection was not prepared.', 500, 'GMAIL_CONNECT_FAILED');
+    return prepared;
+  },
+  audit(_input, result) {
+    return {
+      action: 'INTEGRATION_GMAIL_CONNECT_STARTED',
+      entityType: 'integrationConnection',
+      entityId: result.connection.id,
+      description: `Started connecting ${result.connection.displayName}`,
+      details: { status: result.connection.status },
+    };
+  },
+  inverse() {
+    return null;
+  },
+};
+
+export const integrationGmailConnectionInput = z.object({
+  connectionId: z.string().trim().min(1).max(120),
+}).strict();
+
+async function gmailConnectionPreview(
+  ctx: { db: { collection(name: string): { doc(id: string): { get(): Promise<{ data(): unknown }> } } }; workspaceId: string },
+  connectionId: string,
+): Promise<IntegrationConnectionRecord> {
+  const snap = await ctx.db.collection('integrationConnections').doc(connectionId).get();
+  const conn = snap.data() as IntegrationConnectionRecord | undefined;
+  if (!conn || conn.workspaceId !== ctx.workspaceId || conn.provider !== 'gmail') {
+    throw new CommandRefusal('Gmail connection not found in this workspace.', 404, 'NOT_FOUND');
+  }
+  return conn;
+}
+
+export const integrationGmailConnectRefreshCommand: CommandDefinition<
+  typeof integrationGmailConnectionInput,
+  { connection: PublicIntegrationConnection },
+  { connection: PublicIntegrationConnection }
+> = {
+  name: 'integration.gmailconnectrefresh',
+  apiKeyScope: 'write:workspaces',
+  input: integrationGmailConnectionInput,
+  roles: [...ADMIN_ROLES],
+  peopleOnly: true,
+  risk: 'normal',
+  describe: {
+    sentence: 'Check whether the Gmail sign-in finished.',
+    example: { connectionId: 'intconn_demo_gmail' },
+    refusals: gmailRefusals,
+  },
+  async preview(ctx, input) {
+    const conn = await gmailConnectionPreview(ctx, input.connectionId);
+    return { title: `Check ${conn.displayName}`, lines: [`Now: ${conn.status}`, 'Asks Composio whether the Google sign-in is complete'] };
+  },
+  async prepare(ctx, input) {
+    try {
+      return await refreshGmailConnect(ctx.db, { workspaceId: ctx.workspaceId, connectionId: input.connectionId, actorUid: ctx.actor });
+    } catch (err) {
+      throw composioRefusal(err, 'Gmail connection check failed');
+    }
+  },
+  async handler(ctx) {
+    const prepared = ctx.prepared as { connection: PublicIntegrationConnection } | undefined;
+    if (!prepared) throw new CommandRefusal('Gmail connection check was not prepared.', 500, 'GMAIL_CONNECT_FAILED');
+    return prepared;
+  },
+  audit(_input, result) {
+    return {
+      action: 'INTEGRATION_GMAIL_CONNECT_REFRESHED',
+      entityType: 'integrationConnection',
+      entityId: result.connection.id,
+      description: `Checked ${result.connection.displayName}: ${result.connection.status}`,
+      details: { status: result.connection.status },
+    };
+  },
+  inverse() {
+    return null;
+  },
+};
+
+export const integrationGmailDisconnectCommand: CommandDefinition<
+  typeof integrationGmailConnectionInput,
+  { connection: PublicIntegrationConnection },
+  { connection: PublicIntegrationConnection }
+> = {
+  name: 'integration.gmaildisconnect',
+  apiKeyScope: 'write:workspaces',
+  input: integrationGmailConnectionInput,
+  roles: [...ADMIN_ROLES],
+  peopleOnly: true,
+  risk: 'high',
+  describe: {
+    sentence: 'Disconnect Gmail; documents already imported stay.',
+    example: { connectionId: 'intconn_demo_gmail' },
+    refusals: gmailRefusals,
+  },
+  async preview(ctx, input) {
+    const conn = await gmailConnectionPreview(ctx, input.connectionId);
+    return { title: `Disconnect ${conn.displayName}`, lines: ['Removes the Google sign-in', 'Documents already imported stay in the Vault'] };
+  },
+  async prepare(ctx, input) {
+    try {
+      return await disconnectGmail(ctx.db, { workspaceId: ctx.workspaceId, connectionId: input.connectionId, actorUid: ctx.actor });
+    } catch (err) {
+      throw composioRefusal(err, 'Gmail could not be disconnected');
+    }
+  },
+  async handler(ctx) {
+    const prepared = ctx.prepared as { connection: PublicIntegrationConnection } | undefined;
+    if (!prepared) throw new CommandRefusal('Gmail disconnect was not prepared.', 500, 'GMAIL_CONNECT_FAILED');
+    return prepared;
+  },
+  audit(_input, result) {
+    return {
+      action: 'INTEGRATION_GMAIL_DISCONNECTED',
+      entityType: 'integrationConnection',
+      entityId: result.connection.id,
+      description: `Disconnected ${result.connection.displayName}`,
+    };
+  },
+  inverse() {
+    return null;
+  },
+};
+
 export const integrationCommands: readonly AnyCommandDefinition[] = [
   integrationSyncCommand,
   integrationRetryExceptionCommand,
   integrationDismissExceptionCommand,
   integrationStripeConnectStartCommand,
   integrationStripeConnectRefreshCommand,
+  integrationGmailConnectStartCommand,
+  integrationGmailConnectRefreshCommand,
+  integrationGmailDisconnectCommand,
 ];

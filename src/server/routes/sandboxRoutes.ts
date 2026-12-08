@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { assistantAuthenticate, assistantClaims, issueAssistantToken } from '../auth/assistantToken';
 import { requestUser } from '../auth/requestUser';
 import { openSandbox, reviewSandbox, undoSandboxStep } from '../commands/sandboxReview';

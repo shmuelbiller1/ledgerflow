@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { errorMessage } from '../auth/requestUser';
 import { getDb } from '../db/firestore';
 import { formatTzDate } from '../../lib/calendarDate';

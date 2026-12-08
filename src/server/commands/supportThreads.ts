@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { SupportMessage, SupportTicket } from '../../types';
 import type { RequestUser } from '../auth/requestUser';
 import { isWorkspaceMemberData, type Transaction } from '../db/firestore';

@@ -9,7 +9,7 @@
  * narrower list would take those answers away from the service and answer 403 where it answers with
  * its own words.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { askQueryInTransaction, closeQueryInTransaction, replyToQueryInTransaction } from '../services/clientQueryService';
 import { MAX_QUESTION, MAX_REPLY } from '../../lib/clientQueries';
 import type { AnyCommandDefinition, CommandDefinition } from './types';

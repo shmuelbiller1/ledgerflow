@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { Transaction, Workspace } from '../../types';
 import { buildSelfProvingEliminations, computeMultiEntityCloseStatus } from '../../lib/selfBalancingDimensions';
 import { isWorkspaceMemberData } from '../db/firestore';

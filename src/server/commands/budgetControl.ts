@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { BUDGET_CONTROLS, budgetControlOf, type BudgetControl } from '../services/budgetGuard';
 import type { CommandDefinition } from './types';
 

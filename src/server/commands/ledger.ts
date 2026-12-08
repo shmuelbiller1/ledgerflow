@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { TransactionLineSchema, TransactionSchema } from '../../schemas';
 import type { DimensionDefinition, Transaction } from '../../types';
 import { getAbsoluteTotal } from '../../lib/txFilters';

@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import type { ReportReadScope } from '../reports/readScope';
 import { serverProvenance } from '../../lib/reportProvenance';

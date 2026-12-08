@@ -4,7 +4,7 @@
  * the role inside the command's transaction and writes the only audit line; nothing to undo (the previous facts are in
  * that line). Who verified a fact and when are stamped by the service, never taken from the request.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 import { setFactSources } from '../services/factSourceService';
 

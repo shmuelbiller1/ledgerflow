@@ -1,5 +1,5 @@
 import express from "express";
-import { z } from "zod";
+import { z } from '../../lib/validation';
 import { authenticate, requireAdmin, writeAuditLogStrict, handleApiError, sendError } from "../http/serverKit";
 import type { AuthenticatedRequest } from "../http/serverKit";
 import { getDb } from "../db/firestore";

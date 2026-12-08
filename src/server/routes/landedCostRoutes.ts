@@ -7,7 +7,7 @@
  */
 import express from 'express';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { errorMessage, type RequestUser } from '../auth/requestUser';
 import { getWorkspaceUserRole } from './workspaceRoutes';
 import { inventoryLandedCostCommand, inventoryLandedCostInput, inventoryLandedCostUndoCommand, inventoryLandedCostUndoInput } from '../commands/inventory';

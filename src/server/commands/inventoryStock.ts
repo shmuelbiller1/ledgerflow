@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../../lib/calendarDate';
 import { cogsInTransaction, prepareCogs, type CogsAccounts, type CogsResult } from '../services/cogsRecognitionService';

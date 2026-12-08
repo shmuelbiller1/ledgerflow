@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
 import { assertPostingOpen, lockMessage, postingLock } from '../../lib/periodLock';

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { ENTRY_LINK_KIND, MAX_LINK_NOTE, type EntryLink } from '../../lib/entryLinks';
 import { workspaceRole } from '../../lib/periodLock';
 import { linksOf, linkEntriesInTransaction, unlinkEntriesInTransaction, LinkError } from '../services/entryLinkService';

@@ -3,7 +3,7 @@
  * person check, role check, audit line and idempotency like every other write. Each acts only on the caller's
  * OWN memory in this workspace; a viewer may change their own memory (it is never book data).
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { transactionRunner } from '../db/pg/commandStage';
 import type { CommandDefinition } from './types';
 import type { Runner } from '../db/pg/sql';

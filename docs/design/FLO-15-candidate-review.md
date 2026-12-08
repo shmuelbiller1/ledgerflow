@@ -1,6 +1,6 @@
 # FLO-15: systematic command triage
 
-This is the AI #6 working assessment for PR #1262, not independent security approval or a proven maximum. At this branch revision the registry contains 245 commands: 140 admitted by the sandbox boundary, 105 excluded. The machine-checked, exhaustive, mutually exclusive list of all excluded commands and their current category is [`docs/security/flo-command-inventory.json`](../security/flo-command-inventory.json); the admitted list is [`docs/security/flo-allowed-commands.json`](../security/flo-allowed-commands.json). `flo-tool-boundary.test.ts` makes registry or admission drift fail until the inventory is updated on purpose. A "candidate" is **not** a promise that it is safe to admit unchanged.
+This is the AI #6 working assessment for PR #1262, not independent security approval or a proven maximum. At this branch revision the registry contains 248 commands: 140 admitted by the sandbox boundary, 108 excluded. The machine-checked, exhaustive, mutually exclusive list of all excluded commands and their current category is [`docs/security/flo-command-inventory.json`](../security/flo-command-inventory.json); the admitted list is [`docs/security/flo-allowed-commands.json`](../security/flo-allowed-commands.json). `flo-tool-boundary.test.ts` makes registry or admission drift fail until the inventory is updated on purpose. A "candidate" is **not** a promise that it is safe to admit unchanged.
 
 ## What an admission requires
 
@@ -35,3 +35,5 @@ The current count is a tested increment, not the maximum possible. Reviewers sho
 | `savedlist.facts` | `factSources.ts` can configure sources outside the books; it requires a separate outbound-data/privacy review. |
 
 AI #4 merge follow-up: `inventory.consignmentmove` is the additional protected stock exclusion; no consignment mutation was admitted by merging the two branches.
+
+AI #4 integration follow-up: all three Gmail connection commands remain protected external exclusions; no provider-link action is admitted to Flo.

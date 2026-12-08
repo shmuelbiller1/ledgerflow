@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { HttpError } from '../../server/auth/requestUser';
 import type { CommandContext, CommandDefinition } from '../../server/commands/types';
 import { createExtensionContext, safeExtensionKeySegment } from '../runtime';

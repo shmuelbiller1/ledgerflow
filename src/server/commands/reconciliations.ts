@@ -9,7 +9,7 @@
  * No posting or tax arithmetic moves here: an entry the batch creates or edits still goes through
  * `TransactionValidator.validateAndPrepare`, exactly as it did inside the route.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 import {
   prepareReconcile,

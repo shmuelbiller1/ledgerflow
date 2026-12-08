@@ -13,7 +13,7 @@
  */
 import crypto from 'crypto';
 import { alertApiKeyCreated } from '../services/securityAlertService';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { validateApiKeyScopes } from '../../lib/apiScopes';
 import { apiKeyLimit } from '../middleware/rateLimiters';
 import { FieldValue } from '../db/firestore';

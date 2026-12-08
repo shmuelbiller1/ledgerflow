@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { isOpenBill, isOpenInvoice } from '../../lib/txFilters';
 import { toBaseCents } from '../reports/partyReports';

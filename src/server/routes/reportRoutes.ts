@@ -2,7 +2,7 @@ import { errorMessage, requestUser } from '../auth/requestUser';
 import express from "express";
 import type { DecodedIdToken } from "../auth/supabaseAuth";
 import type { DocumentData, Query } from "../db/firestore";
-import { z } from "zod";
+import { z } from '../../lib/validation';
 import { getDb } from "../db/firestore";
 import { isOpenBill, isOpenInvoice, isPostable, lineAmount } from "../../lib/txFilters";
 import { ReportRangeSchema, WorkspaceIdSchema } from "../../schemas";

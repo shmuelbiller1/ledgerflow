@@ -1,6 +1,6 @@
 import { errorMessage, requestUser } from '../auth/requestUser';
 import express from 'express';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
 import { leaseCapitalizeCommand } from '../commands/verticalAccounting';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../utils/commandExecutor';

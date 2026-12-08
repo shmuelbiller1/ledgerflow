@@ -10,7 +10,7 @@
  * Neither declares `dated`: the entry's own date decides the period lock, inside the transaction that
  * reads it, and a batch may touch entries in several months.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { MAX_RECATEGORIZE, recategorize } from '../services/recategorizeService';
 import { batchProblem, batchWrites, type BatchUpdate } from '../services/ledgerBatchUpdate';
 import type { AnyCommandDefinition, CommandDefinition } from './types';

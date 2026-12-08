@@ -6,7 +6,7 @@
  */
 import express from 'express';
 import crypto from 'crypto';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
 import { requireWorkspaceRole } from './workspaceRoutes';

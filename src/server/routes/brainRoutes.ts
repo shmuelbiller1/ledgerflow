@@ -9,7 +9,7 @@ import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
 import { getShardedCounterValue } from "../services/shardedCounterService";
 import express from "express";
-import { z } from "zod";
+import { z } from '../../lib/validation';
 import { GoogleGenAI } from "@google/genai";
 import { BayesianClassifier } from "../../lib/algorithms";
 import { callCostCents } from "../../lib/ai/modelPricing";

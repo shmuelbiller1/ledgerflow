@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildSync } from 'esbuild';
+import { z as originalZod } from 'zod';
+import { z } from '../lib/validation';
 import { BillSchema, CreditNoteSchema, InvoiceSchema, TransactionLineSchema, VendorCreditSchema } from '../schemas';
 
 test('shared field validators retain requiredness, defaults and differing document money bounds', () => {
+  // Sharing the namespace must use the original constructors, not an adapter or a second validator.
+  assert.equal(z.ZodType, originalZod.ZodType);
+  assert.equal(z.string, originalZod.string);
+  assert.equal(z.number, originalZod.number);
+  assert.equal(z.enum, originalZod.enum);
+  assert.equal(z.toJSONSchema, originalZod.toJSONSchema);
   for (const currency of ['JPY', 'KWD']) {
     const invoice = { workspaceId: 'books', status: 'draft', currency };
     assert.equal(InvoiceSchema.safeParse(invoice).success, true);

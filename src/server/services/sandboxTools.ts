@@ -1,5 +1,5 @@
 import { todayIn } from './assistantFacts';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { evaluateAmountExpression } from '../../lib/amountExpression';
 import { answerCents, readQuestion, type AskReading } from '../../lib/askBooks';
 import type { ChartAccount, DimensionDefinition, DimensionNode } from '../../types';

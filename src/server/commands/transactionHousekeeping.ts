@@ -11,7 +11,7 @@
  * as holding demo data, which is the rule the route has enforced since the reset address existed. The
  * audit trail is never among the tables cleared.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { Transaction as FirestoreTransaction } from '../db/firestore';
 import {
   DIMENSION_MIGRATION_REFUSAL, migrateDimensionsInTransaction, prepareDimensionMigration,

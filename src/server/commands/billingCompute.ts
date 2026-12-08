@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { FieldValue } from '../db/firestore';
 import { getShardedCounterValue, stageShardedCounterIncrement } from '../services/shardedCounterService';
 import { COMMAND_ROLES, type CommandDefinition } from './types';

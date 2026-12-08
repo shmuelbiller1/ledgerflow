@@ -1,6 +1,6 @@
 import express from 'express';
 import crypto from 'crypto';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { notify } from '../services/notificationService';

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { HttpError } from '../auth/requestUser';
 import { getLocalDateISO } from '../../lib/calendarDate';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';

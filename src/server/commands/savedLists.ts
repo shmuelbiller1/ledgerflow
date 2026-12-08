@@ -13,7 +13,7 @@
  * body, so every command's roles are owners and accountants — and each service checks the role again
  * inside its own transaction, so a demotion between the two still refuses.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { ApiKeyCommandScope, CommandContext, CommandDefinition, CommandDescription, CommandPreview } from './types';
 import type { Transaction } from '../db/firestore';
 import { setAllocationRules } from '../services/allocationRuleService';

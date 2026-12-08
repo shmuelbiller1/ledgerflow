@@ -6,7 +6,7 @@
  * the rest and writes. They deliberately declare no `dated`: the service's lock answer is a 409 with
  * its own words, and the runner's dated check answers 400 before the service is reached.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { reverseWriteOff, writeOffInvoice } from '../services/badDebtService';
 import { spreadBillExpense, spreadInvoiceRevenue, undoBillSpread, undoInvoiceSpread } from '../services/prepaidService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';

@@ -12,7 +12,7 @@
  * Ownership, membership and permissions are never taken from the file: the importer owns what they import.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { extensionRegistry } from '../../extensions/loader';
 import { extensionRecordDocId } from '../../extensions/runtime';
 import { transactionRunner } from '../db/pg/commandStage';

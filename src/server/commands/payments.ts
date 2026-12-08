@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { Transaction } from '../db/firestore';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { formatMoney } from '../../lib/moneyFormat';

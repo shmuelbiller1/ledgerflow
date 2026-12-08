@@ -10,7 +10,7 @@ import { PostingInputError } from '../../kernel/validation/DoubleEntryValidator'
 import { InvoiceSchema, BillSchema, OrderSchema, ProjectSchema, BankLineImportSchema, CreditNoteSchema, VendorCreditSchema } from '../../schemas';
 import type { ChartAccount, DimensionDefinition, Transaction } from '../../types';
 import { LedgerPostingError, prepareStockMoves } from './cogsStockService';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { assertPostingOpen } from '../../lib/periodLock';
 import { isPostable } from '../../lib/txFilters';
 import { errorMessage, type RequestUser } from '../auth/requestUser';

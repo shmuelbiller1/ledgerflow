@@ -9,7 +9,7 @@
  * runner's dated check would answer 400 first. The separate provider CSV import (PAY-1) posts through
  * the runner's transaction and audit writer, and checks every date in the file before posting.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { approvePayRun, postPayRun, rejectPayRun, setPayrollApproval, setPayrollPosting, undoPayRun } from '../services/payRunService';
 import { preparePayrollImport, preparePayrollJournals, type PayrollImportResult, type PreparedPayrollImport } from '../services/payrollImportService';
 import { FieldValue } from '../db/firestore';

@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
 import { numberingEntityInput, numberingLanguageInput, numberingSeriesInput, numberingTypeInput, numberingUpdateCommand } from '../commands/numbering';
 import type { CommandExecutionOutcome } from '../commands/types';

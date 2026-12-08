@@ -12,7 +12,7 @@
  * - scheduling a deletion says a closed period is irrelevant (no date), yet it is still a role-gated
  *   write an owner makes, so the runner's membership and role gates apply as they did on the route.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { alertOwnerAdded } from '../services/securityAlertService';
 import { generateInviteToken } from '../../lib/inviteManager';
 import { planFor } from '../../lib/plans';

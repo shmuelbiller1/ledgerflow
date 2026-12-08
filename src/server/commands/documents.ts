@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { createHash } from 'node:crypto';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
 import { CommandRefusal } from '../utils/commandExecutor';

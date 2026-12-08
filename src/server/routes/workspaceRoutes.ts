@@ -2,7 +2,7 @@ import { isForbidden } from '../http/serverKit';
 import { errorMessage } from '../auth/requestUser';
 import express from 'express';
 import type { DecodedIdToken } from '../auth/supabaseAuth';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { TemplateError } from '../services/templateService';
 import { ImportError } from '../services/recordImportService';
 import { getDb, validateWorkspaceMember } from '../db/firestore';

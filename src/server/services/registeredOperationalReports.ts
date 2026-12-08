@@ -2,7 +2,7 @@
  * Canonical party, aging, and general-ledger report definitions for `ReportRegistry`
  * (`#1073 §6 RPT-1` Phase 2).
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { allocations } from '../../accounting';
 import { outstandingAsOfCents } from '../../lib/aging';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';

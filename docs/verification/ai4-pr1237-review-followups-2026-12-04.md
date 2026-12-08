@@ -74,3 +74,20 @@ The merged server source initially measured 4,107,867 B, above the unchanged 4,1
 Merged targeted selection: **119 passed / 0 failed / 0 skipped**. Separate JPY and KWD selections: **14 passed each**. Root TypeScript passes with a 3 GiB Node heap (the first default-heap attempt exhausted memory); zero-warning ESLint passes for all merged source/test files. Generator parity, authorization ratchets, Flo boundaries, PostgreSQL credit/concurrency/consignment and receipt readiness are included. This is not a full-suite or final-head CI claim.
 
 Main advanced to 08d64ba1 during validation; its Gmail-inbox integration will be reconciled locally before the next push, not pushed as a partial known fix.
+
+## Final merge reconciliation with main 08d64ba1 (Gmail pilot)
+
+Main advanced while the first merge was being checked. Its three Gmail connection commands and provider guards are retained. Conflicted generated schemas/manifests were **regenerated from the merged registry**, not resolved by dropping either side. The CodeQL-safe runtime schema-name generator remains intact. The merged registry has **248 commands: 140 admitted / 108 denied**; all three Gmail connection commands and the branch consignment command are explicitly denied in the exhaustive Flo inventory. SEC-13's independent fixtures retain both sets of commands; its count assertions cover 226 workspace-scoped and 22 person-scoped commands.
+
+The additional upstream server code initially reached **4,129,580 B**, above the unchanged source limit. `src/lib/validation.ts` now shares Zod's namespace across production schema modules; 125 namespace-import-only edits were mechanically compared to the merge index, and the schema file is separately checked for exact JSON contract parity. The shared namespace uses the **same original Zod constructors/functions**, with explicit identity assertions, not a replacement validation layer. The static ISO table uses compact delimited rows: **all 179 currency objects compare exactly equal** to the original, and the existing independently pinned SHA-256/static-table test passes unchanged (including numeric-code leading zeroes, JPY/KWD digits and null units). No currency values, validators, policies, financial calculations or quality limits changed.
+
+Authorization inventory: **1,267 surfaces**, identical ID set, policies and details to the automatically merged inventory. Manually re-reviewed import-only fingerprints for 496 existing assertion associations after proving those invariants; preserved test mappings, assertion text and review provenance. Reviewed coverage problems: **[]**. Generated-artifact parity passes.
+
+Final checks for this merged tree:
+- **159 passed / 0 failed / 0 skipped** in the combined targeted selection, including live PostgreSQL SEC-13 checks across all 248 commands, new Gmail pilot tests (mocked provider), Flo admission/replay boundaries, receipt readiness, credit/consignment/concurrency, authz ratchets, generator parity, static-table equivalence and server/serverless bundle boundaries.
+- Separate **JPY and KWD: 14 passed each**, no skips; final schema/constructor-identity assertions **2 passed**.
+- Root TypeScript passes (3 GiB Node heap); ESLint passes with zero warnings on all **138** merged/modified non-generated TypeScript files, plus the final added constructor assertions.
+- Node 24 production build passes; unchanged client budgets pass (**3,248.5 / 3,300 KiB** total JS gzip).
+- Final server source: **4,099,236 / 4,100,000 B**. Only 764 B of headroom remains; future features need further real size reductions rather than a raised limit.
+
+No full-suite/final-head GitHub CI pass or live Gmail/provider/government certification is claimed. SEC-10 owner-default and external-provider gates remain unchanged. PR #1237 is not merged by this agent.

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { toGeminiDeclaration, type GeminiToolDeclaration } from '../../../assistant/gemini';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { RequestUser } from '../auth/requestUser';

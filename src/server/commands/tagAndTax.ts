@@ -8,7 +8,7 @@
  * inverse (a merged tag cannot be told apart from a tag that was always called that, and a filed
  * return is a dated record), so both are one-way.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { changeTag } from '../services/tagService';
 import { commitPreparedTaxReturnFiling, prepareTaxReturnFiling, type PreparedTaxReturnFiling } from '../services/taxReturnService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';

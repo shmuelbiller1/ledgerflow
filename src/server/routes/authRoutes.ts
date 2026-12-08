@@ -1,5 +1,5 @@
 import { errorMessage, HttpError, requestUser, type RequestUser } from "../auth/requestUser";
-import { z } from "zod";
+import { z } from '../../lib/validation';
 import type { ServerContext } from "../http/serverKit";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
 import express from "express";

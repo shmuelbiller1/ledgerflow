@@ -1,7 +1,7 @@
 import { isForbidden } from '../http/serverKit';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import express from 'express';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import type { DocumentData, Firestore } from '../db/firestore';
 import type { ReportReadScope } from '../reports/readScope';

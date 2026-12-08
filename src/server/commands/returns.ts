@@ -4,7 +4,7 @@
  * carries its own `requestKey`, so a retry answers the same record instead of creating a second one —
  * the service owns that idempotency record and its audit line, inside its own transaction.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { moveReturnAuthorization, requestReturnAuthorization } from '../services/returnAuthorizationService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 

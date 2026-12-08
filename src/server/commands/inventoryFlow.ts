@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { DELIVERY_ID, RETURN_ID } from '../../lib/deliveries';
 import {
   deliverOrderInTransaction,

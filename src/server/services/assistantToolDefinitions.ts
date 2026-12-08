@@ -1,5 +1,5 @@
 import { toGeminiDeclaration, type AssistantToolSpec } from '../../../assistant/gemini';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { CommandDescription, CommandRisk } from '../commands/types';
 import {
   askBooksInput, calculateInput, explainNumberInput, getRecordInput, listRecordsInput, runReportInput, searchRecordsInput,

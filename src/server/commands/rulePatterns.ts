@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { learnedPatternId } from '../../lib/learnedPatterns';
 import type { CommandContext, CommandDefinition } from './types';
 

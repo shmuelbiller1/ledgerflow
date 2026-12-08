@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { HttpError } from '../auth/requestUser';
 import { writeServerAuditLog } from '../services/auditLogService';
 import type { CommandContext, CommandDefinition } from './types';

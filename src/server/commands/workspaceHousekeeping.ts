@@ -14,7 +14,7 @@
  * `inverse()` is null throughout.
  */
 import crypto from 'crypto';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { mergeAccounts, previewAccountMerge } from '../services/accountMergeService';
 import { deleteContact, mergeContacts } from '../services/contactMergeService';
 import { setRequireTwoStep, setTwoPersonRule } from '../services/twoStepPolicyService';

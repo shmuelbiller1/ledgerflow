@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { SecurityService } from '../../services/securityService';
 import type { Firestore, Transaction } from '../db/firestore';
 import { commandStageId } from '../db/pg/commandStage';

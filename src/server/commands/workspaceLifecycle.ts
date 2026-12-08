@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { FieldValue } from '../db/firestore';
 import type { CommandDefinition } from './types';
 

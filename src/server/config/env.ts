@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-import { z } from "zod";
+import { z } from '../../lib/validation';
 import { assertStartupConfig, missingStartupSettings, setStartupProblems } from "./assertStartupConfig";
 
 /** Set by the serverless bundle (build/api.cjs), as in server.ts */

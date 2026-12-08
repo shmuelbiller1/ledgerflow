@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { Watch } from '../../lib/watches';
 import { prepareWatchTarget, unwatchInTransaction, watchRecordInTransaction, WatchError, type PreparedWatchTarget } from '../services/watchService';
 import type { CommandDefinition } from './types';
