@@ -35,6 +35,17 @@ describe('links from record tools', () => {
     assert.deepEqual(publicAnswerLinks(links), [{ type: 'customer', id: 'c1', label: 'Acme' }, { type: 'bill', id: 'b1', label: 'Landlord' }], 'the reply carries no collection or version');
   });
 
+  test('scoped list pages link only supported returned records and never the reserved creation ID', () => {
+    assert.deepEqual(recordLinksFromTool('list_records', { collection: 'invoices', records: [
+      { id: 'inv_1', number: 'INV-1' }, { id: 'new', number: 'Do not create' }, { number: 'No id' }, { id: 'inv_2', number: 'INV-2' }, null,
+    ], nextCursor: 'other-page' }), [
+      { type: 'invoice', id: 'inv_1', label: 'INV-1', collection: 'invoices' },
+      { type: 'invoice', id: 'inv_2', label: 'INV-2', collection: 'invoices' },
+    ]);
+    assert.deepEqual(recordLinksFromTool('list_records', { collection: 'payments', records: [{ id: 'p1' }] }), []);
+    assert.deepEqual(recordLinksFromTool('list_records', { collection: 'invoices', records: 'invalid' }), []);
+  });
+
   test('customer and vendor links point to their pages; reserved new IDs never become creation links', () => {
     for (const [collection, type, tab] of [['customers', 'customer', 'sales'], ['vendors', 'vendor', 'purchases']] as const) {
       const [found] = recordLinksFromTool('get_record', { collection, record: { id: 'party 1', name: 'Acme' } });
@@ -123,9 +134,16 @@ describe('against the database: another workspace\'s record is never found, so n
       }
 
       // the real live-assistant projection (no updatedAt reaches the tool result) still links an unchanged record
-      const { getRecord } = await import('../server/services/sandboxTools');
+      const { getRecord, listRecords } = await import('../server/services/sandboxTools');
       await db.collection('invoices').doc(`${mine}_b`).set({ workspaceId: mine, number: 'INV-7', updatedAt: '2026-12-01T00:00:00Z' });
       const read = await getRecord(db, mine, { collection: 'invoices', id: `${mine}_b` }, 'live-assistant');
+      const list = await listRecords(db, mine, { collection: 'invoices', limit: 50 }, 'live-assistant');
+      const listLinks = recordLinksFromTool('list_records', list);
+      assert.ok(listLinks.some(link => link.id === `${mine}_b`));
+      assert.ok(listLinks.every(link => !link.id.startsWith(theirs)), 'another workspace cannot enter a list page');
+      const projected = await listRecords(db, mine, { collection: 'invoices', limit: 50, fields: ['number'] }, 'live-assistant');
+      const projectedLinks = recordLinksFromTool('list_records', projected);
+      assert.ok(projectedLinks.every(link => !link.id.startsWith(theirs)));
       const found = recordLinksFromTool('get_record', read);
       assert.deepEqual(found.map(l => l.label), ['INV-7']);
 
