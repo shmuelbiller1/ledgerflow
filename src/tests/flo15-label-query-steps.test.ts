@@ -9,8 +9,8 @@ import { assistantToolsFor, draftableCommands } from '../server/services/assista
 import { sandboxFixture } from './helpers/floSandbox';
 
 test('only individually named safe variants enter; messaging and broad dimension operations stay out', () => {
-  for (const name of ['query.close', 'workspace.dimensionnode']) assert.equal(stepCommand(name).name, name);
-  for (const name of ['query.ask', 'query.reply', 'workspace.dimensionaxes', 'workspace.dimensionnodes', 'workspace.dimensionnodesmigrate', 'dimensions.migrate']) {
+  for (const name of ['query.close', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes']) assert.equal(stepCommand(name).name, name);
+  for (const name of ['query.ask', 'query.reply', 'workspace.dimensionnodesmigrate', 'dimensions.migrate']) {
     assert.throws(() => stepCommand(name), { code: 'SANDBOX_COMMAND_UNAVAILABLE' }, name);
   }
   const commands = draftableCommands({ uid: 'owner', members: ['owner'] }, { uid: 'owner' });
@@ -23,6 +23,10 @@ test('only individually named safe variants enter; messaging and broad dimension
   assert.equal(safeSettings.input.safeParse({ name: 'Name', invoiceApproval: {} }).success, false);
   assert.equal(safeSettings.input.safeParse({ reportNotes: { pl: null } }).success, false);
   assert.equal(safeSettings.input.safeParse({ name: 'Name', paymentTermDays: 30 }).success, true);
+  assert.equal(safeSettings.input.safeParse({ moneyDisplay: { locale: 'he-IL', negativeStyle: 'accounting' } }).success, true);
+  assert.equal(safeSettings.input.safeParse({ moneyDisplay: { locale: 'he-IL' } }).success, false);
+  assert.equal(safeSettings.input.safeParse({ moneyDisplay: { locale: 'invalid_locale', negativeStyle: 'minus' } }).success, false);
+  assert.equal(safeSettings.input.safeParse({ moneyDisplay: { locale: 'en-US', negativeStyle: 'minus', extra: true } }).success, false);
   const safeNode = commands.find(command => command.name === 'workspace.dimensionnode')!;
   assert.equal(safeNode.input.safeParse({ node: { id: 'x', dimensionId: 'property', description: 'X' } }).success, false);
   assert.equal(safeNode.input.safeParse({ createOnly: true, node: { id: 'x', dimensionId: 'property', description: 'X', consignment: null } }).success, false);
@@ -41,7 +45,7 @@ describe('FLO-15 label creation and question close on PostgreSQL', { skip: !url 
     const path = `dimensionNodes/${f.workspaceId}_property_north`;
     assert.equal(await f.data(path), undefined);
     assert.equal((await f.data(path, f.draft))?.description, 'North building');
-    assert.deepEqual(draft.steps[0].preview.lines, ['Axis: property; code: north', 'Description: North building', 'Parent: none', 'Aliases: N', 'Create a new active value; existing values and entries are not changed']);
+    assert.deepEqual(draft.steps[0].preview.lines, ['Axis: property; code: north', 'Description: North building', 'Parent: none', 'Aliases: N', 'Create a new active value; entries are not rewritten, but matching codes, descriptions or aliases may display differently in reports']);
     assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
     assert.equal((await f.data(path))?.description, 'North building');
     assert.equal((await live.pool.query(`select count(*)::int as n from public."auditLogs" where workspace_id=$1 and data->>'action'='DIMENSION_NODE_SAVED'`, [f.workspaceId])).rows[0].n, 1);
