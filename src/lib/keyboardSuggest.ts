@@ -17,6 +17,11 @@
  * back when focus leaves. The value is written the way a person typing would write it (the native value setter and
  * an `input` event), so each screen's own `onChange` runs as before.
  *
+ * Best first (KBD-2): a screen marks the app's guess with `<option data-suggested>`; it is listed first and labelled
+ * "suggested". Next come the choices this person picked in the same kind of field earlier in this session (most recent
+ * first; kept in memory only, never in browser storage), then the rest in the order the screen gave them (screens order them by use, see
+ * suggestionRanking.ts).
+ *
  * Screen readers get the ARIA combobox pattern: role="combobox", aria-expanded, aria-controls and
  * aria-activedescendant on the field, and a role="listbox" of role="option" items.
  */
@@ -27,6 +32,46 @@ const LIST_ATTR = 'data-suggest-list';
 export interface SuggestChoice {
   value: string;
   label: string;
+  /** The app's guess for this field (`<option data-suggested>`). */
+  suggested?: boolean;
+}
+
+const PICKS_PER_FIELD = 8;
+const PICK_FIELDS = 200;
+
+/**
+ * Earlier picks, per kind of field, for this page session only. They are not written to browser storage: they can
+ * hold customer and payee names, and browser storage is kept to UI preferences (DEF-082).
+ */
+const sessionPicks = new Map<string, string[]>();
+
+/** One memory per kind of field: React ids and row numbers are dropped, so every line's account list shares one. */
+export function pickFieldKey(listId: string): string {
+  return listId.replace(/[:«»]r[0-9a-z]*[:«»]/gi, '').replace(/\d+/g, '#');
+}
+
+function earlierPicks(listId: string): string[] {
+  return sessionPicks.get(pickFieldKey(listId)) ?? [];
+}
+
+function rememberPick(listId: string, value: string): void {
+  const key = pickFieldKey(listId);
+  const list = (sessionPicks.get(key) ?? []).filter(v => v !== value);
+  sessionPicks.delete(key);
+  sessionPicks.set(key, [value, ...list].slice(0, PICKS_PER_FIELD));
+  while (sessionPicks.size > PICK_FIELDS) sessionPicks.delete(sessionPicks.keys().next().value as string);
+}
+
+/** Forgets earlier picks (tests, and signing out is a full reload anyway). */
+export function forgetPicks(): void {
+  sessionPicks.clear();
+}
+
+/** Best first: the app's guess, then earlier picks in this kind of field (latest first), then the screen's order. */
+export function orderChoices(choices: SuggestChoice[], earlierPicks: readonly string[] = []): SuggestChoice[] {
+  const pickRank = new Map(earlierPicks.map((v, i) => [v, i]));
+  const rank = (c: SuggestChoice) => (c.suggested ? -1 : pickRank.get(c.value) ?? Number.MAX_SAFE_INTEGER);
+  return choices.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c) - rank(b.c) || a.i - b.i).map(x => x.c);
 }
 
 /** The choices that match what was typed: the ones that start with it first, then the ones that contain it. */
@@ -62,9 +107,10 @@ function choicesOf(doc: Document, listId: string): SuggestChoice[] {
     const value = opt.value;
     if (!value || seen.has(value)) continue;
     seen.add(value);
-    out.push({ value, label: (opt.getAttribute('label') || opt.textContent || '').trim() || value });
+    const suggested = opt.hasAttribute('data-suggested') && opt.getAttribute('data-suggested') !== 'false';
+    out.push({ value, label: (opt.getAttribute('label') || opt.textContent || '').trim() || value, ...(suggested ? { suggested } : {}) });
   }
-  return out;
+  return orderChoices(out, earlierPicks(listId));
 }
 
 function setValueAsTyped(input: HTMLInputElement, value: string): void {
@@ -158,6 +204,13 @@ export function installKeyboardSuggest(doc: Document = document): () => void {
         extra.style.opacity = '0.65';
         li.appendChild(extra);
       }
+      if (m.suggested) {
+        const tag = doc.createElement('span');
+        tag.textContent = ` · ${/^he\b/i.test(doc.documentElement.lang || '') ? 'מוצע' : 'suggested'}`;
+        tag.style.opacity = '0.65';
+        tag.style.fontStyle = 'italic';
+        li.appendChild(tag);
+      }
       ul.appendChild(li);
     });
     if (field) {
@@ -198,6 +251,10 @@ export function installKeyboardSuggest(doc: Document = document): () => void {
     const input = field;
     const pick = matches[index];
     close();
+    if (input && pick) {
+      const id = input.getAttribute(LIST_ATTR) || input.getAttribute('list') || '';
+      if (id) rememberPick(id, pick.value);
+    }
     if (!input || !pick || input.value === pick.value) return;
     writing = true;
     try {

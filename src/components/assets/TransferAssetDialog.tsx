@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -7,6 +7,8 @@ import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { describeTransfer, transferLines } from '../../lib/assetTransfer';
 import { formatCurrency } from '../../lib/utils';
 import type { ChartAccount, FixedAsset } from '../../types';
+import { useLedgerStore } from '../../stores/useLedgerStore';
+import { addUse, rankStrings, todayKey, type Uses } from '../../lib/suggestionRanking';
 
 /**
  * Move a fixed asset (X-05): the day, a new location, and if it changes class, the asset account
@@ -32,6 +34,16 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
   const accumulatedNow = asset.accumulatedAccountId || assetSide.find(a => /accumulated depreciation/i.test(a.name))?.id || '';
   const [date, setDate] = useState(today);
   const [location, setLocation] = useState(asset.location || '');
+  // KBD-2: the workspace's locations and where other assets are, the busiest first
+  const locationListId = useId();
+  const nodes = useLedgerStore(st => st.dimensionNodes);
+  const assets = useLedgerStore(st => st.assets);
+  const locationChoices = useMemo(() => {
+    const uses: Uses = new Map();
+    for (const a of assets || []) if (a.id !== asset.id) addUse(uses, a.location, null, todayKey());
+    const named = (nodes || []).filter(n => n.dimensionId === 'location').map(n => n.description || n.id);
+    return rankStrings(named, uses).filter(l => l !== (asset.location || ''));
+  }, [assets, nodes, asset.id, asset.location]);
   const [assetAccountId, setAssetAccountId] = useState(asset.assetAccountId || '');
   const [accumulatedAccountId, setAccumulatedAccountId] = useState(accumulatedNow);
   const [saving, setSaving] = useState(false);
@@ -85,7 +97,8 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
             </div>
             <div>
               <label htmlFor="move-location" className="block font-semibold text-[var(--text)] mb-1">Location</label>
-              <input id="move-location" value={location} maxLength={120} onChange={e => setLocation(e.target.value)} className={field} />
+              <input id="move-location" list={locationListId} value={location} maxLength={120} onChange={e => setLocation(e.target.value)} className={field} />
+              <datalist id={locationListId}>{locationChoices.map(l => <option key={l} value={l} />)}</datalist>
             </div>
           </div>
           <div>

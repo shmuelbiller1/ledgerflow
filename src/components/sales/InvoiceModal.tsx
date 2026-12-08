@@ -33,6 +33,7 @@ import { SaveRetryBanner } from '../ui/SaveRetryBanner';
 import type { SaveFailure } from '../../lib/saveRetry';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { ConsigneeInvoiceWarning } from './ConsigneeInvoiceWarning';
+import { addUse, rankBest, todayKey, type Uses } from '../../lib/suggestionRanking';
 
 interface InvoiceModalProps {
   isOpen: boolean;
@@ -84,6 +85,13 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const inventoryItems = useLedgerStore(s => s.inventory || []);
   const { loading: inventoryLoading } = useLedgerCollections('inventory', 'invoices'); const inventoryCapped = useLedgerStore(s => Boolean(s.truncatedCollections?.inventory));
   const pastInvoices = useLedgerStore(s => s.invoices);
+  // KBD-2: customers invoiced most (and most recently) first
+  const rankedCustomers = useMemo(() => {
+    const today = todayKey();
+    const uses: Uses = new Map();
+    for (const inv of pastInvoices || []) if (inv.status !== 'void') addUse(uses, inv.customerId, inv.date, today);
+    return rankBest(safeCustomers, { idOf: c => c.id, nameOf: c => c.name || '', uses });
+  }, [pastInvoices, safeCustomers]);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
   // a sale receipt goes into a bank account or Undeposited Funds (then "Make deposit" takes it to the bank)
   const chartAccounts = useLedgerStore(s => s.accounts);
@@ -386,7 +394,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                   className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
                 />{fieldError("inv-customer")}
                 <datalist id="invoice-customer-list">
-                  {safeCustomers.map(c => <option key={c.id} value={c.name} />)}
+                  {rankedCustomers.map(c => <option key={c.id} value={c.name} />)}
                 </datalist>
               </div>
             </div>

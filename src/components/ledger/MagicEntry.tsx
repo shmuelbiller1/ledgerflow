@@ -15,6 +15,8 @@ import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { getIsoCurrency } from '../../lib/isoCurrencyReference';
 import AsyncButton from '../ui/AsyncButton';
 import { focusOnMount } from '../../lib/focusOnMount';
+import { resolveAccountRole } from '../../lib/accountUtils';
+import { accountUses, fieldUses, rankBest, rankStrings, todayKey } from '../../lib/suggestionRanking';
 
 const CURRENCY_SIGNS: Record<string, string> = { '€': 'EUR', '£': 'GBP', '₪': 'ILS', '¥': 'JPY', '₹': 'INR' };
 const PREFIXED_DOLLARS: Record<string, string> = { US: 'USD', C: 'CAD', CA: 'CAD', A: 'AUD', AU: 'AUD', NZ: 'NZD', HK: 'HKD', S: 'SGD', SG: 'SGD', R: 'BRL', MX: 'MXN' };
@@ -75,6 +77,13 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
     date: parsed.dateStr || getLocalDateISO(), historyIncomplete,
   }) : null, [parsed, text, accounts, rules, history, historyIncomplete, dimensionNodes, workspace?.dimensions, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
   const typedAccounts = accounts.filter(a => !a.isArchived && !a.archived && a.isActive !== false && fitsTypedEntry(a, plan?.isExpense ?? true));
+  // KBD-2: the money accounts used most, and earlier descriptions, best first
+  const methodChoices = useMemo(() => {
+    const today = todayKey();
+    const money = accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'cash');
+    return rankBest(money, { idOf: a => a.id, nameOf: a => a.name, uses: accountUses(history, today) }).map(a => a.name);
+  }, [accounts, history]);
+  const descriptionChoices = useMemo(() => rankStrings([], fieldUses(history, t => t.description, todayKey())).slice(0, 200), [history]);
   useEffect(() => { operationId.current = null; }, [parsed, chosenAccountId, chosenMoneyAccountId]);
 
   const isModal = isOpen !== undefined;
@@ -273,11 +282,13 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                 <p className="text-xs text-[var(--faint)] mb-1">Method</p>
                 <input 
                   aria-label="Method"
+                  list={`${formId}-methods`}
                   type="text" 
                   className="w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
                   value={parsed.method}
                   onChange={(e) => setParsed({...parsed, method: e.target.value})}
                 />
+                <datalist id={`${formId}-methods`}>{methodChoices.map(m => <option key={m} value={m} />)}</datalist>
               </div>
               <div>
                 <p className="text-xs text-[var(--faint)] mb-1">Date</p>
@@ -293,11 +304,13 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                 <p className="text-xs text-[var(--faint)] mb-1">Description / Category</p>
                 <input 
                   aria-label="Description / Category"
+                  list={`${formId}-descriptions`}
                   type="text" 
                   className="w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
                   value={parsed.description}
                   onChange={(e) => setParsed({...parsed, description: e.target.value})}
                 />
+                <datalist id={`${formId}-descriptions`}>{descriptionChoices.map(d => <option key={d} value={d} />)}</datalist>
               </div>
             </div>
           ) : (
