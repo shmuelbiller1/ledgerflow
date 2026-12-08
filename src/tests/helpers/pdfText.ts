@@ -196,3 +196,15 @@ export const pdfText = (pdf: Buffer) => pdfTextRuns(pdf).join(' ');
 
 /** How many pages the PDF has. */
 export const pdfPageCount = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+
+/** The `/MediaBox` a PDF really declares, in points (width × height). */
+export function mediaBox(pdf: Buffer): { width: number; height: number } {
+  const box = pdf.toString('latin1').match(/\/MediaBox\s*\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]/);
+  if (!box) throw new Error('the PDF declares no page box');
+  return { width: Number(box[3]) - Number(box[1]), height: Number(box[4]) - Number(box[2]) };
+}
+
+/** How many pages a PDF declares. */
+export function pagesIn(pdf: Buffer): number {
+  return (pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+}

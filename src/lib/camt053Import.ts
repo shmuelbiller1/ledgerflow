@@ -10,6 +10,7 @@
 import { bankStatementDate } from './bankStatementDate';
 import type { ParsedBankLine } from './mt940Parser';
 import { firstAmtElement } from './textShape';
+import { matchOffsets, physicalLinesAt } from './statementLineNumbers';
 
 const SIZE_LIMIT = 5_000_000;
 const MAX_ENTRIES = 50_000;
@@ -78,6 +79,15 @@ function bookDate(entry: string, index: number): string {
 
 /** Parses a full single-account statement, not standalone <Ntry> fragments. */
 export function parseCamt053Import(xmlSource: string, expectedCurrency: string): ParsedBankLine[] {
+  return parseCamt053ImportWithLines(xmlSource, expectedCurrency).lines;
+}
+
+/**
+ * B-5: the same lines, plus the physical line (1-based, the XML declaration counted) of each <Ntry>. The reader
+ * refuses an entry outside the statement, so the n-th <Ntry> in the file is the n-th line. Dropping namespace
+ * prefixes changes no line break.
+ */
+export function parseCamt053ImportWithLines(xmlSource: string, expectedCurrency: string): { lines: ParsedBankLine[]; physicalLines: number[] } {
   const xml = cleanXml(xmlSource);
   if (!/<Document(?:\s[^<>]*)?>/i.test(xml) || !/<\/Document\s*>/i.test(xml) ||
       !/camt\.053/i.test(xmlSource)) fail('Expected a complete CAMT.053 Document.');
@@ -138,5 +148,5 @@ export function parseCamt053Import(xmlSource: string, expectedCurrency: string):
       ...(reference ? { reference } : {}), type: indicator === 'DBIT' ? 'debit' : 'credit',
     });
   }
-  return parsed;
+  return { lines: parsed, physicalLines: physicalLinesAt(xml, matchOffsets(xml, /<Ntry(?:\s[^<>]*)?>/gi)) };
 }

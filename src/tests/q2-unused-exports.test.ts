@@ -17,8 +17,6 @@ const KEPT: Record<string, string> = {
   'src/lib/algorithms/sales-tax-liability.ts:normalizeTaxRate': 'tax lane (AI #4)',
   'src/lib/loanSchedule.ts:paidInstallmentNumbers': 'money lane (AI #1)',
   'src/lib/loans.ts:loanSentence': 'money lane (AI #1)',
-  'src/lib/tax/caSalesTax.ts:CA_TAX_INDEX': 'tax tables (AI #4)',
-  'src/lib/tax/euVat.ts:EU_VAT_INDEX': 'tax tables (AI #4)',
   'src/lib/tax/ilForeignResidentServices.ts:FOREIGN_RESIDENT_SERVICES_CSV_HEADERS': 'tax lane (AI #4)',
   'src/lib/tax/us1099Preview.ts:US1099_THRESHOLDS': 'read by name by scripts/tax-table-catalog.ts',
   'src/lib/tax/usMileageRates.ts:mileageRateForYear': 'tax tables (AI #4)',

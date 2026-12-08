@@ -22,7 +22,13 @@ test('nothing selected: no bar; selected: one request for all of them; clear', a
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Download PDFs/ })); });
   await waitFor(() => assert.equal(calls.length, 1));
   assert.equal(calls[0].url, '/api/v1/documents/zip');
-  assert.deepEqual(calls[0].body, { workspaceId: 'w1', type: 'invoice', ids: ['i1', 'i2'] });
+  // H-11/H-12 (#1222): the zip asks for the paper the person prints on (A4 when none is remembered)
+  assert.deepEqual(calls[0].body, { workspaceId: 'w1', type: 'invoice', ids: ['i1', 'i2'], paper: 'a4' });
+  localStorage.setItem('lf_print_paper', 'letter');
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Download PDFs/ })); });
+  await waitFor(() => assert.equal(calls.length, 2));
+  assert.equal((calls[1].body as { paper: string }).paper, 'letter', 'the remembered Letter is asked for');
+  localStorage.removeItem('lf_print_paper');
   fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
   assert.equal(cleared, 1);
 });

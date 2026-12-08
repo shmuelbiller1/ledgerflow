@@ -69,6 +69,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/main.tsx', // PWA registration wiring (registerSW → initPWAUpdateManager)
   'src/App.tsx', // identity-key cleanup on book switch / sign-out paths
   'src/services/aiService.ts', // guest flag + selected-model preference reads
+  'src/services/documentDownloads.ts', // reads the remembered print paper (PRINT_PAPER_STORAGE_KEY): a4/letter only
   'src/stores/useAuthStore.ts', // guest flag read at store init
   'src/stores/useRecentRecordsStore.ts', // per-person recent-records lists
   'src/stores/useSavedViewsStore.ts', // saved views per workspace/person
@@ -149,9 +150,10 @@ test('DEF-150: the Playwright matrix pins chromium, firefox, and webkit for cros
   const config = readFileSync('playwright.config.ts', 'utf8');
   const names = [...config.matchAll(/name:\s*'([a-z]+)'/g)].map(m => m[1]);
   assert.deepEqual(names, ['chromium', 'firefox', 'webkit'], `Playwright projects changed (${names.join(', ')}) — update this pin and re-assess DEF-150`);
-  assert.equal([...config.matchAll(/testMatch:\s*\/cross-engine-security\\\.spec\\\.ts\//g)].length, 2, 'firefox and webkit stay scoped to e2e/cross-engine-security.spec.ts');
+  // PR #1265 adds the Excel export/import spec (the polyfill-free ExcelJS build) to the same three-engine run
+  assert.equal([...config.matchAll(/testMatch:\s*\/cross-engine-\(security\|excel\)\\\.spec\\\.ts\//g)].length, 2, 'firefox and webkit stay scoped to the cross-engine specs');
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   assert.match(ci, /security_cross_engine:/, 'CI declares the security_cross_engine job');
   assert.match(ci, /playwright install --with-deps chromium firefox webkit/, 'CI installs all three browser engines');
-  assert.match(ci, /playwright test e2e\/cross-engine-security\.spec\.ts --project=chromium --project=firefox --project=webkit/, 'CI runs cross-engine-security.spec.ts across all three engines');
+  assert.match(ci, /playwright test e2e\/cross-engine-security\.spec\.ts e2e\/cross-engine-excel\.spec\.ts --project=chromium --project=firefox --project=webkit/, 'CI runs the cross-engine specs across all three engines');
 });

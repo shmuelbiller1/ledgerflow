@@ -15,7 +15,11 @@ export default defineConfig({
   resolve: {
     alias: {
       react: path.resolve('./node_modules/react'),
-      'react-dom': path.resolve('./node_modules/react-dom')
+      'react-dom': path.resolve('./node_modules/react-dom'),
+      // The Excel library's build without old-browser polyfills (core-js, regenerator): about 20 KB smaller
+      // compressed. Every browser the app supports runs it natively; checked in Chromium (write, read back,
+      // Hebrew text, styles, CSV). Only the browser build uses this; Node tests keep the package's own entry.
+      exceljs: path.resolve('./node_modules/exceljs/dist/exceljs.bare.min.js'),
     },
     dedupe: ['react', 'react-dom']
   },
@@ -228,6 +232,9 @@ export default defineConfig({
   },
   build: {
     target: 'esnext',
+    // FOR_YOU 8 Dec (3,300 KB total budget): terser packs the browser code about 70 KB (gzip) smaller than esbuild's
+    // minifier, at roughly 45 s more build time. File names keep Vite's default 8 base64 hash characters (48 bits).
+    minify: 'terser',
     // D-62: CI's build job sets LF_ROUTE_MANIFEST=1 for scripts/route-bundle-report.mjs (dist/.vite/manifest.json,
     // not precached: the service worker takes only index.html and assets/). The deployed build does not write it.
     manifest: process.env.LF_ROUTE_MANIFEST === '1',
