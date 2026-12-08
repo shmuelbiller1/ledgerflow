@@ -407,7 +407,7 @@ function useTransactionEditModalModel({
   const txSnapshot = JSON.stringify([
     date, description, payee, project, type, status, isCleared, isFlagged,
     originalCurrency, exchangeRate, fileUrls, lines,
-    isReverseMode, reversalDate, correctionReason, fxAccountId, fxLabelsChosen,
+    isReverseMode, reversalDate, correctionReason,
   ]);
   const txInitKey = `${isOpen}:${transaction?.id ?? ''}:${initialReverseMode}`;
   const [txInit, setTxInit] = useState({ key: txInitKey, snap: txSnapshot });

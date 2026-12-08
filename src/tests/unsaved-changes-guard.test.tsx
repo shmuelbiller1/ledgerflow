@@ -423,5 +423,27 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     assert.equal(leaveAttempt(), false);
     fireEvent.click(screen.getByRole('button', { name: 'Remove attached document' }));
     assert.equal(leaveAttempt(), true);
+
+    // CUR-3 exchange-difference approval controls alone do not block Escape cancellation when transaction fields are untouched
+    const fxAccount = makeChartAccount({ id: 'fx', name: 'Realized exchange differences', type: 'income', code: '4900' });
+    const mixedFxTx = makeTransaction({
+      id: 'tx-mixed-fx',
+      description: 'Mixed-rate settlement',
+      date: '2026-11-01',
+      currency: 'EUR',
+      originalCurrency: 'EUR',
+      exchangeRate: 1.08,
+      lines: [
+        { accountId: 'bank', accountName: 'Checking', amountCents: 10_000, exchangeRate: 1.08 },
+        { accountId: 'fees', accountName: 'Bank fees', amountCents: -10_000, exchangeRate: 1.1 },
+      ],
+    });
+    answer = false;
+    view.rerender(<TransactionEditModal key="mixed" isOpen transaction={mixedFxTx} accounts={[bank, fees, fxAccount]} onClose={() => { closed++; }} onUpdate={async () => {}} />);
+    fireEvent.change(screen.getByLabelText('Exchange gain/loss account'), { target: { value: 'fx' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }));
+    assert.equal(leaveAttempt(), false, 'CUR-3 review approval alone leaves transaction clean');
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    assert.equal(closed, 2, 'Escape cancels exchange-difference review without confirm');
   });
 });
