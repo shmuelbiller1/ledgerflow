@@ -8,7 +8,7 @@ import { build } from "esbuild";
 // scripts/test-money-mutation.mjs: every Stryker sandbox keeps the same instrumented source and only
 // changes the active-mutant variable, so the tests are bundled once and the bundle is reused while
 // none of its inputs changed. Only these hand-worked suites run, never the whole unit suite.
-const entries = [
+const returns = [
   "src/tests/tax-mutation-gold.test.ts",
   "src/tests/il-vat-return.test.ts",
   "src/tests/il-vat-foreign-currency-928.test.ts",
@@ -42,7 +42,32 @@ const entries = [
   "src/tests/rule-graph.test.ts",
   "src/tests/entity-filings.test.ts",
 ];
-const directory = "work/mutation/tax-test-bundles";
+// D-36 step 3 (stryker.tax-rules.config.mjs, LF_TAX_MUTATION_SET=rules): the rules engine and the other
+// country tables, with only the suites that read them, so its own job stays well inside the hour.
+const rules = [
+  "src/tests/tax-mutation-gold-d36-rules.test.ts",
+  "src/tests/tax-mutation-gold-d36-il-withholding.test.ts",
+  "src/tests/tax-mutation-gold-d36-ca-eu.test.ts",
+  "src/tests/tax-mutation-gold-d36-use-tax.test.ts",
+  "src/tests/rules-engine-properties.test.ts",
+  "src/tests/iss161-rule-override-order.test.ts",
+  "src/tests/rule-graph.test.ts",
+  "src/tests/tax-rule-packs.test.ts",
+  "src/tests/entity-filings.test.ts",
+  "src/tests/registration-thresholds.test.ts",
+  "src/tests/ca-sales-tax.test.ts",
+  "src/tests/audit-ca01-hst-history.test.ts",
+  "src/tests/eu-vat.test.ts",
+  "src/tests/eu-reverse-charge.test.ts",
+  "src/tests/withholding-at-source.test.ts",
+  "src/tests/il-withholding-defaults.test.ts",
+  "src/tests/us-use-tax.test.ts",
+  "src/tests/audit-ut01-ut02-dated-use-tax.test.ts",
+  "src/tests/audit-ar02-ar03-il-allocation.test.ts",
+];
+const set = process.env.LF_TAX_MUTATION_SET === "rules" ? "rules" : "returns";
+const entries = set === "rules" ? rules : returns;
+const directory = set === "rules" ? "work/mutation/tax-rules-test-bundles" : "work/mutation/tax-test-bundles";
 const manifestPath = `${directory}/inputs.json`;
 const bundled = entries.map((entry) => `${directory}/${basename(entry, ".ts")}.mjs`);
 const digest = async (path) => createHash("sha256").update(await readFile(path)).digest("hex");
@@ -68,7 +93,7 @@ const reusable =
   ).every(Boolean);
 if (!reusable) {
   await mkdir(directory, { recursive: true });
-  const staging = await mkdtemp("work/mutation/tax-test-bundles-build-");
+  const staging = await mkdtemp(`${directory}-build-`);
   const result = await build({
     entryPoints: entries,
     outdir: staging,

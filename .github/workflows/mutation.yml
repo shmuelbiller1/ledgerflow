@@ -62,3 +62,26 @@ jobs:
           name: mutation-report-tax
           path: work/mutation-tax/
           if-no-files-found: ignore
+
+  # D-36 step 3: the rules engine (facts, rules) and the other country tables (Canada, EU, withholding, US use tax,
+  # Israel allocation numbers): stryker.tax-rules.config.mjs, its own gate (`thresholds.break`, may only go up).
+  stryker-tax-rules:
+    name: Stryker on the rules engine and country tax tables
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:mutation:tax-rules
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mutation-report-tax-rules
+          path: work/mutation-tax-rules/
+          if-no-files-found: ignore
