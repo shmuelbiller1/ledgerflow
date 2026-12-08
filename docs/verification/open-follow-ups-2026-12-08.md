@@ -4,6 +4,13 @@ This note exists so that closing an issue did not quietly bury the part of it th
 Each row is a real, still-open piece of work with an owner and the condition for closing it. Nothing
 here is closed by a green test alone.
 
+## 0. #1226 first-month progress — implemented here, verify on merge
+
+The profile contract is in this PR (§1c of the sweep note). Nothing about it is left as a decision. The
+one thing to check after merge is the real device hand-off: a mark made on one device showing on a second
+one signed into the same person needs a live profile row, which the unit and screen tests simulate rather
+than exercise end to end.
+
 ## 1. Payroll sandbox admission (from #1204, FLO-15)
 
 `payroll.*` is deliberately **not** admitted to Flo drafts (0 of 140 admitted commands). #1204 says

@@ -23,6 +23,45 @@ callback twice. `CommitOutcomeUnknown` (`pg/sql.ts`) is now refused by `isRetrya
 `sandbox-review.test.ts` fails COMMIT at the socket: red without the fix (callback twice), green with it (once,
 caller told the outcome is unknown). Losses before COMMIT still retry, which is the #953 case.
 
+## 1b. Second pass (later the same sweep): #1204, #1028, #1263-carried, #1226, and the currency ratchet
+
+| Issue | Outcome | Evidence |
+|---|---|---|
+| **#1204** FLO-15 sandbox admission lead review | **closed**: every area AI #6 asked for is admitted and covered — `reconciliations.*` 7, `period.*` 9 (the seven that move posted figures or lock the books are `risk: 'high'`), `savedlist.*` 6, `workspace.*` 5, plus the reviewed singles (`stages.move`, `query.close`, `alerts.update`); payroll stays at 0 because the issue itself requires AI #4's worked-figure tests first | `sandbox-step-admission`, `flo15-area-steps`, `flo15-period-steps`, `flo15-savedlist-steps`, `flo-tool-boundary` — 26/26 on real PostgreSQL |
+| **#1226** G-2 first-month progress across devices | **implemented in this PR** (the contract the issue asked to agree is in §1c); closes when this PR lands | 11 command tests, 3 screen tests (below) |
+| **#1081** currency ratchet | **still open as the tracker**, but this PR moves it from **1,189 → 1,101** counted places and fixes five real user-facing bugs (see §1c) | `npm run currency:scan`: `usd-fallback 247/245`, `no-currency 31/297`, `fixed-hundred 166/69`, `to-fixed-2 80/18` |
+
+## 1c. What #1226's contract is, and the currency bugs fixed in this pass
+
+**#1226 contract (agreed against the issue's own list).** Marks live in `users/{uid}.firstMonthProgress[workspaceId]`
+on the person's own profile through `user.preferences`.
+Bounded: only the five step ids (`bank`, `opening-balances`, `first-invoice`, `first-reconciliation`,
+`first-vat-report`), each a boolean, at least one named per call. Scoped: keyed by workspace so one book's
+"first invoice" is not another's, and the row written is always `ctx.actor`'s. Concurrency: the map is
+rewritten from the row the transaction read, so two devices marking two *different* steps both land, and a
+write that changes nothing (a double tap, both devices marking the same step) touches nothing — the
+timestamp only moves on a real change. Migration: the browser copy is still written as the offline fallback,
+and a person who had marks only in the browser keeps them; once the profile holds marks for the book, the
+profile is the record. Wording is unchanged and self-reported: a mark is never inferred from loaded
+records. Guest/signed-out tabs keep the browser copy (the command needs a signed-in person), and a mark is
+shown only where it was actually kept — if neither store takes it, the tick goes back and both failures are
+reported. Tests: `user-preferences-command.test.ts` (two devices, cross-book, no-op, bounds, another person's
+row untouched) and `ai8-onboarding-help.test.tsx` (read-back on another device, browser-copy migration, revert).
+
+**Currency bugs fixed in this pass** (each found by the ratchet, each with a USD + JPY/KWD test):
+`usQuarterJourney.money()` stated a yen book's money as dollars (already landed before this pass);
+`validateReceiptPayload` quoted a rejected receipt in `$` with two decimals (`¥1,000` read `$10.00`);
+`ilVatReportCsvRows` labelled the column with the book's currency but wrote two-decimal figures;
+`customerCreditLimits.money()` divided by 100 and fed Intl, inflating/deflating a JPY or KWD refusal;
+`stockValueLotCsvRows`/`stockValueLocationCsvRows` wrote a JPY book's stock value 100× small;
+`israelMonthJourney.money()`/CSV forced two decimals on shekels (a new `formatMoneyCode` states a code + a
+grouped figure in the currency's own digits); `StrategicEngine.analyze` wrote every amount insight with a
+hard-coded `$` and `cents / 100`; `creditService` invented `USD` in eight places on a book in another
+currency (including the "credit and document are in different currencies" guard and the refund/FX entries),
+and `partyReports`' four report functions defaulted their currency to USD both in the parameter list and in
+the body. `metricsAuditRoutes`' five inline percentages were never currency bugs — they are ratios — and now
+say so through one `percentOf()`.
+
 **Follow-ups this sweep closed an issue over are listed separately** in
 [`open-follow-ups-2026-12-08.md`](open-follow-ups-2026-12-08.md): payroll sandbox admission, the owner's
 field policy for external processing, a duplicated problem-text block in the US quarter journey, the
