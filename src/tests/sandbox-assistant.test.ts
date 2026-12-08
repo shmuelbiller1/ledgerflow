@@ -191,7 +191,7 @@ describe('SBX-1 assistant token, read tools and routes (PostgreSQL)', { skip: !u
     assert.match(catalogued.find(c => c.name === 'workspace.dimensionnode')?.sentence || '', /one new active label/);
     assert.match(catalogued.find(c => c.name === 'stages.move')?.sentence || '', /clearing a stage is unavailable/);
     assert.deepEqual(catalogued.filter(c => c.name.startsWith('workspace.')).map(c => c.name).sort(),
-      ['workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete']);
+      ['workspace.branding', 'workspace.brandingprofiles', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete']);
     for (const denied of ['workspace.addmember', 'workspace.updaterole', 'workspace.retention', 'workspace.restorebackup']) {
       assert.ok(!catalogued.some(c => c.name === denied));
     }

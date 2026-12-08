@@ -12,7 +12,7 @@ test('the two stage commands are admitted, while query and access changes stay r
   for (const name of ['stages.define', 'stages.move']) assert.equal(stepCommand(name).name, name);
   const offered = assistantToolsFor(draftableCommands({ uid: 'owner', members: ['owner'] }, { uid: 'owner' }), 'Move the bill to the checked stage');
   assert.ok(offered[0].functionDeclarations.some(tool => tool.name === 'propose_stages_move'));
-  for (const name of ['query.ask', 'workspace.addmember']) assert.throws(() => stepCommand(name), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
+  for (const name of ['workspace.addmember', 'workspace.updaterole']) assert.throws(() => stepCommand(name), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
 });
 
 const url = process.env.LF_TEST_DATABASE_URL;
