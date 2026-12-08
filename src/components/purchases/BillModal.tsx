@@ -1,5 +1,6 @@
 import { useDocumentDefaults } from '../../hooks/useDocumentDefaults';
 import { addCalendarDays, documentDefaultsOf, usualDueDaysForVendor, vendorHistoryDefaults } from '../../lib/documentDefaults';
+import { ReceiptEmailInboxLauncher } from './ReceiptEmailInboxModal';
 import DocumentMoreOptions from '../common/DocumentMoreOptions';
 import { hasBillOptions } from '../../lib/documentOptions';
 import { useDialog } from '../../hooks/useDialog';
@@ -407,6 +408,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             return next;
           });
         }} className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8 space-y-8 custom-scrollbar">
+          {!bill.id && <div className="flex items-center justify-end"><ReceiptEmailInboxLauncher /></div>}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">

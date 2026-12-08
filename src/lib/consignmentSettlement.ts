@@ -3,6 +3,8 @@
  * sale COGS accrual (`Dr Cost of Goods Sold / Cr Consignment payable (accrued)`),
  * and vendor settlement draft + double-settlement validation. Pure.
  */
+import { allocateCents } from './Allocation';
+import { lineAllocationParts } from './labelShares';
 import { isIsoDate } from './warehouseRecordUtils';
 import { minorToMajor, minorUnitRate } from './currencyMinorUnits';
 import { singles } from './units';
@@ -65,6 +67,8 @@ export interface ConsignedSaleMoveSpec {
   labels?: Record<string, string>;
   units: number;
   accruedBaseCents: number;
+  termsAmountCents?: number;
+  cohorts?: Array<{ units: number; termsAmountCents: number; accruedBaseCents: number }>;
 }
 
 export interface PlannedConsignmentLocationAccrual {
@@ -97,6 +101,7 @@ export interface PlannedConsignmentLocationAccrual {
       baseAmountCents: number;
       description: string;
       dimensions?: Record<string, string>;
+      metadata?: Record<string, unknown>;
     }>;
   };
 }
@@ -121,12 +126,13 @@ export function consignorItemHoldings(
   itemId: string,
   moves: StockMove[],
   nodes?: DimensionNode[],
+  vendorId?: string,
 ): number {
   const targetLoc = locationId.trim();
   if (!targetLoc || !itemId) return 0;
   let qty = 0;
   for (const m of orderedMoves(moves)) {
-    if (!isSupplierOwnedMove(m) || m.itemId !== itemId) continue;
+    if (!isSupplierOwnedMove(m) || m.itemId !== itemId || (vendorId && m.ownedBy?.vendorId !== vendorId)) continue;
     const rawLoc = (m.locationId || '').trim();
     if (!rawLoc) continue;
     const matches = rawLoc === targetLoc || (nodes ? resolveLocationNode(rawLoc, nodes)?.id === targetLoc : false);
@@ -185,7 +191,7 @@ export function consignorLocationRows(input: {
     const costCurrency = (unitCost?.currency || baseCurrency).toUpperCase();
 
     for (const itemId of itemIds) {
-      const qty = consignorItemHoldings(locNode.id, itemId, input.moves, input.nodes);
+      const qty = consignorItemHoldings(locNode.id, itemId, input.moves, input.nodes, vendorId);
       if (!(qty > 0)) continue;
       const item = itemById.get(itemId);
       rows.push({
@@ -298,6 +304,7 @@ export function planInvoiceConsignmentAccruals(input: {
   accruedAccount: { id: string; name: string };
   items: Array<{ id: string; name?: string; itemType?: string; unitsPerPackage?: number }>;
   nodes: DimensionNode[];
+  originalAccruals?: Transaction[];
 }): PlannedConsignmentLocationAccrual[] {
   const lines = invoiceLinesOf(input.invoice);
   if (!lines.length || !input.nodes.length) return [];
@@ -316,7 +323,7 @@ export function planInvoiceConsignmentAccruals(input: {
     moves: ConsignedSaleMoveSpec[];
   }>();
 
-  for (const line of lines) {
+  for (const [position, line] of lines.entries()) {
     const rawLoc = line.dimensions?.location;
     if (!rawLoc) continue;
     const locNode = resolveLocationNode(rawLoc, input.nodes);
@@ -326,9 +333,6 @@ export function planInvoiceConsignmentAccruals(input: {
 
     const locName = (locNode.description || locNode.id).trim();
     const unitCost = locNode.consignment.unitCost;
-    if (!unitCost || typeof unitCost.cents !== 'number' || !Number.isFinite(unitCost.cents) || unitCost.cents < 0) {
-      throw new Error(`Set the agreed cost on the consignor location first (${locName}).`);
-    }
     if (!line.itemId) {
       throw new Error(`Choose an inventory item on Invoice ${invNum} when selling from consignor location ${locName}.`);
     }
@@ -344,11 +348,19 @@ export function planInvoiceConsignmentAccruals(input: {
     }
 
     const stockUnits = round6(singles(qty, item.unitsPerPackage));
-    const termsCurrency = (unitCost.currency || baseCurrency).toUpperCase();
-    const lineTermsCents = Math.round(stockUnits * unitCost.cents);
+    const lineId = line.id || `position-${position}`;
+    const previous = (input.originalAccruals || []).find(tx => tx.metadata?.consignmentLocationId === locNode.id &&
+      Array.isArray(tx.metadata?.items) && tx.metadata.items.some((m: { lineId?: string; itemId?: string }) => m.lineId === lineId && m.itemId === item.id));
+    const prior = (previous?.metadata?.items as ConsignedSaleMoveSpec[] | undefined)?.find(m => m.lineId === lineId && m.itemId === item.id);
+    const needsNewTerms = !prior || stockUnits > prior.units;
+    if (needsNewTerms && (!unitCost || !Number.isFinite(unitCost.cents) || unitCost.cents < 0)) {
+      throw new Error(`Set the agreed cost on the consignor location first (${locName}).`);
+    }
+    let termsCurrency = (unitCost?.currency || baseCurrency).toUpperCase();
+    let lineTermsCents = Math.round(stockUnits * (unitCost?.cents || 0));
 
     let lineBaseCents: number;
-    if (termsCurrency === baseCurrency) {
+    if (!needsNewTerms || termsCurrency === baseCurrency) {
       lineBaseCents = lineTermsCents;
     } else if (invCurrency === termsCurrency) {
       const rate = Number(input.invoice.exchangeRate);
@@ -366,6 +378,25 @@ export function planInvoiceConsignmentAccruals(input: {
       lineBaseCents = Math.round(lineTermsCents * minorUnitRate(customRate, termsCurrency, baseCurrency));
     }
 
+    const cohorts: NonNullable<ConsignedSaleMoveSpec['cohorts']> = [];
+    if (previous && prior) {
+      if (previous.metadata?.vendorId !== locNode.consignment.vendorId) throw new Error('The original consigned sale supplier cannot change on repost.');
+      const originalCurrency = String(previous.metadata?.termsCurrency || termsCurrency);
+      if (stockUnits > prior.units && originalCurrency !== termsCurrency) throw new Error('Issue a separate sale for additional units under new currency terms.');
+      const oldCohorts = prior.cohorts || [{ units: prior.units, accruedBaseCents: prior.accruedBaseCents,
+        termsAmountCents: prior.termsAmountCents ?? Math.round(Number(previous.metadata?.termsAmountCents) * prior.units / Number(previous.metadata?.units)) }];
+      let left = stockUnits;
+      for (const c of oldCohorts) {
+        const take = Math.min(left, c.units);
+        if (take > 0) cohorts.push({ units: take, termsAmountCents: Math.round(c.termsAmountCents * take / c.units), accruedBaseCents: Math.round(c.accruedBaseCents * take / c.units) });
+        left = round6(left - take);
+      }
+      if (left > 0) cohorts.push({ units: left, termsAmountCents: Math.round(lineTermsCents * left / stockUnits), accruedBaseCents: Math.round(lineBaseCents * left / stockUnits) });
+      termsCurrency = originalCurrency;
+      lineTermsCents = cohorts.reduce((sum, c) => sum + c.termsAmountCents, 0);
+      lineBaseCents = cohorts.reduce((sum, c) => sum + c.accruedBaseCents, 0);
+    } else cohorts.push({ units: stockUnits, termsAmountCents: lineTermsCents, accruedBaseCents: lineBaseCents });
+
     const labels: Record<string, string> = {};
     for (const [k, v] of Object.entries(line.dimensions || {})) {
       if (k !== 'location' && typeof v === 'string' && v) labels[k] = v;
@@ -382,6 +413,7 @@ export function planInvoiceConsignmentAccruals(input: {
       };
       byLoc.set(locNode.id, bucket);
     }
+    if (bucket.termsCurrency !== termsCurrency) throw new Error('Use separate invoices for consigned units with different terms currencies.');
     bucket.units = round6(bucket.units + stockUnits);
     bucket.termsAmountCents += lineTermsCents;
     bucket.accruedBaseCents += lineBaseCents;
@@ -391,10 +423,12 @@ export function planInvoiceConsignmentAccruals(input: {
       locationId: locNode.id,
       vendorId: locNode.consignment.vendorId,
       ...(input.invoice.customerId ? { customerId: input.invoice.customerId } : {}),
-      ...(line.id ? { lineId: line.id } : {}),
+      lineId,
       ...(Object.keys(labels).length ? { labels } : {}),
       units: stockUnits,
       accruedBaseCents: lineBaseCents,
+      termsAmountCents: lineTermsCents,
+      cohorts,
     });
   }
 
@@ -403,7 +437,6 @@ export function planInvoiceConsignmentAccruals(input: {
     const locName = (b.node.description || b.node.id).trim();
     const vendorId = b.node.consignment.vendorId;
     const cogsAcc = input.cogsAccount!;
-    const dims = { location: b.node.id };
     out.push({
       locationId: b.node.id,
       locationName: locName,
@@ -435,35 +468,44 @@ export function planInvoiceConsignmentAccruals(input: {
           termsAmountCents: b.termsAmountCents,
           items: b.moves.map(m => ({
             ...(m.lineId ? { lineId: m.lineId } : {}),
-            itemId: m.itemId,
-            units: m.units,
-            accruedBaseCents: m.accruedBaseCents,
+            ...m,
           })),
         },
-        lines: [
-          {
-            id: 'line-1',
-            accountId: cogsAcc.id,
-            accountName: cogsAcc.name,
-            amountCents: b.accruedBaseCents,
-            baseAmountCents: b.accruedBaseCents,
-            description: `Consigned cost of goods sold (${b.units} u @ ${locName}) — Invoice ${invNum}`,
-            dimensions: dims,
-          },
-          {
-            id: 'line-2',
-            accountId: input.accruedAccount.id,
-            accountName: input.accruedAccount.name,
-            amountCents: -b.accruedBaseCents,
-            baseAmountCents: -b.accruedBaseCents,
-            description: `Consignment payable (accrued) — Invoice ${invNum}`,
-            dimensions: dims,
-          },
-        ],
+        lines: b.moves.flatMap((move, index) => [
+          { id: `cogs-${index}`, accountId: cogsAcc.id, accountName: cogsAcc.name, amountCents: move.accruedBaseCents,
+            baseAmountCents: move.accruedBaseCents, description: `Consigned COGS — Invoice ${invNum}, line ${move.lineId}`,
+            dimensions: { ...move.labels, location: b.node.id },
+            metadata: { invoiceId: input.invoiceId, invoiceLineId: move.lineId, itemId: move.itemId, vendorId } },
+          { id: `payable-${index}`, accountId: input.accruedAccount.id, accountName: input.accruedAccount.name, amountCents: -move.accruedBaseCents,
+            baseAmountCents: -move.accruedBaseCents, description: `Consignment accrual — Invoice ${invNum}, line ${move.lineId}`,
+            dimensions: { ...move.labels, location: b.node.id },
+            metadata: { invoiceId: input.invoiceId, invoiceLineId: move.lineId, itemId: move.itemId, vendorId } },
+        ]),
       },
     });
   }
   return out;
+}
+
+/** Source payable coordinates, not a client-supplied location summary, drive settlement allocation. */
+export function consignmentSettlementCoordinates(transactions: Transaction[], saleTxIds: string[], accountId: string) {
+  return transactions.filter(tx => saleTxIds.includes(tx.id)).flatMap(tx => tx.lines.filter(line => line.accountId === accountId && line.amountCents < 0)
+    .flatMap(line => lineAllocationParts(line, [...new Set((line.splitAllocations || []).flatMap(a => Object.keys(a.dimensions)))])
+      .map(part => ({ weight: Math.abs(part.amountCents), dimensions: part.dimensions, sourceTxId: tx.id, sourceLineId: line.id }))));
+}
+
+export function allocateConsignmentSettlementLines<T extends { amountCents: number; dimensions?: Record<string, string>; description?: string }>(lines: T[], coordinates: ReturnType<typeof consignmentSettlementCoordinates>) {
+  if (!coordinates.length) throw new Error('Consignment settlement source coordinates are missing.');
+  const weights = coordinates.map(c => c.weight);
+  const allocated = lines.map(line => allocateCents(Math.abs(line.amountCents), weights).map(n => Math.sign(line.amountCents) * n));
+  // The AP control is last. Balance each complete coordinate, not just the unfiltered entry:
+  // independently rounding a negative control can otherwise leave one cent between two entities.
+  const control = allocated.length - 1;
+  allocated[control] = coordinates.map((_, i) => -allocated.slice(0, control).reduce((sum, parts) => sum + parts[i], 0));
+  return lines.flatMap((line, row) => coordinates.map((coordinate, i) => ({ ...line, amountCents: allocated[row][i],
+    dimensions: coordinate.dimensions, metadata: { sourceTransactionId: coordinate.sourceTxId, sourceLineId: coordinate.sourceLineId || String(i) },
+    description: `${line.description || ''} [${coordinate.sourceTxId}/${coordinate.sourceLineId || i}]` })));
+
 }
 
 const INACTIVE_BILL_STATUSES = new Set(['void', 'cancelled', 'rejected']);

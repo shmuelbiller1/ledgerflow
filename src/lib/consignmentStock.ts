@@ -351,6 +351,8 @@ export {
   consignorLocationHoldings,
   consignorLocationRows,
   ensureConsignmentAccruedAccount,
+  consignmentSettlementCoordinates,
+  allocateConsignmentSettlementLines,
   isConsignorInvoiceLine,
   isConsignorLocationNode,
   planInvoiceConsignmentAccruals,

@@ -51,7 +51,7 @@ class MemorySnapshot {
   data(): Record<string, unknown> | undefined { return this.value ? clone(this.value) : undefined; }
 }
 
-type StoredWrite = { method: 'set' | 'create' | 'update' | 'delete'; path: string; data?: Record<string, unknown> };
+type StoredWrite = { method: 'set' | 'create' | 'update' | 'delete'; path: string; data?: Record<string, unknown>; merge?: boolean };
 
 export class MemoryDb {
   private readonly documents = new Map<string, Record<string, unknown>>();
@@ -100,7 +100,7 @@ export class MemoryDb {
       if (!current) throw Object.assign(new Error(`NOT_FOUND: ${write.path}`), { code: 5 });
       this.documents.set(write.path, merge(current, write.data || {}));
     } else {
-      this.documents.set(write.path, merge({}, write.data || {}));
+      this.documents.set(write.path, merge(write.merge ? (current || {}) : {}, write.data || {}));
     }
   }
 }
@@ -232,14 +232,14 @@ class MemoryTransaction {
   async getAll(...refs: unknown[]): Promise<unknown[]> { return Promise.all(refs.map(ref => this.get(ref))); }
   /** The in-memory database has no SQL; restore's temp-table marker (Postgres-only) is a no-op here. */
   async runLocalSql(): Promise<void> {}
-  set(ref: unknown, data: Record<string, unknown>): this { this.stage('set', ref, data); return this; }
+  set(ref: unknown, data: Record<string, unknown>, options?: { merge?: boolean }): this { this.stage('set', ref, data, options?.merge); return this; }
   create(ref: unknown, data: Record<string, unknown>): this { this.stage('create', ref, data); return this; }
   update(ref: unknown, data: Record<string, unknown>): this { this.stage('update', ref, data); return this; }
   delete(ref: unknown): this { this.stage('delete', ref); return this; }
-  private stage(method: StoredWrite['method'], ref: unknown, data?: Record<string, unknown>): void {
+  private stage(method: StoredWrite['method'], ref: unknown, data?: Record<string, unknown>, merge?: boolean): void {
     const path = String((ref as { path?: unknown }).path || '');
     // kept as written: a FieldValue.increment must reach the commit as itself, not as a plain object
-    this.writes.set(path, { method, path, ...(data ? { data } : {}) });
+    this.writes.set(path, { method, path, ...(data ? { data } : {}), ...(merge ? { merge: true } : {}) });
   }
   commit(): void { for (const write of this.writes.values()) this.db.apply(write); }
 }

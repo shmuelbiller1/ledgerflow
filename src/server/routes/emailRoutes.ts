@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { notify } from '../services/notificationService';
-import { EmailSendError, customerEmailLog, emailInvoice, emailLog, emailStatements, logEmailEvent } from '../services/documentEmailService';
+import { EmailSendError, reconcileDunning, customerEmailLog, emailInvoice, emailLog, emailStatements, logEmailEvent } from '../services/documentEmailService';
 import { redactForLogs } from '../../lib/logRedaction';
 
 /**
@@ -34,6 +34,19 @@ emailRouter.post('/invoices/:invoiceId', async (req, res) => {
     if (err instanceof EmailSendError) return res.status(err.status).json({ status: 'error', message: err.message });
     console.error('[The email could not be sent]', redactForLogs(err instanceof Error ? err.message : String(err)));
     res.status(500).json({ status: 'error', message: 'The email could not be sent' });
+  }
+});
+
+// An ambiguous provider outcome requires an owner's recorded check, not an automatic resend.
+emailRouter.post('/dunning/:claimId/reconcile', async (req, res) => {
+  try {
+    const body = z.object({ sent: z.boolean(), evidence: z.string().trim().min(1).max(1000) }).strict().parse(req.body);
+    await reconcileDunning(getDb(), String((req.params as Record<string, string>).workspaceId), (req as unknown as AuthedRequest).user.uid, String(req.params.claimId), body.sent, body.evidence);
+    res.json({ status: 'success' });
+  } catch (err) {
+    if (err instanceof z.ZodError) return res.status(400).json({ status: 'error', message: 'Record the provider outcome and evidence.' });
+    if (err instanceof EmailSendError) return res.status(err.status).json({ status: 'error', message: err.message });
+    res.status(500).json({ status: 'error', message: 'Delivery reconciliation failed.' });
   }
 });
 

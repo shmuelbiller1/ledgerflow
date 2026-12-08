@@ -265,7 +265,7 @@ describe('BF-05 phases 2 & 3: EUR worked consignment lifecycle (receive -> sell 
       id: `${ws}_settle_a`,
       data: { status: 'unpaid', amountCents: 13_200 },
     });
-    assert.equal(approveA.ok, true);
+    assert.equal(approveA.ok, true, JSON.stringify(approveA));
 
     const txsAfterSettleA = await allCollection<Transaction>(db, 'transactions', ws);
     assert.equal(accountBalance(txsAfterSettleA, accruedAccId, 'EUR'), 0); // Accrued liability cleared
@@ -372,7 +372,7 @@ describe('BF-05 phases 2 & 3: multi-currency (JPY 0-dec, KWD 3-dec, FX EUR->USD 
       const settled = await run(billCreateCommand, {
         bill: { ...draft, id: `${ws}_settle1`, status: 'unpaid', amountCents: cfg.settleTotal },
       });
-      assert.equal(settled.ok, true);
+      assert.equal(settled.ok, true, JSON.stringify(settled));
 
       const txs2 = await allCollection<Transaction>(db, 'transactions', ws);
       assert.equal(accountBalance(txs2, accruedId, cfg.code), 0);
@@ -769,4 +769,124 @@ it('settlement cannot clear a sale accrual before the sale date (JPY and KWD)', 
     assert.equal(validateConsignmentSettlement({ ...input, postingDate: '2026-11-20' }), null);
     assert.equal(validateConsignmentSettlement({ ...input, postingDate: '2026-11-21' }), null);
   }
+});
+
+it('preserves historical consignment cohorts, full coordinates and immutable supplier lifecycle (JPY/KWD)', async () => {
+  for (const [currency, scale] of [['JPY', 1], ['KWD', 10]] as const) {
+    const ws = `bf-review-${currency}`;
+    const db = new MemoryDb();
+    seedBooks(db, ws, currency);
+    const run = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
+      runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: ws, input }, runnerDependencies(db));
+    const node = { id: `${ws}-rack`, dimensionId: 'location', description: 'Supplier A rack', status: 'active',
+      consignment: { kind: 'from-supplier', vendorId: `${ws}_v1`, unitCost: { cents: 2200 * scale, currency } } };
+    assert.equal((await run(dimensionNodeCommand, { node })).ok, true);
+    const move = { itemId: `${ws}_itemX`, locationId: node.id, date: '2026-11-01' };
+    assert.equal((await run(inventoryConsignmentMoveCommand, { ...move, direction: 'receive', quantity: 20 })).ok, true);
+    // Valid labels, including required/self-balancing entity coordinates, travel to both sides.
+    for (const [dimensionId, id] of [['project', 'p1'], ['project', 'p2'], ['property', 'prop'], ['entity', 'ent']]) {
+      db.seed(`dimensionNodes/${ws}-${id}`, { id: `${ws}-${id}`, workspaceId: ws, dimensionId, description: id, status: 'active' });
+    }
+    const items = [2, 4].map((quantity, i) => ({ id: `l${i}`, itemId: `${ws}_itemX`, description: 'Scarf', quantity,
+      rateCents: 3500 * scale, amountCents: quantity * 3500 * scale, accountId: `${ws}_sales`,
+      dimensions: { location: node.id, project: `${ws}-p${i + 1}`, property: `${ws}-prop`, entity: `${ws}-ent` } }));
+    const invId = `${ws}-invoice`;
+    assert.equal((await run(invoiceCreateCommand, { invoice: { id: invId, number: 'INV-cohorts', customerId: `${ws}_c1`, amountCents: 21000 * scale,
+      date: '2026-11-02', status: 'sent', currency, items } })).ok, true);
+    const liveAccrual = () => {
+      const txs = db.entries('transactions').map(d => ({ ...d.data, id: d.id }) as unknown as Transaction);
+      const reversed = new Set(txs.filter(t => t.metadata?.isReversal).map(t => t.metadata?.reversesTxId));
+      return txs.find(t => t.metadata?.type === 'consignment-cogs-auto' && !t.metadata?.isReversal && !reversed.has(t.id))!;
+    };
+    assert.equal(liveAccrual().totalAmountCents, 13200 * scale);
+    assert.equal((await run(dimensionNodeCommand, { node: { ...node, consignment: { ...node.consignment, unitCost: { cents: 3000 * scale, currency } } } })).ok, true);
+    assert.equal((await run(invoiceUpdateCommand, { id: invId, data: { customerName: 'Unrelated edit' } })).ok, true);
+    assert.equal(liveAccrual().totalAmountCents, 13200 * scale, '6 old units are still 132, not 180');
+    const bigger = items.map((l, i) => i ? l : { ...l, quantity: 3, amountCents: 10500 * scale });
+    assert.equal((await run(invoiceUpdateCommand, { id: invId, data: { items: bigger, amountCents: 24500 * scale } })).ok, true);
+    assert.equal(liveAccrual().totalAmountCents, 16200 * scale, 'one extra unit at 30, six retained at 22');
+    assert.equal((await run(invoiceUpdateCommand, { id: invId, data: { customerName: 'Second unchanged edit' } })).ok, true);
+    const acc = liveAccrual();
+    assert.equal(acc.totalAmountCents, 16200 * scale, 'cohorts survive repeated reposts');
+    const cost = acc.lines.filter(l => l.accountId === `${ws}_cogs`);
+    assert.deepEqual(cost.map(l => l.amountCents), [7400 * scale, 8800 * scale]);
+    for (const line of acc.lines) assert.ok(line.dimensions?.project && line.dimensions?.property && line.dimensions?.entity && line.dimensions?.location);
+    // All remaining A stock is returned before the sale is reversed: holdings are zero,
+    // but the outstanding historical sale still forbids assigning this rack to B.
+    assert.equal((await run(inventoryConsignmentMoveCommand, { ...move, date: '2026-12-31', direction: 'return', quantity: 13 })).ok, true);
+    db.seed(`vendors/${ws}-B`, { id: `${ws}-B`, workspaceId: ws, name: 'Supplier B' });
+    assert.equal((await run(dimensionNodeCommand, { node: { ...node, consignment: { ...node.consignment, vendorId: `${ws}-B` } } })).ok, false);
+    // Settle +700 variance: 7,400:8,800 shares use exact integer allocation, retain coordinates on AP too.
+    const unsettled = unsettledConsignmentSales({ transactions: db.entries('transactions').map(d => ({ ...d.data, id: d.id }) as unknown as Transaction), bills: [] });
+    const bill = buildConsignmentSettlementDraftBill({ workspaceId: ws, location: node as DimensionNode, unsettledSales: unsettled,
+      date: '2026-12-31', dueDate: '2026-11-30', baseCurrency: currency });
+    const issued = await run(billCreateCommand, { bill: { ...bill, id: `${ws}-settle`, status: 'approved', amountCents: 16900 * scale } });
+    assert.equal(issued.ok, true, JSON.stringify(issued));
+    const settled = db.entries('transactions').map(d => d.data as unknown as Transaction).find(t => t.metadata?.billId === `${ws}-settle`)!;
+    assert.equal(settled.lines.reduce((sum, l) => sum + l.amountCents, 0), 0);
+    assert.ok(settled.lines.every(l => l.dimensions?.project && l.dimensions?.property && l.dimensions?.entity));
+    // Release settlement before voiding, then A's restored stock cannot become B's stock.
+    assert.equal((await run(billUpdateCommand, { id: `${ws}-settle`, data: { status: 'void' } })).ok, true);
+    assert.equal((await run(invoiceUpdateCommand, { id: invId, data: { status: 'void' } })).ok, true);
+    assert.equal((await run(inventoryConsignmentMoveCommand, { ...move, date: '2026-12-31', direction: 'return', quantity: 7 })).ok, true);
+    db.seed(`vendors/${ws}-B`, { id: `${ws}-B`, workspaceId: ws, name: 'Supplier B' });
+    const reassigned = await run(dimensionNodeCommand, { node: { ...node, consignment: { ...node.consignment, vendorId: `${ws}-B` } } });
+    assert.equal(reassigned.ok, false, 'even zero holdings retain historical A ownership');
+  }
+});
+
+it('settlement allocations reconcile at every complete coordinate including odd minor units and source splits', async () => {
+  const { allocateConsignmentSettlementLines, consignmentSettlementCoordinates } = await import('../lib/consignmentSettlement');
+  const { lineLabelShares } = await import('../lib/labelShares');
+  for (const currency of ['JPY', 'KWD']) {
+    const source = { id: 'sale', uid: 'owner', workspaceId: 'ws', date: '2026-11-01', description: 'Consignment accrual', totalAmountCents: 3, status: 'completed', type: 'actual', currency, lines: [{ id: 'supplier-share', accountId: 'accrued', amountCents: -3,
+      dimensions: { location: 'rack', property: 'prop' }, splitAllocations: [
+        { weight: 1 / 3, dimensions: { project: 'p1', entity: 'A' } }, { weight: 2 / 3, dimensions: { project: 'p2', entity: 'B' } },
+      ] }] } as Transaction;
+    const coordinates = consignmentSettlementCoordinates([source], ['sale'], 'accrued');
+    for (const variance of [-1, 1]) {
+      const lines = allocateConsignmentSettlementLines([
+        { accountId: 'accrued', amountCents: 3 }, { accountId: 'cogs', amountCents: variance }, { accountId: 'ap', amountCents: -(3 + variance) },
+      ], coordinates);
+      for (const accountId of ['accrued', 'cogs', 'ap']) {
+        assert.equal(lines.filter(l => l.accountId === accountId).reduce((n, l) => n + l.amountCents, 0), accountId === 'accrued' ? 3 : accountId === 'cogs' ? variance : -(3 + variance));
+      }
+      for (const project of ['p1', 'p2']) {
+        assert.equal(lines.filter(l => l.dimensions?.project === project).reduce((n, l) => n + l.amountCents, 0), 0, 'every entity × project × property × location balances');
+      }
+      assert.ok(lines.every(l => l.metadata.sourceTransactionId === 'sale' && l.metadata.sourceLineId === 'supplier-share'));
+      const shares = lines.flatMap(line => lineLabelShares(line, undefined, 'project'));
+      assert.equal(shares.reduce((n, s) => n + s.line.amountCents, 0), 0);
+    }
+  }
+});
+
+it('unchanged FX/unit basis survives cost and currency changes, reductions and repeated quantity increases', async () => {
+  const { planInvoiceConsignmentAccruals, consignorItemHoldings } = await import('../lib/consignmentSettlement');
+  const node = { id: 'rack', dimensionId: 'location', description: 'Rack', consignment: { kind: 'from-supplier', vendorId: 'A', unitCost: { cents: 2200, currency: 'EUR' } } } as DimensionNode;
+  const invoice = { number: 'INV-FX', currency: 'EUR', exchangeRate: 1.1,
+    items: [{ id: 'l1', itemId: 'item', description: 'item', accountId: 'sales', quantity: 6, rateCents: 5000, amountCents: 30000, dimensions: { location: 'rack' } }] };
+  const input = { invoiceId: 'invoice', invoice, date: '2026-11-01', uid: 'owner', workspaceId: 'ws', baseCurrency: 'USD',
+    cogsAccount: { id: 'cogs', name: 'COGS' }, accruedAccount: { id: 'accrued', name: 'Accrued' }, items: [{ id: 'item' }], nodes: [node] };
+  const first = planInvoiceConsignmentAccruals(input)[0];
+  assert.equal(first.accruedBaseCents, 14520); // EUR 132.00 × 1.10 = USD 145.20
+  const originals = [{ ...first.tx, id: 'sale-1' } as Transaction];
+  const changed = { ...input, invoice: { ...invoice, exchangeRate: 1.25 }, nodes: [{ ...node, consignment: { kind: 'from-supplier' as const, vendorId: 'A', unitCost: { cents: 3000, currency: 'EUR' } } }] };
+  assert.equal(planInvoiceConsignmentAccruals({ ...changed, originalAccruals: originals })[0].accruedBaseCents, 14520);
+  const extra = planInvoiceConsignmentAccruals({ ...changed, originalAccruals: originals, invoice: { ...changed.invoice, items: [{ ...invoice.items[0], quantity: 7 }] } })[0];
+  assert.equal(extra.accruedBaseCents, 18270); // six old units + one EUR 30 × 1.25
+  const nextOriginal = [{ ...extra.tx, id: 'sale-2' } as Transaction];
+  assert.equal(planInvoiceConsignmentAccruals({ ...changed, originalAccruals: nextOriginal, invoice: { ...changed.invoice, items: [{ ...invoice.items[0], quantity: 5 }] } })[0].accruedBaseCents, 12100);
+  const otherCurrency = { ...changed, nodes: [{ ...node, consignment: { kind: 'from-supplier' as const, vendorId: 'A', unitCost: { cents: 3000, currency: 'JPY' } } }] };
+  const unchanged = planInvoiceConsignmentAccruals({ ...otherCurrency, originalAccruals: originals })[0];
+  assert.equal(unchanged.accruedBaseCents, 14520);
+  assert.equal(unchanged.termsCurrency, 'EUR', 'old units keep original terms even when current terms change currency');
+  assert.throws(() => planInvoiceConsignmentAccruals({ ...otherCurrency, originalAccruals: originals, invoice: { ...invoice,
+    metadata: { consignmentExchangeRate: 0.0067 }, items: [...invoice.items, { ...invoice.items[0], id: 'new-line', quantity: 1 }] } }), /different terms currencies/);
+  assert.equal(first.tx.date, '2026-11-01');
+  assert.equal(first.tx.totalAmountCents, 14520, 'old-period entry is never rewritten');
+  const moves = [{ itemId: 'item', locationId: 'rack', ownedBy: { vendorId: 'A' }, quantity: 6, date: '2026-11-01' },
+    { itemId: 'item', locationId: 'rack', ownedBy: { vendorId: 'B' }, quantity: 3, date: '2026-11-02' }] as StockMove[];
+  assert.equal(consignorItemHoldings('rack', 'item', moves, [node], 'A'), 6);
+  assert.equal(consignorItemHoldings('rack', 'item', moves, [node], 'B'), 3, 'another owner cannot consume A’s restored units');
 });

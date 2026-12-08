@@ -294,6 +294,7 @@ export async function prepareStockMoves(
     invoiceId?: string;
     customerId?: string;
     lineId?: string;
+    labels?: Record<string, string>;
     entry: LedgerEntry;
   }> = [];
   const pushConsigned = (entry: LedgerEntry, source: LedgerEntry, kind: 'sale' | 'sale-reversal') => {
@@ -301,7 +302,7 @@ export async function prepareStockMoves(
     const vendorId = String(source.metadata?.vendorId || '');
     const invoiceId = typeof source.metadata?.invoiceId === 'string' ? source.metadata.invoiceId : undefined;
     const rows = Array.isArray(source.metadata?.items)
-      ? (source.metadata.items as Array<{ itemId?: string; units?: number; lineId?: string }>)
+      ? (source.metadata.items as Array<{ itemId?: string; units?: number; lineId?: string; labels?: Record<string, string>; customerId?: string }>)
       : [];
     if (!locId || !vendorId) return;
     for (const row of rows) {
@@ -316,6 +317,8 @@ export async function prepareStockMoves(
         vendorId,
         ...(invoiceId ? { invoiceId } : {}),
         ...(typeof row.lineId === 'string' && row.lineId ? { lineId: row.lineId } : {}),
+        ...(row.labels ? { labels: row.labels } : {}),
+        ...(row.customerId ? { customerId: row.customerId } : {}),
         entry,
       });
     }
@@ -503,17 +506,17 @@ export async function prepareStockMoves(
       const snap = await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId));
       historyByItem.set(itemId, snap.docs.map(d => d.data() as StockMove));
     }
-    const pairs = new Set(consignedPending.map(c => `${c.locationId}\u0000${c.itemId}`));
+    const pairs = new Set(consignedPending.map(c => `${c.locationId}\u0000${c.itemId}\u0000${c.vendorId}`));
     for (const pair of pairs) {
-      const [locationId, itemId] = pair.split('\u0000');
+      const [locationId, itemId, vendorId] = pair.split('\u0000');
       const item = itemById.get(itemId);
       if (!item || item.workspaceId !== workspaceId) {
         throw new LedgerPostingError(404, `Inventory item ${itemId} not found in this workspace.`);
       }
       const locNode = locNodes.find(n => n.id === locationId);
       const locName = (locNode?.description || locationId).trim();
-      let before = consignorItemHoldings(locationId, itemId, historyByItem.get(itemId) || [], locNodes);
-      const bucket = consignedPending.filter(c => c.locationId === locationId && c.itemId === itemId);
+      let before = consignorItemHoldings(locationId, itemId, historyByItem.get(itemId) || [], locNodes, vendorId);
+      const bucket = consignedPending.filter(c => c.locationId === locationId && c.itemId === itemId && c.vendorId === vendorId);
       const ordered = [
         ...bucket.filter(c => c.kind === 'sale-reversal'),
         ...bucket.filter(c => c.kind === 'sale'),
@@ -540,6 +543,8 @@ export async function prepareStockMoves(
           transactionId: c.entry.id,
           ...(c.invoiceId ? { documentType: 'invoice' as const, documentId: c.invoiceId } : {}),
           ...(c.lineId ? { documentLineId: c.lineId } : {}),
+          ...(c.labels ? { labels: c.labels } : {}),
+          ...(c.customerId ? { customerId: c.customerId } : {}),
           locationId,
           vendorId: c.vendorId,
           ownedBy: { vendorId: c.vendorId },

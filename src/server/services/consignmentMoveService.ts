@@ -75,7 +75,7 @@ export async function consignmentMoveInTransaction(
     )
   ).docs.map(d => d.data() as StockMove);
 
-  const before = consignorItemHoldings(locNode.id, input.itemId, history, nodes);
+  const before = consignorItemHoldings(locNode.id, input.itemId, history, nodes, vendorId);
   const signedQty = input.direction === 'receive' ? input.quantity : -input.quantity;
   if (input.direction === 'return' && input.quantity > before) {
     throw new StockAdjustmentError(

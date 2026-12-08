@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "ab6f2cb3248fbbe987af321c83e3572b9aa9e6e6",
+  "sourceRevision": "87b4766e12dc689419b4e0313bc910e31f7ec2b7",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -18137,7 +18137,7 @@
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "adfc480e4064cbbf92d1c6399ab9b7963e1ca357d17f05cee675147fadbefe14",
+      "fingerprint": "98ce46390f6c4d0917608921c3cda50d654ae473c9f4ebc6a6292e55fcebf331",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18172,7 +18172,7 @@
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "adfc480e4064cbbf92d1c6399ab9b7963e1ca357d17f05cee675147fadbefe14",
+      "fingerprint": "98ce46390f6c4d0917608921c3cda50d654ae473c9f4ebc6a6292e55fcebf331",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18208,7 +18208,7 @@
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "adfc480e4064cbbf92d1c6399ab9b7963e1ca357d17f05cee675147fadbefe14",
+      "fingerprint": "98ce46390f6c4d0917608921c3cda50d654ae473c9f4ebc6a6292e55fcebf331",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18244,7 +18244,7 @@
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "adfc480e4064cbbf92d1c6399ab9b7963e1ca357d17f05cee675147fadbefe14",
+      "fingerprint": "98ce46390f6c4d0917608921c3cda50d654ae473c9f4ebc6a6292e55fcebf331",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18530,6 +18530,7 @@
         "src/tests/a183-entry-and-staged-attachments.test.tsx",
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/assistant-model-eval.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -18645,6 +18646,7 @@
         "src/tests/a183-entry-and-staged-attachments.test.tsx",
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
         "src/tests/aud01-statement-scope.test.tsx",
@@ -18753,6 +18755,7 @@
         "src/tests/a183-entry-and-staged-attachments.test.tsx",
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
         "src/tests/aud01-statement-scope.test.tsx",
@@ -18862,6 +18865,7 @@
         "src/tests/a183-entry-and-staged-attachments.test.tsx",
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
         "src/tests/aud01-statement-scope.test.tsx",
@@ -18972,6 +18976,7 @@
         "src/tests/a183-entry-and-staged-attachments.test.tsx",
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
         "src/tests/aud01-statement-scope.test.tsx",
@@ -19078,6 +19083,7 @@
         "src/tests/a183-entry-and-staged-attachments.test.tsx",
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
         "src/tests/aud01-statement-scope.test.tsx",
@@ -19185,6 +19191,7 @@
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/a286-assistant-hebrew.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
         "src/tests/aud01-statement-scope.test.tsx",
@@ -19312,6 +19319,7 @@
         "src/tests/a183-entry-and-staged-attachments.test.tsx",
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/assistant-model-eval.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -19423,6 +19431,7 @@
         "src/tests/a183-entry-and-staged-attachments.test.tsx",
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/assistant-model-eval.test.ts",
         "src/tests/attachments-ui.test.tsx",
@@ -19534,6 +19543,7 @@
         "src/tests/a183-entry-and-staged-attachments.test.tsx",
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
         "src/tests/aud01-statement-scope.test.tsx",
@@ -19641,6 +19651,7 @@
         "src/tests/a183-entry-and-staged-attachments.test.tsx",
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
         "src/tests/aud01-statement-scope.test.tsx",
@@ -19747,6 +19758,7 @@
         "src/tests/a183-entry-and-staged-attachments.test.tsx",
         "src/tests/a185-draft-credit-note-from-invoice.test.tsx",
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/approval-notifications.test.ts",
         "src/tests/attachments-ui.test.tsx",
         "src/tests/aud01-statement-scope.test.tsx",
@@ -35791,13 +35803,39 @@
       "id": "express-route:src/server/routes/emailRoutes.ts:emailRouter.get '/log/:documentId'#1",
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
-      "line": 63,
+      "line": 76,
       "operation": "emailRouter.get '/log/:documentId'",
       "fingerprint": "3d47b4f6bc2c7820c581aba56ab3d4c0b22bb66d5ef7247640a3029c45341083",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/log/:documentId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/email-events-replay.test.ts",
+        "src/tests/email-webhook-csrf.test.ts",
+        "src/tests/emails.test.ts",
+        "src/tests/security-s16-s18-s34-data-protection.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
+        "src/tests/validation-guard.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/emailRoutes.ts:emailRouter.post '/dunning/:claimId/reconcile'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/emailRoutes.ts",
+      "line": 41,
+      "operation": "emailRouter.post '/dunning/:claimId/reconcile'",
+      "fingerprint": "43574a863f0c4f6bab37748e3f7b22190dba5b4b0ec56f675ac8e2f37ce1c9c8",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/dunning/:claimId/reconcile'",
         "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -35843,7 +35881,7 @@
       "id": "express-route:src/server/routes/emailRoutes.ts:emailRouter.post '/statements'#1",
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
-      "line": 45,
+      "line": 58,
       "operation": "emailRouter.post '/statements'",
       "fingerprint": "ce5c83be8189c3612dd5f8a11fcc424adbf52801940595667d2ec6327a174164",
       "policy": "route-unreviewed",
@@ -35869,7 +35907,7 @@
       "id": "express-route:src/server/routes/emailRoutes.ts:emailWebhookRouter.post '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
-      "line": 126,
+      "line": 139,
       "operation": "emailWebhookRouter.post '/'",
       "fingerprint": "03cc42dfb1773eef56adb4889d4f274a68580a8e88a065f94c9e838499c3e88a",
       "policy": "route-unreviewed",
@@ -46686,6 +46724,7 @@
       "relatedTests": [
         "src/tests/a180-customer-activity-timeline.test.tsx",
         "src/tests/a70-dunning-send-and-schedule.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/aud04-scheduled-report-delivery.test.ts",
         "src/tests/cmd1-support.test.ts",
         "src/tests/emails.test.ts",
@@ -46715,6 +46754,7 @@
       "relatedTests": [
         "src/tests/a180-customer-activity-timeline.test.tsx",
         "src/tests/a70-dunning-send-and-schedule.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/aud04-scheduled-report-delivery.test.ts",
         "src/tests/cmd1-support.test.ts",
         "src/tests/emails.test.ts",
@@ -46744,6 +46784,7 @@
       "relatedTests": [
         "src/tests/a180-customer-activity-timeline.test.tsx",
         "src/tests/a70-dunning-send-and-schedule.test.tsx",
+        "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/aud04-scheduled-report-delivery.test.ts",
         "src/tests/cmd1-support.test.ts",
         "src/tests/emails.test.ts",
@@ -49483,6 +49524,10 @@
     {
       "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/emails/dunning/:claimId/reconcile"
     },
     {
       "method": "POST",

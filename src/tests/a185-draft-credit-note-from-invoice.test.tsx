@@ -371,3 +371,45 @@ describe('A-185: buildDraftCreditNoteFromInvoice & server draft-then-issue posti
     assert.equal(updateInput.data.status, 'open');
   });
 });
+
+it('invoice-linked issuance rechecks current eligibility and aggregate credits under concurrent requests (JPY/KWD)', async () => {
+  // Serialize commits as PostgreSQL's SERIALIZABLE conflict/retry does. Both prepares can still
+  // observe the same original invoice; only the in-transaction predicate decides the winner.
+  class SerialDb extends MemoryDb {
+    private tail: Promise<unknown> = Promise.resolve();
+    override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
+      const next = this.tail.then(() => super.runTransaction(handler));
+      this.tail = next.catch(() => undefined);
+      return next as Promise<T>;
+    }
+  }
+  for (const [currency, total] of [['JPY', 10000], ['KWD', 100000]] as const) {
+    const ws = `issue-${currency}`;
+    const db = new SerialDb();
+    seedBooks(db, ws, currency);
+    const inv = { id: `${ws}-inv`, workspaceId: ws, customerId: `${ws}_c1`, status: 'sent', amountCents: total, currency, date: '2026-11-01' };
+    db.seed(`invoices/${inv.id}`, inv);
+    const run = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown) =>
+      runRegisteredCommand(fakeRequest(owner, input), { definition, workspaceId: ws, input }, runnerDependencies(db));
+    for (const id of ['a', 'b']) {
+      assert.equal((await run(creditNoteCreateCommand, { creditNote: { id, customerId: inv.customerId, invoiceId: inv.id, amountCents: total,
+        remainingCents: total, currency, status: 'draft', date: '2026-11-02', number: `CN-${id}` } })).ok, true);
+    }
+    const outcomes = await Promise.all(['a', 'b'].map(id => run(creditNoteUpdateCommand, { id, data: { status: 'open' } })));
+    assert.equal(outcomes.filter(o => o.ok).length, 1);
+    assert.equal(outcomes.filter(o => !o.ok && o.status === 409).length, 1);
+    const loser = db.read('creditNotes/a')?.status === 'draft' ? 'a' : 'b';
+    assert.equal(db.read(`creditNotes/${loser}`)?.status, 'draft');
+    const txs = db.entries('transactions').map(d => d.data as unknown as Transaction);
+    assert.equal(accountBalance(txs, `${ws}_ar`), -total, 'only one invoice amount was credited');
+    // Standalone credits do not consume the invoice-specific cap.
+    assert.equal((await run(creditNoteCreateCommand, { creditNote: { customerId: inv.customerId, amountCents: total,
+      remainingCents: total, currency, status: 'open', date: '2026-11-02', number: 'standalone' } })).ok, true);
+    for (const patch of [{ status: 'void' }, { currency: 'USD' }, { customerId: 'someone-else' }, { amountCents: total / 2 }]) {
+      db.seed(`invoices/${inv.id}`, { ...inv, ...patch });
+      const before = JSON.stringify(db.entries('transactions'));
+      assert.equal((await run(creditNoteUpdateCommand, { id: loser, data: { status: 'open' } })).ok, false);
+      assert.equal(JSON.stringify(db.entries('transactions')), before);
+    }
+  }
+});

@@ -7,6 +7,8 @@ import { allocateCents } from '../../lib/Allocation';
 import { BILL_ACCRUAL_TYPE, billItemProblem, billStockLines, planStandardReceipt } from '../../lib/billStock';
 import {
   ensureConsignmentAccruedAccount,
+  consignmentSettlementCoordinates,
+  allocateConsignmentSettlementLines,
   isConsignorLocationNode,
   resolveLocationNode,
   type ConsignmentSettlementMeta,
@@ -214,7 +216,9 @@ export async function postBillLedger(
         type: BILL_ACCRUAL_TYPE,
         consignmentSettlement,
       },
-      lines: settlementLines,
+      lines: allocateConsignmentSettlementLines(settlementLines, consignmentSettlementCoordinates(
+        getTransactions(context), consignmentSettlement.saleTxIds || [], accruedAccount.id,
+      )),
     };
     txsToPost.push(inBaseCurrency(settlementTx, workspaceId, context, billData.metadata?.rateUsed as never));
   } else {

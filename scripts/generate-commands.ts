@@ -78,10 +78,6 @@ function sharedFragments(values: unknown[]): SharedFragments {
   return { entries, byKey: new Map(entries.map(entry => [entry.key, entry])) };
 }
 
-function schemaName(name: string): string {
-  return `CommandInput_${name.replace(/[^A-Za-z0-9]+/g, '_')}`;
-}
-
 export function renderCommandArtifacts(): Record<string, string> {
   const definitions = commandRegistry.list().map(command => ({
     name: command.name,
@@ -224,7 +220,8 @@ export function renderCommandArtifacts(): Record<string, string> {
   ].join('\n');
   const openApiSchemas = [
     '// @generated',
-    `export const COMMAND_INPUT_SCHEMA_NAMES = ${safeJson(Object.fromEntries(definitions.map(command => [command.name, schemaName(command.name)])))} as const;`,
+    "import { commandRegistry } from './defaultRegistry';",
+    `export const COMMAND_INPUT_SCHEMA_NAMES = Object.fromEntries(commandRegistry.list().map(({ name }) => [name, \`CommandInput_\${name.replace(/[^A-Za-z0-9]+/g, '_')}\`])) as Readonly<Record<${names.map(name => JSON.stringify(name)).join(' | ')}, string>>;`,
     '',
   ].join('\n');
   // SBX-2: the system prompt ships inside the server bundle, byte-identical to the Markdown the owner

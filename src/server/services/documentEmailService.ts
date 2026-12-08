@@ -215,14 +215,29 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     sentBy: input.system ? 'schedule' : input.uid,
     ...(paper ? { againstPreference: paper } : {}),
   };
+  // Claim the workspace/invoice/step before the external effect. A pending/ambiguous claim is
+  // never automatically expired: Postmark/SendGrid cannot guarantee an idempotent retry.
+  const claimRef = dunningStep ? db.collection('emailEvents').doc(`dunning-${crypto.createHash('sha256').update(JSON.stringify([input.workspaceId, input.invoiceId, dunningStep])).digest('hex')}`) : undefined;
+  const providerKey = claimRef ? await db.runTransaction(async tx => {
+    const claim = (await tx.get(claimRef)).data();
+    const fresh = (await tx.get(invoiceRef)).data();
+    if (!fresh || fresh.workspaceId !== input.workspaceId || NOT_ISSUED.has(String(fresh.status)) || calculateAmountDue(fresh) !== outstandingCents || String(fresh.dueDate || '').slice(0, 10) !== due) throw new EmailSendError(409, 'The invoice is no longer eligible for dunning.');
+    if (claim && claim.event !== 'retry-authorized') throw new EmailSendError(409, 'Dunning delivery is already claimed. If its outcome is pending, check the provider and reconcile the send log before retrying.');
+    const attempt = Number(claim?.attempt || 0) + 1;
+    tx.set(claimRef, { id: claimRef.id, ...logBase, event: 'pending', attempt, timestamp: new Date().toISOString() });
+    return `${claimRef.id}-${attempt}`;
+  }) : undefined;
   let result;
   try {
-    result = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments });
+    result = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments, ...(providerKey ? { idempotencyKey: providerKey } : {}) });
   } catch (err) {
-    await logEmailEvent(db, { ...logBase, event: 'failed', error: err instanceof Error ? err.message.slice(0, 300) : String(err) });
+    if (claimRef) await claimRef.update({ event: 'ambiguous', error: 'Provider outcome unknown; verify delivery before authorizing a retry.' }).catch(() => undefined);
+    else await logEmailEvent(db, { ...logBase, event: 'failed', error: err instanceof Error ? err.message.slice(0, 300) : String(err) });
     throw new EmailSendError(502, `The email could not be sent: ${err instanceof Error ? err.message : String(err)}`);
   }
-  await logEmailEvent(db, { ...logBase, event: 'sent', provider: result.provider, messageId: result.messageId || null });
+  const delivery = { event: 'sent', provider: result.provider, messageId: result.messageId || null };
+  if (claimRef) await claimRef.update(delivery);
+  else await logEmailEvent(db, { ...logBase, ...delivery });
 
   const now = new Date().toISOString();
   const metadata: Record<string, unknown> = {
@@ -282,6 +297,21 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     invoiceUrl: link,
     ...(dunningStep ? { dunningStep, dunningLog: nextDunningLog } : {}),
   };
+}
+
+/** An owner verifies the provider outcome; an ambiguous claim is never blindly resent. */
+export async function reconcileDunning(db: Firestore, workspaceId: string, uid: string, claimId: string, sent: boolean, evidence: string) {
+  if (!claimId.startsWith('dunning-') || !evidence.trim() || evidence.length > 1000) throw new EmailSendError(400, 'Record the provider evidence before reconciling.');
+  await db.runTransaction(async tx => {
+    const ws = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    if (!ws || workspaceRole(ws, uid) !== 'owner') throw new EmailSendError(403, 'Only an owner can reconcile an ambiguous delivery.');
+    const ref = db.collection('emailEvents').doc(claimId);
+    const row = (await tx.get(ref)).data();
+    if (!row || row.workspaceId !== workspaceId || !['pending', 'ambiguous'].includes(String(row.event))) throw new EmailSendError(409, 'This delivery is not awaiting reconciliation.');
+    // Never release an actively running request. A crashed request remains safely blocked for review.
+    if (Date.now() - Date.parse(String(row.timestamp)) < 15 * 60_000) throw new EmailSendError(409, 'Wait 15 minutes for the active delivery to finish before reconciling.');
+    tx.update(ref, { event: sent ? 'sent' : 'retry-authorized', reconciledBy: uid, evidence: evidence.trim(), reconciledAt: new Date().toISOString() });
+  });
 }
 
 /**
@@ -385,7 +415,7 @@ export async function emailLog(db: Firestore, workspaceId: string, documentId: s
   const snap = await db.collection('emailEvents').where('workspaceId', '==', workspaceId).where('documentId', '==', documentId).limit(200).get();
   return snap.docs
     .map(d => d.data())
-    .map(e => ({ event: e.event, recipient: e.recipient, subject: e.subject || null, template: e.template || null, provider: e.provider || null, error: e.error || null, againstPreference: e.againstPreference || null, timestamp: e.timestamp }))
+    .map(e => ({ id: e.id || null, event: e.event, recipient: e.recipient, subject: e.subject || null, template: e.template || null, provider: e.provider || null, error: e.error || null, againstPreference: e.againstPreference || null, timestamp: e.timestamp }))
     .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
 }
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { consigneeLocationHoldings, consignorLocationHoldings } from '../../lib/consignmentStock';
+import { consigneeLocationHoldings, consignorLocationHoldings, resolveLocationNode } from '../../lib/consignmentStock';
 import type { StockMove } from '../../lib/stockMoves';
 import type { DimensionNode } from '../../types';
 import { HttpError } from '../auth/requestUser';
@@ -157,6 +157,9 @@ async function checkConsignee(
       const nodes = cur && !loaded.nodes.some(n => n.id === nodeId)
         ? [...loaded.nodes, { ...(cur as unknown as DimensionNode), id: nodeId, dimensionId: 'location' }]
         : loaded.nodes;
+      if (loaded.moves.some(m => m.ownedBy && m.ownedBy.vendorId !== nextMark.vendorId && (m.locationId === nodeId || resolveLocationNode(m.locationId || '', nodes)?.id === nodeId))) {
+        throw new CommandRefusal('This location has stock history for another supplier. Use a new location ID.', 409, 'CONFLICT');
+      }
       const ownedHere = consigneeLocationHoldings(nodeId, loaded.moves, nodes);
       if (ownedHere > 0) {
         throw new CommandRefusal(
@@ -190,6 +193,9 @@ async function checkConsignee(
       }
     }
     if (wasSupplier && (archiving || droppingSupplier)) {
+      if (droppingSupplier && loaded.moves.some(m => m.ownedBy && (m.locationId === nodeId || resolveLocationNode(m.locationId || '', nodes)?.id === nodeId))) {
+        throw new CommandRefusal('Supplier ownership is fixed after stock history exists. Use a new location for another supplier; historical sales can still be reversed here.', 409, 'CONFLICT');
+      }
       const held = consignorLocationHoldings(nodeId, loaded.moves, nodes);
       if (held > 0) {
         throw new CommandRefusal(

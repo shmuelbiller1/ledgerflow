@@ -364,6 +364,11 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
         getQuery(db.collection('bills').where('workspaceId', '==', workspaceId)),
       ]);
       const txs = saleSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Transaction);
+      if (!reader) {
+        const ids = ((settlementMeta as { saleTxIds?: string[] }).saleTxIds || []);
+        context.transactions = [...(context.transactions || []), ...txs.filter(tx => ids.includes(tx.id) && !(context.transactions || []).some(t => t.id === tx.id))];
+      }
+
       const bills = billSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Bill);
       const problem = validateConsignmentSettlement({
         postingDate: String(document.date || document.issueDate || '').slice(0, 10),
@@ -444,6 +449,24 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
     await checkConsignmentSettlement(t);
+    // Invoice-linked issuance is a claim against the current invoice, not a browser's draft snapshot.
+    // Predicate reads share the SERIALIZABLE commit, so concurrent credits cannot both consume it.
+    if (collection === 'creditNotes' && action !== 'delete' && document.invoiceId && !['draft', 'void'].includes(String(document.status))) {
+      const invoice = (await t.get(db.collection('invoices').doc(String(document.invoiceId)))).data();
+      const credits = await t.get(db.collection('creditNotes').where('workspaceId', '==', workspaceId).where('invoiceId', '==', document.invoiceId));
+      if (!invoice || invoice.workspaceId !== workspaceId || !invoice.status || ['draft', 'void', 'cancelled', 'rejected'].includes(String(invoice.status)) || !(Number(invoice.amountCents) > 0)) {
+        throw new BulkRefusal(409, { error: 'The linked invoice is no longer eligible for a credit.' });
+      }
+      if (invoice.customerId !== document.customerId || String(invoice.currency) !== String(document.currency)) {
+        throw new BulkRefusal(409, { error: 'Credit customer and currency must match the current linked invoice.' });
+      }
+      const issued = credits.docs.filter(d => d.id !== docId && !['draft', 'void', 'cancelled', 'rejected'].includes(String(d.data().status)))
+        .reduce((sum, d) => sum + Number(d.data().amountCents || 0), 0);
+      if (issued + Number(document.amountCents) > Number(invoice.amountCents)) {
+        throw new BulkRefusal(409, { error: 'Issued credits would exceed the current linked invoice total. Reduce this draft before issuing.' });
+      }
+    }
+
     try {
       for (const date of datesToCheck) assertPostingOpen(date, state.workspace as never, user.uid);
       if (guardAction !== 'create' && state.existingEntity && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity.status || '')) && typeof state.existingEntity.date === 'string' && state.existingEntity.date) {

@@ -252,6 +252,7 @@ export async function postInvoiceLedger(
       accruedAccount: { id: accruedAccount.id, name: accruedAccount.name },
       items: loadedInventory,
       nodes: dimensionNodes,
+      originalAccruals: existingTxs.filter(tx => tx.metadata?.type === CONSIGNMENT_COGS_TYPE),
     });
     if (consignmentAccruals.length > 0) {
       if (accruedCreated && context?.accounts && !context.accounts.some(a => a.id === accruedAccount.id)) {

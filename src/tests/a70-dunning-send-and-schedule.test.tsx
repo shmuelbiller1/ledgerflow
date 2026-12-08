@@ -335,3 +335,74 @@ describe('A-70: dunning letters server send, once-per-step log, and workspace sc
     await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'Send step 2 email' }), null, 'step 2 is no longer due after send'));
   });
 });
+
+test('dunning claims survive concurrent manual/cron sends and provider-acceptance bookkeeping failures (JPY/KWD)', async () => {
+  class DeliveryDb extends MemoryDb {
+    private tail: Promise<unknown> = Promise.resolve();
+    failDeliveryLog = false;
+    failInvoiceLog = false;
+    override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
+      const next = this.tail.then(() => super.runTransaction(handler));
+      this.tail = next.catch(() => undefined);
+      return next as Promise<T>;
+    }
+    override recordDirectWrite(write: Parameters<MemoryDb['recordDirectWrite']>[0]) {
+      if (this.failDeliveryLog && write.path.startsWith('emailEvents/') && write.data?.event === 'sent') {
+        this.failDeliveryLog = false;
+        throw new Error('Acknowledgement persistence unavailable');
+      }
+      if (this.failInvoiceLog && write.path === 'invoices/inv') {
+        this.failInvoiceLog = false;
+        throw new Error('Invoice metadata persistence unavailable');
+      }
+      return super.recordDirectWrite(write);
+    }
+  }
+  const { reconcileDunning } = await import('../server/services/documentEmailService');
+  try {
+    for (const [currency, amountCents] of [['JPY', 20000], ['KWD', 42375]] as const) {
+      const db = new DeliveryDb();
+      db.seed('workspaces/ws', { uid: 'owner', members: ['owner', 'viewer'], roles: { owner: 'owner', viewer: 'viewer' }, currency,
+        reminderSettings: { dunningSchedule: [{ step: 1, fromDaysOverdue: 5 }, { step: 2, fromDaysOverdue: 15 }, { step: 3, fromDaysOverdue: 30 }] } });
+      db.seed('customers/c', { workspaceId: 'ws', name: 'Buyer', email: 'buyer@example.test' });
+      db.seed('invoices/inv', { id: 'inv', workspaceId: 'ws', customerId: 'c', status: 'sent', currency, amountCents,
+        date: shift(getLocalDateISO(), -20), dueDate: shift(getLocalDateISO(), -8) });
+      const outbox: MailMessage[] = [];
+      setMailTransportForTests(async msg => { outbox.push(msg); return { delivered: true, provider: 'test', messageId: 'accepted-1' }; });
+      db.failDeliveryLog = true;
+      const send = (system = false) => emailInvoice(db as never, { workspaceId: 'ws', invoiceId: 'inv', uid: 'owner', template: 'dunning', baseUrl: 'https://app.example.test', system });
+      const both = await Promise.allSettled([send(), send(true)]);
+      assert.equal(outbox.length, 1, 'one provider call, even though both callers fail/receive ambiguity');
+      assert.equal(both.filter(x => x.status === 'rejected').length, 2);
+      const claim = db.entries('emailEvents')[0];
+      assert.equal(claim.data.event, 'pending', 'accepted but unrecorded outcome is not automatically retried');
+      assert.match(outbox[0].idempotencyKey || '', /^dunning-[a-f0-9]{64}-1$/);
+      await assert.rejects(send, /already claimed/);
+      assert.equal(outbox.length, 1);
+      await assert.rejects(() => reconcileDunning(db as never, 'ws', 'viewer', claim.id, true, 'Provider shows acceptance'), /Only an owner/);
+      await assert.rejects(() => reconcileDunning(db as never, 'ws', 'owner', claim.id, true, 'Provider shows acceptance'), /15 minutes/);
+      db.seed(`emailEvents/${claim.id}`, { ...claim.data, timestamp: new Date(Date.now() - 16 * 60000).toISOString() });
+      await reconcileDunning(db as never, 'ws', 'owner', claim.id, true, 'Provider confirms accepted-1; no resend');
+      await assert.rejects(send, /No new dunning step/);
+      assert.equal(outbox.length, 1);
+      assert.equal(db.read(`emailEvents/${claim.id}`)?.reconciledBy, 'owner');
+      // A sent claim is authoritative even if the invoice's human-readable metadata update fails.
+      const invoice = db.read('invoices/inv')!;
+      db.seed('invoices/inv', { ...invoice, dueDate: shift(getLocalDateISO(), -20) });
+      db.failInvoiceLog = true;
+      await assert.rejects(send, /Invoice metadata persistence unavailable/);
+      assert.equal(outbox.length, 2);
+      await assert.rejects(send, /No new dunning step/);
+      assert.equal(outbox.length, 2);
+      // Explicitly verified NON-delivery can release only that claim, with a new provider attempt key.
+      const next = db.entries('emailEvents').find(x => x.data.dunningStep === 2)!;
+      db.seed(`emailEvents/${next.id}`, { ...next.data, event: 'ambiguous', timestamp: new Date(Date.now() - 16 * 60000).toISOString() });
+      await reconcileDunning(db as never, 'ws', 'owner', next.id, false, 'Provider search confirms no delivery for this attempt');
+      await send();
+      assert.equal(outbox.length, 3);
+      assert.match(outbox[2].idempotencyKey!, /-2$/);
+    }
+  } finally {
+    setMailTransportForTests(null);
+  }
+});
