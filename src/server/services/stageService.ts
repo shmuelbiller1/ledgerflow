@@ -119,6 +119,11 @@ export async function moveToStageInTransaction(
   const currentRecord = current?.record && typeof current.record === 'object'
     ? current.record as Record<string, unknown>
     : {};
+  // A truncated derived id must never let one record overwrite another record's stage.
+  if (current && (current.kind !== 'recordStage' || current.workspaceId !== input.workspaceId
+    || currentRecord.type !== kind || currentRecord.id !== input.id)) {
+    throw new StageError(409, 'Another record already uses this stage identifier');
+  }
   const previousStage = current?.kind === 'recordStage' && current.workspaceId === input.workspaceId
     && currentRecord.type === kind && currentRecord.id === input.id && typeof current.stage === 'string' ? current.stage : '';
   const stage = input.stage === '' || input.stage === null ? '' : input.stage;
