@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "8731fae60a8d181029cdf86540c2006f7da4240e",
+  "sourceRevision": "f6682ed079d2833ef5c9b7ae6a601410fd9a20fa",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -65,1652 +65,6 @@
       "privilegedConnection": "UNKNOWN: network candidate only; provider credentials are a separate privilege boundary"
     }
   },
-  "runtimeRoutes": [
-    {
-      "method": "GET",
-      "path": "/api/activity-feed"
-    },
-    {
-      "method": "POST",
-      "path": "/api/ai/process"
-    },
-    {
-      "method": "GET",
-      "path": "/api/cron/daily"
-    },
-    {
-      "method": "POST",
-      "path": "/api/csp-report"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/csp-report/summary"
-    },
-    {
-      "method": "GET",
-      "path": "/api/csp-report/summary"
-    },
-    {
-      "method": "GET",
-      "path": "/api/health"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/balance-sheet"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/balance-sheet-by-label"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/budget-actual-periods"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/budget-vs-actual"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/by-label"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/cash-flow"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/explain"
-    },
-    {
-      "method": "POST",
-      "path": "/api/reports/explain"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/general-ledger"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/group-summary"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/inventory-details"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/party-aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/party-balances"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/payment-methods"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/pl"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/profit-and-loss"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/registry"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/registry/:reportId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/statement"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/stock-aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/trial-balance"
-    },
-    {
-      "method": "POST",
-      "path": "/api/upload-bank-csv"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/archive"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/groups"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/account/groups"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/account/groups/:id"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/account/groups/:id"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/account/groups/:id/lines"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/account/groups/:id/rates"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/account/groups/:id/share"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/account/groups/:id/share/:uid"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/my-data"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/notification-email"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/account/notification-email"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/practice"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/recovery-codes"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/account/recovery-codes"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/account/recovery-codes/use"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/two-step"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/admin/audit-logs"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/admin/error-logs"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/admin/give-access"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/admin/global-config"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/admin/global-config"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/admin/integrity/orphan-scan"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/admin/telemetry"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/admin/users"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/admin/users/:userId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/admin/users/:userId/role"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/admin/workspaces/:workspaceId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/ai/process"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/audit/deep"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/audit/jobs/:job_id"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/auth/audit"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/auth/delete-account"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/auth/login-audits"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/auth/password-sign-in"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/auth/revoke-sessions"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/auth/sessions"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/auth/workspaces/:workspaceId/member-security"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/activity"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/asset-register"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/chart-exploration"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/closed-through"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/customer-gross-profit"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/customer-lifetime-value"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/depreciation-ledger"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/entry-query"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/entry-years"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/expense-by-category"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/general-ledger"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/income-by-source"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/item-group-margin"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/monthly-averages"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/profitability"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/purchase-trends"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/registration-threshold"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/sales-by-item"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/sales-trends"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/spread-waterfall"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/tag-breakdown"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/top-lines"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/transactions-by-reference"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/bank/map"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/billing/checkout"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/billing/portal"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/billing/record-compute"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/billing/status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/billing/verify-session"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/brain/analyze"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/brain/classify"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/brain/classify-batch"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/commands/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/commands/:name"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/commands/:name"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/commands/:name/preview"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/consolidation/close-status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/consolidation/eliminate"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/currency/:endpoint"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/documents/:type/:id/pdf"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/documents/:type/:id/pdf"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/documents/:type/:id/post"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/documents/zip"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/email-events/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/forensics/anomaly-scan"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/fx/rate"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/fx/rates/:base"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/integrations"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/adjust"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/cogs"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/count"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/deliveries"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/inventory/deliveries/:deliveryId/note"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/deliveries/:deliveryId/undo"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/deliveries/returns"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/landed-cost/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/landed-cost/:entryId/undo"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/revalue"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/inventory/stock-closing"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/stock-closing"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/inventory/stock-policy"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/transfer"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/invites/:token"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/invites/:token/accept"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/invoices/public/:token"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/invoices/public/:token/pay"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/invoices/public/estimate/:token"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/invoices/public/estimate/:token/sign"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/invoices/public/portal/:token"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/keys/:keyId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/keys/provision"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/keys/revoke/:keyId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/label-transactions"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/lease/capitalize"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/lease/rent-roll"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/lease/trust-reconciliation"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/ledger"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/ledger"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/ledger/diagnostics"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/ledger/match"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/logs"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/amortization"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/depreciation"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/inventory/eoq"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/inventory/wac"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/kpi"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/temporal"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/valuation"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/metrics"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/metrics/summary"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/open-items/confirm"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/open-items/preview"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/openapi.json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/:paymentId/apply"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/:paymentId/void"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/credits/apply"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/credits/auto-apply"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/credits/refund"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/deposits"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/payout-run"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/payments/volume-summary"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/plaid/banks"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/plaid/create_link_token"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/plaid/disconnect"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/plaid/exchange_public_token"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/plaid/reconnected"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/plaid/sync"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/projects"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/projects"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/public/registration-status"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/public/status"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/balance-sheet"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/balance-sheet-by-label"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/budget-actual-periods"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/budget-vs-actual"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/by-label"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/cash-flow"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/explain"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/reports/explain"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/general-ledger"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/group-summary"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/inventory-details"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/party-aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/party-balances"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/payment-methods"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/pl"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/profit-and-loss"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/registry"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/registry/:reportId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/statement"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/stock-aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/trial-balance"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/repost/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/repost/queue"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/revenue/recognize"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/sandboxes/:sandboxId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/sandboxes/:sandboxId/commands"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/sandboxes/:sandboxId/records/:collection"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/sandboxes/:sandboxId/records/:collection/:recordId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/sandboxes/:sandboxId/steps"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/sandboxes/:sandboxId/steps/:stepId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/sandboxes/:sandboxId/steps/:stepId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/sandboxes/:sandboxId/steps/batch"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/sandboxes/:sandboxId/steps/order"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/sandboxes/:sandboxId/tools"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/sandboxes/:sandboxId/tools/:tool"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/schedule/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/support/tickets/:id/messages"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/support/tickets/:id/status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/system/recurring/process"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/system/telemetry/errors/digest"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/tax/:endpoint"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/tax/address-rate"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/telemetry/errors"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/transactions/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/transactions/:id"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/transactions/:id"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/:id/reverse"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/transactions/bank-lines/:id"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/bank-lines/:id/pay"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/bank-lines/:id/split"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/bank-lines/apply-rules"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/batch"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/batch-create"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/bulk"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/close-month"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/close-year"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/intercompany/post"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/migrate-dimensions"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/period-balances/rebuild"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/transactions/period-closings"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/recategorize"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/reconcile"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/reconciliation/clear"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/reconciliation/complete"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/reconciliation/match"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/transactions/reconciliation/status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/reset"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/revaluation/preview"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/revaluation/run"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/revaluation/undo"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/user/ai-key"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/user/ai-key"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/user/ai-key-status"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/webhooks"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/alerts"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/allocation-rules/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/apply-template"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/approval-delegate/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/disposal/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/disposal/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/in-service/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/in-service/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/transfer/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/transfer/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/attachments/:attachmentId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/audit-chain/verify"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/bills/:billId/spread"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/bills/:billId/spread/undo"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/branding-profiles/"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/branding/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/branding/preview"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/budget-control/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/cancel-deletion"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/chart-accounts/merge"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/chart-accounts/merge/preview"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/contacts/:side/:id"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/contacts/merge"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/customer-groups/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/emails/invoices/:invoiceId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/emails/log/:documentId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/emails/statements"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/entry-links/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/entry-links/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/entry-links/:linkId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/estimates/:estimateId/sign-link/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/eu-reports/ec-sales-list"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/eu-reports/intrastat"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/export"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/facts/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/import-maps"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/import-records"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/import-records/:batchId/undo"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/incoming-events/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/invites"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/invites"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/invites/:inviteId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/spread"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/spread/undo"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/write-off"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/write-off/reverse"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/journal-templates/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/journal-templates/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/journal-templates/:templateId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/members"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/members"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/members/:memberUid"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/modules"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/modules/records"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/next-number"
-    },
-    {
-      "method": "_ALL",
-      "path": "/api/v1/workspaces/:workspaceId/next-number"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/numbering/"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/numbering/:type"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/opening-balances"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/approve"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/payslips/:employeeId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/reject"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/approval"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/imports/"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/posting"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/payment-ledger/backfill"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/payment-types/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/periods/:month/balance-check"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/:month/close"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/:month/depreciation"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/:month/reopen"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/:month/sign-off"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/periods/close-steps"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/relock"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/unlock"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/price-lists/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/queries/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/queries/:queryId/close"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/queries/:queryId/reply"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/report-schedules/:scheduleId/send-now"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/report-schedules/preview"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/restore"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/retention"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/return-authorizations/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/return-authorizations/:rmaId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/role-dashboards/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/roles"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/roles"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/workspaces/:workspaceId/roles/:uid"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/sales-reps/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/accept"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/assistant/turn"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/assistant/turn/:turnId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/commands"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/records/:collection"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/records/:collection/:recordId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/reject"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId/undo"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/batch"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/order"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/token"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/tools"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/tools/:tool"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn/:turnId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/memory"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/memory/export"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/remembered"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/security/two-person"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/security/two-step"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/setup-complete"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/stages/"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/stages/"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/stages/sets"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/tags/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/tags/change"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/:taskId"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/:taskId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/watching"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/watching"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/watching/:watchId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/tax-profiles/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/tax-returns/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/tax-returns/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/tax-returns/preview"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/time/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/time/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/time/:entryId"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/workspaces/:workspaceId/time/:entryId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/time/invoiced"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/time/move"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/time/rates"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/usage"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/usage/assistant-turns"
-    },
-    {
-      "method": "POST",
-      "path": "/api/webhook/plaid"
-    },
-    {
-      "method": "POST",
-      "path": "/api/webhook/stripe"
-    },
-    {
-      "method": "POST",
-      "path": "/api/webhooks/:provider"
-    },
-    {
-      "method": "GET",
-      "path": "/api/workspaces/:workspaceId/export"
-    }
-  ],
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -4580,6 +2934,114 @@
         ],
         "scope": "workspace",
         "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_integration_gmailconnectrefresh#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_integration_gmailconnectrefresh",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "integration.gmailconnectrefresh",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_integration_gmailconnectstart#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_integration_gmailconnectstart",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "integration.gmailconnectstart",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_integration_gmaildisconnect#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_integration_gmaildisconnect",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "integration.gmaildisconnect",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
         "apiKeyScope": "write:workspaces",
         "peopleOnly": true,
         "apiKeyAllowed": false,
@@ -11631,7 +10093,9 @@
         "src/tests/audit-mu01-im01-minor-units.test.tsx",
         "src/tests/aup08-time-invoice-remount.test.tsx",
         "src/tests/aup21-inbox-version.test.tsx",
+        "src/tests/b5-bank-line-details-csv.test.tsx",
         "src/tests/b5-import-provenance.test.tsx",
+        "src/tests/b5-statement-file-import.test.tsx",
         "src/tests/backorders.test.tsx",
         "src/tests/balance-break-ui.test.tsx",
         "src/tests/bank-clearance.test.tsx",
@@ -11792,6 +10256,7 @@
         "src/tests/r3-report-pack.test.tsx",
         "src/tests/r4-report-notes.test.tsx",
         "src/tests/r5-every-report-speed.test.tsx",
+        "src/tests/r8-receipt-checklist-readiness.test.tsx",
         "src/tests/record-details-connected.test.tsx",
         "src/tests/record-details-launcher.test.tsx",
         "src/tests/record-loading-a282.test.tsx",
@@ -11979,7 +10444,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -12015,8 +10479,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12030,6 +10497,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -12315,7 +10783,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -12351,8 +10818,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12366,6 +10836,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -12651,7 +11122,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -12687,8 +11157,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12702,6 +11175,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -12987,7 +11461,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -13023,8 +11496,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -13038,6 +11514,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -13323,7 +11800,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -13359,8 +11835,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -13374,6 +11853,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -13659,7 +12139,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -13695,8 +12174,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -13710,6 +12192,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -13995,7 +12478,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -14031,8 +12513,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14046,6 +12531,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -14331,7 +12817,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -14367,8 +12852,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14382,6 +12870,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -14667,7 +13156,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -14703,8 +13191,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14718,6 +13209,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -15003,7 +13495,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -15039,8 +13530,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -15054,6 +13548,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -16156,7 +14651,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -16192,8 +14686,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -16207,6 +14704,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -16492,7 +14990,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -16528,8 +15025,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -16543,6 +15043,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -16828,7 +15329,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -16864,8 +15364,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -16879,6 +15382,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -17164,7 +15668,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -17200,8 +15703,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -17215,6 +15721,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -17500,7 +16007,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -17536,8 +16042,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -17551,6 +16060,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -17836,7 +16346,6 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -17872,8 +16381,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -17887,6 +16399,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -19391,6 +17904,8 @@
         "src/tests/close-package.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
         "src/tests/lifecycle-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -19427,6 +17942,7 @@
         "src/tests/client-queries.test.ts",
         "src/tests/close-package.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/lifecycle-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -19463,6 +17979,7 @@
         "src/tests/client-queries.test.ts",
         "src/tests/close-package.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/lifecycle-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -20077,7 +18594,8 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -20112,7 +18630,10 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -20147,7 +18668,8 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -20182,7 +18704,8 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -20468,7 +18991,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -20578,7 +19100,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -20683,7 +19204,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -20788,7 +19308,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -20894,7 +19413,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -20997,7 +19515,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -21104,7 +19621,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -21227,7 +19743,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -21334,7 +19849,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -21440,7 +19954,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -21543,7 +20056,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -21646,7 +20158,6 @@
         "src/tests/deliveries.test.tsx",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
-        "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eg1-stock-cost-repost.test.ts",
@@ -22353,7 +20864,9 @@
       },
       "relatedTests": [
         "src/tests/commands-workspace.test.ts",
-        "src/tests/commands.test.ts"
+        "src/tests/commands.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -22395,7 +20908,7 @@
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22424,12 +20937,114 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/integrations.ts:integration.gmailconnectrefresh#1",
+      "kind": "command",
+      "operation": "integration.gmailconnectrefresh",
+      "source": "src/server/commands/integrations.ts",
+      "line": 1,
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
+        "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/layers-guard.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/integrations.ts:integration.gmailconnectstart#1",
+      "kind": "command",
+      "operation": "integration.gmailconnectstart",
+      "source": "src/server/commands/integrations.ts",
+      "line": 1,
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
+        "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/layers-guard.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/integrations.ts:integration.gmaildisconnect#1",
+      "kind": "command",
+      "operation": "integration.gmaildisconnect",
+      "source": "src/server/commands/integrations.ts",
+      "line": 1,
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
+        "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/layers-guard.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/integrations.ts:integration.retryexception#1",
       "kind": "command",
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22463,7 +21078,7 @@
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22498,7 +21113,7 @@
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22534,7 +21149,7 @@
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25429,7 +24044,7 @@
       },
       "relatedTests": [
         "src/tests/commands-workspace.test.ts",
-        "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/stages.test.tsx"
       ],
@@ -25465,6 +24080,8 @@
         "src/tests/commands-generated.test.ts",
         "src/tests/commands-workspace.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/stages.test.tsx"
       ],
@@ -26116,6 +24733,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/transaction-housekeeping-commands.test.ts"
       ],
@@ -26981,6 +25599,8 @@
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
       ],
@@ -27015,7 +25635,10 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/pq4-addmember-no-invented-id.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -27110,7 +25733,9 @@
       },
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/pq4-addmember-no-invented-id.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -27708,9 +26333,11 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
-        "src/tests/m21-step2-stock-paths-refusal.test.ts"
+        "src/tests/m21-step2-stock-paths-refusal.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27777,6 +26404,7 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
         "src/tests/m21-step2-stock-paths-refusal.test.ts"
@@ -27813,7 +26441,8 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
-        "src/tests/m21-step2-stock-paths-refusal.test.ts"
+        "src/tests/m21-step2-stock-paths-refusal.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27845,9 +26474,11 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
-        "src/tests/m21-step2-stock-paths-refusal.test.ts"
+        "src/tests/m21-step2-stock-paths-refusal.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27914,6 +26545,9 @@
         "src/tests/c86-send-day-db-shape.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/defaults-settings.test.tsx",
+        "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/setup-wizard-workspace-save.test.ts",
         "src/tests/workspace-settings-command.test.ts"
       ],
@@ -30394,6 +29028,7 @@
         "src/tests/cheque-printing.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/h11-h12-document-paper-choice.test.tsx",
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/pdf-generation.test.ts",
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
@@ -37670,6 +36305,7 @@
         "src/tests/cheque-printing.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/h11-h12-document-paper-choice.test.tsx",
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/pdf-generation.test.ts",
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
@@ -37699,6 +36335,7 @@
         "src/tests/cheque-printing.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/h11-h12-document-paper-choice.test.tsx",
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/pdf-generation.test.ts",
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
@@ -37728,6 +36365,7 @@
         "src/tests/cheque-printing.test.ts",
         "src/tests/document-language.test.tsx",
         "src/tests/document-pdf-route.test.ts",
+        "src/tests/h11-h12-document-paper-choice.test.tsx",
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/pdf-generation.test.ts",
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
@@ -46700,7 +45338,7 @@
       "id": "outbound-call-candidate:src/components/banking/Banking.tsx:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/banking/Banking.tsx",
-      "line": 74,
+      "line": 75,
       "operation": "fetch",
       "fingerprint": "60035cd638d5a95b67785b4320c0dff193fa3e89f328579c4d4f83419b002f8f",
       "policy": "outbound-unreviewed",
@@ -46710,6 +45348,7 @@
       },
       "relatedTests": [
         "src/tests/agent10-rtl-a11y-empty-states.test.tsx",
+        "src/tests/b5-bank-line-details-csv.test.tsx",
         "src/tests/bank-statement-import-ui.test.tsx",
         "src/tests/banking-states.test.tsx",
         "src/tests/report-speed-12m.test.tsx",
@@ -47459,7 +46098,9 @@
         "src/tests/audit-mu01-im01-minor-units.test.tsx",
         "src/tests/aup08-time-invoice-remount.test.tsx",
         "src/tests/aup21-inbox-version.test.tsx",
+        "src/tests/b5-bank-line-details-csv.test.tsx",
         "src/tests/b5-import-provenance.test.tsx",
+        "src/tests/b5-statement-file-import.test.tsx",
         "src/tests/backorders.test.tsx",
         "src/tests/balance-break-ui.test.tsx",
         "src/tests/bank-clearance.test.tsx",
@@ -47620,6 +46261,7 @@
         "src/tests/r3-report-pack.test.tsx",
         "src/tests/r4-report-notes.test.tsx",
         "src/tests/r5-every-report-speed.test.tsx",
+        "src/tests/r8-receipt-checklist-readiness.test.tsx",
         "src/tests/record-details-connected.test.tsx",
         "src/tests/record-details-launcher.test.tsx",
         "src/tests/record-loading-a282.test.tsx",
@@ -48895,7 +47537,7 @@
       "id": "outbound-call-candidate:src/services/documentDownloads.ts:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/services/documentDownloads.ts",
-      "line": 27,
+      "line": 44,
       "operation": "fetch",
       "fingerprint": "fc01bd775e1684cc791826383e559f20fd2fe0ba85b5f671c16a63fd3e92dc64",
       "policy": "outbound-unreviewed",
@@ -48904,6 +47546,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/h11-h12-document-paper-choice.test.tsx",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -48912,15 +47555,16 @@
       "id": "outbound-call-candidate:src/services/documentDownloads.ts:fetch#2",
       "kind": "outbound-call-candidate",
       "source": "src/services/documentDownloads.ts",
-      "line": 87,
+      "line": 104,
       "operation": "fetch",
-      "fingerprint": "94a6cbda0f2fd9f2cac2052c7c046ee2d36921c0c76bb5b926cba28403e38074",
+      "fingerprint": "348274545b6385c69b61551c8e4dc3d00feff620bdd220667d19078ee01a473c",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'/api/v1/documents/zip'",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/h11-h12-document-paper-choice.test.tsx",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -50411,6 +49055,1652 @@
       },
       "relatedTests": [],
       "evidence": "SOURCE_PATTERN"
+    }
+  ],
+  "runtimeRoutes": [
+    {
+      "method": "GET",
+      "path": "/api/activity-feed"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ai/process"
+    },
+    {
+      "method": "GET",
+      "path": "/api/cron/daily"
+    },
+    {
+      "method": "POST",
+      "path": "/api/csp-report"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/csp-report/summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/csp-report/summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/balance-sheet"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/balance-sheet-by-label"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/budget-actual-periods"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/budget-vs-actual"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/by-label"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/cash-flow"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/explain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/explain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/general-ledger"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/group-summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/inventory-details"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/party-aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/party-balances"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/payment-methods"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/pl"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/profit-and-loss"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/registry"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/registry/:reportId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/statement"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/stock-aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/trial-balance"
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload-bank-csv"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/archive"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/groups"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/account/groups"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/account/groups/:id"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/account/groups/:id"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/account/groups/:id/lines"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/account/groups/:id/rates"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/account/groups/:id/share"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/account/groups/:id/share/:uid"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/my-data"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/notification-email"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/account/notification-email"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/practice"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/recovery-codes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/account/recovery-codes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/account/recovery-codes/use"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/two-step"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/audit-logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/error-logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/give-access"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/global-config"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/global-config"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/integrity/orphan-scan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/telemetry"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/users/:userId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/users/:userId/role"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/workspaces/:workspaceId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/process"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/audit/deep"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit/jobs/:job_id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/audit"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/auth/delete-account"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/login-audits"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/password-sign-in"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/revoke-sessions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/sessions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/workspaces/:workspaceId/member-security"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/activity"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/asset-register"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/chart-exploration"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/closed-through"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/customer-gross-profit"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/customer-lifetime-value"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/depreciation-ledger"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/entry-query"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/entry-years"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/expense-by-category"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/general-ledger"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/income-by-source"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/item-group-margin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/monthly-averages"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/profitability"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/purchase-trends"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/registration-threshold"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/sales-by-item"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/sales-trends"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/spread-waterfall"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/tag-breakdown"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/top-lines"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/transactions-by-reference"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bank/map"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/checkout"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/portal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/record-compute"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/billing/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/verify-session"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/brain/analyze"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/brain/classify"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/brain/classify-batch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commands/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commands/:name"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commands/:name"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commands/:name/preview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consolidation/close-status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/consolidation/eliminate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/currency/:endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/documents/:type/:id/pdf"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/documents/:type/:id/pdf"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/documents/:type/:id/post"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/documents/zip"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email-events/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/forensics/anomaly-scan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/fx/rate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/fx/rates/:base"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/integrations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/adjust"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/cogs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/count"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/deliveries"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/inventory/deliveries/:deliveryId/note"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/deliveries/:deliveryId/undo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/deliveries/returns"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/landed-cost/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/landed-cost/:entryId/undo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/revalue"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/inventory/stock-closing"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/stock-closing"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/inventory/stock-policy"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/transfer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invites/:token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/invites/:token/accept"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invoices/public/:token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/invoices/public/:token/pay"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invoices/public/estimate/:token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/invoices/public/estimate/:token/sign"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invoices/public/portal/:token"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/keys/:keyId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/keys/provision"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/keys/revoke/:keyId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/label-transactions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lease/capitalize"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lease/rent-roll"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lease/trust-reconciliation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ledger"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ledger"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ledger/diagnostics"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ledger/match"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/amortization"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/depreciation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/inventory/eoq"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/inventory/wac"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/kpi"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/temporal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/valuation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/metrics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/metrics/summary"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/open-items/confirm"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/open-items/preview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/openapi.json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/:paymentId/apply"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/:paymentId/void"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/credits/apply"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/credits/auto-apply"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/credits/refund"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/deposits"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/payout-run"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/payments/volume-summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plaid/banks"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plaid/create_link_token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plaid/disconnect"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plaid/exchange_public_token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plaid/reconnected"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plaid/sync"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/registration-status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/balance-sheet"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/balance-sheet-by-label"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/budget-actual-periods"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/budget-vs-actual"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/by-label"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/cash-flow"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/explain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/reports/explain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/general-ledger"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/group-summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/inventory-details"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/party-aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/party-balances"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/payment-methods"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/pl"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/profit-and-loss"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/registry"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/registry/:reportId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/statement"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/stock-aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/trial-balance"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/repost/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repost/queue"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/revenue/recognize"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sandboxes/:sandboxId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sandboxes/:sandboxId/commands"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sandboxes/:sandboxId/records/:collection"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sandboxes/:sandboxId/records/:collection/:recordId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sandboxes/:sandboxId/steps"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/sandboxes/:sandboxId/steps/:stepId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/sandboxes/:sandboxId/steps/:stepId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sandboxes/:sandboxId/steps/batch"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/sandboxes/:sandboxId/steps/order"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sandboxes/:sandboxId/tools"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sandboxes/:sandboxId/tools/:tool"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/schedule/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/support/tickets/:id/messages"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/support/tickets/:id/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/system/recurring/process"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/system/telemetry/errors/digest"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tax/:endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tax/address-rate"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/telemetry/errors"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/transactions/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/transactions/:id"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/transactions/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/:id/reverse"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/transactions/bank-lines/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/bank-lines/:id/pay"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/bank-lines/:id/split"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/bank-lines/apply-rules"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/batch"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/batch-create"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/bulk"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/close-month"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/close-year"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/intercompany/post"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/migrate-dimensions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/period-balances/rebuild"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/transactions/period-closings"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/recategorize"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/reconcile"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/reconciliation/clear"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/reconciliation/complete"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/reconciliation/match"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/transactions/reconciliation/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/reset"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/revaluation/preview"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/revaluation/run"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/revaluation/undo"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/user/ai-key"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/ai-key"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/ai-key-status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/webhooks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/alerts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/allocation-rules/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/apply-template"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/approval-delegate/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/disposal/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/disposal/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/in-service/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/in-service/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/transfer/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/transfer/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/attachments/:attachmentId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/audit-chain/verify"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/bills/:billId/spread"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/bills/:billId/spread/undo"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/branding-profiles/"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/branding/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/branding/preview"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/budget-control/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/cancel-deletion"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/chart-accounts/merge"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/chart-accounts/merge/preview"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/contacts/:side/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/contacts/merge"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/customer-groups/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/emails/invoices/:invoiceId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/emails/log/:documentId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/emails/statements"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/entry-links/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/entry-links/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/entry-links/:linkId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/estimates/:estimateId/sign-link/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/eu-reports/ec-sales-list"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/eu-reports/intrastat"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/export"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/facts/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/import-maps"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/import-records"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/import-records/:batchId/undo"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/incoming-events/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/invites"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/invites"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/invites/:inviteId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/spread"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/spread/undo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/write-off"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/write-off/reverse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/journal-templates/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/journal-templates/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/journal-templates/:templateId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/members"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/members"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/members/:memberUid"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/modules"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/modules/records"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/next-number"
+    },
+    {
+      "method": "_ALL",
+      "path": "/api/v1/workspaces/:workspaceId/next-number"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/numbering/"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/numbering/:type"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/opening-balances"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/approve"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/payslips/:employeeId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/reject"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/approval"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/imports/"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/posting"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/payment-ledger/backfill"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/payment-types/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/periods/:month/balance-check"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/:month/close"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/:month/depreciation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/:month/reopen"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/:month/sign-off"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/periods/close-steps"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/relock"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/unlock"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/price-lists/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/queries/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/queries/:queryId/close"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/queries/:queryId/reply"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/report-schedules/:scheduleId/send-now"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/report-schedules/preview"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/restore"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/retention"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/return-authorizations/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/return-authorizations/:rmaId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/role-dashboards/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/roles"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/roles"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/roles/:uid"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/sales-reps/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/accept"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/assistant/turn"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/assistant/turn/:turnId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/commands"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/records/:collection"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/records/:collection/:recordId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/reject"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId/undo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/batch"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/order"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/token"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/tools"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/tools/:tool"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn/:turnId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/memory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/memory/export"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/remembered"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/security/two-person"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/security/two-step"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/setup-complete"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/stages/"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/stages/"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/stages/sets"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/tags/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/tags/change"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/:taskId"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/:taskId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/watching"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/watching"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/watching/:watchId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/tax-profiles/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/tax-returns/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/tax-returns/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/tax-returns/preview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/time/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/time/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/time/:entryId"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/time/:entryId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/time/invoiced"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/time/move"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/time/rates"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/usage"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/usage/assistant-turns"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhook/plaid"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhook/stripe"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/:provider"
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/export"
     }
   ]
 }

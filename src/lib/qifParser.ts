@@ -5,13 +5,20 @@ export type QIFDateOrder = 'mdy' | 'dmy';
 
 /** Bank/Cash/CCard QIF only. Dates are chosen explicitly; split categories never create postings. */
 export function parseQIFStatement(content: string, dateOrder: QIFDateOrder): ParsedBankLine[] {
+  return parseQIFStatementWithLines(content, dateOrder).lines;
+}
+
+/** B-5: the same lines, plus the physical line (1-based, the !Type header counted) on which each record starts. */
+export function parseQIFStatementWithLines(content: string, dateOrder: QIFDateOrder): { lines: ParsedBankLine[]; physicalLines: number[] } {
   const fail = (line: number, message: string): never => { throw new Error(`QIF line ${line}: ${message}`); };
   if (dateOrder !== 'mdy' && dateOrder !== 'dmy') fail(1, 'Choose month/day or day/month dates.');
   const lines = content.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
   const result: ParsedBankLine[] = [];
+  const physicalLines: number[] = [];
   let header = false;
   let fields = new Map<string, { value: string; line: number }>();
   let start = 1;
+  let inRecord = false;
   for (const [index, raw] of lines.entries()) {
     const line = index + 1;
     const text = raw.trim();
@@ -50,9 +57,13 @@ export function parseQIFStatement(content: string, dateOrder: QIFDateOrder): Par
       const description = [fields.get('P')?.value, fields.get('M')?.value].filter(Boolean).join(' - ') || 'QIF Entry';
       const reference = fields.get('N')?.value;
       result.push({ date: dateISO!, amountCents, description, ...(reference ? { reference } : {}), type: amountCents < 0 ? 'debit' : 'credit' });
+      physicalLines.push(start);
       fields = new Map();
+      inRecord = false;
     } else {
-      if (!fields.size) start = line;
+      // The record starts at its first field, kept or ignored (a leading C or L field counts too).
+      if (!inRecord) start = line;
+      inRecord = true;
       const key = text[0];
       // Split fields describe categories, not extra bank transactions. Ignore them and use T.
       if (!'DTUPMNCLSAE$'.includes(key)) fail(line, `Unsupported field ${key}.`);
@@ -64,5 +75,5 @@ export function parseQIFStatement(content: string, dateOrder: QIFDateOrder): Par
   }
   if (fields.size) fail(start, 'Missing ^ record terminator.');
   if (!header || !result.length) fail(1, 'No bank transactions found.');
-  return result;
+  return { lines: result, physicalLines };
 }

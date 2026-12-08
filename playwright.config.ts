@@ -23,12 +23,12 @@ export default defineConfig({
       ? [
           {
             name: 'firefox',
-            testMatch: /cross-engine-security\.spec\.ts/,
+            testMatch: /cross-engine-(security|excel)\.spec\.ts/,
             use: { ...devices['Desktop Firefox'] },
           },
           {
             name: 'webkit',
-            testMatch: /cross-engine-security\.spec\.ts/,
+            testMatch: /cross-engine-(security|excel)\.spec\.ts/,
             use: { ...devices['Desktop Safari'] },
           },
         ]

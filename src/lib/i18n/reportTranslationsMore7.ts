@@ -2,6 +2,8 @@
 import type { ScreenStringEntry } from './screenTranslations';
 
 export const REPORT_STRINGS_7: ScreenStringEntry[] = [
+  { key: 'r.retry-attachment-metadata', en: 'Retry loading linked-file metadata', he: 'נסה שוב לטעון נתוני קבצים מקושרים' },
+  { key: 'r.receipts-none-loaded', en: 'No expense claims are in the loaded preview; records may be incomplete.', he: 'אין החזרי הוצאות בתצוגה שנטענה; הרשומות עשויות להיות חלקיות.' },
   { key: 'r.party-report-partial', en: 'Loaded records may be incomplete. Figures are provisional; CSV export is disabled.', he: 'הרשומות שנטענו עשויות להיות חלקיות. הנתונים זמניים; ייצוא CSV מושבת.' },
   { key: 'r.party-balances-incomplete-empty', en: 'No matching contacts are in the loaded preview. The list may be incomplete.', he: 'אין אנשי קשר מתאימים בתצוגה שנטענה. הרשימה עשויה להיות חלקית.' },
   { key: 'r.party-balances-server', en: 'These balances were read from the server.', he: 'היתרות האלה נקראו מהשרת.' },

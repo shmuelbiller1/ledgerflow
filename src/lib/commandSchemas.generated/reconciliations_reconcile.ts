@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part109,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part110,
     "operations": {
       "minItems": 1,
       "maxItems": 250,
@@ -21,7 +21,7 @@ export const COMMAND_INPUT_SCHEMA = {
               "createTransaction"
             ]
           },
-          "data": COMMAND_SCHEMA_PARTS.part165
+          "data": COMMAND_SCHEMA_PARTS.part167
         },
         "required": [
           "id",

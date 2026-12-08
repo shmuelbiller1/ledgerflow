@@ -58,7 +58,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "maximum": 9007199254740991
     },
     "isActive": COMMAND_SCHEMA_PARTS.part29,
-    "tags": COMMAND_SCHEMA_PARTS.part86
+    "tags": COMMAND_SCHEMA_PARTS.part87
   },
   "required": [
     "name",

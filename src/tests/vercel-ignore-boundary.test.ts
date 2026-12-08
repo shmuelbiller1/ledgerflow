@@ -5,9 +5,19 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import ignore from 'ignore';
 import ts from 'typescript';
+import { renderCommandArtifacts } from '../../scripts/generate-commands';
 
 const ROOT = process.cwd();
 const TYPE_ONLY_MODELS = new Set(['src/model/ledger.ts', 'src/model/documents.ts', 'src/model/workspace.ts', 'src/model/operations.ts']);
+/**
+ * (#1232) Generated command artifacts. `npm run build` regenerates these from the command registry
+ * before Vite/esbuild read them, so the committed copies are not build inputs for Vercel; keeping
+ * them out of the upload is what holds the deployment context under its limit without excluding a
+ * runtime asset. The generator is one of the build's own steps (asserted below), and the committed
+ * bytes stay pinned by src/tests/commands-generated.test.ts, so a stale commit still fails CI.
+ */
+const BUILD_TIME_GENERATED_DIRS = ['src/lib/commandSchemas.generated/', 'src/lib/commandManifests.generated/'];
+const isBuildTimeGenerated = (relPath: string) => BUILD_TIME_GENERATED_DIRS.some(dir => relPath.startsWith(dir));
 
 function loadVercelIgnore(): ignore.Ignore {
   const raw = fs.readFileSync(path.join(ROOT, '.vercelignore'), 'utf8');
@@ -79,6 +89,13 @@ describe('.vercelignore deployment context boundary', () => {
       'public/pwa-512x512.png',
       'src/server/assets/fonts/DejaVuSans.ttf',
       'src/server/assets/fonts/DejaVuSans-Bold.ttf',
+      // runs third in `npm run build`: regenerates the command artifacts from the registry, so the
+      // build never reads a committed copy that this context leaves out
+      'scripts/generate-commands.ts',
+      'src/server/commands/defaultRegistry.ts',
+      'src/server/services/assistantToolDefinitions.ts',
+      // the generator compiles this Markdown into the shipped assistant prompt, so the build reads it
+      'assistant/SYSTEM_PROMPT.md',
     ];
 
     for (const relPath of requiredFiles) {
@@ -110,6 +127,9 @@ describe('.vercelignore deployment context boundary', () => {
       'api/index.mjs',
       'vite.config.ts',
       'scripts/vercel-csp.ts',
+      // (#1232) the build's own generator: everything it imports to rewrite the command artifacts
+      // must be uploaded, so an excluded module in its closure would break the build, not the app
+      'scripts/generate-commands.ts',
     ];
 
     const visited = new Set<string>();
@@ -124,6 +144,9 @@ describe('.vercelignore deployment context boundary', () => {
       // The model files are checked separately below: every declaration and incoming edge is type-only.
       if (TYPE_ONLY_MODELS.has(current)) continue;
 
+      // (#1232) the command artifacts are written by the build before Vite/esbuild read them, so an
+      // edge into them is resolved by regenerating, not by the upload; the next test proves that.
+      if (isBuildTimeGenerated(current)) continue;
       assert.equal(
         ig.ignores(current),
         false,
@@ -145,6 +168,24 @@ describe('.vercelignore deployment context boundary', () => {
     }
 
     assert.ok(visited.size > 1000, `Expected >1000 reachable build modules, found ${visited.size}`);
+  });
+
+  it('regenerates every generated command artifact it leaves out of the context', () => {
+    const ig = loadVercelIgnore();
+    const files = renderCommandArtifacts();
+    const generated = getTrackedFiles().filter(isBuildTimeGenerated);
+    assert.ok(generated.length > 100, `Expected the generated command artifacts to be tracked, found ${generated.length}`);
+    for (const relPath of generated) {
+      assert.equal(ig.ignores(relPath), true, `${relPath} must stay out of the uploaded context (#1232)`);
+      assert.ok(relPath in files, `${relPath} is committed but the generator no longer writes it; run npm run commands:generate`);
+    }
+    // The build itself must rewrite them, before Vite and esbuild read a single command schema.
+    const build = (JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts.build;
+    const generatorAt = build.indexOf('scripts/generate-commands.ts');
+    assert.ok(generatorAt >= 0, 'npm run build must run the command generator');
+    for (const consumer of ['vite build', 'esbuild server.ts']) {
+      assert.ok(generatorAt < build.indexOf(consumer), `the command generator must run before \`${consumer}\` in npm run build`);
+    }
   });
 
   it('excludes only type-only models and refuses runtime imports or side effects in them', () => {

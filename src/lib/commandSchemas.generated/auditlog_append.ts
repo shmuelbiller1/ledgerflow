@@ -8,7 +8,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "string",
       "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
     },
-    "entityType": COMMAND_SCHEMA_PARTS.part102,
+    "entityType": COMMAND_SCHEMA_PARTS.part103,
     "entityId": COMMAND_SCHEMA_PARTS.part66,
     "description": COMMAND_SCHEMA_PARTS.part67,
     "details": {

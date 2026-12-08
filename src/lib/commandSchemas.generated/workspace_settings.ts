@@ -6,7 +6,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "name": COMMAND_SCHEMA_PARTS.part62,
     "businessType": COMMAND_SCHEMA_PARTS.part56,
-    "currency": COMMAND_SCHEMA_PARTS.part96,
+    "currency": COMMAND_SCHEMA_PARTS.part97,
     "timezone": COMMAND_SCHEMA_PARTS.part59,
     "fiscalYearStartMonth": {
       "type": "integer",
@@ -26,7 +26,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "down"
       ]
     },
-    "moneyDisplay": COMMAND_SCHEMA_PARTS.part165,
+    "moneyDisplay": COMMAND_SCHEMA_PARTS.part167,
     "paymentTermDays": {
       "type": "integer",
       "minimum": 0,
@@ -37,13 +37,13 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "array",
       "items": COMMAND_SCHEMA_PARTS.part1
     },
-    "defaultAccountMappings": COMMAND_SCHEMA_PARTS.part165,
+    "defaultAccountMappings": COMMAND_SCHEMA_PARTS.part167,
     "scheduledReports": {
       "maxItems": 50,
       "type": "array",
       "items": COMMAND_SCHEMA_PARTS.part1
     },
-    "matchingThreshold": COMMAND_SCHEMA_PARTS.part85,
+    "matchingThreshold": COMMAND_SCHEMA_PARTS.part86,
     "aiAnswers": {
       "type": "string",
       "enum": [
@@ -52,9 +52,9 @@ export const COMMAND_INPUT_SCHEMA = {
       ]
     },
     "aiModel": COMMAND_SCHEMA_PARTS.part59,
-    "emailTemplates": COMMAND_SCHEMA_PARTS.part165,
-    "reminderSettings": COMMAND_SCHEMA_PARTS.part165,
-    "invoiceApproval": COMMAND_SCHEMA_PARTS.part165,
+    "emailTemplates": COMMAND_SCHEMA_PARTS.part167,
+    "reminderSettings": COMMAND_SCHEMA_PARTS.part167,
+    "invoiceApproval": COMMAND_SCHEMA_PARTS.part167,
     "reportNotes": {
       "type": "object",
       "propertyNames": COMMAND_SCHEMA_PARTS.part26,

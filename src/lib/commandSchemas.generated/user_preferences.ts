@@ -6,7 +6,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "notificationPrefs": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part102,
+      "propertyNames": COMMAND_SCHEMA_PARTS.part103,
       "additionalProperties": {
         "anyOf": [
           COMMAND_SCHEMA_PARTS.part29,
@@ -18,11 +18,11 @@ export const COMMAND_INPUT_SCHEMA = {
     "reportPreferences": {
       "type": "object",
       "properties": {
-        "scopeKey": COMMAND_SCHEMA_PARTS.part109,
-        "workspaceId": COMMAND_SCHEMA_PARTS.part109,
+        "scopeKey": COMMAND_SCHEMA_PARTS.part110,
+        "workspaceId": COMMAND_SCHEMA_PARTS.part110,
         "preferences": {
           "type": "object",
-          "propertyNames": COMMAND_SCHEMA_PARTS.part102,
+          "propertyNames": COMMAND_SCHEMA_PARTS.part103,
           "additionalProperties": COMMAND_SCHEMA_PARTS.part1
         }
       },
@@ -38,7 +38,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "properties": {
         "values": {
           "type": "object",
-          "propertyNames": COMMAND_SCHEMA_PARTS.part114,
+          "propertyNames": COMMAND_SCHEMA_PARTS.part115,
           "additionalProperties": COMMAND_SCHEMA_PARTS.part77
         }
       },
