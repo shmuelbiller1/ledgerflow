@@ -24,6 +24,7 @@ import { DimensionValueActions, InlineAddDimensionAxis } from './DimensionValueA
 import { LineLabels } from './LineLabels';
 import { LineSerialFields } from './LineSerialFields';
 import { LineUnitNote } from './LineUnitNote';
+import { useAccountRanking } from '../../hooks/useBestFirst';
 
 interface LineBase {
   id: string;
@@ -137,6 +138,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
 }: DocumentLineEditorProps<T>) {
   const invoice = side === 'invoice';
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes || []);
+  const accountRanking = useAccountRanking(accounts);
   /** Updates a single line functionally by stable `line.id` (ignoring completions for deleted lines) or fallback index. */
   const updateAt = (index: number, update: (line: T) => T, lineId?: string) => {
     onChange(prev => {
@@ -161,7 +163,6 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   const money = (cents: number) => formatCurrency(cents, currency);
 
   if (side === 'journal') {
-    const sortedAccounts = [...accounts].sort((a, b) => a.code.localeCompare(b.code));
     const totalDebit = lines.reduce((sum, l) => sum + (isJournalLine(l) ? l.debit || 0 : 0), 0);
     const totalCredit = lines.reduce((sum, l) => sum + (isJournalLine(l) ? l.credit || 0 : 0), 0);
     return (
@@ -231,9 +232,9 @@ columns={[
                           className="w-full min-h-11 px-3 py-2 bg-transparent border-none focus:ring-0 font-bold text-[var(--text)] min-w-[150px]"
                         />
                         <datalist id={`je-account-${idx}`}>
-                          {sortedAccounts.map(acc => (
-                            <option key={acc.id} value={`${acc.code} - ${acc.name}`}>{acc.name}</option>
-                          ))}
+                          {(() => { const best = accountRanking.rankedFor(line.description); return best.accounts.map(acc => (
+                            <option key={acc.id} value={`${acc.code} - ${acc.name}`} data-suggested={acc.id === best.guessId ? 'true' : undefined}>{acc.name}</option>
+                          )); })()}
                         </datalist>
                       </div>) },
 ...(dimensionsShown ? activeDimensions.map((dim) => ({key: dim.id, header: displayDimensionName(dim), headClassName: cn('p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs', dim.isWorld && 'text-[var(--brass)]'), className: "p-2.5 align-top", cell: ({ line, idx }: { line: T; idx: number }) => { const dimKey = dim.id.toLowerCase();
@@ -502,7 +503,7 @@ return (<MoneyInput
                   />
                   <EditorFieldError id={`inv-item-acc-${idx}`} errors={fieldErrors} />
                   <datalist id={`invoice-account-${idx}`}>
-                    {accounts.map(account => <option key={account.id} value={account.name} />)}
+                    {(() => { const best = accountRanking.rankedFor(line.description); return best.accounts.map(account => <option key={account.id} value={account.name} data-suggested={account.id === best.guessId ? 'true' : undefined} />); })()}
                   </datalist>
                 </div>
               ) : (
