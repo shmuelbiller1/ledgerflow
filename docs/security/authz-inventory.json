@@ -20348,7 +20348,8 @@
       "relatedTests": [
         "src/tests/commands-workspace.test.ts",
         "src/tests/commands.test.ts",
-        "src/tests/flo15-workspace-steps.test.ts"
+        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24960,6 +24961,7 @@
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
       ],
@@ -24997,6 +24999,7 @@
         "src/tests/flo15-stage-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/pq4-addmember-no-invented-id.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -25093,6 +25096,7 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/pq4-addmember-no-invented-id.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -25693,7 +25697,8 @@
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
-        "src/tests/m21-step2-stock-paths-refusal.test.ts"
+        "src/tests/m21-step2-stock-paths-refusal.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -25797,7 +25802,8 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
-        "src/tests/m21-step2-stock-paths-refusal.test.ts"
+        "src/tests/m21-step2-stock-paths-refusal.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -25832,7 +25838,8 @@
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
-        "src/tests/m21-step2-stock-paths-refusal.test.ts"
+        "src/tests/m21-step2-stock-paths-refusal.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },

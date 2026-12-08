@@ -2,13 +2,6 @@
 import type { ScreenStringEntry } from './screenTranslations';
 
 export const REPORT_STRINGS_7: ScreenStringEntry[] = [
-  { key: 'r.receipt-url-and-linked-files', en: 'Receipt URL and {count} linked file(s); content not checked', he: 'קישור לקבלה ו־{count} קבצים מקושרים; התוכן לא נבדק' },
-  { key: 'r.receipt-url-not-verified', en: 'Receipt URL recorded; link not verified', he: 'נרשם קישור לקבלה; הקישור לא אומת' },
-  { key: 'r.receipt-linked-files', en: '{count} linked file(s); content not checked', he: '{count} קבצים מקושרים; התוכן לא נבדק' },
-  { key: 'r.receipt-evidence-missing', en: 'No receipt URL or linked file — review', he: 'אין קישור לקבלה או קובץ מקושר — יש לבדוק' },
-  { key: 'r.receipt-metadata-failed', en: 'Not checked — attachment metadata failed to load', he: 'לא נבדק — טעינת נתוני הקבצים נכשלה' },
-  { key: 'r.receipt-evidence-demo', en: 'Not checked in demo / offline mode', he: 'לא נבדק במצב הדגמה או ללא חיבור' },
-  { key: 'r.not-checked-label', en: 'Not checked', he: 'לא נבדק' },
   { key: 'r.retry-attachment-metadata', en: 'Retry loading linked-file metadata', he: 'נסה שוב לטעון נתוני קבצים מקושרים' },
   { key: 'r.receipts-none-loaded', en: 'No expense claims are in the loaded preview; records may be incomplete.', he: 'אין החזרי הוצאות בתצוגה שנטענה; הרשומות עשויות להיות חלקיות.' },
   { key: 'r.party-report-partial', en: 'Loaded records may be incomplete. Figures are provisional; CSV export is disabled.', he: 'הרשומות שנטענו עשויות להיות חלקיות. הנתונים זמניים; ייצוא CSV מושבת.' },

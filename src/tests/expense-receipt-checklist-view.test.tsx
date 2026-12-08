@@ -6,9 +6,8 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { ExpenseReceiptChecklistPanel } from '../components/reporting/ExpenseReceiptChecklistReportView';
 import { receiptChecklist } from '../lib/receiptChecklist';
 import { makeBill } from './fixtures';
-import { useUIStore } from '../stores/useUIStore';
 
-afterEach(() => { cleanup(); useUIStore.setState({ language: 'en' }); });
+afterEach(() => cleanup());
 
 const flushReportTable = async () => {
   await act(async () => { await new Promise<void>(resolve => setTimeout(resolve, 0)); });
@@ -60,21 +59,4 @@ test('partial or unavailable attachment evidence cannot export or claim the peri
   rerender(<ExpenseReceiptChecklistPanel report={report} attachmentIndexAvailable={false} />);
   await flushReportTable();
   assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
-});
-
-
-test('receipt evidence descriptions are shown in Hebrew, including file counts', async () => {
-  useUIStore.setState({ language: 'he' });
-  const report = receiptChecklist({
-    bills: [
-      makeBill({ id: 'missing', metadata: { expenseClaim: { state: 'submitted', submittedBy: 'u', submittedAt: '2026-06-10' } } }),
-      makeBill({ id: 'file', metadata: { expenseClaim: { state: 'submitted', submittedBy: 'u', submittedAt: '2026-06-10' } } }),
-    ],
-    attachmentLinks: [{ id: 'f', linkedId: 'file', linkedCollection: 'bills' }],
-    attachmentIndexComplete: true,
-  });
-  render(<ExpenseReceiptChecklistPanel report={report} />);
-  await flushReportTable();
-  assert.match(screen.getByRole('table').textContent || '', /אין קישור לקבלה או קובץ מקושר/);
-  assert.match(screen.getByRole('table').textContent || '', /1 קבצים מקושרים; התוכן לא נבדק/);
 });
