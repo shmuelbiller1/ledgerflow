@@ -110,8 +110,9 @@ jobs:
           # NUL-delimited status/path pairs preserve deletions without shell parsing.
           git diff --name-status --no-renames -z "$BASE...$HEAD" | node scripts/ci-change-scope.mjs >> "$GITHUB_OUTPUT"
       # Which unit tests the time-zone and currency runs need: the ones that reach a changed file through
-      # imports (scripts/ci-affected-tests.mjs; owner, 8 Dec). Only TypeScript is installed here, at the
-      # lockfile's version, for the parser. Anything that fails leaves the outputs empty, which means "all".
+      # imports (scripts/ci-affected-tests.mjs; owner, 8 Dec). Only TypeScript is fetched here, for the parser:
+      # the exact tarball package-lock.json names, checked against its integrity hash before it is unpacked.
+      # Anything that fails leaves the outputs empty, which means "all".
       - id: affected
         if: ${{ github.event_name == 'pull_request' }}
         continue-on-error: true
@@ -120,10 +121,16 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          TS_VERSION="$(node -p "require('./package-lock.json').packages['node_modules/typescript'].version")"
-          npm install --prefix "$RUNNER_TEMP/ts" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "typescript@$TS_VERSION" >/dev/null
+          TS_URL="$(node -p "require('./package-lock.json').packages['node_modules/typescript'].resolved")"
+          TS_SRI="$(node -p "require('./package-lock.json').packages['node_modules/typescript'].integrity")"
+          case "$TS_URL" in https://registry.npmjs.org/*) ;; *) echo "unexpected tarball URL: $TS_URL" >&2; exit 1 ;; esac
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/typescript.tgz" "$TS_URL"
+          GOT="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/typescript.tgz" | base64 -w0)"
+          [ "$GOT" = "$TS_SRI" ] || { echo "typescript tarball does not match the lockfile's integrity" >&2; exit 1; }
+          mkdir -p "$RUNNER_TEMP/ts"
+          tar -xzf "$RUNNER_TEMP/typescript.tgz" -C "$RUNNER_TEMP/ts"
           git diff --name-status --no-renames -z "$BASE...$HEAD" \
-            | LF_TYPESCRIPT="$RUNNER_TEMP/ts/node_modules/typescript/lib/typescript.js" node scripts/ci-affected-tests.mjs > affected.txt
+            | LF_TYPESCRIPT="$RUNNER_TEMP/ts/package/lib/typescript.js" node scripts/ci-affected-tests.mjs > affected.txt
           cat affected.txt >> "$GITHUB_OUTPUT"
 
   # Docs-only pull requests: just the tests that read a doc file.
