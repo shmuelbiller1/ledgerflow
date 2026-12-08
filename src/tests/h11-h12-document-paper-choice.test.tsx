@@ -14,23 +14,14 @@
 import './helpers/dom';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import crypto from 'crypto';
-import type { AddressInfo } from 'node:net';
-import type { Server } from 'node:http';
 import { cleanup } from '@testing-library/react';
 import { generateDocumentPdf, type PdfDocument } from '../server/services/pdfService';
 import { downloadDocumentsZip, fetchDocumentPdfBlob } from '../services/documentDownloads';
 import { PRINT_PAPER_STORAGE_KEY } from '../lib/printLayout';
-import { pdfText } from './helpers/pdfText';
+import { startDocumentRouteServer, type DocumentRouteServer } from './helpers/documentPaperRoute';
+import { mediaBox, pagesIn, pdfText } from './helpers/pdfText';
 
 const url = process.env.LF_TEST_DATABASE_URL;
-
-/** The `/MediaBox` the file really declares, in points. */
-const mediaBox = (pdf: Buffer): { width: number; height: number } => {
-  const box = pdf.toString('latin1').match(/\/MediaBox\s*\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]/);
-  assert.ok(box, 'the PDF declares its page box');
-  return { width: Number(box[3]) - Number(box[1]), height: Number(box[4]) - Number(box[2]) };
-};
 
 const A4 = { width: 595.28, height: 841.89 };
 const LETTER = { width: 612, height: 792 };
@@ -90,9 +81,8 @@ describe('H-11/H-12 the downloaded document follows the paper the person chose (
     assert.deepEqual(mediaBox(a4), A4, 'the default file is A4');
     assert.deepEqual(mediaBox(letter), LETTER, 'the chosen file is US Letter');
     // A shorter page holds fewer lines, so a long document takes at least as many Letter pages
-    const pages = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
-    assert.ok(pages(a4) >= 2, `the workpiece spans pages on A4 (${pages(a4)})`);
-    assert.ok(pages(letter) >= pages(a4), `and no fewer on Letter (${pages(letter)} vs ${pages(a4)})`);
+    assert.ok(pagesIn(a4) >= 2, `the workpiece spans pages on A4 (${pagesIn(a4)})`);
+    assert.ok(pagesIn(letter) >= pagesIn(a4), `and no fewer on Letter (${pagesIn(letter)} vs ${pagesIn(a4)})`);
     for (const pdf of [a4, letter]) {
       const text = pdfText(pdf);
       assert.match(text, /INV-PAPER-1/);
@@ -102,42 +92,28 @@ describe('H-11/H-12 the downloaded document follows the paper the person chose (
 });
 
 describe('H-11/H-12 the document route prints the asked-for paper (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
-  const ws = `ws_paper_${crypto.randomBytes(4).toString('hex')}`;
-  let server: Server;
-  let base = '';
-  let db: import('../server/db/pgFirestore').Firestore;
+  let seeded: DocumentRouteServer;
+  let invoiceId = '';
   before(async () => {
     process.env.DATABASE_URL = url;
-    const express = (await import('express')).default;
     const { documentRouter } = await import('../server/routes/documentRoutes');
-    const { getDb } = await import('../server/db/firestore');
-    db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Paper', currency: 'USD', members: ['owner-1'] });
-    await db.collection('customers').doc(`${ws}_cust`).set({ workspaceId: ws, name: 'Acme Trading' });
-    await db.collection('invoices').doc(`${ws}_inv`).set({ ...longInvoice(ws, `${ws}_cust`), workspaceId: ws, customerId: `${ws}_cust` });
-    const app = express();
-    app.use(express.json());
-    app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
-    app.use('/api/v1/documents', documentRouter);
-    server = app.listen(0);
-    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    seeded = await startDocumentRouteServer(documentRouter, { name: 'Paper', currency: 'USD' }, async ({ db, workspaceId, customerId }) => {
+      invoiceId = `${workspaceId}_inv`;
+      await db.collection('invoices').doc(invoiceId).set({ ...longInvoice(workspaceId, customerId) });
+    });
   });
-  after(async () => {
-    server?.close();
-    for (const table of ['invoices', 'customers', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
-    await db.terminate();
-  });
+  after(async () => { await seeded?.close(); });
 
   test('a download that names Letter returns Letter bytes through the real download path', async () => {
     const originalFetch = globalThis.fetch;
     // The screen's own function asks a relative path; point it at this server and give it the test's
     // identity header in place of the Firebase token it would normally send.
     globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
-      originalFetch(String(input).startsWith('/') ? `${base}${String(input)}` : input,
+      originalFetch(String(input).startsWith('/') ? `${seeded.base}${String(input)}` : input,
         { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), 'x-test-uid': 'owner-1' } })) as typeof fetch;
     try {
       localStorage.setItem(PRINT_PAPER_STORAGE_KEY, 'letter');
-      const blob = await fetchDocumentPdfBlob('invoice', `${ws}_inv`, ws);
+      const blob = await fetchDocumentPdfBlob('invoice', invoiceId, seeded.workspaceId);
       const bytes = Buffer.from(await blob.arrayBuffer());
       assert.deepEqual(mediaBox(bytes), LETTER, 'the screen received a US Letter file');
       assert.match(pdfText(bytes), /INV-PAPER-1/);
@@ -146,7 +122,7 @@ describe('H-11/H-12 the document route prints the asked-for paper (database)', {
       localStorage.removeItem(PRINT_PAPER_STORAGE_KEY);
     }
     // the browser path is what the screens use; the A4 default stays the server contract
-    const direct = await originalFetch(`${base}/api/v1/documents/invoice/${ws}_inv/pdf?workspaceId=${ws}`, { headers: { 'x-test-uid': 'owner-1' } });
+    const direct = await originalFetch(`${seeded.base}/api/v1/documents/invoice/${invoiceId}/pdf?workspaceId=${seeded.workspaceId}`, { headers: { 'x-test-uid': 'owner-1' } });
     assert.deepEqual(mediaBox(Buffer.from(await direct.arrayBuffer())), A4, 'no paper asked for means A4');
   });
 });
