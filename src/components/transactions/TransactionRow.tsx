@@ -299,6 +299,7 @@ const TransactionRow = React.memo(({
                     e.stopPropagation();
                     onProjectClick(lineProject);
                   }}
+                  aria-label={lineProject}
                   dir="auto"
                   className="px-2 py-0.5 bg-[var(--ink)] text-slate-500 rounded text-xs font-bold border border-[var(--line)] hover:border-slate-800 transition-colors truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10"
                 >
