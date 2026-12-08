@@ -37,6 +37,7 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
 - [x] **B-5 (#1207)** ✅ #1220 — bank lines record `source` and `importBatchId` on the server; file/row kept as reported; read contract in `docs/design/B-5-bank-line-provenance.md`. Follow-up: record the accepted rule at match time.
 - [x] **FLO-12 (#1207)** ✅ #1225 — expand a batch request into separate reviewable draft steps, with real-database tests.
 - [x] **B-6 (#1207)** ✅ #1225 — define receipt → bill → payment → bank-line linkage (partial payments, several lines).
+- [ ] **INT-1 Composio connections pilot (owner, 8 Dec)** — one LedgerFlow integration layer (workspace isolation, roles, audit, idempotency) with Composio as one adapter behind it, called over REST (no SDK: server bundle gate), usable by buttons, automations and Flo alike. Pilot: Gmail receipt/bill import (Composio's verified Google app) and Shopify daily sales, Hobby plan; worked-figure tests; no money posted without the normal draft/review. Payouts and bank feeds stay direct. Needs `COMPOSIO_API_KEY` from the owner. Plan and costs: FOR_YOU "8 Dec — Composio".
 - [ ] **G-17 (#1207)** — vendor portal bill PDF upload: scoped public upload to an inbox (token, size limits,
   file checks), accepted or rejected there; never posts directly. Security review first. Review ✅ `docs/design/G-17-vendor-portal-upload.md` (token hashed and shown once, same 404 for bad links, bytes-checked PDF/images only, 10 MB, rate limits and quotas, inbox staging, accept makes a draft bill only, 10 tests); build order there.
 - [x] **E2E flake** ✅ #1224 — the Vault kept no stable card while an upload was saved (11/30 local failures → 30/30 pass).
@@ -586,6 +587,17 @@ Review round (26 Oct): saved-view comparison/period restore, private query-key a
 Method for every item: open the screen in a browser at 1280 and 1440 px (and 390 px for phones), fix what is messy, check the screenshot again, then a PR. Plain words only, no made-up figures, one page-header shape (title + one line + actions on the right, like Purchases), tables fit the screen.
 
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
+
+- [ ] **KBD-1 Keyboard suggestion list for every typed field with choices** (owner, 8 Dec: "work just through the keyboard without a mouse … select with Tab the first, the rest with the arrows, through the whole program"). There are 38 `<input list>` + `<datalist>` fields in 29 screens. One app-wide helper (`src/lib/keyboardSuggest.ts`) covers them all:
+  - typing highlights the first match that starts with the text, and Tab or Enter takes it;
+  - the arrow keys move through the choices, and Escape closes the list but not the dialog;
+  - the ARIA combobox roles are set.
+
+  Tests: `src/tests/keyboard-suggest.test.tsx` and a browser test in `e2e/keyboard.spec.ts`. AI #1, branch `claude/keyboard-suggest-picker`.
+- [ ] **KBD-2 Best first in every choice list, and lists where there were none** (owner, 8 Dec: "add the lists and put the best first"). Built on the KBD-1 branch (`claude/keyboard-suggest-picker`, commit 6ec13b8ac), so both go in one PR.
+  - **Order:** the app's guess first ("suggested"), then this session's earlier picks in that kind of field, then the most and most recently used (half weight after 90 days), then the rest by name (`src/lib/suggestionRanking.ts`, `src/hooks/useBestFirst.ts`).
+  - **Lists added:** transaction payee and project, price-list currency, SAF-T country, asset location, new PO line descriptions, Magic Entry method and description, and expense-claim mileage places.
+  - **Not done yet:** the guess is wired for accounts only, from the description. Customers, items and payees are ordered by use, with no guess.
 
 ## Flo agent-first (issue #1067, 29 Nov)
 

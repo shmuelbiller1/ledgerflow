@@ -1,4 +1,5 @@
 import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { STAGE_KINDS } from '../../lib/stages';
 import { commandStageReader, recordCommandReads } from '../db/pg/commandStage';
 import type { Firestore, Transaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
@@ -34,6 +35,11 @@ const STEP_AREAS: ReadonlySet<string> = new Set([
   'payment', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
 ]);
+/** Individually reviewed commands; neither workspace nor stages is admitted wholesale. */
+const EXTRA_STEPS: ReadonlySet<string> = new Set([
+  'query.close', 'stages.define', 'stages.move', 'workspace.dimensionnode', 'workspace.importmap', 'workspace.modules', 'workspace.settings', 'workspace.setupcomplete',
+]);
+
 /**
  * FLO-15: the period steps that change posted figures or lock the books. They are steps like any other, but the
  * acceptance gate takes each one alone, after the person confirms it, from a two-step sign-in — the same
@@ -65,8 +71,13 @@ export function stepRisk(name: string): CommandRisk {
 //  - numbering.update: not scoped to one workspace;
 //  - consolidation.verify and tax.file: they read other companies' books / the year's filings;
 //  - revenue.recognize and lease.capitalize: two-phase, a live job designs the step first;
-//  - stages.* and query.*: their services read and write through the live handle rather than the step's
-//    transaction, which the sandbox refuses — they need that service work before the area can open.
+//  - query.ask/reply: notification callbacks cannot be safely drafted as currently implemented.
+//    query.close uses the transaction and sends no notification; the other query actions stay out.
+//  - workspace.settings: only workspace name, payment term default and non-deleting report notes;
+//    security, approval, currency, tax, schedules and all other settings stay out.
+//  - workspace.dimensionnode: only new, ordinary non-consignment values may be drafted; updates,
+//    migrations, inventory-linked values and broad dimension configuration stay out.
+//  - stages.move: clearing a stage is refused; stage definitions show all before/after lists.
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
   // Supplier-owned stock needs its own reviewed assistant admission before Flo can draft it.
@@ -75,7 +86,7 @@ const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document
 export function stepCommand(name: string) {
   const command = commandRegistry.get(name);
   const area = name.split('.')[0] ?? '';
-  if (!command || !STEP_AREAS.has(area) || STEP_DENIED.has(name) || command.scope === 'person' || command.defaultOperationId) {
+  if (!command || (!STEP_AREAS.has(area) && !EXTRA_STEPS.has(name)) || STEP_DENIED.has(name) || command.scope === 'person' || command.defaultOperationId) {
     throw new CommandRefusal('This command is not available as a sandbox step', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
   }
   return command;
@@ -94,7 +105,46 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   const { user, workspaceId, workspace } = actor;
   recordCommandReads(db, 'workspaces', [workspaceId]);
   const role = assertCommandCommitAccess(command, workspace, user, workspaceId);
-  const input = parseCommandInput(command, proposed, workspaceId);
+  const parsed = parseCommandInput(command, proposed, workspaceId);
+  const fields = object(parsed);
+  if (command.name === 'stages.move' && (fields?.stage === '' || fields?.stage === null)) {
+    throw new CommandRefusal('Clearing a stage is not available as a sandbox step', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+  }
+  // JSONB canonicalizes object keys. Normalize before drafting as well, so the reviewed summary
+  // the person reviews is identical after persistence and replay, regardless of input key order.
+  const mapKey = command.name === 'stages.define' ? 'sets' : command.name === 'workspace.modules' ? 'modules' : undefined;
+  const map = mapKey ? object(fields?.[mapKey]) : undefined;
+  const input = map && mapKey ? { ...fields, [mapKey]: Object.fromEntries(Object.entries(map).sort(([a], [b]) => byCodeUnit(a, b))) } : parsed;
+  if (command.name === 'workspace.dimensionnode') {
+    const node = object(fields?.node);
+    if (fields?.createOnly !== true || !node || fields.fields !== undefined || node.consignment != null ||
+      node.createdAt !== undefined || node.updatedAt !== undefined || (node.status !== undefined && node.status !== 'active')) {
+      throw new CommandRefusal('Flo can only create a new active label value without consignment or timestamps', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    }
+    const currentWorkspace = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    const axes = Array.isArray(currentWorkspace?.dimensions) ? currentWorkspace.dimensions : [];
+    if (!axes.some(axis => object(axis)?.id === node.dimensionId)) {
+      throw new CommandRefusal('Choose a label axis in this workspace', 409, 'SANDBOX_LINK_NOT_FOUND');
+    }
+    if (typeof node.parentId === 'string') {
+      const parent = (await tx.get(db.collection('dimensionNodes').doc(`${workspaceId}_${node.dimensionId}_${node.parentId}`))).data();
+      if (!parent || parent.workspaceId !== workspaceId || parent.dimensionId !== node.dimensionId || parent.id !== node.parentId || parent.status === 'archived') {
+        throw new CommandRefusal('Choose an active parent label in this workspace and axis', 409, 'SANDBOX_LINK_NOT_FOUND');
+      }
+    }
+  }
+  if (command.name === 'workspace.settings') {
+    const keys = Object.keys(fields ?? {});
+    const permitted = new Set(['name', 'paymentTermDays', 'reportNotes']);
+    const notes = fields?.reportNotes === undefined ? undefined : object(fields.reportNotes);
+    if (!keys.length || keys.some(key => !permitted.has(key)) || (notes && Object.values(notes).some(value => typeof value !== 'string'))) {
+      throw new CommandRefusal('Flo can only change the workspace name, default payment term, or save report notes; note deletion and other settings are unavailable', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    }
+  }
+  const beforeSettings = command.name === 'workspace.settings'
+    ? (await tx.get(db.collection('workspaces').doc(workspaceId))).data() : undefined;
+  const beforeQuery = command.name === 'query.close' && typeof fields?.queryId === 'string'
+    ? (await tx.get(db.collection('clientQueries').doc(fields.queryId))).data() : undefined;
   const base = { actor: user.uid, email: user.email, user, workspaceId, db, role, workspace };
   // the router always runs the command's own input check (cross-workspace payloads, quotas); a drafted
   // step and its replay at accept run it too, or a step could commit what a direct call refuses (Gitar on #932)
@@ -110,7 +160,7 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   } }, tx, input,
     db.sandboxId ? false : undefined,
     db.sandboxId ? false : undefined);
-  return { result, summary, date, input, inverse: db.sandboxId ? null : command.inverse?.(input, result) ?? null };
+  return { result, summary, date, input, beforeQuery, beforeSettings, inverse: db.sandboxId ? null : command.inverse?.(input, result) ?? null };
 }
 
 function object(value: unknown): Record<string, unknown> | undefined {
@@ -137,11 +187,72 @@ async function checkExplicitLinks(command: string, input: unknown, db: Firestore
   }
 }
 
-function describeStep(command: string, result: unknown, summary: CommandAuditSummary | null,
+function describeStep(command: string, input: unknown, result: unknown, beforeQuery: unknown, beforeSettings: unknown, summary: CommandAuditSummary | null,
   effects: EffectIntent[], date: string | undefined, draft: boolean): Omit<StepPreview, 'allocatedIds'> {
   const saved = object(result);
   const number = command === 'payment.receive' ? object(saved?.payment)?.number : undefined;
   const provisionalNumber = draft && typeof number === 'string' && number ? number : undefined;
+  // Unlike the audit summary (which contains only the signature), the chat review must expose the
+  // mapping being approved. Never ask the person to accept a bank layout they cannot see.
+  const mapInput = command === 'workspace.importmap' ? object(input) : undefined;
+  const columns = object(mapInput?.columns);
+  const previousMaps = object(saved?.previousMaps);
+  const nextMaps = object(saved?.maps);
+  const signature = typeof mapInput?.signature === 'string' ? mapInput.signature : '';
+  const describeLayout = (value: unknown) => {
+    const layout = object(value);
+    const fields = object(layout?.columns) ?? {};
+    return `skip ${String(layout?.skipRows)} rows; ${Object.entries(fields).sort(([a], [b]) => byCodeUnit(a, b)).map(([key, value]) => `${key}: ${String(value)}`).join(', ') || 'no columns'}`;
+  };
+  const mapLines = columns ? [
+    previousMaps && Object.hasOwn(previousMaps, signature)
+      ? `Replace saved layout ${signature}: ${describeLayout(previousMaps[signature])}`
+      : `Add saved layout ${signature}`,
+    ...Object.keys(previousMaps ?? {}).filter(key => !Object.hasOwn(nextMaps ?? {}, key)).sort(byCodeUnit)
+      .map(key => `Remove saved layout ${key}: ${describeLayout(previousMaps?.[key])}`),
+    ...(!Object.hasOwn(nextMaps ?? {}, signature) ? [`The proposed layout ${signature} is not retained by the 50-layout limit`] : []),
+    `Skip ${mapInput?.skipRows} header rows`,
+    ...Object.entries(columns).sort(([a], [b]) => byCodeUnit(a, b)).map(([field, header]) => `${field}: ${String(header)}`),
+  ] : [];
+  // Defining stages replaces the entire object, including omitted kinds. Show both old and new
+  // lists from the handler result, so the person sees and rechecks any removal before accepting.
+  const beforeSets = command === 'stages.define' ? object(saved?.previousSets) : undefined;
+  const afterSets = command === 'stages.define' ? object(saved?.sets) : undefined;
+  const stageList = (value: unknown) => Array.isArray(value) && value.length ? value.join(' → ') : 'none';
+  const stageLines = command === 'stages.define' ? STAGE_KINDS.map(kind =>
+    `${kind}: before ${stageList(beforeSets?.[kind])}; after ${stageList(afterSets?.[kind])}`) : [];
+
+  const settingsInput = command === 'workspace.settings' ? object(input) : undefined;
+  const settingsBefore = object(beforeSettings);
+  const oldNotes = object(settingsBefore?.reportNotes) ?? {};
+  const settingsLines = settingsInput ? [
+    ...(typeof settingsInput.name === 'string' ? [`Workspace name: ${String(settingsBefore?.name ?? '(not set)')} → ${settingsInput.name}`] : []),
+    ...(typeof settingsInput.paymentTermDays === 'number' ? [`Default payment term: ${String(settingsBefore?.paymentTermDays ?? '(not set)')} → ${settingsInput.paymentTermDays} days (future defaults)`] : []),
+    ...Object.entries(object(settingsInput.reportNotes) ?? {}).sort(([a], [b]) => byCodeUnit(a, b))
+      .map(([key, value]) => `Report note ${key}: ${String(oldNotes[key] ?? '(not set)')} → ${String(value)}`),
+  ] : [];
+
+  const nodeInput = command === 'workspace.dimensionnode' ? object(object(input)?.node) : undefined;
+  const nodeLines = nodeInput ? [
+    `Axis: ${String(nodeInput.dimensionId)}; code: ${String(nodeInput.id)}`,
+    `Description: ${String(nodeInput.description)}`,
+    `Parent: ${String(nodeInput.parentId || 'none')}`,
+    `Aliases: ${Array.isArray(nodeInput.aliases) && nodeInput.aliases.length ? nodeInput.aliases.join(', ') : 'none'}`,
+    'Create a new active value; existing values and entries are not changed',
+  ] : [];
+  const query = object(beforeQuery);
+  const messages = Array.isArray(query?.messages) ? query.messages : [];
+  const question = object(messages[0]);
+  const lastMessage = messages.length > 1 ? object(messages.at(-1)) : undefined;
+  const queryLines = command === 'query.close' ? [
+    `Question ID: ${String(object(input)?.queryId)}`,
+    `Entry: ${String(object(query?.entry)?.description || query?.transactionId || 'unknown')}`,
+    `Question: ${String(question?.text || 'not recorded')}`,
+    ...(lastMessage ? [`Latest reply or follow-up (${messages.length} messages): ${String(lastMessage.text || 'not recorded')}`] : []),
+    query?.status === 'closed' ? 'Current status: closed; this makes no change'
+      : `Current status: ${String(query?.status || 'unknown')}; closing removes it from the waiting list`,
+  ] : [];
+
   const transactions = Array.isArray(saved?.transactions) ? saved.transactions : [saved?.ledgerTransaction];
   const ledger = transactions.map(object).filter(row => row !== undefined).map(row => ({
     id: row.id, date: row.date, currency: row.currency, exchangeRate: row.exchangeRate,
@@ -168,7 +279,7 @@ function describeStep(command: string, result: unknown, summary: CommandAuditSum
     : undefined;
   return {
     title: summary?.description || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...stageLines, ...settingsLines, ...nodeLines, ...queryLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),
@@ -183,7 +294,7 @@ export async function prepareDraftStep(actor: StepActor, db: Firestore, tx: Tran
   const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, () => {
     refuseSandboxEffect('Draft commands must describe effects rather than queue arbitrary callbacks');
   }));
-  return { input: value.input, preview: describeStep(command.name, value.result, value.summary, intents, value.date, true) };
+  return { input: value.input, preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.summary, intents, value.date, true) };
 }
 
 export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Transaction, command: AnyCommandDefinition,
@@ -198,5 +309,5 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
     await enforcePlanCapacity(request, actor.workspaceId, command.capacity, db, input);
   }
   const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
-  return { preview: describeStep(command.name, value.result, value.summary, intents, value.date, false), inverse: value.inverse };
+  return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.summary, intents, value.date, false), inverse: value.inverse };
 }
