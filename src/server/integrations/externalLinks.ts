@@ -14,6 +14,7 @@ export const EXTERNAL_LINK_ENTITY_TYPES = [
   'chartAccount',
   'inventoryItem',
   'bankLine',
+  'document',
 ] as const;
 
 export type ExternalLinkEntityType = typeof EXTERNAL_LINK_ENTITY_TYPES[number];

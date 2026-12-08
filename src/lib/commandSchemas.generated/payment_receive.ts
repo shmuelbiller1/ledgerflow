@@ -5,11 +5,11 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part52,
-    "amountCents": COMMAND_SCHEMA_PARTS.part153,
+    "amountCents": COMMAND_SCHEMA_PARTS.part155,
     "paymentDate": COMMAND_SCHEMA_PARTS.part26,
     "cashAccountId": COMMAND_SCHEMA_PARTS.part52,
     "paymentMethod": COMMAND_SCHEMA_PARTS.part26,
-    "paymentTypeId": COMMAND_SCHEMA_PARTS.part101,
+    "paymentTypeId": COMMAND_SCHEMA_PARTS.part102,
     "referenceNumber": COMMAND_SCHEMA_PARTS.part26,
     "memo": COMMAND_SCHEMA_PARTS.part26,
     "customerId": COMMAND_SCHEMA_PARTS.part26,
@@ -19,10 +19,10 @@ export const COMMAND_INPUT_SCHEMA = {
     "allocations": {
       "default": COMMAND_SCHEMA_PARTS.part0,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part286
+      "items": COMMAND_SCHEMA_PARTS.part292
     },
     "sendRemittance": COMMAND_SCHEMA_PARTS.part29,
-    "paymentExchangeRate": COMMAND_SCHEMA_PARTS.part138,
+    "paymentExchangeRate": COMMAND_SCHEMA_PARTS.part139,
     "paymentRateSource": {
       "type": "string",
       "enum": [
@@ -32,9 +32,9 @@ export const COMMAND_INPUT_SCHEMA = {
         "books-on-date"
       ]
     },
-    "estimateId": COMMAND_SCHEMA_PARTS.part109,
-    "withheldCents": COMMAND_SCHEMA_PARTS.part141,
-    "withholdingRatePercent": COMMAND_SCHEMA_PARTS.part90,
+    "estimateId": COMMAND_SCHEMA_PARTS.part110,
+    "withheldCents": COMMAND_SCHEMA_PARTS.part142,
+    "withholdingRatePercent": COMMAND_SCHEMA_PARTS.part91,
     "withholdingCertificate": COMMAND_SCHEMA_PARTS.part56
   },
   "required": [

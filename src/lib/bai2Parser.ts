@@ -3,8 +3,18 @@ import { bankStatementDate } from './bankStatementDate';
 
 interface RecordLine { text: string; line: number; count: number }
 
-/** BAI2 v2, one account per file. Amounts are already minor units; 88 continues its parent. */
-export function parseBAI2Statement(content: string, expectedCurrency?: string): ParsedBankLine[] {
+/** B-5: the same lines, plus the physical line (1-based, the 01 header counted) of each 16 record. */
+export function parseBAI2StatementWithLines(content: string, expectedCurrency?: string): { lines: ParsedBankLine[]; physicalLines: number[] } {
+  const physicalLines: number[] = [];
+  const lines = parseBAI2Statement(content, expectedCurrency, physicalLines);
+  return { lines, physicalLines };
+}
+
+/**
+ * BAI2 v2, one account per file. Amounts are already minor units; 88 continues its parent. `physicalLines`, when
+ * given, receives the line of each transaction (parseBAI2StatementWithLines).
+ */
+export function parseBAI2Statement(content: string, expectedCurrency?: string, physicalLines?: number[]): ParsedBankLine[] {
   const fail = (line: number, message: string): never => { throw new Error(`BAI2 line ${line}: ${message}`); };
   const physical = content.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
   const records: RecordLine[] = [];
@@ -132,6 +142,7 @@ export function parseBAI2Statement(content: string, expectedCurrency?: string): 
         const description = fields.slice(referenceIndex + 2).join(',').trim() || `BAI2 Entry ${fields[1]}`;
         const credit = type < 400;
         result.push({ date, amountCents: Number(amount) * (credit ? 1 : -1), description, ...(reference ? { reference } : {}), type: credit ? 'credit' : 'debit' });
+        physicalLines?.push(line);
         break;
       }
       case '49':
