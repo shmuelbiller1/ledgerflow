@@ -4,9 +4,11 @@ import { byCodeUnit } from '../lib/codeUnitOrder';
 import { maskEmails } from '../lib/textShape';
 import {
   currentEncryptKey,
+  FIELD_CIPHER,
+  isKnownCipher,
   keyForVersion,
   legacyDecryptCandidates,
-  parseBlobVersion,
+  parseBlob,
 } from './encryptionKeyring';
 
 export class SecurityService {
@@ -88,7 +90,8 @@ export class SecurityService {
    * Encrypts sensitive fields (such as banking access tokens) using AES-256-GCM under the
    * keyring's current key (SEC-0d). Blobs produced without any versioned key keep the exact
    * legacy `enc:<iv>:<tag>:<payload>` shape; once FIELD_ENCRYPTION_KEY(_VN) is configured the
-   * version is stamped into the blob (`enc:vN:...`) so rotation and re-encryption are explicit.
+   * version and the cipher are stamped into the blob (`enc:vN:aes256gcm:...`, PQ-5) so rotation,
+   * re-encryption and a future cipher change are explicit.
    */
   static encryptSensitiveField(plainText: string): string {
     if (!plainText) return plainText;
@@ -99,7 +102,7 @@ export class SecurityService {
     let encrypted = cipher.update(plainText, 'utf8', 'hex');
     encrypted += cipher.final('hex');
     const authTag = cipher.getAuthTag().toString('hex');
-    const versionPrefix = version >= 2 ? `v${version}:` : '';
+    const versionPrefix = version >= 2 ? `v${version}:${FIELD_CIPHER}:` : '';
     return `enc:${versionPrefix}${iv.toString('hex')}:${authTag}:${encrypted}`;
   }
 
@@ -111,10 +114,12 @@ export class SecurityService {
    */
   static decryptSensitiveField(cipherText: string): string {
     if (!cipherText || !cipherText.startsWith('enc:')) return cipherText;
-    const version = parseBlobVersion(cipherText);
-    if (version === null) return cipherText; // not a blob shape we produce — hand it back untouched, as before
-    const parts = cipherText.split(':');
-    const [ivHex, tagHex, encrypted] = version === 1 ? [parts[1], parts[2], parts[3]] : [parts[2], parts[3], parts[4]];
+    const blob = parseBlob(cipherText);
+    if (blob === null) return cipherText; // not a blob shape we produce — hand it back untouched, as before
+    const { version, iv: ivHex, tag: tagHex, payload: encrypted } = blob;
+    if (!isKnownCipher(blob.cipher)) {
+      throw new Error(`Decryption failed: encrypted field uses cipher "${blob.cipher}", which this deployment does not support.`);
+    }
     try {
       const keys = version === 1 ? legacyDecryptCandidates() : [keyForVersion(version)];
       let lastErr: unknown;

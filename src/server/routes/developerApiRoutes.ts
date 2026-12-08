@@ -18,6 +18,22 @@ import { chartAccountRegisterCommand } from '../commands/chartAccounts';
 import type { ZodError } from 'zod';
 
 /** Routes moved out of server.ts (F-01), registered in the same place and order. */
+/**
+ * #1228: the workspace a developer-API call acts on: the one named in the query or body, else the one the API key is
+ * scoped to. A missing workspace answers 400 with the route's own message; `authorizeWorkspace` then refuses a
+ * workspace the caller is not a member of, or a key scoped to another workspace (it throws; the route's catch answers).
+ */
+export async function authorizedWorkspace(req: express.Request, res: express.Response, from: 'query' | 'body', missing: string): Promise<string | null> {
+  const named = from === 'query' ? req.query.workspaceId : (req.body as { workspaceId?: unknown } | undefined)?.workspaceId;
+  const workspaceId = (named as string) || requestUser(req).developerWorkspaceId;
+  if (!workspaceId) {
+    sendError(res, missing, 400);
+    return null;
+  }
+  await authorizeWorkspace(req as AuthenticatedRequest, workspaceId);
+  return workspaceId;
+}
+
 export function registerDeveloperApiRoutes(app: express.Express, _ctx: ServerContext): void {
   app.post("/api/v1/bank/map", apiAuthenticate, async (req: express.Request, res: express.Response) => {
     try {
@@ -56,11 +72,8 @@ export function registerDeveloperApiRoutes(app: express.Express, _ctx: ServerCon
 
   app.get("/api/v1/projects", apiAuthenticate, async (req: express.Request, res: express.Response) => {
     try {
-      const workspaceId = (req.query.workspaceId as string) || requestUser(req).developerWorkspaceId;
-      if (!workspaceId) return sendError(res, "Missing workspaceId parameters in query", 400);
-
-      const authReq = req as AuthenticatedRequest;
-      await authorizeWorkspace(authReq, workspaceId);
+      const workspaceId = await authorizedWorkspace(req, res, 'query', "Missing workspaceId parameters in query");
+      if (!workspaceId) return;
 
       const db = getDb();
       const projectsSnap = await db.collection("projects").where("workspaceId", "==", workspaceId).get();
@@ -79,11 +92,8 @@ export function registerDeveloperApiRoutes(app: express.Express, _ctx: ServerCon
 
   app.post("/api/v1/projects", apiAuthenticate, async (req: express.Request, res: express.Response) => {
     try {
-      const workspaceId = (req.body.workspaceId as string) || requestUser(req).developerWorkspaceId;
-      if (!workspaceId) return sendError(res, "Missing workspaceId parameters in body", 400);
-
-      const authReq = req as AuthenticatedRequest;
-      await authorizeWorkspace(authReq, workspaceId);
+      const workspaceId = await authorizedWorkspace(req, res, 'body', "Missing workspaceId parameters in body");
+      if (!workspaceId) return;
 
       const { name, code, description, budgetLimitCents, managerEmail } = req.body;
       if (!name) return sendError(res, "Missing required fields: 'name'", 400);
@@ -107,11 +117,8 @@ export function registerDeveloperApiRoutes(app: express.Express, _ctx: ServerCon
 
   app.get("/api/v1/ledger", apiAuthenticate, async (req: express.Request, res: express.Response) => {
     try {
-      const workspaceId = (req.query.workspaceId as string) || requestUser(req).developerWorkspaceId;
-      if (!workspaceId) return sendError(res, "Missing workspaceId query parameters", 400);
-
-      const authReq = req as AuthenticatedRequest;
-      await authorizeWorkspace(authReq, workspaceId);
+      const workspaceId = await authorizedWorkspace(req, res, 'query', "Missing workspaceId query parameters");
+      if (!workspaceId) return;
 
       const db = getDb();
       const accountsSnap = await db.collection("chartAccounts").where("workspaceId", "==", workspaceId).get();
@@ -132,11 +139,8 @@ export function registerDeveloperApiRoutes(app: express.Express, _ctx: ServerCon
 
   app.post("/api/v1/ledger", apiAuthenticate, async (req: express.Request, res: express.Response) => {
     try {
-      const workspaceId = (req.body.workspaceId as string) || requestUser(req).developerWorkspaceId;
-      if (!workspaceId) return sendError(res, "Missing workspaceId parameter", 400);
-
-      const authReq = req as AuthenticatedRequest;
-      await authorizeWorkspace(authReq, workspaceId);
+      const workspaceId = await authorizedWorkspace(req, res, 'body', "Missing workspaceId parameter");
+      if (!workspaceId) return;
 
       const { workspaceId: _workspace, uid: _uid, ...input } = req.body;
       await executeCommand(req, res, {
@@ -284,11 +288,8 @@ export function registerDeveloperApiRoutes(app: express.Express, _ctx: ServerCon
 
   app.post("/api/v1/brain/classify-batch", apiAuthenticate, brainRateLimiter, async (req: express.Request, res: express.Response) => {
     try {
-      const workspaceId = (req.body.workspaceId as string) || requestUser(req).developerWorkspaceId;
-      if (!workspaceId) return sendError(res, "Missing workspaceId parameter", 400);
-
-      const authReq = req as AuthenticatedRequest;
-      await authorizeWorkspace(authReq, workspaceId);
+      const workspaceId = await authorizedWorkspace(req, res, 'body', "Missing workspaceId parameter");
+      if (!workspaceId) return;
 
       const { descriptions } = req.body;
       if (!Array.isArray(descriptions)) {

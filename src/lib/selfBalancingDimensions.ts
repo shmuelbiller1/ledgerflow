@@ -35,13 +35,35 @@ function setDimensionOnLine(line: TransactionLine, dimensionId: string, value: s
   return next;
 }
 
+/** Splits `total` over `weights` in whole cents (largest remainder), so the parts always add up to `total`. */
+function splitCents(total: number, weights: number[]): number[] {
+  const sum = weights.reduce((a, w) => a + w, 0);
+  if (sum === 0) return weights.map((_, i) => (i === weights.length - 1 ? total : 0));
+  const exact = weights.map(w => (total * w) / sum);
+  const parts = exact.map(x => Math.trunc(x));
+  let rest = total - parts.reduce((a, p) => a + p, 0);
+  const order = exact.map((x, i) => ({ i, frac: Math.abs(x - Math.trunc(x)) })).sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (let k = 0; rest !== 0 && k < order.length; k++) {
+    parts[order[k].i] += Math.sign(rest);
+    rest -= Math.sign(rest);
+  }
+  return parts;
+}
+
 /**
  * Automatically generates balanced Due From / Due To clearing lines for every dimension marked
  * `role: 'self-balancing'` so each dimension value's sub-ledger nets to 0 cents.
  *
- * Precondition: the input lines themselves sum to 0 cents, and every line carries a value for the
- * self-balancing dimension. If any line is unlabelled for a dimension, that dimension is reported in
- * `skippedUnlabelledDimensions` rather than guessing which fund/entity owns it.
+ * ARCH-4: all self-balancing dimensions are balanced together, on the combination of their values. Every
+ * added line carries a value for each of them, so each combination, and therefore each value of each
+ * dimension, nets to zero. When the entry carries home-currency amounts (`baseAmountCents`, a foreign-
+ * currency entry), the added lines carry them too, chosen so every combination also nets to zero in the
+ * home currency; the entry's own home-currency total is unchanged.
+ *
+ * Precondition: the input lines themselves sum to 0 cents (and to 0 in the home currency when it is
+ * recorded), and every line carries a value for each self-balancing dimension. A dimension with an
+ * unlabelled line is reported in `skippedUnlabelledDimensions` and left out, rather than guessing which
+ * fund/entity owns it.
  */
 export function balanceDimensionLines(
   tx: Pick<Transaction, 'lines' | 'projectId' | 'metadata'>,
@@ -49,107 +71,97 @@ export function balanceDimensionLines(
   clearing: ClearingAccountConfig,
 ): DimensionBalanceResult {
   const baseLines = (tx.lines || []).map(l => ({ ...l }));
-  const totalNet = baseLines.reduce((sum, l) => sum + Math.trunc(Number(l.amountCents) || 0), 0);
-  if (totalNet !== 0 || !dimensions?.length) {
-    return { lines: baseLines, addedLines: [], balancedDimensions: [], skippedUnlabelledDimensions: [] };
-  }
+  const cents = (l: TransactionLine) => Math.trunc(Number(l.amountCents) || 0);
+  const totalNet = baseLines.reduce((sum, l) => sum + cents(l), 0);
+  const empty = { lines: baseLines, addedLines: [], balancedDimensions: [], skippedUnlabelledDimensions: [] };
+  if (totalNet !== 0 || !dimensions?.length) return empty;
 
-  const selfBalancing = dimensions.filter(d => d.id !== 'category' && labelRole(d) === 'self-balancing');
-  if (selfBalancing.length === 0) {
-    return { lines: baseLines, addedLines: [], balancedDimensions: [], skippedUnlabelledDimensions: [] };
-  }
-
-  let workingLines = baseLines;
-  const allAdded: TransactionLine[] = [];
-  const balancedDimensions: string[] = [];
+  const pseudoTx = { ...tx, lines: baseLines } as Transaction;
+  const valueOf = (line: TransactionLine, dimId: string) => {
+    const val = getLineDimension(line, pseudoTx, dimId);
+    return !val || val === 'Unassigned' ? null : val;
+  };
   const skippedUnlabelledDimensions: string[] = [];
+  const dims = dimensions.filter(d => d.id !== 'category' && labelRole(d) === 'self-balancing').filter(d => {
+    if (baseLines.every(line => valueOf(line, d.id) !== null)) return true;
+    skippedUnlabelledDimensions.push(d.id);
+    return false;
+  });
+  if (dims.length === 0) return { ...empty, skippedUnlabelledDimensions };
 
-  for (const dim of selfBalancing) {
-    const netByValue = new Map<string, number>();
-    let hasUnlabelled = false;
-    const pseudoTx = { ...tx, lines: workingLines } as Transaction;
-
-    for (const line of workingLines) {
-      const val = getLineDimension(line, pseudoTx, dim.id);
-      if (!val || val === 'Unassigned') {
-        hasUnlabelled = true;
-        break;
-      }
-      netByValue.set(val, (netByValue.get(val) || 0) + Math.trunc(Number(line.amountCents) || 0));
-    }
-
-    if (hasUnlabelled) {
-      skippedUnlabelledDimensions.push(dim.id);
-      continue;
-    }
-
-    const imbalanced = [...netByValue.entries()]
-      .filter(([, cents]) => cents !== 0)
-      .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }));
-
-    if (imbalanced.length === 0) {
-      balancedDimensions.push(dim.id);
-      continue;
-    }
-
-    // Match positive-net values (excess debits -> need Credit Due To) with negative-net values (excess credits -> need Debit Due From)
-    const debtors = imbalanced.filter(([, c]) => c > 0).map(([v, c]) => ({ value: v, remaining: c }));
-    const creditors = imbalanced.filter(([, c]) => c < 0).map(([v, c]) => ({ value: v, remaining: -c }));
-
-    let dIdx = 0;
-    let cIdx = 0;
-    const dimAdded: TransactionLine[] = [];
-
-    while (dIdx < debtors.length && cIdx < creditors.length) {
-      const debtor = debtors[dIdx];
-      const creditor = creditors[cIdx];
-      const transferCents = Math.min(debtor.remaining, creditor.remaining);
-
-      if (transferCents > 0) {
-        // 1) Credit Due To <creditor> inside <debtor> so <debtor> nets to 0
-        dimAdded.push(
-          setDimensionOnLine(
-            {
-              accountId: clearing.dueToAccountId,
-              accountName: clearing.dueToAccountName || `Due To ${creditor.value}`,
-              amountCents: -transferCents,
-              description: `Auto-balance ${dim.name}: ${debtor.value} due to ${creditor.value}`,
-            },
-            dim.id,
-            debtor.value,
-          ),
-        );
-
-        // 2) Debit Due From <debtor> inside <creditor> so <creditor> nets to 0
-        dimAdded.push(
-          setDimensionOnLine(
-            {
-              accountId: clearing.dueFromAccountId,
-              accountName: clearing.dueFromAccountName || `Due From ${debtor.value}`,
-              amountCents: transferCents,
-              description: `Auto-balance ${dim.name}: ${creditor.value} due from ${debtor.value}`,
-            },
-            dim.id,
-            creditor.value,
-          ),
-        );
-      }
-
-      debtor.remaining -= transferCents;
-      creditor.remaining -= transferCents;
-      if (debtor.remaining === 0) dIdx += 1;
-      if (creditor.remaining === 0) cIdx += 1;
-    }
-
-    workingLines = [...workingLines, ...dimAdded];
-    allAdded.push(...dimAdded);
-    balancedDimensions.push(dim.id);
+  const withHome = baseLines.some(l => l.baseAmountCents !== undefined);
+  const home = (l: TransactionLine) => Math.trunc(Number(l.baseAmountCents ?? l.amountCents) || 0);
+  type Group = { values: string[]; net: number; homeNet: number };
+  const groups = new Map<string, Group>();
+  for (const line of baseLines) {
+    const values = dims.map(d => valueOf(line, d.id) as string);
+    const key = JSON.stringify(values);
+    const g = groups.get(key) ?? { values, net: 0, homeNet: 0 };
+    g.net += cents(line);
+    g.homeNet += home(line);
+    groups.set(key, g);
   }
 
+  const label = (g: Group) => g.values.join(' / ');
+  const dimName = dims.map(d => d.name).join(' + ');
+  const tag = (line: TransactionLine, g: Group) => dims.reduce((l, d, i) => setDimensionOnLine(l, d.id, g.values[i]), line);
+  const byLabel = (a: Group, b: Group) => label(a).localeCompare(label(b), 'en', { numeric: true });
+  const debtors = [...groups.values()].filter(g => g.net > 0).sort(byLabel).map(g => ({ g, remaining: g.net }));
+  const creditors = [...groups.values()].filter(g => g.net < 0).sort(byLabel).map(g => ({ g, remaining: -g.net }));
+
+  const added: Array<{ line: TransactionLine; g: Group }> = [];
+  let dIdx = 0;
+  let cIdx = 0;
+  while (dIdx < debtors.length && cIdx < creditors.length) {
+    const debtor = debtors[dIdx];
+    const creditor = creditors[cIdx];
+    const transferCents = Math.min(debtor.remaining, creditor.remaining);
+    // Credit Due To <creditor> inside <debtor>, debit Due From <debtor> inside <creditor>: both net to 0.
+    added.push({ g: debtor.g, line: tag({
+      accountId: clearing.dueToAccountId,
+      accountName: clearing.dueToAccountName || `Due To ${label(creditor.g)}`,
+      amountCents: -transferCents,
+      description: `Auto-balance ${dimName}: ${label(debtor.g)} due to ${label(creditor.g)}`,
+    }, debtor.g) });
+    added.push({ g: creditor.g, line: tag({
+      accountId: clearing.dueFromAccountId,
+      accountName: clearing.dueFromAccountName || `Due From ${label(debtor.g)}`,
+      amountCents: transferCents,
+      description: `Auto-balance ${dimName}: ${label(creditor.g)} due from ${label(debtor.g)}`,
+    }, creditor.g) });
+    debtor.remaining -= transferCents;
+    creditor.remaining -= transferCents;
+    if (debtor.remaining === 0) dIdx += 1;
+    if (creditor.remaining === 0) cIdx += 1;
+  }
+
+  if (withHome) {
+    // Each combination's added lines take exactly what brings its home-currency net to zero, split by their
+    // entry-currency size. A combination already at zero in the entry currency but not at home (rounding)
+    // gets one home-currency-only clearing line. Every combination then nets to zero at home, and since the
+    // originals did, the entry's home-currency total stays zero.
+    for (const g of groups.values()) {
+      const own = added.filter(a => a.g === g);
+      if (own.length > 0) {
+        const parts = splitCents(-g.homeNet, own.map(a => Math.abs(a.line.amountCents)));
+        own.forEach((a, i) => { a.line.baseAmountCents = parts[i]; });
+      } else if (g.homeNet !== 0) {
+        added.push({ g, line: tag({
+          accountId: g.homeNet > 0 ? clearing.dueToAccountId : clearing.dueFromAccountId,
+          accountName: g.homeNet > 0 ? clearing.dueToAccountName : clearing.dueFromAccountName,
+          amountCents: 0,
+          baseAmountCents: -g.homeNet,
+          description: `Auto-balance ${dimName}: ${label(g)} home-currency rounding`,
+        }, g) });
+      }
+    }
+  }
+
+  const addedLines = added.map(a => a.line);
   return {
-    lines: workingLines,
-    addedLines: allAdded,
-    balancedDimensions,
+    lines: [...baseLines, ...addedLines],
+    addedLines,
+    balancedDimensions: dims.map(d => d.id),
     skippedUnlabelledDimensions,
   };
 }

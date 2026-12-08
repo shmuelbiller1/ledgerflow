@@ -27,6 +27,15 @@ import type { AnyCommandDefinition, CommandDefinition } from './types';
 
 const ADMIN_ROLES = ['owner', 'accountant'] as const;
 
+/**
+ * The record when it belongs to this workspace, else the not-found refusal. Callers still read the record
+ * themselves (fresh, inside the transaction in handlers); this only decides ownership and the refusal.
+ */
+export function inThisWorkspace<T extends { workspaceId: string }>(record: T | undefined, workspaceId: string, notFound: string): T {
+  if (!record || record.workspaceId !== workspaceId) throw new CommandRefusal(notFound, 404, 'NOT_FOUND');
+  return record;
+}
+
 function integrationAdminRefusals(action: string) {
   return [
     {
@@ -69,10 +78,7 @@ export const integrationSyncCommand: CommandDefinition<
   },
   async preview(ctx, input) {
     const snap = await ctx.db.collection('integrationConnections').doc(input.connectionId).get();
-    const conn = snap.data() as IntegrationConnectionRecord | undefined;
-    if (!conn || conn.workspaceId !== ctx.workspaceId) {
-      throw new CommandRefusal('Integration connection not found in this workspace.', 404, 'NOT_FOUND');
-    }
+    const conn = inThisWorkspace(snap.data() as IntegrationConnectionRecord | undefined, ctx.workspaceId, 'Integration connection not found in this workspace.');
     return {
       title: `Sync ${conn.displayName} (${conn.provider})`,
       lines: [
@@ -84,10 +90,7 @@ export const integrationSyncCommand: CommandDefinition<
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('integrationConnections').doc(input.connectionId);
     const snap = await tx.get(ref);
-    const conn = snap.data() as IntegrationConnectionRecord | undefined;
-    if (!conn || conn.workspaceId !== ctx.workspaceId) {
-      throw new CommandRefusal('Integration connection not found in this workspace.', 404, 'NOT_FOUND');
-    }
+    const conn = inThisWorkspace(snap.data() as IntegrationConnectionRecord | undefined, ctx.workspaceId, 'Integration connection not found in this workspace.');
     if (conn.status === 'disconnected') {
       throw new CommandRefusal('Integration connection is disconnected; reconnect before syncing.', 409, 'CONNECTION_DISCONNECTED');
     }
@@ -138,10 +141,7 @@ export const integrationRetryExceptionCommand: CommandDefinition<
   },
   async preview(ctx, input) {
     const snap = await ctx.db.collection('syncExceptions').doc(input.id).get();
-    const exc = snap.data() as SyncExceptionRecord | undefined;
-    if (!exc || exc.workspaceId !== ctx.workspaceId) {
-      throw new CommandRefusal('Sync exception not found in this workspace.', 404, 'NOT_FOUND');
-    }
+    const exc = inThisWorkspace(snap.data() as SyncExceptionRecord | undefined, ctx.workspaceId, 'Sync exception not found in this workspace.');
     return {
       title: `Retry quarantined ${exc.entityType} ${exc.externalId}`,
       lines: [
@@ -164,10 +164,7 @@ export const integrationRetryExceptionCommand: CommandDefinition<
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('syncExceptions').doc(input.id);
     const snap = await tx.get(ref);
-    const existing = snap.data() as SyncExceptionRecord | undefined;
-    if (!existing || existing.workspaceId !== ctx.workspaceId) {
-      throw new CommandRefusal('Sync exception not found in this workspace.', 404, 'NOT_FOUND');
-    }
+    const existing = inThisWorkspace(snap.data() as SyncExceptionRecord | undefined, ctx.workspaceId, 'Sync exception not found in this workspace.');
     const prepared = (ctx.prepared ?? {}) as { internalId?: string };
     if (!prepared.internalId) {
       throw new CommandRefusal('Quarantined entity could not be re-ingested.', 409, 'RETRY_UNAVAILABLE');
@@ -226,10 +223,7 @@ export const integrationDismissExceptionCommand: CommandDefinition<
   },
   async preview(ctx, input) {
     const snap = await ctx.db.collection('syncExceptions').doc(input.id).get();
-    const exc = snap.data() as SyncExceptionRecord | undefined;
-    if (!exc || exc.workspaceId !== ctx.workspaceId) {
-      throw new CommandRefusal('Sync exception not found in this workspace.', 404, 'NOT_FOUND');
-    }
+    const exc = inThisWorkspace(snap.data() as SyncExceptionRecord | undefined, ctx.workspaceId, 'Sync exception not found in this workspace.');
     return {
       title: `Dismiss quarantined ${exc.entityType} ${exc.externalId}`,
       lines: [
@@ -241,10 +235,7 @@ export const integrationDismissExceptionCommand: CommandDefinition<
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('syncExceptions').doc(input.id);
     const snap = await tx.get(ref);
-    const existing = snap.data() as SyncExceptionRecord | undefined;
-    if (!existing || existing.workspaceId !== ctx.workspaceId) {
-      throw new CommandRefusal('Sync exception not found in this workspace.', 404, 'NOT_FOUND');
-    }
+    const existing = inThisWorkspace(snap.data() as SyncExceptionRecord | undefined, ctx.workspaceId, 'Sync exception not found in this workspace.');
     if (existing.status !== 'open') {
       throw new CommandRefusal(`Sync exception ${existing.id} is already ${existing.status}.`, 409, 'ALREADY_RESOLVED');
     }

@@ -6,7 +6,7 @@
  * loss's own code, so the columns add back to the profit and loss of the same period.
  */
 import type { ChartAccount, Transaction } from '../../types';
-import { getLineDimension } from '../../lib/dimensionUtils';
+import { entriesByLabelValue, lineLabelShares } from '../../lib/labelShares';
 import { isPostable } from '../../lib/txFilters';
 import { computeBalanceSheet, computeProfitAndLoss, type OpeningCents } from './computeReports';
 
@@ -43,18 +43,9 @@ const column = (value: string, pl: ReturnType<typeof computeProfitAndLoss>): Lab
 });
 
 export function profitByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, startDate: string, endDate: string, homeCurrency?: string): LabelReport {
-  // each entry split into one copy per value, holding only that value's lines
-  const byValue = new Map<string, Transaction[]>();
-  for (const tx of transactions) {
-    const date = String(tx.date || '').slice(0, 10);
-    if (date < startDate || date > endDate) continue;
-    const parts = new Map<string, NonNullable<Transaction['lines']>>();
-    for (const line of tx.lines || []) {
-      const value = getLineDimension(line, tx, dimensionId) || UNASSIGNED;
-      parts.set(value, [...(parts.get(value) || []), line]);
-    }
-    for (const [value, lines] of parts) byValue.set(value, [...(byValue.get(value) || []), { ...tx, lines }]);
-  }
+  // each entry split into one copy per value, holding only that value's lines (ARCH-6: split lines shared out)
+  const inPeriod = transactions.filter(tx => { const d = String(tx.date || '').slice(0, 10); return d >= startDate && d <= endDate; });
+  const byValue = entriesByLabelValue(inPeriod, dimensionId);
   const all = computeProfitAndLoss(accounts, transactions, startDate, endDate, homeCurrency);
   const columns = [...byValue.entries()]
     .map(([value, txs]) => column(value, computeProfitAndLoss(accounts, txs, startDate, endDate, homeCurrency)))
@@ -99,9 +90,10 @@ export function balanceSheetByLabel(accounts: ChartAccount[], transactions: Tran
     const own: NonNullable<Transaction['lines']> = [];
     const unlabelled: NonNullable<Transaction['lines']> = [];
     for (const line of tx.lines || []) {
-      const v = getLineDimension(line, tx, dimensionId);
-      if (v === value) own.push(line);
-      else if (!v || v === UNASSIGNED) unlabelled.push(line);
+      for (const share of lineLabelShares(line, tx, dimensionId)) {
+        if (share.value === value) own.push(share.line);
+        else if (share.value === UNASSIGNED) unlabelled.push(share.line);
+      }
     }
     if (own.length) mine.push({ ...tx, lines: own });
     if (unlabelled.length) { none.push({ ...tx, lines: unlabelled }); lines += unlabelled.length; }

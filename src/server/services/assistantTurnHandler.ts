@@ -28,6 +28,7 @@ import { creditsForCostCents, markupFor, settleCredits } from '../../lib/aiCredi
 import { assistantLimitRefusal, assistantUsage, reserveAssistantModelTurn } from '../middleware/planCapacity';
 import { assistantToolsFor, draftableCommands, findAssistantCommands } from './assistantCatalog';
 import { findCommandInput, geminiReadTools } from './assistantToolDefinitions';
+import { proposeBatchInput } from './assistantBatchTool';
 import { assistantModels, chooseModel, routedModelClient } from './assistantModels';
 import { sandboxToolCache, type ToolCache } from './assistantReadCache';
 import { answerTurn, routeQuestion } from './assistantRouter';
@@ -53,11 +54,12 @@ export interface TurnHelpers<Sandbox extends { workspaceId: string; sandboxId: s
   runReadTool: (live: Firestore, req: express.Request, res: express.Response, sandbox: Sandbox, tool: string,
     input: Record<string, unknown>, cache?: ToolCache, policy?: 'sandbox' | 'live-assistant') => Promise<{ status: number; body: unknown; cached: boolean }>;
   /**
-   * The only way a turn changes anything: the SBX-1 review service's `add` intent, which drafts a step
+   * The only way a turn changes anything: the SBX-1 review service's drafting intents, which create steps
    * into the sandbox overlay (never a real row). Passed in at the route so the drafting door is visible
    * where the route is registered.
    */
   draftStep: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, command: string, input: Record<string, unknown>) => ReturnType<typeof reviewSandbox>;
+  draftBatch: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, steps: Array<{ command: string; input: Record<string, unknown> }>) => ReturnType<typeof reviewSandbox>;
 }
 
 export interface TurnDependencies {
@@ -203,6 +205,22 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       if (name === 'find_command' && !helpers.readOnly) {
         const parsed = findCommandInput.safeParse(args);
         return parsed.success ? { matches: findAssistantCommands(commands, parsed.data.words, parsed.data.limit) } : { error: 'Invalid command search.' };
+      }
+      if (name === 'propose_batch' && !helpers.readOnly) {
+        const parsed = proposeBatchInput.safeParse(args);
+        if (!parsed.success) return { error: 'Invalid batch. Give 1 to 50 steps with a command and its input.' };
+        // A generic batch must not bypass the role, two-step, workspace state, or payroll/privacy
+        // filters used to choose individual model tools. Review rechecks each step under the lock.
+        if (parsed.data.steps.some(step => !commands.some(command => command.name === step.command))) {
+          return { error: 'A command in this batch is not available to the assistant; nothing was drafted.' };
+        }
+        try {
+          const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, parsed.data.steps);
+          const steps = review.steps.slice(-parsed.data.steps.length).map(step => ({ id: step.id, command: step.command, state: step.state }));
+          return { drafted: true, proposalId: review.id, steps };
+        } catch {
+          return { error: 'The batch could not be confirmed. Check the draft workspace before trying again.' };
+        }
       }
       const proposal = PROPOSE.exec(name);
       if (proposal) {
