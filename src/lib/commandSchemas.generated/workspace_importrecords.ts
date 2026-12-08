@@ -23,7 +23,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "additionalProperties": COMMAND_SCHEMA_PARTS.part74
       }
     },
-    "openingDate": COMMAND_SCHEMA_PARTS.part130,
+    "openingDate": COMMAND_SCHEMA_PARTS.part131,
     "dryRun": COMMAND_SCHEMA_PARTS.part29,
     "duplicates": {
       "type": "object",

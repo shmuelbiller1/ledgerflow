@@ -9,12 +9,12 @@ export const COMMAND_INPUT_SCHEMA = {
       "minLength": 3,
       "maxLength": 500
     },
-    "accountId": COMMAND_SCHEMA_PARTS.part109,
+    "accountId": COMMAND_SCHEMA_PARTS.part110,
     "accountName": COMMAND_SCHEMA_PARTS.part63,
     "tags": {
       "maxItems": 20,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part109
+      "items": COMMAND_SCHEMA_PARTS.part110
     },
     "dimensions": {
       "type": "object",

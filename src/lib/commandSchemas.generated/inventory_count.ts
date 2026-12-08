@@ -8,7 +8,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "inventoryAccountId": COMMAND_SCHEMA_PARTS.part52,
     "offsetAccountId": COMMAND_SCHEMA_PARTS.part52,
     "reason": COMMAND_SCHEMA_PARTS.part63,
-    "date": COMMAND_SCHEMA_PARTS.part130,
+    "date": COMMAND_SCHEMA_PARTS.part131,
     "locationId": COMMAND_SCHEMA_PARTS.part63,
     "counts": {
       "minItems": 1,
