@@ -17,6 +17,7 @@
  * the deadline, and nothing here knows a holiday, a marketplace facilitator, a local return or a
  * transaction-count nexus test. Read-only; money is whole cents in the workspace currency.
  */
+import { formatCurrency } from './moneyFormat';
 import { COUNTED_SALES, type TaxReturnBox } from './taxCodes';
 import { exemptionOn } from './taxExemption';
 import {
@@ -234,10 +235,12 @@ export function usQuarterPermits(profiles: TaxProfiles | null | undefined, endDa
   return out.sort((a, b) => a.state.localeCompare(b.state) || a.permitNumber.localeCompare(b.permitNumber));
 }
 
-/** Money text for a detail line; the screen formats with the workspace currency. */
+/**
+ * Money text for a detail line, in the currency's own minor unit (JPY has none, KWD three decimals):
+ * a division by 100 with two decimals was right only for dollars (#1081, currency ratchet).
+ */
 function money(cents: number, currency: string): string {
-  const sign = cents < 0 ? '-' : '';
-  return `${sign}${(Math.abs(cents) / 100).toFixed(2)} ${currency}`;
+  return formatCurrency(cents, currency);
 }
 
 const CLOSED: UsPeriodCloseState[] = ['soft', 'hard', 'partly-open'];
@@ -323,7 +326,7 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
 
   const unplaced = { documentCount: unplacedDocuments.size, taxCents: [...unplacedDocuments.values()].reduce((sum, cents) => sum + cents, 0) };
   if (unplaced.documentCount > 0) {
-    problems.push(`${unplaced.documentCount} US sale${unplaced.documentCount === 1 ? ' has' : 's have'} no state on the invoice or the customer, with ${(unplaced.taxCents / 100).toFixed(2)} of tax: ${unplaced.documentCount === 1 ? 'it is' : 'they are'} in no state's return. Add the state to the customer or the invoice.`);
+    problems.push(`${unplaced.documentCount} US sale${unplaced.documentCount === 1 ? ' has' : 's have'} no state on the invoice or the customer, with ${formatCurrency(unplaced.taxCents, currency)} of tax: ${unplaced.documentCount === 1 ? 'it is' : 'they are'} in no state's return. Add the state to the customer or the invoice.`);
   }
 
   // 3. use tax on purchases used in the permit state
