@@ -1,0 +1,110 @@
+/**
+ * Labels in: writing a checked plan (`planLabelImport`), and taking it back.
+ *
+ * Label values are never deleted (a code is never reused), so undo archives what the import created or brought
+ * back, and removes the label types it added when nothing else uses them. It does not touch entries; a value
+ * used on an entry since the import stays on that entry, archived like any other.
+ */
+import type { DimensionDefinition, DimensionNode } from '../types';
+import type { LabelImportPlan } from './labelImport';
+import { db } from '../firebase';
+import { useAuthStore } from '../stores/useAuthStore';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import { collection, getDocs, limit, query, where } from './db/firestore';
+import { guestRows, guestSession } from './db/guestDatabase';
+import { defaultDimensionNodeAdapter } from './dimensionNodeCore';
+import { DEFAULT_WORKSPACE_DIMENSIONS } from './dimensionUtils';
+import { saveDimensionNodes } from './recordWrites';
+import { saveWorkspaceAxes } from './workspaceSettingsSave';
+
+const MAX_VALUES = 10_000;
+
+/**
+ * The label types and values saved for this workspace right now, read again before writing: the screen's copy
+ * may not have arrived yet, and planning against an empty list would reuse a code that is taken (a save with the
+ * same code replaces that value). Null when there are more values than can be read at once.
+ */
+export async function readSavedLabels(workspaceId: string): Promise<{ axes: DimensionDefinition[]; nodes: DimensionNode[] } | null> {
+  const local = useAuthStore.getState().workspaces.find(w => w.id === workspaceId)?.dimensions;
+  if (guestSession()) {
+    const nodes = guestRows('dimensionNodes').map(row => row.data as unknown as DimensionNode & { workspaceId?: string })
+      .filter(node => node.workspaceId === workspaceId);
+    return { axes: local?.length ? local : DEFAULT_WORKSPACE_DIMENSIONS, nodes };
+  }
+  // no database (a build without one): the store is all there is
+  if (!db) return { axes: local?.length ? local : DEFAULT_WORKSPACE_DIMENSIONS, nodes: useLedgerStore.getState().dimensionNodes ?? [] };
+  const [remote, snap] = await Promise.all([
+    defaultDimensionNodeAdapter.readWorkspace(workspaceId),
+    getDocs(query(collection(db, 'dimensionNodes'), where('workspaceId', '==', workspaceId), limit(MAX_VALUES + 1))),
+  ]);
+  if (snap.docs.length > MAX_VALUES) return null;
+  const axes = remote?.dimensions?.length ? remote.dimensions : local?.length ? local : DEFAULT_WORKSPACE_DIMENSIONS;
+  return { axes, nodes: snap.docs.map(d => d.data() as DimensionNode) };
+}
+
+/** What one import wrote, so it can be taken back. */
+export interface LabelImportUndo {
+  workspaceId: string;
+  addedAxisIds: string[];
+  /** the values the import created or brought back */
+  values: Array<{ id: string; dimensionId: string }>;
+}
+
+export interface LabelWrites {
+  saveAxes: (workspaceId: string, axes: DimensionDefinition[]) => Promise<void>;
+  saveNodes: (workspaceId: string, nodes: DimensionNode[]) => Promise<void>;
+}
+
+const defaultWrites: LabelWrites = { saveAxes: saveWorkspaceAxes, saveNodes: saveDimensionNodes };
+
+/** A write that stopped part-way. `undo` lists everything that may already be saved. */
+export class LabelImportError extends Error {
+  constructor(message: string, readonly undo: LabelImportUndo) {
+    super(message);
+    this.name = 'LabelImportError';
+  }
+}
+
+/**
+ * Writes the plan: first the new label types (added to the current list), then the values (in the command's own
+ * chunks of 450). Refuses a plan with problems. Returns what to pass to `undoLabelImport`.
+ */
+export async function applyLabelImport(
+  workspaceId: string, plan: LabelImportPlan, currentAxes: readonly DimensionDefinition[], writes: LabelWrites = defaultWrites,
+): Promise<LabelImportUndo> {
+  if (plan.problems.length) throw new Error(`Nothing was imported: ${plan.problems.length} row(s) need fixing first.`);
+  const values = [...plan.create, ...plan.reactivate];
+  const undo: LabelImportUndo = {
+    workspaceId,
+    addedAxisIds: plan.addAxes.map(axis => axis.id),
+    values: values.map(({ id, dimensionId }) => ({ id, dimensionId })),
+  };
+  try {
+    if (plan.addAxes.length) await writes.saveAxes(workspaceId, [...currentAxes, ...plan.addAxes]);
+    if (values.length) await writes.saveNodes(workspaceId, values);
+  } catch (error) {
+    throw new LabelImportError(`The import stopped part-way: ${error instanceof Error ? error.message : String(error)}`, undo);
+  }
+  return undo;
+}
+
+/**
+ * Takes an import back: archives its values (as they are now, so later edits to their names survive) and removes
+ * the label types it added that have no other active value. Returns the label type ids kept because something
+ * else now uses them.
+ */
+export async function undoLabelImport(
+  undo: LabelImportUndo, currentAxes: readonly DimensionDefinition[], currentNodes: readonly DimensionNode[], writes: LabelWrites = defaultWrites,
+): Promise<{ keptAxisIds: string[] }> {
+  const ours = new Set(undo.values.map(value => `${value.dimensionId}\u0000${value.id}`));
+  const archive = currentNodes.filter(node => ours.has(`${node.dimensionId}\u0000${node.id}`) && node.status !== 'archived')
+    .map(node => ({ ...node, status: 'archived' as const }));
+  if (archive.length) await writes.saveNodes(undo.workspaceId, archive);
+  const stillUsed = (axisId: string) => currentNodes.some(node => node.dimensionId === axisId && node.status !== 'archived' && !ours.has(`${node.dimensionId}\u0000${node.id}`));
+  const keptAxisIds = undo.addedAxisIds.filter(stillUsed);
+  const remove = new Set(undo.addedAxisIds.filter(id => !stillUsed(id)));
+  if (remove.size && currentAxes.some(axis => remove.has(axis.id))) {
+    await writes.saveAxes(undo.workspaceId, currentAxes.filter(axis => !remove.has(axis.id)));
+  }
+  return { keptAxisIds };
+}

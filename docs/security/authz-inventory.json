@@ -9927,6 +9927,7 @@
         "src/tests/l123-step2-reports.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
+        "src/tests/labels-in-out-screen.test.tsx",
         "src/tests/line-labels.test.tsx",
         "src/tests/loans-view.test.tsx",
         "src/tests/m21-step2-standard-post-db.test.ts",
@@ -18211,7 +18212,8 @@
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts",
-        "src/tests/flo15-label-query-steps.test.ts"
+        "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/labels-in-out-screen.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -45547,6 +45549,7 @@
         "src/tests/l123-step2-reports.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
+        "src/tests/labels-in-out-screen.test.tsx",
         "src/tests/line-labels.test.tsx",
         "src/tests/loans-view.test.tsx",
         "src/tests/m21-step2-standard-post-db.test.ts",
