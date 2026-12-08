@@ -52,12 +52,14 @@ export const floBranding = BrandingSchema.omit({ logoDataUrl: true });
 const ratesMap = z.record(z.string().min(1).max(200), z.number().int().nonnegative().safe());
 export const floRates = z.object({ projects: ratesMap.optional(), customers: ratesMap.optional(), people: ratesMap.optional() }).strict()
   .refine(value => Object.values(value).reduce((count, map) => count + Object.keys(map ?? {}).length, 0) <= 50, 'At most 50 rates per replacement');
+export const floOpening = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), balances: z.array(z.object({ accountId: z.string().min(1).max(127), amountCents: z.number().int().safe() }).strict()).min(1).max(50) }).strict()
+  .refine(value => value.balances.some(row => row.amountCents !== 0), 'Use setup complete to start from zero');
 const templateLine = z.object({ accountId: z.string(), debitCents: z.number().int().nonnegative().safe(), creditCents: z.number().int().nonnegative().safe(), dimensions: z.record(z.string(), z.string()).optional() }).strict();
 const storedTemplate = z.object({ id: z.string(), workspaceId: z.string(), kind: z.literal('journalTemplate'), name: z.string(), description: z.string().optional(), adjusting: z.boolean().optional(), lines: z.array(templateLine).max(100), createdBy: z.string().optional(), createdAt: z.string().optional(), updatedAt: z.string().optional() }).strict();
 
 /** Individually reviewed commands; neither workspace nor stages is admitted wholesale. */
 const EXTRA_STEPS: ReadonlySet<string> = new Set([
-  'query.ask', 'query.close', 'query.reply', 'stages.define', 'stages.move', 'workspace.branding', 'workspace.brandingprofiles', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete',
+  'query.ask', 'query.close', 'query.reply', 'stages.define', 'stages.move', 'workspace.branding', 'workspace.brandingprofiles', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.openingbalances', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete',
 ]);
 
 /**
@@ -67,7 +69,7 @@ const EXTRA_STEPS: ReadonlySet<string> = new Set([
  */
 const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
   'period.balancesrebuild', 'period.close', 'period.depreciation', 'period.fxrevaluation', 'period.fxrevaluationundo',
-  'period.reopen', 'period.yearclose', 'query.ask', 'query.reply', 'workspace.budgetcontrol', 'workspace.restoremaps',
+  'period.reopen', 'period.yearclose', 'query.ask', 'query.reply', 'workspace.budgetcontrol', 'workspace.openingbalances', 'workspace.restoremaps',
 ]);
 
 /** Sandbox-only risk escalation; public command risk and permissions stay unchanged. */
@@ -223,6 +225,9 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
       throw new CommandRefusal('Saved layouts contain unsupported or malformed data; use the import settings screen to inspect them first', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
   }
+  if (command.name === 'workspace.openingbalances' && !floOpening.safeParse(fields).success) {
+    throw new CommandRefusal('Flo can review up to 50 opening balances with at least one nonzero amount', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+  }
   if (command.name === 'time.rates') {
     const old = (await tx.get(db.collection('documents').doc(`${workspaceId}_timeRates`))).data()?.rates;
     if (!floRates.safeParse(fields?.rates).success || (old !== undefined && !floRates.safeParse(old).success)) {
@@ -253,7 +258,7 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
       throw new CommandRefusal('Flo can only change the workspace name, default payment term, report notes or a complete supported money display; unknown display fields and other settings are unavailable', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
   }
-  const beforeSettings = ['workspace.settings', 'workspace.dimensionaxes', 'workspace.branding', 'workspace.brandingprofiles', 'time.rates', 'journaltemplate.save', 'journaltemplate.remove'].includes(command.name)
+  const beforeSettings = ['workspace.settings', 'workspace.dimensionaxes', 'workspace.branding', 'workspace.brandingprofiles', 'time.rates', 'journaltemplate.save', 'journaltemplate.remove', 'workspace.openingbalances'].includes(command.name)
     ? (await tx.get(db.collection('workspaces').doc(workspaceId))).data() : undefined;
   const beforeQuery = (command.name === 'query.close' || command.name === 'query.reply') && typeof fields?.queryId === 'string'
     ? (await tx.get(db.collection('clientQueries').doc(fields.queryId))).data() : undefined;
@@ -375,16 +380,17 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical)
     : object(value) ? Object.fromEntries(Object.entries(object(value)!).sort(([a], [b]) => byCodeUnit(a, b)).map(([k, v]) => [k, canonical(v)])) : value;
   const shown = (value: unknown) => JSON.stringify(canonical(value ?? {}));
-  const templateView = (value: unknown) => {
+  const templateView = (value: unknown, previous = false) => {
     const row = object(value);
-    return row ? { name: row.name, description: row.description ?? '', adjusting: Boolean(row.adjusting), lines: row.lines } : null;
+    return row ? { id: row.id, name: row.name, description: row.description ?? '', adjusting: Boolean(row.adjusting), lines: row.lines,
+      ...(previous ? { createdBy: row.createdBy ?? null, createdAt: row.createdAt ?? null, updatedAt: row.updatedAt ?? null } : {}) } : null;
   };
   const templateLines = command === 'journaltemplate.save' ? [
-    `Previous template: ${shown(templateView(saved?.previousTemplate))}`,
+    `Previous template: ${shown(templateView(saved?.previousTemplate, true))}`,
     `Saved template: ${shown(templateView(saved?.template))}`,
     `Line amounts are in ${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units. A template fills a journal form; it does not post an entry.`,
   ] : command === 'journaltemplate.remove' ? [
-    `Remove template: ${shown(templateView(saved?.template))}`,
+    `Remove template: ${shown(templateView(saved?.template, true))}`,
     `Line amounts are in ${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units. Removing this template does not delete or post journal entries.`,
   ] : [];
   const rateLines = command === 'time.rates' ? [
@@ -456,11 +462,23 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   const sentMessages = Array.isArray(sentQuery?.messages) ? sentQuery.messages : [];
   const sentMessage = object(sentMessages.at(-1));
   const sendQueryLines = command === 'query.ask' || command === 'query.reply' ? [
-    `Entry: ${JSON.stringify(object(sentQuery?.entry)?.description ?? sentQuery?.transactionId ?? '')}`,
-    ...(command === 'query.reply' ? [`Original question: ${JSON.stringify(object(sentMessages[0])?.text ?? '')}`] : []),
+    `Entry: ${JSON.stringify({ id: sentQuery?.transactionId, ...(object(sentQuery?.entry) ?? {}) })}`,
+    ...(command === 'query.reply' ? [
+      `Original question: ${JSON.stringify(object(sentMessages[0])?.text ?? '')}`,
+      ...(sentMessages.length > 2 ? [`Previous message (${sentMessages.length - 1} messages before this reply): ${JSON.stringify(object(sentMessages.at(-2))?.text ?? '')}`] : []),
+    ] : []),
     `Message to save: ${JSON.stringify(sentMessage?.text ?? '')}`,
     `Status after sending: ${String(sentQuery?.status ?? '')}`,
-    'On acceptance eligible workspace members and any mentioned people may receive an in-app notification and, depending on their settings, an email. Recipients depend on current membership and notification preferences.',
+    'On acceptance eligible workspace members and any mentioned people may receive an in-app notification and, depending on their settings, an email. Notifications may shorten the message. Recipients depend on current membership and notification preferences.',
+  ] : [];
+
+  const openingRows = command === 'workspace.openingbalances' && Array.isArray(saved?.lines) ? saved.lines.map(object) : [];
+  const openingLines = command === 'workspace.openingbalances' ? [
+    `Post opening balances on ${String(object(input)?.date)} in ${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units; positive is debit and negative is credit.`,
+    ...openingRows.map(row => `Account ${JSON.stringify(row?.accountName)} (${JSON.stringify(row?.accountId)}): ${String(row?.amountCents)}; ${JSON.stringify(row?.description ?? '')}`),
+    `Total debits ${String(saved?.debitsCents)}; total credits ${String(saved?.creditsCents)}; opening equity credit ${String(saved?.equityCents)}.`,
+    `Setup completion and opening date will be set; previously ${JSON.stringify({ setupCompletedAt: object(beforeSettings)?.setupCompletedAt ?? null, openingBalanceDate: object(beforeSettings)?.openingBalanceDate ?? null })}.`,
+    'Receivables and payables come from unpaid invoices and bills, not this entry. This posts to the ledger and cannot be undone by Flo.',
   ] : [];
 
   const transactions = Array.isArray(saved?.transactions) ? saved.transactions : [saved?.ledgerTransaction];
@@ -486,10 +504,11 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
         accountId: line?.accountId, amountCents: line?.amountCents, description: line?.description,
       })),
     })
-    : undefined;
+    : command === 'workspace.openingbalances' ? requestPayloadHash({ date: object(input)?.date, currency: object(beforeSettings)?.currency,
+      lines: openingRows, debits: saved?.debitsCents, credits: saved?.creditsCents, equity: saved?.equityCents, transactionId: saved?.transactionId }) : undefined;
   return {
     title: summary?.description || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),

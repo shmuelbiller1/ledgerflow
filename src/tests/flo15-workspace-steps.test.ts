@@ -8,10 +8,10 @@ import { Firestore } from '../server/db/firestore';
 import type { UserRequest } from '../server/auth/requestUser';
 import { openSandbox, reviewSandbox } from '../server/commands/sandboxReview';
 
-const admitted = ['workspace.branding', 'workspace.brandingprofiles', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete'];
+const admitted = ['workspace.branding', 'workspace.brandingprofiles', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.openingbalances', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete'];
 test('only the individually reviewed workspace commands enter the sandbox', () => {
   assert.deepEqual(stepCommandNames().filter(name => name.startsWith('workspace.')), admitted);
-  for (const name of ['workspace.addmember', 'workspace.updaterole', 'workspace.restorebackup', 'workspace.openingbalances']) {
+  for (const name of ['workspace.addmember', 'workspace.updaterole', 'workspace.restorebackup']) {
     assert.throws(() => stepCommand(name), { code: 'SANDBOX_COMMAND_UNAVAILABLE' }, name);
   }
   const workspace = { uid: 'o', members: ['o', 'b', 'v'], roles: { b: 'bookkeeper', v: 'viewer' } };

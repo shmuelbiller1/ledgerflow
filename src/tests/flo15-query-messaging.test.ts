@@ -40,6 +40,19 @@ describe('reviewable entry questions and notifications on PostgreSQL', { skip: !
     assert.match(String(notices.docs[0].data().message), /Which receipt is this/);
   });
 
+  test('a rejected question sends nothing; another workspace cannot be addressed', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-query-reject', tables: ['clientQueries', 'notifications'] });
+    const other = await sandboxFixture(live, t, { prefix: 'flo15-query-foreign', tables: ['clientQueries', 'notifications'] });
+    const path = `transactions/${f.id('entry')}`;
+    await live.doc(path).create({ workspaceId: f.workspaceId, description: 'Paper', date: '2026-01-01', currency: 'USD', status: 'posted', lines: [{ accountId: f.id('bank'), amountCents: -500 }, { accountId: f.id('rent'), amountCents: 500 }] });
+    await assert.rejects(other.add('query.ask', { transactionId: f.id('entry'), question: 'Whose paper?' }));
+    const draft = await f.add('query.ask', { transactionId: f.id('entry'), question: 'Whose paper?' });
+    assert.ok(draft.steps[0].preview.lines.some(line => line.includes('Paper') && line.includes('USD')));
+    await f.change({ kind: 'reject', revision: draft.revision, stepIds: [draft.steps[0].id] });
+    assert.equal(await f.count('clientQueries'), 0);
+    assert.equal(await f.count('notifications'), 0);
+  });
+
   test('reply shows the question and masked message, with no delivery if the question changed or closes', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-query-reply', tables: ['clientQueries', 'notifications'] });
     const id = f.id('q');

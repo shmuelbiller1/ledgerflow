@@ -143,6 +143,7 @@
     "workspace.dimensionnodes",
     "workspace.importmap",
     "workspace.modules",
+    "workspace.openingbalances",
     "workspace.restoremaps",
     "workspace.settings",
     "workspace.setupcomplete"
