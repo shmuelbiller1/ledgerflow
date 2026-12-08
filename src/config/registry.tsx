@@ -636,6 +636,8 @@ export const SETTINGS_TABS_REGISTRY = withScreenHelp([
   { id: 'rules', label: { en: 'Rules & Automation', he: 'חוקים ואוטומציה' }, componentName: 'RulesSettingsView', icon: SlidersHorizontal },
   { id: 'dimensions', label: { en: 'Labels', he: 'ממדים ותגיות' }, componentName: 'DimensionsView', icon: Tag },
   { id: 'tax-profiles', label: { en: 'Tax profiles', he: 'פרופילי מס' }, componentName: 'TaxProfilesSettingsView', icon: Receipt },
+  // C-56: the facts of the books and of label values, declared or verified with evidence (PLAN §10)
+  { id: 'facts', label: { en: 'Facts', he: 'עובדות' }, componentName: 'FactsSettingsView', icon: ClipboardCheck },
   { id: 'appearance', label: { en: 'Appearance & Display', he: 'מראה ותצוגה' }, componentName: 'AppearanceSettingsView', icon: Sliders },
   { id: 'team', label: { en: 'Team & Invites', he: 'צוות והרשאות' }, componentName: 'TeamView', icon: Users },
   { id: 'billing', label: { en: 'Billing & Plan', he: 'תוכניות וחיוב' }, componentName: 'BillingView', icon: CreditCard },
@@ -675,6 +677,7 @@ export const SETTINGS_COMPONENTS: Record<string, ElementType> = {
   'BillingView': lazy(() => import('../components/platform/settings/BillingSettings')),
   'TemplatesView': lazy(() => import('../components/platform/settings/BlueprintSettings')),
   'TaxProfilesSettingsView': lazy(() => import('../components/platform/settings/TaxProfilesSettings')),
+  'FactsSettingsView': lazy(() => import('../components/platform/settings/FactsSettings')),
   'SecurityView': lazy(() => import('../components/platform/settings/SecuritySettings')),
   'AISettingsView': lazy(() => import('../components/platform/settings/AISettings')),
   'DeveloperView': lazy(() => import('../components/platform/settings/DeveloperSettings')),

@@ -1,12 +1,13 @@
 /**
  * C-55: One honest capability table for every tax screen and export (`calculation`, `reviewed`,
- * `filing-ready`), plus C-60's declared-vs-verified fact summary from `factSources(taxProfiles)`.
+ * `filing-ready`), plus C-60's declared-vs-verified fact summary over tax profiles and the directly
+ * kept facts (`workspaces.factSources`).
  *
  * Today every tax screen and export in LedgerFlow is `'calculation'` — figures come from saved
  * workspace records and must be checked with an accountant before filing with any tax authority.
  */
-import { isVerified, type Fact } from '../rules/facts';
-import { factSources } from '../rules/fromTaxProfiles';
+import { isVerified, type Fact, type FactSources } from '../rules/facts';
+import { profileFacts } from '../rules/fromTaxProfiles';
 import type { TaxProfiles } from './profile';
 
 export type TaxCapabilityLevel = 'calculation' | 'reviewed' | 'filing-ready';
@@ -93,25 +94,48 @@ export interface DeclaredFactsSummary {
 }
 
 /**
- * C-60: Counts declared vs verified facts across the workspace's tax profiles (`books` and `labels`).
- * Because Settings → Tax profiles records user-entered profile facts (`source: 'declared'`), tax
- * reports and rule outcomes disclose when they rely on declared facts without verified evidence.
+ * C-60: Counts declared vs verified facts across the workspace's tax profiles (`books` and `labels`)
+ * and the facts kept directly (`workspaces.factSources`, C-56's Settings → Facts). Profile facts are
+ * born declared, so a profile fact is only counted as declared when no directly-kept fact states the
+ * same attribute and value: verifying it on the Facts screen is what lowers this count, which is the
+ * banner's whole point. Tax reports and rule outcomes disclose when they still rely on facts nobody
+ * has checked.
  */
-export function summarizeProfileFacts(profiles: TaxProfiles | null | undefined): DeclaredFactsSummary {
-  const sources = factSources(profiles);
-  const allFacts: Fact[] = [];
-  if (sources.books) allFacts.push(...sources.books);
-  if (sources.labels) {
-    for (const list of Object.values(sources.labels)) allFacts.push(...list);
+export function summarizeProfileFacts(
+  profiles: TaxProfiles | null | undefined,
+  direct?: FactSources | null,
+): DeclaredFactsSummary {
+  const directKey = (fact: Fact) => `${fact.attribute}|${fact.value}`;
+  const holders: Array<{ direct: Fact[]; profile: Fact[] }> = [
+    { direct: direct?.books || [], profile: profiles?.books ? profileFacts(profiles.books) : [] },
+  ];
+  const labelKeys = new Set([...Object.keys(direct?.labels || {}), ...Object.keys(profiles?.labels || {})]);
+  for (const key of labelKeys) {
+    holders.push({
+      direct: direct?.labels?.[key] || [],
+      profile: profiles?.labels?.[key] ? profileFacts(profiles.labels[key]) : [],
+    });
   }
   let declaredCount = 0;
   let verifiedCount = 0;
-  for (const fact of allFacts) {
-    if (isVerified(fact)) verifiedCount++;
-    else declaredCount++;
+  let totalFacts = 0;
+  for (const holder of holders) {
+    const spoken = new Set(holder.direct.map(directKey));
+    for (const fact of holder.direct) {
+      totalFacts++;
+      if (isVerified(fact)) verifiedCount++;
+      else declaredCount++;
+    }
+    for (const fact of holder.profile) {
+      // the direct fact on the same attribute and value speaks for this one — counted above
+      if (spoken.has(directKey(fact))) continue;
+      totalFacts++;
+      if (isVerified(fact)) verifiedCount++;
+      else declaredCount++;
+    }
   }
   return {
-    totalFacts: allFacts.length,
+    totalFacts,
     declaredCount,
     verifiedCount,
     hasUnverified: declaredCount > 0,

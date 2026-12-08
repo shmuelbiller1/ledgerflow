@@ -102,6 +102,7 @@ test("A-149: AI #3's non-report screens have their own Hebrew help too", () => {
     setting("branding-profiles"),
     setting("price-list-import"),
     setting("import"),
+    setting("facts"),
   ];
   for (const entry of entries) {
     assert.ok(entry, "screen is registered");
