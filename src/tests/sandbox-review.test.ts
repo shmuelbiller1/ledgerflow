@@ -6,7 +6,8 @@ import { openSandbox, reviewSandbox, type SandboxReviewIntent } from '../server/
 import { Firestore } from '../server/db/firestore';
 import { sandboxBatch, type SandboxBatch } from '../server/db/pg/sandboxBatch';
 import { MAX_PENDING_STEPS } from '../server/db/pg/sandboxReviewStore';
-import { isRetryable, quoteIdent } from '../server/db/pg/sql';
+import pg from 'pg';
+import { CommitOutcomeUnknown, isRetryable, quoteIdent } from '../server/db/pg/sql';
 import { customerCreateCommand } from '../server/commands/customers';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { moduleRecords } from '../server/services/moduleService';
@@ -334,6 +335,46 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     const accepted = await reviewSandbox(request(f.owner), f.scope, { kind: 'accept', revision: pending.revision }, flakyDb);
     assert.equal(accepted.steps[0].state, 'accepted');
     assert.equal(await f.count('documents'), 1, 'the accepted step wrote exactly one live record');
+  });
+
+  test('#953 review: a COMMIT whose acknowledgment is lost is never replayed', async t => {
+    const f = await setup(t);
+    // The server may have committed and only the reply been lost. Replaying the callback would apply the
+    // write twice, so the runner must stop and say the outcome is unknown — not retry it. COMMIT is lost
+    // at the socket (the pool's own clients), which is exactly the failure a retry cannot make safe.
+    assert.equal(isRetryable(new CommitOutcomeUnknown(new Error('gone'))), false, 'an unknown commit outcome is not retried');
+    const realPool = new pg.Pool({ connectionString: url });
+    const lostAckPool = new Proxy(realPool, {
+      get(pool, property, receiver) {
+        const value = Reflect.get(pool, property, receiver);
+        if (property !== 'connect') return typeof value === 'function' ? value.bind(pool) : value;
+        return async () => {
+          const client = await pool.connect();
+          const real = client.query.bind(client);
+          client.query = ((text: unknown, ...rest: unknown[]) => {
+            const sqlText = typeof text === 'string' ? text : (text as { text?: string })?.text ?? '';
+            return /^\s*commit\b/i.test(sqlText)
+              ? Promise.reject(Object.assign(new Error('Connection terminated unexpectedly'), { code: 'ECONNRESET' }))
+              : real(text as never, ...(rest as never[]));
+          }) as typeof client.query;
+          return client;
+        };
+      },
+    }) as unknown as pg.Pool;
+    let runs = 0;
+    const lostAckDb = new class extends Firestore {
+      override [sandboxBatch]<R>(work: (batch: SandboxBatch) => Promise<R>): Promise<R> {
+        return super[sandboxBatch](async batch => { runs++; return work(batch); });
+      }
+    }({ pool: lostAckPool });
+    t.after(async () => { await lostAckDb.terminate(); await realPool.end(); });
+    await assert.rejects(
+      reviewSandbox(request(f.owner), f.scope, { kind: 'add', command: 'tasks.create', input: f.task() }, lostAckDb),
+      (err: unknown) => err instanceof CommitOutcomeUnknown || (err as { cause?: unknown })?.cause instanceof CommitOutcomeUnknown,
+      'the caller is told the outcome is unknown',
+    );
+    assert.equal(runs, 1, 'the callback ran once: a second run could commit the same write twice');
+    assert.equal(await f.count('documents'), 0, 'the first attempt had not committed, so nothing is half-written');
   });
 
   test('a transactional retry reuses allocated ids and delivers only the committed acceptance', async t => {

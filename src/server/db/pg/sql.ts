@@ -249,12 +249,29 @@ const RETRYABLE_SQLSTATES = new Set(['40001', '40P01']);
 const RETRYABLE_CONNECTION_STATES = new Set(['57P01', '57P02', '57P03', '08000', '08003', '08006']);
 const RETRYABLE_SOCKET_CODES = /^(ECONNRESET|ECONNREFUSED|EPIPE|ETIMEDOUT|ENOTFOUND|EAI_AGAIN)/;
 
-function isLostConnection(err: unknown): boolean {
+export function isLostConnection(err: unknown): boolean {
   const code = (err as { code?: unknown } | null)?.code;
   return typeof code === 'string' && (RETRYABLE_CONNECTION_STATES.has(code) || RETRYABLE_SOCKET_CODES.test(code));
 }
 
+/**
+ * A connection lost on the way *out* to the server proves nothing about whether the server got the
+ * statement. For a `begin` or a statement inside the transaction that is harmless — nothing this attempt
+ * wrote can survive, because the transaction had not committed — but for the `commit` itself it is not:
+ * PostgreSQL may have committed and only the acknowledgment been lost, so replaying the callback could
+ * apply the same write twice (#953 review, P1). The runner wraps a lost connection during `commit` in this
+ * error; `isRetryable` refuses it, and the caller sees an unknown outcome instead of a silent second run.
+ */
+export class CommitOutcomeUnknown extends Error {
+  constructor(original: unknown) {
+    super('the transaction may or may not have committed; the database connection was lost during commit', { cause: original });
+    this.name = 'CommitOutcomeUnknown';
+  }
+}
+
 export function isRetryable(err: unknown): boolean {
+  // A transaction we do not know the fate of is never replayed: a retry could commit the work twice.
+  if (err instanceof CommitOutcomeUnknown || (err instanceof FirestoreError && err.cause instanceof CommitOutcomeUnknown)) return false;
   if (err instanceof FirestoreError) {
     if (err.code !== 10) return false;
     const cause = err.cause;
