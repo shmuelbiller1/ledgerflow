@@ -115,6 +115,8 @@ export const PurchaseOrdersView: React.FC = () => {
   const [openOrders, setOpenOrders] = useState<Set<string>>(() => new Set());
   const vendorChoices = useMemo(() => vendorsByOrders(vendors.filter(v => !isArchivedParty(v)), purchaseOrders), [vendors, purchaseOrders]);
   const itemSuggestions = useMemo(() => suggestionsFrom(purchaseOrders.flatMap(po => po.items), i => i.description), [purchaseOrders]);
+  // KBD-2: descriptions ordered before (most often first), then stock item names
+  const newLineDescriptions = useMemo(() => [...new Set([...itemSuggestions, ...stockItems.map(i => i.name).filter(Boolean)])], [itemSuggestions, stockItems]);
   const lastOrder = useMemo(() => (poVendorId ? lastOrderLines(purchaseOrders, poVendorId) : null), [purchaseOrders, poVendorId]);
   const linesEmpty = poItems.every(l => !l.desc.trim() && !l.unitPrice);
   const billFromOrder = useMemo<Partial<Bill> | undefined>(() => (billingPO
@@ -606,6 +608,7 @@ export const PurchaseOrdersView: React.FC = () => {
                     <Copy className="w-3.5 h-3.5" aria-hidden="true" /> Same as last order ({lastOrder.poNumber}, {lastOrder.lines.length} line{lastOrder.lines.length === 1 ? '' : 's'})
                   </button>
                 )}
+                <datalist id={`${ids}-new-po-descs`}>{newLineDescriptions.map(d => <option key={d} value={d} />)}</datalist>
                 {poItems.map((line, n) => (
                   <div key={line.key} className="grid grid-cols-6 gap-2">
                     {stockItems.length > 0 && (
@@ -623,7 +626,7 @@ export const PurchaseOrdersView: React.FC = () => {
                         {stockItems.map(it => <option key={it.id} value={it.id}>{it.name}</option>)}
                       </select>
                     )}
-                    <input aria-label={`Item ${n + 1} description`} placeholder="Description" value={line.desc} onChange={e => setLine(line.key, 'desc', e.target.value)} className={`${inputClass} col-span-3`} />
+                    <input aria-label={`Item ${n + 1} description`} list={`${ids}-new-po-descs`} placeholder="Description" value={line.desc} onChange={e => setLine(line.key, 'desc', e.target.value)} className={`${inputClass} col-span-3`} />
                     <input aria-label={`Item ${n + 1} quantity`} type="number" min="0" step="any" value={line.qty} onChange={e => setLine(line.key, 'qty', e.target.value)} className={`${inputClass} col-span-1 text-center`} />
                     <input aria-label={`Item ${n + 1} unit price`} type="number" min="0" step={amountStep(poCurrency)} placeholder="Unit price" value={line.unitPrice} onChange={e => setLine(line.key, 'unitPrice', e.target.value)} className={`${inputClass} col-span-2 text-right font-mono`} />
                   </div>

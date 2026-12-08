@@ -4,7 +4,7 @@ import { useDialog } from '../../hooks/useDialog';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
-import { claimOf, claimProblem, decimalNumber, decisionProblem, mileageLine, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
+import { claimOf, claimProblem, decimalNumber, decisionProblem, mileageLine, mileagePlaces, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
 import { parseCorporateCardCsv, type CorporateCardImportResult } from '../../lib/corporateCardImport';
 import { mileageRateFor, perDiemRateFor, rateSuggestionText, COUNTRY_NAMES, type PerDiemRow, type RateCountry } from '../../lib/tax/expenseRateTables';
 import { findGsaLocality, gsaLocalitiesToPerDiemRows, gsaLocalityLabel, readGsaPerDiemCsv, type GsaPerDiemImport } from '../../lib/tax/gsaPerDiemImport';
@@ -135,6 +135,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
 }) {
   const expenseAccounts = useMemo(() => accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'expense'), [accounts]);
   const people = useMemo(() => vendors.filter(v => v.type === 'employee').map(v => v.name), [vendors]);
+  const places = useMemo(() => mileagePlaces(bills.flatMap(b => (b.splits || []).map(l => l.description))), [bills]);
   const [payeeName, setPayeeName] = useState('');
   const [date, setDate] = useState(getLocalDateISO());
   const [note, setNote] = useState('');
@@ -297,6 +298,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
             <label className="block">
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Who paid</span>
               <input list="claim-people" value={payeeName} onChange={e => setPayeeName(e.target.value)} placeholder="Name" className={field} />
+              <datalist id="claim-places">{places.map(p => <option key={p} value={p} />)}</datalist>
               <datalist id="claim-people">{people.map(p => <option key={p} value={p} />)}</datalist>
             </label>
             <label className="block">
@@ -331,8 +333,8 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
                 </div>
                 {l.kind === 'mileage' && (
                   <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_5rem_4.5rem_6rem] gap-2 items-center pl-[7rem]">
-                    <input aria-label={`From, line ${i + 1}`} value={l.from} onChange={e => setLine(l.key, { from: e.target.value })} placeholder="From" className={field} />
-                    <input aria-label={`To, line ${i + 1}`} value={l.to} onChange={e => setLine(l.key, { to: e.target.value })} placeholder="To" className={field} />
+                    <input aria-label={`From, line ${i + 1}`} list="claim-places" value={l.from} onChange={e => setLine(l.key, { from: e.target.value })} placeholder="From" className={field} />
+                    <input aria-label={`To, line ${i + 1}`} list="claim-places" value={l.to} onChange={e => setLine(l.key, { to: e.target.value })} placeholder="To" className={field} />
                     <input aria-label={`Distance, line ${i + 1}`} inputMode="decimal" value={l.distance} onChange={e => setLine(l.key, { distance: e.target.value })} placeholder="0" className={`${field} text-right font-mono`} />
                     <select aria-label={`Unit, line ${i + 1}`} value={l.unit} onChange={e => setLine(l.key, withTableRate(l, { unit: e.target.value as DistanceUnit }))} className={field}>
                       <option value="km">km</option>
