@@ -588,6 +588,13 @@ Method for every item: open the screen in a browser at 1280 and 1440 px (and 390
 
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
+- [ ] **KBD-1 Keyboard suggestion list for every typed field with choices** (owner, 8 Dec: "work just through the keyboard without a mouse … select with Tab the first, the rest with the arrows, through the whole program"). There are 38 `<input list>` + `<datalist>` fields in 29 screens. One app-wide helper (`src/lib/keyboardSuggest.ts`) covers them all:
+  - typing highlights the first match that starts with the text, and Tab or Enter takes it;
+  - the arrow keys move through the choices, and Escape closes the list but not the dialog;
+  - the ARIA combobox roles are set.
+
+  Tests: `src/tests/keyboard-suggest.test.tsx` and a browser test in `e2e/keyboard.spec.ts`. AI #1, branch `claude/keyboard-suggest-picker`.
+
 ## Flo agent-first (issue #1067, 29 Nov)
 
 - [~] FLO-3 Opt-in conversation memory (default OFF), per person and workspace; settings, export, delete; cleared on account deletion and workspace purge.
