@@ -35,7 +35,8 @@ export function scopeEntriesContainingLabel<T extends Transaction>(transactions:
   if (!filter) return [...transactions];
   const scoped: T[] = [];
   for (const t of transactions) {
-    const lines = t.lines || [];
+    // ARCH-6: a line split across values is first shared out (lineLabelShares); each share carries its value
+    const lines = (t.lines || []).flatMap(l => lineLabelShares(l, t, filter.dimensionId).map(share => share.line));
     const matches = (l: typeof lines[number]) => lineHasLabel(l, t, filter, nodes);
     // a value on this axis from the line itself, else the entry's own (getLineDimension's AU-2 rule);
     // that helper answers 'Unassigned' when there is none — which carries nothing
