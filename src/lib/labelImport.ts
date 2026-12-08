@@ -11,6 +11,7 @@ import type { DimensionDefinition, DimensionNode } from '../types';
 import { parseCsvCheckedWithLines, unguardCsvCell } from './csv';
 import { deriveDimensionAxisId, matchDimensionNode, norm } from './dimensionNodeCore';
 import { displayDimensionName, suggestNextDimensionNodeId } from './dimensionUtils';
+import { normalizeSearchText } from './textNormalization';
 
 /** The file's columns; Code, Parent and Aliases may be left out or empty. Also the label values export. */
 export const LABEL_CSV_HEADERS = ['Label', 'Code', 'Name', 'Parent', 'Aliases'] as const;
@@ -48,12 +49,18 @@ export interface LabelImportPlan {
   valueIds: Map<string, string>;
 }
 
-const MAX_LABEL_NAME = 80;
-const MAX_VALUE_NAME = 200;
-const MAX_CODE = 64;
+// the write commands' own limits (src/server/commands/dimensions.ts), so a file this app wrote always reads back
+const MAX_LABEL_NAME = 120;
+const MAX_VALUE_NAME = 300;
+const MAX_CODE = 120;
+const MAX_ALIASES = 50;
+const MAX_ALIAS = 300;
+
+/** How names are compared (never stored): case, accent form, Hebrew vowel marks and direction marks folded away. */
+export const labelFold = (value: string) => normalizeSearchText(norm(value)).trim();
 
 /** The key of `LabelImportPlan.valueIds`: a label type id and a value's name or code. */
-export const labelValueKey = (axisId: string, value: string) => `${axisId}\u0000${norm(value)}`;
+export const labelValueKey = (axisId: string, value: string) => `${axisId}\u0000${labelFold(value)}`;
 
 const COLUMNS: Record<'label' | 'code' | 'name' | 'parent' | 'aliases' | 'status', readonly string[]> = {
   label: ['label', 'label type', 'dimension', 'type'],
@@ -104,9 +111,9 @@ export function planLabelImport(rows: readonly LabelImportRow[], axes: readonly 
   const parents: Array<{ node: DimensionNode; parent: string; row: number }> = [];
 
   const axisFor = (label: string): string => {
-    const key = norm(label);
+    const key = labelFold(label);
     const known = plan.axisIds.get(key)
-      ?? [...axes, ...plan.addAxes].find(axis => norm(axis.id) === key || norm(axis.name) === key || norm(displayDimensionName(axis)) === key)?.id;
+      ?? [...axes, ...plan.addAxes].find(axis => labelFold(axis.id) === key || labelFold(axis.name) === key || labelFold(displayDimensionName(axis)) === key)?.id;
     if (known) { plan.axisIds.set(key, known); return known; }
     const id = deriveDimensionAxisId(label, [...axes, ...plan.addAxes]);
     plan.addAxes.push({ id, name: label.trim(), sortOrder: axes.length + plan.addAxes.length });
@@ -124,10 +131,15 @@ export function planLabelImport(rows: readonly LabelImportRow[], axes: readonly 
     if (!name) { problem(row, 'has no value name (the Name column is empty).'); continue; }
     if (name.length > MAX_VALUE_NAME) { problem(row, `the value name is longer than ${MAX_VALUE_NAME} characters.`); continue; }
     if (code && (code.length > MAX_CODE || /[/\\]/.test(code))) { problem(row, `the code "${code}" is longer than ${MAX_CODE} characters or has a slash.`); continue; }
+    const aliases = entry.aliases ?? [];
+    if (aliases.length > MAX_ALIASES) { problem(row, `has ${aliases.length} aliases; at most ${MAX_ALIASES} are kept per value.`); continue; }
+    const longAlias = aliases.find(alias => alias.length > MAX_ALIAS);
+    if (longAlias) { problem(row, `the alias "${longAlias.slice(0, 40)}…" is longer than ${MAX_ALIAS} characters.`); continue; }
     const axisId = axisFor(label);
-    const byCode = code ? all.find(node => node.dimensionId === axisId && norm(node.id) === norm(code)) : undefined;
-    const byName = matchDimensionNode(all, axisId, name);
-    if (byCode && norm(byCode.description) !== norm(name) && !byCode.aliases?.some(alias => norm(alias) === norm(name))) {
+    const byCode = code ? all.find(node => node.dimensionId === axisId && labelFold(node.id) === labelFold(code)) : undefined;
+    const byName = matchDimensionNode(all, axisId, name) ?? all.find(node => node.dimensionId === axisId
+      && [node.id, node.description, ...(node.aliases ?? [])].some(known => labelFold(known) === labelFold(name)));
+    if (byCode && labelFold(byCode.description) !== labelFold(name) && !byCode.aliases?.some(alias => labelFold(alias) === labelFold(name))) {
       problem(row, `the code "${code}" is already the value "${byCode.description}" in ${label}.`); continue;
     }
     if (code && !byCode && byName) { problem(row, `"${name}" is already a value in ${label}, with the code "${byName.id}".`); continue; }
@@ -151,7 +163,7 @@ export function planLabelImport(rows: readonly LabelImportRow[], axes: readonly 
 
   // parents last, so a value may sit under one written further down the file
   for (const { node, parent, row } of parents) {
-    const target = all.find(candidate => candidate.dimensionId === node.dimensionId && norm(candidate.id) === norm(parent))
+    const target = all.find(candidate => candidate.dimensionId === node.dimensionId && labelFold(candidate.id) === labelFold(parent))
       ?? matchDimensionNode(all, node.dimensionId, parent);
     if (!target) { problem(row, `the parent "${parent}" is not a value of the same label.`); continue; }
     if (target.id === node.id) { problem(row, 'a value cannot sit under itself.'); continue; }

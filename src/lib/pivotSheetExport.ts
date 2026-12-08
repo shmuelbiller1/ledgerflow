@@ -54,3 +54,14 @@ export function pivotCsvRows(table: PivotTable, currency: string): CsvValue[][] 
 export function pivotXlsxRows(table: PivotTable, currency: string): Array<Array<string | number>> {
   return table.rows.map(row => row.map((cell, i) => (table.money.has(i) && typeof cell === 'number' ? minorToMajor(cell, currency) : cell)));
 }
+
+const PERIOD_NAMES = { all: 'All Dates', this_year: 'This Year', last_year: 'Last Year', this_quarter: 'This Quarter', this_month: 'This Month' } as const;
+
+/**
+ * The pivot's period in words, for the file's header. An empty custom bound is no bound (the filter then includes
+ * everything on that side, future-dated entries too), so it is written as such, never as "today".
+ */
+export function pivotPeriodLabel(period: keyof typeof PERIOD_NAMES | 'custom', start: string, end: string): string {
+  if (period !== 'custom') return PERIOD_NAMES[period];
+  return `${start || 'no start date'} to ${end || 'no end date'}`;
+}

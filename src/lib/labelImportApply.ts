@@ -14,6 +14,8 @@ import { collection, getDocs, limit, query, where } from './db/firestore';
 import { guestRows, guestSession } from './db/guestDatabase';
 import { defaultDimensionNodeAdapter } from './dimensionNodeCore';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from './dimensionUtils';
+import { isCollectionCapped } from './ledgerCollections';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { saveDimensionNodes } from './recordWrites';
 import { saveWorkspaceAxes } from './workspaceSettingsSave';
 
@@ -22,7 +24,9 @@ const MAX_VALUES = 10_000;
 /**
  * The label types and values saved for this workspace right now, read again before writing: the screen's copy
  * may not have arrived yet, and planning against an empty list would reuse a code that is taken (a save with the
- * same code replaces that value). Null when there are more values than can be read at once.
+ * same code replaces that value). Null when there are more values than can be read at once. Throws when the books
+ * still keep their values on the workspace itself (the old place, not yet moved): planning against the empty new list
+ * would hand out codes those values already have.
  */
 export async function readSavedLabels(workspaceId: string): Promise<{ axes: DimensionDefinition[]; nodes: DimensionNode[] } | null> {
   const local = useAuthStore.getState().workspaces.find(w => w.id === workspaceId)?.dimensions;
@@ -38,8 +42,17 @@ export async function readSavedLabels(workspaceId: string): Promise<{ axes: Dime
     getDocs(query(collection(db, 'dimensionNodes'), where('workspaceId', '==', workspaceId), limit(MAX_VALUES + 1))),
   ]);
   if (snap.docs.length > MAX_VALUES) return null;
+  if (labelsStillInOldPlace(remote, snap.docs.length)) {
+    throw new Error('These books still keep their label values in the old place, and they are being moved, so nothing was done. Open Labels again in a minute and retry.');
+  }
   const axes = remote?.dimensions?.length ? remote.dimensions : local?.length ? local : DEFAULT_WORKSPACE_DIMENSIONS;
   return { axes, nodes: snap.docs.map(d => d.data() as DimensionNode) };
+}
+
+/** True when the values are still kept on the workspace document (older books) and none are in the collection yet. */
+export function labelsStillInOldPlace(workspace: unknown, savedCount: number): boolean {
+  const legacy = (workspace as { dimensionNodes?: unknown } | null | undefined)?.dimensionNodes;
+  return savedCount === 0 && Array.isArray(legacy) && legacy.length > 0;
 }
 
 /** Puts saved values into a loaded list (same label and code replaces). */
@@ -47,6 +60,22 @@ export function mergeLabelValues(current: readonly DimensionNode[], saved: reado
   const key = (node: DimensionNode) => `${node.dimensionId}\u0000${node.id}`;
   const byKey = new Map(saved.map(node => [key(node), node]));
   return [...current.map(node => byKey.get(key(node)) ?? node), ...saved.filter(node => !current.some(existing => key(existing) === key(node)))];
+}
+
+/**
+ * Whether an entry, invoice or bill of this workspace may carry a label type. True unless all three lists are loaded,
+ * complete and for this workspace, and none of them uses it: a label type is never removed on a guess.
+ */
+export function labelTypeMayBeInUse(workspaceId: string, axisId: string): boolean {
+  const needs = useDataNeedsStore.getState();
+  const ledger = useLedgerStore.getState();
+  const lists = ['transactions', 'invoices', 'bills'] as const;
+  if (needs.loadedWorkspaceId !== workspaceId || lists.some(key => !needs.loaded[key] || isCollectionCapped(ledger.truncatedCollections, key))) return true;
+  const has = (labels?: Record<string, string>) => Boolean(labels?.[axisId]);
+  return (ledger.transactions ?? []).some(entry => has(entry.dimensions)
+      || entry.lines?.some(line => has(line.dimensions) || line.splitAllocations?.some(share => has(share.dimensions))))
+    || (ledger.invoices ?? []).some(invoice => invoice.items?.some(item => has(item.dimensions)))
+    || (ledger.bills ?? []).some(bill => bill.splits?.some(split => has(split.dimensions)));
 }
 
 /** What one import wrote, so it can be taken back. */
@@ -97,17 +126,20 @@ export async function applyLabelImport(
 
 /**
  * Takes an import back: archives its values (as they are now, so later edits to their names survive) and removes
- * the label types it added that have no other active value. Returns the label type ids kept because something
- * else now uses them.
+ * the label types it added, unless another active value or a record may still use one. Returns the label type ids
+ * kept for either reason.
  */
 export async function undoLabelImport(
   undo: LabelImportUndo, currentAxes: readonly DimensionDefinition[], currentNodes: readonly DimensionNode[], writes: LabelWrites = defaultWrites,
+  /** whether records may carry a label type (kept if so); by default every one is assumed used */
+  recordsMayUse: (axisId: string) => boolean = () => true,
 ): Promise<{ keptAxisIds: string[] }> {
   const ours = new Set(undo.values.map(value => `${value.dimensionId}\u0000${value.id}`));
   const archive = currentNodes.filter(node => ours.has(`${node.dimensionId}\u0000${node.id}`) && node.status !== 'archived')
     .map(node => ({ ...node, status: 'archived' as const }));
   if (archive.length) await writes.saveNodes(undo.workspaceId, archive);
-  const stillUsed = (axisId: string) => currentNodes.some(node => node.dimensionId === axisId && node.status !== 'archived' && !ours.has(`${node.dimensionId}\u0000${node.id}`));
+  const stillUsed = (axisId: string) => recordsMayUse(axisId)
+    || currentNodes.some(node => node.dimensionId === axisId && node.status !== 'archived' && !ours.has(`${node.dimensionId}\u0000${node.id}`));
   const keptAxisIds = undo.addedAxisIds.filter(stillUsed);
   const remove = new Set(undo.addedAxisIds.filter(id => !stillUsed(id)));
   if (remove.size && currentAxes.some(axis => remove.has(axis.id))) {

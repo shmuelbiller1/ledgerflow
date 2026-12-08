@@ -6,7 +6,7 @@ import { getLocalDateISO } from '../../../lib/calendarDate';
 import { downloadCsv } from '../../../lib/csvExport';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../../lib/dimensionUtils';
 import { LABEL_VALUES_EXPORT_HEADERS, labelValuesCsvRows, planLabelImport, readLabelCsv, type LabelImportPlan, type LabelImportRow } from '../../../lib/labelImport';
-import { applyLabelImport, LabelImportError, mergeLabelValues, readSavedLabels, undoLabelImport, type LabelImportUndo, type LabelWrites } from '../../../lib/labelImportApply';
+import { applyLabelImport, LabelImportError, labelTypeMayBeInUse, mergeLabelValues, readSavedLabels, undoLabelImport, type LabelImportUndo, type LabelWrites } from '../../../lib/labelImportApply';
 import { saveDimensionNodes } from '../../../lib/recordWrites';
 import { saveWorkspaceAxes } from '../../../lib/workspaceSettingsSave';
 import { identityScope } from '../../../lib/serverAction';
@@ -28,10 +28,17 @@ function planSummary(plan: LabelImportPlan): string {
   ].filter(Boolean);
   return parts.join(', ');
 }
-const sameOutcome = (a: LabelImportPlan, b: LabelImportPlan) => planSummary(a) === planSummary(b) && a.problems.length === b.problems.length;
+/** Everything the import would write (label types, values, codes, parents, aliases) and every problem, as one text. */
+const planContents = (plan: LabelImportPlan) => JSON.stringify([
+  plan.addAxes.map(axis => [axis.id, axis.name]),
+  [...plan.create, ...plan.reactivate].map(node => [node.dimensionId, node.id, node.description, node.parentId ?? '', node.aliases ?? [], node.status ?? '']),
+  plan.unchanged,
+  plan.problems.map(problem => [problem.row, problem.message]),
+]);
+const sameOutcome = (a: LabelImportPlan, b: LabelImportPlan) => planContents(a) === planContents(b);
 
 /**
- * Labels in and out (Settings → Labels): download every label value as a CSV file, and import one. An import is
+ * Labels in and out (Settings → Labels): download every saved label value as a CSV file, and import one. An import is
  * checked whole first (nothing saved), only adds, and can be undone. The label values are read again before
  * saving, so a check made before they arrived never reuses a code that is taken.
  */
@@ -99,17 +106,38 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
 
   const runUndo = async () => {
     if (!undo || undo.workspaceId !== workspaceId) return;
+    const scope = identityScope(() => useAuthStore.getState().user?.uid, () => useAuthStore.getState().currentWorkspaceId);
     try {
       const saved = await io.readSaved(undo.workspaceId);
+      if (!scope.isCurrent()) return;
       if (!saved) { setMessage({ kind: 'error', text: 'These books have more than 10,000 label values, so the undo cannot read them. Archive the values by hand.' }); return; }
-      const { keptAxisIds } = await undoLabelImport(undo, saved.axes, saved.nodes, io.writes);
+      const { keptAxisIds } = await undoLabelImport(undo, saved.axes, saved.nodes, io.writes, axisId => labelTypeMayBeInUse(undo.workspaceId, axisId));
+      if (!scope.isCurrent()) return;
       const ours = new Set(undo.values.map(value => `${value.dimensionId}\u0000${value.id}`));
       const archived = saved.nodes.filter(node => ours.has(`${node.dimensionId}\u0000${node.id}`)).map(node => ({ ...node, status: 'archived' as const }));
       const removed = new Set(undo.addedAxisIds.filter(id => !keptAxisIds.includes(id)));
       setStores(saved.axes.filter(axis => !removed.has(axis.id)), archived);
       setUndo(null);
-      setMessage({ kind: 'done', text: `Import undone: ${plural(archived.length, 'value', 'values')} archived${keptAxisIds.length ? `; kept the label(s) ${keptAxisIds.join(', ')}, which now have other values` : ''}.` });
+      setMessage({ kind: 'done', text: `Import undone: ${plural(archived.length, 'value', 'values')} archived${keptAxisIds.length ? `; kept the label(s) ${keptAxisIds.join(', ')}, which other values or records may still use` : ''}.` });
     } catch (error) {
+      if (!scope.isCurrent()) return;
+      setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
+    }
+  };
+
+  // the saved labels, read now: the screen's list may be capped or still loading, and a file that silently lacks
+  // values would read back as if they never existed
+  const download = async () => {
+    if (!workspaceId) return;
+    setMessage(null);
+    const scope = identityScope(() => useAuthStore.getState().user?.uid, () => useAuthStore.getState().currentWorkspaceId);
+    try {
+      const saved = await io.readSaved(workspaceId);
+      if (!scope.isCurrent()) return;
+      if (!saved) { setMessage({ kind: 'error', text: 'These books have more than 10,000 label values, too many for one file. Nothing was downloaded.' }); return; }
+      downloadCsv(`labels-${getLocalDateISO()}.csv`, [...LABEL_VALUES_EXPORT_HEADERS], labelValuesCsvRows(saved.axes, saved.nodes));
+    } catch (error) {
+      if (!scope.isCurrent()) return;
       setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
     }
   };
@@ -124,10 +152,9 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
         A CSV file with the columns Label and Name, and if you like Code, Parent and Aliases (separated by ;). An import only adds: values already here are left as they are, and nothing changes on any entry.
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={button}
-          onClick={() => downloadCsv(`labels-${getLocalDateISO()}.csv`, [...LABEL_VALUES_EXPORT_HEADERS], labelValuesCsvRows(axes, nodes ?? []))}>
+        <AsyncButton type="button" className={button} onClick={download} disabled={!workspaceId}>
           <Download className="h-4 w-4" aria-hidden="true" /> Download labels (CSV)
-        </button>
+        </AsyncButton>
         {canWrite && (
           <label className={button}>
             <Upload className="h-4 w-4" aria-hidden="true" /> Check a label file

@@ -5,7 +5,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LABEL_VALUES_EXPORT_HEADERS, labelValueKey, labelValuesCsvRows, planLabelImport, readLabelCsv } from '../lib/labelImport';
-import { applyLabelImport, LabelImportError, undoLabelImport, type LabelWrites } from '../lib/labelImportApply';
+import { applyLabelImport, LabelImportError, labelsStillInOldPlace, labelTypeMayBeInUse, undoLabelImport, type LabelWrites } from '../lib/labelImportApply';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import type { Transaction } from '../types';
 import { toCsv } from '../lib/csvExport';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../lib/dimensionUtils';
 import type { DimensionDefinition, DimensionNode } from '../types';
@@ -103,7 +106,7 @@ test('labels in: apply writes the label types, then the values; undo archives th
   const now: DimensionNode[] = [...books.filter(n => n.id !== 'C2'), ...plan.create, ...plan.reactivate, { id: 'C4', dimensionId: 'class', description: 'Added by hand later' }];
   const axesNow: DimensionDefinition[] = [...axes, ...plan.addAxes];
   calls.length = 0;
-  assert.deepEqual(await undoLabelImport(undo, axesNow, now, writes), { keptAxisIds: [] });
+  assert.deepEqual(await undoLabelImport(undo, axesNow, now, writes, () => false), { keptAxisIds: [] }, 'no record uses Region');
   assert.deepEqual(calls, [
     { kind: 'nodes', value: ['class/C3/archived', 'region/N/archived', 'region/N-E/archived', 'region/R1/archived', 'class/C2/archived'] },
     { kind: 'axes', value: ['category', 'world', 'class', 'location', 'project'] },
@@ -116,7 +119,7 @@ test('labels in: undo keeps a label someone has since given another value; a pla
   const undo = await applyLabelImport('ws-1', plan, axes, writes);
   calls.length = 0;
   const now = [...books, ...plan.create, { id: 'W', dimensionId: 'region', description: 'West, added by hand' }];
-  assert.deepEqual(await undoLabelImport(undo, [...axes, ...plan.addAxes], now, writes), { keptAxisIds: ['region'] });
+  assert.deepEqual(await undoLabelImport(undo, [...axes, ...plan.addAxes], now, writes, () => false), { keptAxisIds: ['region'] });
   assert.equal(calls.filter(call => call.kind === 'axes').length, 0);
 
   const bad = planLabelImport(readLabelCsv('Label,Name\n,Nameless'), axes, books);
@@ -133,4 +136,76 @@ test('labels in: a write that stops part-way hands back what to undo', async () 
   assert.match(error.message, /stopped part-way: Offline/);
   assert.deepEqual(error.undo.addedAxisIds, ['region']);
   assert.equal(error.undo.values.length, 5);
+});
+
+test('labels in: undo keeps a label type an entry may still carry (asked of the records, else assumed in use)', async () => {
+  const plan = planLabelImport(readLabelCsv(FILE), axes, books);
+  const { calls, writes } = recorder();
+  const undo = await applyLabelImport('ws-1', plan, axes, writes);
+  const now = [...books, ...plan.create, ...plan.reactivate];
+  for (const recordsMayUse of [(axisId: string) => axisId === 'region', undefined]) {
+    calls.length = 0;
+    assert.deepEqual(await undoLabelImport(undo, [...axes, ...plan.addAxes], now, writes, recordsMayUse), { keptAxisIds: ['region'] });
+    assert.deepEqual(calls.map(call => call.kind), ['nodes'], 'R1, N, N-E are archived; the Region label type stays');
+  }
+});
+
+test('labels in: whether records may carry a label type is answered only from complete lists of these books', () => {
+  const entry = { id: 't1', workspaceId: 'ws-1', date: '2026-03-01', lines: [
+    { accountId: 'a', amountCents: 100, dimensions: { class: 'C1' } },
+    { accountId: 'b', amountCents: -100, splitAllocations: [{ dimensions: { region: 'R1' }, weight: 1 }] },
+  ] } as unknown as Transaction;
+  const all = { transactions: true, invoices: true, bills: true };
+  try {
+    useLedgerStore.setState({ transactions: [entry], invoices: [], bills: [], truncatedCollections: {} } as never);
+    useDataNeedsStore.setState({ loaded: all, loadedWorkspaceId: 'ws-1' } as never);
+    assert.equal(labelTypeMayBeInUse('ws-1', 'region'), true, 'a split share carries R1');
+    assert.equal(labelTypeMayBeInUse('ws-1', 'class'), true, 'a line carries C1');
+    assert.equal(labelTypeMayBeInUse('ws-1', 'project'), false, 'nothing carries a project');
+    assert.equal(labelTypeMayBeInUse('ws-2', 'project'), true, 'the lists are of other books');
+    useDataNeedsStore.setState({ loaded: { ...all, bills: false } } as never);
+    assert.equal(labelTypeMayBeInUse('ws-1', 'project'), true, 'bills not loaded yet');
+    useDataNeedsStore.setState({ loaded: all } as never);
+    useLedgerStore.setState({ truncatedCollections: { transactions: true } } as never);
+    assert.equal(labelTypeMayBeInUse('ws-1', 'project'), true, 'not every entry is loaded');
+  } finally {
+    useLedgerStore.setState({ transactions: [], invoices: [], bills: [], truncatedCollections: {} } as never);
+    useDataNeedsStore.setState({ loaded: {}, loadedWorkspaceId: null } as never);
+  }
+});
+
+test('labels in: names match whatever their Hebrew vowel marks, direction marks or case; the stored text is kept', () => {
+  const hebrewBooks: DimensionNode[] = [{ id: 'C1', dimensionId: 'class', description: 'שלום' }];
+  const file = 'Label,Name\n\u200FClass,שָׁלוֹם\nclass,\u202Bשלום\u202C\nClass,חדש\n';
+  const plan = planLabelImport(readLabelCsv(file), axes, hebrewBooks);
+  assert.deepEqual(plan.problems, []);
+  assert.deepEqual(plan.addAxes, [], 'the label with a direction mark is Class');
+  assert.equal(plan.unchanged, 2, 'both spellings are C1');
+  assert.deepEqual(plan.create, [{ id: 'C2', dimensionId: 'class', description: 'חדש', status: 'active' }]);
+});
+
+test('labels in: the file is held to the server\'s own limits (codes to 120, 50 aliases of 300), so a download reads back', () => {
+  const code120 = 'K'.repeat(120);
+  const many = Array.from({ length: 51 }, (_, i) => `a${i + 1}`).join('; ');
+  const file = [
+    'Label,Code,Name,Aliases', //                         1
+    `Class,${code120},Long code,`, //                     2  accepted
+    `Class,${code120}X,Too long,`, //                     3  121 characters
+    `Class,,Many aliases,"${many}"`, //                   4  51 aliases
+    `Class,,Long alias,${'b'.repeat(301)}`, //            5  an alias of 301
+    `Class,,Fifty,"${many.split('; ').slice(0, 50).join('; ')}"`, // 6  50 aliases: accepted
+  ].join('\n');
+  const plan = planLabelImport(readLabelCsv(file), axes, books);
+  assert.deepEqual(plan.problems.map(p => p.row), [3, 4, 5]);
+  assert.match(plan.problems[0].message, /longer than 120 characters/);
+  assert.match(plan.problems[1].message, /has 51 aliases; at most 50/);
+  assert.match(plan.problems[2].message, /longer than 300 characters/);
+  assert.deepEqual(plan.create.map(node => [node.id.length, node.aliases?.length ?? 0]), [[120, 0], [2, 50]], 'the long code, then C3 with 50 aliases');
+});
+
+test('labels in: books still keeping their values on the workspace (not yet moved) are not read as having none', () => {
+  assert.equal(labelsStillInOldPlace({ dimensionNodes: [{ id: 'C1', dimensionId: 'class', description: 'Retail' }] }, 0), true);
+  assert.equal(labelsStillInOldPlace({ dimensionNodes: [{ id: 'C1' }] }, 3), false, 'the collection already has values');
+  assert.equal(labelsStillInOldPlace({ dimensionNodes: [] }, 0), false);
+  assert.equal(labelsStillInOldPlace(undefined, 0), false);
 });

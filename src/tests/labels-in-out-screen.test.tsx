@@ -9,6 +9,7 @@ import { setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetchWithBodies } from './helpers/dom';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { applyLabelImport, type LabelWrites } from '../lib/labelImportApply';
 import { planLabelImport } from '../lib/labelImport';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../lib/dimensionUtils';
@@ -19,6 +20,7 @@ const originalFetch = globalThis.fetch;
 afterEach(async () => {
   cleanup(); globalThis.fetch = originalFetch;
   useLedgerStore.setState({ dimensionNodes: [], truncatedCollections: {} } as never);
+  useDataNeedsStore.setState({ loaded: {}, loadedWorkspaceId: null } as never);
   const { getSupabase } = await import('../lib/db/client'); await getSupabase().auth.dispose();
 });
 
@@ -79,6 +81,9 @@ test('labels in: the check says what would be added and saves nothing; import sa
   assert.deepEqual(useLedgerStore.getState().dimensionNodes.map(node => `${node.id}:${node.status ?? ''}`), ['C1:', 'C2:active', 'C3:active', 'N:active', 'N-E:active', 'R1:active']);
   assert.equal(useAuthStore.getState().getCurrentWorkspace()?.dimensions?.at(-1)?.id, 'region');
 
+  // the entries, invoices and bills of these books are all loaded, and none carries Region: undo may remove it
+  useLedgerStore.setState({ transactions: [], invoices: [], bills: [] } as never);
+  useDataNeedsStore.setState({ loaded: { transactions: true, invoices: true, bills: true }, loadedWorkspaceId: useAuthStore.getState().currentWorkspaceId } as never);
   writes.length = 0;
   fireEvent.click(screen.getByRole('button', { name: 'Undo this import' }));
   await screen.findByText('Import undone: 5 values archived.');
@@ -141,8 +146,8 @@ test('labels in: while not every value is loaded, importing is off', () => {
   assert.ok(screen.getByText('Not every label value is loaded, so importing is off until they are.'));
 });
 
-test('labels out: the download lists every value with its code, parent, aliases and status', async () => {
-  show('viewer', [...books(), { id: 'C10', dimensionId: 'class', description: 'Trade', parentId: 'C1', aliases: ['B2B'] }]);
+/** Presses Download and hands back the file, or nothing when none came within a second. */
+async function downloadLabels(): Promise<{ file?: Blob; name: string }> {
   const anchor = window.HTMLAnchorElement.prototype;
   const originalClick = anchor.click;
   const originalUrl = URL.createObjectURL;
@@ -150,8 +155,15 @@ test('labels out: the download lists every value with its code, parent, aliases 
   try {
     anchor.click = function (this: HTMLAnchorElement) { name = this.download; };
     URL.createObjectURL = (blob: Blob) => { file = blob; return 'blob:labels'; };
-    fireEvent.click(screen.getByRole('button', { name: 'Download labels (CSV)' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Download labels (CSV)' })); });
+    for (let i = 0; i < 50 && !file; i++) await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
   } finally { anchor.click = originalClick; URL.createObjectURL = originalUrl; }
+  return { file, name };
+}
+
+test('labels out: the download lists every value with its code, parent, aliases and status', async () => {
+  show('viewer', [...books(), { id: 'C10', dimensionId: 'class', description: 'Trade', parentId: 'C1', aliases: ['B2B'] }]);
+  const { file, name } = await downloadLabels();
   assert.match(name, /^labels-\d{4}-\d{2}-\d{2}\.csv$/);
   assert.deepEqual((await file!.text()).replace(/^\uFEFF/, '').split('\r\n'), [
     '"Label","Code","Name","Parent","Aliases","Status"',
@@ -170,4 +182,61 @@ test('labels in: the values go to the server in the command\'s chunks of 450 (1,
   const sent = calls.filter(call => call.url.includes('/api/v1/commands/workspace.dimensionnodes'));
   assert.deepEqual(sent.map(call => (call.body as { input: { nodes: unknown[] } }).input.nodes.length), [450, 450, 100]);
   assert.equal(calls.some(call => call.url.includes('workspace.dimensionaxes')), false, 'no new label, so the label list is not saved');
+});
+
+test('labels out: the download reads the saved values, not the screen\'s copy (capped or still loading); too many is refused', async () => {
+  setComponentWorkspace('viewer', 'USD');
+  useLedgerStore.setState({ dimensionNodes: [], truncatedCollections: { dimensionNodes: true } } as never);
+  const db = fakeBooks(books());
+  render(<LabelImportExport io={db.io} onAxesChanged={() => {}} />);
+  const { file } = await downloadLabels();
+  assert.deepEqual((await file!.text()).replace(/^\uFEFF/, '').split('\r\n').slice(1), ['"Class","C1","Retail","","",""', '"Class","C2","Online","","","archived"']);
+  cleanup();
+  render(<LabelImportExport io={{ ...db.io, readSaved: async () => null }} onAxesChanged={() => {}} />);
+  assert.equal((await downloadLabels()).file, undefined);
+  assert.ok(screen.getByText(/more than 10,000 label values, too many for one file\. Nothing was downloaded\./));
+});
+
+test('labels in: a check whose codes changed is refused even when its summary did not (Wholesale planned C2, now C3)', async () => {
+  // the screen knows only C1 Retail, so the check plans Wholesale as C2; meanwhile C2 became Online (active)
+  setComponentWorkspace('owner', 'USD');
+  useLedgerStore.setState({ dimensionNodes: [books()[0]], truncatedCollections: {} } as never);
+  const db = fakeBooks([books()[0], { id: 'C2', dimensionId: 'class', description: 'Online' }]);
+  render(<LabelImportExport io={db.io} onAxesChanged={() => {}} />);
+  await chooseFile('Label,Name\nClass,Wholesale\n');
+  assert.match((await screen.findByTestId('label-import-check')).textContent || '', /1 new value, 0 rows already here/);
+  fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+  await screen.findByText(/The labels changed since the check, so nothing was imported/);
+  assert.deepEqual(db.writes, [], 'C2 Online was not written over');
+  fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+  await screen.findByText(/Imported from labels\.csv: 1 new value/);
+  assert.deepEqual(db.writes, ['values: class/C3/active']);
+});
+
+test('labels in: undo leaves the label type when the entries are not all loaded, and says why', async () => {
+  show('owner');
+  await chooseFile('Label,Name\nRegion,North\n');
+  fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+  await screen.findByText(/Imported from labels\.csv: 1 new label \(Region\), 1 new value/);
+  fireEvent.click(screen.getByRole('button', { name: 'Undo this import' }));
+  await screen.findByText('Import undone: 1 value archived; kept the label(s) region, which other values or records may still use.');
+});
+
+test('labels in: an undo that finishes after the user moved to other books changes nothing there', async () => {
+  const db = show('owner');
+  await chooseFile('Label,Name\nClass,Wholesale\n');
+  fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+  await screen.findByText(/Imported from labels\.csv/);
+  let release: () => void = () => {};
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const readSaved = db.io.readSaved;
+  db.io.readSaved = async () => { await gate; return readSaved(); };
+  const before = useLedgerStore.getState().dimensionNodes;
+  const writesBefore = db.writes.length;
+  fireEvent.click(screen.getByRole('button', { name: /Undo this import/ }));
+  act(() => { useAuthStore.setState({ currentWorkspaceId: 'other-books' }); });
+  await act(async () => { release(); await new Promise(resolve => setTimeout(resolve, 50)); });
+  assert.equal(db.writes.length, writesBefore, 'nothing archived from the other books\' screen');
+  assert.equal(useLedgerStore.getState().dimensionNodes, before);
+  assert.equal(screen.queryByText(/Import undone/), null);
 });

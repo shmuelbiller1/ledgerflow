@@ -6,12 +6,11 @@ import { lineAmount } from '../../lib/txFilters';
 import DrillDownModal from '../layout/DrillDownModal';
 import { csvMoney, downloadCsv } from '../../lib/csvExport';
 import { PivotExportButtons } from './PivotExportButtons';
+import { pivotPeriodLabel } from '../../lib/pivotSheetExport';
 
 import type { PivotSheetModel, PeriodFilter } from './PivotSheet';
 
 /** the period choices as the screen names them, for the workbook's header */
-const PERIOD_NAMES: Record<Exclude<PeriodFilter, 'custom'>, string> = { all: 'All Dates', this_year: 'This Year', last_year: 'Last Year', this_quarter: 'This Quarter', this_month: 'This Month' };
-
 export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData }: PivotSheetModel) {
   return (
     <div className={cn(
@@ -120,7 +119,7 @@ export function PivotSheetView({ layouts, saveCurrentLayout, applyLayout, remove
               </button>
               <PivotExportButtons pivotMode={pivotMode} groupedData={groupedData} matrixData={matrixData} groupBy={groupBy} rowDim={rowDim} colDim={colDim}
                 nameOf={dim => activeDimensions.find(d => d.id === dim)?.name ?? dim} display={formatDimensionDisplay}
-                periodLabel={period === 'custom' ? `${customStartDate || 'start'} to ${customEndDate || 'today'}` : PERIOD_NAMES[period]} />
+                periodLabel={pivotPeriodLabel(period, customStartDate, customEndDate)} />
           </div>
         </div>
 

@@ -29,7 +29,8 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { stubFetch } from './helpers/dom';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../lib/dimensionUtils';
-import { lineLabelRows, lineLabels } from '../lib/importLineLabels';
+import { lineLabelRows, lineLabels, prepareImportLabels } from '../lib/importLineLabels';
+import { setComponentWorkspace } from './helpers/componentFixtures';
 import { planLabelImport } from '../lib/labelImport';
 import { readXeroDocumentsCsv } from '../lib/xeroDocumentsImport';
 import type { DimensionDefinition, DimensionNode } from '../types';
@@ -167,4 +168,22 @@ test('a bookkeeper cannot add a whole new label through a Xero file: nothing is 
     'The file uses a label the books do not have (Region). Adding a label needs an owner or accountant. Nothing was imported.');
   assert.equal(saves, 0);
   assert.deepEqual(written, { axes: [], nodes: [] });
+});
+
+test('line labels: a save that finishes after the user moved to other books is not put into that screen\'s labels', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const ws = useAuthStore.getState().currentWorkspaceId!;
+  useLedgerStore.setState({ dimensionNodes: [{ id: 'X1', dimensionId: 'class', description: 'Other books\' value' }] } as never);
+  const saved: string[] = [];
+  const result = await prepareImportLabels(ws, [{ row: 2, label: 'Class', name: 'Wholesale' }], {
+    canAddLabelType: true,
+    readSaved: async () => ({ axes: [...DEFAULT_WORKSPACE_DIMENSIONS], nodes: [] }),
+    writes: {
+      saveAxes: async () => {},
+      saveNodes: async (_ws, nodes) => { saved.push(...nodes.map(node => `${node.dimensionId}/${node.id}`)); useAuthStore.setState({ currentWorkspaceId: 'other-books' }); },
+    },
+  });
+  assert.deepEqual(saved, ['class/C1'], 'the label is saved to the books the import ran in');
+  assert.equal(result.summary, '1 label value in Class');
+  assert.deepEqual(useLedgerStore.getState().dimensionNodes.map(node => node.id), ['X1'], 'the other books\' list is left alone');
 });

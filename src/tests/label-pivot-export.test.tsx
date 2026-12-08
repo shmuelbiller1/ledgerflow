@@ -19,7 +19,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { parseCsv } from '../lib/csv';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../lib/dimensionUtils';
-import { pivotCsvRows, pivotFlatTable, pivotMatrixTable, pivotXlsxRows } from '../lib/pivotSheetExport';
+import { pivotCsvRows, pivotFlatTable, pivotMatrixTable, pivotPeriodLabel, pivotXlsxRows } from '../lib/pivotSheetExport';
 import type { Transaction } from '../types';
 
 afterEach(async () => { cleanup(); const { getSupabase } = await import('../lib/db/client'); await getSupabase().auth.dispose(); });
@@ -124,4 +124,28 @@ test('labels out: yen books are written whole and dinar books with three places'
   const matrix = pivotMatrixTable({ rows: ['H1'], cols: ['2026-03'], cells: { H1: { '2026-03': 1234 } }, rowTotals: { H1: 1234 }, colTotals: { '2026-03': 1234 }, allItems: [{ id: 'a' }], grandTotal: 1234 },
     'Property', 'Month', 'JPY', { row: key => key, col: key => key });
   assert.deepEqual(pivotCsvRows(matrix, 'JPY'), [['H1', '1234', '1234'], ['Total', '1234', '1234']]);
+});
+
+test('labels out: when not every entry is loaded, both files say "loaded entries only", and the workbook header says why', async () => {
+  showPivot();
+  useLedgerStore.setState({ truncatedCollections: { transactions: true } } as never);
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Property' }));
+    assert.match((await download('Pivot CSV')).name, /^label-pivot-property-\d{4}-\d{2}-\d{2}-loaded-entries-only\.csv$/);
+    const { name, blob } = await download('Pivot XLSX');
+    assert.match(name, /-loaded-entries-only\.xlsx$/);
+    const { parseExcelToRows } = await import('../lib/excelExport');
+    const rows = await parseExcelToRows(await blob.arrayBuffer());
+    assert.match(rows.slice(0, 6).flat().map(String).join(' | '), /LOADED ENTRIES ONLY: not every entry of these books is loaded/);
+    assert.deepEqual(rows.at(-1), ['Total', 2, 6, 0], 'the loaded figures themselves are unchanged');
+  } finally {
+    useLedgerStore.setState({ truncatedCollections: {} } as never);
+  }
+});
+
+test('labels out: a custom range with an empty side is written as having no bound there, not "today"', () => {
+  assert.equal(pivotPeriodLabel('custom', '2026-01-01', ''), '2026-01-01 to no end date');
+  assert.equal(pivotPeriodLabel('custom', '', '2026-06-30'), 'no start date to 2026-06-30');
+  assert.equal(pivotPeriodLabel('custom', '2026-01-01', '2026-06-30'), '2026-01-01 to 2026-06-30');
+  assert.equal(pivotPeriodLabel('this_quarter', '', ''), 'This Quarter');
 });
