@@ -58,9 +58,17 @@ describe('Sales by Item: unknown is not zero', () => {
   it('does not claim a capped, empty local fallback is an empty period', async () => {
     // chartAccounts is the cap key for the chart that identifies posted costs.
     useLedgerStore.setState({ truncatedCollections: { chartAccounts: true } });
-    const requests = stubFetch(503);
+    const requests: string[] = [];
+    let fail!: (response: Response) => void;
+    const response = new Promise<Response>(resolve => { fail = resolve; });
+    globalThis.fetch = async input => { requests.push(String(input)); return response; };
     render(<SalesByItem selectedYear={2026} />);
     await waitFor(() => assert.ok(requests.some(url => url.includes('/balances/'))));
+    assert.ok(screen.getByText('Loading report records…'));
+    assert.ok(!screen.queryByText(empty), 'pending period presented as empty');
+    assert.doesNotMatch(document.body.textContent || '', new RegExp(moneyPattern(0)));
+    await act(async () => { fail(new Response(null, { status: 503 })); });
+    assert.ok(await screen.findByRole('button', { name: 'Retry full report' }));
     assert.ok(!screen.queryByText(empty), 'partial period presented as empty');
     assert.match(document.body.textContent || '', /incomplete/i);
     assert.doesNotMatch(document.body.textContent || '', new RegExp(moneyPattern(0)));

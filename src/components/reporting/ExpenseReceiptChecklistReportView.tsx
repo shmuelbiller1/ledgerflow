@@ -1,8 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useCurrentReportReadiness } from '../../hooks/useCurrentReportReadiness';
+import { PartyBalanceBoundary } from './PartyBalanceBoundary';
+import { LoadingState } from '../ui/LoadingState';
 import { loadAttachmentLinkIndex, type AttachmentLinkIndexRow } from '../../services/attachmentActions';
 import { receiptChecklist, receiptChecklistCsvRows, RECEIPT_CHECKLIST_CSV_HEADERS, type ReceiptChecklistSummary } from '../../lib/receiptChecklist';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
@@ -14,15 +17,30 @@ import { useReportText, fill } from './useReportText';
 
 /** A-133: expense claims are bills; linked file metadata is loaded without selecting file contents. */
 export default function ExpenseReceiptChecklistReportView({ startDate = '', endDate = '' }: { startDate?: string; endDate?: string }) {
+  const reportText = useReportText();
   const bills = useLedgerStore(state => state.bills);
   const truncated = useLedgerStore(state => state.truncatedCollections);
   const failed = useDataNeedsStore(state => state.failed);
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
+  const uid = useAuthStore(state => state.user?.uid);
   const isGuest = useAuthStore(state => state.isGuest && !state.user);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
-  const { loading: billsLoading } = useLedgerCollections('bills');
+  useLedgerCollections('bills');
+  const readiness = useCurrentReportReadiness(['bills']);
+  const scopeVersion = useRef(0);
+  const [version, setVersion] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => useAuthStore.subscribe((next, previous) => {
+    if (next.user?.uid !== previous.user?.uid || next.currentWorkspaceId !== previous.currentWorkspaceId || next.isGuest !== previous.isGuest) {
+      scopeVersion.current += 1;
+      setVersion(scopeVersion.current);
+    }
+  }), []);
   const [attachmentSnapshot, setAttachmentSnapshot] = useState<{
     workspaceId: string;
+    uid: string | undefined;
+    version: number;
+    attempt: number;
     rows: AttachmentLinkIndexRow[];
     loading: boolean;
     error: Error | null;
@@ -35,15 +53,15 @@ export default function ExpenseReceiptChecklistReportView({ startDate = '', endD
     if (!workspaceId || isGuest) return () => { active = false; };
     loadAttachmentLinkIndex(workspaceId, ['bills'])
       .then(index => {
-        if (active) setAttachmentSnapshot({ workspaceId, rows: index.rows, loading: false, error: null, truncated: index.truncated, available: true });
+        if (active && scopeVersion.current === version) setAttachmentSnapshot({ workspaceId, uid, version, attempt, rows: index.rows, loading: false, error: null, truncated: index.truncated, available: true });
       })
       .catch(error => {
-        if (active) setAttachmentSnapshot({ workspaceId, rows: [], loading: false, error: error instanceof Error ? error : new Error(String(error)), truncated: false, available: true });
+        if (active && scopeVersion.current === version) setAttachmentSnapshot({ workspaceId, uid, version, attempt, rows: [], loading: false, error: error instanceof Error ? error : new Error(String(error)), truncated: false, available: true });
       });
     return () => { active = false; };
-  }, [workspaceId, isGuest]);
+  }, [workspaceId, uid, isGuest, version, attempt]);
 
-  const currentAttachmentSnapshot = !isGuest && attachmentSnapshot?.workspaceId === (workspaceId || '') ? attachmentSnapshot : null;
+  const currentAttachmentSnapshot = !isGuest && attachmentSnapshot?.workspaceId === (workspaceId || '') && attachmentSnapshot.uid === uid && attachmentSnapshot.version === version && attachmentSnapshot.attempt === attempt ? attachmentSnapshot : null;
   const attachmentLoading = !isGuest && Boolean(workspaceId) && (!currentAttachmentSnapshot || currentAttachmentSnapshot.loading);
   const attachmentIndexComplete = currentAttachmentSnapshot?.available === true && !currentAttachmentSnapshot.loading &&
     !currentAttachmentSnapshot.error && !currentAttachmentSnapshot.truncated;
@@ -58,9 +76,10 @@ export default function ExpenseReceiptChecklistReportView({ startDate = '', endD
     homeCurrency: workspace?.currency || 'USD',
   }), [scopedBills, currentAttachmentSnapshot?.rows, attachmentIndexComplete, startDate, endDate, workspace?.currency]);
 
-  const loading = billsLoading || attachmentLoading;
+  const loading = attachmentLoading;
   const partial = Boolean(truncated.bills || failed.bills || currentAttachmentSnapshot?.truncated || currentAttachmentSnapshot?.error);
-  return <ExpenseReceiptChecklistPanel
+  return <PartyBalanceBoundary readiness={readiness} partial={false} server={false}>
+    {loading ? <LoadingState label={reportText('r.loading-expense-claims-and-linked-file-metadata', 'Loading expense claims and linked-file metadata…')} /> : <ExpenseReceiptChecklistPanel
     report={report}
     from={startDate}
     to={endDate}
@@ -68,8 +87,10 @@ export default function ExpenseReceiptChecklistReportView({ startDate = '', endD
     partial={partial}
     attachmentIndexAvailable={currentAttachmentSnapshot?.available === true}
     attachmentError={Boolean(currentAttachmentSnapshot?.error)}
+    onRetryAttachment={() => setAttempt(n => n + 1)}
     periodValid={periodValid}
-  />;
+  />}
+  </PartyBalanceBoundary>;
 }
 
 export function ExpenseReceiptChecklistPanel({
@@ -80,6 +101,7 @@ export function ExpenseReceiptChecklistPanel({
   partial = false,
   attachmentIndexAvailable = true,
   attachmentError = false,
+  onRetryAttachment,
   periodValid = true,
 }: {
   report: ReceiptChecklistSummary;
@@ -89,6 +111,7 @@ export function ExpenseReceiptChecklistPanel({
   partial?: boolean;
   attachmentIndexAvailable?: boolean;
   attachmentError?: boolean;
+  onRetryAttachment?: () => void;
   periodValid?: boolean;
 }) {
   const reportText = useReportText();
@@ -112,6 +135,7 @@ export function ExpenseReceiptChecklistPanel({
     {!periodValid && <p role="alert">{reportText('r.choose-a-valid-report-period', 'Choose a valid report period.')}</p>}
     {loading && <p role="status">{reportText('r.loading-expense-claims-and-linked-file-metadata', 'Loading expense claims and linked-file metadata…')}</p>}
     {partial && <p role="alert">{reportText('r.claim-or-attachment-history-is-capped-or-failed', 'Claim or attachment history is capped or failed to load. Results may be incomplete; attachment absence is marked missing only when linked-file metadata is complete, and CSV is unavailable until the loaded history is complete.')}</p>}
+    {attachmentError && onRetryAttachment && <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={onRetryAttachment}>{reportText('r.retry-attachment-metadata', 'Retry loading linked-file metadata')}</button>}
     {!attachmentIndexAvailable && !loading && <p role="note">{reportText('r.the-attachment-index-is-not-available-in-demo-of', 'The attachment index is not available in demo/offline mode. A receipt URL can still be shown, but no file is assumed missing.')}</p>}
 
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm" aria-label={reportText('r.receipt-checklist-summary', 'Receipt checklist summary')}>
@@ -128,7 +152,7 @@ export function ExpenseReceiptChecklistPanel({
     </div>}
 
     <div data-print-hide>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={exportRows} disabled={!report.rows.length || loading || partial}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={exportRows} disabled={!report.rows.length || loading || partial || !attachmentIndexAvailable}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <ReportTableScroll>
@@ -151,7 +175,7 @@ export function ExpenseReceiptChecklistPanel({
           { header: reportText('r.receipt-record', 'Receipt record'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => evidenceLabel(row) },
         ]}
       />
-      {!loading && report.rows.length === 0 && <p className="text-sm text-[var(--muted)]">{reportText('r.no-expense-claim-is-recorded-in-this-period-ordi', 'No expense claim is recorded in this period. Ordinary bills are not included.')}</p>}
+      {!loading && report.rows.length === 0 && <p className="text-sm text-[var(--muted)]">{partial ? reportText('r.receipts-none-loaded', 'No expense claims are in the loaded preview; records may be incomplete.') : reportText('r.no-expense-claim-is-recorded-in-this-period-ordi', 'No expense claim is recorded in this period. Ordinary bills are not included.')}</p>}
     </ReportTableScroll>
   </section>;
 }

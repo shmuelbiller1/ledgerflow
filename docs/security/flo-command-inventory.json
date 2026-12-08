@@ -1,0 +1,190 @@
+{
+  "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
+  "registryCount": 244,
+  "admittedCount": 140,
+  "deniedCount": 104,
+  "groups": [
+    {
+      "classification": "protected-account-security",
+      "reason": "Do not admit: identity, sign-in, account archive or keys; outside a workspace-scoped assistant mandate.",
+      "commands": [
+        "account.importarchive",
+        "account.makerecoverycodes",
+        "account.setnotificationemail",
+        "account.userecoverycode",
+        "apikey.provision",
+        "apikey.rename",
+        "apikey.revoke",
+        "apikey.revokepersonal",
+        "invite.accept",
+        "security.twoperson",
+        "security.twostep",
+        "user.aikeyremove",
+        "user.aikeyset",
+        "user.provision"
+      ]
+    },
+    {
+      "classification": "protected-access-sharing",
+      "reason": "Do not admit: workspace membership, invitations, access roles, sharing, credentials or authority to approve.",
+      "commands": [
+        "groups.share",
+        "groups.unshare",
+        "savedlist.approvaldelegate",
+        "savedlist.roledashboard",
+        "workspace.addmember",
+        "workspace.apicreate",
+        "workspace.create",
+        "workspace.invite",
+        "workspace.removemember",
+        "workspace.revokeinvite",
+        "workspace.updaterole"
+      ]
+    },
+    {
+      "classification": "protected-audit-memory",
+      "reason": "Do not admit: audit-log integrity, assistant memory, or service/accounting compute metering.",
+      "commands": [
+        "assistant.forgetmemory",
+        "assistant.forgetremembered",
+        "assistant.setmemory",
+        "auditlog.append",
+        "billing.recordcompute"
+      ]
+    },
+    {
+      "classification": "protected-destructive",
+      "reason": "Do not admit: destructive deletion, restoration or retention of a whole book, period unlocking/relocking, or outright record/file deletion.",
+      "commands": [
+        "document.remove",
+        "period.relock",
+        "period.unlock",
+        "record.delete",
+        "transaction.reset",
+        "workspace.canceldeletion",
+        "workspace.restorebackup",
+        "workspace.retention",
+        "workspace.scheduledeletion"
+      ]
+    },
+    {
+      "classification": "protected-external",
+      "reason": "Do not admit: external links, connection management, webhook credentials, sending reports or support communications.",
+      "commands": [
+        "bank.reconnect",
+        "estimate.signlink",
+        "integration.stripeconnectrefresh",
+        "integration.stripeconnectstart",
+        "integration.sync",
+        "portal.linkcreate",
+        "portal.linkrevoke",
+        "reportschedule.send",
+        "support.message",
+        "support.reply",
+        "support.status",
+        "support.tags",
+        "support.ticket",
+        "webhook.create",
+        "webhook.delete",
+        "webhook.replay",
+        "webhook.rotatesecret",
+        "webhook.test",
+        "webhook.update"
+      ]
+    },
+    {
+      "classification": "protected-personal-cross-book",
+      "reason": "Do not admit through a workspace-scoped draft: personal account preferences/notifications/presence or multi-book group controls.",
+      "commands": [
+        "consolidation.verify",
+        "groups.create",
+        "groups.delete",
+        "groups.keeprates",
+        "groups.setlinemerges",
+        "groups.update",
+        "notification.read",
+        "presence.beat",
+        "presence.leave",
+        "support.platformstatus",
+        "user.preferences"
+      ]
+    },
+    {
+      "classification": "high-risk-payroll",
+      "reason": "Not admitted: payroll requires high-risk individual confirmation, independent review and worked-figure sandbox/acceptance, reversal and isolation coverage.",
+      "commands": [
+        "payroll.approval",
+        "payroll.approve",
+        "payroll.import",
+        "payroll.posting",
+        "payroll.reject",
+        "payroll.run",
+        "payroll.undo"
+      ]
+    },
+    {
+      "classification": "high-risk-financial-policy",
+      "reason": "Not admitted: posting policy, valuation, filing, numbering and opening balances need exact pre/post previews, transaction-safe dependencies and worked-figure/role tests.",
+      "commands": [
+        "numbering.update",
+        "tax.file",
+        "workspace.budgetcontrol",
+        "workspace.nextnumber",
+        "workspace.openingbalances",
+        "workspace.standardcosting"
+      ]
+    },
+    {
+      "classification": "high-risk-bulk-attribution",
+      "reason": "Not admitted: chart, import, migration or multi-label writes can replace/delete many records or alter attribution; require full concrete previews, atomic replay, conflict handling and financial tests.",
+      "commands": [
+        "account.merge",
+        "dimensions.migrate",
+        "workspace.applytemplate",
+        "workspace.dimensionaxes",
+        "workspace.dimensionnodes",
+        "workspace.dimensionnodesmigrate",
+        "workspace.importrecords",
+        "workspace.undoimport"
+      ]
+    },
+    {
+      "classification": "external-or-two-phase-candidate",
+      "reason": "Not admitted: two-phase or retry flows can execute provider/background/live operations; design explicit safe draft and post-commit behavior before reconsideration.",
+      "commands": [
+        "audit.deep",
+        "integration.retryexception",
+        "lease.capitalize",
+        "query.ask",
+        "query.reply",
+        "revenue.recognize"
+      ]
+    },
+    {
+      "classification": "transaction-and-preview-candidate",
+      "reason": "Not admitted: transactional safety and complete before/after review not yet established; prove safe overlay/replay, authorization, isolation and consequences before reconsideration.",
+      "commands": [
+        "integration.dismissexception",
+        "workspace.branding",
+        "workspace.brandingprofiles",
+        "workspace.restoremaps",
+        "workspace.savetemplate"
+      ]
+    },
+    {
+      "classification": "read-only-candidate",
+      "reason": "Not admitted as an action: read-only previews need an appropriate read tool with role/workspace isolation, not an empty or misleading accepted step.",
+      "commands": [
+        "account.mergepreview",
+        "reportschedule.preview"
+      ]
+    },
+    {
+      "classification": "external-fact-source",
+      "reason": "Not admitted: fact-source changes may fetch external data and need a separate effect and privacy review.",
+      "commands": [
+        "savedlist.facts"
+      ]
+    }
+  ]
+}
