@@ -95,11 +95,9 @@ export interface DeclaredFactsSummary {
 
 /**
  * C-60: Counts declared vs verified facts across the workspace's tax profiles (`books` and `labels`)
- * and the facts kept directly (`workspaces.factSources`, C-56's Settings → Facts). Profile facts are
- * born declared, so a profile fact is only counted as declared when no directly-kept fact states the
- * same attribute and value: verifying it on the Facts screen is what lowers this count, which is the
- * banner's whole point. Tax reports and rule outcomes disclose when they still rely on facts nobody
- * has checked.
+ * and the facts kept directly (`workspaces.factSources`, C-56's Settings → Facts). A profile fact is
+ * counted as declared only when no directly-kept fact states the same attribute and value — the
+ * banner's whole point: reports disclose when they still rely on facts nobody has checked.
  */
 export function summarizeProfileFacts(
   profiles: TaxProfiles | null | undefined,

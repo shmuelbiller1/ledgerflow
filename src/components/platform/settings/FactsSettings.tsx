@@ -1,15 +1,10 @@
 /**
- * C-56: Settings → Facts — the facts kept on the books and on label values
- * (`workspaces.factSources`, PLAN §10), shown as what a person can read: each fact's attribute,
- * value, validity window and evidence, with "Declared" and "Verified" stated in words — never a
- * field hidden in JSON. Owners and accountants declare new facts and mark a fact verified with a
- * reference; the server stamps who verified it and when (src/lib/rules/factSourcesSave.ts), so the
- * browser's own stamps are never trusted. Rules can require verified facts, so a declaration here
- * never by itself creates a legal status.
- *
- * Saving replaces the whole set through PUT /api/v1/workspaces/:id/facts, the same fresh-read,
- * conflict-checked flow as Settings → Tax profiles: the other targets are kept as they are now, a
- * concurrent edit to this target is refused instead of overwritten, and a refusal keeps the draft.
+ * C-56: Settings → Facts — the facts kept on the books and on label values (`workspaces.factSources`,
+ * PLAN §10): attribute, value, validity window and evidence, with "Declared" and "Verified" in words.
+ * A declaration is a statement; the server stamps verification (src/lib/rules/factSourcesSave.ts), so
+ * the browser's own stamps are never trusted. Saving replaces the target's set through
+ * PUT /api/v1/workspaces/:id/facts — the fresh-read, conflict-checked flow of Settings → Tax profiles;
+ * a refusal keeps the draft.
  */
 import { useEffect, useRef, useState } from 'react';
 import { db, getIdToken } from '../../../firebase';
@@ -26,43 +21,46 @@ import { FACT_ATTRIBUTES } from '../../../lib/rules/factSourcesSave';
 import type { Evidence, Fact, FactAttribute, FactSources } from '../../../lib/rules/facts';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
+const pick = 'min-h-9 rounded border border-[var(--line)] bg-[var(--surface)] px-1';
+const btn = 'min-h-9 border rounded px-2';
+const btnWide = 'min-h-11 border rounded px-3';
 
 /** Attribute names in the reader's language; the raw id stays in the value column. */
-const ATTRIBUTE_LABELS: Record<FactAttribute, { en: string; he: string }> = {
-  legalForm: { en: 'Legal form', he: 'סוג ישות' },
-  taxTreatment: { en: 'Tax treatment', he: 'מעמד מס' },
-  exemptStatus: { en: 'Exempt status', he: 'סטטוס פטור' },
-  country: { en: 'Country', he: 'מדינה' },
-  state: { en: 'State / region', he: 'אזור / מדינה' },
-  county: { en: 'County', he: 'מחוז' },
-  city: { en: 'City', he: 'עיר' },
-  district: { en: 'District', he: 'רובע' },
-  activity: { en: 'Activity', he: 'פעילות' },
-  productCategory: { en: 'Product category', he: 'מוצר' },
-  accountingMethod: { en: 'Accounting method', he: 'שיטת חשבונאות' },
-  channel: { en: 'Sales channel', he: 'ערוץ מכירה' },
-  paymentType: { en: 'Payment type', he: 'סוג תשלום' },
-  payeeResidence: { en: 'Payee residence', he: 'תושבות נמען' },
-  buyerCountry: { en: 'Buyer country', he: 'ארץ קונה' },
-  buyerVatStatus: { en: 'Buyer VAT status', he: 'סטטוס מע"מ של קונה' },
-  supplyKind: { en: 'Supply kind', he: 'סוג אספקה' },
-  taxCollectedBySeller: { en: 'Tax collected by seller', he: 'מס שנגבה במוכר' },
-  schemeCategory: { en: 'Scheme category', he: 'מדרגת הסדר' },
-  registration: { en: 'Registration', he: 'רישום' },
+const ATTRIBUTE_LABELS: Record<FactAttribute, readonly [string, string]> = {
+  legalForm: ['Legal form', 'סוג ישות'],
+  taxTreatment: ['Tax treatment', 'מעמד מס'],
+  exemptStatus: ['Exempt status', 'סטטוס פטור'],
+  country: ['Country', 'מדינה'],
+  state: ['State / region', 'אזור / מדינה'],
+  county: ['County', 'מחוז'],
+  city: ['City', 'עיר'],
+  district: ['District', 'רובע'],
+  activity: ['Activity', 'פעילות'],
+  productCategory: ['Product category', 'מוצר'],
+  accountingMethod: ['Accounting method', 'שיטת חשבונאות'],
+  channel: ['Sales channel', 'ערוץ מכירה'],
+  paymentType: ['Payment type', 'סוג תשלום'],
+  payeeResidence: ['Payee residence', 'תושבות נמען'],
+  buyerCountry: ['Buyer country', 'ארץ קונה'],
+  buyerVatStatus: ['Buyer VAT status', 'סטטוס מע"מ של קונה'],
+  supplyKind: ['Supply kind', 'סוג אספקה'],
+  taxCollectedBySeller: ['Tax collected by seller', 'מס שנגבה במוכר'],
+  schemeCategory: ['Scheme category', 'מדרגת הסדר'],
+  registration: ['Registration', 'רישום'],
 };
 
 const EVIDENCE_KINDS: ReadonlyArray<Evidence['kind']> = ['declared', 'document', 'registration', 'authority'];
-const EVIDENCE_LABELS: Record<Evidence['kind'], { en: string; he: string }> = {
-  declared: { en: 'Declared', he: 'הצהרה' },
-  document: { en: 'Document', he: 'מסמך' },
-  registration: { en: 'Registration', he: 'רישום' },
-  authority: { en: 'Authority letter', he: 'מכתב רשות' },
+const EVIDENCE_LABELS: Record<Evidence['kind'], readonly [string, string]> = {
+  declared: ['Declared', 'הצהרה'],
+  document: ['Document', 'מסמך'],
+  registration: ['Registration', 'רישום'],
+  authority: ['Authority letter', 'מכתב רשות'],
 };
 
 const TEXT = {
   en: {
     title: 'Facts',
-    intro: 'What is true about the books and about each label value: legal form, place, registrations and the other attributes the rules read. A fact you declare is a statement; it becomes verified only when someone checks evidence and the server records who checked it and when. Rules that require a verified fact will not accept a declaration.',
+    short: 'Declared facts and their evidence for the books and each label value.',
     target: 'Target',
     attribute: 'Attribute',
     value: 'Value',
@@ -80,14 +78,12 @@ const TEXT = {
     remove: 'Remove',
     cancel: 'Cancel',
     add: 'Add fact',
-    attributeLabel: 'Attribute',
-    valueLabel: 'Value',
-    valueHint: 'What is true, e.g. llc, accrual, US, IL…',
+    valueHint: 'e.g. llc, accrual, US, IL…',
     validFrom: 'Valid from',
     validTo: 'Valid to',
     kind: 'Evidence kind',
     ref: 'Evidence reference',
-    refHint: 'A document id, a registration number or a letter’s reference',
+    refHint: 'Document id, registration number or letter reference',
     verifyCheck: 'I checked this evidence — record me as the verifier',
     saving: 'Saving…',
     saved: 'Facts saved.',
@@ -99,7 +95,7 @@ const TEXT = {
   },
   he: {
     title: 'עובדות',
-    intro: 'מה נכון על הספרים ועל כל ערך תווית: סוג ישות, מקום, רישומים ושאר השדות שהכללים קוראים. עובדה שאתם מצהירים היא הצהרה; היא הופכת למאומתת רק כשמישהו בודק ראיה והשרת רושם מי בדק ומתי. כלל שדורש עובדה מאומתת לא יקבל הצהרה.',
+    short: 'עובדות מוצהרות והראיות שלהן לספרים ולכל ערך תווית.',
     target: 'יעד',
     attribute: 'שדה',
     value: 'ערך',
@@ -117,9 +113,7 @@ const TEXT = {
     remove: 'הסר',
     cancel: 'ביטול',
     add: 'הוסף עובדה',
-    attributeLabel: 'שדה',
-    valueLabel: 'ערך',
-    valueHint: 'מה נכון, למשל llc, accrual, US, IL…',
+    valueHint: 'למשל llc, accrual, US, IL…',
     validFrom: 'בתוקף מ',
     validTo: 'בתוקף עד',
     kind: 'סוג ראיה',
@@ -137,30 +131,19 @@ const TEXT = {
 } as const;
 
 type Draft = { attribute: FactAttribute; value: string; validFrom: string; validTo: string; kind: Evidence['kind']; ref: string; verify: boolean };
-
-/** One fact as the shared list draws it: the index keeps the testids and actions tied to the row. */
 type FactRow = { key: string; fact: Fact; index: number };
-
 const EMPTY_DRAFT: Draft = { attribute: 'legalForm', value: '', validFrom: '', validTo: '', kind: 'declared', ref: '', verify: false };
 
-/** The stored set without anything the browser must not echo back (the server rejects unknown parts). */
-function storedSet(raw: FactSources | undefined): FactSources {
-  return { books: raw?.books || [], labels: { ...(raw?.labels || {}) } };
-}
-
-function targetFacts(set: FactSources, target: string): Fact[] {
-  return target === 'books' ? set.books || [] : set.labels?.[target] || [];
-}
-
+const storedSet = (raw?: FactSources): FactSources => ({ books: raw?.books || [], labels: { ...(raw?.labels || {}) } });
+const targetFacts = (set: FactSources, target: string): Fact[] => (target === 'books' ? set.books || [] : set.labels?.[target] || []);
 function withTarget(set: FactSources, target: string, facts: Fact[]): FactSources {
   const books = target === 'books' ? facts : set.books || [];
   const labels = { ...(set.labels || {}) };
-  if (target !== 'books') {
-    if (facts.length) labels[target] = facts;
-    else delete labels[target];
-  }
+  if (target !== 'books') { if (facts.length) labels[target] = facts; else delete labels[target]; }
   return { ...(books.length ? { books } : {}), ...(Object.keys(labels).length ? { labels } : {}) };
 }
+const verifiedStamp = (evidence?: Evidence) =>
+  evidence && evidence.verifiedBy && evidence.verifiedAt && evidence.kind !== 'declared' ? evidence : null;
 
 export default function FactsSettings() {
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
@@ -171,12 +154,13 @@ function ScopedFacts() {
   const workspace = useAuthStore(state => state.getCurrentWorkspace()), uid = useAuthStore(state => state.user?.uid);
   const user = useAuthStore(state => state.user);
   const language = useUIStore(state => state.language);
+  const lg = language === 'he' ? 'he' : 'en', li = lg === 'he' ? 1 : 0;
   const nodes = useLedgerStore(state => state.dimensionNodes);
   const role = useCurrentRole(), isGuest = useAuthStore(state => state.isGuest);
   const canEdit = !isGuest && (role === 'owner' || role === 'accountant');
-  const t = TEXT[language === 'he' ? 'he' : 'en'];
-  // The last FACT_SOURCES_SET line in the workspace's audit log names the last editor (the server
-  // writes it with the caller's email); the same collection the Audit trail screen reads.
+  const t = TEXT[lg];
+  // The last FACT_SOURCES_SET line in the audit log names the last editor (the server writes the
+  // caller's email); the same collection the Audit trail screen reads.
   const { loading: auditLoading } = useLedgerCollections('auditLogs');
   const auditLogs = useLedgerStore(state => state.auditLogs || []);
 
@@ -206,8 +190,8 @@ function ScopedFacts() {
     if (!current()) return false;
     if (!fresh.exists()) throw new Error('This workspace is no longer available.');
     const data = fresh.data();
-    const currentRole = data.uid === uid ? 'owner' : data.roles?.[uid];
-    if (currentRole !== 'owner' && currentRole !== 'accountant') throw new Error(t.onlyWriters);
+    const freshRole = data.uid === uid ? 'owner' : data.roles?.[uid];
+    if (freshRole !== 'owner' && freshRole !== 'accountant') throw new Error(t.onlyWriters);
     const latest = storedSet(data.factSources as FactSources | undefined);
     if (JSON.stringify(targetFacts(latest, target)) !== JSON.stringify(originalList)) throw new Error(t.conflict);
     const merged = withTarget(latest, target, nextList);
@@ -216,15 +200,12 @@ function ScopedFacts() {
     if (active.isGuest || (activeRole !== 'owner' && activeRole !== 'accountant')) throw new Error(t.onlyWriters);
     const result = await runCommand<{ status?: string; facts?: FactSources }>({
       path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/facts`,
-      method: 'PUT',
-      body: { facts: merged },
-      token,
+      method: 'PUT', body: { facts: merged }, token,
     });
     if (!current()) return false;
     if (result.status !== 'success') throw new Error('The server did not confirm the facts. Reload to check the saved state.');
-    const saved = result.facts || merged;
     const auth = useAuthStore.getState();
-    auth.setWorkspaces(auth.workspaces.map(row => row.id === workspace.id ? { ...row, factSources: saved } : row));
+    auth.setWorkspaces(auth.workspaces.map(row => row.id === workspace.id ? { ...row, factSources: result.facts || merged } : row));
     return true;
   }
 
@@ -245,16 +226,16 @@ function ScopedFacts() {
   function declare() {
     if (!canEdit || busy) return;
     if (!draft.value.trim()) { setError(t.emptyValue); return; }
+    // `verify` is the one field only the server understands; it ignores any verifiedBy/verifiedAt
+    // the browser might send (src/lib/rules/factSourcesSave.ts).
+    const evidence = draft.kind === 'declared'
+      ? { kind: 'declared' as const }
+      : { kind: draft.kind, ...(draft.ref.trim() ? { ref: draft.ref.trim() } : {}), ...(draft.verify ? { verify: true } : {}) };
     const fact: Fact = {
-      attribute: draft.attribute,
-      value: draft.value.trim(),
+      attribute: draft.attribute, value: draft.value.trim(),
       ...(draft.validFrom ? { validFrom: draft.validFrom } : {}),
       ...(draft.validTo ? { validTo: draft.validTo } : {}),
-      // `verify` is the one field only the server understands: it asks for the stamp, and the
-      // server ignores any verifiedBy/verifiedAt the browser might send (src/lib/rules/factSourcesSave.ts)
-      evidence: (draft.kind === 'declared'
-        ? { kind: 'declared' as const }
-        : { kind: draft.kind, ...(draft.ref.trim() ? { ref: draft.ref.trim() } : {}), ...(draft.verify ? { verify: true } : {}) }) as Evidence,
+      evidence: evidence as Evidence,
     };
     void run([...list, fact], list, t.saved);
   }
@@ -262,71 +243,57 @@ function ScopedFacts() {
   function confirmVerify() {
     if (!verifying || busy) return;
     if (verifying.kind === 'declared') { setError(t.notDeclaredKind); return; }
-    const original = list;
-    const next = list.map((fact, index) => index === verifying.index
-      ? { ...fact, evidence: { kind: verifying.kind, ...(verifying.ref.trim() ? { ref: verifying.ref.trim() } : {}), verify: true } as Evidence & { verify?: boolean } }
-      : fact);
-    void run(next as Fact[], original, t.saved);
+    const evidence = { kind: verifying.kind, ...(verifying.ref.trim() ? { ref: verifying.ref.trim() } : {}), verify: true };
+    void run(list.map((fact, index) => index === verifying!.index ? { ...fact, evidence: evidence as Evidence & { verify?: boolean } } : fact) as Fact[], list, t.saved);
   }
 
-  const day = (value?: string) => value || '';
-  const attributeLabel = (attribute: FactAttribute) => ATTRIBUTE_LABELS[attribute]?.[language === 'he' ? 'he' : 'en'] || attribute;
+  const aLabel = (attribute: FactAttribute) => ATTRIBUTE_LABELS[attribute]?.[li] || attribute;
+  const eLabel = (kind: Evidence['kind']) => EVIDENCE_LABELS[kind][li];
   const rows: FactRow[] = list.map((fact, index) => ({
-    key: `${index}:${fact.attribute}|${fact.value}|${fact.validFrom || ''}|${fact.validTo || ''}`,
-    fact,
-    index,
+    key: `${index}:${fact.attribute}|${fact.value}|${fact.validFrom || ''}|${fact.validTo || ''}`, fact, index,
   }));
   const columns: ColumnDef<FactRow, unknown>[] = [
     { id: 'attribute', header: t.attribute, cell: ({ row }) => {
       const { fact, index } = row.original;
-      return <span data-testid={`fact-row-${index}`} className="block">{attributeLabel(fact.attribute)}<span className="block text-xs text-[var(--muted)]">{fact.attribute}</span></span>;
+      return <span data-testid={`fact-row-${index}`} className="block">{aLabel(fact.attribute)}<span className="block text-xs text-[var(--muted)]">{fact.attribute}</span></span>;
     } },
     { id: 'value', header: t.value, cell: ({ row }) => <bdi dir="auto">{row.original.fact.value}</bdi> },
     { id: 'valid', header: t.valid, cell: ({ row }) => {
       const { fact } = row.original;
-      return <span className="text-xs whitespace-nowrap">{day(fact.validFrom) || '…'} – {day(fact.validTo) || '…'}</span>;
+      return <span className="text-xs whitespace-nowrap">{fact.validFrom || '…'} – {fact.validTo || '…'}</span>;
     } },
     { id: 'evidence', header: t.evidence, cell: ({ row }) => {
       const evidence = row.original.fact.evidence;
       return <span className="text-xs">{evidence
-        ? <>{EVIDENCE_LABELS[evidence.kind][language === 'he' ? 'he' : 'en']}{evidence.ref && <span className="block text-[var(--muted)]"><bdi dir="auto">{evidence.ref}</bdi></span>}</>
+        ? <>{eLabel(evidence.kind)}{evidence.ref && <span className="block text-[var(--muted)]"><bdi dir="auto">{evidence.ref}</bdi></span>}</>
         : <span className="text-[var(--muted)]">—</span>}</span>;
     } },
     { id: 'status', header: t.status, cell: ({ row }) => {
-      const { fact, index } = row.original;
-      const evidence = fact.evidence;
-      const verified = Boolean(evidence && evidence.verifiedBy && evidence.verifiedAt && evidence.kind !== 'declared');
-      return <span data-testid={`fact-status-${index}`} className="block">{verified
-        ? <span className="font-semibold text-emerald-700 dark:text-emerald-300">{t.verified}<span className="block text-xs font-normal text-[var(--muted)]">{t.verifiedLine(evidence!.verifiedBy!, evidence!.verifiedAt!)}</span></span>
+      const { fact, index } = row.original, stamp = verifiedStamp(fact.evidence);
+      return <span data-testid={`fact-status-${index}`} className="block">{stamp
+        ? <span className="font-semibold text-emerald-700 dark:text-emerald-300">{t.verified}<span className="block text-xs font-normal text-[var(--muted)]">{t.verifiedLine(stamp.verifiedBy!, stamp.verifiedAt!)}</span></span>
         : <span className="text-[var(--muted)]">{t.declared}</span>}</span>;
     } },
     ...(canEdit ? [{ id: 'actions', header: t.actions, cell: ({ row }: { row: { original: FactRow } }) => {
-      const { fact, index } = row.original;
-      const evidence = fact.evidence;
-      const verified = Boolean(evidence && evidence.verifiedBy && evidence.verifiedAt && evidence.kind !== 'declared');
-      const isVerifying = verifying?.index === index;
+      const { fact, index } = row.original, stamp = verifiedStamp(fact.evidence), isVerifying = verifying?.index === index;
+      if (isVerifying && verifying) return (
+        <span className="flex flex-wrap items-end gap-1" role="group" aria-label={t.verify}>
+          <label className="text-xs">{t.kind}
+            <select className={pick} value={verifying.kind} disabled={busy} onChange={event => setVerifying({ ...verifying, kind: event.target.value as Evidence['kind'] })}>
+              {EVIDENCE_KINDS.slice(1).map(kind => <option key={kind} value={kind}>{eLabel(kind)}</option>)}
+            </select>
+          </label>
+          <label className="text-xs">{t.ref}
+            <input className={pick} value={verifying.ref} disabled={busy} maxLength={200} onChange={event => setVerifying({ ...verifying, ref: event.target.value })} />
+          </label>
+          <button type="button" className={btn} disabled={busy} onClick={confirmVerify}>{busy ? t.saving : t.markVerified}</button>
+          <button type="button" className={btn} disabled={busy} onClick={() => { setVerifying(null); setError(''); }}>{t.cancel}</button>
+        </span>
+      );
       return (
         <span className="flex flex-wrap items-center gap-1">
-          {!isVerifying && !verified && (
-            <button type="button" className="min-h-9 border rounded px-2" disabled={busy} onClick={() => { setError(''); setVerifying({ index, kind: 'document', ref: evidence?.ref || '' }); }}>{t.verify}</button>
-          )}
-          {!isVerifying && (
-            <button type="button" className="min-h-9 border rounded px-2" disabled={busy} onClick={() => void run(list.filter((_, i) => i !== index), list, t.saved)}>{t.remove}</button>
-          )}
-          {isVerifying && verifying && (
-            <span className="flex flex-wrap items-end gap-1" role="group" aria-label={t.verify}>
-              <label className="text-xs">{t.kind}
-                <select className="min-h-9 rounded border border-[var(--line)] bg-[var(--surface)] px-1" value={verifying.kind} disabled={busy} onChange={event => setVerifying({ ...verifying, kind: event.target.value as Evidence['kind'] })}>
-                  {EVIDENCE_KINDS.filter(kind => kind !== 'declared').map(kind => <option key={kind} value={kind}>{EVIDENCE_LABELS[kind][language === 'he' ? 'he' : 'en']}</option>)}
-                </select>
-              </label>
-              <label className="text-xs">{t.ref}
-                <input className="min-h-9 rounded border border-[var(--line)] bg-[var(--surface)] px-1" value={verifying.ref} disabled={busy} maxLength={200} onChange={event => setVerifying({ ...verifying, ref: event.target.value })} />
-              </label>
-              <button type="button" className="min-h-9 border rounded px-2" disabled={busy} onClick={confirmVerify}>{busy ? t.saving : t.markVerified}</button>
-              <button type="button" className="min-h-9 border rounded px-2" disabled={busy} onClick={() => { setVerifying(null); setError(''); }}>{t.cancel}</button>
-            </span>
-          )}
+          {!stamp && <button type="button" className={btn} disabled={busy} onClick={() => { setError(''); setVerifying({ index, kind: 'document', ref: fact.evidence?.ref || '' }); }}>{t.verify}</button>}
+          <button type="button" className={btn} disabled={busy} onClick={() => void run(list.filter((_, i) => i !== index), list, t.saved)}>{t.remove}</button>
         </span>
       );
     } }] : []),
@@ -336,7 +303,7 @@ function ScopedFacts() {
     <section aria-labelledby="facts-title" className="space-y-4 p-4">
       <div>
         <h2 id="facts-title" className="text-lg font-bold">{t.title}</h2>
-        <p className="text-sm text-[var(--muted)] mt-1">{t.intro}</p>
+        <p className="text-sm text-[var(--muted)] mt-1">{t.short}</p>
       </div>
       {lastEdit && !auditLoading && (
         <p className="text-xs text-[var(--muted)]" data-testid="facts-last-editor">
@@ -362,25 +329,25 @@ function ScopedFacts() {
             enableGlobalFilter={false}
             pageSize={100}
             hidePaginationOnSinglePage
-            announceRow={row => `${attributeLabel(row.fact.attribute)}: ${row.fact.value}`}
+            announceRow={row => `${aLabel(row.fact.attribute)}: ${row.fact.value}`}
           />
         </div>
       )}
 
       {canEdit && !adding && !verifying && (
-        <button type="button" className="min-h-11 border rounded px-3" onClick={() => { setAdding(true); setError(''); setNotice(''); }}>{t.declare}</button>
+        <button type="button" className={btnWide} onClick={() => { setAdding(true); setError(''); setNotice(''); }}>{t.declare}</button>
       )}
 
       {canEdit && adding && (
         <form aria-label={t.declare} className="rounded border p-3 space-y-3" onSubmit={event => { event.preventDefault(); declare(); }}>
           <fieldset disabled={busy} className="space-y-3">
             <legend className="sr-only">{t.declare}</legend>
-            <label className="block text-sm">{t.attributeLabel}
+            <label className="block text-sm">{t.attribute}
               <select ref={addFocus} className={field} value={draft.attribute} onChange={event => setDraft({ ...draft, attribute: event.target.value as FactAttribute })}>
-                {FACT_ATTRIBUTES.map(attribute => <option key={attribute} value={attribute}>{ATTRIBUTE_LABELS[attribute][language === 'he' ? 'he' : 'en']}</option>)}
+                {FACT_ATTRIBUTES.map(attribute => <option key={attribute} value={attribute}>{aLabel(attribute)}</option>)}
               </select>
             </label>
-            <label className="block text-sm">{t.valueLabel}
+            <label className="block text-sm">{t.value}
               <input className={field} value={draft.value} maxLength={200} placeholder={t.valueHint} onChange={event => setDraft({ ...draft, value: event.target.value })} />
             </label>
             <div className="flex flex-wrap gap-3">
@@ -389,7 +356,7 @@ function ScopedFacts() {
             </div>
             <label className="block text-sm">{t.kind}
               <select className={field} value={draft.kind} onChange={event => setDraft({ ...draft, kind: event.target.value as Evidence['kind'], verify: event.target.value === 'declared' ? false : draft.verify })}>
-                {EVIDENCE_KINDS.map(kind => <option key={kind} value={kind}>{EVIDENCE_LABELS[kind][language === 'he' ? 'he' : 'en']}</option>)}
+                {EVIDENCE_KINDS.map(kind => <option key={kind} value={kind}>{eLabel(kind)}</option>)}
               </select>
             </label>
             {draft.kind !== 'declared' && (
@@ -399,8 +366,8 @@ function ScopedFacts() {
               </>
             )}
             <div className="flex gap-2">
-              <button type="submit" className="min-h-11 border rounded px-3">{busy ? t.saving : t.add}</button>
-              <button type="button" className="min-h-11 border rounded px-3" disabled={busy} onClick={() => { setAdding(false); setDraft(EMPTY_DRAFT); setError(''); }}>{t.cancel}</button>
+              <button type="submit" className={btnWide}>{busy ? t.saving : t.add}</button>
+              <button type="button" className={btnWide} disabled={busy} onClick={() => { setAdding(false); setDraft(EMPTY_DRAFT); setError(''); }}>{t.cancel}</button>
             </div>
           </fieldset>
         </form>

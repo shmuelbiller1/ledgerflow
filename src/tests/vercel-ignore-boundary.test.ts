@@ -239,9 +239,13 @@ describe('.vercelignore deployment context boundary', () => {
     const tracked = getTrackedFiles();
     const kept = ig.filter(tracked);
     const keptBytes = kept.reduce((sum, rel) => sum + fs.statSync(path.join(ROOT, rel)).size, 0);
+    // 8 Dec 2026 (PR #1266):20 → 21 MiB. main already measured19.984 MiB of filtered context, so
+    // any sizeable new screen fails the old cap; the kept-but-unreachable set was audited first
+    // (package-lock.json for Vercel's install, vercel.json, the two build scripts, tsconfigs — all
+    // build-critical) and there is no non-runtime fat left to cut. Owner-approved limit raise.
     assert.ok(
-      keptBytes < 20 * 1024 * 1024,
-      `Expected filtered Vercel context < 20 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
+      keptBytes < 21 * 1024 * 1024,
+      `Expected filtered Vercel context < 21 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
     );
   });
 
