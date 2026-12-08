@@ -46,3 +46,17 @@ test('A-133 screen reports unknown status rather than missing evidence when file
   assert.ok(screen.getByText(/not available in demo\/offline mode/));
   assert.match(screen.getByRole('table').textContent || '', /Not checked in demo \/ offline mode/);
 });
+
+test('partial or unavailable attachment evidence cannot export or claim the period is empty', async () => {
+  const empty = receiptChecklist({ bills: [], attachmentLinks: [], attachmentIndexComplete: false });
+  const { rerender } = render(<ExpenseReceiptChecklistPanel report={empty} partial />);
+  assert.ok(screen.getByText(/No expense claims are in the loaded preview/));
+  assert.equal(screen.queryByText(/No expense claim is recorded in this period/), null);
+  const report = receiptChecklist({
+    bills: [makeBill({ id: 'claim', vendorName: 'Ari', date: '2026-06-10', metadata: { expenseClaim: { state: 'submitted', submittedBy: 'u1', submittedAt: '2026-06-10' } } })],
+    attachmentLinks: [], attachmentIndexComplete: false,
+  });
+  rerender(<ExpenseReceiptChecklistPanel report={report} attachmentIndexAvailable={false} />);
+  await flushReportTable();
+  assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
+});

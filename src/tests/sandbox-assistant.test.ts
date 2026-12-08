@@ -187,7 +187,14 @@ describe('SBX-1 assistant token, read tools and routes (PostgreSQL)', { skip: !u
     assert.ok(catalogued.length >= 100 && catalogued.every(c => typeof c.sentence === 'string'));
     assert.equal(catalogued.find(c => c.name === 'chartaccount.delete')?.risk, 'high');
     assert.equal(catalogued.find(c => c.name === 'journal.create')?.metered, true);
-    assert.ok(!catalogued.some(c => c.name.startsWith('workspace.')));
+    assert.match(catalogued.find(c => c.name === 'workspace.settings')?.sentence || '', /only the workspace name/);
+    assert.match(catalogued.find(c => c.name === 'workspace.dimensionnode')?.sentence || '', /one new active label/);
+    assert.match(catalogued.find(c => c.name === 'stages.move')?.sentence || '', /clearing a stage is unavailable/);
+    assert.deepEqual(catalogued.filter(c => c.name.startsWith('workspace.')).map(c => c.name).sort(),
+      ['workspace.dimensionnode', 'workspace.importmap', 'workspace.modules', 'workspace.settings', 'workspace.setupcomplete']);
+    for (const denied of ['workspace.addmember', 'workspace.updaterole', 'workspace.retention', 'workspace.restorebackup']) {
+      assert.ok(!catalogued.some(c => c.name === denied));
+    }
     assert.equal((await f.tool('nope', {})).status, 404);
 
     // Requirement 2: nothing reached the real books, the mail transport, or another sandbox.

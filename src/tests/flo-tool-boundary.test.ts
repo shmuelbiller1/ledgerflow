@@ -93,3 +93,22 @@ test('what Flo is offered at run time never goes beyond the locked list, for any
   const viewer = draftableCommands({ uid: 'o', members: ['o', 'v'], roles: { v: 'viewer' } }, { uid: 'v', email: 'v@example.test' });
   assert.equal(viewer.length, 0, 'a viewer is offered nothing to draft');
 });
+
+
+test('every non-admitted command is accounted for once in the candidate and exclusion inventory', () => {
+  const inventory = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'docs/security/flo-command-inventory.json'), 'utf8')) as {
+    registryCount: number; admittedCount: number; deniedCount: number;
+    groups: Array<{ classification: string; reason: string; commands: string[] }>;
+  };
+  const registry = commandRegistry.list().map(command => String(command.name)).sort();
+  const admitted = stepCommandNames();
+  const denied = registry.filter(name => !admitted.includes(name));
+  const classified = inventory.groups.flatMap(group => group.commands).sort();
+  assert.equal(inventory.registryCount, registry.length);
+  assert.equal(inventory.admittedCount, admitted.length);
+  assert.equal(inventory.deniedCount, denied.length);
+  assert.equal(new Set(inventory.groups.map(group => group.classification)).size, inventory.groups.length);
+  assert.ok(inventory.groups.every(group => group.reason.trim() && group.commands.length));
+  assert.equal(new Set(classified).size, classified.length, 'a denied command must have exactly one triage group');
+  assert.deepEqual(classified, denied, 'retriage the missing or newly admitted commands; a candidate is not automatically safe');
+});
