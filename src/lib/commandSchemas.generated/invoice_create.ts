@@ -41,7 +41,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "paymentDate": COMMAND_SCHEMA_PARTS.part26,
         "paidAt": COMMAND_SCHEMA_PARTS.part26,
         "posted": COMMAND_SCHEMA_PARTS.part29,
-        "approval": COMMAND_SCHEMA_PARTS.part302,
+        "approval": COMMAND_SCHEMA_PARTS.part304,
         "discountCents": COMMAND_SCHEMA_PARTS.part142,
         "retainageCents": COMMAND_SCHEMA_PARTS.part142,
         "depositCents": COMMAND_SCHEMA_PARTS.part142,
@@ -52,7 +52,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "lineSumCents": COMMAND_SCHEMA_PARTS.part164,
         "taxCodeId": COMMAND_SCHEMA_PARTS.part63,
         "taxTreatment": COMMAND_SCHEMA_PARTS.part181,
-        "taxBreakdown": COMMAND_SCHEMA_PARTS.part288,
+        "taxBreakdown": COMMAND_SCHEMA_PARTS.part290,
         "pricesIncludeTax": COMMAND_SCHEMA_PARTS.part29
       },
       "required": [

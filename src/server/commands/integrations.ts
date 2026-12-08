@@ -443,12 +443,13 @@ function composioRefusal(err: unknown, fallback: string): CommandRefusal {
   return new CommandRefusal(err instanceof Error ? err.message : fallback, status, code);
 }
 
-const gmailRefusals = (action: string) => [
-  ...integrationAdminRefusals(action),
+// one list for the three Gmail commands: the browser's command manifest keeps a single copy of it
+const gmailRefusals = [
+  ...integrationAdminRefusals('manage the Gmail connection'),
   {
     code: 'INTEGRATION_NOT_CONFIGURED',
     when: 'The server has no Composio key or Gmail sign-in configuration yet.',
-    next: 'Ask the LedgerFlow operator to set COMPOSIO_API_KEY and COMPOSIO_GMAIL_AUTH_CONFIG_ID.',
+    next: 'Ask whoever runs this app to set COMPOSIO_API_KEY and COMPOSIO_GMAIL_AUTH_CONFIG_ID.',
   },
 ];
 
@@ -469,18 +470,15 @@ export const integrationGmailConnectStartCommand: CommandDefinition<
   peopleOnly: true,
   risk: 'high',
   describe: {
-    sentence: 'Start connecting a Gmail mailbox (read-only, through Composio) so attachments of new mail are kept as Vault documents; returns the sign-in link.',
-    example: { callbackUrl: 'https://app.ledgerflow.example/api-hub?gmail=return', displayName: 'Receipts inbox' },
-    refusals: [
-      ...gmailRefusals('connect Gmail'),
-      { code: 'INVALID_INPUT', when: 'The callbackUrl is not a valid HTTPS address.', next: 'Pass the HTTPS page the person should return to.' },
-    ],
+    sentence: 'Connect Gmail read-only; attachments of new mail become Vault documents. Returns the sign-in link.',
+    example: { callbackUrl: 'https://app.example/api-hub' },
+    refusals: gmailRefusals,
   },
   async preview(_ctx, input) {
     return {
       title: `Connect ${input.displayName || 'Gmail'}`,
       lines: [
-        'Opens Google sign-in through Composio; LedgerFlow may only read mail and attachments',
+        'Opens Google sign-in through Composio; mail and attachments can only be read',
         'Attachments of new mail (PDFs, images, spreadsheets) are kept as Vault documents; nothing is posted',
       ],
     };
@@ -544,9 +542,9 @@ export const integrationGmailConnectRefreshCommand: CommandDefinition<
   peopleOnly: true,
   risk: 'normal',
   describe: {
-    sentence: 'Check whether the Gmail sign-in finished and record the connection as connected, pending or needing a new sign-in.',
+    sentence: 'Check whether the Gmail sign-in finished.',
     example: { connectionId: 'intconn_demo_gmail' },
-    refusals: gmailRefusals('check the Gmail connection'),
+    refusals: gmailRefusals,
   },
   async preview(ctx, input) {
     const conn = await gmailConnectionPreview(ctx, input.connectionId);
@@ -590,9 +588,9 @@ export const integrationGmailDisconnectCommand: CommandDefinition<
   peopleOnly: true,
   risk: 'high',
   describe: {
-    sentence: 'Disconnect the Gmail mailbox: removes the sign-in at Composio and stops imports; documents already kept stay in the Vault.',
+    sentence: 'Disconnect Gmail; documents already imported stay.',
     example: { connectionId: 'intconn_demo_gmail' },
-    refusals: gmailRefusals('disconnect Gmail'),
+    refusals: gmailRefusals,
   },
   async preview(ctx, input) {
     const conn = await gmailConnectionPreview(ctx, input.connectionId);

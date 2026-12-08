@@ -137,7 +137,7 @@ export async function executeComposioReadTool(
   input: { connectedAccountId: string; userId: string; arguments: Record<string, unknown> },
 ): Promise<Record<string, unknown>> {
   if (!(COMPOSIO_READ_TOOLS as readonly string[]).includes(slug)) {
-    throw composioError(`${slug} is not one of the read-only tools LedgerFlow may run.`, 403, 'TOOL_NOT_ALLOWED');
+    throw composioError(`${slug} is not one of the read-only tools this app may run.`, 403, 'TOOL_NOT_ALLOWED');
   }
   const out = await call<{ data?: unknown; successful?: boolean; error?: unknown }>(
     'POST',
@@ -180,7 +180,7 @@ export async function downloadComposioFile(rawUrl: string, maxBytes: number): Pr
   if (!res.ok) throw composioError(`The attachment download answered ${res.status}.`, 502, 'COMPOSIO_TOOL_FAILED');
   const declared = Number(res.headers.get('content-length') ?? '');
   if (Number.isFinite(declared) && declared > maxBytes) {
-    throw composioError('The attachment is larger than LedgerFlow keeps.', 413, 'FILE_TOO_LARGE');
+    throw composioError('The attachment is larger than the app keeps.', 413, 'FILE_TOO_LARGE');
   }
   if (!res.body) return Buffer.from(await res.arrayBuffer());
   const reader = res.body.getReader();
@@ -192,7 +192,7 @@ export async function downloadComposioFile(rawUrl: string, maxBytes: number): Pr
     total += value.byteLength;
     if (total > maxBytes) {
       await reader.cancel().catch(() => undefined);
-      throw composioError('The attachment is larger than LedgerFlow keeps.', 413, 'FILE_TOO_LARGE');
+      throw composioError('The attachment is larger than the app keeps.', 413, 'FILE_TOO_LARGE');
     }
     chunks.push(Buffer.from(value));
   }
