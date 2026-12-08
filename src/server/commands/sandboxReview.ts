@@ -13,7 +13,7 @@ import { commandRegistry } from './defaultRegistry';
 import type { CommandExecutionOutcome } from './types';
 import { requestPayloadHash } from '../utils/idempotency';
 import { assertDraftOrder, parentsOf, rebuildDraft, saveDraftStep, stepFailure, type ReviewActor } from './sandboxRebuild';
-import { replayReviewedStep, stepCommand, stepRisk } from './sandboxStepCommands';
+import { replayReviewedStep, safeSandboxInverse, stepCommand, stepRisk } from './sandboxStepCommands';
 import type { CommandRisk } from './types';
 
 export interface SandboxReview {
@@ -336,6 +336,11 @@ export async function undoSandboxStep(req: Request, scope: Scope, stepId: string
     if (found.state !== 'accepted') throw new CommandRefusal('Only an accepted step can be undone', 409, 'SANDBOX_STEP_NOT_ACCEPTED', { state: found.state });
     if (!found.inverse) throw new CommandRefusal('This step recorded no inverse; undo it by hand', 409, 'SANDBOX_NO_INVERSE');
     const inverse = found.inverse;
+    // Older accepted steps may still contain inverses that are now excluded or high-risk.
+    // The direct undo endpoint has no high-risk preview/confirmation gate.
+    if (!safeSandboxInverse(inverse.command)) {
+      throw new CommandRefusal('This undo requires a dedicated screen or a new reviewed step', 409, 'SANDBOX_NO_INVERSE');
+    }
     const definition = commandRegistry.get(inverse.command);
     if (!definition) throw new CommandRefusal(`Unknown command: ${inverse.command}`, 409, 'COMMAND_NOT_FOUND');
     await saveStep(batch.runner, id, { ...found, state: 'undone', failureReason: null });

@@ -86,3 +86,36 @@ test('drafts screen: every step by keyboard, preview opens with Enter and closes
   expect(accepts).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('50-layout high-risk review is scrollable and its actions remain reachable at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const lines = Array.from({ length: 50 }, (_, i) => `Remove csv_2_${i.toString(16).padStart(8, '0')}: ${'LongColumn'.repeat(20)}`);
+  const snapshot = { ...step('bulk', 1, 'workspace.restoremaps', 'Restore saved layouts'), preview: { title: 'Restore saved layouts', lines, effects: [], allocatedIds: {} } };
+  let confirms = 0;
+  const { errors } = await mountJourney(page, {
+    workspaceId: 'bulk', ledger: {}, mounts: [{ module: '/src/components/ledger/SandboxReviewView.tsx' }],
+    api: ({ url, method }) => {
+      if (url.endsWith('/sandboxes') && method === 'GET') return { json: { sandboxes: [{ id: SANDBOX, createdAt: '2026-11-23T00:00:00Z', expiresAt: '2026-11-30T00:00:00Z', pendingSteps: 1 }] } };
+      if (url.endsWith(`/sandboxes/${SANDBOX}`) && method === 'GET') return { json: review([snapshot]) };
+      if (url.endsWith('/tools/run_report')) return { json: { accounts: [], totalDebit: 0, totalCredit: 0, isBalanced: true } };
+      if (url.endsWith('/accept')) { confirms++; return { status: 409, json: { status: 'error', code: 'SANDBOX_HIGH_RISK_CONFIRM', message: 'Confirm', details: { stepId: 'bulk', preview: snapshot.preview } } }; }
+      return null;
+    },
+  });
+  await page.getByTestId('sandbox-step').getByRole('button', { name: 'Accept', exact: true }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText(lines[0]);
+  await expect(dialog).toContainText(lines[49]);
+  const panel = dialog.locator(':scope > div');
+  const dimensions = await panel.evaluate(el => ({ height: el.clientHeight, content: el.scrollHeight, width: el.scrollWidth, clientWidth: el.clientWidth, top: el.scrollTop, maxHeight: innerHeight * 0.85 }));
+  expect(dimensions.content).toBeGreaterThan(dimensions.height);
+  expect(dimensions.height).toBeLessThanOrEqual(Math.ceil(dimensions.maxHeight));
+  expect(dimensions.width).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+  const keep = dialog.getByRole('button', { name: 'Keep in the draft' });
+  await keep.scrollIntoViewIfNeeded();
+  await expect(keep).toBeInViewport();
+  await keep.click();
+  await expect(dialog).toHaveCount(0);
+  expect(confirms).toBe(1);
+  expect(errors).toEqual([]);
+});
