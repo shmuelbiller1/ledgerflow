@@ -93,6 +93,29 @@ describe('Assistant drafts (SBX-1 review screen)', () => {
     assert.equal(screen.queryByRole('button', { name: 'Accept all ready steps' })?.hasAttribute('disabled'), true);
   });
 
+  test('a long high-risk preview puts every change and both actions inside a scrollable confirmation', async () => {
+    setComponentWorkspace('owner');
+    const lines = Array.from({ length: 50 }, (_, i) => `Remove layout ${i}`);
+    const proposed = step(S1, 1, 'workspace.restoremaps', 'Restore layouts', 'pending', { preview: { title: 'Restore layouts', lines, effects: [], allocatedIds: {} } });
+    stubServer({
+      'GET /workspaces/component-workspace/sandboxes': () => ({ body: { sandboxes: [{ id: SANDBOX, createdAt: '2026-11-18T10:00:00Z', expiresAt: '2026-11-25T10:00:00Z', pendingSteps: 1 }] } }),
+      [`GET /workspaces/component-workspace/sandboxes/${SANDBOX}`]: () => ({ body: review([proposed]) }),
+      [`POST /workspaces/component-workspace/sandboxes/${SANDBOX}/tools/run_report`]: () => ({ body: trialBalance }),
+      [`POST /workspaces/component-workspace/sandboxes/${SANDBOX}/accept`]: () => ({ status: 409, body: { status: 'error', code: 'SANDBOX_HIGH_RISK_CONFIRM', message: 'Confirm', details: { stepId: S1, preview: proposed.preview } } }),
+    });
+    render(<SandboxReviewView />);
+    await screen.findByText('Restore layouts');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Accept$/ })); });
+    const dialog = await screen.findByRole('alertdialog');
+    const panel = dialog.firstElementChild as HTMLElement;
+    assert.ok(panel.classList.contains('max-h-[85vh]'));
+    assert.ok(panel.classList.contains('overflow-y-auto'));
+    assert.match(dialog.textContent || '', /Remove layout 0/);
+    assert.match(dialog.textContent || '', /Remove layout 49/);
+    assert.ok(dialog.contains(screen.getByRole('button', { name: 'Keep in the draft' })));
+    assert.ok(dialog.contains(screen.getByRole('button', { name: 'Apply this step' })));
+  });
+
   test('a high-risk step is asked about twice: the refusal opens the dialog, and confirming sends the step again as confirmHighRisk', async () => {
     setComponentWorkspace('owner');
     let accepts = 0;

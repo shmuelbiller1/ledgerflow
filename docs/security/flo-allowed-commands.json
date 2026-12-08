@@ -136,9 +136,11 @@
     "warranty.update",
     "watches.create",
     "watches.remove",
+    "workspace.budgetcontrol",
     "workspace.dimensionnode",
     "workspace.importmap",
     "workspace.modules",
+    "workspace.restoremaps",
     "workspace.settings",
     "workspace.setupcomplete"
   ]

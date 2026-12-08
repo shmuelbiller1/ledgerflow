@@ -200,7 +200,7 @@ export default function SandboxReviewView() {
   const toggle = (id: string, on: boolean) => setSelected(prev => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
 
   return (
-    <section aria-labelledby="sandbox-review-title" className="space-y-4">
+    <section aria-labelledby="sandbox-review-title" className="space-y-4 break-words">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h1 id="sandbox-review-title" className="text-2xl font-bold tracking-tight text-[var(--text)] flex items-center gap-2"><FlaskConical className="w-6 h-6" aria-hidden="true" /> {t('Assistant drafts')}</h1>
@@ -352,7 +352,7 @@ function HighRiskDialog({ preview, busy, onKeep, onApply }: { preview: StepPrevi
   const { dialogProps, titleId } = useDialog(onKeep);
   return (
     <div {...dialogProps} role="alertdialog" aria-describedby="sandbox-confirm-body" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-w-lg w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
+      <div className="max-w-lg w-full max-h-[85vh] overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
         <h3 id={titleId} className="font-semibold text-[var(--text)] flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-amber-600" aria-hidden="true" />{t('This step is high-risk')}</h3>
         <div id="sandbox-confirm-body" className="text-sm text-[var(--text)] space-y-1">
           <p className="font-medium">{preview.title}</p>

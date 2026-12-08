@@ -809,6 +809,28 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
     assert.deepEqual(review.json.steps, []);
   });
 
+  test('a model list response links only unchanged records from this workspace, not draft edits', async t => {
+    const a = await setup(t);
+    const b = await setup(t);
+    const ask = async () => {
+      modelReplies = [
+        { functionCalls: [{ name: 'list_records', args: { collection: 'customers', limit: 20 } }], usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 5 } },
+        { text: 'These are the customers I found.', usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 8 } },
+      ];
+      return a.turn('Which customer records are currently visible?');
+    };
+    const first = await ask();
+    assert.equal(first.status, 200, JSON.stringify(first.json));
+    assert.deepEqual(first.json.links, [{ type: 'customer', id: `${a.workspaceId}-acme`, label: 'Acme Ltd' }]);
+    assert.ok(!JSON.stringify(first.json.links).includes(b.workspaceId), 'another workspace is not linked');
+    const edit = await a.call('POST', `/${a.sandboxId}/steps`, { command: 'customer.update', input: { id: `${a.workspaceId}-acme`, data: { name: 'Draft-only name' } } });
+    assert.equal(edit.status, 201, JSON.stringify(edit.json));
+    const second = await ask();
+    assert.equal(second.status, 200, JSON.stringify(second.json));
+    assert.deepEqual(second.json.links, [], 'a draft-edited record cannot link to a different live screen');
+    assert.equal((await live.doc(`customers/${a.workspaceId}-acme`).get()).data()?.name, 'Acme Ltd');
+  });
+
   test('the model drafts through propose_… into the sandbox only; the real books are unchanged', async t => {
     const a = await setup(t);
     modelReplies = [

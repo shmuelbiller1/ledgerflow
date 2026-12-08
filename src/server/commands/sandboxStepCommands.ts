@@ -9,6 +9,7 @@ import { captureEffects, refuseSandboxEffect } from '../services/sandboxEffects'
 import type { Request } from 'express';
 import { assertCommandCommitAccess, CommandRefusal, enforcePlanCapacity, handlePreparedCommand, parseCommandInput, resolveCommandDate, type CommandAfterCommit } from '../utils/commandExecutor';
 import { commandRegistry } from './defaultRegistry';
+import { importMapRestoreInput } from './importMaps';
 import { requestPayloadHash } from '../utils/idempotency';
 import type { AnyCommandDefinition, CommandAuditSummary, CommandRisk } from './types';
 
@@ -37,20 +38,20 @@ const STEP_AREAS: ReadonlySet<string> = new Set([
 ]);
 /** Individually reviewed commands; neither workspace nor stages is admitted wholesale. */
 const EXTRA_STEPS: ReadonlySet<string> = new Set([
-  'query.close', 'stages.define', 'stages.move', 'workspace.dimensionnode', 'workspace.importmap', 'workspace.modules', 'workspace.settings', 'workspace.setupcomplete',
+  'query.close', 'stages.define', 'stages.move', 'workspace.budgetcontrol', 'workspace.dimensionnode', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete',
 ]);
 
 /**
- * FLO-15: the period steps that change posted figures or lock the books. They are steps like any other, but the
- * acceptance gate takes each one alone, after the person confirms it, from a two-step sign-in — the same
- * treatment as a `risk: 'high'` command, without changing what the public command routes do with period.*.
+ * FLO-15: period steps that change figures or lock books, budget policy, and complete layout
+ * replacement are accepted individually with explicit confirmation and two-step sign-in.
+ * This sandbox-only risk classification does not alter the public commands.
  */
 const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
   'period.balancesrebuild', 'period.close', 'period.depreciation', 'period.fxrevaluation', 'period.fxrevaluationundo',
-  'period.reopen', 'period.yearclose',
+  'period.reopen', 'period.yearclose', 'workspace.budgetcontrol', 'workspace.restoremaps',
 ]);
 
-/** The risk the sandbox applies to a step: its own, or high for the period steps that move the books. */
+/** Sandbox-only risk escalation; public command risk and permissions stay unchanged. */
 export function stepRisk(name: string): CommandRisk {
   return HIGH_RISK_STEPS.has(name) ? 'high' : commandRegistry.get(name)?.risk ?? 'high';
 }
@@ -73,6 +74,8 @@ export function stepRisk(name: string): CommandRisk {
 //  - revenue.recognize and lease.capitalize: two-phase, a live job designs the step first;
 //  - query.ask/reply: notification callbacks cannot be safely drafted as currently implemented.
 //    query.close uses the transaction and sends no notification; the other query actions stay out.
+//  - workspace.budgetcontrol and workspace.restoremaps: high risk, alone after two-step confirmation;
+//    expose policy consequences and every changed or removed layout before accepting.
 //  - workspace.settings: only workspace name, payment term default and non-deleting report notes;
 //    security, approval, currency, tax, schedules and all other settings stay out.
 //  - workspace.dimensionnode: only new, ordinary non-consignment values may be drafted; updates,
@@ -131,6 +134,14 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
       }
     }
   }
+  if (command.name === 'workspace.restoremaps') {
+    // Legacy or malformed map data can contain fields the standard layout preview cannot name.
+    // Refuse the replacement rather than silently deleting data outside the reviewed schema.
+    const existing = (await tx.get(db.collection('workspaces').doc(workspaceId))).data()?.importColumnMaps;
+    if (!importMapRestoreInput.safeParse({ maps: existing === undefined ? {} : existing }).success) {
+      throw new CommandRefusal('Saved layouts contain unsupported or malformed data; use the import settings screen to inspect them first', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    }
+  }
   if (command.name === 'workspace.settings') {
     const keys = Object.keys(fields ?? {});
     const permitted = new Set(['name', 'paymentTermDays', 'reportNotes']);
@@ -143,7 +154,12 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
     ? (await tx.get(db.collection('workspaces').doc(workspaceId))).data() : undefined;
   const beforeQuery = command.name === 'query.close' && typeof fields?.queryId === 'string'
     ? (await tx.get(db.collection('clientQueries').doc(fields.queryId))).data() : undefined;
-  const base = { actor: user.uid, email: user.email, user, workspaceId, db, role, workspace };
+  // The budget handler derives its prior mode from ctx.workspace: use the visible transaction
+  // row, not the live snapshot supplied when the draft session was authorized. Earlier draft
+  // steps may have changed the policy, and replay must disclose the actual prior mode.
+  const commandWorkspace = command.name === 'workspace.budgetcontrol'
+    ? ((await tx.get(db.collection('workspaces').doc(workspaceId))).data() ?? workspace) : workspace;
+  const base = { actor: user.uid, email: user.email, user, workspaceId, db, role, workspace: commandWorkspace };
   // the router always runs the command's own input check (cross-workspace payloads, quotas); a drafted
   // step and its replay at accept run it too, or a step could commit what a direct call refuses (Gitar on #932)
   await command.authorizeInput?.(base, input);
@@ -212,6 +228,29 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     `Skip ${mapInput?.skipRows} header rows`,
     ...Object.entries(columns).sort(([a], [b]) => byCodeUnit(a, b)).map(([field, header]) => `${field}: ${String(header)}`),
   ] : [];
+  // A restore replaces the entire collection, including omissions. Show every actual change, not
+  // just the count, including savedAt (which determines which layout a future save evicts).
+  const restoreLines = command === 'workspace.restoremaps' ? [
+    'This replaces the complete saved-layout set; omitted layouts are removed.',
+    ...[...new Set([...Object.keys(previousMaps ?? {}), ...Object.keys(nextMaps ?? {})])].sort(byCodeUnit).flatMap(key => {
+      const before = previousMaps?.[key];
+      const after = nextMaps?.[key];
+      const detail = (layout: unknown) => `${describeLayout(layout)}; saved at ${String(object(layout)?.savedAt ?? '(not recorded)')}`;
+      if (before === undefined) return [`Add ${key}: ${detail(after)}`];
+      if (after === undefined) return [`Remove ${key}: ${detail(before)}`];
+      if (requestPayloadHash(before) !== requestPayloadHash(after)) return [`Change ${key}: before ${detail(before)}; after ${detail(after)}`];
+      return [];
+    }),
+  ] : [];
+  const modes: Record<string, string> = {
+    off: 'no budget checks or warnings',
+    warn: 'warn on over-budget posting but allow it',
+    block: 'block over-budget posting',
+  };
+  const budgetLines = command === 'workspace.budgetcontrol' ? [
+    `Budget control: ${String(saved?.before)} (${modes[String(saved?.before)] ?? 'unknown'}) → ${String(saved?.budgetControl)} (${modes[String(saved?.budgetControl)] ?? 'unknown'})`,
+    'Applies to future posting checks, not existing entries; concurrent postings may still pass a block.',
+  ] : [];
   // Defining stages replaces the entire object, including omitted kinds. Show both old and new
   // lists from the handler result, so the person sees and rechecks any removal before accepting.
   const beforeSets = command === 'stages.define' ? object(saved?.previousSets) : undefined;
@@ -277,7 +316,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     : undefined;
   return {
     title: summary?.description || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...stageLines, ...settingsLines, ...nodeLines, ...queryLines],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...queryLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),
