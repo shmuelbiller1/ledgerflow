@@ -449,6 +449,17 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
     await checkConsignmentSettlement(t);
+    // Preserve the same invariant when the parent changes, including unapplied issued credits.
+    if (collection === 'invoices' && state.existingEntity) {
+      const linked = await t.get(db.collection('creditNotes').where('workspaceId', '==', workspaceId).where('invoiceId', '==', docId));
+      const issued = linked.docs.map(d => d.data()).filter(c => !UNPOSTED_DOCUMENT_STATUSES.has(String(c.status)));
+      const next = { ...state.existingEntity, ...sanitizedData };
+      if (issued.length && (action === 'delete' || UNPOSTED_DOCUMENT_STATUSES.has(String(next.status)) ||
+        issued.some(c => c.customerId !== next.customerId || c.currency !== next.currency) ||
+        issued.reduce((sum, c) => sum + Number(c.amountCents || 0), 0) > Number(next.amountCents))) {
+        throw new BulkRefusal(409, { error: 'Correct or void the linked issued credits before reducing, unissuing, deleting or changing this invoice customer/currency. Unapply or reverse credit settlements first when required.' });
+      }
+    }
     // Invoice-linked issuance is a claim against the current invoice, not a browser's draft snapshot.
     // Predicate reads share the SERIALIZABLE commit, so concurrent credits cannot both consume it.
     if (collection === 'creditNotes' && action !== 'delete' && document.invoiceId && !['draft', 'void'].includes(String(document.status))) {

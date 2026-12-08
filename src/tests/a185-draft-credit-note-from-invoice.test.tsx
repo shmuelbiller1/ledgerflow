@@ -23,7 +23,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryDb, fakeRequest, owner, runnerDependencies, seedWorkspace } from './helpers/commandTestUtils';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
-import { creditNoteCreateCommand, creditNoteUpdateCommand, invoiceCreateCommand } from '../server/commands/documents';
+import { creditNoteCreateCommand, creditNoteUpdateCommand, invoiceCreateCommand, invoiceUpdateCommand, invoiceDeleteCommand } from '../server/commands/documents';
 import { buildDraftCreditNoteFromInvoice, canDraftCreditNoteFromInvoice, remainingCreditableInvoiceCents } from '../lib/draftCreditNoteFromInvoice';
 import InvoiceRecordPage from '../components/sales/InvoiceRecordPage';
 import CreditNotesView from '../components/finance/CreditNotesView';
@@ -402,6 +402,22 @@ it('invoice-linked issuance rechecks current eligibility and aggregate credits u
     assert.equal(db.read(`creditNotes/${loser}`)?.status, 'draft');
     const txs = db.entries('transactions').map(d => d.data as unknown as Transaction);
     assert.equal(accountBalance(txs, `${ws}_ar`), -total, 'only one invoice amount was credited');
+    db.seed(`customers/${ws}_c2`, { id: `${ws}_c2`, workspaceId: ws, name: 'Other buyer' });
+    // Issued but unapplied credits protect the parent too; failed corrections write nothing.
+    for (const [definition, input] of [
+      [invoiceUpdateCommand, { id: inv.id, data: { amountCents: total / 2 } }],
+      [invoiceUpdateCommand, { id: inv.id, data: { status: 'void' } }],
+      [invoiceUpdateCommand, { id: inv.id, data: { status: 'draft' } }],
+      [invoiceDeleteCommand, { id: inv.id }],
+      [invoiceUpdateCommand, { id: inv.id, data: { customerId: `${ws}_c2` } }],
+      [invoiceUpdateCommand, { id: inv.id, data: { currency: currency === 'JPY' ? 'KWD' : 'JPY', exchangeRate: 1 } }],
+    ] as const) {
+      const before = JSON.stringify([db.read(`invoices/${inv.id}`), db.entries('transactions')]);
+      const refused = await run(definition, input);
+      assert.equal(refused.ok, false);
+      if (!refused.ok) assert.equal(refused.status, 409);
+      assert.equal(JSON.stringify([db.read(`invoices/${inv.id}`), db.entries('transactions')]), before);
+    }
     // Standalone credits do not consume the invoice-specific cap.
     assert.equal((await run(creditNoteCreateCommand, { creditNote: { customerId: inv.customerId, amountCents: total,
       remainingCents: total, currency, status: 'open', date: '2026-11-02', number: 'standalone' } })).ok, true);
@@ -411,5 +427,9 @@ it('invoice-linked issuance rechecks current eligibility and aggregate credits u
       assert.equal((await run(creditNoteUpdateCommand, { id: loser, data: { status: 'open' } })).ok, false);
       assert.equal(JSON.stringify(db.entries('transactions')), before);
     }
+    db.seed(`invoices/${inv.id}`, inv);
+    const winner = loser === 'a' ? 'b' : 'a';
+    assert.equal((await run(creditNoteUpdateCommand, { id: winner, data: { status: 'void' } })).ok, true);
+    assert.equal((await run(invoiceUpdateCommand, { id: inv.id, data: { amountCents: total / 2 } })).ok, true, 'correct the credit first, then reduce the parent');
   }
 });
