@@ -26,6 +26,7 @@ import AsyncButton from '../ui/AsyncButton';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { isLockedDate } from '../../lib/periodLock';
 import { formatRate } from '../../lib/rateFormat';
+import { lineLabel } from '../../lib/canonicalLineDimensions';
 
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -129,6 +130,7 @@ const TransactionRow = React.memo(({
   const lockException = useLedgerStore(state => state.lockException);
   const isLocked = (!!tx.date && isLockedDate(tx.date, lockDate, lockException)) || !!tx.isLocked;
   const displayTx = tx;
+  const lineProject = (tx.lines || []).map(l => lineLabel(l, 'project')).find(Boolean);
   // edit in place (I-22): the category of a plain entry, and class / location on every line
   const choices = useLedgerStore(state => categoryChoices(state.accounts, state.transactions));
   const canEditLines = !isLocked && !!onUpdate && tx.status !== 'void' && tx.status !== 'reconciled';
@@ -291,16 +293,16 @@ const TransactionRow = React.memo(({
             isFocused && focusedField === 'project' && "ring-2 ring-inset ring-indigo-600 bg-indigo-600/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
-              {tx.lines?.find(l => l.project)?.project && (
+              {lineProject && (
                 <button 
                   onClick={(e) => {
                     e.stopPropagation();
-                    onProjectClick(tx.lines!.find(l => l.project)!.project!);
+                    onProjectClick(lineProject);
                   }}
                   dir="auto"
                   className="px-2 py-0.5 bg-[var(--ink)] text-slate-500 rounded text-xs font-bold border border-[var(--line)] hover:border-slate-800 transition-colors truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10"
                 >
-                  <HighlightMatch text={tx.lines!.find(l => l.project)!.project!} match={searchTerm} />
+                  <HighlightMatch text={lineProject} match={searchTerm} />
                 </button>
               )}
             </div>

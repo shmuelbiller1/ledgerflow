@@ -15,6 +15,7 @@ import { handleFirestoreError, OperationType } from '../../lib/firebaseUtils';
 import type { ActionContext } from './shared';
 import { errorMessage } from './shared';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
+import { lineLabel } from '../../lib/canonicalLineDimensions';
 
 /** Workspace and period work: reset, year and month close, export, delete an account, recurring entries. (F-05, moved from useTransactionActions.) */
 const yearCloseOperationIds = new Map<string, string>();
@@ -96,7 +97,7 @@ export function createWorkspaceActions(ctx: ActionContext) {
         const amt = lineAmount(l, t);
         const debit = amt > 0 ? money(amt) : '0.00';
         const credit = amt < 0 ? money(Math.abs(amt)) : '0.00';
-        rows.push([t.date, t.id, t.description, l.accountId, l.accountName || '', debit, credit, t.status, t.project || '', l.department || '']);
+        rows.push([t.date, t.id, t.description, l.accountId, l.accountName || '', debit, credit, t.status, t.project || '', lineLabel(l, 'department') || '']);
       });
     });
 
