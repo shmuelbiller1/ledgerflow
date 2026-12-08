@@ -6,6 +6,7 @@
  */
 import { bankStatementDate } from './bankStatementDate';
 import type { ParsedBankLine } from './mt940Parser';
+import { matchOffsets, physicalLinesAt } from './statementLineNumbers';
 
 const MAX_FILE_SIZE = 5_000_000;
 const MAX_TRANSACTIONS = 50_000;
@@ -54,6 +55,14 @@ function signedMinorUnits(raw: string | null, item: number): number {
  * currently also uses date, amount and description.
  */
 export function parseOFXStatement(source: string, expectedCurrency?: string): ParsedBankLine[] {
+  return parseOFXStatementWithLines(source, expectedCurrency).lines;
+}
+
+/**
+ * B-5: the same lines, plus the physical line (1-based, the OFX header counted) of each <STMTTRN>. The reader
+ * refuses a file with a transaction outside its one list, so the n-th <STMTTRN> in the file is the n-th line.
+ */
+export function parseOFXStatementWithLines(source: string, expectedCurrency?: string): { lines: ParsedBankLine[]; physicalLines: number[] } {
   if (!source || source.length > MAX_FILE_SIZE) refuse('Empty or oversized file (5 MB maximum).');
   const text = source.replace(/^\uFEFF/, '');
   if (/<!\s*(DOCTYPE|ENTITY)/i.test(text)) refuse('DTD and XML entities are unsupported.');
@@ -117,5 +126,5 @@ export function parseOFXStatement(source: string, expectedCurrency?: string): Pa
       type: amountCents < 0 ? 'debit' : 'credit',
     });
   }
-  return result;
+  return { lines: result, physicalLines: physicalLinesAt(text, matchOffsets(text, /<STMTTRN(?:\s[^<>]*)?>/gi)) };
 }

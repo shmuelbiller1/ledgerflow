@@ -6,16 +6,14 @@
 import './helpers/dom';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import crypto from 'crypto';
 import React from 'react';
-import type { AddressInfo } from 'node:net';
-import type { Server } from 'node:http';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { contactTerms, documentLanguage } from '../lib/documentLanguage';
 import { BrandingSchema } from '../lib/branding';
 import { generateDocumentPdf, layoutDocumentPdf } from '../server/services/pdfService';
 import PartyModal, { type PartyFields } from '../components/common/PartyModal';
 import { setComponentWorkspace } from './helpers/componentFixtures';
+import { startDocumentRouteServer, type DocumentRouteServer } from './helpers/documentPaperRoute';
 import { pdfText } from './helpers/pdfText';
 
 const invoice = { number: 'INV-1', date: '2026-10-10', dueDate: '2026-11-09', paymentTerms: 'net_30', status: 'draft', customerName: 'Acme', amountCents: 11700, lineSumCents: 10000, taxAmountCents: 1700, taxRate: 17, items: [{ description: 'Consulting', quantity: 1, amountCents: 10000 }] };
@@ -62,40 +60,26 @@ describe('The language', () => {
 });
 
 describe('Downloading (database)', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
-  const ws = `ws_lang_${crypto.randomBytes(4).toString('hex')}`;
-  let server: Server;
-  let base = '';
-  let db: import('../server/db/pgFirestore').Firestore;
-  const download = async (docId: string) => pdfText(Buffer.from(await (await fetch(`${base}/api/v1/documents/invoice/${docId}/pdf?workspaceId=${ws}`, { headers: { 'x-test-uid': 'owner-1' } })).arrayBuffer()));
+  let seeded: DocumentRouteServer;
+  const download = async (docId: string) => pdfText(Buffer.from(await (await fetch(`${seeded.base}/api/v1/documents/invoice/${docId}/pdf?workspaceId=${seeded.workspaceId}`, { headers: { 'x-test-uid': 'owner-1' } })).arrayBuffer()));
   before(async () => {
     process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
-    const express = (await import('express')).default;
     const { documentRouter } = await import('../server/routes/documentRoutes');
-    const { getDb } = await import('../server/db/firestore');
-    db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Lang', currency: 'USD', members: ['owner-1'] });
-    await db.collection('customers').doc(`${ws}_he`).set({ workspaceId: ws, name: 'Hebrew Co', metadata: { documentLanguage: 'he', documentTerms: 'Special terms 42' } });
-    await db.collection('customers').doc(`${ws}_en`).set({ workspaceId: ws, name: 'English Co' });
-    for (const who of ['he', 'en']) await db.collection('invoices').doc(`${ws}_inv_${who}`).set({ ...invoice, workspaceId: ws, customerId: `${ws}_${who}`, number: `INV-${who.toUpperCase()}` });
-    const app = express();
-    app.use(express.json());
-    app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
-    app.use('/api/v1/documents', documentRouter);
-    server = app.listen(0);
-    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    seeded = await startDocumentRouteServer(documentRouter, { name: 'Lang', currency: 'USD' }, async ({ db, workspaceId, customerId }) => {
+      // the seeded customer is Hebrew; a second one is English
+      await db.collection('customers').doc(customerId).update({ name: 'Hebrew Co', metadata: { documentLanguage: 'he', documentTerms: 'Special terms 42' } });
+      await db.collection('customers').doc(`${workspaceId}_en`).set({ workspaceId, name: 'English Co' });
+      for (const who of ['he', 'en']) await db.collection('invoices').doc(`${workspaceId}_inv_${who}`).set({ ...invoice, workspaceId, customerId: who === 'he' ? customerId : `${workspaceId}_en`, number: `INV-${who.toUpperCase()}` });
+    });
   });
-  after(async () => {
-    server?.close();
-    for (const table of ['invoices', 'customers', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
-    await db.terminate();
-  });
+  after(async () => { await seeded?.close(); });
 
   test('each customer\'s invoice prints in their language, with their own terms', async () => {
-    const he = await download(`${ws}_inv_he`);
+    const he = await download(`${seeded.workspaceId}_inv_he`);
     assert.match(he, /INV-HE/);
     assert.match(he, /Special terms 42/);
     assert.doesNotMatch(he, /Page 1 of 1/);
-    const en = await download(`${ws}_inv_en`);
+    const en = await download(`${seeded.workspaceId}_inv_en`);
     assert.match(en, /Page 1 of 1/);
     assert.doesNotMatch(en, /Special terms 42/);
   });
