@@ -5,18 +5,22 @@
  * here touches the books: callers turn what comes back into ordinary commands (`document.save`), so every import
  * goes through the same checks, roles and audit trail as a person's upload.
  *
- * - Plain `fetch`, no SDK, so the server bundle stays small.
+ * - No SDK, so the server bundle stays small. Every request goes through `safeFetch` (LF-07): the address is
+ *   checked after DNS, private networks are refused and redirects are not followed.
  * - Only the read-only tools in `COMPOSIO_READ_TOOLS` can be run from here. Gmail's toolkit also has send, delete
  *   and label tools; the code refuses them, and the auth config in Composio is limited to the same list.
  * - The API key comes from `COMPOSIO_API_KEY` (Vercel in production). It is never stored with a workspace.
  */
 
-const BASE_URL = 'https://backend.composio.dev/api/v3';
+import { safeFetch } from '../utils/safeFetch';
+
+const API_HOST = 'backend.composio.dev';
+const BASE_URL = `https://${API_HOST}/api/v3`;
 
 export const COMPOSIO_READ_TOOLS = ['GMAIL_FETCH_EMAILS', 'GMAIL_GET_ATTACHMENT', 'GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID'] as const;
 export type ComposioReadTool = typeof COMPOSIO_READ_TOOLS[number];
 
-type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+type FetchLike = (input: string, init?: RequestInit & { allowedHostnames?: string[]; timeoutMs?: number }) => Promise<Response>;
 let fetchForTests: FetchLike | null = null;
 
 /** Tests replace the network; production uses the global `fetch`. */
@@ -24,8 +28,8 @@ export function setComposioFetchForTests(fn: FetchLike | null): void {
   fetchForTests = fn;
 }
 
-function doFetch(input: string, init?: RequestInit): Promise<Response> {
-  return (fetchForTests ?? fetch)(input, init);
+function doFetch(input: string, init: RequestInit & { allowedHostnames?: string[]; timeoutMs?: number }): Promise<Response> {
+  return (fetchForTests ?? safeFetch)(input, init);
 }
 
 export function composioError(message: string, status: number, code: string): Error {
@@ -51,6 +55,8 @@ export function composioUserIdForWorkspace(workspaceId: string): string {
 
 async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const res = await doFetch(`${BASE_URL}${path}`, {
+    allowedHostnames: [API_HOST],
+    timeoutMs: 30_000,
     method,
     headers: { 'x-api-key': apiKey(), accept: 'application/json', ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -176,7 +182,9 @@ export async function downloadComposioFile(rawUrl: string, maxBytes: number): Pr
   if (url.protocol !== 'https:' || isPrivateHost(url.hostname)) {
     throw composioError('The attachment link is not a public https address.', 502, 'COMPOSIO_TOOL_FAILED');
   }
-  const res = await doFetch(url.toString(), { method: 'GET', redirect: 'error' });
+  // the staged file's host is Composio's storage, not known in advance; safeFetch still refuses private
+  // addresses after DNS and any redirect
+  const res = await doFetch(url.toString(), { method: 'GET', timeoutMs: 30_000 });
   if (!res.ok) throw composioError(`The attachment download answered ${res.status}.`, 502, 'COMPOSIO_TOOL_FAILED');
   const declared = Number(res.headers.get('content-length') ?? '');
   if (Number.isFinite(declared) && declared > maxBytes) {
