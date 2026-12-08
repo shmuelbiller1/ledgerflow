@@ -526,8 +526,8 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
         // FLO-12 batch drafting route (`POST /:sandboxId/steps/batch`): 401 signed-out, 403 foreign/viewer, 201 owner
         const batchPayload = {
           steps: [
-            { command: 'tasks.create', input: { title: 'Follow up batch 1' } },
-            { command: 'tasks.create', input: { title: 'Follow up batch 2' } },
+            { command: 'tasks.create', input: { task: { assignee: ctx.uids.ownerB, title: 'Follow up batch 1', due: '2026-04-10' } } },
+            { command: 'tasks.create', input: { task: { assignee: ctx.uids.ownerB, title: 'Follow up batch 2', due: '2026-05-10' } } },
           ],
         };
         const unauthBatch = await fetch(`${ctx.base}/api/v1/sandboxes/${sbxB}/steps/batch`, {
