@@ -26,8 +26,9 @@ now **3,299.5 KB**, so the next change that adds a little browser code will fail
 for this reason. The biggest single piece is the Excel library (exceljs, about 264 KB), which already loads
 only when an Excel file is opened.
 
-- **Modified 8 Dec by the issue sweep (PR #1263):** `main` was already **0.2 KB over** this budget, so the
-  production-build job was red before that PR added anything. #1222 (document PDFs on the paper the person chose)
+- **Modified 8 Dec by the issue sweep (PR #1263):** building `main`'s own tree measured **3,300.2 KB — already
+  0.2 KB over** this budget, before that PR added anything (the workspace already said it was 0.5 KB *under*;
+  that number was stale). #1222 (document PDFs on the paper the person chose)
   adds 0.7 KB. The trim was tried first — the paper names and the remembered key moved into a leaf module so every
   PDF screen stops loading the print measuring — and it was still 0.5 KB over. The budget is now **3,310 KB**
   (measured 3,300.5, first load 322.5 unchanged, largest chunk unchanged at 263.6), with the reason recorded in
