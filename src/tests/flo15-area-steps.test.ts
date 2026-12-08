@@ -55,7 +55,6 @@ test('FLO-15: the areas that need a live job, a provider call or another company
     // a person's own settings and the access areas are never Flo's
     ['user.preferences', 'a person’s own settings'],
     // their service reads outside the step's transaction; the services must be made step-safe first (#1204)
-    ['stages.define', 'its service reads with the handle, outside the step transaction'],
     ['query.ask', 'its service reads and writes with the handle, outside the step transaction'],
     ['workspace.addmember', 'who has access'],
   ]);

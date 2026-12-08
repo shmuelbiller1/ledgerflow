@@ -114,6 +114,8 @@
     "savedlist.pricelists",
     "savedlist.salesreps",
     "savedlist.taxprofiles",
+    "stages.define",
+    "stages.move",
     "tag.change",
     "tasks.create",
     "tasks.remove",
@@ -132,6 +134,9 @@
     "vendorcredit.update",
     "warranty.update",
     "watches.create",
-    "watches.remove"
+    "watches.remove",
+    "workspace.importmap",
+    "workspace.modules",
+    "workspace.setupcomplete"
   ]
 }

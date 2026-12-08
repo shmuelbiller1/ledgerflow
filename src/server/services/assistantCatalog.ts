@@ -59,6 +59,7 @@ export function defaultAssistantTools(commands: readonly AnyCommandDefinition[])
  * costs only the read tools, and the model can still reach any command through `find_command`.
  */
 export const QUESTION_AREAS: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
+  [/\b(stages?|workflows?)\b/i, ['stages']],
   [/\b(invoices?|invoic\w*|bill(ed)? (the |a )?(customer|client)|charge (the |a )?(customer|client)|write ?offs?|written off|bad debts?)\b/i, ['invoice', 'customer', 'creditnote']],
   [/\b(customers?|clients?)\b/i, ['customer', 'invoice', 'contact']],
   [/\b(bills?|suppliers?|vendors?|purchases?)\b/i, ['bill', 'vendor', 'vendorcredit']],
@@ -67,6 +68,7 @@ export const QUESTION_AREAS: ReadonlyArray<readonly [RegExp, readonly string[]]>
   [/\b(estimates?|quotes?|quotations?)\b/i, ['estimate', 'customer']],
   [/\b(journals?|entries|entry|reclass\w*|recategori[sz]\w*|accruals?|reverse|reversal|intercompany)\b/i, ['journal', 'journaltemplate', 'chartaccount']],
   [/\b(accounts?|chart of accounts|ledger accounts?)\b/i, ['chartaccount']],
+  [/\b(modules?|screens? on|screens? off|column mappings?|import (?:mapping|layout)|finish (?:workspace )?setup)\b/i, ['workspace']],
   [/\b(inventory|stock|sku|items?|products?|units?|warehouses?|landed cost|cogs|returns?|rma|warrant(y|ies))\b/i, ['inventory', 'inventoryitem', 'rma', 'warranty']],
   [/\b(assets?|depreciat\w*|equipment|dispos\w*)\b/i, ['asset']],
   [/\b(bank lines?|bank transactions?|reconcil\w*|clearing)\b/i, ['reconciliations']],

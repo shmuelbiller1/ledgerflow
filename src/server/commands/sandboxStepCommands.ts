@@ -34,6 +34,11 @@ const STEP_AREAS: ReadonlySet<string> = new Set([
   'payment', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
 ]);
+/** Individually reviewed commands; neither workspace nor stages is admitted wholesale. */
+const EXTRA_STEPS: ReadonlySet<string> = new Set([
+  'stages.define', 'stages.move', 'workspace.importmap', 'workspace.modules', 'workspace.setupcomplete',
+]);
+
 /**
  * FLO-15: the period steps that change posted figures or lock the books. They are steps like any other, but the
  * acceptance gate takes each one alone, after the person confirms it, from a two-step sign-in — the same
@@ -65,15 +70,15 @@ export function stepRisk(name: string): CommandRisk {
 //  - numbering.update: not scoped to one workspace;
 //  - consolidation.verify and tax.file: they read other companies' books / the year's filings;
 //  - revenue.recognize and lease.capitalize: two-phase, a live job designs the step first;
-//  - stages.* and query.*: their services read and write through the live handle rather than the step's
-//    transaction, which the sandbox refuses — they need that service work before the area can open.
+//  - query.*: its service reads and writes through the live handle, outside the step transaction.
+//    The stage commands now use their transaction-safe service variants. Clearing a stage is still refused.
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock']);
 
 export function stepCommand(name: string) {
   const command = commandRegistry.get(name);
   const area = name.split('.')[0] ?? '';
-  if (!command || !STEP_AREAS.has(area) || STEP_DENIED.has(name) || command.scope === 'person' || command.defaultOperationId) {
+  if (!command || (!STEP_AREAS.has(area) && !EXTRA_STEPS.has(name)) || STEP_DENIED.has(name) || command.scope === 'person' || command.defaultOperationId) {
     throw new CommandRefusal('This command is not available as a sandbox step', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
   }
   return command;
@@ -92,7 +97,16 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   const { user, workspaceId, workspace } = actor;
   recordCommandReads(db, 'workspaces', [workspaceId]);
   const role = assertCommandCommitAccess(command, workspace, user, workspaceId);
-  const input = parseCommandInput(command, proposed, workspaceId);
+  const parsed = parseCommandInput(command, proposed, workspaceId);
+  const fields = object(parsed);
+  if (command.name === 'stages.move' && (fields?.stage === '' || fields?.stage === null)) {
+    throw new CommandRefusal('Clearing a stage is not available as a sandbox step', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+  }
+  // JSONB canonicalizes object keys. Normalize before drafting as well, so the reviewed summary
+  // the person reviews is identical after persistence and replay, regardless of input key order.
+  const mapKey = command.name === 'stages.define' ? 'sets' : command.name === 'workspace.modules' ? 'modules' : undefined;
+  const map = mapKey ? object(fields?.[mapKey]) : undefined;
+  const input = map && mapKey ? { ...fields, [mapKey]: Object.fromEntries(Object.entries(map).sort(([a], [b]) => byCodeUnit(a, b))) } : parsed;
   const base = { actor: user.uid, email: user.email, user, workspaceId, db, role, workspace };
   // the router always runs the command's own input check (cross-workspace payloads, quotas); a drafted
   // step and its replay at accept run it too, or a step could commit what a direct call refuses (Gitar on #932)
@@ -135,11 +149,20 @@ async function checkExplicitLinks(command: string, input: unknown, db: Firestore
   }
 }
 
-function describeStep(command: string, result: unknown, summary: CommandAuditSummary | null,
+function describeStep(command: string, input: unknown, result: unknown, summary: CommandAuditSummary | null,
   effects: EffectIntent[], date: string | undefined, draft: boolean): Omit<StepPreview, 'allocatedIds'> {
   const saved = object(result);
   const number = command === 'payment.receive' ? object(saved?.payment)?.number : undefined;
   const provisionalNumber = draft && typeof number === 'string' && number ? number : undefined;
+  // Unlike the audit summary (which contains only the signature), the chat review must expose the
+  // mapping being approved. Never ask the person to accept a bank layout they cannot see.
+  const mapInput = command === 'workspace.importmap' ? object(input) : undefined;
+  const columns = object(mapInput?.columns);
+  const mapLines = columns ? [
+    `Skip ${mapInput?.skipRows} header rows`,
+    ...Object.entries(columns).sort(([a], [b]) => byCodeUnit(a, b)).map(([field, header]) => `${field}: ${String(header)}`),
+  ] : [];
+
   const transactions = Array.isArray(saved?.transactions) ? saved.transactions : [saved?.ledgerTransaction];
   const ledger = transactions.map(object).filter(row => row !== undefined).map(row => ({
     id: row.id, date: row.date, currency: row.currency, exchangeRate: row.exchangeRate,
@@ -166,7 +189,7 @@ function describeStep(command: string, result: unknown, summary: CommandAuditSum
     : undefined;
   return {
     title: summary?.description || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : mapLines,
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),
@@ -181,7 +204,7 @@ export async function prepareDraftStep(actor: StepActor, db: Firestore, tx: Tran
   const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, () => {
     refuseSandboxEffect('Draft commands must describe effects rather than queue arbitrary callbacks');
   }));
-  return { input: value.input, preview: describeStep(command.name, value.result, value.summary, intents, value.date, true) };
+  return { input: value.input, preview: describeStep(command.name, value.input, value.result, value.summary, intents, value.date, true) };
 }
 
 export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Transaction, command: AnyCommandDefinition,
@@ -196,5 +219,5 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
     await enforcePlanCapacity(request, actor.workspaceId, command.capacity, db, input);
   }
   const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
-  return { preview: describeStep(command.name, value.result, value.summary, intents, value.date, false), inverse: value.inverse };
+  return { preview: describeStep(command.name, value.input, value.result, value.summary, intents, value.date, false), inverse: value.inverse };
 }
