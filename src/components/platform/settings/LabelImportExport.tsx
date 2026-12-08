@@ -6,7 +6,7 @@ import { getLocalDateISO } from '../../../lib/calendarDate';
 import { downloadCsv } from '../../../lib/csvExport';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../../lib/dimensionUtils';
 import { LABEL_VALUES_EXPORT_HEADERS, labelValuesCsvRows, planLabelImport, readLabelCsv, type LabelImportPlan, type LabelImportRow } from '../../../lib/labelImport';
-import { applyLabelImport, LabelImportError, readSavedLabels, undoLabelImport, type LabelImportUndo, type LabelWrites } from '../../../lib/labelImportApply';
+import { applyLabelImport, LabelImportError, mergeLabelValues, readSavedLabels, undoLabelImport, type LabelImportUndo, type LabelWrites } from '../../../lib/labelImportApply';
 import { saveDimensionNodes } from '../../../lib/recordWrites';
 import { saveWorkspaceAxes } from '../../../lib/workspaceSettingsSave';
 import { identityScope } from '../../../lib/serverAction';
@@ -29,13 +29,6 @@ function planSummary(plan: LabelImportPlan): string {
   return parts.join(', ');
 }
 const sameOutcome = (a: LabelImportPlan, b: LabelImportPlan) => planSummary(a) === planSummary(b) && a.problems.length === b.problems.length;
-
-/** Puts saved values into the store's list (same label and code replaces). */
-function mergeValues(current: readonly DimensionNode[], saved: readonly DimensionNode[]): DimensionNode[] {
-  const key = (node: DimensionNode) => `${node.dimensionId}\u0000${node.id}`;
-  const byKey = new Map(saved.map(node => [key(node), node]));
-  return [...current.map(node => byKey.get(key(node)) ?? node), ...saved.filter(node => !current.some(existing => key(existing) === key(node)))];
-}
 
 /**
  * Labels in and out (Settings → Labels): download every label value as a CSV file, and import one. An import is
@@ -60,7 +53,7 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
   const [undo, setUndo] = useState<LabelImportUndo | null>(null);
 
   const setStores = (axesNow: DimensionDefinition[], saved: DimensionNode[]) => {
-    useLedgerStore.getState().setDimensionNodes(mergeValues(useLedgerStore.getState().dimensionNodes ?? [], saved));
+    useLedgerStore.getState().setDimensionNodes(mergeLabelValues(useLedgerStore.getState().dimensionNodes ?? [], saved));
     useAuthStore.setState(state => ({ workspaces: state.workspaces.map(w => (w.id === workspaceId ? { ...w, dimensions: axesNow } : w)) }));
     onAxesChanged(axesNow);
   };

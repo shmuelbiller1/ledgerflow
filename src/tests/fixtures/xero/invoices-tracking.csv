@@ -1,0 +1,4 @@
+ContactName,InvoiceNumber,InvoiceDate,DueDate,Description,Quantity,UnitAmount,Discount,AccountCode,TaxType,TaxAmount,TrackingName1,TrackingOption1,TrackingName2,TrackingOption2,Currency,Total
+Acme Ltd,INV-2001,03/03/2026,17/03/2026,Design,2,500.00,0,4000,OUTPUT2,170.00,Region,North,Project,Website,ILS,1263.60
+Acme Ltd,INV-2001,03/03/2026,17/03/2026,Hosting,1,80.00,0,4000,OUTPUT2,13.60,Region,South,Project,,ILS,1263.60
+Beta Co,INV-2002,05/03/2026,19/03/2026,Audit,3,333.33,0,4000,OUTPUT2,170.00,Region,north,,,ILS,1169.99

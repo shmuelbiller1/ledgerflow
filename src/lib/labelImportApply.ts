@@ -42,6 +42,13 @@ export async function readSavedLabels(workspaceId: string): Promise<{ axes: Dime
   return { axes, nodes: snap.docs.map(d => d.data() as DimensionNode) };
 }
 
+/** Puts saved values into a loaded list (same label and code replaces). */
+export function mergeLabelValues(current: readonly DimensionNode[], saved: readonly DimensionNode[]): DimensionNode[] {
+  const key = (node: DimensionNode) => `${node.dimensionId}\u0000${node.id}`;
+  const byKey = new Map(saved.map(node => [key(node), node]));
+  return [...current.map(node => byKey.get(key(node)) ?? node), ...saved.filter(node => !current.some(existing => key(existing) === key(node)))];
+}
+
 /** What one import wrote, so it can be taken back. */
 export interface LabelImportUndo {
   workspaceId: string;
