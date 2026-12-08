@@ -594,6 +594,10 @@ Method for every item: open the screen in a browser at 1280 and 1440 px (and 390
   - the ARIA combobox roles are set.
 
   Tests: `src/tests/keyboard-suggest.test.tsx` and a browser test in `e2e/keyboard.spec.ts`. AI #1, branch `claude/keyboard-suggest-picker`.
+- [ ] **KBD-2 Best first in every choice list, and lists where there were none** (owner, 8 Dec: "add the lists and put the best first"). Built on the KBD-1 branch (`claude/keyboard-suggest-picker`, commit 6ec13b8ac), so both go in one PR.
+  - **Order:** the app's guess first ("suggested"), then this session's earlier picks in that kind of field, then the most and most recently used (half weight after 90 days), then the rest by name (`src/lib/suggestionRanking.ts`, `src/hooks/useBestFirst.ts`).
+  - **Lists added:** transaction payee and project, price-list currency, SAF-T country, asset location, new PO line descriptions, Magic Entry method and description, and expense-claim mileage places.
+  - **Not done yet:** the guess is wired for accounts only, from the description. Customers, items and payees are ordered by use, with no guess.
 
 ## Flo agent-first (issue #1067, 29 Nov)
 
