@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { WorkspaceSchema } from '../../schemas';
 import { NEW_WORKSPACE_MODULES } from '../../lib/modules';
 import { writeServerAuditLog } from '../services/auditLogService';
-import { authAdmin } from '../auth/supabaseAuth';
+import { AuthError, authAdmin } from '../auth/supabaseAuth';
+import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import { countWorkspaceOwners } from '../services/workspaceOwners';
 import { restoreWorkspaceBackup, type RestoreResult } from '../services/workspaceRestoreService';
@@ -17,8 +18,14 @@ export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput,
   name: 'workspace.addmember', apiKeyScope: 'write:workspaces', input: memberAddInput, roles: ['owner'], capacity: 'seats',
   async prepare(_ctx, input) {
     if (input.memberUid) return input.memberUid;
-    try { return (await authAdmin.getUserByEmail(input.email!)).uid; }
-    catch { return `uid_${crypto.createHash('md5').update(input.email!.toLowerCase().trim()).digest('hex').slice(0, 16)}`; }
+    // PQ-4: someone without an account is invited (workspace.invite), never added under an id made up from their
+    // email; any other failure of the lookup is an error, not a reason to invent a member
+    try { return (await authAdmin.getUserByEmail(input.email!)).uid; } catch (err) {
+      if (err instanceof AuthError && err.code === 'auth/user-not-found') {
+        throw new CommandRefusal('No account uses this email yet. Send an invitation instead.', 404, 'NO_ACCOUNT');
+      }
+      throw err;
+    }
   },
   async handler(ctx, tx) {
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
@@ -35,6 +42,7 @@ export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput,
   describe: { sentence: 'Add a person to a workspace by user id or email; do not use it to assign a role, which is a separate action.', example: { memberUid: 'user_123' }, refusals: [
     { code: 'ROLE_REQUIRED', when: 'The caller is not an owner.', next: 'Ask a workspace owner.' },
     { code: 'INVALID_INPUT', when: 'Neither user id nor email is given.', next: 'Send one of them.' },
+    { code: 'NO_ACCOUNT', when: 'No account uses the email.', next: 'Invite the person with workspace.invite.' },
   ] },
 };
 

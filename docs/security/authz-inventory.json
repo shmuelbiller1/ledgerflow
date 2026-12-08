@@ -10148,6 +10148,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -10478,6 +10479,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -10808,6 +10810,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -11138,6 +11141,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -11468,6 +11472,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -11798,6 +11803,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -12128,6 +12134,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -12458,6 +12465,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -12788,6 +12796,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -13118,6 +13127,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -14217,6 +14227,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -14547,6 +14558,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -14877,6 +14889,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -15207,6 +15220,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -15537,6 +15551,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -15867,6 +15882,7 @@
         "src/tests/polling-and-subscriptions.test.tsx",
         "src/tests/posting-properties.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/practice-view.test.tsx",
         "src/tests/prepaid-spread.test.ts",
         "src/tests/price-lists.test.tsx",
@@ -24862,7 +24878,7 @@
       "operation": "workspace.addmember",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24884,6 +24900,7 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -24895,7 +24912,7 @@
       "operation": "workspace.apicreate",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -24916,6 +24933,7 @@
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/person-commands-api-key.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24926,7 +24944,7 @@
       "operation": "workspace.removemember",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24946,6 +24964,7 @@
       },
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24956,7 +24975,7 @@
       "operation": "workspace.restorebackup",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "e7d6865202d3df20305d17d76f3f35f2b1a83e0d0a9e9dba24b76e3001c42da2",
+      "fingerprint": "6d22fed97951e7b7bf7bf354b75a9c19936e7cee451d3d1f42a5b658e350a9bc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24976,6 +24995,7 @@
       },
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/pq4-addmember-no-invented-id.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],

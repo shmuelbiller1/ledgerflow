@@ -10856,7 +10856,7 @@
     },
     {
       "name": "propose_workspace_addmember",
-      "description": "Propose workspace.addmember for review; never apply it to the live books. Add a person to a workspace by user id or email; do not use it to assign a role, which is a separate action.\nExample input: {\"memberUid\":\"user_123\"}\nROLE_REQUIRED: The caller is not an owner. Ask a workspace owner.\nINVALID_INPUT: Neither user id nor email is given. Send one of them.",
+      "description": "Propose workspace.addmember for review; never apply it to the live books. Add a person to a workspace by user id or email; do not use it to assign a role, which is a separate action.\nExample input: {\"memberUid\":\"user_123\"}\nROLE_REQUIRED: The caller is not an owner. Ask a workspace owner.\nINVALID_INPUT: Neither user id nor email is given. Send one of them.\nNO_ACCOUNT: No account uses the email. Invite the person with workspace.invite.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
