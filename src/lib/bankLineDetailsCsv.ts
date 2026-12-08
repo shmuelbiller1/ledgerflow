@@ -21,18 +21,26 @@ function sourceText(source: string | undefined): string {
   return source?.trim() || 'Not recorded';
 }
 
+/** Only the open books' lines: a list still holding another workspace's rows never leaks them into the file. */
+export function bankLinesOfWorkspace(lines: readonly BankStatementLine[], workspaceId: string): BankStatementLine[] {
+  return lines.filter(line => line.workspaceId === workspaceId);
+}
+
 /**
- * The lines of one bank account (`'all'` for every account; a line without an account is in every view, as on
- * the screen), oldest first, then by import batch and row so a file's lines stay in file order. A line's amount
- * is in its own currency's minor units (a Plaid line may differ from the books), the books' otherwise.
+ * The lines of one workspace and bank account (`'all'` for every account; a line without an account is in every
+ * view, as on the screen), sorted by date first; within one date by import batch, then by row (a line without a
+ * row last), then by line id, so a file's lines on the same day stay in file order. A line's amount is in its own
+ * currency's minor units (a Plaid line may differ from the books), the books' otherwise. Account names are read
+ * only from the same workspace's chart.
  */
 export function bankLineDetailsRows(lines: readonly BankStatementLine[], options: {
-  accountId: string; bookCurrency: string; accounts: readonly Pick<ChartAccount, 'id' | 'name' | 'code'>[];
+  workspaceId: string; accountId: string; bookCurrency: string;
+  accounts: readonly Pick<ChartAccount, 'id' | 'name' | 'code' | 'workspaceId'>[];
 }): CsvValue[][] {
-  const accountName = new Map(options.accounts.map(account => [account.id, account.code ? `${account.code} - ${account.name}` : account.name]));
-  return lines
+  const accountName = new Map(options.accounts.filter(account => account.workspaceId === options.workspaceId)
+    .map(account => [account.id, account.code ? `${account.code} - ${account.name}` : account.name]));
+  return bankLinesOfWorkspace(lines, options.workspaceId)
     .filter(line => options.accountId === 'all' || !line.accountId || line.accountId === options.accountId)
-    .slice()
     .sort((a, b) => a.date.localeCompare(b.date) || (a.importBatchId ?? '').localeCompare(b.importBatchId ?? '')
       || (a.importRow ?? Number.MAX_SAFE_INTEGER) - (b.importRow ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id))
     .map(line => {

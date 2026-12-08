@@ -245,6 +245,7 @@ export const MAIN_SCREEN_TRANSLATIONS: readonly ScreenTranslationBundle[] = [
       { key: 'subtitle', en: 'Manage your connected financial institutions, live feeds, and reconciliation pipelines.', he: 'ניהול המוסדות הפיננסיים המחוברים, העדכונים השוטפים ותהליכי ההתאמה.' },
       { key: 'action.importStatementButton', en: 'Import statement', he: 'ייבוא דף חשבון' },
       { key: 'action.exportBankLineDetails', en: 'Export bank line details', he: 'ייצוא פרטי תנועות הבנק' },
+      { key: 'note.bankLineDetailsUnavailable', en: 'The bank line details file is not available until the bank lines and accounts load again.', he: 'קובץ פרטי תנועות הבנק לא זמין עד שתנועות הבנק והחשבונות ייטענו שוב.' },
       { key: 'note.importPermission', en: 'Importing a statement requires a signed-in workspace owner, accountant or bookkeeper. Guest and viewer sessions cannot import bank data.', he: 'ייבוא דף חשבון דורש בעלים, רואה חשבון או מנהל חשבונות מחובר. במצב אורח או צפייה בלבד אי אפשר לייבא נתוני בנק.' },
       { key: 'action.transfer', en: 'Transfer Funds', he: 'העברת כספים' },
       { key: 'action.deposit', en: 'Make deposit', he: 'הפקדה' },
