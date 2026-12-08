@@ -44,3 +44,12 @@ Never adopt experimental cryptography, and never accept an algorithm a key does 
 
 Supabase (JWT signing algorithms, Postgres TLS key exchange), Plaid (webhook signing), Stripe (webhook signing),
 Vercel (certificates). When one offers ML-DSA / ML-KEM or announces a date, note it in `docs/FOR_YOU.md`.
+
+### Check log
+
+**8 Dec 2026** (AI #1, public sources only):
+- **Supabase:** no post-quantum JWT signing yet; ES384/ES512 come first, ML-DSA is the stated next step (sizes still being tested). Projects on asymmetric keys (ours: ES256, PQ-2/PQ-3) are on the upgrade path; HS256 is not, which is why PQ-3 removes it. Hybrid ML-KEM on Supabase HTTPS for compatible clients. Source: supabase.com/blog/post-quantum-cryptography-and-your-supabase-project. Action: none until ES384/ES512 ship; then add them to `SIGNIN_TOKEN_ALGORITHMS` (already listed) and nothing else changes.
+- **Vercel:** X25519MLKEM768 hybrid key exchange on by default since 7 Nov 2025; no publicly trusted post-quantum certificates yet (expected 2027, rolled out automatically); certificates moving to ECDSA P-384 on renewal. Source: vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography. Action: none.
+- **Plaid:** no public announcement found on post-quantum webhook signing. Action: recheck next month against Plaid's webhook-verification docs.
+- **Stripe:** not checked this round (no change expected; webhook signing is HMAC-SHA256, which is not broken by quantum computers at its key size).
+- Next check: early January 2027.

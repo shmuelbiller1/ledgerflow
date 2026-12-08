@@ -53,7 +53,7 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
 - [~] **PQ-3: legacy HS256 sign-in** — step 1 ✅ #1242 (logged and counted); step 2 (remove) after a day of production logs, check set for 8 Dec 23:27 UTC — find whether any live token still uses the shared-secret path; if none, remove it behind a test.
 - [x] **PQ-4: replace the MD5 member fallback** ✅ #1243 (refused with NO_ACCOUNT → workspace.invite; also pinned unzipper ^0.12.5 for GHSA-2756-j7rr-9464) — `workspace.addmember` invents `uid_<md5(email)>` when the email has no account; use a real pending invitation (accepted on first sign-in) instead of a guessed id. Not a crypto break, an identity-design gap.
 - [x] **PQ-5: encryption format names its algorithm** ✅ (PR below) — securityService's AES-256-GCM records carry a key version; add an algorithm id so a future cipher can be added without breaking old records.
-- [ ] **PQ-6: watch providers** — Supabase (JWT signing, Postgres TLS post-quantum key exchange), Plaid (webhook signing), Vercel (certificates). Check monthly; note in FOR_YOU when one offers ML-DSA / ML-KEM.
+- [ ] **PQ-6: watch providers** — Supabase (JWT signing, Postgres TLS post-quantum key exchange), Plaid (webhook signing), Vercel (certificates). Check monthly; note in FOR_YOU when one offers ML-DSA / ML-KEM. First check 8 Dec 2026 logged in `docs/security/crypto-inventory.md` (nothing to act on; next early Jan). Recurring, stays open.
 - [x] **H-11/H-12 (#1222)** ✅ #1225 — server PDFs: choose A4 or US Letter; check pagination, repeated headers, totals, Hebrew, on both sizes.
 - [ ] **G-8 (#1223)** — onboarding emails day 1/3/7: consent and revocation, idempotent sends, time zone, provider failure. Sends real email: tests first.
 
