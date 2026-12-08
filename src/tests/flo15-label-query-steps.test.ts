@@ -41,7 +41,7 @@ describe('FLO-15 label creation and question close on PostgreSQL', { skip: !url 
     const path = `dimensionNodes/${f.workspaceId}_property_north`;
     assert.equal(await f.data(path), undefined);
     assert.equal((await f.data(path, f.draft))?.description, 'North building');
-    assert.deepEqual(draft.steps[0].preview.lines, ['Axis: property; code: north', 'Description: North building', 'Parent: none', 'Aliases: N', 'Create a new active value; existing values and entries are not changed']);
+    assert.deepEqual(draft.steps[0].preview.lines, ['Axis: property; code: north', 'Description: North building', 'Parent: none', 'Aliases: N', 'Create a new active value; entries are not rewritten, but matching codes, descriptions or aliases may display differently in reports']);
     assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
     assert.equal((await f.data(path))?.description, 'North building');
     assert.equal((await live.pool.query(`select count(*)::int as n from public."auditLogs" where workspace_id=$1 and data->>'action'='DIMENSION_NODE_SAVED'`, [f.workspaceId])).rows[0].n, 1);

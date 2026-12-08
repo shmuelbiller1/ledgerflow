@@ -324,7 +324,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     `Description: ${String(nodeInput.description)}`,
     `Parent: ${String(nodeInput.parentId || 'none')}`,
     `Aliases: ${Array.isArray(nodeInput.aliases) && nodeInput.aliases.length ? nodeInput.aliases.join(', ') : 'none'}`,
-    'Create a new active value; existing values and entries are not changed',
+    'Create a new active value; entries are not rewritten, but matching codes, descriptions or aliases may display differently in reports',
   ] : [];
   const oldAxes = Array.isArray(settingsBefore?.dimensions) ? settingsBefore.dimensions : [];
   const proposedAxes = command === 'workspace.dimensionaxes' && Array.isArray(object(input)?.dimensions) ? object(input)!.dimensions as unknown[] : [];
