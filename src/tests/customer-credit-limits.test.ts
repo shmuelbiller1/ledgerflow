@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   creditLimitOf, openBalanceCents, customerCreditLimits, customerCreditLimitsCsvRows, CREDIT_LIMITS_CSV_HEADERS,
-  CREDIT_LIMIT_METADATA_KEY,
+  CREDIT_LIMIT_METADATA_KEY, creditLimitRefusalMessage,
 } from '../lib/customerCreditLimits';
 
 const customer = (id: string, name: string, limitCents?: number | string) => ({
@@ -100,4 +100,15 @@ test('a customer with neither a limit nor a balance is not a row, and the CSV ha
   for (const row of csv) assert.equal(row.length, CREDIT_LIMITS_CSV_HEADERS.length);
   assert.deepEqual(csv[0].slice(0, 3), ['Acme', 'within', 'USD']);
   assert.ok(csv.some(row => row.includes('GBP') && row.includes(200_00)));
+});
+
+test('#1081 (currency): the refusal states the limit in the book\'s own minor units', () => {
+  const check = { limitCents: 5_000_00, owedCents: 4_200_00, thisCents: 1_000_00, totalCents: 5_200_00, over: true };
+  const usd = creditLimitRefusalMessage('Acme', check, 'USD');
+  assert.ok(/\$5,000\.00/.test(usd), `USD keeps cents: ${usd}`);
+
+  // ¥500,000 minor units is ¥500,000 — a hundred times the dollars a /100 writer would print.
+  const jpy = creditLimitRefusalMessage('Acme', check, 'JPY');
+  assert.ok(/\u00a5500,000/.test(jpy), `JPY has no minor digits: ${jpy}`);
+  assert.ok(!/5,000\.00/.test(jpy), `JPY must not print cents: ${jpy}`);
 });

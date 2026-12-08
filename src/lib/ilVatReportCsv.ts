@@ -1,4 +1,4 @@
-import { csvMoney } from './csvExport';
+import { csvMoneyForCurrency } from './csvExport';
 import type { IlVatReturn } from './tax/ilVatReturn';
 
 /**
@@ -24,7 +24,10 @@ export const IL_VAT_REPORT_CSV_HEADERS: string[] = ilVatReportCsvHeaders('ILS');
  * the shared `csvMoney` writer (no division by 100, which can lose a cent at large magnitudes).
  * Box 7 is a positive reclaim amount when the return is negative. Pure; nothing is filed.
  */
-export function ilVatReportCsvRows(report: IlVatReturn): Array<Array<string | number>> {
+export function ilVatReportCsvRows(report: IlVatReturn, currency = 'ILS'): Array<Array<string | number>> {
+  // The amount column is labelled with this currency, so its figures must be in that currency's
+  // minor units: an ILS report is 2 digits, but the same writer is right if a book files in JPY.
+  const csvMoney = csvMoneyForCurrency(/^[A-Z]{3}$/.test(String(currency).toUpperCase()) ? String(currency).toUpperCase() : 'ILS');
   return [
     ['Header', 'VAT Registration', 'מספר עוסק מורשה', report.registration.split(':').pop() || report.registration],
     ['Header', 'Start Date', 'מתאריך', report.startDate],

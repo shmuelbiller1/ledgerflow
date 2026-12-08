@@ -67,7 +67,6 @@
  "fixed-hundred|src/lib/assetDisposal.ts|retainedCostAdditions": 1,
  "fixed-hundred|src/lib/assetFromBill.ts|assetCandidates": 1,
  "fixed-hundred|src/lib/budgetActual.ts|computeBudgetActual": 1,
- "fixed-hundred|src/lib/customerCreditLimits.ts|money": 1,
  "fixed-hundred|src/lib/dataChecks.ts|run": 1,
  "fixed-hundred|src/lib/dunningLetters.ts|dunningAmountText": 1,
  "fixed-hundred|src/lib/expensePolicy.ts|money": 1,
