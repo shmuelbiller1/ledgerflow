@@ -504,12 +504,21 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
           const firstInvNumber = String(invAfter1.docs[0].data().number ?? '');
           assert.ok(firstInvNumber.length > 0, 'Generated recurring draft invoice must allocate an invoice number');
 
+          const expectedBookRecipients = [ctx.uids.ownerA, ctx.uids.accountantA, ctx.uids.bookkeeperA].sort();
           const notifAfter1 = await ctx.db
             .collection('notifications')
             .where('workspaceId', '==', ctx.wsA)
             .where('eventKey', '==', notifEventKey)
             .get();
-          assert.equal(notifAfter1.docs.length, 1, 'First cron pass must emit exactly 1 draft_ready notification');
+          assert.equal(
+            notifAfter1.docs.length,
+            expectedBookRecipients.length,
+            'First cron pass must emit 1 draft_ready notification per BOOKS member (excluding viewerA)',
+          );
+          assert.deepEqual(
+            notifAfter1.docs.map((d) => String(d.data().uid)).sort(),
+            expectedBookRecipients,
+          );
 
           // Rewind nextOccurrence to `dueDate` before replay so the second pass exercises recurrenceOccurrenceKey + eventKey idempotency
           await ctx.db.collection('recurring').doc(ruleId).update({ nextOccurrence: dueDate });
@@ -539,7 +548,15 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
             .where('workspaceId', '==', ctx.wsA)
             .where('eventKey', '==', notifEventKey)
             .get();
-          assert.equal(notifAfter2.docs.length, 1, 'Same-day cron replay must not duplicate the draft_ready notification');
+          assert.equal(
+            notifAfter2.docs.length,
+            expectedBookRecipients.length,
+            'Same-day cron replay must not duplicate draft_ready notifications across BOOKS members',
+          );
+          assert.deepEqual(
+            notifAfter2.docs.map((d) => d.id).sort(),
+            notifAfter1.docs.map((d) => d.id).sort(),
+          );
         } finally {
           await lockClient.query('SELECT pg_advisory_unlock(913013013)').catch(() => {});
           lockClient.release();

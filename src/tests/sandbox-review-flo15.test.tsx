@@ -432,12 +432,67 @@ describe(
       assert.equal((await f.data(`bankLines/${lineId}`))?.status, 'matched');
       assert.equal((await f.data(`bankLines/${lineId}`))?.matchedTransactionId, entryId);
 
-      // 3. Replaying accept with the stale draft revision is refused (409) and never double-posts the entry
-      await assert.rejects(
-        () => f.change({ kind: 'accept', revision: draft.revision }),
-        (err: unknown) => typeof err === 'object' && err !== null && (err as { status?: number }).status === 409,
-      );
-      assert.equal(await f.count('transactions'), 1, 'Stale accept retry must not duplicate live ledger entry');
+      // 3. Replaying accept with a stale revision returns outcome 'review-changed' without double-posting,
+      //    and retrying a newly drafted step with the refreshed revision succeeds cleanly
+      const staleReplay = await f.change({ kind: 'accept', revision: draft.revision });
+      assert.equal(staleReplay.outcome, 'review-changed', 'Stale revision replay must report review-changed');
+      assert.deepEqual(staleReplay.accepted, []);
+      assert.equal(await f.count('transactions'), 1, 'Stale accept replay must not duplicate live ledger entry');
+
+      const entryId2 = f.id('utilities-entry');
+      const lineId2 = f.id('bank-line-2');
+      await live.doc(`bankLines/${lineId2}`).create({
+        id: lineId2,
+        workspaceId: f.workspaceId,
+        bankAccountId: bankAccId,
+        accountId: bankAccId,
+        date: '2026-09-10',
+        description: 'SEPTEMBER UTILITIES ACH',
+        amountCents: -4_000,
+        currency: 'USD',
+        status: 'unmatched',
+      });
+      const draft2 = await f.add('reconciliations.reconcile', {
+        operations: [
+          {
+            id: entryId2,
+            type: 'createTransaction',
+            data: {
+              date: '2026-09-10',
+              description: 'September utilities (reconciled)',
+              currency: 'USD',
+              totalAmountCents: 4_000,
+              type: 'expense',
+              status: 'completed',
+              isCleared: true,
+              clearanceDate: '2026-09-30',
+              lines: [
+                { accountId: rentAccId, accountName: 'Rent', amountCents: 4_000 },
+                { accountId: bankAccId, accountName: 'Bank', amountCents: -4_000 },
+              ],
+            },
+          },
+          {
+            id: lineId2,
+            type: 'updateBankLine',
+            data: { status: 'matched', matchedTransactionId: entryId2 },
+          },
+        ],
+      });
+      const preview2Tb = await readTrialBalance(f.draft);
+      assert.equal(preview2Tb.totalDebit, 16_500);
+      assert.equal(preview2Tb.totalCredit, 16_500);
+
+      const staleSecondAccept = await f.change({ kind: 'accept', revision: accepted.revision });
+      assert.equal(staleSecondAccept.outcome, 'review-changed', 'Stale revision on pending step must leave live books untouched');
+      assert.equal(staleSecondAccept.revision, draft2.revision);
+      assert.deepEqual(staleSecondAccept.accepted, []);
+      assert.equal(await f.count('transactions'), 1);
+
+      const retriedAccept = await f.change({ kind: 'accept', revision: staleSecondAccept.revision });
+      assert.equal(retriedAccept.outcome, 'accepted');
+      assert.equal(await f.count('transactions'), 2);
+      assert.deepEqual(await readTrialBalance(live), preview2Tb);
     });
   },
 );

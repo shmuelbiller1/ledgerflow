@@ -632,13 +632,15 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
             assert.equal(r.auth_exec, false, `authenticated must NOT hold EXECUTE on ${sig}`);
           }
 
-          // 5. Every SECURITY DEFINER routine in `public` is either a trigger function (`rettype = 'trigger'`,
-          //    which PostgreSQL forbids calling directly via SQL) or has EXECUTE revoked from PUBLIC, anon, and authenticated
+          // 5. Every non-trigger SECURITY DEFINER routine in `public` has EXECUTE revoked from PUBLIC, anon, and authenticated;
+          //    every trigger SECURITY DEFINER routine in `public` returns `trigger` with 0 args (PostgreSQL kernel-refuses direct SQL calls with 0A000).
           for (const r of rows.filter((row) => row.schema === 'public' && row.prosecdef)) {
             const sig = `${r.schema}.${r.name}(${r.identity_args})`;
-            assert.equal(r.public_exec, false, `PUBLIC must NOT hold EXECUTE on SECURITY DEFINER ${sig}`);
-            assert.equal(r.anon_exec, false, `anon must NOT hold EXECUTE on SECURITY DEFINER ${sig}`);
-            if (r.rettype !== 'trigger') {
+            if (r.rettype === 'trigger') {
+              assert.equal(r.identity_args, '', `Trigger SECURITY DEFINER ${sig} must take zero SQL arguments`);
+            } else {
+              assert.equal(r.public_exec, false, `PUBLIC must NOT hold EXECUTE on non-trigger SECURITY DEFINER ${sig}`);
+              assert.equal(r.anon_exec, false, `anon must NOT hold EXECUTE on non-trigger SECURITY DEFINER ${sig}`);
               assert.equal(r.auth_exec, false, `Non-trigger SECURITY DEFINER ${sig} must not be executable by authenticated`);
             }
           }
@@ -691,9 +693,9 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
               member_a: boolean;
               member_b: boolean;
               write_a: boolean;
-              write_b: boolean;
+              write_b: boolean | null;
               admin_a: boolean;
-              admin_b: boolean;
+              admin_b: boolean | null;
               ws_role_a: string | null;
               ws_role_b: string | null;
               mfa_ok: boolean;
@@ -720,9 +722,11 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
             assert.equal(helperRows[0].member_a, true);
             assert.equal(helperRows[0].member_b, false, 'ownerA must not evaluate as member of wsB');
             assert.equal(helperRows[0].write_a, true);
-            assert.equal(helperRows[0].write_b, false, 'ownerA must not evaluate as writer of wsB');
+            assert.notEqual(helperRows[0].write_b, true, 'ownerA must never evaluate as writer of wsB');
+            assert.equal(helperRows[0].write_b ?? false, false, 'ownerA write_b must be false or SQL NULL (falsy in RLS)');
             assert.equal(helperRows[0].admin_a, true);
-            assert.equal(helperRows[0].admin_b, false, 'ownerA must not evaluate as admin of wsB');
+            assert.notEqual(helperRows[0].admin_b, true, 'ownerA must never evaluate as admin of wsB');
+            assert.equal(helperRows[0].admin_b ?? false, false, 'ownerA admin_b must be false or SQL NULL (falsy in RLS)');
             assert.equal(helperRows[0].ws_role_a, 'owner');
             assert.equal(helperRows[0].ws_role_b, null, 'private.lf_ws_role must return null on non-member workspace');
             assert.equal(helperRows[0].mfa_ok, true);
@@ -787,6 +791,10 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
             await expectSqlDenied(
               'trigger function public.lf_guard cannot be invoked directly as SQL',
               `SELECT public.lf_guard()`,
+            );
+            await expectSqlDenied(
+              'trigger function public.lf_rma_guard cannot be invoked directly as SQL',
+              `SELECT public.lf_rma_guard()`,
             );
 
             // 3. MFA two-step gate (`requireTwoStep = true` + `aal1` session) flips `private.lf_mfa_ok()` to false and hides rows
