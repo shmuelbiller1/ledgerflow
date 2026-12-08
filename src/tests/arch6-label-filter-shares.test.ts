@@ -55,3 +55,23 @@ describe('ARCH-6: the label filter shares split lines', () => {
     }
   });
 });
+
+describe('ARCH-6 step 2b: project profitability shares split cost lines', () => {
+  test('a cost line split 1:3 between two projects counts its share in each, and the total is kept', async () => {
+    const { computeProjectProfitability } = await import('../lib/projectProfitability');
+    const { makeChartAccount } = await import('./fixtures');
+    const accounts = [
+      makeChartAccount({ id: 'cash', code: '1000', name: 'Cash', type: 'asset', category: 'Cash' }),
+      makeChartAccount({ id: 'materials', code: '5100', name: 'Materials', type: 'expense', category: 'Expenses' }),
+    ];
+    const bill = entry('bill', [
+      { accountId: 'materials', amountCents: 10_000, splitAllocations: [
+        { dimensions: { project: 'Kitchen' }, weight: 1 }, { dimensions: { project: 'Roof' }, weight: 3 },
+      ] },
+      { accountId: 'cash', amountCents: -10_000 },
+    ]);
+    const rows = computeProjectProfitability({ invoices: [], transactions: [bill], accounts });
+    const cost = Object.fromEntries(rows.map(r => [r.project, r.expenseCents]));
+    assert.deepEqual(cost, { Kitchen: 2_500, Roof: 7_500 });
+  });
+});
