@@ -125,3 +125,18 @@ describe('ARCH-6 step 2d: snapshots and the drill-down share split lines', () =>
     assert.equal(out.totalCents, 6_000);
   });
 });
+
+describe('ARCH-6 step 2e: allocation parts for pivots and budgets', () => {
+  test('a line allocated across two labels at once splits into one part per allocation, carrying both labels', async () => {
+    const { lineAllocationParts } = await import('../lib/labelShares');
+    const line: TransactionLine = { accountId: 'power', amountCents: 1_001, baseAmountCents: 3_000, splitAllocations: [
+      { dimensions: { property: 'House 1', project: 'Roof' }, weight: 1 },
+      { dimensions: { property: 'House 2', project: 'Kitchen' }, weight: 1 },
+    ] };
+    const parts = lineAllocationParts(line, ['property', 'project']);
+    assert.deepEqual(parts.map(p => [p.dimensions?.property, p.dimensions?.project]), [['House 1', 'Roof'], ['House 2', 'Kitchen']]);
+    assert.equal(parts.reduce((s, p) => s + p.amountCents, 0), 1_001);
+    assert.equal(parts.reduce((s, p) => s + (p.baseAmountCents ?? 0), 0), 3_000);
+    assert.deepEqual(lineAllocationParts(line, ['fund']), [line], 'allocations that name none of the labels leave the line whole');
+  });
+});
