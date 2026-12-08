@@ -54,3 +54,24 @@ export function entriesByLabelValue(transactions: readonly Transaction[], dimens
   }
   return byValue;
 }
+
+/**
+ * A line's allocation parts for grouping by several labels at once (a pivot's rows and columns): when its
+ * `splitAllocations` name any of the labels, one part per allocation, carrying all that allocation's labels
+ * and its weight's share in whole cents (both currencies); otherwise the line itself. Parts add back to the line.
+ */
+export function lineAllocationParts(line: TransactionLine, dimensionIds: readonly string[]): TransactionLine[] {
+  const allocs = Array.isArray(line.splitAllocations) ? line.splitAllocations : [];
+  if (!allocs.some(a => dimensionIds.some(id => a?.dimensions?.[id]))) return [line];
+  const weights = allocs.map(a => Number(a?.weight) || 0);
+  const cents = shares(Math.trunc(Number(line.amountCents) || 0), weights);
+  const home = line.baseAmountCents === undefined ? null : shares(Math.trunc(Number(line.baseAmountCents) || 0), weights);
+  if (!cents || (line.baseAmountCents !== undefined && !home)) return [line];
+  const { splitAllocations: _s, ...rest } = line;
+  return allocs.map((alloc, i) => ({
+    ...rest,
+    amountCents: cents[i],
+    ...(home ? { baseAmountCents: home[i] } : {}),
+    dimensions: { ...(line.dimensions || {}), ...(alloc?.dimensions || {}) },
+  }));
+}
