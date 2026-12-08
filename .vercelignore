@@ -46,10 +46,11 @@ work/
 **/*.spec.ts
 **/*.spec.tsx
 
-# Developer/CI scripts — keep ONLY the two invoked by `npm run build`
+# Developer/CI scripts — keep ONLY the three invoked by `npm run build`
 /scripts/*
 !/scripts/vercel-csp.ts
 !/scripts/generate-supabase-config.mjs
+!/scripts/generate-commands.ts
 
 # Root documentation, AI instructions, linter/test configs, and quality-ratchet baselines
 **/AGENTS.md
@@ -60,7 +61,8 @@ work/
 /README.md
 /security_spec.md
 /assistant/README.md
-/assistant/SYSTEM_PROMPT.md
+# (kept: `npm run build` runs scripts/generate-commands.ts, which compiles this prompt into
+# assistant/systemPrompt.generated.ts — the shipped starting prompt for every assistant request)
 /assistant/tools.json
 /bug-patterns-baseline.json
 /bug-patterns-sites.json
@@ -85,8 +87,10 @@ work/
 /.sonarcloud.properties
 /playwright.browser.config.ts
 
-# Markdown anywhere is documentation, never read at runtime (README files under src/)
+# Markdown anywhere is documentation, never read at runtime (README files under src/) — except the
+# assistant system prompt, which `npm run build` compiles into assistant/systemPrompt.generated.ts
 **/*.md
+!/assistant/SYSTEM_PROMPT.md
 # Code only scripts and tests import: no build entry reaches it (src/tests/vercel-ignore-boundary.test.ts
 # walks the imports from every entry and fails if any of these is ever imported by the app or server)
 /src/lib/historicExposure.ts
@@ -108,6 +112,13 @@ work/
 /security-kev-exceptions.json
 /src/vite-env.d.ts
 /src/server/services/bidi-js.d.ts
+
+# (#1232) Generated command artifacts: `npm run build` regenerates them from the command registry
+# before Vite/esbuild read them (scripts/generate-commands.ts, 1.03 MiB + 0.38 MiB of the 20 MiB
+# context). Nothing reads the committed copies at build or runtime, and the staleness check in
+# src/tests/commands-generated.test.ts pins the committed bytes, so a changed command still fails CI.
+/src/lib/commandSchemas.generated/
+/src/lib/commandManifests.generated/
 
 # Type-only model declarations: Vite/esbuild erase their imports. The boundary test pins
 # type-only declarations and import edges; TypeScript checks run separately in CI.

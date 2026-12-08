@@ -6,7 +6,7 @@ import { openSandbox, reviewSandbox, type SandboxReviewIntent } from '../server/
 import { Firestore } from '../server/db/firestore';
 import { sandboxBatch, type SandboxBatch } from '../server/db/pg/sandboxBatch';
 import { MAX_PENDING_STEPS } from '../server/db/pg/sandboxReviewStore';
-import { quoteIdent } from '../server/db/pg/sql';
+import { isRetryable, quoteIdent } from '../server/db/pg/sql';
 import { customerCreateCommand } from '../server/commands/customers';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { moduleRecords } from '../server/services/moduleService';
@@ -303,6 +303,37 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     assert.match(refused.steps[0].failureReason || '', /open tasks at most/);
     assert.equal(await f.count('documents'), MAX_OPEN_TASKS);
     assert.equal(await f.count('auditLogs'), 0);
+  });
+
+  test('#953: a connection dropped between attempts is retried, not reported as a failed review', async t => {
+    const f = await setup(t);
+    // The exact failure behind #953: under shard load the socket (or the server) went away after the
+    // attempt had done its work. The transaction left nothing committed, so another attempt is safe —
+    // and the review must finish with one draft step and one live record, never a half-written batch.
+    const lost = Object.assign(new Error('Connection terminated unexpectedly'), { code: 'ECONNRESET' });
+    assert.equal(isRetryable(lost), true);
+    assert.equal(isRetryable(Object.assign(new Error('admin shutdown'), { code: '57P01' })), true);
+    assert.equal(isRetryable(Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' })), false,
+      'a cancelled statement is the caller\'s own timeout and is not retried');
+    assert.equal(isRetryable(Object.assign(new Error('duplicate key'), { code: '23505' })), false);
+    let attempts = 0;
+    const flakyDb = new class extends Firestore {
+      override [sandboxBatch]<R>(work: (batch: SandboxBatch) => Promise<R>): Promise<R> {
+        return super[sandboxBatch](async batch => {
+          const result = await work(batch);
+          if (attempts++ === 0) throw lost;
+          return result;
+        });
+      }
+    }({ connectionString: url });
+    t.after(() => flakyDb.terminate());
+    const pending = await reviewSandbox(request(f.owner), f.scope, { kind: 'add', command: 'tasks.create', input: f.task() }, flakyDb);
+    assert.equal(pending.steps.length, 1);
+    assert.equal(attempts, 2, 'the dropped attempt was retried exactly once');
+    assert.equal(await f.count('documents'), 0, 'nothing from the dropped attempt reached the live books');
+    const accepted = await reviewSandbox(request(f.owner), f.scope, { kind: 'accept', revision: pending.revision }, flakyDb);
+    assert.equal(accepted.steps[0].state, 'accepted');
+    assert.equal(await f.count('documents'), 1, 'the accepted step wrote exactly one live record');
   });
 
   test('a transactional retry reuses allocated ids and delivers only the committed acceptance', async t => {

@@ -234,13 +234,32 @@ export function translateError(err: unknown, context: string): unknown {
 export const COLLECTION_ID = /^[A-Za-z_][A-Za-z0-9_]{0,62}$/;
 
 
+/**
+ * A serialization failure or deadlock, or the connection that carried the attempt going away before
+ * the transaction could commit (#953). Both are safe to retry: a serializable transaction that did
+ * not commit left nothing behind, and a connection dropped mid-attempt rolled its work back with it.
+ * The connection errors are the same class `translateError` maps to UNAVAILABLE.
+ */
 const RETRYABLE_SQLSTATES = new Set(['40001', '40P01']);
+/**
+ * The server shut down (57P01 admin_shutdown, 57P02 crash_shutdown, 57P03 cannot_connect_now) or the
+ * socket died (08000/08003/08006 and the Node network codes below). 57014 (a cancelled statement) is
+ * deliberately absent: that cancel is the caller's own timeout, and retrying it would ignore it.
+ */
+const RETRYABLE_CONNECTION_STATES = new Set(['57P01', '57P02', '57P03', '08000', '08003', '08006']);
+const RETRYABLE_SOCKET_CODES = /^(ECONNRESET|ECONNREFUSED|EPIPE|ETIMEDOUT|ENOTFOUND|EAI_AGAIN)/;
+
+function isLostConnection(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && (RETRYABLE_CONNECTION_STATES.has(code) || RETRYABLE_SOCKET_CODES.test(code));
+}
 
 export function isRetryable(err: unknown): boolean {
   if (err instanceof FirestoreError) {
+    if (err.code !== 10) return false;
     const cause = err.cause;
-    return err.code === 10 && cause instanceof pg.DatabaseError && RETRYABLE_SQLSTATES.has(cause.code || '');
+    return (cause instanceof pg.DatabaseError && RETRYABLE_SQLSTATES.has(cause.code || '')) || isLostConnection(cause);
   }
-  return err instanceof pg.DatabaseError && RETRYABLE_SQLSTATES.has(err.code || '');
+  return (err instanceof pg.DatabaseError && RETRYABLE_SQLSTATES.has(err.code || '')) || isLostConnection(err);
 }
 

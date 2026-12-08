@@ -1,5 +1,6 @@
 import { toast } from 'sonner';
 import { getIdToken } from '../firebase';
+import { readPrintPaper, type PrintPaper } from '../lib/printLayout';
 
 /** Every document the server can print (documentRoutes.ts PDF_TYPES; BA-08). */
 export type PdfDocumentKind = 'invoice' | 'estimate' | 'creditNote' | 'payment' | 'statement' | 'purchaseOrder' | 'bill' | 'vendorCredit' | 'cheque';
@@ -9,7 +10,7 @@ async function requestDocumentPdfResponse(
   id: string,
   workspaceId: string,
   period?: { startDate?: string; endDate?: string },
-  options?: { preview?: boolean }
+  options?: { preview?: boolean; paper?: PrintPaper }
 ): Promise<Response> {
   if (!workspaceId) throw new Error('Workspace ID is required to generate PDF');
   if (!id) throw new Error('Document ID is required');
@@ -24,6 +25,9 @@ async function requestDocumentPdfResponse(
   if (period?.startDate) query.set('startDate', period.startDate);
   if (period?.endDate) query.set('endDate', period.endDate);
   if (options?.preview) query.set('preview', '1');
+  // H-11/H-12 (#1222): these documents print on the paper the person chose for reports, remembered
+  // per browser by PrintLayoutControl; `a4` is the server's default when nothing is remembered.
+  query.set('paper', options?.paper ?? readPrintPaper());
   const res = await fetch(`/api/v1/documents/${type}/${encodeURIComponent(id)}/pdf?${query}`, {
     headers
   });
@@ -41,7 +45,7 @@ export async function fetchDocumentPdfBlob(
   id: string,
   workspaceId: string,
   period?: { startDate?: string; endDate?: string },
-  options?: { preview?: boolean }
+  options?: { preview?: boolean; paper?: PrintPaper }
 ): Promise<Blob> {
   const res = await requestDocumentPdfResponse(type, id, workspaceId, period, options);
   return await res.blob();
@@ -83,11 +87,11 @@ export async function downloadDocumentPdf(
 }
 
 /** Downloads several documents of one kind as PDFs in one zip file (Y-18). */
-export async function downloadDocumentsZip(type: Exclude<PdfDocumentKind, 'statement'>, ids: string[], workspaceId: string): Promise<void> {
+export async function downloadDocumentsZip(type: Exclude<PdfDocumentKind, 'statement'>, ids: string[], workspaceId: string, paper: PrintPaper = readPrintPaper()): Promise<void> {
   const res = await fetch('/api/v1/documents/zip', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getIdToken()}` },
-    body: JSON.stringify({ workspaceId, type, ids }),
+    body: JSON.stringify({ workspaceId, type, ids, paper }),
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
