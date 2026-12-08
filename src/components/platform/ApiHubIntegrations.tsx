@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, PlugZap, RefreshCw, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Mail, PlugZap, RefreshCw, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { commandErrorMessage, runCommand } from '../../lib/runCommand';
 import { workspaceScope } from '../../lib/serverAction';
@@ -12,7 +12,7 @@ export interface ClientIntegrationConnection {
   provider: string;
   displayName: string;
   externalAccountId: string | null;
-  status: 'connected' | 'reauth_required' | 'disconnected' | 'error';
+  status: 'connected' | 'pending_auth' | 'reauth_required' | 'disconnected' | 'error';
   scopes: string[];
   credentialLastFour: string | null;
   syncCursor: string | null;
@@ -232,6 +232,31 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
     });
   };
 
+  // INT-1 pilot: Gmail through Composio (read-only). After the Google sign-in, "Check sign-in" asks Composio,
+  // so "connected" is what Composio says, never what the address bar says.
+  const gmailCommand = (command: string, input: Record<string, string>) => runLockedAction(`gmail:${command}`, async () => {
+    if (!workspaceId || !canManage) return false;
+    const scope = workspaceScope(() => workspaceRef.current);
+    try {
+      const res = await runCommand<{ data?: { connectUrl?: string; connection?: { status?: string } } }>({
+        path: `/api/v1/commands/integration.gmail${command}`,
+        method: 'POST',
+        body: { workspaceId, input },
+      });
+      if (!scope.isCurrent()) return false;
+      const link = res?.data?.connectUrl;
+      if (link?.startsWith('https://')) window.location.assign(link);
+      else if (command === 'connectrefresh') toast.message(`Gmail: ${res?.data?.connection?.status ?? 'unknown'}`);
+      await refreshIntegrations();
+      return true;
+    } catch (err) {
+      if (scope.isCurrent()) toast.error(commandErrorMessage(err) || 'Gmail request failed');
+      return false;
+    }
+  });
+  const gmailActive = connections.some(c => c.provider === 'gmail' && (c.status === 'connected' || c.status === 'pending_auth'));
+  const gmailButton = 'px-3 py-1.5 rounded-md border border-[var(--line)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50 cursor-pointer';
+
   const handleResolveQuarantine = async (
     exceptionId: string,
     mode: 'retry' | 'dismiss',
@@ -289,6 +314,18 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
               Inbound webhooks verify raw-body HMAC signatures at <code className="font-mono text-xs">/api/webhooks/:provider</code> and route all mutations through registered commands.
             </p>
           </div>
+          <div className="flex items-center gap-2 shrink-0">
+          {canManage && !gmailActive && (
+            <button
+              type="button"
+              onClick={() => { void gmailCommand('connectstart', { callbackUrl: window.location.href }); }}
+              disabled={busyLocks.includes('gmail:connectstart')}
+              className={gmailButton}
+            >
+              <Mail size={13} aria-hidden="true" className="inline mr-1" />
+              Connect Gmail
+            </button>
+          )}
           <button
             type="button"
             onClick={() => { void refreshIntegrations(); }}
@@ -298,6 +335,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
             <RefreshCw size={13} className={cn(loading && 'animate-spin')} aria-hidden="true" />
             Refresh
           </button>
+          </div>
         </div>
 
         {connections.length === 0 ? (
@@ -340,7 +378,19 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                       <p className="text-xs text-rose-600 font-medium">{conn.lastError}</p>
                     )}
                   </div>
-                  {canManage && conn.status !== 'disconnected' && (
+                  {canManage && conn.provider === 'gmail' && conn.status !== 'disconnected' && (
+                    <div className="flex gap-2 shrink-0">
+                      {conn.status !== 'connected' && (
+                        <button type="button" className={gmailButton} onClick={() => { void gmailCommand('connectrefresh', { connectionId: conn.id }); }}>
+                          Check sign-in
+                        </button>
+                      )}
+                      <button type="button" className={gmailButton} onClick={() => { void gmailCommand('disconnect', { connectionId: conn.id }); }}>
+                        Disconnect
+                      </button>
+                    </div>
+                  )}
+                  {canManage && conn.status !== 'disconnected' && conn.status !== 'pending_auth' && (
                     <button
                       type="button"
                       disabled={syncing}

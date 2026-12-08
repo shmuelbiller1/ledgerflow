@@ -6,7 +6,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "name": COMMAND_SCHEMA_PARTS.part62,
     "businessType": COMMAND_SCHEMA_PARTS.part56,
-    "currency": COMMAND_SCHEMA_PARTS.part96,
+    "currency": COMMAND_SCHEMA_PARTS.part97,
     "personal": COMMAND_SCHEMA_PARTS.part29
   },
   "additionalProperties": false

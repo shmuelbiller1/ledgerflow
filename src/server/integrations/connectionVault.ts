@@ -9,6 +9,7 @@ export const INTEGRATION_PROVIDERS = [
   'shopify',
   'plaid',
   'gocardless',
+  'gmail',
   'csv_import',
   'custom',
 ] as const;
@@ -91,6 +92,12 @@ export async function upsertIntegrationConnection(
     credentials: IntegrationCredentialMaterial;
     metadata?: Record<string, string | number | boolean | null>;
     now?: () => Date;
+    /**
+     * A sign-in that is not connected (pending or ended) may be replaced by a new account at the provider: a
+     * reconnect. The connection keeps its id, cursor and links. A connected one is never rebound. `onRebind`
+     * hears the account id that was replaced (inside the transaction, so the last call is the one that stuck).
+     */
+    rebind?: { onRebind: (previousExternalAccountId: string | null) => void };
   },
 ): Promise<PublicIntegrationConnection> {
   if (!input.workspaceId.trim()) {
@@ -119,11 +126,18 @@ export async function upsertIntegrationConnection(
       );
     }
     const requestedExternalAccountId = input.externalAccountId !== undefined ? input.externalAccountId : undefined;
+    const changesAccount =
+      Boolean(existing?.externalAccountId) &&
+      requestedExternalAccountId !== undefined &&
+      requestedExternalAccountId !== existing?.externalAccountId;
+    if (existing && changesAccount && input.rebind && existing.status === 'connected') {
+      throw Object.assign(new Error('This connection is connected; disconnect it before signing in again'), { status: 409, code: 'ALREADY_CONNECTED' });
+    }
+    if (input.rebind) input.rebind.onRebind(changesAccount ? existing?.externalAccountId ?? null : null);
     if (
       existing
-      && existing.externalAccountId
-      && requestedExternalAccountId !== undefined
-      && requestedExternalAccountId !== existing.externalAccountId
+      && changesAccount
+      && !input.rebind
     ) {
       throw Object.assign(
         new Error('Cannot rebind an existing integration connection to a different external account; create a new connection instead'),
