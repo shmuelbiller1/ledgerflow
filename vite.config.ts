@@ -15,7 +15,11 @@ export default defineConfig({
   resolve: {
     alias: {
       react: path.resolve('./node_modules/react'),
-      'react-dom': path.resolve('./node_modules/react-dom')
+      'react-dom': path.resolve('./node_modules/react-dom'),
+      // The Excel library's build without old-browser polyfills (core-js, regenerator): about 20 KB smaller
+      // compressed. Every browser the app supports runs it natively; checked in Chromium (write, read back,
+      // Hebrew text, styles, CSV). Only the browser build uses this; Node tests keep the package's own entry.
+      exceljs: path.resolve('./node_modules/exceljs/dist/exceljs.bare.min.js'),
     },
     dedupe: ['react', 'react-dom']
   },

@@ -197,6 +197,9 @@
     },
     "exceljs": {
       "unzipper": "^0.12.5"
+    },
+    "archiver-utils": {
+      "glob": "14.0.6"
     }
   },
   "lint-staged": {
