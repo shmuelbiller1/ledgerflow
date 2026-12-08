@@ -2883,6 +2883,111 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_integration_gmailconnectrefresh#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_integration_gmailconnectrefresh",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "integration.gmailconnectrefresh",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_integration_gmailconnectstart#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_integration_gmailconnectstart",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "integration.gmailconnectstart",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_integration_gmaildisconnect#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_integration_gmaildisconnect",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "integration.gmaildisconnect",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_integration_retryexception#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_integration_retryexception",
@@ -9868,6 +9973,7 @@
         "src/tests/r3-report-pack.test.tsx",
         "src/tests/r4-report-notes.test.tsx",
         "src/tests/r5-every-report-speed.test.tsx",
+        "src/tests/r8-receipt-checklist-readiness.test.tsx",
         "src/tests/record-details-connected.test.tsx",
         "src/tests/record-details-launcher.test.tsx",
         "src/tests/record-loading-a282.test.tsx",
@@ -10088,8 +10194,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -10103,6 +10212,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -10421,8 +10531,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -10436,6 +10549,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -10754,8 +10868,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -10769,6 +10886,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -11087,8 +11205,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -11102,6 +11223,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -11420,8 +11542,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -11435,6 +11560,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -11753,8 +11879,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -11768,6 +11897,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -12086,8 +12216,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12101,6 +12234,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -12419,8 +12553,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12434,6 +12571,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -12752,8 +12890,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -12767,6 +12908,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -13085,8 +13227,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -13100,6 +13245,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -14187,8 +14333,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14202,6 +14351,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -14520,8 +14670,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14535,6 +14688,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -14853,8 +15007,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -14868,6 +15025,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -15186,8 +15344,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -15201,6 +15362,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -15519,8 +15681,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -15534,6 +15699,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -15852,8 +16018,11 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
@@ -15867,6 +16036,7 @@
         "src/tests/idempotency-identity.test.ts",
         "src/tests/import-column-maps.test.ts",
         "src/tests/incoming-events.test.ts",
+        "src/tests/int1-composio-gmail.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/int6-checkout-idempotency.test.ts",
         "src/tests/int7-online-overpayment.test.ts",
@@ -17367,6 +17537,8 @@
         "src/tests/close-package.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
         "src/tests/lifecycle-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -17403,6 +17575,7 @@
         "src/tests/client-queries.test.ts",
         "src/tests/close-package.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/lifecycle-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -17439,6 +17612,7 @@
         "src/tests/client-queries.test.ts",
         "src/tests/close-package.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/lifecycle-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -18052,7 +18226,8 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -18087,7 +18262,10 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -18122,7 +18300,8 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -18157,7 +18336,8 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -20315,7 +20495,9 @@
       },
       "relatedTests": [
         "src/tests/commands-workspace.test.ts",
-        "src/tests/commands.test.ts"
+        "src/tests/commands.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -20357,7 +20539,7 @@
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20386,12 +20568,114 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/integrations.ts:integration.gmailconnectrefresh#1",
+      "kind": "command",
+      "operation": "integration.gmailconnectrefresh",
+      "source": "src/server/commands/integrations.ts",
+      "line": 1,
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
+        "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/layers-guard.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/integrations.ts:integration.gmailconnectstart#1",
+      "kind": "command",
+      "operation": "integration.gmailconnectstart",
+      "source": "src/server/commands/integrations.ts",
+      "line": 1,
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
+        "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/layers-guard.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/integrations.ts:integration.gmaildisconnect#1",
+      "kind": "command",
+      "operation": "integration.gmaildisconnect",
+      "source": "src/server/commands/integrations.ts",
+      "line": 1,
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "high",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
+        "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/layers-guard.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/integrations.ts:integration.retryexception#1",
       "kind": "command",
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20425,7 +20709,7 @@
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20460,7 +20744,7 @@
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20496,7 +20780,7 @@
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "707de3c67072061cb4162d480995de07926f4ca900148a0a5c2daa5f18b832b0",
+      "fingerprint": "dc86d1f012b3f875c322f4d84877d9dcfdfd90ee114dd53ddededf8f6f3a02ea",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23387,7 +23671,7 @@
       },
       "relatedTests": [
         "src/tests/commands-workspace.test.ts",
-        "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
         "src/tests/stages.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -23422,6 +23706,8 @@
         "src/tests/commands-generated.test.ts",
         "src/tests/commands-workspace.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/stages.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24062,6 +24348,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/transaction-housekeeping-commands.test.ts"
       ],
@@ -24925,6 +25212,8 @@
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
       ],
@@ -24959,7 +25248,10 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/pq4-addmember-no-invented-id.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -25054,7 +25346,9 @@
       },
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/pq4-addmember-no-invented-id.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
@@ -25652,9 +25946,11 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
-        "src/tests/m21-step2-stock-paths-refusal.test.ts"
+        "src/tests/m21-step2-stock-paths-refusal.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -25721,6 +26017,7 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
         "src/tests/m21-step2-stock-paths-refusal.test.ts"
@@ -25757,7 +26054,8 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
-        "src/tests/m21-step2-stock-paths-refusal.test.ts"
+        "src/tests/m21-step2-stock-paths-refusal.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -25789,9 +26087,11 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
-        "src/tests/m21-step2-stock-paths-refusal.test.ts"
+        "src/tests/m21-step2-stock-paths-refusal.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -25858,6 +26158,9 @@
         "src/tests/c86-send-day-db-shape.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/defaults-settings.test.tsx",
+        "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/setup-wizard-workspace-save.test.ts",
         "src/tests/workspace-settings-command.test.ts"
       ],
@@ -45314,6 +45617,7 @@
         "src/tests/r3-report-pack.test.tsx",
         "src/tests/r4-report-notes.test.tsx",
         "src/tests/r5-every-report-speed.test.tsx",
+        "src/tests/r8-receipt-checklist-readiness.test.tsx",
         "src/tests/record-details-connected.test.tsx",
         "src/tests/record-details-launcher.test.tsx",
         "src/tests/record-loading-a282.test.tsx",
