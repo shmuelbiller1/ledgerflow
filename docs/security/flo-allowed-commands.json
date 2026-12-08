@@ -97,6 +97,7 @@
     "project.create",
     "project.delete",
     "project.restore",
+    "query.close",
     "reconciliations.bankline",
     "reconciliations.banklinepay",
     "reconciliations.banklinesplit",
@@ -135,8 +136,10 @@
     "warranty.update",
     "watches.create",
     "watches.remove",
+    "workspace.dimensionnode",
     "workspace.importmap",
     "workspace.modules",
+    "workspace.settings",
     "workspace.setupcomplete"
   ]
 }

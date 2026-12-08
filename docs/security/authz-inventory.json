@@ -10087,6 +10087,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -10422,6 +10423,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -10757,6 +10759,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -11092,6 +11095,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -11427,6 +11431,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -11762,6 +11767,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -12097,6 +12103,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -12432,6 +12439,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -12767,6 +12775,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -13102,6 +13111,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -14206,6 +14216,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -14541,6 +14552,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -14876,6 +14888,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -15211,6 +15224,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -15546,6 +15560,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -15881,6 +15896,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
@@ -17398,6 +17414,7 @@
         "src/tests/close-package.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
         "src/tests/lifecycle-commands.test.ts"
       ],
@@ -17435,6 +17452,7 @@
         "src/tests/client-queries.test.ts",
         "src/tests/close-package.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/lifecycle-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -17471,6 +17489,7 @@
         "src/tests/client-queries.test.ts",
         "src/tests/close-package.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/lifecycle-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -18084,7 +18103,8 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -18119,7 +18139,10 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -18154,7 +18177,8 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -18189,7 +18213,8 @@
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/derived-commands.test.ts",
         "src/tests/dimension-axes-no-cap.test.ts",
-        "src/tests/dimension-nodes-migration-command.test.ts"
+        "src/tests/dimension-nodes-migration-command.test.ts",
+        "src/tests/flo15-label-query-steps.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -23457,6 +23482,7 @@
         "src/tests/commands-workspace.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/stages.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24097,6 +24123,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/transaction-housekeeping-commands.test.ts"
       ],
@@ -25906,7 +25933,9 @@
         "src/tests/c86-send-day-db-shape.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/defaults-settings.test.tsx",
+        "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/setup-wizard-workspace-save.test.ts",
         "src/tests/workspace-settings-command.test.ts"
       ],

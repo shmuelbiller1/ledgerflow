@@ -2,8 +2,10 @@ import { z } from 'zod';
 import { toGeminiDeclaration, type GeminiToolDeclaration } from '../../../assistant/gemini';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { RequestUser } from '../auth/requestUser';
-import { stepCommand, stepCommandNames } from '../commands/sandboxStepCommands';
-import type { AnyCommandDefinition } from '../commands/types';
+import { stepCommand, stepCommandNames, stepRisk } from '../commands/sandboxStepCommands';
+import type { AnyCommandDefinition, CommandDescription } from '../commands/types';
+import { dimensionNodeInput } from '../commands/dimensions';
+import { workspaceSettingsInput } from '../commands/workspaceSettingsPanel';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { assertWorkspaceActiveForCommand, CommandRefusal } from '../utils/commandExecutor';
 import { ASSISTANT_TOOL_LIMIT, commandToolSpec, geminiReadTools } from './assistantToolDefinitions';
@@ -15,6 +17,39 @@ const preferred = [
   'project.create', 'chartaccount.create', 'inventoryitem.save',
 ];
 
+// The public commands support wider edits than Flo's reviewed subsets. Offer schemas and examples
+// matching the enforced subset, not the public command's misleading broader description.
+const safeSettings = workspaceSettingsInput.pick({ name: true, paymentTermDays: true }).extend({
+  reportNotes: z.record(z.string(), z.string().max(2000)).optional(),
+}).strict();
+const safeNode = z.object({
+  createOnly: z.literal(true),
+  node: dimensionNodeInput.shape.node.unwrap().pick({ id: true, dimensionId: true, description: true, aliases: true, parentId: true })
+    .extend({ status: z.literal('active').optional() }).strict(),
+}).strict();
+const subsetRefusal = [{ code: 'SANDBOX_COMMAND_UNAVAILABLE', when: 'The request exceeds Flo’s safe subset.', next: 'Use the dedicated settings screen or ask for one supported change.' }];
+const bounded = new WeakMap<AnyCommandDefinition, AnyCommandDefinition>();
+function floDefinition(command: AnyCommandDefinition): AnyCommandDefinition {
+  const previous = bounded.get(command);
+  if (previous) return previous;
+  let describe: CommandDescription | undefined;
+  let input = command.input;
+  if (command.name === 'workspace.dimensionnode') {
+    describe = { sentence: 'Create one new active label value; existing values, consignment and migrations are unavailable through Flo.',
+      example: { createOnly: true, node: { dimensionId: 'property', id: 'north', description: 'North building' } }, refusals: subsetRefusal };
+    input = safeNode;
+  } else if (command.name === 'workspace.settings') {
+    describe = { sentence: 'Change only the workspace name, paymentTermDays, or save reportNotes; note deletion and other settings are unavailable through Flo.',
+      example: { name: 'Example company', paymentTermDays: 30 }, refusals: subsetRefusal };
+    input = safeSettings;
+  } else if (command.name === 'stages.move') {
+    describe = { ...command.describe, sentence: 'Move an invoice or bill to a configured stage; clearing a stage is unavailable through Flo.' };
+  }
+  const result = describe ? { ...command, describe, input } as AnyCommandDefinition : command;
+  bounded.set(command, result);
+  return result;
+}
+
 export function draftableCommands(workspace: Record<string, unknown>, user: RequestUser, issuedRole?: string) {
   const role = roleInWorkspace(workspace, user.uid);
   if (!LEDGER_WRITER_ROLES.includes(role) || (issuedRole !== undefined && !LEDGER_WRITER_ROLES.includes(issuedRole))) return [];
@@ -22,14 +57,14 @@ export function draftableCommands(workspace: Record<string, unknown>, user: Requ
   try { assertWorkspaceActiveForCommand(workspace, 'sandbox.review'); }
   catch (error) { if (error instanceof CommandRefusal) return []; throw error; }
   return stepCommandNames().map(stepCommand).filter(command =>
-    command.roles.some(r => r === role) && (issuedRole === undefined || command.roles.some(r => r === issuedRole)));
+    command.roles.some(r => r === role) && (issuedRole === undefined || command.roles.some(r => r === issuedRole))).map(floDefinition);
 }
 
 const declarations = new WeakMap<AnyCommandDefinition, GeminiToolDeclaration>();
 function declaration(command: AnyCommandDefinition) {
   let tool = declarations.get(command);
   if (!tool) {
-    tool = toGeminiDeclaration(commandToolSpec({ name: command.name, risk: command.risk, description: command.describe,
+    tool = toGeminiDeclaration(commandToolSpec({ name: command.name, risk: stepRisk(command.name), description: command.describe,
       inputSchema: z.toJSONSchema(command.input, { io: 'input', unrepresentable: 'any' }) }));
     declarations.set(command, tool);
   }
@@ -60,6 +95,8 @@ export function defaultAssistantTools(commands: readonly AnyCommandDefinition[])
  */
 export const QUESTION_AREAS: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/\b(stages?|workflows?)\b/i, ['stages']],
+  [/\b(questions? about (?:an? |the )?(?:entry|transaction)|close (?:a |the )?question)\b/i, ['query']],
+  [/\b(dimension|label value|label axis)\b/i, ['workspace']],
   [/\b(invoices?|invoic\w*|bill(ed)? (the |a )?(customer|client)|charge (the |a )?(customer|client)|write ?offs?|written off|bad debts?)\b/i, ['invoice', 'customer', 'creditnote']],
   [/\b(customers?|clients?)\b/i, ['customer', 'invoice', 'contact']],
   [/\b(bills?|suppliers?|vendors?|purchases?)\b/i, ['bill', 'vendor', 'vendorcredit']],
@@ -68,7 +105,7 @@ export const QUESTION_AREAS: ReadonlyArray<readonly [RegExp, readonly string[]]>
   [/\b(estimates?|quotes?|quotations?)\b/i, ['estimate', 'customer']],
   [/\b(journals?|entries|entry|reclass\w*|recategori[sz]\w*|accruals?|reverse|reversal|intercompany)\b/i, ['journal', 'journaltemplate', 'chartaccount']],
   [/\b(accounts?|chart of accounts|ledger accounts?)\b/i, ['chartaccount']],
-  [/\b(modules?|screens? on|screens? off|column mappings?|import (?:mapping|layout)|finish (?:workspace )?setup)\b/i, ['workspace']],
+  [/\b(modules?|screens? on|screens? off|workspace name|payment terms?|report notes?|column mappings?|import (?:mapping|layout)|finish (?:workspace )?setup)\b/i, ['workspace']],
   [/\b(inventory|stock|sku|items?|products?|units?|warehouses?|landed cost|cogs|returns?|rma|warrant(y|ies))\b/i, ['inventory', 'inventoryitem', 'rma', 'warranty']],
   [/\b(assets?|depreciat\w*|equipment|dispos\w*)\b/i, ['asset']],
   [/\b(bank lines?|bank transactions?|reconcil\w*|clearing)\b/i, ['reconciliations']],

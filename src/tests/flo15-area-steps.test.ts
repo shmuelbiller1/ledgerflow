@@ -54,8 +54,8 @@ test('FLO-15: the areas that need a live job, a provider call or another company
     ['consolidation.verify', 'reads other companies’ books'],
     // a person's own settings and the access areas are never Flo's
     ['user.preferences', 'a person’s own settings'],
-    // their service reads outside the step's transaction; the services must be made step-safe first (#1204)
-    ['query.ask', 'its service reads and writes with the handle, outside the step transaction'],
+    // Notifications must not escape a draft; ask/reply callbacks need a sandbox effect design.
+    ['query.ask', 'its post-commit notifications need a safe draft effect design'],
     ['workspace.addmember', 'who has access'],
   ]);
   for (const [name, reason] of Object.entries(out)) {

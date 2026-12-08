@@ -34,6 +34,37 @@ describe('stage drafts and acceptance on PostgreSQL', { skip: !url && 'LF_TEST_D
     assert.deepEqual((await f.data(id))?.sets, input.sets);
   });
 
+  for (const [label, sets, expected] of [
+    ['partial', { bill: ['Checked'] }, ['invoice: before Draft → Sent; after none', 'bill: before Received; after Checked']],
+    ['empty', {}, ['invoice: before Draft → Sent; after none', 'bill: before Received; after none']],
+  ] as const) test(`${label} stage replacement discloses both lists and accepts exactly that result`, async t => {
+    const f = await sandboxFixture(live, t, { prefix: `flo15-stage-${label}`, tables: ['documents'] });
+    const path = `documents/${f.workspaceId}_stageSets`;
+    const before = { invoice: ['Draft', 'Sent'], bill: ['Received'] };
+    await live.doc(path).create({ workspaceId: f.workspaceId, kind: 'stageSets', sets: before });
+    const draft = await f.add('stages.define', { sets });
+    assert.deepEqual(draft.steps[0].preview.lines, expected);
+    assert.deepEqual((await f.data(path))?.sets, before);
+    assert.deepEqual((await f.data(path, f.draft))?.sets, sets);
+    const accepted = await f.change({ kind: 'accept', revision: draft.revision });
+    assert.equal(accepted.outcome, 'accepted');
+    assert.deepEqual((await f.data(path))?.sets, sets);
+    assert.deepEqual(accepted.steps[0].preview.lines, expected);
+  });
+
+  test('a changed stage set requires re-review before any replacement reaches the live books', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-stage-stale', tables: ['documents'] });
+    const path = `documents/${f.workspaceId}_stageSets`;
+    await live.doc(path).create({ workspaceId: f.workspaceId, kind: 'stageSets', sets: { invoice: ['Draft'], bill: ['Received'] } });
+    const draft = await f.add('stages.define', { sets: { bill: ['Checked'] } });
+    await live.doc(path).update({ sets: { invoice: ['Draft', 'Sent'], bill: ['Received'] } });
+    const changed = await f.change({ kind: 'accept', revision: draft.revision });
+    assert.equal(changed.outcome, 'review-changed');
+    assert.equal(changed.steps[0].state, 'needs-recheck');
+    assert.deepEqual(changed.steps[0].preview.lines, ['invoice: before Draft → Sent; after none', 'bill: before Received; after Checked']);
+    assert.deepEqual((await f.data(path))?.sets, { invoice: ['Draft', 'Sent'], bill: ['Received'] });
+  });
+
   test('move an existing bill to a reviewed stage; never change its accounting status', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-stage-move', tables: ['documents', 'bills'] });
     await live.doc(`documents/${f.workspaceId}_stageSets`).create({ workspaceId: f.workspaceId, kind: 'stageSets', sets: { bill: ['Received', 'Checked'] } });
