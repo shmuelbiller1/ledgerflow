@@ -9,6 +9,16 @@ removed from this list.
 
 Last updated: 2026-12-08 (ARCH-4 posting question; bundle budget headroom).
 
+## 8 Dec — G-17 vendor bill upload: four defaults
+
+The design is in `docs/design/G-17-vendor-portal-upload.md`. A vendor's file only ever lands in an inbox; staff
+accept (a draft bill) or reject. Defaults taken:
+
+- **Link lifetime 90 days** — your choice: any of 7–365 days, or "G-17 no expiry".
+- **10 MB per file, PDF / JPEG / PNG / WebP only** — your choice: "G-17 25 MB", or add other types.
+- **No e-mail to staff per upload** (the inbox shows a count) — your choice: "G-17 email".
+- **No virus scanning service** (same as all uploads today) — see the existing "virus scanning" item.
+
 ## 8 Dec — the browser code is 0.5 KB under its size budget
 
 The production build checks that all browser JavaScript together stays under **3,300 KB** (compressed). It is
