@@ -31,3 +31,14 @@ export function canonicalEntryDimensions<T extends { lines?: unknown }>(entry: T
   const lines = (entry.lines as LineLike[]).map(canonicalLineDimensions);
   return lines.every((l, i) => l === (entry.lines as LineLike[])[i]) ? entry : { ...entry, lines };
 }
+
+/**
+ * ARCH-2: a line's value for one label, read the one way: the map first, else the legacy field (old rows),
+ * else undefined. Never the 'Unassigned' placeholder; use getLineDimension for tag and entry fallbacks.
+ */
+export function lineLabel(line: LineLike, id: string): string | undefined {
+  const fromMap = line.dimensions?.[id];
+  if (present(fromMap)) return fromMap;
+  const legacy = (LEGACY_FIELDS as readonly string[]).includes(id) ? line[id as LegacyField] : undefined;
+  return present(legacy) ? legacy : undefined;
+}

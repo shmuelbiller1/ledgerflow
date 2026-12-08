@@ -1,4 +1,5 @@
 import type { ChartAccount, Invoice, Payment, Transaction } from '../types';
+import { lineLabel } from './canonicalLineDimensions';
 import { calculateAmountDue } from './documentMath';
 import { getLineDimension } from './dimensionUtils';
 import { isPostable, lineAmount } from './txFilters';
@@ -444,8 +445,8 @@ export function computeStatementOfFunctionalExpenses(
       const naturalCategory = acc?.name || line.category || line.accountName || 'Operating Expenses';
       const fnHint =
         line.dimensions?.functional ||
-        line.department ||
-        line.class ||
+        lineLabel(line, 'department') ||
+        lineLabel(line, 'class') ||
         (tx.metadata?.functional as string | undefined);
       const fnClass = classifyFunctionalClass(fnHint);
 
