@@ -19649,7 +19649,7 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/apply'#1",
-      "fingerprint": "c9fe9ab488af086a9c6e516c720a3ffd099420d484e919470515b6f16f081972",
+      "fingerprint": "8896fe411eebb96816fe20a0be9771ca9bd390d80d826d9e660dba47776e6471",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -19669,7 +19669,7 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/void'#1",
-      "fingerprint": "cf52c76b1d7ca0a92e93e4dbf414a37f4f925b143caa2583b4b8b97695bb85c0",
+      "fingerprint": "7e66554340322d5cc0ec2fea6d39656d5df6cb557c5bebb42b5408d4102a0c4c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
