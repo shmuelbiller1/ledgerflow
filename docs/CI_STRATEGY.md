@@ -44,6 +44,35 @@ request, 12 failed and 22 passed. Every one of them started 27 jobs, about 140 r
 repository that runs about 20 jobs at a time. Successful runs took a median of 21 minutes (11–49), most jobs
 waiting about 5 minutes for a runner. The intermediate pushes were the queue.
 
+## Nightly full tier and balanced browser shards (owner, 9 Dec 2026)
+
+**A push to main runs the quick set** (validate, the whole unit suite, the production build and its
+provenance record). The pull request that was merged already passed the full tier on itself merged with
+main, so a second full run on main only adds the case where another PR landed in between; the unit suite
+catches most of those. Each merge used to start about 27 jobs (about 140 runner-minutes) that queued in
+front of the open pull requests.
+
+**The full tier runs on main every night at 02:17 UTC** (`schedule`) and whenever someone presses
+Actions → CI → Run workflow. It has its own concurrency group, so a push to main does not cancel it. If
+it fails, the `nightly_report` job opens the issue "Nightly full CI failed on main" (or comments on the
+one already open) with the run and the failed jobs. **That issue is fixed before new work**: it is the
+first place a time-zone, currency or browser failure from a merge shows up.
+
+**Browser shards are balanced by measured time, not by test count.** `--shard=N/5` gave each shard the
+same number of tests, but on 9 Dec (run 48359703815) they held 36.8, 26.7, 23.7, 28.9 and 18.6 minutes of
+work: shard 1 took 10.5 minutes, shard 5 took 5.1, and the run waited for the slowest. Now each shard
+asks Playwright for the full list of chromium spec files, and `scripts/e2e-shard-plan.mjs` gives it its
+files from that list, longest first onto the lightest shard, weighted by `e2e/shard-timings.json`. On the
+same measurements every shard gets 26.9 minutes of work (about 7 minutes with four workers). Every listed
+file goes to exactly one shard (the five lists added up to all 1,188 tests in 169 files); a new spec with
+no measurement counts as the median. Refresh the timings now and then from a full run's
+`playwright-shard-N` artifacts:
+`node scripts/e2e-shard-plan.mjs --update-timings test-results/playwright-results-*.json`.
+
+**Measured and left alone:** the browser install takes 20 s per shard (42 s for three engines), mostly
+system packages a cache would not skip, and the cross-engine job takes about 2 minutes including its own
+45-second build; reusing the build job's output would make it wait for that job and finish later.
+
 ## What a change runs (measured 15 Nov 2026)
 
 One script decides, and the workflow only reads its outputs: `scripts/ci-change-scope.mjs` classifies
