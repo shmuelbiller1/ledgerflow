@@ -10271,6 +10271,57 @@
       }
     },
     {
+      "name": "propose_vendor_portallinkcreate",
+      "description": "Propose vendor.portallinkcreate for review; never apply it to the live books. Make the private link a vendor uses to send bills to the inbox; give it only to that vendor. It never posts anything: staff accept or reject each upload.\nExample input: {\"vendorId\":\"ven_1\",\"days\":90}\nNOT_FOUND: The vendor is not in this workspace. Reload the vendor list.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask an owner or an accountant.\nINVALID_INPUT: The number of days is not between 7 and 365. Choose 7 to 365 days.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "vendorId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 365
+          }
+        },
+        "required": [
+          "vendorId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_vendor_portallinkrevoke",
+      "description": "Propose vendor.portallinkrevoke for review; never apply it to the live books. Turn off a vendor's bill upload link so it stops working; uploads already received stay in the inbox. Make a new link to replace it.\nExample input: {\"linkId\":\"vpl_0123456789abcdef01234567\"}\nNOT_FOUND: The link is not in this workspace. Reload the vendor's links.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask an owner or an accountant.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "linkId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "linkId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_vendor_update",
       "description": "Propose vendor.update for review; never apply it to the live books. Update a vendor profile without changing its server-managed balance or recording a bill payment.\nExample input: {\"id\":\"vendor_123\",\"data\":{\"email\":\"ap@example.test\",\"category\":\"Office Supplies\"}}\nINVALID_INPUT: The vendor id or one of the supplied fields is invalid. Correct the vendor details and retry.\nNOT_FOUND: The vendor is not in the selected workspace. Reload the workspace and choose an existing vendor.",
       "parametersJsonSchema": {

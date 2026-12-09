@@ -465,6 +465,18 @@
       "stranger": "i",
       "viewer": "ri",
       "bookkeeper": "ri"
+    },
+    "vendorPortalLinks": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "r",
+      "bookkeeper": "r"
+    },
+    "vendorUploads": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "r",
+      "bookkeeper": "r"
     }
   },
   "otherTables": {

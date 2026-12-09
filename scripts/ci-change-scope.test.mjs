@@ -236,3 +236,30 @@ test('marking a draft ready does not repeat what passed on the same commit', () 
   for (const name of ['timezones', 'currencies', 'e2e_shards', 'security_cross_engine']) assert.doesNotMatch(job(name), /reuse_run/, name);
   assert.match(job('unit_gate'), /if \[ -n "\$REUSE_RUN" \]; then/);
 });
+
+test('a push to main runs the quick set; the full tier runs nightly and by hand, and a nightly failure opens an issue', () => {
+  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  // the push branch comes before the "everything" branch for schedule and workflow_dispatch
+  const push = ci.indexOf(`if [ "$EVENT" = push ]; then`);
+  const other = ci.indexOf(`if [ "$EVENT" != pull_request ]; then`);
+  assert.ok(push > 0 && other > push, 'the push case is decided first');
+  assert.ok(ci.includes(String.raw`printf 'docs_only=false\nbrowser_mode=skip\ntargeted_specs=[]\nbuild_mode=full\ntier=quick\n'`), 'push: quick, no browsers, build runs');
+  assert.ok(ci.slice(other).includes(String.raw`printf 'docs_only=false\nbrowser_mode=full\ntargeted_specs=[]\nbuild_mode=full\ntier=full\n'`), 'nightly and by hand: everything');
+  assert.match(ci, /\n  schedule:\n(?:\s+#.*\n)*\s+- cron: '17 2 \* \* \*'/);
+  // a push to main must not cancel the nightly (or by-hand) full run
+  assert.match(ci, /group: ci-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}\$\{\{ \(github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\) && '-full' \|\| '' \}\}/);
+  // the quick tier skips time zones and currencies (they need tier == 'full'); browsers skip on browser_mode
+  for (const job of ['timezones', 'currencies']) {
+    const block = ci.slice(ci.indexOf(`\n  ${job}:`), ci.indexOf('\n  ', ci.indexOf(`\n  ${job}:`) + 4));
+    assert.ok(ci.slice(ci.indexOf(`\n  ${job}:`)).split('\n').slice(0, 6).join('\n').includes(`needs.changes.outputs.tier == 'full'`), `${job} needs the full tier ${block.length}`);
+  }
+  const report = ci.slice(ci.indexOf('\n  nightly_report:'));
+  assert.match(report, /if: \$\{\{ always\(\) && github\.event_name == 'schedule' && /);
+  assert.match(report, /permissions:\n\s+issues: write\n/);
+  for (const job of ['validate', 'unit', 'build', 'timezones', 'currencies', 'e2e_shards', 'e2e', 'security_cross_engine']) {
+    assert.match(report, new RegExp(`needs: \\[[^\\]]*\\b${job}\\b`), `the report waits for ${job}`);
+  }
+  // the only job that may write anything other than the build's provenance record
+  const writers = [...ci.matchAll(/^\s+(issues|contents|pull-requests|packages|actions): write$/gm)].map(m => m[1]);
+  assert.deepEqual(writers, ['issues']);
+});
