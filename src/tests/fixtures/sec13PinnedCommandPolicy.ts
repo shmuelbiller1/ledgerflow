@@ -233,6 +233,8 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "vendorcredit.create": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "vendorcredit.delete": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "vendorcredit.update": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
+  "vendorupload.accept": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal","peopleOnly":true},
+  "vendorupload.reject": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal","peopleOnly":true},
   "warranty.update": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:customers","risk":"normal"},
   "watches.create": {"scope":"workspace","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "watches.remove": {"scope":"workspace","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},

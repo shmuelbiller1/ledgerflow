@@ -57,6 +57,7 @@ import { TRANSACTION_COMMAND_MANIFEST } from './commandManifests.generated/trans
 import { USER_COMMAND_MANIFEST } from './commandManifests.generated/user';
 import { VENDOR_COMMAND_MANIFEST } from './commandManifests.generated/vendor';
 import { VENDORCREDIT_COMMAND_MANIFEST } from './commandManifests.generated/vendorcredit';
+import { VENDORUPLOAD_COMMAND_MANIFEST } from './commandManifests.generated/vendorupload';
 import { WARRANTY_COMMAND_MANIFEST } from './commandManifests.generated/warranty';
 import { WATCHES_COMMAND_MANIFEST } from './commandManifests.generated/watches';
 import { WEBHOOK_COMMAND_MANIFEST } from './commandManifests.generated/webhook';
@@ -121,6 +122,7 @@ export const COMMAND_MANIFEST = [
   ...USER_COMMAND_MANIFEST,
   ...VENDOR_COMMAND_MANIFEST,
   ...VENDORCREDIT_COMMAND_MANIFEST,
+  ...VENDORUPLOAD_COMMAND_MANIFEST,
   ...WARRANTY_COMMAND_MANIFEST,
   ...WATCHES_COMMAND_MANIFEST,
   ...WEBHOOK_COMMAND_MANIFEST,
