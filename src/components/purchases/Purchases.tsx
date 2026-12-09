@@ -494,7 +494,7 @@ export default function Purchases() {
 
   if (focusedBillId) {
     return <>
-      <BillRecordPage billId={focusedBillId} onBack={clearFocusRecord}
+      <BillRecordPage billId={focusedBillId} scopedLink onBack={clearFocusRecord}
         onEdit={openBillEditor}
         onPay={openBillPayment}
         onPreviewPdf={bill => setPreviewBill(bill)}

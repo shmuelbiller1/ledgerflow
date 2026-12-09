@@ -17,7 +17,7 @@ let answer: { id: string; data: Record<string, unknown> } | null = null;
 let fail = false;
 let calls = 0;
 beforeEach(() => {
-  setComponentWorkspace('viewer');
+  setComponentWorkspace('viewer', 'USD');
   markComponentCollectionsLoaded('bills', 'customers', 'invoices', 'payments', 'vendors');
   useLedgerStore.setState({ customers: [], vendors: [], invoices: [], bills: [], payments: [], accounts: [], truncatedCollections: { customers: true, vendors: true } });
   useUIStore.setState({ language: 'en' });
@@ -111,7 +111,28 @@ test('switching away and back does not reuse a previous result before the new re
   act(() => useAuthStore.setState({ user: null, isGuest: false }));
   assert.equal(screen.queryByText('Previously loaded'), null);
   answer = null;
-  act(() => { setComponentWorkspace('viewer'); });
+  act(() => { setComponentWorkspace('viewer', 'USD'); });
   assert.equal(screen.queryByText('Previously loaded'), null);
   assert.ok(await screen.findByRole('heading', { name: 'Customer not found' }));
+});
+
+test('guest direct subscription follows updates and deletion without returning a stale contact', async () => {
+  const { startGuestDatabase, initializeGuestDatabase, endGuestDatabase } = await import('../lib/db/guestDatabase');
+  const { doc, updateDoc, deleteDoc } = await import('../lib/db/firestore');
+  const { db } = await import('../firebase');
+  startGuestDatabase();
+  initializeGuestDatabase({ workspaces: { guest: { id: 'guest', uid: 'owner-sample' } }, customers: { p1: { workspaceId: 'guest', name: 'Sample contact' } } });
+  try {
+    act(() => {
+      useAuthStore.setState({ user: null, isGuest: true, currentWorkspaceId: 'guest' });
+      useDataNeedsStore.setState({ loadedWorkspaceId: 'guest', loaded: { customers: true, invoices: true, bills: true, payments: true, vendors: true, accounts: true } });
+    });
+    render(<PartyDetailView side="customer" partyId="p1" scopedLink onBack={() => {}} />);
+    assert.ok(await screen.findByRole('heading', { name: 'Sample contact', level: 1 }));
+    await act(async () => { await updateDoc(doc(db, 'customers', 'p1'), { name: 'Renamed sample' }); });
+    assert.ok(await screen.findByRole('heading', { name: 'Renamed sample', level: 1 }));
+    await act(async () => { await deleteDoc(doc(db, 'customers', 'p1')); });
+    assert.ok(await screen.findByRole('heading', { name: 'Customer not found' }));
+    assert.equal(screen.queryByText('Renamed sample'), null);
+  } finally { cleanup(); endGuestDatabase(); }
 });

@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { asPgBrowser } from './helpers/pgWriteBoundary';
 
-test('direct customer/vendor lookup respects RLS even when the requested id is known', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, async () => {
+test('direct customer/vendor/invoice/bill lookup respects RLS even when the requested id is known', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, async () => {
   const client = new pg.Client({ connectionString: process.env.LF_TEST_DATABASE_URL });
   await client.connect();
   const tag = `flo11_direct_${randomBytes(5).toString('hex')}`;
@@ -12,11 +12,11 @@ test('direct customer/vendor lookup respects RLS even when the requested id is k
   try {
     for (const [id, owner] of [[a, ownerA], [b, ownerB]]) {
       await client.query('insert into public.workspaces (id,data) values ($1,$2)', [id, { uid: owner, name: id, members: [owner] }]);
-      for (const table of ['customers', 'vendors']) {
+      for (const table of ['customers', 'vendors', 'invoices', 'bills']) {
         await client.query(`insert into public."${table}" (id,data) values ($1,$2)`, [`${id}_${table}`, { workspaceId: id, uid: owner, name: id }]);
       }
     }
-    for (const table of ['customers', 'vendors']) {
+    for (const table of ['customers', 'vendors', 'invoices', 'bills']) {
       for (const [uid, allowed, denied] of [[ownerA, a, b], [ownerB, b, a]]) {
         const [visible, hidden] = await asPgBrowser(client, uid, async () => [
           await client.query(`select id,data from public."${table}" where id = $1`, [`${allowed}_${table}`]),
@@ -28,7 +28,7 @@ test('direct customer/vendor lookup respects RLS even when the requested id is k
       }
     }
   } finally {
-    for (const table of ['customers', 'vendors']) await client.query(`delete from public."${table}" where workspace_id = any($1)`, [[a, b]]);
+    for (const table of ['customers', 'vendors', 'invoices', 'bills']) await client.query(`delete from public."${table}" where workspace_id = any($1)`, [[a, b]]);
     await client.query('delete from public.workspaces where id = any($1)', [[a, b]]);
     await client.end();
   }
