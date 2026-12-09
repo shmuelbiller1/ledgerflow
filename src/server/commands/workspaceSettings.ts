@@ -1,11 +1,14 @@
-import { z } from 'zod';
+import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
+import { nonempty, integer, trimmedNonempty, isoDayShape, trimmedId200, z } from '../../lib/validation';
+import { workspaceMissing } from './sharedRefusals';
+
 import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../../lib/calendarDate';
 import { validStandardCost } from '../../lib/standardCostSettings';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { MODULES, modulesProblem, type Modules } from '../../lib/modules';
 import { RetentionSettingsSchema, retentionFor } from '../../lib/retention';
-import { allocateInTransaction, formatDocumentNumber, NUMBERED_TYPES, resolveSeries, type NumberedType } from '../services/numberingService';
+import { allocateInTransaction, formatDocumentNumber, numberingDocId, NUMBERED_TYPES, resolveSeries, type NumberedType } from '../services/numberingService';
 import { moduleAuditSummary, ModuleSettingError, setModulesInTransaction } from '../services/moduleService';
 import {
   completeSetupInTransaction,
@@ -30,7 +33,7 @@ type ModuleCommandResult = Awaited<ReturnType<typeof setModulesInTransaction>>;
 export const workspaceModulesCommand: CommandDefinition<typeof workspaceModulesInput, ModuleCommandResult> = {
   name: 'workspace.modules', apiKeyScope: 'write:workspaces',
   input: workspaceModulesInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: WorkspaceModulesInput) {
     return setModulesInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, modules: input.modules as Modules,
@@ -61,16 +64,16 @@ export const workspaceModulesCommand: CommandDefinition<typeof workspaceModulesI
     refusals: [
       { code: 'INVALID_INPUT', when: 'The module map is malformed or names an unsupported module.', next: 'Send true or false for a module listed in Settings → Modules.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask a workspace owner or accountant to change module settings.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
 
 export const workspaceOpeningBalancesInput = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: isoDayShape,
   balances: z.array(z.object({
-    accountId: z.string().min(1).max(127),
-    amountCents: z.number().int(),
+    accountId: nonempty.max(127),
+    amountCents: integer,
   }).strict()).max(300),
 }).strict();
 type WorkspaceOpeningBalancesInput = z.output<typeof workspaceOpeningBalancesInput>;
@@ -79,7 +82,7 @@ type OpeningBalanceCommandResult = Awaited<ReturnType<typeof recordOpeningBalanc
 export const workspaceOpeningBalancesCommand: CommandDefinition<typeof workspaceOpeningBalancesInput, OpeningBalanceCommandResult> = {
   name: 'workspace.openingbalances', apiKeyScope: 'write:workspaces',
   input: workspaceOpeningBalancesInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   dated: 'date',
   async handler(ctx, tx, input: WorkspaceOpeningBalancesInput) {
     const openingInput: OpeningBalancesInput = {
@@ -143,7 +146,7 @@ type WorkspaceSetupCompleteResult = Awaited<ReturnType<typeof completeSetupInTra
 export const workspaceSetupCompleteCommand: CommandDefinition<typeof workspaceSetupCompleteInput, WorkspaceSetupCompleteResult> = {
   name: 'workspace.setupcomplete', apiKeyScope: 'write:workspaces',
   input: workspaceSetupCompleteInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx) {
     return completeSetupInTransaction(ctx.db, tx, { workspaceId: ctx.workspaceId, uid: ctx.actor });
   },
@@ -168,7 +171,7 @@ export const workspaceSetupCompleteCommand: CommandDefinition<typeof workspaceSe
     example: {},
     refusals: [
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask a workspace owner or accountant to finish setup.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
@@ -180,7 +183,7 @@ type RetentionCommandResult = Awaited<ReturnType<typeof updateRetentionInTransac
 export const workspaceRetentionCommand: CommandDefinition<typeof workspaceRetentionInput, RetentionCommandResult> = {
   name: 'workspace.retention', apiKeyScope: 'write:workspaces',
   input: workspaceRetentionInput,
-  roles: ['owner'],
+  roles: OWNERS,
   async handler(ctx, tx, input: WorkspaceRetentionInput) {
     return updateRetentionInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, settings: input,
@@ -216,13 +219,15 @@ export const workspaceRetentionCommand: CommandDefinition<typeof workspaceRetent
     refusals: [
       { code: 'INVALID_INPUT', when: 'A retention period is outside its allowed range or an unsupported field is supplied.', next: 'Use whole-day values within the documented limits and set emailLogDays to 0 to keep the email log indefinitely.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not the workspace owner.', next: 'Ask the workspace owner to change retention settings.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
 
 export const workspaceNextNumberInput = z.object({
   type: z.enum(NUMBERED_TYPES as unknown as [NumberedType, ...NumberedType[]]),
+  entityId: trimmedNonempty.max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -').optional(),
+  language: z.enum(['en', 'he']).optional(),
 }).strict();
 type WorkspaceNextNumberInput = z.output<typeof workspaceNextNumberInput>;
 type WorkspaceNextNumberResult = { type: NumberedType; number: string };
@@ -234,15 +239,15 @@ function numberingDate(): string {
 export const workspaceNextNumberCommand: CommandDefinition<typeof workspaceNextNumberInput, WorkspaceNextNumberResult> = {
   name: 'workspace.nextnumber', apiKeyScope: 'write:workspaces',
   input: workspaceNextNumberInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: WorkspaceNextNumberInput) {
-    const number = await allocateInTransaction(ctx.db, tx, ctx.workspaceId, input.type, numberingDate());
+    const number = await allocateInTransaction(ctx.db, tx, ctx.workspaceId, input.type, numberingDate(), input);
     return { type: input.type, number };
   },
   async preview(ctx, input) {
     const today = numberingDate();
-    const stored = await ctx.db.collection('numberingSeries').doc(`${ctx.workspaceId}_${input.type}`).get();
-    const series = resolveSeries(input.type, stored.data(), ctx.workspace, today);
+    const stored = await ctx.db.collection('numberingSeries').doc(numberingDocId(ctx.workspaceId, input.type, input)).get();
+    const series = resolveSeries(input.type, stored.data(), ctx.workspace, today, input);
     return {
       title: `Preview the next ${input.type} number`,
       lines: [formatDocumentNumber(series), 'Preview only; execution reserves this number.'],
@@ -264,16 +269,15 @@ export const workspaceNextNumberCommand: CommandDefinition<typeof workspaceNextN
     refusals: [
       { code: 'INVALID_INPUT', when: 'The requested document type is not a supported numbering series.', next: `Choose one of: ${NUMBERED_TYPES.join(', ')}.` },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace bookkeeper or above to reserve a document number.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
 
-
 export const workspaceStandardCostingInput = z.object({
   enabled: z.boolean(),
   /** the account the purchase-price variance posts to; required when turning standard costing on */
-  varianceAccountId: z.string().trim().min(1).max(200).optional(),
+  varianceAccountId: trimmedId200.optional(),
 }).strict().refine(input => !input.enabled || Boolean(input.varianceAccountId), {
   message: 'Turning standard costing on needs the purchase-price variance account.',
 });
@@ -289,7 +293,7 @@ export type StandardCostingResult = { before: { enabled: boolean; varianceAccoun
 export const workspaceStandardCostingCommand: CommandDefinition<typeof workspaceStandardCostingInput, StandardCostingResult> = {
   name: 'workspace.standardcosting', apiKeyScope: 'write:workspaces',
   input: workspaceStandardCostingInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: WorkspaceStandardCostingInput) {
     const before = (ctx.workspace.standardCosting as { enabled: boolean; varianceAccountId: string } | undefined) || null;
     if (input.enabled) {
@@ -366,7 +370,7 @@ export const workspaceStandardCostingCommand: CommandDefinition<typeof workspace
       { code: 'INVALID_INPUT', when: 'Turned on without the variance account, or the account is not in the chart.', next: 'Choose the variance account and pass its id.' },
       { code: 'CONFLICT', when: 'Stock is on hand at a cost other than its standard.', next: 'Reconcile the stock before turning standard costing on.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask an owner or accountant to change it.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };

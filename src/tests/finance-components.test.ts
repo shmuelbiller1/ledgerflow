@@ -323,6 +323,17 @@ describe('Finance Components & Modules Suite (src/components/finance)', () => {
       assert.equal(result.safeToSpendCents, 3160000);
     });
 
+    test('the tax reserve is the same fraction of profit in every currency, not cents out of 100', () => {
+      // The same books in yen: 5,000,000 is ¥5,000,000 of revenue, not 5,000,000 cents of it. Worked in
+      // minor units, 21% of the 4,000,000 profit is 840,000 yen — dividing by 100 and multiplying back
+      // gave the same number here only by luck, and gave the wrong one on a rounded or three-decimal book.
+      const yen = calculateSafeToSpend(mockTransactions, mockAccounts, { entityType: 'c_corp' });
+      assert.equal(yen.estimatedTaxCents, Math.round(4_000_000 * 0.21));
+      const kwd = calculateSafeToSpend(mockTransactions, mockAccounts, { entityType: 'flat_20' });
+      assert.equal(kwd.estimatedTaxCents, 800_000, 'three-decimal dinars: still 20% of the profit, in fils');
+      assert.equal(kwd.effectiveTaxRate, 20);
+    });
+
     test('calculateSafeToSpend pass_through tax rate calculates 25% blended tax', () => {
       const result = calculateSafeToSpend(mockTransactions, mockAccounts, { entityType: 'pass_through' });
       assert.equal(result.estimatedTaxCents, 1000000);

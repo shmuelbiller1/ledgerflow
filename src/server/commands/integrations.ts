@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { optionalNonempty, trimmedText, trimmedNonempty, optionalTrimmedLabel120, optionalTrimmedLabel160, trimmedLabel120, z } from '../../lib/validation';
+
 import { SecurityService } from '../../services/securityService';
 import type {
   IntegrationConnectionRecord,
@@ -65,8 +66,8 @@ function integrationAdminRefusals(action: string) {
 }
 
 export const integrationSyncInput = z.object({
-  workspaceId: z.string().min(1).optional(),
-  connectionId: z.string().trim().min(1).max(120),
+  workspaceId: optionalNonempty,
+  connectionId: trimmedLabel120,
 }).strict();
 
 export const integrationSyncCommand: CommandDefinition<
@@ -128,8 +129,8 @@ export const integrationSyncCommand: CommandDefinition<
 };
 
 export const integrationRetryExceptionInput = z.object({
-  id: z.string().trim().min(1).max(120),
-  resolutionNote: z.string().trim().max(500).optional(),
+  id: trimmedLabel120,
+  resolutionNote: trimmedText.max(500).optional(),
 }).strict();
 
 export const integrationRetryExceptionCommand: CommandDefinition<
@@ -210,8 +211,8 @@ export const integrationRetryExceptionCommand: CommandDefinition<
 };
 
 export const integrationDismissExceptionInput = z.object({
-  id: z.string().trim().min(1).max(120),
-  resolutionNote: z.string().trim().max(500).optional(),
+  id: trimmedLabel120,
+  resolutionNote: trimmedText.max(500).optional(),
 }).strict();
 
 export const integrationDismissExceptionCommand: CommandDefinition<
@@ -275,14 +276,14 @@ export const integrationDismissExceptionCommand: CommandDefinition<
 };
 
 export const integrationStripeConnectStartInput = z.object({
-  returnUrl: z.string().trim().min(8).max(500),
-  refreshUrl: z.string().trim().min(8).max(500),
-  country: z.string().trim().regex(/^[A-Za-z]{2}$/).optional(),
-  businessEmail: z.string().trim().email().max(240).optional(),
-  displayName: z.string().trim().min(1).max(160).optional(),
-  cashAccountId: z.string().trim().min(1).max(120).optional(),
-  revenueAccountId: z.string().trim().min(1).max(120).optional(),
-  feeAccountId: z.string().trim().min(1).max(120).optional(),
+  returnUrl: trimmedText.min(8).max(500),
+  refreshUrl: trimmedText.min(8).max(500),
+  country: trimmedText.regex(/^[A-Za-z]{2}$/).optional(),
+  businessEmail: trimmedText.email().max(240).optional(),
+  displayName: optionalTrimmedLabel160,
+  cashAccountId: optionalTrimmedLabel120,
+  revenueAccountId: optionalTrimmedLabel120,
+  feeAccountId: optionalTrimmedLabel120,
 }).strict();
 
 export const integrationStripeConnectStartCommand: CommandDefinition<
@@ -367,7 +368,7 @@ export const integrationStripeConnectStartCommand: CommandDefinition<
 };
 
 export const integrationStripeConnectRefreshInput = z.object({
-  connectionId: z.string().trim().min(1).max(120),
+  connectionId: trimmedLabel120,
 }).strict();
 
 export const integrationStripeConnectRefreshCommand: CommandDefinition<
@@ -454,8 +455,8 @@ const gmailRefusals = [
 ];
 
 export const integrationGmailConnectStartInput = z.object({
-  callbackUrl: z.string().trim().min(1).max(2048),
-  displayName: z.string().trim().min(1).max(120).optional(),
+  callbackUrl: trimmedNonempty.max(2048),
+  displayName: optionalTrimmedLabel120,
 }).strict();
 
 export const integrationGmailConnectStartCommand: CommandDefinition<
@@ -515,7 +516,7 @@ export const integrationGmailConnectStartCommand: CommandDefinition<
 };
 
 export const integrationGmailConnectionInput = z.object({
-  connectionId: z.string().trim().min(1).max(120),
+  connectionId: trimmedLabel120,
 }).strict();
 
 async function gmailConnectionPreview(

@@ -45,7 +45,7 @@ import { isBundle, bundleSummary, type BundlePart } from '../../lib/itemBundles'
 import { kitBuildableSummary } from '../../lib/kitAssembly';
 import { parseLocationLevelsJson } from '../../lib/locationLevels';
 import ConsignmentStockPanel from './ConsignmentStockPanel';
-import { isConsigneeLocationNode, isConsignment } from '../../lib/consignmentStock';
+import { isConsigneeLocationNode, isConsignorLocationNode, isConsignment } from '../../lib/consignmentStock';
 import { deleteWithUndo, isDeletePending } from '../../lib/undoableDelete';
 import { BRAND_NAME } from '../../config/brand';
 import { buildInventoryColumns, type InventoryRowItem } from './inventoryColumns';
@@ -596,7 +596,7 @@ export default function Inventory() {
 
       {(items.some(isConsignment) ||
         (dimensionNodes || []).some(
-          n => isConsigneeLocationNode(n) || (canChangeStock && n.dimensionId === 'location' && n.status !== 'archived'),
+          n => isConsigneeLocationNode(n) || isConsignorLocationNode(n) || (canChangeStock && n.dimensionId === 'location' && n.status !== 'archived'),
         )) && (
         <div className="mt-10">
           <ConsignmentStockPanel items={items} currency={baseCurrency} />

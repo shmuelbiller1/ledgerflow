@@ -107,9 +107,9 @@ export const GL_DETAIL_ALGO: AlgorithmDefinition = {
           date: t.date,
           account: account ? `${account.code ? `${account.code} - ` : ''}${account.name}` : e.accountId,
           description: e.description || t.description || 'No description',
-          debit: debit > 0 ? formatCurrency(debit) : '',
-          credit: credit > 0 ? formatCurrency(credit) : '',
-          balance: accountId ? formatCurrency(runningBalance) : '-',
+          debit: debit > 0 ? formatCurrency(debit, ctx.reportingCurrency) : '',
+          credit: credit > 0 ? formatCurrency(credit, ctx.reportingCurrency) : '',
+          balance: accountId ? formatCurrency(runningBalance, ctx.reportingCurrency) : '-',
           sourceIds: [t.id]
         });
         sourceTransactionIds.add(t.id);
@@ -119,9 +119,9 @@ export const GL_DETAIL_ALGO: AlgorithmDefinition = {
     return {
       metrics: [
         { label: 'Transactions', value: sourceTransactionIds.size, color: 'text-indigo-400' },
-        { label: 'Total Debits', value: formatCurrency(totalDebits), color: 'text-emerald-400' },
-        { label: 'Total Credits', value: formatCurrency(totalCredits), color: 'text-emerald-400' },
-        { label: 'Net Change', value: formatCurrency(totalDebits - totalCredits), color: 'text-white' }
+        { label: 'Total Debits', value: formatCurrency(totalDebits, ctx.reportingCurrency), color: 'text-emerald-400' },
+        { label: 'Total Credits', value: formatCurrency(totalCredits, ctx.reportingCurrency), color: 'text-emerald-400' },
+        { label: 'Net Change', value: formatCurrency(totalDebits - totalCredits, ctx.reportingCurrency), color: 'text-white' }
       ],
       charts: [],
       insights: [

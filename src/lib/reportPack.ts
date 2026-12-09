@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './validation';
 
 export const PACK_REPORTS = {
   pl: 'Profit and loss', bs: 'Balance sheet', ar: 'Receivables aging',

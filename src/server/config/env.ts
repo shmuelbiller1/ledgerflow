@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-import { z } from "zod";
+import { optionalText, nonempty, z } from '../../lib/validation';
 import { assertStartupConfig, missingStartupSettings, setStartupProblems } from "./assertStartupConfig";
 
 /** Set by the serverless bundle (build/api.cjs), as in server.ts */
@@ -31,14 +31,14 @@ export function loadServerEnv(): void {
 
   const EnvSchema = z.object({
     NODE_ENV: z.enum(["development", "production", "test"]).default(defaultNodeEnv as "development" | "production" | "test"),
-    GEMINI_API_KEY: z.string().optional(),
+    GEMINI_API_KEY: optionalText,
     // Third-party keys are optional at startup: their features report "not set up" until added.
-    STRIPE_SECRET_KEY: z.string().optional(),
-    SESSION_SECRET: z.string().min(1),
-    CURRENCY_API_KEY: z.string().optional(),
-    TAX_API_KEY: z.string().optional(),
-    SYSTEM_SALT: z.string().min(1),
-    DATABASE_URL: z.string().optional(),
+    STRIPE_SECRET_KEY: optionalText,
+    SESSION_SECRET: nonempty,
+    CURRENCY_API_KEY: optionalText,
+    TAX_API_KEY: optionalText,
+    SYSTEM_SALT: nonempty,
+    DATABASE_URL: optionalText,
   });
 
   const envResult = EnvSchema.safeParse(process.env);

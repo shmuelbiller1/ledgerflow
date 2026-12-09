@@ -1,3 +1,5 @@
+import { optionalId200, z } from '../../lib/validation';
+import { ownerOrAccountantRequired, workspaceNotFound } from './sharedRefusals';
 /**
  * Saved lists (Q-05 split rules, M-11 price lists, P-13 sales reps, PLAN §6 tax profiles, BC-02 role
  * dashboards, BG-07 approval hand-over, CC-09 payment types, CC-11 customer groups): the eight writes
@@ -13,7 +15,7 @@
  * body, so every command's roles are owners and accountants — and each service checks the role again
  * inside its own transaction, so a demotion between the two still refuses.
  */
-import { z } from 'zod';
+
 import type { ApiKeyCommandScope, CommandContext, CommandDefinition, CommandDescription, CommandPreview } from './types';
 import type { Transaction } from '../db/firestore';
 import { setAllocationRules } from '../services/allocationRuleService';
@@ -35,7 +37,7 @@ const KEEPERS = ['owner', 'accountant'] as const;
  */
 const listBody = z.object({
   /** The legacy URL carried the workspace; the route reads it there and passes it in. */
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
 }).passthrough();
 
 /** What a saved-list command needs beyond the shared shape: its name, its words, and the service call. */
@@ -90,8 +92,8 @@ export const allocationRulesSaveCommand = savedListCommand({
     example: { rules: [{ id: 'ar_1', name: 'Half and half', match: 'rent', shares: [{ percent: 50 }, { percent: 50 }] }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A rule has no name or match, or its shares do not add up.', next: 'Fix the named rule; shares add up to 100.' },
-      { code: 'NOT_FOUND', when: 'The workspace is not found.', next: 'Check the workspace.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner or an accountant.', next: 'Ask an owner or an accountant.' },
+      workspaceNotFound,
+      ownerOrAccountantRequired,
     ],
   },
 });
@@ -114,8 +116,8 @@ export const priceListsSaveCommand = savedListCommand({
     example: { lists: [{ id: 'pl_1', name: 'Wholesale', currency: 'USD', items: [{ itemId: 'item_1', unitPriceCents: 900 }] }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A list has no name, or an entry has no price.', next: 'Fix the named list.' },
-      { code: 'NOT_FOUND', when: 'The workspace is not found.', next: 'Check the workspace.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner or an accountant.', next: 'Ask an owner or an accountant.' },
+      workspaceNotFound,
+      ownerOrAccountantRequired,
     ],
   },
 });
@@ -138,8 +140,8 @@ export const salesRepsSaveCommand = savedListCommand({
     example: { reps: [{ id: 'rep_1', name: 'Dana Levi' }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A rep has no name.', next: 'Give each rep a name.' },
-      { code: 'NOT_FOUND', when: 'The workspace is not found.', next: 'Check the workspace.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner or an accountant.', next: 'Ask an owner or an accountant.' },
+      workspaceNotFound,
+      ownerOrAccountantRequired,
     ],
   },
 });
@@ -162,8 +164,8 @@ export const taxProfilesSaveCommand = savedListCommand({
     example: { profiles: [{ id: 'vat17', name: 'VAT 17%', ratePercent: 17, liabilityAccountId: 'acc_vat' }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A profile has no name or rate, or names an account that is not in the books.', next: 'Fix the named profile and its account.' },
-      { code: 'NOT_FOUND', when: 'The workspace is not found.', next: 'Check the workspace.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner or an accountant.', next: 'Ask an owner or an accountant.' },
+      workspaceNotFound,
+      ownerOrAccountantRequired,
     ],
   },
 });
@@ -186,8 +188,8 @@ export const roleDashboardSaveCommand = savedListCommand({
     example: { role: 'owner', layout: ['cash', 'profit'] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The role is missing or unknown, or the layout is not a list.', next: 'Name a real role and send a layout array.' },
-      { code: 'NOT_FOUND', when: 'The workspace is not found.', next: 'Check the workspace.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner or an accountant.', next: 'Ask an owner or an accountant.' },
+      workspaceNotFound,
+      ownerOrAccountantRequired,
     ],
   },
 });
@@ -214,7 +216,7 @@ export const approvalDelegateSaveCommand = savedListCommand({
     refusals: [
       { code: 'INVALID_INPUT', when: 'The person is missing, or the date is not a real future day and clear is not set.', next: 'Send to and until, or clear: true.' },
       { code: 'NOT_FOUND', when: 'The workspace, or the person in it, is not found.', next: 'Choose a member of this workspace.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner or an accountant.', next: 'Ask an owner or an accountant.' },
+      ownerOrAccountantRequired,
     ],
   },
 });
@@ -238,7 +240,7 @@ export const paymentTypesChangeCommand = savedListCommand({
     refusals: [
       { code: 'INVALID_INPUT', when: 'The operation is unknown, the name is empty, or the method is not a payment method.', next: 'Send add, rename or remove with the fields it needs.' },
       { code: 'CONFLICT', when: 'The name is already a payment type, or the type is in use.', next: 'Choose another name, or keep a type that payments use.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner or an accountant.', next: 'Ask an owner or an accountant.' },
+      ownerOrAccountantRequired,
     ],
   },
 });
@@ -262,7 +264,7 @@ export const customerGroupsChangeCommand = savedListCommand({
     refusals: [
       { code: 'INVALID_INPUT', when: 'The operation is unknown or a required field is missing.', next: 'Send add, rename, setTerms or remove with the fields it needs.' },
       { code: 'CONFLICT', when: 'The name is already a group, or the group still has customers.', next: 'Choose another name, or move its customers first.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner or an accountant.', next: 'Ask an owner or an accountant.' },
+      ownerOrAccountantRequired,
     ],
   },
 });

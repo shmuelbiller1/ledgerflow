@@ -68,12 +68,13 @@ export const ALLOCATION_PREVIEW: AlgorithmDefinition = {
           !Number.isFinite(value) ||
           value < 0 ||
           value > 100 ||
-          Math.abs(value * 100 - Math.round(value * 100)) > 1e-7
+          // currency-fixed: ratio (a percentage with at most two decimals, not money)
+          Math.abs(value * 100 - Math.round(value * 100)) > 1e-7 // currency-fixed: ratio (percent check)
         )
           throw new Error(
             "Each percentage must be between 0 and 100 with at most two decimals.",
           );
-        return Math.round(value * 100);
+        return Math.round(value * 100); // currency-fixed: ratio (percent → hundredths of a percent)
       });
       if (
         method === "percentage" &&

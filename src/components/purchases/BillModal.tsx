@@ -1,5 +1,6 @@
 import { useDocumentDefaults } from '../../hooks/useDocumentDefaults';
 import { addCalendarDays, documentDefaultsOf, usualDueDaysForVendor, vendorHistoryDefaults } from '../../lib/documentDefaults';
+import { ReceiptEmailInboxLauncher } from './ReceiptEmailInboxLauncher';
 import DocumentMoreOptions from '../common/DocumentMoreOptions';
 import { hasBillOptions } from '../../lib/documentOptions';
 import { useDialog } from '../../hooks/useDialog';
@@ -30,8 +31,8 @@ import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCo
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import AttachmentsPanel from '../common/AttachmentsPanel';
+import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import DocumentLineEditor, { type BillEditorLine } from '../common/DocumentLineEditor';
-import { attachmentProblem } from '../../lib/attachments';
 import { normalizeDimensionsMap } from '../../lib/dimensionNodeActions';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 
@@ -333,14 +334,6 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
   const handleSubmit = (e: React.FormEvent) => handleAction(e, bill.status || 'pending');
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const picked = Array.from(e.target.files || []);
-    e.target.value = '';
-    const refused = picked.map(f => attachmentProblem(f)).filter(Boolean);
-    if (refused.length) toast.error(refused.join('; '));
-    setAttachments(prev => [...prev, ...picked.filter(f => !attachmentProblem(f))]);
-  };
-
   // I-07: closing with unsaved edits asks first
   const [dirty, setDirty] = useState(false);
   // F-9/P2-63: refresh, back and closing the tab cannot be intercepted by the dialog, so they ask here
@@ -415,6 +408,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             return next;
           });
         }} className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8 space-y-8 custom-scrollbar">
+          {!bill.id && <div className="flex items-center justify-end"><ReceiptEmailInboxLauncher /></div>}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -612,24 +606,13 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 {isGuest ? <p className="text-sm text-[var(--muted)]">Files are not saved in the sample company. Sign in to attach files.</p> : bill.id ? (
                   <AttachmentsPanel target={{ collection: 'bills', id: bill.id, label: `Bill ${bill.number || ''}`.trim() }} />
                 ) : (
-                  <div className="space-y-2">
-                    <label htmlFor="bill-file-upload" className="micro-label">Files and receipts</label>
-                    <label htmlFor="bill-file-upload" className="cursor-pointer flex items-center justify-center w-full px-4 py-3 bg-[var(--ink)] border-2 border-dashed border-zinc-300 rounded-xl hover:bg-zinc-100 transition-colors">
-                      <span className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Select files</span>
-                      <input id="bill-file-upload" type="file" multiple className="hidden" onChange={handleFileUpload} />
-                    </label>
-                    {attachments.length > 0 && (
-                      <ul className="flex flex-wrap gap-2 mt-2" aria-label="Files to keep with the bill">
-                        {attachments.map(f => (
-                          <li key={`${f.name}-${f.size}-${f.lastModified}`} className="flex items-center gap-1 px-2 py-1 bg-zinc-100 text-zinc-600 text-xs rounded-lg">
-                            <bdi>{f.name}</bdi>
-                            <button type="button" onClick={() => setAttachments(prev => prev.filter(x => x !== f))} aria-label={`Don't attach ${f.name}`} className="text-zinc-400 hover:text-rose-600"><X size={12} aria-hidden="true" /></button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {attachments.length > 0 && <p className="text-xs text-[var(--muted)]">Kept with the bill when you save it.</p>}
-                  </div>
+                  <StagedAttachmentsField
+                    inputId="bill-file-upload"
+                    label="Files and receipts"
+                    recordNoun="bill"
+                    files={attachments}
+                    setFiles={setAttachments}
+                  />
                 )}
               </div>
             </div>

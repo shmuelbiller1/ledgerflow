@@ -1,5 +1,6 @@
 import { resolveAccountRole } from '../accountUtils';
-import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
+import { formatCurrency } from '../../lib/moneyFormat';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { standardDeviation, mean } from './math';
 import { isPostable, isCashAccount, lineAmount } from '../txFilters';
@@ -86,6 +87,9 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
     let exhaustionCount = 0;
     const endBalances: number[] = [];
     const chartPercentiles: { day: number; p10: number; p50: number; p90: number }[] = [];
+    // minor -> major in the book's own scale (a fixed /100 drew yen at a hundredth of its size)
+    const digits = currencyDigits(ctx.reportingCurrency);
+    const majorOf = (minor: number) => Number(((Number(minor) || 0) / 10 ** digits).toFixed(digits));
 
     // Pre-allocate matrix for charting
     const dayMatrix: number[][] = Array(horizon).fill(0).map(() => []);
@@ -118,22 +122,23 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
       const sorted = dayMatrix[day].sort(sortFn);
       chartPercentiles.push({
         day,
-        p10: sorted[Math.floor(runs * 0.1)] / 100,
-        p50: sorted[Math.floor(runs * 0.5)] / 100,
-        p90: sorted[Math.floor(runs * 0.9)] / 100
+        // the chart plots major units of the book's currency — including whole yen and millefils
+        p10: majorOf(sorted[Math.floor(runs * 0.1)]),
+        p50: majorOf(sorted[Math.floor(runs * 0.5)]),
+        p90: majorOf(sorted[Math.floor(runs * 0.9)])
       });
     }
 
     endBalances.sort(sortFn);
-    const medianEnd = endBalances[Math.floor(runs * 0.5)] / 100;
-    const p10End = endBalances[Math.floor(runs * 0.1)] / 100;
+    const medianEndCents = endBalances[Math.floor(runs * 0.5)];
+    const p10EndCents = endBalances[Math.floor(runs * 0.1)];
     const probabilityOfRuin = (exhaustionCount / runs) * 100;
 
     return {
       metrics: [
         { label: 'Risk of Exhaustion (Ruin %)', value: `${probabilityOfRuin.toFixed(2)}%`, trend: probabilityOfRuin < 10 ? 'positive' : 'negative', color: probabilityOfRuin < 10 ? 'green' : 'red' },
-        { label: 'Median Ending Cash', value: `${formatCurrency(medianEnd * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}` },
-        { label: '10th Percentile (Worst Case)', value: `${formatCurrency(p10End * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}` }
+        { label: 'Median Ending Cash', value: `${formatCurrency(medianEndCents, ctx.reportingCurrency)}` },
+        { label: '10th Percentile (Worst Case)', value: `${formatCurrency(p10EndCents, ctx.reportingCurrency)}` }
       ],
       charts: [
         {
@@ -150,7 +155,7 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
       ],
       insights: [
         `Running ${runs.toLocaleString()} probabilistic futures, there is a ${probabilityOfRuin.toFixed(1)}% chance of cash exhaustion within ${horizon} days.`,
-        `Historical daily drift is ${muCents > 0 ? 'positive' : 'negative'} at $${(Math.abs(muCents)/100).toFixed(2)}/day with a volatility (1σ) of $${(sigmaCents/100).toFixed(2)}.`,
+        `Historical daily drift is ${muCents > 0 ? 'positive' : 'negative'} at ${formatCurrency(Math.abs(muCents), ctx.reportingCurrency)}/day with a volatility (1σ) of ${formatCurrency(sigmaCents, ctx.reportingCurrency)}.`,
         probabilityOfRuin > 20 ? 'URGENT: Structural cash flow deficit detected. High risk of insolvency without intervention.' : 'Cash reserves appear resilient against standard historical volatility shocks.'
       ]
     };

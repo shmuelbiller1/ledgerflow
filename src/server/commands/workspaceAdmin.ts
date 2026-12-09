@@ -1,3 +1,5 @@
+import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
+import { nonempty, unknownDict, optionalBool, optionalIsoDayShape, optionalId200, trimmedLabel120, z } from '../../lib/validation';
 /**
  * Workspace writes that were still hand-written in `workspaceRoutes.ts` (the last batch of the
  * CMD-1 conversion): applying a chart-of-accounts template, importing records and undoing an import,
@@ -12,7 +14,7 @@
  * - scheduling a deletion says a closed period is irrelevant (no date), yet it is still a role-gated
  *   write an owner makes, so the runner's membership and role gates apply as they did on the route.
  */
-import { z } from 'zod';
+
 import { alertOwnerAdded } from '../services/securityAlertService';
 import { generateInviteToken } from '../../lib/inviteManager';
 import { planFor } from '../../lib/plans';
@@ -41,8 +43,8 @@ export class WorkspaceAdminError extends Error {
 // --------------------------------------------------------------------------- apply a chart template
 
 export const workspaceApplyTemplateInput = z.object({
-  templateId: z.string().min(1).max(100).optional(),
-  accounts: z.array(z.record(z.string(), z.unknown())).max(500).optional(),
+  templateId: nonempty.max(100).optional(),
+  accounts: z.array(unknownDict).max(500).optional(),
 }).refine(b => Boolean(b.templateId) !== Boolean(b.accounts), 'Send either templateId or accounts');
 
 type ApplyTemplateInput = z.output<typeof workspaceApplyTemplateInput>;
@@ -51,7 +53,7 @@ type TemplateResult = { created: number; removed: number; kept: number };
 export const workspaceApplyTemplateCommand: CommandDefinition<typeof workspaceApplyTemplateInput, TemplateResult> = {
   name: 'workspace.applytemplate', apiKeyScope: 'write:workspaces',
   input: workspaceApplyTemplateInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async prepare(_ctx, input: ApplyTemplateInput) {
     return prepareAccountTemplate(input);
   },
@@ -89,8 +91,8 @@ export const workspaceApplyTemplateCommand: CommandDefinition<typeof workspaceAp
 export const workspaceImportRecordsInput = z.object({
   kind: z.enum(['customers', 'vendors', 'items', 'accounts']),
   rows: z.array(z.record(z.string(), z.string().max(5000))).min(1).max(2000),
-  openingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  dryRun: z.boolean().optional(),
+  openingDate: optionalIsoDayShape,
+  dryRun: optionalBool,
   /** J-3: per row number, for a customer or vendor that is already there: skip (default), update, or add anyway */
   duplicates: z.record(z.string().regex(/^\d{1,5}$/), z.enum(['skip', 'update', 'create'])).optional(),
 }).strict();
@@ -105,7 +107,7 @@ type ImportResult = {
 export const workspaceImportRecordsCommand: CommandDefinition<typeof workspaceImportRecordsInput, ImportResult, { prepped: PreparedImport; allowAccounts: boolean }> = {
   name: 'workspace.importrecords', apiKeyScope: 'write:workspaces',
   input: workspaceImportRecordsInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async prepare(ctx, input: ImportInput) {
     // only owners and accountants may change the chart of accounts, whoever imports
     const allowAccounts = ['owner', 'accountant'].includes(ctx.role);
@@ -158,7 +160,7 @@ type UndoImportResult = { kind: string; removed: number; kept: string[]; reversa
 export const workspaceUndoImportCommand: CommandDefinition<typeof workspaceUndoImportInput, UndoImportResult, { allowAccounts: boolean }> = {
   name: 'workspace.undoimport', apiKeyScope: 'write:workspaces',
   input: workspaceUndoImportInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async prepare(ctx, input) {
     await prepareUndoImport(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, batchId: input.batchId, allowAccounts: false });
     return { allowAccounts: ['owner', 'accountant'].includes(ctx.role) };
@@ -195,7 +197,7 @@ export const workspaceUndoImportCommand: CommandDefinition<typeof workspaceUndoI
 
 export const workspaceUpdateRoleInput = z.object({
   role: z.enum(['owner', 'accountant', 'bookkeeper', 'viewer']),
-  targetUid: z.string().min(1).max(200).optional(),
+  targetUid: optionalId200,
 }).strict();
 
 type UpdateRoleResult = { targetUid: string; role: string; previousRole: string };
@@ -205,7 +207,7 @@ export const workspaceUpdateRoleCommand: CommandDefinition<typeof workspaceUpdat
   // #840: who may run the workspace, and whether it is deleted, is a signed-in owner's decision, not an API key's
   peopleOnly: true,
   input: workspaceUpdateRoleInput,
-  roles: ['owner'],
+  roles: OWNERS,
   async prepare(_ctx, input) {
     // the uid comes from the path (PATCH) or the body (POST); the route resolved the pair before parsing
     return { targetUid: input.targetUid || '' };
@@ -318,7 +320,7 @@ export const workspaceInviteCommand: CommandDefinition<typeof workspaceInviteInp
   // #840: who may run the workspace, and whether it is deleted, is a signed-in owner's decision, not an API key's
   peopleOnly: true,
   input: workspaceInviteInput,
-  roles: ['owner'],
+  roles: OWNERS,
   async prepare(ctx) {
     const data = (await ctx.db.collection('workspaces').doc(ctx.workspaceId).get()).data();
     if (!data) throw new WorkspaceAdminError(404, 'Workspace not found', 'WORKSPACE_NOT_FOUND');
@@ -398,7 +400,7 @@ export const workspaceScheduleDeletionCommand: CommandDefinition<typeof workspac
   // #840: who may run the workspace, and whether it is deleted, is a signed-in owner's decision, not an API key's
   peopleOnly: true,
   input: workspaceScheduleDeletionInput,
-  roles: ['owner'],
+  roles: OWNERS,
   async handler(ctx, tx) {
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     const data = (await tx.get(ref)).data();
@@ -456,7 +458,7 @@ export const workspaceScheduleDeletionCommand: CommandDefinition<typeof workspac
  * template of an archived account would resurrect it), and the owner and the clock come from the session.
  */
 export const workspaceSaveTemplateInput = z.object({
-  name: z.string().trim().min(1).max(120),
+  name: trimmedLabel120,
 }).strict();
 
 type SaveTemplateInput = z.output<typeof workspaceSaveTemplateInput>;
@@ -465,7 +467,7 @@ export type TemplateSaved = { id: string; name: string; accounts: number };
 export const workspaceSaveTemplateCommand: CommandDefinition<typeof workspaceSaveTemplateInput, TemplateSaved> = {
   name: 'workspace.savetemplate', apiKeyScope: 'write:workspaces',
   input: workspaceSaveTemplateInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx: CommandContext, tx, input: SaveTemplateInput) {
     const workspaceSnapshot = await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId));
     const workspace = (workspaceSnapshot.data() || {}) as Record<string, unknown>;

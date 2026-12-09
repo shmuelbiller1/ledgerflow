@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
-import { Download, Eye, Mail, Pencil, Trash2, ExternalLink } from 'lucide-react';
+import { Download, Eye, Mail, Pencil, RotateCcw, Trash2, ExternalLink } from 'lucide-react';
 import type { Customer, Invoice, Payment, Transaction } from '../../types';
+import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
+import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { formatCurrency, formatDate, getLocalDateISO, parseLocalDate, safeConfirm } from '../../lib/utils';
 import { differenceInDays } from 'date-fns/differenceInDays';
@@ -74,6 +76,7 @@ export default function InvoiceRecordPage({
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const canEdit = useCurrentRole() !== 'viewer';
   const { updateEntity } = useEntityOperations();
+  const draftCreditNoteFromInvoice = useDraftCreditNoteFromInvoice();
 
   const listedInvoice = useMemo(
     () => current ? (invoices || []).find(inv => inv.id === invoiceId && (!scopedLink || inv.workspaceId === workspaceId)) as InvoiceWithOptionalNotes | undefined : undefined,
@@ -323,6 +326,16 @@ export default function InvoiceRecordPage({
             <Download aria-hidden="true" size={14} />
             <span>Download PDF</span>
           </button>
+          {canEdit && canDraftCreditNoteFromInvoice(invoice) && (
+            <button
+              type="button"
+              onClick={() => void draftCreditNoteFromInvoice(invoice)}
+              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+            >
+              <RotateCcw aria-hidden="true" size={14} />
+              <span>Draft credit note</span>
+            </button>
+          )}
           {canEdit && invoice.status !== 'void' && (
             <button
               type="button"

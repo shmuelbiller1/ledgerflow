@@ -9,17 +9,17 @@ export const COMMAND_INPUT_SCHEMA = {
       "minLength": 3,
       "maxLength": 500
     },
-    "accountId": COMMAND_SCHEMA_PARTS.part111,
-    "accountName": COMMAND_SCHEMA_PARTS.part63,
+    "accountId": COMMAND_SCHEMA_PARTS.part112,
+    "accountName": COMMAND_SCHEMA_PARTS.part64,
     "tags": {
       "maxItems": 20,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part111
+      "items": COMMAND_SCHEMA_PARTS.part112
     },
     "dimensions": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part63,
-      "additionalProperties": COMMAND_SCHEMA_PARTS.part63
+      "propertyNames": COMMAND_SCHEMA_PARTS.part64,
+      "additionalProperties": COMMAND_SCHEMA_PARTS.part64
     }
   },
   "required": [

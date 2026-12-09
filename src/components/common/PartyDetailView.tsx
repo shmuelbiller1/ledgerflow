@@ -23,6 +23,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import type { Bill, Customer, Invoice, Vendor } from '../../types';
 import CustomerTaxCertificatesButton from '../sales/CustomerTaxCertificatesButton';
 import CustomerPortalLink from '../sales/CustomerPortalLink';
+import CustomerActivityTimeline from '../sales/CustomerActivityTimeline';
 import VendorTaxRecordsButton from '../purchases/VendorTaxRecordsButton';
 import AttachmentsPanel from './AttachmentsPanel';
 import PartyProfilePanel from './PartyProfilePanel';
@@ -236,6 +237,14 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
       <PartyLinkPanel side={side} partyId={partyId} directParty={!listedParty ? party : undefined} scopedWorkspaceId={scopedLink ? workspaceId : undefined} />
       <UnappliedPayments side={side} partyId={partyId} scopedWorkspaceId={scopedLink ? workspaceId : undefined} />
       {side === 'customer' && <CustomerPortalLink customer={party as Customer} />}
+      {side === 'customer' && (
+        <CustomerActivityTimeline
+          customer={party as Customer}
+          invoices={documents as Invoice[]}
+          payments={partyPayments}
+          baseCurrency={baseCurrency}
+        />
+      )}
     </RecordPage>
   );
 }

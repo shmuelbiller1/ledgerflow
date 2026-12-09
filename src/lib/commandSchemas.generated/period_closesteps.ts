@@ -10,9 +10,9 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part56,
-          "title": COMMAND_SCHEMA_PARTS.part63,
-          "frequency": COMMAND_SCHEMA_PARTS.part55
+          "id": COMMAND_SCHEMA_PARTS.part57,
+          "title": COMMAND_SCHEMA_PARTS.part64,
+          "frequency": COMMAND_SCHEMA_PARTS.part56
         },
         "required": [
           "title",

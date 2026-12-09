@@ -83,7 +83,7 @@ test('a failed background refresh and retry retain the editor draft, but a works
   assert.ok(await screen.findByText(/Could not refresh this entry/));
   assert.equal((within(screen.getByRole('dialog', { name: 'Edit Ledger Entry details' })).getByLabelText(/description/i) as HTMLInputElement).value, 'Unsaved edit');
   failure = false;
-  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit Ledger Entry details' })).getByRole('button', { name: 'Retry entry refresh' }));
   assert.equal((within(screen.getByRole('dialog', { name: 'Edit Ledger Entry details' })).getByLabelText(/description/i) as HTMLInputElement).value, 'Unsaved edit');
   act(() => useAuthStore.setState({ currentWorkspaceId: 'other-workspace' }));
   assert.equal(screen.queryByRole('dialog', { name: 'Edit Ledger Entry details' }), null);

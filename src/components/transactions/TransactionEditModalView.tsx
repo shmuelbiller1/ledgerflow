@@ -15,6 +15,7 @@ import AsyncButton from '../ui/AsyncButton';
 import ExchangeDifferenceReview from './ExchangeDifferenceReview';
 import EntryLinks from './EntryLinks';
 import EntryQuestions from './EntryQuestions';
+import AttachmentsPanel from '../common/AttachmentsPanel';
 import type { TransactionEditModalModel } from './TransactionEditModal';
 import { runCommand } from '../../lib/runCommand';
 import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
@@ -78,7 +79,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             ><X aria-hidden="true" size={18} /></button>
           </div>
 
-          {refreshError && <div role="status" className="px-6 py-3">Could not refresh this entry. Your draft is still open. <button type="button" onClick={onRetryRefresh}>Try again</button></div>}
+          {refreshError && <div role="status" className="px-6 py-3">Could not refresh this entry. Your draft is still open. <button type="button" aria-label="Retry entry refresh" onClick={onRetryRefresh}>Try again</button></div>}
 
           {/* Form Content body */}
           <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-8">
@@ -693,6 +694,15 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               setFxApprovedKey, fxPreviewKey, accounts, baseCurrency, lineKeys, activeDimensions, dimensionNodes, transaction, transactions, formId }} />
           )}
 
+            {!isReverseMode && transaction.id && (
+              <AttachmentsPanel
+                target={{
+                  collection: 'transactions',
+                  id: transaction.id,
+                  label: `Entry ${transaction.description || transaction.id.slice(0, 8)}`.trim(),
+                }}
+              />
+            )}
             {!isReverseMode && transaction.id && <EntryQuestions transactionId={transaction.id} />}
             {!isReverseMode && transaction.id && <EntryLinks transactionId={transaction.id} />}
           </div>
