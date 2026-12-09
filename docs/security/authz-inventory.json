@@ -10298,6 +10298,7 @@
         "src/tests/flo11-document-direct-lookup.test.tsx",
         "src/tests/flo11-inventory-session.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo11-project-direct-lookup.test.tsx",
         "src/tests/flo11-recurring-direct-lookup.test.tsx",
         "src/tests/flo11-transaction-direct-lookup.test.tsx",
         "src/tests/floating-assistant.test.tsx",
@@ -23774,6 +23775,7 @@
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/flo11-project-direct-lookup.test.tsx",
         "src/tests/project-commands.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
@@ -23810,6 +23812,7 @@
       "relatedTests": [
         "src/tests/audit-idempotency-body-limits.test.ts",
         "src/tests/cmd1-developer-writes.test.ts",
+        "src/tests/flo11-project-direct-lookup.test.tsx",
         "src/tests/project-commands.test.ts",
         "src/tests/project-undo.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts"
@@ -23845,6 +23848,7 @@
       "relatedTests": [
         "src/tests/audit-idempotency-body-limits.test.ts",
         "src/tests/cmd1-developer-writes.test.ts",
+        "src/tests/flo11-project-direct-lookup.test.tsx",
         "src/tests/project-commands.test.ts",
         "src/tests/project-undo.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts"
@@ -46836,6 +46840,7 @@
         "src/tests/flo11-document-direct-lookup.test.tsx",
         "src/tests/flo11-inventory-session.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo11-project-direct-lookup.test.tsx",
         "src/tests/flo11-recurring-direct-lookup.test.tsx",
         "src/tests/flo11-transaction-direct-lookup.test.tsx",
         "src/tests/floating-assistant.test.tsx",

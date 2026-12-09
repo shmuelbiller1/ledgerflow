@@ -35,8 +35,8 @@ describe('links from record tools', () => {
     assert.deepEqual(publicAnswerLinks(links), [{ type: 'customer', id: 'c1', label: 'Acme' }, { type: 'bill', id: 'b1', label: 'Landlord' }, { type: 'account', id: 'a1', label: 'Rent' }, { type: 'item', id: 'i1', label: 'Chair' }], 'the reply carries no collection or version');
   });
 
-  test('accounts, items and recurring schedules have safe links to their own screens', () => {
-    for (const [collection, type, tab] of [['chartAccounts', 'account', 'ledger'], ['inventory', 'item', 'inventory'], ['recurring', 'recurring', 'recurring']] as const) {
+  test('accounts, items, projects and recurring schedules have safe links to their own screens', () => {
+    for (const [collection, type, tab] of [['chartAccounts', 'account', 'ledger'], ['inventory', 'item', 'inventory'], ['recurring', 'recurring', 'recurring'], ['projects', 'project', 'projects']] as const) {
       const [found] = recordLinksFromTool('get_record', { collection, record: { id: 'record /1', name: 'Example' } });
       assert.deepEqual(parseRecordHash(answerLinkHash(found)), { tab, record: { type, id: 'record /1' } });
       assert.deepEqual(safeAnswerLinks([{ type, id: 'new', label: 'invalid' }]), []);
@@ -142,7 +142,7 @@ describe('against the database: another workspace\'s record is never found, so n
         assert.deepEqual(recordLinksFromTool('search_records', parties).map(l => l.id), [`${mine}_${collection}`]);
       }
 
-      for (const collection of ['chartAccounts', 'inventory', 'recurring']) {
+      for (const collection of ['chartAccounts', 'inventory', 'recurring', 'projects']) {
         await db.collection(collection).doc(`${mine}_${collection}`).set({ workspaceId: mine, name: 'Shared example' });
         await db.collection(collection).doc(`${theirs}_${collection}`).set({ workspaceId: theirs, name: 'Shared example' });
         const { getRecord, listRecords } = await import('../server/services/sandboxTools');
@@ -191,7 +191,7 @@ describe('against the database: another workspace\'s record is never found, so n
       await db.pool.query(`delete from public."invoices" where workspace_id = any($1)`, [[mine, theirs]]);
       await db.pool.query(`delete from public."customers" where workspace_id = any($1)`, [[mine, theirs]]);
       await db.pool.query(`delete from public."vendors" where workspace_id = any($1)`, [[mine, theirs]]);
-      for (const table of ['chartAccounts', 'inventory', 'recurring']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1)`, [[mine, theirs]]);
+      for (const table of ['chartAccounts', 'inventory', 'recurring', 'projects']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1)`, [[mine, theirs]]);
       await db.terminate();
     }
   });
