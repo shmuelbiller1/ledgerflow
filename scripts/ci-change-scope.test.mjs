@@ -223,18 +223,31 @@ test('the workflow wires the tier: drafts are quick, and marking ready starts th
 
 test('marking a draft ready does not repeat what passed on the same commit', () => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const step = workflow.split('      - id: reuse\n')[1].split(/\n      - /)[0];
-  // only on ready_for_review: a push is a new commit
-  assert.match(step, /if: \$\{\{ github\.event_name == 'pull_request' && github\.event\.action == 'ready_for_review' \}\}/);
-  // a passing run of this exact head commit, which ran and passed validate and all four unit shards
-  assert.match(step, /head_sha=\$HEAD&event=pull_request&status=success/);
-  assert.match(step, /\[ "\$PASSED" = 5 \]/);
-  assert.match(step, /continue-on-error: true/);
-  // what it stands in for; the runs the draft skipped do not look at it
   const job = name => workflow.split(new RegExp(`^  ${name}:$`, 'm'))[1].split(/^ {2}[a-z_]+:$/m)[0];
-  for (const name of ['validate', 'unit', 'build']) assert.match(job(name), /^    if: .*needs\.changes\.outputs\.reuse_run == ''/m, name);
-  for (const name of ['timezones', 'currencies', 'e2e_shards', 'security_cross_engine']) assert.doesNotMatch(job(name), /reuse_run/, name);
+  const reuse = job('reuse');
+  // only on ready_for_review: a push is a new commit
+  assert.match(reuse, /if: \$\{\{ github\.event_name == 'pull_request' && github\.event\.action == 'ready_for_review' && needs\.changes\.outputs\.docs_only != 'true' \}\}/);
+  // the draft's run of this exact head commit is not cancelled by marking ready (a group of its own)...
+  assert.match(workflow, /group: ci-.*\$\{\{ github\.event\.pull_request\.draft && '-draft' \|\| '' \}\}/);
+  // ...so this job waits for it, then takes the jobs that passed in it even if something else there failed
+  assert.match(reuse, /head_sha=\$HEAD&event=pull_request&per_page=10/);
+  assert.doesNotMatch(reuse, /status=success/);
+  assert.match(reuse, /select\(\.id != \$SELF\)/);
+  assert.match(reuse, /\[ "\$STATUS" = completed \] && break/);
+  assert.match(reuse, /\[ "\$PASSED" = 5 \] && \{ \[ "\$BUILD" = success \]/);
+  assert.match(reuse, /continue-on-error: true/);
+  assert.match(reuse, /permissions:\n {6}actions: read/);
+  // what it stands in for; the runs the draft skipped do not wait for it
+  for (const name of ['validate', 'unit', 'build']) {
+    assert.match(job(name), /^    needs: \[changes, reuse\]$/m, name);
+    assert.match(job(name), /^    if: .*needs\.reuse\.outputs\.reuse_run == ''/m, name);
+  }
+  for (const name of ['timezones', 'currencies', 'e2e_shards', 'security_cross_engine']) {
+    assert.doesNotMatch(job(name), /reuse/, name);
+    assert.match(job(name), /^    needs: changes$/m, name);
+  }
   assert.match(job('unit_gate'), /if \[ -n "\$REUSE_RUN" \]; then/);
+  assert.doesNotMatch(workflow, /needs\.changes\.outputs\.reuse_run/);
 });
 
 test('a push to main runs the quick set; the full tier runs nightly and by hand, and a nightly failure opens an issue', () => {
