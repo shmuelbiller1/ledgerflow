@@ -18,6 +18,14 @@ import {
   splitAllocations,
   type AllocationSide,
 } from './allocationLedger';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
+function bookCurrency(workspace: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new PaymentApplyError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
+
 import { documentClearing, documentLabelWeights, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
 
 export { PaymentApplyError } from './paymentOffsetLines';
@@ -80,7 +88,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     const keys = allocations.map(a => a.documentId);
     if (new Set(keys).size !== keys.length) throw new PaymentApplyError(400, 'Each invoice or bill may appear only once');
 
-    const baseCurrency = String(wsData.currency || 'USD');
+    const baseCurrency = bookCurrency(wsData);
     const paymentCurrency = String(payment.currency || baseCurrency);
     const rate = typeof payment.exchangeRate === 'number' && payment.exchangeRate > 0 ? payment.exchangeRate : 1;
     const docUpdates: Array<{ ref: DocumentReference; updates: Record<string, unknown> }> = [];
