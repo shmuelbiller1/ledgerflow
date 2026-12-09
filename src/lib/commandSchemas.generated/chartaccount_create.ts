@@ -5,7 +5,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "code": COMMAND_SCHEMA_PARTS.part102,
-    "name": COMMAND_SCHEMA_PARTS.part110,
+    "name": COMMAND_SCHEMA_PARTS.part111,
     "type": {
       "type": "string",
       "enum": [
@@ -18,7 +18,7 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "category": COMMAND_SCHEMA_PARTS.part62,
     "description": COMMAND_SCHEMA_PARTS.part73,
-    "parentId": COMMAND_SCHEMA_PARTS.part147,
+    "parentId": COMMAND_SCHEMA_PARTS.part148,
     "asOfDate": COMMAND_SCHEMA_PARTS.part56
   },
   "required": [

@@ -6,7 +6,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "notificationPrefs": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part103,
+      "propertyNames": COMMAND_SCHEMA_PARTS.part104,
       "additionalProperties": {
         "anyOf": [
           COMMAND_SCHEMA_PARTS.part29,
@@ -18,11 +18,11 @@ export const COMMAND_INPUT_SCHEMA = {
     "reportPreferences": {
       "type": "object",
       "properties": {
-        "scopeKey": COMMAND_SCHEMA_PARTS.part110,
-        "workspaceId": COMMAND_SCHEMA_PARTS.part110,
+        "scopeKey": COMMAND_SCHEMA_PARTS.part111,
+        "workspaceId": COMMAND_SCHEMA_PARTS.part111,
         "preferences": {
           "type": "object",
-          "propertyNames": COMMAND_SCHEMA_PARTS.part103,
+          "propertyNames": COMMAND_SCHEMA_PARTS.part104,
           "additionalProperties": COMMAND_SCHEMA_PARTS.part1
         }
       },
@@ -38,12 +38,28 @@ export const COMMAND_INPUT_SCHEMA = {
       "properties": {
         "values": {
           "type": "object",
-          "propertyNames": COMMAND_SCHEMA_PARTS.part115,
+          "propertyNames": COMMAND_SCHEMA_PARTS.part116,
           "additionalProperties": COMMAND_SCHEMA_PARTS.part77
         }
       },
       "required": [
         "values"
+      ],
+      "additionalProperties": false
+    },
+    "firstMonthProgress": {
+      "type": "object",
+      "properties": {
+        "workspaceId": COMMAND_SCHEMA_PARTS.part111,
+        "steps": {
+          "type": "object",
+          "propertyNames": COMMAND_SCHEMA_PARTS.part103,
+          "additionalProperties": COMMAND_SCHEMA_PARTS.part29
+        }
+      },
+      "required": [
+        "workspaceId",
+        "steps"
       ],
       "additionalProperties": false
     }

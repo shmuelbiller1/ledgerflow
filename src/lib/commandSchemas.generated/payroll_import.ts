@@ -22,14 +22,14 @@ export const COMMAND_INPUT_SCHEMA = {
     "accounts": {
       "type": "object",
       "properties": {
-        "wages": COMMAND_SCHEMA_PARTS.part110,
-        "employerTaxExpense": COMMAND_SCHEMA_PARTS.part110,
-        "employerBenefitExpense": COMMAND_SCHEMA_PARTS.part110,
-        "withholdings": COMMAND_SCHEMA_PARTS.part110,
-        "deductions": COMMAND_SCHEMA_PARTS.part110,
-        "employerTaxLiability": COMMAND_SCHEMA_PARTS.part110,
-        "employerBenefitLiability": COMMAND_SCHEMA_PARTS.part110,
-        "clearing": COMMAND_SCHEMA_PARTS.part110
+        "wages": COMMAND_SCHEMA_PARTS.part111,
+        "employerTaxExpense": COMMAND_SCHEMA_PARTS.part111,
+        "employerBenefitExpense": COMMAND_SCHEMA_PARTS.part111,
+        "withholdings": COMMAND_SCHEMA_PARTS.part111,
+        "deductions": COMMAND_SCHEMA_PARTS.part111,
+        "employerTaxLiability": COMMAND_SCHEMA_PARTS.part111,
+        "employerBenefitLiability": COMMAND_SCHEMA_PARTS.part111,
+        "clearing": COMMAND_SCHEMA_PARTS.part111
       },
       "additionalProperties": false
     },

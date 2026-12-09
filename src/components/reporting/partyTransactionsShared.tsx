@@ -56,9 +56,9 @@ export interface TransactionsByPartyConfig<P, D1, D2> {
     docs1: D1[],
     payments: LedgerState['payments'],
     docs2: D2[],
+    baseCurrency: string,
     startDate?: string,
     endDate?: string,
-    baseCurrency?: string,
   ) => PartyTransactionRow[];
   /** Tailwind colour classes per transaction type string. */
   typeColors: Record<string, string>;
@@ -151,7 +151,7 @@ export function TransactionsByPartyView<P, D1, D2>({
   };
 
   const rows = useMemo<PartyTransactionRow[]>(() => {
-    return computeFn(parties, docs1, payments, docs2, startDate || undefined, endDate || undefined, currency);
+    return computeFn(parties, docs1, payments, docs2, currency, startDate || undefined, endDate || undefined);
   }, [parties, docs1, payments, docs2, startDate, endDate, computeFn, currency]);
 
   const filteredRows = useMemo(() => {

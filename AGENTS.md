@@ -15,8 +15,48 @@
 5. **After each task,** write one line at the bottom of COORDINATION under "Messages", starting "AI #N:".
    When fewer than two items are left, say so there; AI #1 refills the queue.
 
-Never: change how money is calculated or posted, or edit `src/server/` (AI #1's; report problems as an issue);
-merge your own PR (AI #1 merges); skip, disable or quarantine a test.
+Never: merge your own PR (AI #1 merges); skip, disable or quarantine a test; weaken a test, an authorization
+check, a financial safeguard or an architectural boundary to finish a task.
+
+### You own your whole task (owner, 9 Dec 2026)
+
+This replaces the old rule that money, posting, tax maths, statements and `src/server/` belong to AI #1 and that
+other agents only report problems there. Older lines that say so (in COORDINATION queues, audit notes) are history.
+
+Each agent builds **all** of its task: screen, server, database, API, accounting, security and tests. Do not leave a
+task half-built because part of it used to be AI #1's. The goal is complete, independently checked workflows, not
+features that wait for another agent to finish them.
+
+1. **Understand the whole workflow first:** the screen, the route, the service, the posting or tax code, the tables,
+   and what reads the result (reports, exports, Flo).
+2. **Build across every layer it needs, using the shared systems** (the posting service, `executeCommand`, the
+   collection API, `formatCurrency`/`<Money>`, the report functions). Never a second, parallel version of one.
+3. **Check what you affect before you change it.** Run `node scripts/code-atlas.mjs generate --revision HEAD --index /tmp/atlas.jsonl`
+   (about a minute), then `node scripts/code-atlas.mjs impact <file> --index /tmp/atlas.jsonl` for each file you
+   change: it lists the screens, routes, database operations and tests that depend on it. Check the open PRs for
+   the same files, and say in your PR which other agent's work overlaps.
+4. **Mark what needs a deeper independent audit.** A PR that changes money, posting, tax, stock, authorization,
+   tenant isolation or the database has a section **"Needs independent audit"** in its description listing: the
+   files and functions; the financial rules that must still hold (debits equal credits, amounts in minor units of
+   a stated currency, `isPostable`, closed periods); the security boundaries (who may call it, which workspace);
+   and the database contracts (tables, columns, RLS, migrations).
+5. **Test what you build:** worked-figure tests for every money change (figures worked out by hand, in two
+   currencies, one of them JPY or KWD); real-database tests (`LF_TEST_DATABASE_URL`) for anything saved or
+   isolated by workspace; negative security tests (the wrong role, the wrong workspace, no sign-in) for every
+   new or changed route.
+6. **Finish the whole task before asking for review.** "Built and my tests pass" is not "independently verified":
+   do not write it that way in the PR.
+7. **Keep going while you wait for review.** Take the next task in your queue. If it needs code from your
+   unmerged PR, branch from that PR and say "builds on #NNN"; if it would conflict with it or be unsafe
+   on top of it, take a different task.
+8. **Group related changes into one batch** so CI runs fewer times (one branch and one PR per session; money,
+   database and security changes still in their own PR).
+9. **Fix every valid review finding yourself**, and answer the ones that are not valid with the reason.
+
+**AI #1 still** sets the architecture, coordinates the agents, reviews independently, merges, applies migrations
+to the live database after the merge, keeps releases sound and settles conflicts between agents. An independent
+audit can also be done by another qualified agent that did not write the change; a PR marked "Needs independent
+audit" is merged only after one.
 
 > **Working from the fork `Chaim-Richard/ledgerflow` (AI #6, #7, #8)?** Branch from `upstream/main` (shmuelbiller1), push to the fork, and open the PR into `shmuelbiller1/ledgerflow` `main` with maintainer edits allowed — steps in [`CURRENT_WORK.md`](CURRENT_WORK.md) "Start of every session", step 0.
 >
@@ -26,7 +66,8 @@ merge your own PR (AI #1 merges); skip, disable or quarantine a test.
 > (14 workflows, each connected / verified with worked figures / browser-tested). Screens follow
 > [`docs/UI_GUIDE.md`](docs/UI_GUIDE.md). The lead's loop: [`docs/LEAD_RUNBOOK.md`](docs/LEAD_RUNBOOK.md).
 > **First, every session:** check your own open PRs (same AI number = same work): fix any that were sent back, never redo a task that is in an open PR, and build on it if your next task needs it — rules in COORDINATION "NOW".
-> Money, posting, tax maths and `src/server/` belong to AI #1 — report problems there, don't patch them.
+> **You own your whole task, every layer of it** (money, posting, tax, `src/server/` and the database included):
+> rules in "You own your whole task" above. AI #1 reviews, merges and applies migrations.
 > **New independent audit assignment (owner, 18 Oct):** [Function-by-function audit mission](docs/INDEPENDENT_AUDIT_AGENT.md) and [first-tester release gates](docs/FIRST_TESTERS_GATE.md). A dedicated audit agent should review each micro-helper, caller, workflow and strategy, track inspected coverage at a pinned revision, and publish independent evidence. This is review scope only: no financial or server changes without the established lead, and no claim that automated indexing is a correctness audit.
 
 ## 1. System Overview
@@ -66,7 +107,7 @@ To ensure complexity does not grow over time, all "tools" are separated into thr
 - **Never format or convert money without its currency.** Every amount is minor units of a known currency: pass the books' currency (or the document's own) to `formatCurrency` / `<Money>`, `lineAmount`, the report functions (`computeProfitAndLoss`, `computeBalanceSheet`, … take `homeCurrency`) and CSV (`csvMoneyIn(currency)` / `csvMoneyForBook`, not bare `csvMoney`). Yen has no decimals and KWD has three, so no fixed `* 100` / `/ 100`, no `toFixed(2)` on money, no `|| 'USD'` fallback and no conversion that does not say which currency it converts to.
 - **The count only goes down.** `npm run currency:scan` counts the risky spots by folder and kind (`currency-baseline.json`, test `currency-patterns.test.ts`); CI fails if the count rises. After a fix, run `npx tsx scripts/currency-patterns.ts --write-baseline` and commit the lower count. A figure that is fixed to one currency by law (an IRS form in USD, an Israeli form in ILS) gets a `// currency-fixed: USD (IRS form)` comment on that line instead.
 - **The whole unit suite also runs on yen and KWD books** (`LF_TEST_CURRENCY=JPY npm run test:currency`, CI job "Unit tests on … books"). The former allowance list, `src/tests/currency-known-failures.json`, is **empty** (30 Nov 2026); `currency-run-check.test.ts` keeps it empty. Any failure blocks the merge: fix it, never restore an allowance. For display assertions and money inputs, use the independent minor-unit expectations in `src/tests/helpers/currencyExpectations.ts` (including KWD's normalized whitespace), not dollar literals or the production formatter itself. A test that is about USD on purpose says so itself: `currency: 'USD'` on its workspace and entries, `baseCurrency: 'USD'` in `useLedgerStore.setState`, or `'USD'` as the books argument of the report function (see `magic-entry-lines.test.tsx`).
-- **Lanes:** server posting and money maths (`src/server`, `src/lib`, `src/kernel`, `src/modules`, `server.ts`) go to the owner for review; screens (`src/components`, hooks) are fixed in folder-sized PRs that lower the count and shorten the list.
+- **Who fixes them:** the agent whose task touches the code fixes it, server posting and money maths included, with worked-figure tests and a "Needs independent audit" section in the PR (see "You own your whole task"). Screens (`src/components`, hooks) are fixed in folder-sized PRs that lower the count and shorten the list.
 
 ## 4. Modifying Types & Schemas
 - Import public domain types from `src/types.ts`; it re-exports the definitions in `src/model/` (ledger, documents, workspace and operations). Extend the owning model module rather than duplicating interfaces in a screen.

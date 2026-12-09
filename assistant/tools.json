@@ -9887,7 +9887,7 @@
     },
     {
       "name": "propose_user_preferences",
-      "description": "Propose user.preferences for review; never apply it to the live books. Save the signed-in person’s own notice settings and report layouts on their profile; do not use it to change a workspace setting or someone else’s profile.\nExample input: {\"notificationPrefs\":{\"emailDigest\":true,\"digestHour\":8}}\nINVALID_INPUT: Nothing was named, or a notice is not a scalar or a report layout has no scope. Send the notices, or one report’s scope key and layout.\nUNAUTHENTICATED: The request has no signed-in person. Sign in and run the command again.",
+      "description": "Propose user.preferences for review; never apply it to the live books. Save the signed-in person’s own notice settings and report layouts on their profile; do not use it to change a workspace setting or someone else’s profile.\nExample input: {\"notificationPrefs\":{\"emailDigest\":true,\"digestHour\":8}}\nINVALID_INPUT: Nothing was named, or a notice is not a scalar, a report layout has no scope, or a checklist step is not one of the five first-month steps. Send the notices, one report’s scope key and layout, or one of the five steps.\nUNAUTHENTICATED: The request has no signed-in person. Sign in and run the command again.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -9961,6 +9961,32 @@
             },
             "required": [
               "values"
+            ],
+            "additionalProperties": false
+          },
+          "firstMonthProgress": {
+            "type": "object",
+            "properties": {
+              "workspaceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "steps": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "additionalProperties": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "required": [
+              "workspaceId",
+              "steps"
             ],
             "additionalProperties": false
           }

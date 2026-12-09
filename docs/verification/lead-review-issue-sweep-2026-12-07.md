@@ -1,11 +1,15 @@
-# AI #1 lead review — issue sweep, 7 Dec 2026
+# AI #1 lead review — issue sweep, 7–8 Dec 2026
 
-Branch `arena/8615ef2f-ledgerflow` from main `635ebab`. This note is the review record for the
-issue sweep: what this PR fixes and closes, what it verifies as already fixed, and what is a
-product/server contract decision that only the owner can make. Nothing here is a silent drop —
-every open issue from the sweep appears in one of the three tables.
+Branch `arena/8615ef2f-ledgerflow`. This note is the review record for the issue sweep: what was fixed
+and closed, what was verified as already fixed, and what is a product/server contract decision that only
+the owner can make. Nothing here is a silent drop — every open issue from the sweep appears in one of the
+tables, and the parts of an issue that were **not** done are listed in
+[`open-follow-ups-2026-12-08.md`](open-follow-ups-2026-12-08.md).
 
-## 1. Closed by code in this PR
+**This pass (8 Dec, after §1 landed in main as `3d722f05`)** is §1b/§1c: #1204 closed on the lead review,
+#1226 implemented, and nine currency defects fixed, taking the ratchet from 1,189 to 1,101.
+
+## 1. Closed by code in the first pass (merged in #1263)
 
 | Issue | What was wrong | Fix | Evidence |
 |---|---|---|---|
@@ -22,6 +26,73 @@ callback twice. `CommitOutcomeUnknown` (`pg/sql.ts`) is now refused by `isRetrya
 `inTransaction()` raises it only for a loss during `commit` and drops that connection, and
 `sandbox-review.test.ts` fails COMMIT at the socket: red without the fix (callback twice), green with it (once,
 caller told the outcome is unknown). Losses before COMMIT still retry, which is the #953 case.
+
+## 1b. This pass: #1204, #1226, and the currency ratchet
+
+| Issue | Outcome | Evidence |
+|---|---|---|
+| **#1204** FLO-15 sandbox admission lead review | **closed**: every area AI #6 asked for is admitted and covered — `reconciliations.*` 7, `period.*` 9 (the seven that move posted figures or lock the books are `risk: 'high'`), `savedlist.*` 6, `workspace.*` 5, plus the reviewed singles (`stages.move`, `query.close`, `alerts.update`); payroll stays at 0 because the issue itself requires AI #4's worked-figure tests first | `sandbox-step-admission`, `flo15-area-steps`, `flo15-period-steps`, `flo15-savedlist-steps`, `flo-tool-boundary` — 26/26 on real PostgreSQL |
+| **#1226** G-2 first-month progress across devices | **implemented in this PR** (the contract the issue asked to agree is in §1c); closes when this PR lands | 11 command tests, 3 screen tests (below) |
+| **#1081** currency ratchet | **still open as the tracker**, but this PR moves it from **1,189 → 1,101** counted places and fixes five real user-facing bugs (see §1c) | `npm run currency:scan`: `usd-fallback 247/245`, `no-currency 31/297`, `fixed-hundred 166/69`, `to-fixed-2 80/18` |
+
+## 1c. What #1226's contract is, and the currency bugs fixed in this pass
+
+**#1226 contract (agreed against the issue's own list).** Marks live in `users/{uid}.firstMonthProgress[workspaceId]`
+on the person's own profile through `user.preferences`.
+Bounded: only the five step ids (`bank`, `opening-balances`, `first-invoice`, `first-reconciliation`,
+`first-vat-report`), each a boolean, at least one named per call. Scoped: keyed by workspace so one book's
+"first invoice" is not another's, and the row written is always `ctx.actor`'s. Concurrency: the map is
+rewritten from the row the transaction read, so two devices marking two *different* steps both land, and a
+write that changes nothing (a double tap, both devices marking the same step) touches nothing — the
+timestamp only moves on a real change. Migration: the browser copy is still written as the offline fallback,
+and a person who had marks only in the browser keeps them; once the profile holds marks for the book, the
+profile is the record. Wording is unchanged and self-reported: a mark is never inferred from loaded
+records. Guest/signed-out tabs keep the browser copy (the command needs a signed-in person), and a mark is
+shown only where it was actually kept — if neither store takes it, the tick goes back and both failures are
+reported. Tests: `user-preferences-command.test.ts` (two devices, cross-book, no-op, bounds, another person's
+row untouched) and `ai8-onboarding-help.test.tsx` (read-back on another device, browser-copy migration, revert).
+
+**Currency bugs fixed in this pass** (each found by the ratchet, each with a USD + JPY/KWD test):
+`usQuarterJourney.money()` stated a yen book's money as dollars (already landed before this pass);
+`validateReceiptPayload` quoted a rejected receipt in `$` with two decimals (`¥1,000` read `$10.00`);
+`ilVatReportCsvRows` labelled the column with the book's currency but wrote two-decimal figures;
+`customerCreditLimits.money()` divided by 100 and fed Intl, inflating/deflating a JPY or KWD refusal;
+`stockValueLotCsvRows`/`stockValueLocationCsvRows` wrote a JPY book's stock value 100× small;
+`israelMonthJourney.money()`/CSV forced two decimals on shekels (a new `formatMoneyCode` states a code + a
+grouped figure in the currency's own digits); `StrategicEngine.analyze` wrote every amount insight with a
+hard-coded `$` and `cents / 100`; `creditService` invented `USD` in eight places on a book in another
+currency (including the "credit and document are in different currencies" guard and the refund/FX entries),
+and `partyReports`' four report functions defaulted their currency to USD both in the parameter list and in
+the body. `metricsAuditRoutes`' five inline percentages were never currency bugs — they are ratios — and now
+say so through one `percentOf()`.
+
+**Follow-ups this sweep closed an issue over are listed separately** in
+[`open-follow-ups-2026-12-08.md`](open-follow-ups-2026-12-08.md): payroll sandbox admission, the owner's
+field policy for external processing, a duplicated problem-text block in the US quarter journey, the
+stale `publicInvoiceRoutes` reviewed-coverage entry, and the currency ratchet as a per-folder programme.
+
+## 1d. #894 decided: a receipt you paid for yourself is a claim draft, not a payable
+
+The issue asked which of two things G-18 wanted. The existing vendor draft bill (`receiptDraftBill`,
+`src/lib/snapReceipt.ts`) is a **payable to a supplier**: it names a vendor, and approving it owes
+that vendor money. A person who paid out of their own pocket is owed money *by the business*, and
+the vendor may not be one the books know about. Making a vendor record out of a colleague's name to
+hold a receipt is the wrong shape, so a second path was built.
+
+- Snapping a receipt now asks "who paid for it?": the business, or me to be paid back.
+- "Me" saves `receiptClaimDraft` (`src/lib/expenseClaims.ts`): the photo in Documents, the amount,
+  the date, **no payee, no submitter, `status: 'draft'`, nothing posted**. Saving a photo never
+  creates a vendor and never creates a payable.
+- The draft appears in Purchases → Expense claims under "Receipts waiting for 'who paid?'". It is
+  not in the approvers' queue, because `decisionProblem` only accepts a `submitted` claim.
+- "Say who paid" opens the existing claim form pre-filled from the draft; submitting updates **the
+  same bill** in place (`claimBill`'s payee/lines/metadata onto the draft), so the photo stays on one
+  record and no second claim is created. From there it is the existing K-22 flow: submitted →
+  an owner/accountant approves → posted → paid back as a bill payment.
+
+Still open, and not closable from here: EU-C4's device checks on iOS/Android (camera capture, the
+700 KB picker limit) before phone sign-off, and #857's server approval blocker, which this path
+inherits rather than bypasses.
 
 ## 2. Verified already fixed — safe to close
 
@@ -49,7 +120,7 @@ this PR records the decision and the exact open question instead of guessing.
 | **#1067** Flo memory / TokenForge / free-first tax tools | opt-in memory storage, retention, scoping and cost disclosure; which TokenForge routines to port |
 | **#1029** sensitive fields to model providers | a role/purpose field policy (employee pay, direct deposit, vendor banking/tax IDs) for every sandbox tool input/output path |
 | **#1028** read-only assistant turn for viewers | whether viewers get a person-authenticated read-only turn, and how it stays inside membership, two-step and plan limits |
-| **#894** G-18 receipt → reimbursement draft | does the existing vendor draft bill meet G-18, or is a separate receipt-backed reimbursement draft required? |
+| **#894** G-18 receipt → reimbursement draft | **decided and built in this pass** — see §1d; the remaining half (device testing on iOS/Android at the 700 KB picker limit) is a phone-sign-off item, not a contract question |
 | **#887** G-17 vendor PDF intake | the same staging/intake boundary as #1207, with vendor identity, scanning, quotas and promotion rights |
 | **#150** independent audit agent / first-tester gate, **#132** acquisition → cost → use trace | programme items (an audit run; a new stock-dimension feature), not defects |
 | **#953 follow-up** replay recovery after an unknown COMMIT | the retry no longer replays a transaction whose COMMIT acknowledgment was lost (see 1), but recovering that ambiguous write needs durable operation IDs on *every* sandbox batch; idempotency keys cover command entry points only. Decide whether every batch gets one |

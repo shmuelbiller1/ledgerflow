@@ -9,6 +9,7 @@ import { parseLocalDate } from '../lib/utils';
 import { isPostable, calculateTransactionImpact, lineAmount, isExpenseAccount, isInflow, isOutflow } from '../lib/txFilters';
 import { byCodeUnit } from '../lib/codeUnitOrder';
 import { minorToMajor } from '../lib/currencyMinorUnits';
+import { formatMoney } from '../lib/moneyFormat';
 
 export interface Insight {
   type: string;
@@ -19,7 +20,9 @@ export interface Insight {
 }
 
 export class StrategicEngine {
-  static analyze(data: { metrics: AnalyticalMetrics; projects: Project[] }, transactions: Transaction[], accounts: ChartAccount[]): Insight[] {
+  static analyze(data: { metrics: AnalyticalMetrics; projects: Project[] }, transactions: Transaction[], accounts: ChartAccount[], currency?: string): Insight[] {
+    // Every amount insight below is stated in the caller's book currency; formatMoney's own USD
+    // fallback is the one place a missing currency is decided (for the demo preview's metrics).
     if (!transactions || transactions.length === 0 || !data?.metrics || !data.metrics.kpis || (data.metrics.kpis.revenue === 0 && data.metrics.kpis.expenses === 0)) {
       return [];
     }
@@ -53,7 +56,7 @@ export class StrategicEngine {
           insights.push({
             type: "risk",
             title: "Capital Runway Exhaustion",
-            description: `Current burn rates indicate a projected runway of ${runwayMonths.toFixed(1)} months based on $${(totalCash / 100).toLocaleString()} net liquidity.`,
+            description: `Current burn rates indicate a projected runway of ${runwayMonths.toFixed(1)} months based on ${formatMoney(totalCash, currency)} net liquidity.`,
             impact: "critical",
             confidence: 0.95
           });
@@ -111,7 +114,7 @@ export class StrategicEngine {
           insights.push({
              type: "efficiency",
              title: `Arbitrage Found: ${item.toUpperCase()}`,
-             description: `Identified 25%+ price variance. Sourcing from ${data.minVendor} instead of ${data.maxVendor} yields approximately $${(delta / 100).toFixed(2)} per cycle.`,
+             description: `Identified 25%+ price variance. Sourcing from ${data.minVendor} instead of ${data.maxVendor} yields approximately ${formatMoney(delta, currency)} per cycle.`,
              impact: "high",
              confidence: 0.9
           });
@@ -126,7 +129,7 @@ export class StrategicEngine {
              insights.push({
                 type: "integrity",
                 title: `Spend Anomaly: ${vendor}`,
-                description: `Outflow to ${vendor} is 80% higher than historical baseline ($${(current/100).toFixed(2)} vs avg $${(avg/100).toFixed(2)}).`,
+                description: `Outflow to ${vendor} is 80% higher than historical baseline (${formatMoney(current, currency)} vs avg ${formatMoney(avg, currency)}).`,
                 impact: "medium",
                 confidence: 0.88
              });
@@ -141,7 +144,7 @@ export class StrategicEngine {
           insights.push({
              type: "efficiency",
              title: "Tax Liability Projection",
-             description: `Projected tax liability for current cycle is approximately $${(estTax / 100).toLocaleString()}. Allocate to reserve.`,
+             description: `Projected tax liability for current cycle is approximately ${formatMoney(estTax, currency)}. Allocate to reserve.`,
              impact: "low",
              confidence: 0.7
           });
@@ -316,6 +319,7 @@ export class StrategicEngine {
   }
 
   private static runMonteCarlo(metrics: AnalyticalMetrics, _transactions: Transaction[]) {
+    // Percentages only: the simulation works in major units, and no money figure is printed from it.
     const dailyOutflows = metrics.timeSeries.filter(d => d.outflow > 0).map(d => d.outflow);
     if (dailyOutflows.length < 10) return null;
 
@@ -328,7 +332,7 @@ export class StrategicEngine {
     let failures = 0;
     const endBalances = [];
 
-    const startingCash = metrics.kpis.totalCash / 100;
+    const startingCash = minorToMajor(metrics.kpis.totalCash, 'USD'); // internal simulation scale only; no figure is shown
 
     for (let s = 0; s < SIMULATIONS; s++) {
       let balance = startingCash;

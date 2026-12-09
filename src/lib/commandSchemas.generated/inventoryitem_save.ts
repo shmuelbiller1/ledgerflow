@@ -4,14 +4,14 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part110,
-    "name": COMMAND_SCHEMA_PARTS.part110,
+    "id": COMMAND_SCHEMA_PARTS.part111,
+    "name": COMMAND_SCHEMA_PARTS.part111,
     "sku": COMMAND_SCHEMA_PARTS.part62,
     "description": COMMAND_SCHEMA_PARTS.part73,
-    "unitPriceCents": COMMAND_SCHEMA_PARTS.part142,
-    "unitCostCents": COMMAND_SCHEMA_PARTS.part142,
-    "standardCostCents": COMMAND_SCHEMA_PARTS.part142,
-    "reorderPoint": COMMAND_SCHEMA_PARTS.part117,
+    "unitPriceCents": COMMAND_SCHEMA_PARTS.part143,
+    "unitCostCents": COMMAND_SCHEMA_PARTS.part143,
+    "standardCostCents": COMMAND_SCHEMA_PARTS.part143,
+    "reorderPoint": COMMAND_SCHEMA_PARTS.part118,
     "measurementUnit": COMMAND_SCHEMA_PARTS.part56,
     "unitsPerPackage": {
       "type": "integer",
@@ -40,7 +40,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "itemId": COMMAND_SCHEMA_PARTS.part110,
+          "itemId": COMMAND_SCHEMA_PARTS.part111,
           "quantity": {
             "type": "number",
             "minimum": 0,
@@ -57,12 +57,12 @@ export const COMMAND_INPUT_SCHEMA = {
     "assembleOnDemand": COMMAND_SCHEMA_PARTS.part29,
     "locationLevels": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part107,
+      "propertyNames": COMMAND_SCHEMA_PARTS.part108,
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "min": COMMAND_SCHEMA_PARTS.part117,
-          "max": COMMAND_SCHEMA_PARTS.part117
+          "min": COMMAND_SCHEMA_PARTS.part118,
+          "max": COMMAND_SCHEMA_PARTS.part118
         },
         "required": [
           "min",
@@ -73,7 +73,7 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "documentDefaults": {
       "anyOf": [
-        COMMAND_SCHEMA_PARTS.part167,
+        COMMAND_SCHEMA_PARTS.part168,
         COMMAND_SCHEMA_PARTS.part20
       ]
     },

@@ -10522,10 +10522,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -10863,10 +10867,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -11204,10 +11212,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -11545,10 +11557,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -11886,10 +11902,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -12227,10 +12247,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -12568,10 +12592,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -12909,10 +12937,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -13250,10 +13282,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -13591,10 +13627,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -14749,10 +14789,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -15090,10 +15134,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -15431,10 +15479,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -15772,10 +15824,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -16113,10 +16169,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -16454,10 +16514,14 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
@@ -17953,7 +18017,7 @@
       "operation": "query.ask",
       "source": "src/server/commands/clientQueries.ts",
       "line": 1,
-      "fingerprint": "3a57e3d221d1e3e05d209a64c4612f423b435bb479bf8043b93e31a475882303",
+      "fingerprint": "b07ccdaf117506c53145fb5906acaf8314485fa56d421d9a56fc31082d416672",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17979,9 +18043,8 @@
         "src/tests/client-queries.test.ts",
         "src/tests/close-package.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
-        "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
-        "src/tests/flo15-stage-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/lifecycle-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -17992,7 +18055,7 @@
       "operation": "query.close",
       "source": "src/server/commands/clientQueries.ts",
       "line": 1,
-      "fingerprint": "3a57e3d221d1e3e05d209a64c4612f423b435bb479bf8043b93e31a475882303",
+      "fingerprint": "b07ccdaf117506c53145fb5906acaf8314485fa56d421d9a56fc31082d416672",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18029,7 +18092,7 @@
       "operation": "query.reply",
       "source": "src/server/commands/clientQueries.ts",
       "line": 1,
-      "fingerprint": "3a57e3d221d1e3e05d209a64c4612f423b435bb479bf8043b93e31a475882303",
+      "fingerprint": "b07ccdaf117506c53145fb5906acaf8314485fa56d421d9a56fc31082d416672",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18056,6 +18119,7 @@
         "src/tests/close-package.test.ts",
         "src/tests/eng1b-and-1087.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/flo15-query-messaging.test.ts",
         "src/tests/lifecycle-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24754,6 +24818,7 @@
         "src/tests/commands-workspace.test.ts",
         "src/tests/empty-states-next-ten.test.tsx",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/time-by-project-view.test.tsx",
         "src/tests/time-tracking.test.tsx"
@@ -25146,7 +25211,7 @@
       "operation": "user.preferences",
       "source": "src/server/commands/userPreferences.ts",
       "line": 1,
-      "fingerprint": "e6a726ecbb67fe1d48d3bf1e9c9447bbcc6254d67c9de512e59f967bc4b6f339",
+      "fingerprint": "80b2f4970c7e2a69adc7a0e002f5167dfbc579c008281789b16cd2d4c857349f",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -25728,6 +25793,7 @@
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands-workspace-admin.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/flo15-stage-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sec12-security-alerts.test.ts",
@@ -25877,7 +25943,7 @@
       "operation": "account.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25911,7 +25977,7 @@
       "operation": "account.mergepreview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25943,7 +26009,7 @@
       "operation": "contact.delete",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25980,7 +26046,7 @@
       "operation": "contact.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26016,7 +26082,7 @@
       "operation": "estimate.signlink",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26052,7 +26118,7 @@
       "operation": "journaltemplate.remove",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26073,10 +26139,9 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
-        "src/tests/sandbox-step-admission.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26087,7 +26152,7 @@
       "operation": "journaltemplate.save",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26108,10 +26173,9 @@
         "capacity": null
       },
       "relatedTests": [
-        "src/tests/flo15-workspace-steps.test.ts",
+        "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
-        "src/tests/sandbox-step-admission.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26122,7 +26186,7 @@
       "operation": "portal.linkcreate",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26157,7 +26221,7 @@
       "operation": "portal.linkrevoke",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26192,7 +26256,7 @@
       "operation": "reportschedule.preview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26224,7 +26288,7 @@
       "operation": "reportschedule.send",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26257,7 +26321,7 @@
       "operation": "security.twoperson",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26288,7 +26352,7 @@
       "operation": "security.twostep",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26321,7 +26385,7 @@
       "operation": "workspace.branding",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26341,8 +26405,11 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-templates-branding-rates.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26353,7 +26420,7 @@
       "operation": "workspace.brandingprofiles",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "28f289a9234cc79f568d5e2d36822a6d2ec5c7f0670438234f797430f71a29a2",
+      "fingerprint": "26cd30b9b91b1cd3d25ad797a25e3638b4c5d83babde0e18d0ffaeeb70ad07db",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26373,8 +26440,11 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo15-templates-branding-rates.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26542,10 +26612,12 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
+        "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
-        "src/tests/m21-step2-stock-paths-refusal.test.ts"
+        "src/tests/m21-step2-stock-paths-refusal.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -26649,10 +26721,12 @@
       "relatedTests": [
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
         "src/tests/commands-workspace.test.ts",
-        "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/flo15-standard-costing.test.ts",
+        "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/m21-step2-standard-posting.test.ts",
-        "src/tests/m21-step2-stock-paths-refusal.test.ts"
+        "src/tests/m21-step2-stock-paths-refusal.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -37969,7 +38043,7 @@
       "id": "express-route:src/server/routes/metricsAuditRoutes.ts:app.get \"/api/v1/audit/jobs/:job_id\"#1",
       "kind": "express-route",
       "source": "src/server/routes/metricsAuditRoutes.ts",
-      "line": 273,
+      "line": 281,
       "operation": "app.get \"/api/v1/audit/jobs/:job_id\"",
       "fingerprint": "76b3057b52220341bd0cfa9b8278543c81c7fdc0e8c61339c330763deacfcf4a",
       "policy": "route-unreviewed",
@@ -37995,9 +38069,9 @@
       "id": "express-route:src/server/routes/metricsAuditRoutes.ts:app.get \"/api/v1/metrics\"#1",
       "kind": "express-route",
       "source": "src/server/routes/metricsAuditRoutes.ts",
-      "line": 15,
+      "line": 23,
       "operation": "app.get \"/api/v1/metrics\"",
-      "fingerprint": "7723446ed7c42a532f102d4949711fdbe4f80e87cc5199ad24ba0cd32c20a1a6",
+      "fingerprint": "67c0b31d56c800163f3821ea7ba733fbc8171d983b861bde3563285606597829",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -38019,7 +38093,7 @@
       "id": "express-route:src/server/routes/metricsAuditRoutes.ts:app.get \"/api/v1/metrics/summary\"#1",
       "kind": "express-route",
       "source": "src/server/routes/metricsAuditRoutes.ts",
-      "line": 186,
+      "line": 194,
       "operation": "app.get \"/api/v1/metrics/summary\"",
       "fingerprint": "27bcdf73f9621875ec51733ff8bba2709fb9823bc463732db184169175900b93",
       "policy": "route-unreviewed",
@@ -38045,7 +38119,7 @@
       "id": "express-route:src/server/routes/metricsAuditRoutes.ts:app.post \"/api/v1/audit/deep\"#1",
       "kind": "express-route",
       "source": "src/server/routes/metricsAuditRoutes.ts",
-      "line": 248,
+      "line": 256,
       "operation": "app.post \"/api/v1/audit/deep\"",
       "fingerprint": "6023dc9424827b5a4c8639aa36fe66f7659aed9647b68ff4d5f3da1de4f8fd59",
       "policy": "route-unreviewed",
@@ -38216,7 +38290,7 @@
       "source": "src/server/routes/operationalReportRoutes.ts",
       "line": 89,
       "operation": "operationalReportRouter.get '/party-balances'",
-      "fingerprint": "12b133530ae43dd014aeac050bb3acd29cc4f9e685f244e838d3802f2ddde28e",
+      "fingerprint": "58e794504ac50199eb0d149d37ba1f0bfc865ebcd3ea6f81dd260076672b68ea",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

@@ -31,6 +31,7 @@ const parties = {
     { id: 'cn1', customerId: 'c1', status: 'open', date: '2026-02-01', amountCents: 10_000, remainingCents: 10_000 },
   ],
   vendorCredits: [],
+  baseCurrency: 'USD',
 };
 const period = { startDate: '2026-01-01', endDate: '2026-10-22' };
 
@@ -61,4 +62,14 @@ test('the list is capped and says how many more there were', () => {
 test('a broken period gives an empty report, never a guess', () => {
   const { rows } = topParties({ kind: 'customer', parties: parties as never, period: { startDate: '2026-10-22', endDate: '2026-01-01' } });
   assert.deepEqual(rows, []);
+});
+
+test('#1081 (currency): a party report refuses to be stated without the book\'s currency', () => {
+  // The summary's strictness reaches topParties through it: no caller may be handed a dollar report
+  // for a book that keeps another currency (#1081). The screen always passes the workspace's.
+  const { baseCurrency: _dropped, ...withoutCurrency } = parties as Record<string, unknown>;
+  assert.throws(
+    () => topParties({ kind: 'customer', parties: withoutCurrency as never, period }),
+    /A party report needs the books' currency/,
+  );
 });

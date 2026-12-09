@@ -2,6 +2,7 @@ import { ChartAccount, TransactionLine } from '../types';
 import { MatchingEngine } from './MatchingEngine';
 import { matchDeepLabel, decomposeHierarchicalLabel, setLineDimension } from './dimensionUtils';
 import { resolveAccountRole } from './accountUtils';
+import { formatMoney } from './moneyFormat';
 
 export interface ReceiptLineItem {
   description: string;
@@ -115,6 +116,10 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
     };
   }
 
+  // Money is quoted in the receipt's own currency: 1,000 minor units is $10.00 but ¥1,000 or KWD 1.000.
+  const currency = data.currency;
+  const money = (minor: number) => formatMoney(minor, currency);
+
   const taxCents = data.taxAmountCents ?? 0;
   if (typeof taxCents !== 'number' || !Number.isFinite(taxCents) || !Number.isInteger(taxCents) || taxCents < 0) {
     return {
@@ -209,7 +214,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
       if (Math.abs(calculatedAmount - line.amountCents) > 2) {
         return {
           valid: false,
-          error: `Receipt item arithmetic mismatch on "${desc}": quantity (${line.quantity}) × unit price ($${(line.unitPriceCents / 100).toFixed(2)}) = $${(calculatedAmount / 100).toFixed(2)}, which deviates from item amount ($${(line.amountCents / 100).toFixed(2)}).`
+          error: `Receipt item arithmetic mismatch on "${desc}": quantity (${line.quantity}) × unit price (${money(line.unitPriceCents)}) = ${money(calculatedAmount)}, which deviates from item amount (${money(line.amountCents)}).`
         };
       }
     }
@@ -223,7 +228,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
     if (Math.abs(expectedSum - totalCents) > 1) {
       return {
         valid: false,
-        error: `Receipt reconciliation mismatch: items sum ($${(itemsSum / 100).toFixed(2)}) - discount ($${(discountCents / 100).toFixed(2)}) + service charge ($${(serviceChargeCents / 100).toFixed(2)}) + tax/tip ($${((taxCents + tipCents) / 100).toFixed(2)}) + rounding ($${(roundingCents / 100).toFixed(2)}) = $${(expectedSum / 100).toFixed(2)}, which does not match total ($${(totalCents / 100).toFixed(2)}).`
+        error: `Receipt reconciliation mismatch: items sum (${money(itemsSum)}) - discount (${money(discountCents)}) + service charge (${money(serviceChargeCents)}) + tax/tip (${money(taxCents + tipCents)}) + rounding (${money(roundingCents)}) = ${money(expectedSum)}, which does not match total (${money(totalCents)}).`
       };
     }
   }

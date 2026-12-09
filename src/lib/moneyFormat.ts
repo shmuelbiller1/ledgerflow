@@ -11,6 +11,28 @@ export interface MoneyDisplaySettings {
   negativeStyle?: 'minus' | 'accounting';
 }
 
+/**
+ * Money written with its currency **code** rather than a symbol ("ILS 10,000.00"), locale-grouped and
+ * in the currency's own minor digits, with a plain space after the code. For tax forms, journey
+ * summaries and receipts whose reader must know which currency the figure is in. Display only.
+ */
+export function formatMoneyCode(cents: number | null | undefined, currency: string, settings: MoneyDisplaySettings = {}): string {
+  const amount = typeof cents === 'number' && Number.isFinite(cents) ? cents : 0;
+  const digits = currencyDigits(currency);
+  const accounting = settings.negativeStyle === 'accounting' && amount < 0;
+  const value = (accounting ? Math.abs(amount) : amount) / 10 ** digits;
+  let text: string;
+  try {
+    let locale: string | undefined;
+    try { if (settings.locale) locale = Intl.getCanonicalLocales(settings.locale)[0]; } catch { /* browser default */ }
+    text = new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'code', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+  } catch { text = `${currency} ${value.toFixed(digits)}`; }
+  // A plain space between code and figure: this text goes into sentences, CSV cells and form notes
+  // where a no-break space is an invisible difference (Intl uses one).
+  text = text.replace(/[\u00A0\u202F]/g, ' ');
+  return accounting ? `(${text})` : text;
+}
+
 /** Display only. The caller supplies currency minor-unit precision; no amount is written back. */
 export function moneyText(cents: number | null | undefined, currency: string, digits: number, settings: MoneyDisplaySettings = {}): string {
   const amount = typeof cents === 'number' && Number.isFinite(cents) ? cents : 0;

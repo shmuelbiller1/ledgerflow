@@ -1,6 +1,7 @@
 import { FieldValue } from '../db/firestore';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { ledgerCreate } from './ledgerDoor';
+import { bookCurrencyOf } from './balanceSnapshots';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { resolveAccountRole } from '../../lib/accountUtils';
@@ -100,7 +101,9 @@ type CreditRowArgs = {
 /** The `credit` row of one application (EG-2), before it is staged. */
 function creditRowOf(kind: CreditKind, a: CreditRowArgs): NewAllocation {
   const side = SIDES[kind];
-  const baseCurrency = String(a.workspace.currency || 'USD');
+  // The books' currency is stated once by the workspace; a credit row must not invent dollars.
+  const baseCurrency = bookCurrencyOf(a.workspace);
+  if (!baseCurrency) throw new CreditError(409, 'The workspace has no currency set, so a credit cannot be applied to its books.');
   const currency = String(a.document.currency || baseCurrency);
   const documentRate = rateOf(a.document, baseCurrency);
   const settlementRate = rateOf(a.credit, baseCurrency);
@@ -149,7 +152,7 @@ function creditFxEntry(db: Firestore, kind: CreditKind, row: NewAllocation, a: C
     ref, fxLineIndex: 1,
     entry: {
       id: ref.id, uid: a.uid, workspaceId: a.workspaceId, date: a.date, description: `Exchange difference: ${label}`,
-      totalAmountCents: Math.abs(fx), currency: String(a.workspace.currency || 'USD'), exchangeRate: 1, status: 'completed', type: 'actual',
+      totalAmountCents: Math.abs(fx), currency: bookCurrencyOf(a.workspace), exchangeRate: 1, status: 'completed', type: 'actual',
       createdAt: new Date().toISOString(),
       metadata: {
         type: 'credit-application-fx', allocationId: allocation, creditId: a.creditId, creditKind: kind, documentId: a.documentId,
@@ -220,13 +223,18 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
     if (!credit || credit.workspaceId !== input.workspaceId) throw new CreditError(404, `${side.label} not found`);
     if (!document || document.workspaceId !== input.workspaceId) throw new CreditError(404, `The ${side.documentLabel} was not found`);
     if (!USABLE_CREDIT.has(credit.status)) throw new CreditError(409, `${side.label} is ${credit.status}; nothing left to apply`);
-    const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, String(workspace.currency || 'USD'));
+    const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, bookCurrencyOf(workspace) ?? '');
     if (unposted) throw new CreditError(409, unposted);
     if (CLOSED_DOCUMENT.has(document.status)) throw new CreditError(409, `A ${document.status} ${side.documentLabel} can't be settled`);
     // G-19 (#893): a bill over the approval limit is approved before anything settles it
     if (input.kind === 'vendor' && billAwaitsApproval(document, workspace)) throw new CreditError(409, BILL_PAID_BEFORE_APPROVAL);
     if (credit[side.party] !== document[side.party]) throw new CreditError(400, `The ${side.documentLabel} belongs to a different ${input.kind}`);
-    if ((credit.currency || 'USD') !== (document.currency || 'USD')) throw new CreditError(400, 'The credit and the document are in different currencies');
+    // CUR-1b: when both documents name a currency, the two must agree; a document without one is in
+    // the books' currency, so "none vs ILS" on an ILS book is not a mismatch (and "none vs none" is not a match).
+    const bookCurrency = bookCurrencyOf(workspace);
+    const creditCurrency = credit.currency || bookCurrency;
+    const documentCurrency = document.currency || bookCurrency;
+    if (!bookCurrency || creditCurrency !== documentCurrency) throw new CreditError(400, 'The credit and the document are in different currencies');
 
     const remaining = remainingOf(credit);
     const due = calculateAmountDue(document);
@@ -287,7 +295,16 @@ const byOldest = (dateOf: (r: Row) => unknown) => (a: Row, b: Row) =>
  * invoices (bills) of the same customer (vendor) and currency, the one due first first, until the
  * credit or what is due runs out. Drafts, voided and paid documents get nothing.
  */
-export function planCreditApplications(kind: CreditKind, credits: Row[], documents: Row[]): CreditApplication[] {
+export function planCreditApplications(kind: CreditKind, credits: Row[], documents: Row[], bookCurrency?: string): CreditApplication[] {
+  // A document without a currency is in the books' currency, so it matches a credit that names that
+  // same currency. Two documents that both name none only agree when this workspace's currency is
+  // known and is not one of the currencies involved (EUR on a dollar book is still EUR).
+  const sameCurrency = (a: Row, b: Row): boolean => {
+    const raw = [a.currency, b.currency].filter((c): c is string => typeof c === 'string' && c !== '');
+    if (raw.length === 2) return raw[0] === raw[1];
+    if (raw.length === 0) return !!bookCurrency;
+    return raw[0] === bookCurrency;
+  };
   const party = SIDES[kind].party;
   const open = documents.filter(d => !CLOSED_DOCUMENT.has(String(d.status)) && calculateAmountDue(d) > 0).sort(byOldest(d => d.dueDate || d.date));
   const dueLeft = new Map(open.map(d => [d.id, calculateAmountDue(d)]));
@@ -297,7 +314,9 @@ export function planCreditApplications(kind: CreditKind, credits: Row[], documen
     for (const doc of open) {
       if (left === 0) break;
       const due = dueLeft.get(doc.id) || 0;
-      if (due === 0 || !credit[party] || doc[party] !== credit[party] || (doc.currency || 'USD') !== (credit.currency || 'USD')) continue;
+      // A document without a currency is in the books' currency, so it matches a credit that names
+      // that same currency; two documents that both name none are not assumed to agree.
+      if (due === 0 || !credit[party] || doc[party] !== credit[party] || !sameCurrency(doc, credit)) continue;
       const amountCents = Math.min(left, due);
       out.push({ creditId: credit.id, documentId: doc.id, amountCents });
       left -= amountCents;
@@ -320,7 +339,7 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       .filter(c => USABLE_CREDIT.has(String(c.status)) && remainingOf(c) > 0);
     // #646: only credits with their own live entry in the books take part; the rest are left alone
     for (let i = credits.length - 1; i >= 0; i--) {
-      if (await postedCreditProblem(db, t as never, input.kind, input.workspaceId, String(credits[i].id), credits[i], String(workspace.currency || 'USD'))) credits.splice(i, 1);
+      if (await postedCreditProblem(db, t as never, input.kind, input.workspaceId, String(credits[i].id), credits[i], bookCurrencyOf(workspace) ?? '')) credits.splice(i, 1);
     }
     const parties = [...new Set(credits.map(c => String(c[side.party] || '')).filter(Boolean))];
     const documents: Row[] = [];
@@ -337,7 +356,7 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
     const datable = (r: Row) => { const d = r.date || r.issueDate; return !d || String(d).slice(0, 10) <= date; };
     // G-19 (#893): bills still waiting for approval over the limit are left out
     const settleable = input.kind === 'vendor' ? documents.filter(d => !billAwaitsApproval(d, workspace)) : documents;
-    const applications = planCreditApplications(input.kind, ledgerReady ? credits.filter(c => datable(c)) : credits, ledgerReady ? settleable.filter(d => datable(d)) : settleable);
+    const applications = planCreditApplications(input.kind, ledgerReady ? credits.filter(c => datable(c)) : credits, ledgerReady ? settleable.filter(d => datable(d)) : settleable, bookCurrencyOf(workspace));
     // EG-2: the rows and their FX entries, worked out before any write (the chart is read only when one is due)
     const operationId = db.collection(ALLOCATION_OPERATIONS).doc().id;
     const rowArgs: CreditRowArgs[] = [];
@@ -421,7 +440,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
       throw new CreditError(400, `The refund is dated ${refundDate}, before the ${side.label.toLowerCase()} was issued on ${creditDate}; date it on or after ${creditDate}`);
     }
     if (!USABLE_CREDIT.has(credit.status)) throw new CreditError(409, `${side.label} is ${credit.status}; nothing left to refund`);
-    const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, String(workspace.currency || 'USD'));
+    const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, bookCurrencyOf(workspace) ?? '');
     if (unposted) throw new CreditError(409, unposted);
     const remaining = remainingOf(credit);
     if (amountCents > remaining) throw new CreditError(400, `Only ${remaining} cents are left on this credit`);
@@ -446,7 +465,8 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
       date: refundDate,
       description,
       totalAmountCents: amountCents,
-      currency: credit.currency || workspace.currency || 'USD',
+      // The refund is posted in the credit's currency, or in the books' when the credit names none.
+      currency: credit.currency || bookCurrencyOf(workspace),
       exchangeRate: credit.exchangeRate || 1,
       status: 'completed',
       type: 'actual',
