@@ -53,10 +53,7 @@ export function topParties(input: {
   period: CustomReportPeriod;
   limit?: number;
 }): TopPartiesReport {
-  const { kind, period } = input;
-  // The figures are stated in the book's currency; a caller that gives none is not given a dollar
-  // report (#1081). baseCurrency is required on PartyPeriodInput, so this only fills a legacy call.
-  const parties: PartyPeriodInput = input.parties.baseCurrency ? input.parties : { ...input.parties, baseCurrency: 'USD' };
+  const { kind, parties, period } = input;
   const limit = Math.min(Math.max(input.limit ?? 20, 1), 100);
   const months = DAY.test(period.endDate) ? trendMonths(period.endDate) : [];
   if (!validCustomReportPeriod(period) || months.length !== 12) return { rows: [], moreCount: 0, months };

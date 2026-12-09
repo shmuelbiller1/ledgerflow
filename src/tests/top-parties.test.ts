@@ -64,9 +64,12 @@ test('a broken period gives an empty report, never a guess', () => {
   assert.deepEqual(rows, []);
 });
 
-test('#1081 (currency): a party with no currency given is still stated in dollars, never refused mid-report', () => {
-  // topParties fills the book's currency for a legacy caller rather than letting a whole report throw.
-  const { baseCurrency: _ignored, ...withoutCurrency } = parties as Record<string, unknown>;
-  const { rows } = topParties({ kind: 'customer', parties: withoutCurrency as never, period });
-  assert.deepEqual(rows.map(r => r.name), ['Big Ltd', 'Small Ltd']);
+test('#1081 (currency): a party report refuses to be stated without the book\'s currency', () => {
+  // The summary's strictness reaches topParties through it: no caller may be handed a dollar report
+  // for a book that keeps another currency (#1081). The screen always passes the workspace's.
+  const { baseCurrency: _dropped, ...withoutCurrency } = parties as Record<string, unknown>;
+  assert.throws(
+    () => topParties({ kind: 'customer', parties: withoutCurrency as never, period }),
+    /A party report needs the books' currency/,
+  );
 });
