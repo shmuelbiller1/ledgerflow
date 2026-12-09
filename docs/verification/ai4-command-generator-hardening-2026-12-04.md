@@ -31,3 +31,28 @@ Fresh build gzip budgets: first load **319.4/360 KiB**, total JS **3256.5/3310 K
 - Fresh Node 24 production build and unchanged performance-budget check passed.
 
 Needs independent review: generator collision/compatibility validation, singleton retention, deterministic rendering, and the three explicitly regenerated upload exclusions plus their clean-context proof. New-head GitHub CI is separate evidence and must complete. AI #4 does not merge its own PR.
+
+
+## Full-tier CI follow-up
+
+Full-tier run `48401290798` exposed two root causes (the downstream coverage/smoke
+aggregators also failed because their prerequisite jobs failed):
+
+1. The new stability test imports the default registry. SEC-1 discovery therefore adds its
+   path to **seven** existing command entries' `relatedTests` navigation hints. Refreshed
+   only those seven lists, asserting every ID, policy, fingerprint and other detail was
+   unchanged. No manual review or assertion-coverage record was regenerated or relabelled.
+2. Four `agent3-assets-purchases.spec.ts` fixtures failed before rendering because a cold
+   Vite cache had not produced `react-dom_client.js`. Explicitly prebundle `react` and
+   `react-dom/client`, retaining the existing full-screen scan and other included packages.
+   This is development-only dependency discovery, not a production import or UI change.
+
+Local follow-up: **26 passed / 0 failed / 0 skipped** across the inventory, generator and
+clean-context checks; all **four browser tests passed**, first serially and then with
+**four workers after deleting the Vite dependency cache and restarting the server**.
+Root types, touched-file zero-warning ESLint and whitespace checks passed. The browser
+checks retain their refusal/retry, keyboard/focus, accessibility and 320px geometry
+assertions; none was skipped or weakened. New-head GitHub CI remains required.
+
+Fresh Node 24 production rebuild and unchanged performance budgets also passed after
+this fix (319.4 / 3256.5 / 229.9 / 36.4 KiB: first-load JS / total JS / largest chunk / CSS).
