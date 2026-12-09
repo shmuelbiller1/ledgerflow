@@ -13,7 +13,7 @@ import { contactTerms, documentLanguage, type DocumentLanguage } from '../../lib
 import { ChequeError, generateChequePdf, layoutCheque } from '../services/chequePdf';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { zipStore } from '../utils/zip';
-import { z } from '../../lib/validation';
+import { id200, z } from '../../lib/validation';
 import { documentPostRouter } from './documentPostRoutes';
 import { trimEndChar } from '../../lib/textShape';
 
@@ -91,9 +91,9 @@ async function loadDocumentForPdf(db: Firestore, type: DocType, id: string, work
 }
 
 const ZipSchema = z.object({
-  workspaceId: z.string().min(1).max(200),
+  workspaceId: id200,
   type: z.enum(Object.keys(PDF_SOURCES) as [DocType, ...DocType[]]),
-  ids: z.array(z.string().min(1).max(200)).min(1).max(100),
+  ids: z.array(id200).min(1).max(100),
   /** H-11/H-12: the paper every PDF in the zip prints on; A4 when left out */
   paper: PAPER_OPTION.optional(),
 }).strict();

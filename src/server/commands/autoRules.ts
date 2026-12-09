@@ -1,4 +1,4 @@
-import { recordId, optionalTrimmedLabel120, optionalText500, z } from '../../lib/validation';
+import { optionalBool, integer, nonempty, positiveInt, recordId, optionalTrimmedLabel120, optionalText500, z } from '../../lib/validation';
 
 import { writerRoleRequired } from './sharedRefusals';
 
@@ -35,27 +35,27 @@ const actionSchema = z.object({
   targetLocation: optionalText(),
   targetDimensions: z.record(z.string(), z.string()).optional(),
   targetTags: z.array(z.string().max(200)).max(100).optional(),
-  flagForReview: z.boolean().optional(),
+  flagForReview: optionalBool,
   descriptionPrefix: optionalText500,
   descriptionSuffix: optionalText500,
   setNotes: z.string().max(5000).optional(),
   addTags: z.array(z.string().max(200)).max(100).optional(),
   removeTags: z.array(z.string().max(200)).max(100).optional(),
-  setAmountCents: z.number().int().safe().optional(),
-  deleteTransaction: z.boolean().optional(),
+  setAmountCents: integer.safe().optional(),
+  deleteTransaction: optionalBool,
 }).strict();
 
 const mutableRuleFields = {
   name: optionalText(200),
-  groupName: z.string().min(1).max(120).optional(),
-  groupIsActive: z.boolean().optional(),
+  groupName: nonempty.max(120).optional(),
+  groupIsActive: optionalBool,
   condition: conditionSchema,
   action: actionSchema,
   confidence: z.number().min(0).max(1).optional(),
-  isHardened: z.boolean().optional(),
-  priority: z.number().int().safe().optional(),
-  isActive: z.boolean().optional(),
-  stopProcessingOnMatch: z.boolean().optional(),
+  isHardened: optionalBool,
+  priority: integer.safe().optional(),
+  isActive: optionalBool,
+  stopProcessingOnMatch: optionalBool,
 };
 const createRuleData = z.object({
   id: idSchema.optional(),
@@ -68,12 +68,12 @@ export const autoRuleCreateInput = z.object({ rule: createRuleData }).strict();
 export const autoRuleUpdateInput = z.object({ id: idSchema, data: updateRuleData }).strict();
 export const autoRuleDeleteInput = z.object({ id: idSchema }).strict();
 export const autoRuleGroupInput = z.object({
-  groupName: z.string().min(1).max(120),
+  groupName: nonempty.max(120),
   newName: optionalTrimmedLabel120,
-  groupIsActive: z.boolean().optional(),
+  groupIsActive: optionalBool,
 }).strict().refine(input => (input.newName !== undefined) !== (input.groupIsActive !== undefined), 'Rename a group or change its active state, not both.');
 export const autoRuleRecordHitsInput = z.object({
-  rules: z.array(z.object({ id: idSchema, hits: z.number().int().positive().safe() }).strict()).min(1).max(1000),
+  rules: z.array(z.object({ id: idSchema, hits: positiveInt.safe() }).strict()).min(1).max(1000),
 }).strict().refine(input => new Set(input.rules.map(rule => rule.id)).size === input.rules.length, 'Rule ids must be unique.');
 
 const ROLES = ['owner', 'accountant', 'bookkeeper'] as const;

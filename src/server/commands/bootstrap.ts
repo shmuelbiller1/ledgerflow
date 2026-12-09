@@ -1,6 +1,6 @@
 import { OWNERS } from './types';
 import { signInRequired } from './sharedRefusals';
-import { z } from '../../lib/validation';
+import { trimmedText, optionalBool, z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 
 /**
@@ -17,7 +17,7 @@ import type { CommandDefinition } from './types';
  * runner asks only for a signed-in person. `workspace.create` is the one command whose workspace is the row it
  * writes, which is why it cannot be workspace-scoped.
  */
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => trimmedText.max(max);
 
 export const userProvisionInput = z.object({}).strict();
 
@@ -85,7 +85,7 @@ export const workspaceCreateInput = z.object({
    * instead of opening a second empty book, and it keeps working after that workspace is deleted or purged,
    * because the answer is read from the row and not from a replay of an old request.
    */
-  personal: z.boolean().optional(),
+  personal: optionalBool,
 }).strict();
 type WorkspaceCreateInput = z.output<typeof workspaceCreateInput>;
 

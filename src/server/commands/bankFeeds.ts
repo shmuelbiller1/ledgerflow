@@ -1,13 +1,13 @@
 import { WRITERS } from './types';
-import { z } from '../../lib/validation';
+import { optionalNonempty, nonempty, z } from '../../lib/validation';
 import { registerPlaidItemWebhook } from '../services/plaidClient';
 import { deferEffects } from '../services/sandboxEffects';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandDefinition } from './types';
 
 const bankReconnectInput = z.object({
-  workspaceId: z.string().min(1).optional(),
-  bankId: z.string().min(1).describe('The local bank connection ID, not a provider token'),
+  workspaceId: optionalNonempty,
+  bankId: nonempty.describe('The local bank connection ID, not a provider token'),
 });
 
 type BankRow = { workspaceId?: unknown; institutionName?: string; access_token?: string };

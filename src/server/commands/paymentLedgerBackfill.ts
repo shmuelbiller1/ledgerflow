@@ -1,5 +1,5 @@
 import { OWNERS } from './types';
-import { optionalTrimmedLabel120, z } from '../../lib/validation';
+import { z, optionalNonempty, optionalBool, optionalTrimmedLabel120 } from '../../lib/validation';
 
 import {
   backfillWorkspacePaymentAllocations,
@@ -10,8 +10,8 @@ import type { CommandDefinition } from './types';
 
 export const paymentLedgerBackfillInput = z
   .object({
-    workspaceId: z.string().min(1).optional(),
-    dryRun: z.boolean().optional(),
+    workspaceId: optionalNonempty,
+    dryRun: optionalBool,
     backfillRunId: optionalTrimmedLabel120,
   })
   .strict();

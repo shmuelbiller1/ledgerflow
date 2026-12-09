@@ -1,6 +1,7 @@
-import { z } from '../../lib/validation';
+import { nonempty, id200, integer, optionalText, optionalBool, z } from '../../lib/validation';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { STAGE_KINDS } from '../../lib/stages';
+import { BrandingSchema } from '../../lib/branding';
 import { commandStageReader, recordCommandReads } from '../db/pg/commandStage';
 import type { Firestore, Transaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
@@ -42,14 +43,24 @@ const validDisplayLocale = (value: string) => {
   try { return Intl.getCanonicalLocales(value).length === 1; } catch { return false; }
 };
 export const floMoneyDisplay = z.object({
-  locale: z.string().min(1).max(64).regex(/^[A-Za-z0-9-]+$/).refine(validDisplayLocale, 'Use a valid locale'),
+  locale: nonempty.max(64).regex(/^[A-Za-z0-9-]+$/).refine(validDisplayLocale, 'Use a valid locale'),
   negativeStyle: z.enum(['minus', 'accounting']),
 }).strict();
 const storedMoneyDisplay = floMoneyDisplay.partial();
+// Inline image payloads can be very large and cannot be meaningfully reviewed in chat.
+export const floBranding = BrandingSchema.omit({ logoDataUrl: true });
+const ratesMap = z.record(id200, integer.nonnegative().safe());
+export const floRates = z.object({ projects: ratesMap.optional(), customers: ratesMap.optional(), people: ratesMap.optional() }).strict()
+  .refine(value => Object.values(value).reduce((count, map) => count + Object.keys(map ?? {}).length, 0) <= 50, 'At most 50 rates per replacement');
+export const floOpening = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), balances: z.array(z.object({ accountId: nonempty.max(127), amountCents: integer.safe() }).strict()).min(1).max(50) }).strict()
+  .refine(value => value.balances.every(row => row.amountCents !== 0), 'Remove zero balances; use setup complete to start from zero')
+  .refine(value => new Set(value.balances.map(row => row.accountId)).size === value.balances.length, 'List each account once');
+const templateLine = z.object({ accountId: z.string(), debitCents: integer.nonnegative().safe(), creditCents: integer.nonnegative().safe(), dimensions: z.record(z.string(), z.string()).optional() }).strict();
+const storedTemplate = z.object({ id: z.string(), workspaceId: z.string(), kind: z.literal('journalTemplate'), name: z.string(), description: optionalText, adjusting: optionalBool, lines: z.array(templateLine).max(100), createdBy: optionalText, createdAt: optionalText, updatedAt: optionalText }).strict();
 
 /** Individually reviewed commands; neither workspace nor stages is admitted wholesale. */
 const EXTRA_STEPS: ReadonlySet<string> = new Set([
-  'query.close', 'stages.define', 'stages.move', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete',
+  'query.ask', 'query.close', 'query.reply', 'stages.define', 'stages.move', 'workspace.branding', 'workspace.brandingprofiles', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.openingbalances', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete', 'workspace.standardcosting',
 ]);
 
 /**
@@ -59,7 +70,7 @@ const EXTRA_STEPS: ReadonlySet<string> = new Set([
  */
 const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
   'period.balancesrebuild', 'period.close', 'period.depreciation', 'period.fxrevaluation', 'period.fxrevaluationundo',
-  'period.reopen', 'period.yearclose', 'workspace.budgetcontrol', 'workspace.restoremaps',
+  'period.reopen', 'period.yearclose', 'query.ask', 'query.reply', 'workspace.budgetcontrol', 'workspace.openingbalances', 'workspace.standardcosting', 'workspace.restoremaps',
 ]);
 
 /** Sandbox-only risk escalation; public command risk and permissions stay unchanged. */
@@ -81,14 +92,13 @@ export function stepRisk(name: string): CommandRisk {
 //  - payroll.*: payroll is its own high-risk area with worked-figure tests still to come;
 //  - reportschedule.send and integration.sync/stripeconnect*: an email or a provider call leaves the sandbox;
 //  - journal.intercompany: posts to two workspaces and is not a workspace-scoped sandbox step;
-//  - contact.merge/delete and journaltemplate.save/remove start their own transaction and cannot
-//    actually draft inside the stage. Refuse them at discovery until their handlers are transaction-safe;
-//  - time.rates: its generic preview reports only a count, not the old/new rates;
+//  - contact.merge/delete start their own transaction and cannot draft inside the stage;
+//  - journal templates, time rates and logo-free branding use bounded, complete before/after review;
 //  - numbering.update: not scoped to one workspace;
 //  - consolidation.verify and tax.file: they read other companies' books / the year's filings;
 //  - revenue.recognize and lease.capitalize: two-phase, a live job designs the step first;
-//  - query.ask/reply: notification callbacks cannot be safely drafted as currently implemented.
-//    query.close uses the transaction and sends no notification; the other query actions stay out.
+//  - query.ask/reply: reviewed individually as high-risk with message and notification intent;
+//    no notification or email is sent until the confirmed transaction commits.
 //  - workspace.budgetcontrol and workspace.restoremaps: high risk, alone after two-step confirmation;
 //    expose policy consequences and every changed or removed layout before accepting.
 //  - workspace.settings: only workspace name, payment term default, non-deleting report notes,
@@ -99,7 +109,7 @@ export function stepRisk(name: string): CommandRisk {
 //  - workspace.dimensionaxes: append-only informational axes, retaining every existing axis exactly;
 //    updates, migrations, consignment and broad dimension configuration stay out.
 //  - stages.move: clearing a stage is refused; stage definitions show all before/after lists.
-const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete', 'journaltemplate.save', 'journaltemplate.remove', 'time.rates',
+const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
   // Supplier-owned stock needs its own independent assistant-admission review.
   'inventory.consignmentmove']);
@@ -115,7 +125,7 @@ export function stepCommand(name: string) {
 
 /** Undo is an immediate direct command, not the reviewed high-risk step flow. Never use it for
  * an excluded or high-risk inverse; the person must use the dedicated screen or a new reviewed step. */
-const SNAPSHOT_UNDO_DENIED = new Set(['workspace.modules', 'stages.define', 'stages.move']);
+const SNAPSHOT_UNDO_DENIED = new Set(['workspace.modules', 'stages.define', 'stages.move', 'time.rates']);
 export function safeSandboxInverse(command: string): boolean {
   // Full snapshots can erase intervening edits; stage move can clear a stage, which Flo refuses.
   if (SNAPSHOT_UNDO_DENIED.has(command)) return false;
@@ -218,6 +228,35 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
       throw new CommandRefusal('Saved layouts contain unsupported or malformed data; use the import settings screen to inspect them first', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
   }
+  if (command.name === 'workspace.standardcosting') {
+    const current = (await tx.get(db.collection('workspaces').doc(workspaceId))).data()?.standardCosting;
+    const known = z.object({ enabled: z.boolean(), varianceAccountId: z.string() }).strict();
+    if (current !== undefined && current !== null && !known.safeParse(current).success) {
+      throw new CommandRefusal('This standard-cost policy has unsupported fields; inspect it in settings first', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    }
+  }
+  if (command.name === 'workspace.openingbalances' && !floOpening.safeParse(fields).success) {
+    throw new CommandRefusal('Flo can review up to 50 unique, nonzero opening balances', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+  }
+  if (command.name === 'time.rates') {
+    const old = (await tx.get(db.collection('documents').doc(`${workspaceId}_timeRates`))).data()?.rates;
+    if (!floRates.safeParse(fields?.rates).success || (old !== undefined && !floRates.safeParse(old).success)) {
+      throw new CommandRefusal('Flo can replace up to 50 supported rates; inspect larger or unknown rate lists in settings', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    }
+  }
+  if (command.name === 'workspace.branding' || command.name === 'workspace.brandingprofiles') {
+    const ws = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    const profile = command.name === 'workspace.brandingprofiles';
+    const stored = profile ? object(ws?.brandingProfiles) : undefined;
+    const labels = object(stored?.labels);
+    const old = profile && typeof fields?.label === 'string' ? labels?.[fields.label] : ws?.branding;
+    const validStored = !profile || ws?.brandingProfiles === undefined || (stored && Object.keys(stored).every(k => k === 'labels') && (stored.labels === undefined || labels));
+    if (!validStored || (old !== undefined && !floBranding.safeParse(old).success) ||
+      (profile && (typeof fields?.label !== 'string' || fields.profiles !== undefined || fields.expected !== undefined)) ||
+      !floBranding.safeParse(fields?.branding).success) {
+      throw new CommandRefusal('Flo can change only reviewed logo-free branding, one label at a time; inspect unsupported or image branding in settings', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    }
+  }
   if (command.name === 'workspace.settings') {
     const keys = Object.keys(fields ?? {});
     const permitted = new Set(['name', 'paymentTermDays', 'reportNotes', 'moneyDisplay']);
@@ -229,14 +268,16 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
       throw new CommandRefusal('Flo can only change the workspace name, default payment term, report notes or a complete supported money display; unknown display fields and other settings are unavailable', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
   }
-  const beforeSettings = command.name === 'workspace.settings' || command.name === 'workspace.dimensionaxes'
+  const beforeSettings = ['workspace.settings', 'workspace.dimensionaxes', 'workspace.branding', 'workspace.brandingprofiles', 'time.rates', 'journaltemplate.save', 'journaltemplate.remove', 'workspace.openingbalances'].includes(command.name)
     ? (await tx.get(db.collection('workspaces').doc(workspaceId))).data() : undefined;
-  const beforeQuery = command.name === 'query.close' && typeof fields?.queryId === 'string'
+  const costingAccount = command.name === 'workspace.standardcosting' && fields?.enabled === true && typeof fields.varianceAccountId === 'string'
+    ? (await tx.get(db.collection('chartAccounts').doc(fields.varianceAccountId))).data() : undefined;
+  const beforeQuery = (command.name === 'query.close' || command.name === 'query.reply') && typeof fields?.queryId === 'string'
     ? (await tx.get(db.collection('clientQueries').doc(fields.queryId))).data() : undefined;
   // The budget handler derives its prior mode from ctx.workspace: use the visible transaction
   // row, not the live snapshot supplied when the draft session was authorized. Earlier draft
   // steps may have changed the policy, and replay must disclose the actual prior mode.
-  const commandWorkspace = command.name === 'workspace.budgetcontrol'
+  const commandWorkspace = (command.name === 'workspace.budgetcontrol' || command.name === 'workspace.standardcosting')
     ? ((await tx.get(db.collection('workspaces').doc(workspaceId))).data() ?? workspace) : workspace;
   const base = { actor: user.uid, email: user.email, user, workspaceId, db, role, workspace: commandWorkspace };
   // the router always runs the command's own input check (cross-workspace payloads, quotas); a drafted
@@ -253,9 +294,16 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   } }, tx, input,
     db.sandboxId ? false : undefined,
     db.sandboxId ? false : undefined);
+  if (command.name === 'journaltemplate.save' || command.name === 'journaltemplate.remove') {
+    const data = object(result);
+    const prior = command.name === 'journaltemplate.save' ? data?.previousTemplate : data?.template;
+    if (prior !== undefined && !storedTemplate.safeParse(prior).success) {
+      throw new CommandRefusal('This template contains unsupported fields; inspect it on the template screen first', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    }
+  }
   const inverse = db.sandboxId ? null : command.inverse?.(input, result) ?? null;
   // Undo executes immediately: it cannot bypass the admission list or high-risk confirmation.
-  return { result, summary, date, input, beforeQuery, beforeSettings, inverse: inverse && safeSandboxInverse(inverse.command) ? inverse : null };
+  return { result, summary, date, input, beforeQuery, beforeSettings, costingAccount, inverse: inverse && safeSandboxInverse(inverse.command) ? inverse : null };
 }
 
 function object(value: unknown): Record<string, unknown> | undefined {
@@ -282,7 +330,7 @@ async function checkExplicitLinks(command: string, input: unknown, db: Firestore
   }
 }
 
-function describeStep(command: string, input: unknown, result: unknown, beforeQuery: unknown, beforeSettings: unknown, summary: CommandAuditSummary | null,
+function describeStep(command: string, input: unknown, result: unknown, beforeQuery: unknown, beforeSettings: unknown, costingAccount: unknown, summary: CommandAuditSummary | null,
   effects: EffectIntent[], date: string | undefined, draft: boolean): Omit<StepPreview, 'allocatedIds'> {
   const saved = object(result);
   const number = command === 'payment.receive' ? object(saved?.payment)?.number : undefined;
@@ -340,6 +388,43 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   const stageLines = command === 'stages.define' ? STAGE_KINDS.map(kind =>
     `${kind}: before ${stageList(beforeSets?.[kind])}; after ${stageList(afterSets?.[kind])}`) : [];
 
+  // Canonical JSON makes every removed or replaced value reviewable and replay-stable.
+  const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical)
+    : object(value) ? Object.fromEntries(Object.entries(object(value)!).sort(([a], [b]) => byCodeUnit(a, b)).map(([k, v]) => [k, canonical(v)])) : value;
+  const shown = (value: unknown) => JSON.stringify(canonical(value ?? {}));
+  const templateView = (value: unknown, previous = false) => {
+    const row = object(value);
+    return row ? { id: row.id, name: row.name, description: row.description ?? '', adjusting: Boolean(row.adjusting), lines: row.lines,
+      // Overlay-generated timestamps change when drafts rebuild. Real row versions are still
+      // dependencies, so even timestamp-only live changes require fresh review.
+      ...(previous ? { createdBy: row.createdBy ?? null } : {}) } : null;
+  };
+  const templateLines = command === 'journaltemplate.save' ? [
+    `Previous template: ${shown(templateView(saved?.previousTemplate, true))}`,
+    `Saved template: ${shown(templateView(saved?.template))}`,
+    `Line amounts are in ${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units. A template fills a journal form; it does not post an entry.`,
+    'A replacement preserves its recorded creation time, if present, and records an updated time when saved.',
+  ] : command === 'journaltemplate.remove' ? [
+    `Remove template: ${shown(templateView(saved?.template, true))}`,
+    `Line amounts are in ${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units. Removing this template does not delete or post journal entries.`,
+  ] : [];
+  const rateLines = command === 'time.rates' ? [
+    `Replace hourly rate list (${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units per hour): before ${shown(saved?.previousRates)}; after ${shown(saved?.rates)}.`,
+    'Values of existing uninvoiced time without an individual rate and future calculations may change; stored entries are not rewritten. Later invoice drafts may use the new rates.',
+  ] : [];
+  const brandingBefore = object(beforeSettings);
+  const brandingInput = object(input);
+  const profileLabel = typeof brandingInput?.label === 'string' ? brandingInput.label : '';
+  const priorProfile = object(object(brandingBefore?.brandingProfiles)?.labels)?.[profileLabel];
+  const nextProfile = object(object(saved?.profiles)?.labels)?.[profileLabel];
+  const brandingLines = command === 'workspace.branding' ? [
+    `Replace document branding: before ${shown(brandingBefore?.branding)}; after ${shown(saved?.branding)}.`,
+    'This changes future document appearance and default text.',
+  ] : command === 'workspace.brandingprofiles' ? [
+    `Label ${JSON.stringify(profileLabel)} branding: before ${shown(priorProfile)}; after ${shown(nextProfile)}.`,
+    'This changes future documents for this label; other labels stay unchanged.',
+  ] : [];
+
   const settingsInput = command === 'workspace.settings' ? object(input) : undefined;
   const settingsBefore = object(beforeSettings);
   const oldNotes = object(settingsBefore?.reportNotes) ?? {};
@@ -349,6 +434,13 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     ...(settingsInput.moneyDisplay !== undefined ? [`Replace money display: before ${JSON.stringify({ locale: object(settingsBefore?.moneyDisplay)?.locale ?? '(browser default)', negativeStyle: object(settingsBefore?.moneyDisplay)?.negativeStyle ?? 'minus' })}; after ${JSON.stringify({ locale: object(settingsInput.moneyDisplay)?.locale, negativeStyle: object(settingsInput.moneyDisplay)?.negativeStyle })}. This changes display, not stored amounts or currency.`] : []),
     ...Object.entries(object(settingsInput.reportNotes) ?? {}).sort(([a], [b]) => byCodeUnit(a, b))
       .map(([key, value]) => `Report note ${key}: ${String(oldNotes[key] ?? '(not set)')} → ${String(value)}`),
+  ] : [];
+
+  const costingLines = command === 'workspace.standardcosting' ? [
+    `Standard-cost posting: before ${JSON.stringify(saved?.before ?? { enabled: false, varianceAccountId: '' })}; after ${JSON.stringify(saved?.standardCosting)}.`,
+    ...(costingAccount ? [`Variance account: ${JSON.stringify({ id: object(input)?.varianceAccountId, code: object(costingAccount)?.code, name: object(costingAccount)?.name })}`] : []),
+    'For items with a valid standard cost, future bills receive inventory at that standard with purchase-price differences posted to the chosen variance account; future sales relieve stock at standard cost. Items without a valid standard use actual or moving-average cost. Turning it off returns future postings to moving-average costing.',
+    'Existing entries are not rewritten. Stock whose carrying cost differs from standard must be reconciled before switching; review inventory and variance accounts with an accountant.',
   ] : [];
 
   const nodeInput = command === 'workspace.dimensionnode' ? object(object(input)?.node) : undefined;
@@ -388,6 +480,29 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
       : `Current status: ${String(query?.status || 'unknown')}; closing removes it from the waiting list`,
   ] : [];
 
+  const sentQuery = object(saved?.query);
+  const sentMessages = Array.isArray(sentQuery?.messages) ? sentQuery.messages : [];
+  const sentMessage = object(sentMessages.at(-1));
+  const sendQueryLines = command === 'query.ask' || command === 'query.reply' ? [
+    `Entry: ${JSON.stringify({ id: sentQuery?.transactionId, ...(object(sentQuery?.entry) ?? {}) })}`,
+    ...(command === 'query.reply' ? [
+      `Original question: ${JSON.stringify(object(sentMessages[0])?.text ?? '')}`,
+      ...(sentMessages.length > 2 ? [`Previous message (${sentMessages.length - 1} messages before this reply): ${JSON.stringify(object(sentMessages.at(-2))?.text ?? '')}`] : []),
+    ] : []),
+    `Message to save: ${JSON.stringify(sentMessage?.text ?? '')}`,
+    `Status after sending: ${String(sentQuery?.status ?? '')}`,
+    'On acceptance eligible workspace members and any mentioned people may receive an in-app notification and, depending on their settings, an email. Notifications may shorten the message. Recipients depend on current membership and notification preferences.',
+  ] : [];
+
+  const openingRows = command === 'workspace.openingbalances' && Array.isArray(saved?.lines) ? saved.lines.map(object) : [];
+  const openingLines = command === 'workspace.openingbalances' ? [
+    `Post opening balances on ${String(object(input)?.date)} in ${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units; positive is debit and negative is credit.`,
+    ...openingRows.map(row => `Account ${JSON.stringify(row?.accountName)} (${JSON.stringify(row?.accountId)}): ${String(row?.amountCents)}; ${JSON.stringify(row?.description ?? '')}`),
+    `Total debits ${String(saved?.debitsCents)}; total credits ${String(saved?.creditsCents)}; opening equity ${String(saved?.equityCents)} (positive credit, negative debit).`,
+    `Setup completion and opening date will be set; previously ${JSON.stringify({ setupCompletedAt: object(beforeSettings)?.setupCompletedAt ?? null, openingBalanceDate: object(beforeSettings)?.openingBalanceDate ?? null })}.`,
+    'Receivables and payables come from unpaid invoices and bills, not this entry. This posts to the ledger and cannot be undone by Flo.',
+  ] : [];
+
   const transactions = Array.isArray(saved?.transactions) ? saved.transactions : [saved?.ledgerTransaction];
   const ledger = transactions.map(object).filter(row => row !== undefined).map(row => ({
     id: row.id, date: row.date, currency: row.currency, exchangeRate: row.exchangeRate,
@@ -411,10 +526,11 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
         accountId: line?.accountId, amountCents: line?.amountCents, description: line?.description,
       })),
     })
-    : undefined;
+    : command === 'workspace.openingbalances' ? requestPayloadHash({ date: object(input)?.date, currency: object(beforeSettings)?.currency,
+      lines: openingRows, debits: saved?.debitsCents, credits: saved?.creditsCents, equity: saved?.equityCents, transactionId: saved?.transactionId }) : undefined;
   return {
     title: summary?.description || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),
@@ -429,7 +545,7 @@ export async function prepareDraftStep(actor: StepActor, db: Firestore, tx: Tran
   const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, () => {
     refuseSandboxEffect('Draft commands must describe effects rather than queue arbitrary callbacks');
   }));
-  return { input: value.input, preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.summary, intents, value.date, true) };
+  return { input: value.input, preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, true) };
 }
 
 export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Transaction, command: AnyCommandDefinition,
@@ -444,5 +560,5 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
     await enforcePlanCapacity(request, actor.workspaceId, command.capacity, db, input);
   }
   const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
-  return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.summary, intents, value.date, false), inverse: value.inverse };
+  return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false), inverse: value.inverse };
 }

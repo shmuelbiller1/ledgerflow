@@ -35,7 +35,7 @@ describe('statement with credits (L-160)', () => {
 
   test('the closing balance matches the Customer Balance Summary', () => {
     const s = computeStatement(acme, invoices, [], payments, '2026-01-01', '2026-12-31', 'customer', credits);
-    const [row] = computeCustomerBalanceSummary([acme], invoices, payments, credits, '2026-12-31');
+    const [row] = computeCustomerBalanceSummary([acme], invoices, payments, credits, 'USD', '2026-12-31');
     assert.equal(s.endingBalanceCents, 70000);
     assert.equal(row.balanceCents, s.endingBalanceCents);
     assert.equal(row.totalCreditNotesCents, 20000);   // CN-2 was paid back
@@ -47,7 +47,7 @@ describe('statement with credits (L-160)', () => {
     const vcs = [makeVendorCredit({ id: 'vc1', number: 'VC-1', vendorId: 'v1', amountCents: 5000, remainingCents: 5000, date: '2026-02-10', status: 'open' })];
     const s = computeStatement(power, [], bills, [], '2026-01-01', '2026-12-31', 'vendor', vcs);
     assert.equal(s.endingBalanceCents, 35000);
-    const [row] = computeVendorBalanceSummary([power], bills, [], vcs, '2026-12-31');
+    const [row] = computeVendorBalanceSummary([power], bills, [], vcs, 'USD', '2026-12-31');
     assert.equal(row.balanceCents, 35000);
   });
 

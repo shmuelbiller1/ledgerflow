@@ -1,4 +1,4 @@
-import { z } from '../../lib/validation';
+import { trimmedText, z } from '../../lib/validation';
 import {
   buildLeaseAmortizationSchedule,
   computeDeferredRevenueSlice,
@@ -32,13 +32,13 @@ export const verticalAccountingManifest = defineExtensionManifest({
       key: 'leaseContractRef',
       target: 'transaction',
       label: { en: 'Lease Contract Reference', he: 'מספר חוזה חכירה' },
-      schema: z.string().trim().max(120),
+      schema: trimmedText.max(120),
     },
     {
       key: 'performanceObligationCode',
       target: 'invoice',
       label: { en: 'Performance Obligation Code', he: 'קוד מחויבות ביצוע' },
-      schema: z.string().trim().max(80),
+      schema: trimmedText.max(80),
     },
   ],
   reports: [

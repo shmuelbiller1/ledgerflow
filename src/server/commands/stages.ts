@@ -1,11 +1,11 @@
 import { WRITERS, ACCOUNTANTS } from './types';
-import { z } from '../../lib/validation';
+import { optionalAny, z } from '../../lib/validation';
 import { STAGE_KINDS, stagesProblem, type StageKind, type StageSets } from '../../lib/stages';
 import { readStages, defineStagesInTransaction, moveToStageInTransaction, StageError } from '../services/stageService';
 import type { CommandDefinition } from './types';
 
-export const stageDefineInput = z.object({ sets: z.unknown().optional() }).strict();
-export const stageMoveInput = z.object({ kind: z.unknown().optional(), id: z.unknown().optional(), stage: z.unknown().optional() }).strict();
+export const stageDefineInput = z.object({ sets: optionalAny }).strict();
+export const stageMoveInput = z.object({ kind: optionalAny, id: optionalAny, stage: optionalAny }).strict();
 
 type StageDefineInput = z.output<typeof stageDefineInput>;
 type StageMoveInput = z.output<typeof stageMoveInput>;

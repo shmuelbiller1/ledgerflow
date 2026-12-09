@@ -1,4 +1,4 @@
-import { optionalId200, optionalText200, z } from '../../lib/validation';
+import { id200, optionalText, optionalDict, optionalId200, optionalText200, z } from '../../lib/validation';
 import { viewerForbidden } from './sharedRefusals';
 /**
  * Writes that act on many journal entries at once, on `/api/v1/transactions`.
@@ -18,7 +18,7 @@ import { batchProblem, batchWrites, type BatchUpdate } from '../services/ledgerB
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
 const WRITERS = ['owner', 'accountant', 'bookkeeper'] as const;
-const id = z.string().min(1).max(200);
+const id = id200;
 
 // --------------------------------------------------------------------------- recategorize
 
@@ -29,7 +29,7 @@ export const transactionsRecategorizeInput = z.object({
     bankAccountId: id,
     toAccountId: id,
     /** the version the person saw; a newer entry is refused rather than silently overlaid */
-    expectedUpdatedAt: z.string().optional(),
+    expectedUpdatedAt: optionalText,
   }).strict()).min(1).max(MAX_RECATEGORIZE),
 }).strict();
 
@@ -80,7 +80,7 @@ export const transactionsBatchInput = z.object({
   workspaceId: optionalText200,
   updates: z.array(z.object({
     id: optionalText200,
-    data: z.record(z.string(), z.unknown()).optional(),
+    data: optionalDict,
     expectedUpdatedAt: z.string().max(80).optional(),
   }).loose()).max(10_000),
 }).loose();

@@ -1,8 +1,8 @@
 {
   "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
   "registryCount": 248,
-  "admittedCount": 138,
-  "deniedCount": 110,
+  "admittedCount": 147,
+  "deniedCount": 101,
   "groups": [
     {
       "classification": "protected-account-security",
@@ -132,9 +132,7 @@
       "commands": [
         "numbering.update",
         "tax.file",
-        "workspace.nextnumber",
-        "workspace.openingbalances",
-        "workspace.standardcosting"
+        "workspace.nextnumber"
       ]
     },
     {
@@ -156,8 +154,6 @@
         "audit.deep",
         "integration.retryexception",
         "lease.capitalize",
-        "query.ask",
-        "query.reply",
         "revenue.recognize"
       ]
     },
@@ -168,11 +164,6 @@
         "contact.delete",
         "contact.merge",
         "integration.dismissexception",
-        "journaltemplate.remove",
-        "journaltemplate.save",
-        "time.rates",
-        "workspace.branding",
-        "workspace.brandingprofiles",
         "workspace.savetemplate"
       ]
     },

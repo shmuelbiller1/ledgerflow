@@ -1,6 +1,6 @@
 import { errorMessage, requestUser } from '../auth/requestUser';
 import express from 'express';
-import { z } from '../../lib/validation';
+import { optionalText, integer, nonempty, z } from '../../lib/validation';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
 import { leaseCapitalizeCommand } from '../commands/verticalAccounting';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../utils/commandExecutor';
@@ -11,8 +11,8 @@ import type { Invoice } from '../../types';
 
 const CapitalizeLeaseSchema = z.object({
   workspaceId: z.string().min(1, 'workspaceId is required'),
-  leaseName: z.string().optional(),
-  pvAmountCents: z.number().int().positive('pvAmountCents must be a positive integer'),
+  leaseName: optionalText,
+  pvAmountCents: integer.positive('pvAmountCents must be a positive integer'),
   rouAssetAccountId: z.string().min(1, 'rouAssetAccountId is required'),
   leaseLiabilityAccountId: z.string().min(1, 'leaseLiabilityAccountId is required'),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD format').optional()
@@ -71,18 +71,18 @@ async function postingWorkspace(
 }
 
 const TrustReconciliationSchema = z.object({
-  workspaceId: z.string().min(1),
+  workspaceId: nonempty,
   asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  bankStatementTrustCents: z.number().int(),
-  outstandingDepositsCents: z.number().int().optional(),
-  outstandingChecksCents: z.number().int().optional(),
-  trustCashBookBalanceCents: z.number().int(),
-  trustLiabilityAccountBalanceCents: z.number().int(),
+  bankStatementTrustCents: integer,
+  outstandingDepositsCents: integer.optional(),
+  outstandingChecksCents: integer.optional(),
+  trustCashBookBalanceCents: integer,
+  trustLiabilityAccountBalanceCents: integer,
   tenantSubledgers: z.array(
     z.object({
-      unitId: z.string().min(1),
-      tenantName: z.string().min(1),
-      heldCents: z.number().int(),
+      unitId: nonempty,
+      tenantName: nonempty,
+      heldCents: integer,
     }),
   ),
 });
@@ -105,20 +105,20 @@ leaseRouter.post('/trust-reconciliation', async (req, res) => {
 });
 
 const RentRollRequestSchema = z.object({
-  workspaceId: z.string().min(1),
+  workspaceId: nonempty,
   asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   units: z.array(
     z.object({
-      unitId: z.string().min(1),
-      propertyId: z.string().min(1),
-      propertyName: z.string().min(1),
-      unitLabel: z.string().min(1),
+      unitId: nonempty,
+      propertyId: nonempty,
+      propertyName: nonempty,
+      unitLabel: nonempty,
       tenantId: z.string().nullable().optional(),
       tenantName: z.string().nullable().optional(),
-      monthlyRentCents: z.number().int().nonnegative(),
+      monthlyRentCents: integer.nonnegative(),
       leaseStart: z.string().nullable().optional(),
       leaseEnd: z.string().nullable().optional(),
-      securityDepositHeldCents: z.number().int().nonnegative(),
+      securityDepositHeldCents: integer.nonnegative(),
     }),
   ),
 });

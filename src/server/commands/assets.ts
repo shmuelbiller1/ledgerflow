@@ -1,4 +1,4 @@
-import { recordId, nonnegativeSafeInteger, optionalId200, optionalText200, z } from '../../lib/validation';
+import { id200, trimmedText, positiveInt, recordId, nonnegativeSafeInteger, optionalId200, optionalText200, z } from '../../lib/validation';
 import { ACCOUNTANTS } from './types';
 
 /**
@@ -29,7 +29,7 @@ import type { AnyCommandDefinition, CommandContext, CommandDefinition } from './
 
 const WRITERS = ['owner', 'accountant', 'bookkeeper'] as const;
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-const assetPath = z.object({ workspaceId: optionalId200, assetId: z.string().min(1).max(200) }).strict();
+const assetPath = z.object({ workspaceId: optionalId200, assetId: id200 }).strict();
 
 // --------------------------------------------------------------------------- dispose / undo
 
@@ -172,7 +172,7 @@ export const assetUndoTransferCommand: CommandDefinition<typeof assetUndoTransfe
 
 export const assetPlaceInServiceInput = assetPath.extend({
   date: z.string().max(10),
-  assetAccountId: z.string().min(1).max(200),
+  assetAccountId: id200,
   usefulLifeYears: z.number().gt(0).max(100).optional(),
   salvageValueCents: nonnegativeSafeInteger.optional(),
 }).strict();
@@ -244,13 +244,13 @@ export const assetUndoPlaceInServiceCommand: CommandDefinition<typeof assetUndoP
  * made, and this only says that the asset's own record now includes it.
  */
 const idSchema = recordId;
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => trimmedText.max(max);
 
 export const assetCostAdditionInput = z.object({
   assetId: idSchema,
   /** the day the cost was borne: the asset's own date field, not a posting date */
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date is YYYY-MM-DD'),
-  amountCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  amountCents: positiveInt.max(Number.MAX_SAFE_INTEGER),
   note: text(120).optional(),
 }).strict();
 

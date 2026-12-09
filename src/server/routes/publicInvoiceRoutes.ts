@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from '../../lib/validation';
+import { optionalText, z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
@@ -39,7 +39,7 @@ const publicInvoiceTokenParamsSchema = z.object({
 });
 
 const publicInvoicePayBodySchema = z.object({
-  paymentMethod: z.string().optional()
+  paymentMethod: optionalText
 }).passthrough();
 
 /**

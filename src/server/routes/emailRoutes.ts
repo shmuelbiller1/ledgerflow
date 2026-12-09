@@ -1,6 +1,6 @@
 import express from 'express';
 import crypto from 'crypto';
-import { z } from '../../lib/validation';
+import { nonempty, trimmedNonempty, id200, z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { notify } from '../services/notificationService';
@@ -21,7 +21,7 @@ const sendSchema = z.object({
   to: z.string().email().max(200).optional(),
   subject: z.string().max(200).optional(),
   body: z.string().max(5000).optional(),
-  reconciliation: z.object({ claimId: z.string().min(1).max(100), sent: z.boolean(), evidence: z.string().trim().min(1).max(1000) }).strict().optional(),
+  reconciliation: z.object({ claimId: nonempty.max(100), sent: z.boolean(), evidence: trimmedNonempty.max(1000) }).strict().optional(),
 }).strict();
 
 emailRouter.post('/invoices/:invoiceId', async (req, res) => {
@@ -45,7 +45,7 @@ emailRouter.post('/invoices/:invoiceId', async (req, res) => {
 // BE-07: statements to many customers at once (all active ones when no ids are given)
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 // ISS-141: an optional period, like the statement screen's (opening balance, then that period)
-const statementsSchema = z.object({ customerIds: z.array(z.string().min(1).max(200)).max(1000).optional(), startDate: isoDate.optional(), endDate: isoDate.optional() }).strict();
+const statementsSchema = z.object({ customerIds: z.array(id200).max(1000).optional(), startDate: isoDate.optional(), endDate: isoDate.optional() }).strict();
 
 emailRouter.post('/statements', async (req, res) => {
   const { workspaceId } = req.params as Record<string, string>;

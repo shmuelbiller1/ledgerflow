@@ -1,5 +1,5 @@
 import { ACCOUNTANTS } from './types';
-import { optionalId200, optionalText500, z } from '../../lib/validation';
+import { nonempty, optionalDict, optionalBool, id200, unknownDict, integer, optionalNonempty, positiveInt, optionalId200, optionalText500, z } from '../../lib/validation';
 import { ownerOrAccountantRequired } from './sharedRefusals';
 /**
  * Bank reconciliation (CA-01, CA-04, Y-09, Y-10, EG-9): the writes `transactions/reconcileRoutes.ts`
@@ -60,9 +60,9 @@ const LEDGER_WRITERS = ['owner', 'accountant', 'bookkeeper'] as const;
 // --------------------------------------------------------------------------- POST /reconcile
 
 const reconcileOperation = z.object({
-  id: z.string().min(1),
+  id: nonempty,
   type: z.enum(['updateBankLine', 'updateTransaction', 'createTransaction']),
-  data: z.record(z.string(), z.unknown()).optional(),
+  data: optionalDict,
 });
 
 export const reconcileInput = z.object({
@@ -132,9 +132,9 @@ export const reconcileCommand: CommandDefinition<typeof reconcileInput, { status
 
 export const clearEntriesCommandInput = z.object({
   workspaceId: optionalId200,
-  transactionIds: z.array(z.string().min(1)).min(1).max(CLEAR_MAX_ENTRIES),
+  transactionIds: z.array(nonempty).min(1).max(CLEAR_MAX_ENTRIES),
   clearanceDate: DAY.optional(),
-  cleared: z.boolean().optional(),
+  cleared: optionalBool,
 }).strict();
 
 export const clearEntriesCommand: CommandDefinition<typeof clearEntriesCommandInput, { clearedCount: number; undo: boolean }, ClearEntriesPrepared> = {
@@ -197,8 +197,8 @@ export const clearEntriesCommand: CommandDefinition<typeof clearEntriesCommandIn
 
 export const updateBankLineCommandInput = z.object({
   workspaceId: optionalId200,
-  id: z.string().min(1).max(200),
-  data: z.record(z.string(), z.unknown()),
+  id: id200,
+  data: unknownDict,
 }).strict();
 
 export const updateBankLineCommand: CommandDefinition<typeof updateBankLineCommandInput, { id: string; data: Record<string, unknown> }, UpdateBankLinePrepared> = {
@@ -240,10 +240,10 @@ export const updateBankLineCommand: CommandDefinition<typeof updateBankLineComma
 
 export const completeReconciliationCommandInput = z.object({
   workspaceId: optionalId200,
-  accountId: z.string().min(1),
+  accountId: nonempty,
   statementDate: DAY,
-  statementBalanceCents: z.number().int(),
-  reconciledTransactionIds: z.array(z.string().min(1)).max(5000).default([]),
+  statementBalanceCents: integer,
+  reconciledTransactionIds: z.array(nonempty).max(5000).default([]),
 }).strict();
 
 export const completeReconciliationCommand: CommandDefinition<
@@ -316,11 +316,11 @@ export const completeReconciliationCommand: CommandDefinition<
 
 export const bankLinePayInput = z.object({
   workspaceId: optionalId200,
-  id: z.string().min(1).max(200),
-  bankAccountId: z.string().min(1).optional(),
+  id: id200,
+  bankAccountId: optionalNonempty,
   allocations: z.array(z.object({
-    documentId: z.string().min(1),
-    amountCents: z.number().int().positive(),
+    documentId: nonempty,
+    amountCents: positiveInt,
   })).min(1).max(100),
 }).strict();
 
@@ -399,11 +399,11 @@ export const bankLinePayCommand: CommandDefinition<typeof bankLinePayInput, { pa
 
 export const bankLineSplitInput = z.object({
   workspaceId: optionalId200,
-  id: z.string().min(1).max(200),
-  bankAccountId: z.string().min(1).optional(),
+  id: id200,
+  bankAccountId: optionalNonempty,
   splits: z.array(z.object({
-    accountId: z.string().min(1),
-    amountCents: z.number().int().positive(),
+    accountId: nonempty,
+    amountCents: positiveInt,
     description: optionalText500,
   })).min(1).max(50),
 }).strict();
@@ -480,7 +480,7 @@ export const bankLineSplitCommand: CommandDefinition<typeof bankLineSplitInput, 
 export const bankRulesRerunInput = z.object({
   workspaceId: optionalId200,
   after: optionalId200,
-  limit: z.number().int().min(1).max(5000).optional(),
+  limit: integer.min(1).max(5000).optional(),
 }).strict();
 
 export const bankRulesRerunCommand: CommandDefinition<typeof bankRulesRerunInput, { checked: number; changed: number; suggested: number; truncated: boolean; nextCursor?: string }, { workspace: Record<string, unknown> }> = {

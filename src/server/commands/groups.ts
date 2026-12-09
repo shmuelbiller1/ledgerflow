@@ -1,5 +1,5 @@
 import { signInRequired, groupNotFound } from './sharedRefusals';
-import { z } from '../../lib/validation';
+import { nonempty, optionalAny, z } from '../../lib/validation';
 import { authAdmin } from '../auth/supabaseAuth';
 import { HttpError } from '../auth/requestUser';
 import type { Firestore } from '../db/firestore';
@@ -44,7 +44,7 @@ let uidByEmail = async (email: string): Promise<string | undefined> => {
 };
 export function setGroupEmailLookupForTests(lookup: typeof uidByEmail): void { uidByEmail = lookup; }
 
-const groupIdInput = z.string().min(1);
+const groupIdInput = nonempty;
 const structureFields = (input: { parentId?: unknown; ownership?: unknown; investments?: unknown; acquired?: unknown }) => ({
   ...(input.parentId !== undefined ? { parentId: input.parentId as string | null } : {}),
   ...(input.ownership !== undefined ? { ownership: input.ownership as Record<string, number> } : {}),
@@ -62,11 +62,11 @@ async function readOwnGroup(ctx: { actor: string; db: Firestore }, groupId: stri
 
 export const groupCreateInput = z.object({
   name: z.unknown(),
-  workspaceIds: z.unknown().optional(),
-  parentId: z.unknown().optional(),
-  ownership: z.unknown().optional(),
-  investments: z.unknown().optional(),
-  acquired: z.unknown().optional(),
+  workspaceIds: optionalAny,
+  parentId: optionalAny,
+  ownership: optionalAny,
+  investments: optionalAny,
+  acquired: optionalAny,
 }).strict();
 type GroupCreateInput = z.output<typeof groupCreateInput>;
 export type GroupCreateResult = { group: WorkspaceGroup };
@@ -132,12 +132,12 @@ export const groupCreateCommand: CommandDefinition<typeof groupCreateInput, Grou
 
 export const groupUpdateInput = z.object({
   groupId: groupIdInput,
-  name: z.unknown().optional(),
-  workspaceIds: z.unknown().optional(),
-  parentId: z.unknown().optional(),
-  ownership: z.unknown().optional(),
-  investments: z.unknown().optional(),
-  acquired: z.unknown().optional(),
+  name: optionalAny,
+  workspaceIds: optionalAny,
+  parentId: optionalAny,
+  ownership: optionalAny,
+  investments: optionalAny,
+  acquired: optionalAny,
 }).strict();
 type GroupUpdateInput = z.output<typeof groupUpdateInput>;
 
@@ -250,7 +250,7 @@ export const groupDeleteCommand: CommandDefinition<typeof groupDeleteInput, Grou
 
 // --------------------------------------------------------------------------- groups.share / groups.unshare
 
-export const groupShareInput = z.object({ groupId: groupIdInput, email: z.string().min(1).max(254) }).strict();
+export const groupShareInput = z.object({ groupId: groupIdInput, email: nonempty.max(254) }).strict();
 type GroupShareInput = z.output<typeof groupShareInput>;
 type SharePrepared = { open: Set<string>; withUid: string; withEmail: string };
 
@@ -318,7 +318,7 @@ export const groupShareCommand: CommandDefinition<typeof groupShareInput, GroupS
   },
 };
 
-export const groupUnshareInput = z.object({ groupId: groupIdInput, withUid: z.string().min(1) }).strict();
+export const groupUnshareInput = z.object({ groupId: groupIdInput, withUid: nonempty }).strict();
 type GroupUnshareInput = z.output<typeof groupUnshareInput>;
 
 export const groupUnshareCommand: CommandDefinition<typeof groupUnshareInput, GroupUnshareResult> = {
@@ -371,7 +371,7 @@ export const groupUnshareCommand: CommandDefinition<typeof groupUnshareInput, Gr
 
 // --------------------------------------------------------------------------- groups.setlinemerges
 
-export const groupSetLineMergesInput = z.object({ groupId: groupIdInput, merges: z.unknown().optional() }).strict();
+export const groupSetLineMergesInput = z.object({ groupId: groupIdInput, merges: optionalAny }).strict();
 type GroupSetLineMergesInput = z.output<typeof groupSetLineMergesInput>;
 
 export const groupSetLineMergesCommand: CommandDefinition<typeof groupSetLineMergesInput, GroupLineMergesResult> = {
@@ -423,10 +423,10 @@ export const groupSetLineMergesCommand: CommandDefinition<typeof groupSetLineMer
 
 export const groupKeepRatesInput = z.object({
   groupId: groupIdInput,
-  reportCurrency: z.unknown().optional(),
-  startDate: z.unknown().optional(),
-  endDate: z.unknown().optional(),
-  rates: z.unknown().optional(),
+  reportCurrency: optionalAny,
+  startDate: optionalAny,
+  endDate: optionalAny,
+  rates: optionalAny,
 }).strict();
 type GroupKeepRatesInput = z.output<typeof groupKeepRatesInput>;
 type KeepRatesPrepared = { open: Set<string> };

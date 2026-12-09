@@ -243,3 +243,14 @@ test('A-152 a month written wrongly is reported and does not pretend to be a mon
   assert.equal(journey.readyToClose, false);
   assert.equal(journey.steps.find(s => s.id === 'close')!.status, 'not-applicable');
 });
+
+test('#1081 (currency): the journey writes a figure in its currency\'s own digits', async () => {
+  const m = await import('../lib/moneyFormat');
+  // The journey states shekels with the code, grouped, two agorot digits, plain space.
+  assert.equal(m.formatMoneyCode(1_000_000, 'ILS'), 'ILS 10,000.00');
+  // A currency with no minor digits is not given a false decimal point (¥1,000 is not ¥10.00).
+  assert.equal(m.formatMoneyCode(1000, 'JPY'), 'JPY 1,000');
+  // Three minor digits keep all three (KWD 1.005, not KWD 0.10).
+  assert.equal(m.formatMoneyCode(1005, 'KWD'), 'KWD 1.005');
+  assert.equal(m.formatMoneyCode(-250, 'ILS'), '-ILS 2.50');
+});

@@ -1,5 +1,5 @@
 import { WRITERS } from './types';
-import { z } from '../../lib/validation';
+import { nonempty, integer, optionalText, z } from '../../lib/validation';
 import { isDeepStrictEqual } from 'node:util';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { computeIntercompanyIdentityHash } from '../../lib/selfBalancingDimensions';
@@ -13,8 +13,8 @@ import { formatTzDate } from '../utils/formatTzDate';
 import type { CommandDefinition } from './types';
 
 export const intercompanyInput = z.object({
-  sourceWorkspaceId: z.string().min(1), targetWorkspaceId: z.string().min(1), amountCents: z.number().int(),
-  description: z.string().optional(), date: z.string().optional(), sourceAccountId: z.string().optional(), targetAccountId: z.string().optional(), targetAmountCents: z.number().int().optional(),
+  sourceWorkspaceId: nonempty, targetWorkspaceId: nonempty, amountCents: integer,
+  description: optionalText, date: optionalText, sourceAccountId: optionalText, targetAccountId: optionalText, targetAmountCents: integer.optional(),
 }).strict();
 type IntercompanyPrepared = Awaited<ReturnType<typeof prepareIntercompany>>;
 type IntercompanyResult = { sourceTxId: string; targetTxId: string; sharedIdentityHash: string; sourceName: string; targetName: string; sourceAmount: number; targetAmount: number };

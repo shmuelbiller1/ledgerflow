@@ -1,6 +1,6 @@
 import { WRITERS } from './types';
 import { deferEffects, type EffectIntent } from '../services/sandboxEffects';
-import { z } from '../../lib/validation';
+import { optionalAny, id200, z } from '../../lib/validation';
 import { TASK_KIND, taskProblem, type Task, type TaskInput } from '../../lib/tasks';
 import { workspaceRole } from '../../lib/periodLock';
 import { notify } from '../services/notificationService';
@@ -16,16 +16,16 @@ import type { CommandDefinition } from './types';
 const taskMissing = { code: 'NOT_FOUND', when: 'The task is not in the selected workspace.', next: 'Reload the task list and choose an existing task.' };
 
 const taskInputSchema = z.object({
-  title: z.unknown().optional(),
-  note: z.unknown().optional(),
-  assignee: z.unknown().optional(),
-  due: z.unknown().optional(),
-  record: z.unknown().optional(),
+  title: optionalAny,
+  note: optionalAny,
+  assignee: optionalAny,
+  due: optionalAny,
+  record: optionalAny,
 }).passthrough();
 
 export const taskCreateInput = z.object({ task: taskInputSchema }).strict();
-export const taskStatusInput = z.object({ taskId: z.string().min(1).max(200), status: z.unknown().optional() }).strict();
-export const taskRemoveInput = z.object({ taskId: z.string().min(1).max(200) }).strict();
+export const taskStatusInput = z.object({ taskId: id200, status: optionalAny }).strict();
+export const taskRemoveInput = z.object({ taskId: id200 }).strict();
 
 type TaskCreateInput = z.output<typeof taskCreateInput>;
 type TaskStatusInput = z.output<typeof taskStatusInput>;

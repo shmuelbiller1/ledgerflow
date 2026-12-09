@@ -1,5 +1,5 @@
 import { ACCOUNTANTS } from './types';
-import { isoDayShape, optionalTrimmedText200, optionalText200, nonnegativeInteger, z } from '../../lib/validation';
+import { optionalNonempty, nonempty, integer, trimmedText, isoDayShape, optionalTrimmedText200, optionalText200, nonnegativeInteger, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -26,11 +26,11 @@ export const todayIn = (workspace: Record<string, unknown>) =>
 
 export const inventoryCogsInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  itemId: z.string().min(1),
-  quantitySold: z.number().int().positive('quantitySold must be a positive integer.'),
-  inventoryAccountId: z.string().min(1),
-  cogsAccountId: z.string().min(1),
+  workspaceId: optionalNonempty,
+  itemId: nonempty,
+  quantitySold: integer.positive('quantitySold must be a positive integer.'),
+  inventoryAccountId: nonempty,
+  cogsAccountId: nonempty,
   date: DAY.optional(),
 }).strict();
 type InventoryCogsInput = z.output<typeof inventoryCogsInput>;
@@ -95,12 +95,12 @@ export const inventoryCogsCommand: CommandDefinition<typeof inventoryCogsInput, 
 
 export const inventoryAdjustInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  itemId: z.string().min(1),
+  workspaceId: optionalNonempty,
+  itemId: nonempty,
   quantityChange: z.number().finite().refine(n => n !== 0, 'Enter a quantity to add or remove'),
   unitCostCents: nonnegativeInteger.optional(),
-  inventoryAccountId: z.string().min(1),
-  offsetAccountId: z.string().min(1),
+  inventoryAccountId: nonempty,
+  offsetAccountId: nonempty,
   type: z.enum(['purchase', 'opening', 'adjustment']).default('adjustment'),
   reason: optionalText200,
   date: DAY.optional(),
@@ -110,13 +110,13 @@ type InventoryAdjustInput = z.output<typeof inventoryAdjustInput>;
 
 export const inventoryCountInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  inventoryAccountId: z.string().min(1),
-  offsetAccountId: z.string().min(1),
+  workspaceId: optionalNonempty,
+  inventoryAccountId: nonempty,
+  offsetAccountId: nonempty,
   reason: optionalText200,
   date: DAY.optional(),
   locationId: optionalTrimmedText200,
-  counts: z.array(z.object({ itemId: z.string().min(1), counted: z.number().finite().nonnegative() }).strict()).min(1).max(2000),
+  counts: z.array(z.object({ itemId: nonempty, counted: z.number().finite().nonnegative() }).strict()).min(1).max(2000),
 }).strict();
 type InventoryCountInput = z.output<typeof inventoryCountInput>;
 
@@ -237,12 +237,12 @@ export const inventoryCountCommand = stockCommand(
 
 export const inventoryRevalueInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  itemId: z.string().min(1),
+  workspaceId: optionalNonempty,
+  itemId: nonempty,
   newUnitCostCents: nonnegativeInteger,
-  inventoryAccountId: z.string().min(1),
-  offsetAccountId: z.string().min(1),
-  reason: z.string().trim().min(1, 'Say why the cost changes').max(200),
+  inventoryAccountId: nonempty,
+  offsetAccountId: nonempty,
+  reason: trimmedText.min(1, 'Say why the cost changes').max(200),
   requestId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/, 'A revaluation needs a request id'),
   date: DAY.optional(),
 }).strict();

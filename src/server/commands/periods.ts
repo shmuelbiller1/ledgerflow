@@ -1,5 +1,5 @@
 import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
-import { optionalIsoDayShape, optionalText500, z } from '../../lib/validation';
+import { optionalBool, positiveNumber, optionalText, nonempty, optionalIsoDayShape, optionalText500, z } from '../../lib/validation';
 import { workspaceMissing } from './sharedRefusals';
 
 import { calculateNetIncome, transactionDate } from '../../lib/txFilters';
@@ -82,7 +82,7 @@ function trappedDrafts(entries: unknown[], workspace: Record<string, unknown>, c
   }).length;
 }
 
-export const periodYearCloseInput = z.object({ closingDate: fiscalYearCloseDate, lockPeriod: z.boolean().optional() }).strict();
+export const periodYearCloseInput = z.object({ closingDate: fiscalYearCloseDate, lockPeriod: optionalBool }).strict();
 type PeriodYearCloseInput = z.output<typeof periodYearCloseInput>;
 type PeriodYearCloseResult = {
   workspaceId: string;
@@ -225,7 +225,7 @@ export const periodBalancesRebuildCommand: CommandDefinition<typeof periodBalanc
 
 export const periodFxRevaluationInput = z.object({
   date: optionalIsoDayShape,
-  rates: z.record(z.string(), z.number().positive()).optional(),
+  rates: z.record(z.string(), positiveNumber).optional(),
 }).strict();
 type PeriodFxRevaluationInput = z.output<typeof periodFxRevaluationInput>;
 type PeriodFxRevaluationResult = Awaited<ReturnType<typeof revaluateForeignBalances>>;
@@ -273,7 +273,7 @@ export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevalu
   },
 };
 
-export const periodFxRevaluationUndoInput = z.object({ date: z.string().optional() }).strict();
+export const periodFxRevaluationUndoInput = z.object({ date: optionalText }).strict();
 type PeriodFxRevaluationUndoInput = z.output<typeof periodFxRevaluationUndoInput>;
 type PeriodFxRevaluationUndoResult = Awaited<ReturnType<typeof undoRevaluation>>;
 
@@ -467,9 +467,9 @@ export const periodRelockCommand: CommandDefinition<typeof periodRelockInput, Pe
 };
 
 export const periodSignOffBodySchema = z.object({
-  itemId: z.string().min(1).max(40),
+  itemId: nonempty.max(40),
   note: optionalText500,
-  remove: z.boolean().optional(),
+  remove: optionalBool,
 }).strict();
 export const periodSignOffInput = periodSignOffBodySchema.extend({ month: monthInput }).strict();
 type PeriodSignOffInput = z.output<typeof periodSignOffInput>;

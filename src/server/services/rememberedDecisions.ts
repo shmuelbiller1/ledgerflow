@@ -12,7 +12,7 @@
  * Only ids and short codes are kept (an account id, a tax code) against a normalised subject (the
  * payee/vendor/customer id or name); no amounts, memos or other book text.
  */
-import { z } from '../../lib/validation';
+import { id200, nonempty, z } from '../../lib/validation';
 import { transactionRunner } from '../db/pg/commandStage';
 import type { CommandDefinition } from '../commands/types';
 import type { Runner } from '../db/pg/sql';
@@ -169,9 +169,9 @@ export async function forgetRemembered(runner: Runner, workspaceId: string, key?
 // ---- the person's "forget" is a registered command (POST /api/v1/commands/assistant.forgetremembered) ----
 
 export const forgetRememberedInput = z.object({
-  command: z.string().min(1).max(200).optional(),
-  subject: z.string().min(1).max(260).optional(),
-  field: z.string().min(1).max(60).optional(),
+  command: id200.optional(),
+  subject: nonempty.max(260).optional(),
+  field: nonempty.max(60).optional(),
 }).strict().refine(v => (v.command && v.subject && v.field) || (!v.command && !v.subject && !v.field), 'Give command, subject and field together, or none to forget everything');
 
 export const forgetRememberedCommand: CommandDefinition<typeof forgetRememberedInput, { forgotten: number }> = {

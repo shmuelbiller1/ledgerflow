@@ -1,9 +1,9 @@
 import { OWNERS } from './types';
-import { z } from '../../lib/validation';
+import { id200, z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 
 export const workspaceInviteRevokeInput = z.object({
-  inviteId: z.string().min(1).max(200),
+  inviteId: id200,
 }).strict();
 type WorkspaceInviteRevokeInput = z.output<typeof workspaceInviteRevokeInput>;
 

@@ -1,5 +1,5 @@
 import { errorMessage, HttpError, requestUser, type RequestUser } from "../auth/requestUser";
-import { z } from '../../lib/validation';
+import { trimmedText, nonempty, z } from '../../lib/validation';
 import type { ServerContext } from "../http/serverKit";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
 import express from "express";
@@ -76,7 +76,7 @@ function isPersonSignIn(user: RequestUser): boolean {
 
 export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerContext> & { db?: Firestore }): void {
   const resolveDb = () => ctx?.db ?? getDb();
-  const PasswordBody = z.object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(1024) }).strict();
+  const PasswordBody = z.object({ email: trimmedText.email().max(254), password: nonempty.max(1024) }).strict();
   const signInLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 20,
@@ -195,7 +195,7 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
   const AuditBody = z
     .object({
       event: z.enum(["login", "logout", "token_refresh", "failed_login"]),
-      workspaceId: z.string().min(1).max(128).optional(),
+      workspaceId: nonempty.max(128).optional(),
       metadata: z
         .record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()]))
         .optional()

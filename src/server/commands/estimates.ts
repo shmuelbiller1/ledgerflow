@@ -1,4 +1,4 @@
-import { recordId, nonnegativeSafeInteger, trimmedLabel120, z } from '../../lib/validation';
+import { trimmedText, optionalBool, positiveNumber, recordId, nonnegativeSafeInteger, trimmedLabel120, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
 import { getLocalDateISO } from '../../lib/calendarDate';
@@ -37,15 +37,15 @@ function ownQuote(ctx: CommandContext, snapshot: { exists: boolean; data(): unkn
  */
 const idSchema = recordId;
 const cents = nonnegativeSafeInteger;
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => trimmedText.max(max);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date is YYYY-MM-DD');
 
 const lineSchema = z.object({
   itemId: text(200).optional(),
   /** W-08: the vendor buys the units and ships them straight to the customer (no stock moves) */
-  dropShip: z.boolean().optional(),
+  dropShip: optionalBool,
   description: text(300).min(1),
-  quantity: z.number().positive().max(1_000_000),
+  quantity: positiveNumber.max(1_000_000),
   unitPriceCents: cents,
   amountCents: cents,
 }).strict();
@@ -54,9 +54,9 @@ const lineSchema = z.object({
 const milestoneSchema = z.object({
   id: trimmedLabel120,
   label: text(80).min(1),
-  percent: z.number().positive().max(100),
+  percent: positiveNumber.max(100),
   due: day.optional(),
-  invoicedAt: z.string().trim().max(40).optional(),
+  invoicedAt: trimmedText.max(40).optional(),
 }).strict();
 
 const STATUSES = ['draft', 'sent', 'accepted', 'declined', 'converted', 'expired'] as const;

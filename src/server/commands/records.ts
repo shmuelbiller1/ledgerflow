@@ -1,4 +1,4 @@
-import { trimmedLabel120, z } from '../../lib/validation';
+import { trimmedNonempty, trimmedLabel120, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
 import { EDITABLE_RECORD_COLLECTIONS, editableRecordFields, sameRecordValue } from '../../lib/editableRecords';
@@ -30,7 +30,7 @@ import type { CommandContext, CommandDefinition } from './types';
  * prices and the statuses of documents are absent from the table; those belong to the command that owns them
  * (`invoice.update`, `estimate.status`, `inventoryitem.field`, …).
  */
-const idSchema = z.string().trim().min(1).max(400).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = trimmedNonempty.max(400).refine(id => !id.includes('/'), 'Id cannot contain a slash');
 
 /** A field's value: text, a planning amount, an on/off, a whole list (a label's aliases) or an explicit empty. */
 const fieldValue = z.union([

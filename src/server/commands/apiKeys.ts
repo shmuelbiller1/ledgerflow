@@ -14,7 +14,7 @@ import { OWNERS, COMMAND_ROLES, type CommandDefinition } from './types';
  */
 import crypto from 'crypto';
 import { alertApiKeyCreated } from '../services/securityAlertService';
-import { z } from '../../lib/validation';
+import { id200, optionalAny, trimmedText, z } from '../../lib/validation';
 import { validateApiKeyScopes } from '../../lib/apiScopes';
 import { apiKeyLimit } from '../middleware/rateLimiters';
 import { FieldValue } from '../db/firestore';
@@ -48,14 +48,14 @@ const expiryFor = (expiration: unknown): string => {
 };
 
 export const apiKeyProvisionInput = z.object({
-  workspaceId: z.string().min(1).max(200),
+  workspaceId: id200,
   name: z.string().max(120).optional(),
   /** the shapes are checked in `prepare`, in the route's own wording (see the comment there) */
   scopes: z.array(z.string()),
   /** never (the default) or one of the offered periods; anything else meant "never" before, and still does */
   expiration: z.string().max(20).optional(),
   /** Z-02: requests a minute this key may make (10 to 10,000; 120 unless chosen; anything else is 120) */
-  rateLimitPerMinute: z.unknown().optional(),
+  rateLimitPerMinute: optionalAny,
 }).strict();
 
 export const apiKeyProvisionCommand: CommandDefinition<typeof apiKeyProvisionInput, { key: Omit<ProvisionedApiKey, 'secret'> }> = {
@@ -152,8 +152,8 @@ export const apiKeyProvisionCommand: CommandDefinition<typeof apiKeyProvisionInp
 
 export const apiKeyRevokeInput = z.object({
   /** The key's workspace, read from the key itself; the runner checks the caller against it. */
-  workspaceId: z.string().min(1).max(200),
-  keyId: z.string().min(1).max(200),
+  workspaceId: id200,
+  keyId: id200,
 }).strict();
 
 export const apiKeyRevokeCommand: CommandDefinition<typeof apiKeyRevokeInput, { keyId: string; name: string }> = {
@@ -209,10 +209,10 @@ export const apiKeyRevokeCommand: CommandDefinition<typeof apiKeyRevokeInput, { 
 
 export const apiKeyRenameInput = z.object({
   /** The key's workspace; the runner checks the caller against it. */
-  workspaceId: z.string().min(1).max(200),
-  keyId: z.string().min(1).max(200),
+  workspaceId: id200,
+  keyId: id200,
   /** The new name, as the key list shows it (I-22: renamed in place). */
-  name: z.string().trim().min(1, 'Give the key a name.').max(120),
+  name: trimmedText.min(1, 'Give the key a name.').max(120),
 }).strict();
 
 /** I-22: an API key's name changes in place in the key list; its secret, scopes and limits stay as they are. */
@@ -266,7 +266,7 @@ export const apiKeyRenameCommand: CommandDefinition<typeof apiKeyRenameInput, { 
 
 export const userAiKeySetInput = z.object({
   // trimmed first, as the legacy handler did: a key of only spaces is refused, not stored empty
-  apiKey: z.string().trim().min(1, 'A non-empty apiKey string is required.').max(500),
+  apiKey: trimmedText.min(1, 'A non-empty apiKey string is required.').max(500),
 }).strict();
 
 export const userAiKeySetCommand: CommandDefinition<typeof userAiKeySetInput, { hasCustomApiKey: true; apiKeySuffix: string }> = {
@@ -360,7 +360,7 @@ export const userAiKeyRemoveCommand: CommandDefinition<typeof userAiKeyRemoveInp
  * know which case it has; the check below is the same one the route made.
  */
 export const apiKeyRevokePersonalInput = z.object({
-  keyId: z.string().min(1).max(200),
+  keyId: id200,
 }).strict();
 
 export const apiKeyRevokePersonalCommand: CommandDefinition<typeof apiKeyRevokePersonalInput, { keyId: string; name: string }> = {

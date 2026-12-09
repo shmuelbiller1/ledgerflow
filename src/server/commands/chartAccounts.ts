@@ -1,4 +1,4 @@
-import { recordId, z } from '../../lib/validation';
+import { trimmedText, optionalBool, unknownDict, recordId, z } from '../../lib/validation';
 import { WRITERS, ACCOUNTANTS } from './types';
 
 import { randomUUID } from 'node:crypto';
@@ -34,7 +34,7 @@ const accountMissing = { code: 'NOT_FOUND', when: 'The account is not in the sel
  * itself to a system account to escape this command's own rule.
  */
 const idSchema = recordId;
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => trimmedText.max(max);
 
 export const chartAccountUpdateInput = z.object({
   id: idSchema,
@@ -43,11 +43,11 @@ export const chartAccountUpdateInput = z.object({
   description: text(2000).optional(),
   category: text(120).optional(),
   /** the group this account sits inside; `null` takes it back to the top level */
-  parentId: z.string().trim().max(200).nullable().optional(),
+  parentId: trimmedText.max(200).nullable().optional(),
   /** archive (hidden from pickers, history kept) or bring back; the two halves of the flag move together */
-  archived: z.boolean().optional(),
+  archived: optionalBool,
   /** one month's workpaper: `{ '2026-01': { … } }`, merged per month rather than replaced */
-  workpapers: z.record(z.string().regex(/^\d{4}-\d{2}$/, 'A workpaper month is YYYY-MM'), z.record(z.string(), z.unknown())).optional(),
+  workpapers: z.record(z.string().regex(/^\d{4}-\d{2}$/, 'A workpaper month is YYYY-MM'), unknownDict).optional(),
 }).strict();
 
 /** Accounts are the shape of the books: an owner or an accountant, the same pair the database calls admin. */
@@ -189,9 +189,9 @@ export const chartAccountCreateInput = z.object({
   type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']),
   category: text(120).optional(),
   description: text(2000).optional(),
-  parentId: z.string().trim().max(200).nullable().optional(),
+  parentId: trimmedText.max(200).nullable().optional(),
   /** the date the account is opened, as the row keeps it; the server stamps `createdAt` */
-  asOfDate: z.string().trim().max(40).optional(),
+  asOfDate: trimmedText.max(40).optional(),
 }).strict();
 
 type CreateInput = z.output<typeof chartAccountCreateInput>;

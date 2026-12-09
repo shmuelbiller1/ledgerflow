@@ -1,6 +1,6 @@
 import { WRITERS } from './types';
 import { writerRoleRequired } from './sharedRefusals';
-import { z } from '../../lib/validation';
+import { optionalText, z } from '../../lib/validation';
 import { TransactionLineSchema, TransactionSchema } from '../../schemas';
 import type { DimensionDefinition, Transaction } from '../../types';
 import { getAbsoluteTotal } from '../../lib/txFilters';
@@ -14,7 +14,7 @@ import { documentPostedByServer } from '../services/serverPostedDocuments';
 import type { CommandContext, CommandDefinition } from './types';
 
 const JournalEntryInputSchema = TransactionSchema.extend({
-  uid: z.string().optional(),
+  uid: optionalText,
   currency: z.string().regex(/^[A-Z]{3}$/, 'Currency must be a valid ISO 4217 3-letter code').optional(),
   lines: z.array(TransactionLineSchema).min(2, 'At least 2 lines required').max(100),
 });

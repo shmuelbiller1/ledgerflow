@@ -1,7 +1,7 @@
 import { OWNERS } from './types';
 import { ownerRoleRequired } from './sharedRefusals';
 import crypto from 'node:crypto';
-import { z } from '../../lib/validation';
+import { optionalNonempty, nonempty, unknownDict, z } from '../../lib/validation';
 import { WorkspaceSchema } from '../../schemas';
 import { NEW_WORKSPACE_MODULES } from '../../lib/modules';
 import { writeServerAuditLog } from '../services/auditLogService';
@@ -12,7 +12,7 @@ import { countWorkspaceOwners } from '../services/workspaceOwners';
 import { restoreWorkspaceBackup, type RestoreResult } from '../services/workspaceRestoreService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
-const memberAddInput = z.object({ memberUid: z.string().min(1).optional(), email: z.string().min(1).optional() }).strict()
+const memberAddInput = z.object({ memberUid: optionalNonempty, email: optionalNonempty }).strict()
   .refine(v => v.memberUid || v.email, 'Either memberUid or email must be provided');
 type MembersResult = { workspaceId: string; memberUid: string; members: string[]; changed: boolean };
 
@@ -48,7 +48,7 @@ export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput,
   ] },
 };
 
-const memberRemoveInput = z.object({ memberUid: z.string().min(1) }).strict();
+const memberRemoveInput = z.object({ memberUid: nonempty }).strict();
 export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemoveInput, MembersResult> = {
   name: 'workspace.removemember', apiKeyScope: 'write:workspaces', input: memberRemoveInput, roles: OWNERS,
   async handler(ctx, tx, input) {
@@ -88,7 +88,7 @@ export const workspaceRestoreBackupCommand: CommandDefinition<typeof restoreInpu
   ] },
 };
 
-const workspaceProvisionInput = z.object({ fields: z.record(z.string(), z.unknown()) }).strict();
+const workspaceProvisionInput = z.object({ fields: unknownDict }).strict();
 export const workspaceApiCreateCommand: CommandDefinition<typeof workspaceProvisionInput, { workspace: Record<string, unknown> }> = {
   name: 'workspace.apicreate', apiKeyScope: 'write:workspaces', input: workspaceProvisionInput, scope: 'person', roles: OWNERS, denyWorkspaceApiKey: true, apiKeyAllowed: true,
   async handler(ctx, tx, input) {

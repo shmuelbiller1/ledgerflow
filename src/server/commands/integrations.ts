@@ -1,4 +1,4 @@
-import { optionalTrimmedLabel120, optionalTrimmedLabel160, trimmedLabel120, z } from '../../lib/validation';
+import { optionalNonempty, trimmedText, trimmedNonempty, optionalTrimmedLabel120, optionalTrimmedLabel160, trimmedLabel120, z } from '../../lib/validation';
 
 import { SecurityService } from '../../services/securityService';
 import type {
@@ -66,7 +66,7 @@ function integrationAdminRefusals(action: string) {
 }
 
 export const integrationSyncInput = z.object({
-  workspaceId: z.string().min(1).optional(),
+  workspaceId: optionalNonempty,
   connectionId: trimmedLabel120,
 }).strict();
 
@@ -130,7 +130,7 @@ export const integrationSyncCommand: CommandDefinition<
 
 export const integrationRetryExceptionInput = z.object({
   id: trimmedLabel120,
-  resolutionNote: z.string().trim().max(500).optional(),
+  resolutionNote: trimmedText.max(500).optional(),
 }).strict();
 
 export const integrationRetryExceptionCommand: CommandDefinition<
@@ -212,7 +212,7 @@ export const integrationRetryExceptionCommand: CommandDefinition<
 
 export const integrationDismissExceptionInput = z.object({
   id: trimmedLabel120,
-  resolutionNote: z.string().trim().max(500).optional(),
+  resolutionNote: trimmedText.max(500).optional(),
 }).strict();
 
 export const integrationDismissExceptionCommand: CommandDefinition<
@@ -276,10 +276,10 @@ export const integrationDismissExceptionCommand: CommandDefinition<
 };
 
 export const integrationStripeConnectStartInput = z.object({
-  returnUrl: z.string().trim().min(8).max(500),
-  refreshUrl: z.string().trim().min(8).max(500),
-  country: z.string().trim().regex(/^[A-Za-z]{2}$/).optional(),
-  businessEmail: z.string().trim().email().max(240).optional(),
+  returnUrl: trimmedText.min(8).max(500),
+  refreshUrl: trimmedText.min(8).max(500),
+  country: trimmedText.regex(/^[A-Za-z]{2}$/).optional(),
+  businessEmail: trimmedText.email().max(240).optional(),
   displayName: optionalTrimmedLabel160,
   cashAccountId: optionalTrimmedLabel120,
   revenueAccountId: optionalTrimmedLabel120,
@@ -455,7 +455,7 @@ const gmailRefusals = [
 ];
 
 export const integrationGmailConnectStartInput = z.object({
-  callbackUrl: z.string().trim().min(1).max(2048),
+  callbackUrl: trimmedNonempty.max(2048),
   displayName: optionalTrimmedLabel120,
 }).strict();
 

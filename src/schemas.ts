@@ -1,4 +1,4 @@
-import { z } from './lib/validation';
+import { optionalBool, integer, positiveInt, positiveNumber, nonempty, trimmedNonempty, id200, z } from './lib/validation';
 
 // Zod construction is side-effect free. Keep each complete initializer in a pure factory so
 // builds can omit unused schemas, including their nested field constructors and refinements.
@@ -7,11 +7,11 @@ import { z } from './lib/validation';
 // Zod schema instances are immutable; reuse identical field validators without widening rules.
 const optionalText = z.string().optional();
 const optionalNumber = z.number().optional();
-const optionalFlag = z.boolean().optional();
-const optionalCents = z.number().int().nonnegative().optional();
-const nonnegativeCents = z.number().int().nonnegative();
-const positiveCents = z.number().int().positive();
-const optionalPositiveNumber = z.number().positive().finite().optional();
+const optionalFlag = optionalBool;
+const optionalCents = integer.nonnegative().optional();
+const nonnegativeCents = integer.nonnegative();
+const positiveCents = positiveInt;
+const optionalPositiveNumber = positiveNumber.finite().optional();
 const optionalPercent = z.number().min(0).max(100).optional();
 const optionalShortText = z.string().max(200).optional();
 const optionalLongText = z.string().max(2000).optional();
@@ -23,24 +23,24 @@ const optionalMetadata = z.record(z.string(), z.any()).optional();
 const optionalRows = z.array(z.record(z.string(), z.any())).optional();
 const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const optionalNonnegativeNumber = z.number().nonnegative().optional();
-const optionalInteger = z.number().int().optional();
+const optionalInteger = integer.optional();
 
 export const SplitAllocationSchema = /* @__PURE__ */ (() => z.object({
   id: optionalText,
   accountId: optionalText,
   projectId: optionalText,
   weight: z.number().min(0).max(1),
-  amountCents: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  amountCents: integer.min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   notes: optionalNote,
 }))();
 
 export const TransactionLineSchema = /* @__PURE__ */ (() => z.object({
-  accountId: z.string().min(1),
+  accountId: nonempty,
   accountName: optionalText,
-  amountCents: z.number().int().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
+  amountCents: integer.min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
   // BUG-07: explicit settled home units must survive server validation; dropping
   // them silently recalculates manually settled FX journals on metadata-only edits.
-  baseAmountCents: z.number().int().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER).optional(),
+  baseAmountCents: integer.min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER).optional(),
   // CL-01: a missing line rate must stay missing so every reader (lineAmount,
   // settleHomeCurrency, the ledger-integrity DB trigger) inherits the entry's
   // header rate. Defaulting to 1 here silently converted foreign entries 1:1
@@ -55,11 +55,11 @@ export const TransactionLineSchema = /* @__PURE__ */ (() => z.object({
   tags: optionalTags,
   splitAllocations: z.array(SplitAllocationSchema).optional(),
   taxRate: optionalPercent,
-  taxAmountCents: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  taxAmountCents: integer.min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   /** EG-12: on an invoice's or bill's tax line, the tax code, treatment and parts the document used */
   taxCodeId: optionalShortText,
   taxTreatment: z.enum(['standard', 'zero_rated', 'exempt', 'reverse_charge', 'out_of_scope']).optional(),
-  taxBreakdown: z.array(z.object({ name: z.string().max(100), rate: z.number().min(0).max(100), taxCents: z.number().int() })).max(10).optional(),
+  taxBreakdown: z.array(z.object({ name: z.string().max(100), rate: z.number().min(0).max(100), taxCents: integer })).max(10).optional(),
   quantity: optionalPositiveNumber,
   unitPriceCents: optionalCents,
 }))();
@@ -70,10 +70,10 @@ export const TransactionSchema = /* @__PURE__ */ (() => z.object({
   workspaceId: z.string(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (YYYY-MM-DD)"),
   description: z.string().max(2000).default(''),
-  totalAmountCents: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  totalAmountCents: integer.min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   currency: z.string().optional().default('USD'),
   originalCurrency: optionalText,
-  exchangeRate: z.number().positive().finite().default(1),
+  exchangeRate: positiveNumber.finite().default(1),
   payee: optionalText,
   status: z.enum(['draft', 'pending', 'certified', 'void', 'reconciled', 'completed', 'failed', 'flagged', 'reviewed', 'overdue', 'approved']).default('pending'),
   type: z.enum(['actual', 'forecast', 'adjustment', 'reversal', 'journal', 'expense', 'income', 'bank_import']).default('actual'),
@@ -101,10 +101,10 @@ export const ChartAccountSchema = /* @__PURE__ */ (() => z.object({
   subtype: optionalText,
   taxCategory: optionalText,
   currency: optionalText,
-  balanceCents: z.number().int().default(0),
+  balanceCents: integer.default(0),
   description: optionalNote,
   parentId: z.string().nullable().optional(),
-  openingBalanceCents: z.number().int().default(0),
+  openingBalanceCents: integer.default(0),
   isActive: optionalFlag,
   tags: optionalTags,
 }))();
@@ -116,9 +116,9 @@ export const WorkspaceSchema = /* @__PURE__ */ (() => z.object({
   isClosed: z.boolean().default(false),
   lockDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
   fiscalYearEnd: optionalText,
-  fiscalYearStartMonth: z.number().int().min(1).max(12).optional(),
+  fiscalYearStartMonth: integer.min(1).max(12).optional(),
   taxRounding: z.enum(['half_up', 'half_even', 'down']).optional(),
-  fiscalYearStartDay: z.number().int().min(1).max(28).optional(),
+  fiscalYearStartDay: integer.min(1).max(28).optional(),
   currency: z.string().default('USD'),
   admins: z.record(z.string(), z.boolean()).optional(),
   createdAt: optionalText,
@@ -128,7 +128,7 @@ export const BankMappingRequestSchema = /* @__PURE__ */ (() => z.object({
   transactions: z.array(z.object({
     id: z.string(),
     description: z.string(),
-    amountCents: z.number().int(),
+    amountCents: integer,
   exchangeRate: optionalNumber,
   })),
   workspaceId: z.string(),
@@ -136,7 +136,7 @@ export const BankMappingRequestSchema = /* @__PURE__ */ (() => z.object({
 }))();
 
 export const WorkspaceIdSchema = /* @__PURE__ */ (() => z.object({
-  workspaceId: z.string().min(1)
+  workspaceId: nonempty
 }))();
 
 export const ReportRangeSchema = /* @__PURE__ */ (() => WorkspaceIdSchema.extend({
@@ -151,8 +151,8 @@ export const DepreciationRequestSchema = /* @__PURE__ */ (() => z.object({
   salvageValueCents: nonnegativeCents,
   usefulLifePeriods: positiveCents,
   depreciationRate: z.number().min(0).max(1).optional(),
-  multiplier: z.number().positive().max(5).optional(),
-  currentPeriod: z.number().int().positive().optional()
+  multiplier: positiveNumber.max(5).optional(),
+  currentPeriod: positiveInt.optional()
 }).refine(data => data.salvageValueCents <= data.costCents, {
   message: "salvageValueCents cannot exceed costCents"
 }))();
@@ -177,7 +177,7 @@ export const ValuationRequestSchema = /* @__PURE__ */ (() => z.object({
 
 export const TemporalMathRequestSchema = /* @__PURE__ */ (() => z.object({
   type: z.enum(['tax', 'currency']),
-  amountCents: z.number().int(),
+  amountCents: integer,
   exchangeRate: optionalPositiveNumber,
   targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (YYYY-MM-DD)"),
   timeSeries: z.array(z.object({
@@ -209,7 +209,7 @@ export const AmortizationRequestSchema = /* @__PURE__ */ (() => z.object({
   principalCents: nonnegativeCents,
   annualInterestRate: z.number().nonnegative(),
   totalPeriods: positiveCents,
-  paymentsPerYear: z.number().int().positive().optional()
+  paymentsPerYear: positiveInt.optional()
 }))();
 
 export const InventoryWACRequestSchema = /* @__PURE__ */ (() => z.object({
@@ -240,15 +240,15 @@ export const BankLineImportSchema = /* @__PURE__ */ (() => z.object({
   id: z.string().regex(/^[A-Za-z0-9_-]{1,127}$/),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}/),
   description: z.string().max(1000).default(''),
-  amountCents: z.number().int().refine(Number.isSafeInteger),
+  amountCents: integer.refine(Number.isSafeInteger),
   status: z.enum(['pending', 'matched']).default('pending'),
   matchedTransactionId: z.string().nullable().optional(),
   accountId: optionalShortText,
   /** EG-9: the statement line's source fingerprint (generateImportIdentity); the server keeps one line per fingerprint */
-  importIdentity: z.string().min(1).max(300).optional(),
+  importIdentity: nonempty.max(300).optional(),
   /** B-5: the file and row the browser says the line came from (as sent, never checked against a file) */
-  importFile: z.string().trim().min(1).max(200).optional(),
-  importRow: z.number().int().min(1).max(1_000_000).optional(),
+  importFile: trimmedNonempty.max(200).optional(),
+  importRow: integer.min(1).max(1_000_000).optional(),
 }).strict())();
 
 /** Discount, retainage and tax fields shared by invoices and bills (src/lib/taxCodes.ts, documentMath.ts). */
@@ -263,7 +263,7 @@ const documentTaxFields = {
   lineSumCents: optionalInteger,
   taxCodeId: optionalShortText,
   taxTreatment: z.enum(['standard', 'zero_rated', 'exempt', 'reverse_charge', 'out_of_scope']).optional(),
-  taxBreakdown: z.array(z.object({ name: z.string().max(100), rate: z.number().min(0).max(100), taxCents: z.number().int() })).max(10).optional(),
+  taxBreakdown: z.array(z.object({ name: z.string().max(100), rate: z.number().min(0).max(100), taxCents: integer })).max(10).optional(),
   pricesIncludeTax: optionalFlag,
 };
 
@@ -328,7 +328,7 @@ export const BillSchema = /* @__PURE__ */ (() => z.object({
   id: optionalText,
   uid: optionalText,
   workspaceId: z.string(),
-  vendorId: z.string().min(1),
+  vendorId: nonempty,
   vendorName: optionalShortText,
   number: optionalLabel,
   amountCents: nonnegativeCents,
@@ -380,7 +380,7 @@ export const ProjectSchema = /* @__PURE__ */ (() => z.object({
   id: optionalText,
   uid: optionalText,
   workspaceId: z.string(),
-  name: z.string().min(1).max(200),
+  name: id200,
   description: optionalLongText,
   type: z.enum(['book', 'event', 'campaign', 'general']).optional(),
   status: z.enum(['active', 'completed', 'archived']),
@@ -395,7 +395,7 @@ export const ProjectSchema = /* @__PURE__ */ (() => z.object({
   metadata: optionalMetadata,
   // #924: each partner's share is a real percentage, and the shares cannot add up to more than the whole
   splitRules: z.array(z.object({
-    partnerId: z.string().min(1).max(200),
+    partnerId: id200,
     partnerName: optionalShortText,
     percentage: z.number().finite().gt(0).max(100),
   }).passthrough()).max(100).optional()
@@ -414,8 +414,8 @@ export const AdminWorkspaceUpdateSchema = /* @__PURE__ */ (() => z.object({
   maxSeats: optionalNonnegativeNumber,
   computeCreditBalance: optionalNonnegativeNumber,
   apiQuotaMonthlyLimitCents: optionalNonnegativeNumber,
-  creditCostMultiplier: z.number().positive().optional(),
-  quotaCentsMultiplier: z.number().positive().optional(),
+  creditCostMultiplier: positiveNumber.optional(),
+  quotaCentsMultiplier: positiveNumber.optional(),
   bypassBilling: optionalFlag,
   customKeyCreditCharge: optionalNonnegativeNumber,
   customKeyCentsCharge: optionalNonnegativeNumber,
@@ -423,8 +423,8 @@ export const AdminWorkspaceUpdateSchema = /* @__PURE__ */ (() => z.object({
 }).strict())();
 
 export const AdminGlobalConfigSchema = /* @__PURE__ */ (() => z.object({
-  creditCostMultiplier: z.number().positive(),
-  quotaCentsMultiplier: z.number().positive(),
+  creditCostMultiplier: positiveNumber,
+  quotaCentsMultiplier: positiveNumber,
   bypassBilling: z.boolean(),
   customKeyCreditCharge: z.number().nonnegative(),
   customKeyCentsCharge: z.number().nonnegative(),
@@ -436,7 +436,7 @@ export const ReceiptLineItemSchema = /* @__PURE__ */ (() => z.object({
   description: z.string().min(1, "Line description is required").max(500),
   amountCents: z.number().int("amountCents must be an integer").min(0),
   category: z.string().min(1, "Category is required").max(500),
-  quantity: z.number().positive().finite(),
+  quantity: positiveNumber.finite(),
   unitPriceCents: z.number().int("unitPriceCents must be an integer").min(0),
   tags: optionalTags
 }))();
@@ -474,7 +474,7 @@ export const ErrorTelemetrySchema = /* @__PURE__ */ (() => z.object({
 }))();
 
 export const PaymentAllocationSchema = /* @__PURE__ */ (() => z.object({
-  documentId: z.string().min(1),
+  documentId: nonempty,
   documentType: z.enum(['invoice', 'bill']),
   amountCents: positiveCents
 }))();
@@ -484,7 +484,7 @@ export const PaymentSchema = /* @__PURE__ */ (() => z.object({
   uid: optionalText,
   workspaceId: z.string(),
   direction: z.enum(['received', 'made']),
-  contactId: z.string().min(1),
+  contactId: nonempty,
   contactName: optionalShortText,
   date: isoDay,
   amountCents: positiveCents,
@@ -492,7 +492,7 @@ export const PaymentSchema = /* @__PURE__ */ (() => z.object({
   exchangeRate: optionalPositiveNumber,
   method: z.enum(['cash', 'check', 'bank_transfer', 'card', 'other']),
   reference: optionalShortText,
-  depositAccountId: z.string().min(1),
+  depositAccountId: nonempty,
   allocations: z.array(PaymentAllocationSchema),
   unappliedCents: nonnegativeCents,
   status: z.enum(['draft', 'posted', 'void']).default('posted'),
@@ -504,7 +504,7 @@ export const EstimateSchema = /* @__PURE__ */ (() => z.object({
   id: optionalText,
   uid: optionalText,
   workspaceId: z.string(),
-  customerId: z.string().min(1),
+  customerId: nonempty,
   customerName: optionalShortText,
   number: optionalLabel,
   amountCents: positiveCents,
@@ -513,8 +513,8 @@ export const EstimateSchema = /* @__PURE__ */ (() => z.object({
   status: z.enum(['draft', 'sent', 'accepted', 'declined', 'expired', 'converted']).default('draft'),
   convertedInvoiceId: optionalText,
   lines: z.array(z.object({
-    description: z.string().min(1),
-    quantity: z.number().positive(),
+    description: nonempty,
+    quantity: positiveNumber,
     unitPriceCents: nonnegativeCents,
     amountCents: nonnegativeCents
   })),
@@ -527,7 +527,7 @@ export const CreditNoteSchema = /* @__PURE__ */ (() => z.object({
   id: optionalText,
   uid: optionalText,
   workspaceId: z.string(),
-  customerId: z.string().min(1),
+  customerId: nonempty,
   customerName: optionalText,
   number: optionalText,
   invoiceId: optionalText,
@@ -543,9 +543,9 @@ export const CreditNoteSchema = /* @__PURE__ */ (() => z.object({
   ...creditTaxFields,
   // BF-06: goods the customer sent back, per stock line of the credited invoice
   returnedGoods: z.array(z.object({
-    invoiceLineId: z.string().min(1).max(200),
-    itemId: z.string().min(1).max(200),
-    quantity: z.number().positive().finite(),
+    invoiceLineId: id200,
+    itemId: id200,
+    quantity: positiveNumber.finite(),
   }).strict()).max(500).optional(),
 }))();
 
@@ -553,7 +553,7 @@ export const VendorCreditSchema = /* @__PURE__ */ (() => z.object({
   id: optionalText,
   uid: optionalText,
   workspaceId: z.string(),
-  vendorId: z.string().min(1),
+  vendorId: nonempty,
   vendorName: optionalText,
   number: optionalText,
   billId: optionalText,
@@ -569,8 +569,8 @@ export const VendorCreditSchema = /* @__PURE__ */ (() => z.object({
   ...creditTaxFields,
   // BF-07: stock sent back to the vendor, by line of the credited bill
   returnedGoods: z.array(z.object({
-    billLine: nonnegativeCents, itemId: z.string().min(1).max(200),
-    quantity: z.number().positive().finite(), valueCents: nonnegativeCents,
+    billLine: nonnegativeCents, itemId: id200,
+    quantity: positiveNumber.finite(), valueCents: nonnegativeCents,
   })).max(500).optional(),
 }))();
 

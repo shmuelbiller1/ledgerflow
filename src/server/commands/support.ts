@@ -1,4 +1,4 @@
-import { recordId, z } from '../../lib/validation';
+import { trimmedText, optionalDict, recordId, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
@@ -26,7 +26,7 @@ const ticketNotInBook = { code: 'NOT_FOUND', when: 'The ticket is not in the sel
  * `support.status` change is owner/accountant, which is what the screen's own triage rule was.
  */
 const idSchema = recordId;
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => trimmedText.max(max);
 const STAGES = ['open', 'pending_user', 'pending_support', 'resolved', 'closed'] as const;
 
 export const supportTicketInput = z.object({
@@ -36,7 +36,7 @@ export const supportTicketInput = z.object({
   body: text(5000).min(1),
   priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(),
   /** the diagnostics a crash report carries, when the person asked to include them */
-  errorDiagnostics: z.record(z.string(), z.unknown()).optional(),
+  errorDiagnostics: optionalDict,
   errorLogId: text(200).optional(),
 }).strict();
 

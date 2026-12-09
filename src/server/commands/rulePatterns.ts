@@ -1,4 +1,4 @@
-import { recordId, optionalTrimmedText200, trimmedId200, z } from '../../lib/validation';
+import { trimmedText, recordId, optionalTrimmedText200, trimmedId200, z } from '../../lib/validation';
 
 import { writerRoleRequired } from './sharedRefusals';
 
@@ -18,7 +18,7 @@ const idSchema = recordId;
 
 export const autoRuleLearnInput = z.object({
   /** The description as the person wrote it; the command cleans it the same way the matcher does. */
-  description: z.string().trim().min(3).max(500),
+  description: trimmedText.min(3).max(500),
   accountId: idSchema,
   accountName: optionalTrimmedText200,
   /** Labels the matcher should carry next time; the server keeps the first five, as the cache did. */

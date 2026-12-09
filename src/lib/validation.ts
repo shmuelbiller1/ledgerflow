@@ -20,3 +20,18 @@ export const optionalTrimmedLabel160 = z.string().trim().min(1).max(160).optiona
 export const optionalIsoDayShape = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
 
 export const recordId = trimmedId200.refine(id => !id.includes('/'), 'Id cannot contain a slash');
+
+// More exact immutable primitives, shared without weakening their differing contracts.
+export const nonempty = z.string().min(1);
+export const id200 = z.string().min(1).max(200);
+export const optionalText = z.string().optional();
+export const optionalAny = z.unknown().optional();
+export const optionalBool = z.boolean().optional();
+export const optionalNonempty = z.string().min(1).optional();
+export const trimmedText = z.string().trim();
+export const trimmedNonempty = z.string().trim().min(1);
+export const integer = z.number().int();
+export const positiveInt = z.number().int().positive();
+export const positiveNumber = z.number().positive();
+export const optionalDict = z.record(z.string(), z.unknown()).optional();
+export const unknownDict = z.record(z.string(), z.unknown());

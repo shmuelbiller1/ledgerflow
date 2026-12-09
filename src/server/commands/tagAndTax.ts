@@ -1,5 +1,5 @@
 import { WRITERS, ACCOUNTANTS } from './types';
-import { optionalId200, optionalText100, z } from '../../lib/validation';
+import { nonempty, optionalId200, optionalText100, z } from '../../lib/validation';
 import { viewerForbidden, bookkeeperForbidden } from './sharedRefusals';
 /**
  * Two workspace-wide housekeeping writes: renaming a tag everywhere, and filing a tax return.
@@ -22,7 +22,7 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
 export const tagChangeInput = z.object({
   workspaceId: optionalId200,
-  from: z.string().min(1).max(50),
+  from: nonempty.max(50),
   /** the new name, or null to take the tag off every row that carries it */
   to: z.string().max(50).nullable(),
 }).strict();

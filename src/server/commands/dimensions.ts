@@ -1,4 +1,4 @@
-import { trimmedLabel120, nonnegativeInteger, z } from '../../lib/validation';
+import { trimmedText, optionalBool, trimmedLabel120, nonnegativeInteger, z } from '../../lib/validation';
 import { writerRoleRequired } from './sharedRefusals';
 
 import { consigneeLocationHoldings, consignorLocationHoldings, resolveLocationNode } from '../../lib/consignmentStock';
@@ -21,7 +21,7 @@ const workspaceClosed = { code: 'NOT_FOUND', when: 'The workspace is no longer o
  * with a different workspace on it, an axis cannot be deleted while lines still carry it, and both are audited.
  */
 const idSchema = trimmedLabel120.refine(id => !id.includes('/'), 'Id cannot contain a slash');
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => trimmedText.max(max);
 
 const consigneeMarkSchema = z.object({
   kind: z.literal('at-customer'),
@@ -30,7 +30,7 @@ const consigneeMarkSchema = z.object({
 
 const consignorUnitCostSchema = z.object({
   cents: nonnegativeInteger,
-  currency: z.string().trim().regex(/^[A-Za-z]{3}$/, 'Currency must be a 3-letter ISO code.').transform(s => s.toUpperCase()),
+  currency: trimmedText.regex(/^[A-Za-z]{3}$/, 'Currency must be a 3-letter ISO code.').transform(s => s.toUpperCase()),
 }).strict();
 
 const consignorMarkSchema = z.object({
@@ -59,21 +59,21 @@ const axisSchema = z.object({
   id: idSchema,
   name: text(120),
   label: text(120).optional(),
-  isWorld: z.boolean().optional(),
+  isWorld: optionalBool,
   sortOrder: z.number().finite().optional(),
-  systemDefault: z.boolean().optional(),
+  systemDefault: optionalBool,
   role: z.enum(['informational', 'attributed', 'self-balancing']).optional(),
   requiredOn: z.object({
     accountIds: z.array(idSchema).max(5000),
     since: z.string().max(40),
-    refuse: z.boolean().optional(),
+    refuse: optionalBool,
   }).strict().optional(),
 }).strict();
 
 export const dimensionNodeInput = z.object({
   /** write the whole value (`node`), or change the fields named here (`fields`) — not both */
   node: nodeSchema.optional(),
-  createOnly: z.boolean().optional().describe('Refuse an existing label instead of replacing it.'),
+  createOnly: optionalBool.describe('Refuse an existing label instead of replacing it.'),
   dimensionId: idSchema.optional(),
   nodeId: idSchema.optional(),
   fields: z.object({
@@ -357,7 +357,7 @@ export const dimensionNodesMigrateInput = z.object({
    * `false` for every chunk but the last: clearing on the first one would drop the rest of the tree if a later
    * chunk failed.
    */
-  clearLegacy: z.boolean().optional(),
+  clearLegacy: optionalBool,
 }).strict();
 
 type MigrateInput = z.output<typeof dimensionNodesMigrateInput>;

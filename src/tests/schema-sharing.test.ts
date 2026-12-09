@@ -53,6 +53,19 @@ test('importing one schema excludes unused schema construction from bundles', ()
 test('shared command primitives preserve exact schemas, parsing, bounds and refinement errors', async () => {
   const shared = await import('../lib/validation');
   const originals = {
+    nonempty: z.string().min(1),
+    id200: z.string().min(1).max(200),
+    optionalText: z.string().optional(),
+    optionalAny: z.unknown().optional(),
+    optionalBool: z.boolean().optional(),
+    optionalNonempty: z.string().min(1).optional(),
+    trimmedText: z.string().trim(),
+    trimmedNonempty: z.string().trim().min(1),
+    integer: z.number().int(),
+    positiveInt: z.number().int().positive(),
+    positiveNumber: z.number().positive(),
+    optionalDict: z.record(z.string(), z.unknown()).optional(),
+    unknownDict: z.record(z.string(), z.unknown()),
     optionalId200: z.string().min(1).max(200).optional(),
     optionalText200: z.string().max(200).optional(),
     trimmedId200: z.string().trim().min(1).max(200),

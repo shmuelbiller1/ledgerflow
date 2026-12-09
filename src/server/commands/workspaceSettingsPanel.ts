@@ -1,4 +1,4 @@
-import { z } from '../../lib/validation';
+import { trimmedText, integer, optionalDict, z } from '../../lib/validation';
 import { parseDunningSchedule } from '../../lib/dunningLetters';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
@@ -29,7 +29,7 @@ import type { CommandContext, CommandDefinition } from './types';
  * write their own, so the command merges by key rather than replacing the map.
  */
 
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => trimmedText.max(max);
 
 /** #841: ISO 4217 codes this runtime formats; "ZZZ" or "123" is refused instead of stored as the home currency. */
 const ISO_CURRENCIES: ReadonlySet<string> = new Set(
@@ -44,22 +44,22 @@ const settingsSchema = z.object({
   currency: text(3).length(3).transform(code => code.toUpperCase())
     .refine(code => ISO_CURRENCIES.size === 0 || ISO_CURRENCIES.has(code), 'Use a three-letter ISO 4217 currency code, such as USD or ILS.').optional(),
   timezone: text(80).optional(),
-  fiscalYearStartMonth: z.number().int().min(1).max(12).optional(),
-  fiscalYearStartDay: z.number().int().min(1).max(28).optional(),
+  fiscalYearStartMonth: integer.min(1).max(12).optional(),
+  fiscalYearStartDay: integer.min(1).max(28).optional(),
   /** the same three modes the workspace model and the tax calculation know (#841) */
   taxRounding: z.enum(['half_up', 'half_even', 'down']).optional(),
-  moneyDisplay: z.record(z.string(), z.unknown()).optional(),
-  paymentTermDays: z.number().int().min(0).max(365).optional(),
+  moneyDisplay: optionalDict,
+  paymentTermDays: integer.min(0).max(365).optional(),
   customFields: z.array(z.unknown()).max(200).optional(),
-  defaultAccountMappings: z.record(z.string(), z.unknown()).optional(),
+  defaultAccountMappings: optionalDict,
   scheduledReports: z.array(z.unknown()).max(50).optional(),
   matchingThreshold: z.number().min(0).max(1).optional(),
   /** 'off': the assistant answers only what the books answer directly, with no AI model and no AI credits (owner, 29 Nov 2026) */
   aiAnswers: z.enum(['on', 'off']).optional(),
   aiModel: text(80).optional(),
-  emailTemplates: z.record(z.string(), z.unknown()).optional(),
-  reminderSettings: z.record(z.string(), z.unknown()).optional(),
-  invoiceApproval: z.record(z.string(), z.unknown()).optional(),
+  emailTemplates: optionalDict,
+  reminderSettings: optionalDict,
+  invoiceApproval: optionalDict,
   /** one note per report and period; `null` deletes that note rather than storing an empty one */
   reportNotes: z.record(z.string(), z.union([z.string().max(2000), z.null()])).optional(),
 }).strict();

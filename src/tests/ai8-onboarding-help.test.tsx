@@ -133,7 +133,7 @@ describe('G-2 & G-8: First-month checklist and Day 1 / Day 3 / Day 7 onboarding 
     try {
       const view = render(<FirstMonthOnboardingHub />);
       assert.ok(screen.getByText('0 of 5 first-month milestones marked complete'));
-      assert.ok(screen.getByText(/Progress is saved in this browser/));
+      assert.ok(screen.getByText(/Progress is saved on your profile/));
       fireEvent.click(screen.getByRole('button', { name: 'Mark Record opening balances complete' }));
       assert.ok(screen.getByText('1 of 5 first-month milestones marked complete'));
       act(() => useAuthStore.setState({ currentWorkspaceId: 'other', workspaces: [{ ...workspace, id: 'other' }] }));
@@ -153,16 +153,73 @@ describe('G-2 & G-8: First-month checklist and Day 1 / Day 3 / Day 7 onboarding 
     }
   });
 
-  test('the first-month checklist reports storage failure rather than claiming a saved mark', () => {
+  test('#1226: a mark on one device is read back on another, and the profile wins over the browser copy', () => {
+    const workspace = setComponentWorkspace('owner');
+    const user = useAuthStore.getState().user!;
+    const otherDevice = { firstMonthProgress: { [workspace.id]: { bank: true, 'first-reconciliation': true } } };
+    try {
+      // A stale browser copy on this device says something different; the profile is the record.
+      saveFirstMonthStep(user.uid, workspace.id, 'first-invoice', true);
+      act(() => useAuthStore.setState({ userProfile: { uid: user.uid, ...otherDevice } as never }));
+      render(<FirstMonthOnboardingHub />);
+      assert.ok(screen.getByText('2 of 5 first-month milestones marked complete'),
+        'the marks made on the other device are the two the profile holds, not this browser\'s one');
+
+      // With no marks on the profile for this book yet, the browser copy is the starting point.
+      act(() => useAuthStore.setState({ userProfile: { uid: user.uid, firstMonthProgress: {} } as never }));
+      cleanup();
+      render(<FirstMonthOnboardingHub />);
+      assert.ok(screen.getByText('1 of 5 first-month milestones marked complete'),
+        'an existing browser mark is not lost while the profile has none for the book');
+    } finally {
+      act(() => useAuthStore.setState({ userProfile: null }));
+      localStorage.clear();
+    }
+  });
+
+  test('the first-month checklist shows a mark only where it was actually kept', async () => {
     setComponentWorkspace('owner');
+    localStorage.clear();
+    act(() => useAuthStore.setState({ userProfile: null }));
+    // The setup only "worked" because nothing had ever been marked for this person and book.
+    saveFirstMonthStep(useAuthStore.getState().user!.uid, useAuthStore.getState().currentWorkspaceId, 'bank', false);
+    saveFirstMonthStep(useAuthStore.getState().user!.uid, useAuthStore.getState().currentWorkspaceId, 'opening-balances', false);
+    saveFirstMonthStep(useAuthStore.getState().user!.uid, useAuthStore.getState().currentWorkspaceId, 'first-invoice', false);
+    saveFirstMonthStep(useAuthStore.getState().user!.uid, useAuthStore.getState().currentWorkspaceId, 'first-reconciliation', false);
+    saveFirstMonthStep(useAuthStore.getState().user!.uid, useAuthStore.getState().currentWorkspaceId, 'first-vat-report', false);
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = () => { throw new Error('storage unavailable'); };
     try {
       render(<FirstMonthOnboardingHub />);
       fireEvent.click(screen.getByRole('button', { name: 'Mark Record opening balances complete' }));
+      // Nothing was written to this browser: it must say so, not silently claim a saved mark.
       assert.ok(screen.getByRole('alert').textContent?.includes('could not be saved'));
-      assert.ok(screen.getByText('0 of 5 first-month milestones marked complete'));
+      const stored = loadFirstMonthManualState(useAuthStore.getState().user!.uid, useAuthStore.getState().currentWorkspaceId);
+      assert.equal(stored['opening-balances'], false, 'the browser copy still says the step was not marked');
     } finally { Storage.prototype.setItem = original; }
+  });
+
+  test('#1226: when neither the browser nor the profile keeps the mark, the tick goes back', async () => {
+    setComponentWorkspace('owner');
+    localStorage.clear();
+    act(() => useAuthStore.setState({ userProfile: null }));
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new Error('storage unavailable'); };
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () => { throw new Error('offline'); }) as typeof fetch;
+    try {
+      render(<FirstMonthOnboardingHub />);
+      fireEvent.click(screen.getByRole('button', { name: 'Mark Record opening balances complete' }));
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+      assert.ok(screen.getByText('0 of 5 first-month milestones marked complete'),
+        'a mark neither store kept is not shown as done');
+      const alerts = screen.getAllByRole('alert').map(node => node.textContent || '').join(' ');
+      assert.match(alerts, /could not be saved/);
+      assert.match(alerts, /not on your profile/);
+    } finally {
+      Storage.prototype.setItem = originalSetItem;
+      globalThis.fetch = originalFetch;
+    }
   });
 
   test('email previews state that nothing is scheduled or sent, and checklist controls have Hebrew names', () => {

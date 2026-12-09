@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it, test } from 'node:test';
 import {
   computeStatement,
   computeCustomerBalanceSummary,
@@ -47,7 +47,7 @@ describe('Financial Report Math & Business Rules', () => {
       makeCreditNote({ id: 'cn-1', customerId: 'cust-1', amountCents: 2000, status: 'open', date: '2026-03-07' })
     ];
 
-    const summary = computeCustomerBalanceSummary(mockCustomers, invoices, payments, creditNotes);
+    const summary = computeCustomerBalanceSummary(mockCustomers, invoices, payments, creditNotes, 'USD');
 
     const cust1 = summary.find(r => r.customerId === 'cust-1');
     assert.ok(cust1);
@@ -73,7 +73,7 @@ describe('Financial Report Math & Business Rules', () => {
     ];
 
     // Compute balance as of 2026-03-31 - should include the 2025 unpaid invoice
-    const summary = computeCustomerBalanceSummary(mockCustomers, invoices, [], [], '2026-03-31');
+    const summary = computeCustomerBalanceSummary(mockCustomers, invoices, [], [], 'USD', '2026-03-31');
     const cust1 = summary.find(r => r.customerId === 'cust-1');
     assert.ok(cust1);
     assert.equal(cust1?.totalInvoicedCents, 70000);
@@ -95,7 +95,7 @@ describe('Financial Report Math & Business Rules', () => {
       makeVendorCredit({ id: 'vc-1', vendorId: 'vend-1', amountCents: 3000, status: 'open', date: '2026-03-05' })
     ];
 
-    const summary = computeVendorBalanceSummary(mockVendors, bills, payments, vendorCredits);
+    const summary = computeVendorBalanceSummary(mockVendors, bills, payments, vendorCredits, 'USD');
     const vend1 = summary.find(r => r.vendorId === 'vend-1');
     assert.ok(vend1);
     // Billed = 12000 + 12000 = 24000
@@ -118,7 +118,7 @@ describe('Financial Report Math & Business Rules', () => {
       makeCreditNote({ id: 'cn-1', customerId: 'cust-1', amountCents: 1000, status: 'open', date: '2026-03-25' })
     ];
 
-    const txs = computeTransactionsByCustomer(mockCustomers, invoices, payments, creditNotes, '2026-03-01', '2026-03-31');
+    const txs = computeTransactionsByCustomer(mockCustomers, invoices, payments, creditNotes, 'USD', '2026-03-01', '2026-03-31');
     // Only 3 transactions in March (inv-2, pay-1, cn-1)
     assert.equal(txs.length, 3);
     assert.equal(txs[0].date, '2026-03-25');
@@ -137,7 +137,7 @@ describe('Financial Report Math & Business Rules', () => {
       makePayment({ id: 'pay-1', contactId: 'vend-1', amountCents: 8000, direction: 'made', status: 'posted', date: '2026-03-14' })
     ];
 
-    const txs = computeTransactionsByVendor(mockVendors, bills, payments, vendorCredits);
+    const txs = computeTransactionsByVendor(mockVendors, bills, payments, vendorCredits, 'USD');
     assert.equal(txs.length, 3);
     const billRow = txs.find(t => t.type === 'Bill');
     const creditRow = txs.find(t => t.type === 'Vendor Credit');
@@ -177,4 +177,14 @@ describe('Financial Report Math & Business Rules', () => {
     assert.equal(tax.taxPaidCents, 500);
     assert.equal(tax.netTaxLiabilityCents, 500);
   });
+});
+
+test('#1081 (currency): a party report refuses to assume dollars, and states JPY without cents', () => {
+  const customers = [{ id: 'c1', name: 'Acme' }] as never[];
+  const invoices = [{ id: 'i1', customerId: 'c1', status: 'sent', amountCents: 1000, date: '2026-03-01' }] as never[];
+  // The currency is the report's unit; a missing one is an error, not a silent USD.
+  assert.throws(() => computeCustomerBalanceSummary(customers, invoices, [], [], ''), /currency/);
+  assert.throws(() => computeTransactionsByVendor([], [], [], [], ''), /currency/);
+  // JPY: 1,000 minor units is ¥1,000 — conversion keeps it, and it is not turned into 10.00 of anything.
+  assert.equal(computeCustomerBalanceSummary(customers, invoices, [], [], 'JPY')[0].balanceCents, 1000);
 });

@@ -1,5 +1,5 @@
 import { WRITERS } from './types';
-import { z } from '../../lib/validation';
+import { id200, optionalText, optionalDict, z } from '../../lib/validation';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
 import { FieldValue, isWorkspaceMemberData, type DocumentData } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -16,11 +16,11 @@ import { documentEntryRefusal } from '../services/ledgerEditGuards';
 import type { CommandDefinition } from './types';
 
 export const journalReverseInput = z.object({
-  id: z.string().min(1).max(200),
-  requestedWorkspaceId: z.string().optional(),
-  reversalDate: z.string().optional(),
-  reason: z.string().optional(),
-  replacement: z.record(z.string(), z.unknown()).optional(),
+  id: id200,
+  requestedWorkspaceId: optionalText,
+  reversalDate: optionalText,
+  reason: optionalText,
+  replacement: optionalDict,
 }).strict();
 type ReverseResult = { originalId: string; reversal: Transaction; replacement: Transaction | null };
 

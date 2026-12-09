@@ -1,5 +1,5 @@
 import { WRITERS } from './types';
-import { z } from '../../lib/validation';
+import { id200, optionalDict, optionalAny, optionalBool, z } from '../../lib/validation';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
 import { assertPostingOpen, lockMessage, postingLock } from '../../lib/periodLock';
@@ -13,13 +13,13 @@ import { auditSnapshot, certifyRefusal, documentEntryRefusal, isPostedEntry, pos
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
 import type { CommandDefinition } from './types';
 
-const id = z.string().min(1).max(200);
+const id = id200;
 const editInput = z.object({
   id,
-  transaction: z.record(z.string(), z.unknown()).optional(),
-  partialUpdate: z.record(z.string(), z.unknown()).optional(),
-  expectedUpdatedAt: z.unknown().optional(),
-  ifMatch: z.boolean().optional(),
+  transaction: optionalDict,
+  partialUpdate: optionalDict,
+  expectedUpdatedAt: optionalAny,
+  ifMatch: optionalBool,
 }).strict();
 type EditInput = z.output<typeof editInput>;
 type EditPrepared = { transaction?: Record<string, unknown>; validated?: Entry };

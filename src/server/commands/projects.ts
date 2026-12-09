@@ -1,4 +1,4 @@
-import { recordId, z } from '../../lib/validation';
+import { nonempty, optionalText, recordId, z } from '../../lib/validation';
 
 import { writerRoleWithoutComma } from './sharedRefusals';
 import { randomUUID } from 'node:crypto';
@@ -160,11 +160,11 @@ export const projectRestoreCommand: CommandDefinition<typeof projectRestoreInput
 };
 
 const projectCreateInput = z.object({
-  name: z.string().min(1).describe('Name of the new project'),
-  code: z.string().optional(),
-  description: z.string().optional(),
+  name: nonempty.describe('Name of the new project'),
+  code: optionalText,
+  description: optionalText,
   budgetLimitCents: z.union([z.number(), z.string()]).optional().describe('Budget in whole cents; the legacy API also accepts a numeric string'),
-  managerEmail: z.string().optional(),
+  managerEmail: optionalText,
 }).strict();
 
 function projectFields(input: z.output<typeof projectCreateInput>) {

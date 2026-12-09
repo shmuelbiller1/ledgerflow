@@ -1,4 +1,4 @@
-import { optionalId200, optionalText300, z } from '../../lib/validation';
+import { id200, optionalText, positiveInt, integer, optionalId200, optionalText300, z } from '../../lib/validation';
 import { ownerOrAccountantRequired, viewerForbidden } from './sharedRefusals';
 /**
  * Writing off a bad debt (K-19) and spreading a bill's expense or an invoice's income over months
@@ -15,7 +15,7 @@ import type { AnyCommandDefinition, CommandDefinition } from './types';
 
 const WRITERS = ['owner', 'accountant', 'bookkeeper'] as const;
 const ADMINS = ['owner', 'accountant'] as const;
-const id = z.string().min(1).max(200);
+const id = id200;
 
 // --------------------------------------------------------------------------- bad debt
 
@@ -23,7 +23,7 @@ export const invoiceWriteOffInput = z.object({
   workspaceId: optionalId200,
   invoiceId: id,
   badDebtAccountId: optionalId200,
-  date: z.string().optional(),
+  date: optionalText,
   reason: optionalText300,
 }).strict();
 
@@ -64,7 +64,7 @@ export const invoiceWriteOffCommand: CommandDefinition<typeof invoiceWriteOffInp
 export const invoiceWriteOffReverseInput = z.object({
   workspaceId: optionalId200,
   invoiceId: id,
-  date: z.string().optional(),
+  date: optionalText,
   reason: optionalText300,
 }).strict();
 
@@ -99,15 +99,15 @@ export const invoiceWriteOffReverseCommand: CommandDefinition<typeof invoiceWrit
 
 const spreadBase = {
   workspaceId: optionalId200,
-  amountCents: z.number().int().positive(),
-  months: z.number().int().min(2).max(60),
+  amountCents: positiveInt,
+  months: integer.min(2).max(60),
   startMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
 };
 
 export const billSpreadInput = z.object({
   ...spreadBase,
   billId: id,
-  expenseAccountId: z.string().min(1).max(200),
+  expenseAccountId: id200,
   prepaidAccountId: optionalId200,
 }).strict();
 
@@ -168,7 +168,7 @@ export const billSpreadUndoCommand: CommandDefinition<typeof billSpreadUndoInput
 export const invoiceSpreadInput = z.object({
   ...spreadBase,
   invoiceId: id,
-  revenueAccountId: z.string().min(1).max(200),
+  revenueAccountId: id200,
   deferredAccountId: optionalId200,
 }).strict();
 

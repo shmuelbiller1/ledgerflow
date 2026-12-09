@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from '../../lib/validation';
+import { nonempty, positiveInt, z } from '../../lib/validation';
 import type { Firestore } from '../db/firestore';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
 import { committedPaymentReplay, createPaymentIdempotent, PaymentApplyError } from '../services/paymentService';
@@ -180,20 +180,20 @@ paymentRouter.post('/:paymentId/void', async (req, res) => {
 });
 
 const payoutRunItemSchema = z.object({
-  vendorId: z.string().min(1),
-  vendorName: z.string().min(1),
-  amountCents: z.number().int().positive(),
+  vendorId: nonempty,
+  vendorName: nonempty,
+  amountCents: positiveInt,
   operationId: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/),
   allocations: z.array(z.object({
-    documentId: z.string().min(1),
+    documentId: nonempty,
     documentType: z.literal('bill'),
-    amountCents: z.number().int().positive(),
+    amountCents: positiveInt,
   })).min(1),
 }).strict();
 
 const payoutRunSchema = z.object({
-  workspaceId: z.string().min(1),
-  cashAccountId: z.string().min(1),
+  workspaceId: nonempty,
+  cashAccountId: nonempty,
   paymentDate: z.string().refine(isIsoDate, 'paymentDate must be YYYY-MM-DD').optional(),
   payouts: z.array(payoutRunItemSchema).min(1).max(200),
 }).strict();

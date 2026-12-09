@@ -1,5 +1,5 @@
 import { WRITERS, ACCOUNTANTS } from './types';
-import { z } from '../../lib/validation';
+import { optionalAny, id200, z } from '../../lib/validation';
 import { ratesProblem, timeProblem, TIME_KIND, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../lib/timeEntries';
 import {
   changeTimeInTransaction,
@@ -18,22 +18,22 @@ import type { CommandDefinition } from './types';
 const timeEntryMissing = { code: 'NOT_FOUND', when: 'The time entry is not in the selected workspace.', next: 'Reload the time list and select an existing entry.' };
 
 const entryInputSchema = z.object({
-  date: z.unknown().optional(),
-  minutes: z.unknown().optional(),
-  description: z.unknown().optional(),
-  customerId: z.unknown().optional(),
-  projectId: z.unknown().optional(),
-  billable: z.unknown().optional(),
-  rateCents: z.unknown().optional(),
-  person: z.unknown().optional(),
+  date: optionalAny,
+  minutes: optionalAny,
+  description: optionalAny,
+  customerId: optionalAny,
+  projectId: optionalAny,
+  billable: optionalAny,
+  rateCents: optionalAny,
+  person: optionalAny,
 }).passthrough();
 
 export const timeLogInput = z.object({ entry: entryInputSchema }).strict();
-export const timeUpdateInput = z.object({ entryId: z.string().min(1).max(200), entry: entryInputSchema }).strict();
-export const timeRemoveInput = z.object({ entryId: z.string().min(1).max(200) }).strict();
-export const timeMoveInput = z.object({ entryIds: z.unknown().optional(), to: z.unknown().optional(), note: z.unknown().optional() }).strict();
-export const timeInvoiceInput = z.object({ entryIds: z.unknown().optional(), invoiceId: z.unknown().optional() }).strict();
-export const timeRatesInput = z.object({ rates: z.unknown().optional() }).strict();
+export const timeUpdateInput = z.object({ entryId: id200, entry: entryInputSchema }).strict();
+export const timeRemoveInput = z.object({ entryId: id200 }).strict();
+export const timeMoveInput = z.object({ entryIds: optionalAny, to: optionalAny, note: optionalAny }).strict();
+export const timeInvoiceInput = z.object({ entryIds: optionalAny, invoiceId: optionalAny }).strict();
+export const timeRatesInput = z.object({ rates: optionalAny }).strict();
 
 type TimeLogInput = z.output<typeof timeLogInput>;
 type TimeUpdateInput = z.output<typeof timeUpdateInput>;

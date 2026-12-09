@@ -1,5 +1,5 @@
 import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
-import { nonnegativeSafeInteger, optionalId200, optionalText200, z } from '../../lib/validation';
+import { id200, optionalBool, nonempty, optionalAny, nonnegativeSafeInteger, optionalId200, optionalText200, z } from '../../lib/validation';
 import { viewerForbidden, bookkeeperForbidden } from './sharedRefusals';
 /**
  * Workspace housekeeping that changes records but posts nothing: merging two accounts or two contacts,
@@ -24,7 +24,7 @@ import { setRequireTwoStep, setTwoPersonRule } from '../services/twoStepPolicySe
 import { previewSchedule, sendScheduleNow } from '../services/scheduledReportService';
 import { createPortalLink, revokePortalLink } from '../services/customerPortalService';
 import { createSignLink } from '../services/estimateSignService';
-import { getDb } from '../db/firestore';
+import { commandStageId } from '../db/pg/commandStage';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { JOURNAL_TEMPLATE_KIND, MAX_TEMPLATE_LINES, templateProblem, type JournalTemplate } from '../../lib/journalTemplates';
 import { contactsLookAlike } from '../../lib/contactLikeness';
@@ -32,7 +32,7 @@ import type { AnyCommandDefinition, CommandDefinition } from './types';
 
 const customerMissing = { code: 'NOT_FOUND', when: 'The customer is not in this workspace.', next: 'Reload the customer list.' };
 
-const id = z.string().min(1).max(200);
+const id = id200;
 const identity = z.object({ workspaceId: optionalId200 });
 
 // --------------------------------------------------------------------------- account.merge
@@ -92,7 +92,7 @@ const contactSide = z.enum(['customer', 'vendor']);
 export const contactMergeInput = identity.extend({
   side: contactSide, keepId: id, mergeId: id,
   /** Needed when the two share no name, email or tax number (they look like two different companies). */
-  confirmSameBusiness: z.boolean().optional(),
+  confirmSameBusiness: optionalBool,
 }).strict();
 
 export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Record<string, unknown>> = {
@@ -137,7 +137,7 @@ export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Re
 
 // `checkOnly` is the address's ?check=1: may this be deleted? Nothing is deleted, so it changes the
 // answer only, never the permission (the same roles delete for real).
-export const contactDeleteInput = identity.extend({ side: contactSide, id, checkOnly: z.boolean().optional() }).strict();
+export const contactDeleteInput = identity.extend({ side: contactSide, id, checkOnly: optionalBool }).strict();
 
 export const contactDeleteCommand: CommandDefinition<typeof contactDeleteInput, Record<string, unknown>> = {
   name: 'contact.delete', apiKeyScope: 'write:workspaces',
@@ -177,9 +177,9 @@ const cents = nonnegativeSafeInteger;
 export const journalTemplateSaveInput = identity.extend({
   name: z.string().max(60),
   description: optionalText200,
-  adjusting: z.boolean().optional(),
+  adjusting: optionalBool,
   lines: z.array(z.object({
-    accountId: z.string().min(1).max(127),
+    accountId: nonempty.max(127),
     debitCents: cents,
     creditCents: cents,
     dimensions: z.record(z.string().max(64), z.string().max(120)).optional(),
@@ -188,38 +188,34 @@ export const journalTemplateSaveInput = identity.extend({
 
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
 
-async function templatesOf(db: ReturnType<typeof getDb>, workspaceId: string): Promise<JournalTemplate[]> {
-  const snap = await db.collection('documents').where('workspaceId', '==', workspaceId).where('kind', '==', JOURNAL_TEMPLATE_KIND).get();
-  return snap.docs.map(doc => ({ ...(doc.data() as JournalTemplate), id: doc.id })).sort((a, b) => a.name.localeCompare(b.name));
-}
-
 export const journalTemplateSaveCommand: CommandDefinition<typeof journalTemplateSaveInput, Record<string, unknown>> = {
   name: 'journaltemplate.save', apiKeyScope: 'write:transactions',
   input: journalTemplateSaveInput,
   roles: WRITERS,
-  async handler(ctx, _tx, input) {
-    const accounts = await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get();
+  async handler(ctx, tx, input) {
+    const accounts = await tx.get(ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId));
     // the template's own rule (balanced, at least two lines, every account in this workspace), in its words
     const problem = templateProblem(input, new Set(accounts.docs.map(doc => doc.id)));
     if (problem) throw Object.assign(new Error(problem), { status: 400 });
-    const existing = (await templatesOf(ctx.db, ctx.workspaceId)).find(template => sameName(template.name, input.name));
+    const existingDocs = await tx.get(ctx.db.collection('documents').where('workspaceId', '==', ctx.workspaceId).where('kind', '==', JOURNAL_TEMPLATE_KIND));
+    const existing = existingDocs.docs.map(doc => ({ ...(doc.data() as JournalTemplate), id: doc.id })).sort((a, b) => a.name.localeCompare(b.name)).find(template => sameName(template.name, input.name));
     const now = new Date().toISOString();
-    const templateId = existing?.id || `jt_${crypto.randomBytes(8).toString('hex')}`;
+    const templateId = existing?.id || commandStageId(ctx.db, 'documents', () => `jt_${crypto.randomBytes(8).toString('hex')}`);
     const template: JournalTemplate = {
       id: templateId, workspaceId: ctx.workspaceId, kind: JOURNAL_TEMPLATE_KIND,
       name: input.name.trim(), description: (input.description || '').trim(), adjusting: Boolean(input.adjusting),
       lines: input.lines, createdBy: existing?.createdBy || ctx.actor, createdAt: existing?.createdAt || now, updatedAt: now,
     };
-    await ctx.db.runTransaction(async t => {
-      t.set(ctx.db.collection('documents').doc(templateId), template);
+    {
+      tx.set(ctx.db.collection('documents').doc(templateId), template);
       await writeServerAuditLog({
         workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
         action: existing ? 'journalTemplate.replaced' : 'journalTemplate.saved',
         entityType: 'journalTemplates', entityId: templateId,
         details: { description: `${existing ? 'Replaced' : 'Saved'} the journal template "${template.name}" (${template.lines.length} lines)`, name: template.name },
-      }, { db: ctx.db, tx: t });
-    });
-    return { template, replaced: Boolean(existing) };
+      }, { db: ctx.db, tx });
+    }
+    return { template, replaced: Boolean(existing), previousTemplate: existing };
   },
   async preview(_ctx, input) {
     return {
@@ -246,23 +242,23 @@ export const journalTemplateRemoveCommand: CommandDefinition<typeof journalTempl
   name: 'journaltemplate.remove', apiKeyScope: 'write:transactions',
   input: journalTemplateRemoveInput,
   roles: WRITERS,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const ref = ctx.db.collection('documents').doc(input.templateId);
-    const removed = await ctx.db.runTransaction(async t => {
-      const snap = await t.get(ref);
+    const removed = await (async () => {
+      const snap = await tx.get(ref);
       const template = snap.exists ? snap.data() as Partial<JournalTemplate> : undefined;
       if (!template || template.workspaceId !== ctx.workspaceId || template.kind !== JOURNAL_TEMPLATE_KIND) return false;
-      t.delete(ref);
+      tx.delete(ref);
       await writeServerAuditLog({
         workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, action: 'journalTemplate.removed',
         entityType: 'journalTemplates', entityId: input.templateId,
         details: { description: `Removed the journal template "${template.name || input.templateId}"`, name: template.name || null },
-      }, { db: ctx.db, tx: t });
-      return true;
-    });
+      }, { db: ctx.db, tx });
+      return template;
+    })();
     // the handler's 404, in its words
     if (!removed) throw Object.assign(new Error('That template is not in this workspace (already removed?)'), { status: 404 });
-    return {};
+    return { template: removed };
   },
   async preview(_ctx, input) {
     return { title: `Remove the journal template ${input.templateId}`, lines: ['Templates post nothing, so no entry changes'] };
@@ -448,14 +444,14 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
   name: 'workspace.branding', apiKeyScope: 'write:workspaces',
   input: brandingSaveInput,
   roles: ACCOUNTANTS,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { BrandingSchema } = await import('../../lib/branding');
     const { compactBranding } = await import('../services/brandingService');
     const parsed = BrandingSchema.safeParse(input.branding);
     // the address answered a malformed body with the first issue's own sentence; the route still does
     if (!parsed.success) throw parsed.error;
     const branding = compactBranding(parsed.data);
-    await ctx.db.collection('workspaces').doc(ctx.workspaceId).update({ branding, updatedAt: new Date().toISOString() });
+    tx.update(ctx.db.collection('workspaces').doc(ctx.workspaceId), { branding, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email || '',
       action: 'BRANDING_UPDATED', entityType: 'workspace', entityId: ctx.workspaceId,
@@ -463,7 +459,7 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
         description: 'Document branding changed',
         logo: Boolean(branding.logoDataUrl), color: branding.color || null, termsFor: Object.keys(branding.terms || {}),
       },
-    }, { db: ctx.db });
+    }, { db: ctx.db, tx });
     return { branding };
   },
   async preview(_ctx, input) {
@@ -489,8 +485,8 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
 // --------------------------------------------------------------------------- report schedule preview / send-now
 
 export const reportSchedulePreviewInput = identity.extend({
-  report: z.unknown().optional(),
-  frequency: z.unknown().optional(),
+  report: optionalAny,
+  frequency: optionalAny,
 }).loose();
 
 export const reportSchedulePreviewCommand: CommandDefinition<typeof reportSchedulePreviewInput, Record<string, unknown>> = {
@@ -542,11 +538,11 @@ export const reportScheduleSendCommand: CommandDefinition<typeof reportScheduleS
 
 export const brandingProfilesSaveInput = identity.extend({
   /** { labels: { "dimension:node": branding } }; each label's branding is checked by the branding schema */
-  profiles: z.unknown().optional(),
+  profiles: optionalAny,
   /** or one label: its key, its new branding (empty or null removes it), and what the editor saw (stale check) */
   label: optionalText200,
-  branding: z.unknown().optional(),
-  expected: z.unknown().optional(),
+  branding: optionalAny,
+  expected: optionalAny,
 }).loose();
 
 /**
@@ -558,7 +554,7 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
   name: 'workspace.brandingprofiles', apiKeyScope: 'write:workspaces',
   input: brandingProfilesSaveInput,
   roles: ACCOUNTANTS,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const { BrandingSchema } = await import('../../lib/branding');
     const { compactBranding } = await import('../services/brandingService');
     const { brandingProfilesProblem } = await import('../../lib/entityBranding');
@@ -571,7 +567,7 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     // one label at a time ({ label, branding, expected }) is read and changed inside one transaction, so two people
     // saving different labels keep both; the whole-map form ({ profiles }) still replaces everything
-    const profiles = await ctx.db.runTransaction(async t => {
+    const profiles = await (async (t: typeof tx) => {
       let labels: Record<string, unknown> = {};
       if (typeof input.label === 'string') {
         const key = input.label;
@@ -601,7 +597,7 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
         details: { description: 'Branding per label changed', labels: Object.keys(labels) },
       }, { db: ctx.db, tx: t });
       return next;
-    });
+    })(tx);
     return { profiles };
   },
   async preview(_ctx, input) {

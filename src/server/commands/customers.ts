@@ -1,5 +1,5 @@
 import { WRITERS } from './types';
-import { optionalId200, trimmedId200, optionalText200, optionalText100, z } from '../../lib/validation';
+import { id200, unknownDict, trimmedNonempty, integer, optionalText, optionalBool, nonempty, optionalId200, trimmedId200, optionalText200, optionalText100, z } from '../../lib/validation';
 import { writerRoleRequired } from './sharedRefusals';
 
 import { HttpError } from '../auth/requestUser';
@@ -19,10 +19,10 @@ import { normalizeSerial } from '../../lib/serialNumbers';
 import { mergeMetadataPatch } from '../../lib/metadataPatch';
 import type { CommandContext, CommandDefinition } from './types';
 
-const optionalId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash').optional();
-const requiredId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const optionalId = id200.refine(id => !id.includes('/'), 'Id cannot contain a slash').optional();
+const requiredId = id200.refine(id => !id.includes('/'), 'Id cannot contain a slash');
 const workspaceIdInput = optionalId200;
-const customerMetadataInput = z.record(z.string(), z.unknown())
+const customerMetadataInput = unknownDict
   .refine(metadata => !Object.hasOwn(metadata, WARRANTIES_METADATA_FIELD) && !Object.hasOwn(metadata, RMAS_METADATA_FIELD),
     'Warranty and return-authorization history can only be changed through their dedicated workflows.')
   .optional();
@@ -31,32 +31,32 @@ const customerFields = {
   name: trimmedId200,
   email: z.string().max(320).optional(),
   phone: optionalText100,
-  status: z.string().trim().min(1).max(40).optional(),
+  status: trimmedNonempty.max(40).optional(),
   pipelineStage: z.enum(['lead', 'qualified', 'proposal', 'won', 'lost', 'delinquent', 'inactive']).optional(),
   customerSegment: z.enum(['high-value', 'repeat', 'service-tier', 'standard']).optional(),
-  expectedRevenueCents: z.number().int().safe().optional(),
+  expectedRevenueCents: integer.safe().optional(),
   probability: z.number().min(0).max(1).optional(),
   score: z.number().optional(),
   tags: z.array(z.string()).optional(),
   metadata: customerMetadataInput,
-  notes: z.string().optional(),
-  isForeign: z.boolean().optional(),
-  address: z.string().optional(),
+  notes: optionalText,
+  isForeign: optionalBool,
+  address: optionalText,
   currency: z.string().max(10).optional(),
-  deliveryMethod: z.string().optional(),
+  deliveryMethod: optionalText,
   linkedVendorId: optionalText200,
-  groupId: z.string().optional(),
+  groupId: optionalText,
   contacts: z.array(z.unknown()).optional(),
   noteLog: z.array(z.unknown()).optional(),
-  noReminders: z.boolean().optional(),
-  noStatements: z.boolean().optional(),
+  noReminders: optionalBool,
+  noStatements: optionalBool,
 };
 
 const CustomerRecordSchema = z.object({
   id: optionalId,
   workspaceId: workspaceIdInput,
   ...customerFields,
-  importBatchId: z.string().optional(),
+  importBatchId: optionalText,
 }).strict();
 const CustomerUpdateDataSchema = z.object(customerFields).strict().partial();
 
@@ -200,13 +200,13 @@ export const customerUpdateCommand: CommandDefinition<typeof customerUpdateInput
 };
 
 const warrantyIdentitySchema = z.object({
-  id: z.string().min(1).max(1000),
+  id: nonempty.max(1000),
   workspaceId: requiredId,
   customerId: requiredId,
   invoiceId: requiredId,
   invoiceLineId: requiredId,
   itemId: requiredId,
-  serial: z.string().min(1).max(80),
+  serial: nonempty.max(80),
 }).strict();
 export const warrantyUpdateInput = z.object({ candidate: warrantyIdentitySchema, endDate: z.string().max(100) }).strict();
 

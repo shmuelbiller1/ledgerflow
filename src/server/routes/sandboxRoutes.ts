@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from '../../lib/validation';
+import { id200, z } from '../../lib/validation';
 import { assistantAuthenticate, assistantClaims, issueAssistantToken } from '../auth/assistantToken';
 import { requestUser } from '../auth/requestUser';
 import { openSandbox, reviewSandbox, undoSandboxStep } from '../commands/sandboxReview';
@@ -46,7 +46,7 @@ import { brainRateLimiter, floRouteLimiter } from '../middleware/rateLimiters';
  * and the live membership themselves (`reports/readScope.ts`).
  */
 
-const revision = z.string().min(1).max(200);
+const revision = id200;
 const stepIds = z.array(z.string().uuid()).min(1).max(200);
 const addBody = z.object({ command: z.string().min(3).max(120), input: z.unknown() }).strict();
 /** FLO-12: a whole batch in one call; the review service drafts each entry as its own step. */

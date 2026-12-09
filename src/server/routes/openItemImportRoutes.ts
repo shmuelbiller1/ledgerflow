@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from '../../lib/validation';
+import { nonempty, z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
 import { requestUser } from '../auth/requestUser';
 import { importOpenItems, OpenItemImportError } from '../services/openItemImportService';
@@ -12,9 +12,9 @@ import { importOpenItems, OpenItemImportError } from '../services/openItemImport
 export const openItemImportRouter = express.Router();
 
 const schema = z.object({
-  workspaceId: z.string().min(1).max(127),
+  workspaceId: nonempty.max(127),
   side: z.enum(['customer', 'vendor']),
-  csv: z.string().min(1).max(5_000_000),
+  csv: nonempty.max(5_000_000),
 }).strict();
 
 function importHandler(mode: 'preview' | 'confirm'): express.RequestHandler {

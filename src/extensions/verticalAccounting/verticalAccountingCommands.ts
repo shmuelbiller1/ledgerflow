@@ -1,4 +1,4 @@
-import { z } from '../../lib/validation';
+import { optionalText, integer, z } from '../../lib/validation';
 import type { AnyCommandDefinition, CommandDefinition } from '../../server/commands/types';
 import {
   postJournalDocumentInTransaction,
@@ -14,8 +14,8 @@ const workspaceField = { workspaceId: z.string().min(1, 'workspaceId is required
 
 export const leaseCapitalizeInput = z.object({
   ...workspaceField,
-  leaseName: z.string().optional(),
-  pvAmountCents: z.number().int().positive('pvAmountCents must be a positive integer'),
+  leaseName: optionalText,
+  pvAmountCents: integer.positive('pvAmountCents must be a positive integer'),
   rouAssetAccountId: z.string().min(1, 'rouAssetAccountId is required'),
   leaseLiabilityAccountId: z.string().min(1, 'leaseLiabilityAccountId is required'),
   date: isoDate.optional(),
@@ -118,9 +118,9 @@ export const leaseCapitalizeCommand: CommandDefinition<typeof leaseCapitalizeInp
 
 export const revenueRecognizeInput = z.object({
   ...workspaceField,
-  contractId: z.string().optional(),
-  periodId: z.string().optional(),
-  amountCents: z.number().int().positive('amountCents must be a positive integer'),
+  contractId: optionalText,
+  periodId: optionalText,
+  amountCents: integer.positive('amountCents must be a positive integer'),
   deferredAccountId: z.string().min(1, 'deferredAccountId is required'),
   revenueAccountId: z.string().min(1, 'revenueAccountId is required'),
   date: isoDate.optional(),

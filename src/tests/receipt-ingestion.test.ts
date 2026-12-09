@@ -417,4 +417,25 @@ describe('Receipt Ingestion & Coordinate Labeling Pipeline', () => {
     assert.ok(itemLine, 'Fallback item line must be generated');
     assert.strictEqual(itemLine?.amountCents, 4000, 'Derived pre-tax item expense must equal 4000 cents ($40.00)');
   });
+
+  it('#1081 (currency): a rejected receipt states its mismatch in the receipt\'s own currency', () => {
+    const line = { description: 'Charge', amountCents: 1000 };
+
+    const usd: ParsedReceiptData = { vendorName: 'Bodega', currency: 'USD', totalAmountCents: 1000, lines: [line] };
+    const usdErr = validateReceiptPayload({ ...usd, totalAmountCents: 5000, lines: [line] }).error || '';
+    assert.ok(/\$10\.00/.test(usdErr), `USD shows dollars: ${usdErr}`);
+
+    // ¥1,000 is 1,000 minor units — ten times $10.00 in value, and it must not print as $10.00.
+    const yenErr = validateReceiptPayload({ ...usd, currency: 'JPY', totalAmountCents: 5000, lines: [line] }).error || '';
+    assert.ok(/\u00a51,000/.test(yenErr), `JPY shows yen with no minor digits: ${yenErr}`);
+    assert.ok(!/\$10\.00/.test(yenErr), `JPY must not be shown as dollars: ${yenErr}`);
+
+    // KWD has three minor digits: 1000 fils is 1.000 dinar, not 10.00.
+    const kwdErr = validateReceiptPayload({ ...usd, currency: 'KWD', totalAmountCents: 5000, lines: [line] }).error || '';
+    assert.ok(/KWD\s1\.000/.test(kwdErr), `KWD shows three minor digits: ${kwdErr}`);
+
+    // The receipts with no currency still read as dollars, unchanged from before.
+    const noCurrency: ParsedReceiptData = { vendorName: 'Bodega', totalAmountCents: 5000, lines: [line] };
+    assert.ok(/\$10\.00/.test(validateReceiptPayload(noCurrency).error || ''), 'a receipt with no currency stays in dollars');
+  });
 });

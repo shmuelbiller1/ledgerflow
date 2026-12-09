@@ -1,3 +1,3 @@
 // @generated
 import { S } from './shared';
-export const I = {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"taskId":S.p116,"status":S.p1},"required":S.p7,"additionalProperties":false} as const;
+export const I = {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"taskId":S.p117,"status":S.p1},"required":S.p7,"additionalProperties":false} as const;

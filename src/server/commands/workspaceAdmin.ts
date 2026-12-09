@@ -1,5 +1,5 @@
 import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
-import { optionalIsoDayShape, optionalId200, trimmedLabel120, z } from '../../lib/validation';
+import { nonempty, unknownDict, optionalBool, optionalIsoDayShape, optionalId200, trimmedLabel120, z } from '../../lib/validation';
 /**
  * Workspace writes that were still hand-written in `workspaceRoutes.ts` (the last batch of the
  * CMD-1 conversion): applying a chart-of-accounts template, importing records and undoing an import,
@@ -43,8 +43,8 @@ export class WorkspaceAdminError extends Error {
 // --------------------------------------------------------------------------- apply a chart template
 
 export const workspaceApplyTemplateInput = z.object({
-  templateId: z.string().min(1).max(100).optional(),
-  accounts: z.array(z.record(z.string(), z.unknown())).max(500).optional(),
+  templateId: nonempty.max(100).optional(),
+  accounts: z.array(unknownDict).max(500).optional(),
 }).refine(b => Boolean(b.templateId) !== Boolean(b.accounts), 'Send either templateId or accounts');
 
 type ApplyTemplateInput = z.output<typeof workspaceApplyTemplateInput>;
@@ -92,7 +92,7 @@ export const workspaceImportRecordsInput = z.object({
   kind: z.enum(['customers', 'vendors', 'items', 'accounts']),
   rows: z.array(z.record(z.string(), z.string().max(5000))).min(1).max(2000),
   openingDate: optionalIsoDayShape,
-  dryRun: z.boolean().optional(),
+  dryRun: optionalBool,
   /** J-3: per row number, for a customer or vendor that is already there: skip (default), update, or add anyway */
   duplicates: z.record(z.string().regex(/^\d{1,5}$/), z.enum(['skip', 'update', 'create'])).optional(),
 }).strict();

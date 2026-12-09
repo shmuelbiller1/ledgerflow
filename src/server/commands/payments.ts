@@ -1,5 +1,5 @@
 import { WRITERS } from './types';
-import { optionalId200, optionalText500, nonnegativeInteger, optionalText300, z } from '../../lib/validation';
+import { nonempty, positiveInt, optionalNonempty, optionalText, optionalBool, positiveNumber, optionalId200, optionalText500, nonnegativeInteger, optionalText300, z } from '../../lib/validation';
 import { writerRoleRequired, writingRoleRequired } from './sharedRefusals';
 
 import type { Transaction } from '../db/firestore';
@@ -17,27 +17,27 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import type { CommandContext, CommandDefinition } from './types';
 
 const paymentAllocationSchema = z.object({
-  documentId: z.string().min(1),
+  documentId: nonempty,
   documentType: z.enum(['invoice', 'bill']),
-  amountCents: z.number().int().positive(),
+  amountCents: positiveInt,
 }).strict();
 
 export const paymentReceiveInput = z.object({
-  workspaceId: z.string().min(1).optional(),
-  amountCents: z.number().int().positive(),
+  workspaceId: optionalNonempty,
+  amountCents: positiveInt,
   paymentDate: z.string().refine(isIsoDate, 'paymentDate must be a real date (YYYY-MM-DD)').optional(),
-  cashAccountId: z.string().min(1),
-  paymentMethod: z.string().optional(),
-  paymentTypeId: z.string().min(1).max(40).optional(),
-  referenceNumber: z.string().optional(),
-  memo: z.string().optional(),
-  customerId: z.string().optional(),
-  vendorId: z.string().optional(),
-  entityName: z.string().optional(),
-  offsetAccountId: z.string().optional(),
+  cashAccountId: nonempty,
+  paymentMethod: optionalText,
+  paymentTypeId: nonempty.max(40).optional(),
+  referenceNumber: optionalText,
+  memo: optionalText,
+  customerId: optionalText,
+  vendorId: optionalText,
+  entityName: optionalText,
+  offsetAccountId: optionalText,
   allocations: z.array(paymentAllocationSchema).default([]),
-  sendRemittance: z.boolean().optional(),
-  paymentExchangeRate: z.number().positive().max(1e6).optional(),
+  sendRemittance: optionalBool,
+  paymentExchangeRate: positiveNumber.max(1e6).optional(),
   paymentRateSource: z.enum(['typed', 'last-used', 'live', 'books-on-date']).optional(),
   estimateId: optionalId200,
   withheldCents: nonnegativeInteger.optional(),
@@ -219,9 +219,9 @@ function todayInWorkspace(ctx: { workspace: Record<string, unknown> }): string {
 const creditApplyInput = z.object({
   workspaceId: optionalId200,
   kind: z.enum(['customer', 'vendor']),
-  creditId: z.string().min(1),
-  documentId: z.string().min(1),
-  amountCents: z.number().int().positive(),
+  creditId: nonempty,
+  documentId: nonempty,
+  amountCents: positiveInt,
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
 }).strict();
 
@@ -261,9 +261,9 @@ export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInpu
 const creditRefundInput = z.object({
   workspaceId: optionalId200,
   kind: z.enum(['customer', 'vendor']),
-  creditId: z.string().min(1),
-  amountCents: z.number().int().positive(),
-  cashAccountId: z.string().min(1),
+  creditId: nonempty,
+  amountCents: positiveInt,
+  cashAccountId: nonempty,
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
   memo: optionalText500,
 }).strict();
@@ -354,9 +354,9 @@ export const paymentCreditsAutoApplyCommand: CommandDefinition<typeof creditAuto
 
 const depositInput = z.object({
   workspaceId: optionalId200,
-  bankAccountId: z.string().min(1),
+  bankAccountId: nonempty,
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
-  paymentIds: z.array(z.string().min(1)).min(1).max(500),
+  paymentIds: z.array(nonempty).min(1).max(500),
   memo: optionalText500,
 }).strict();
 
@@ -395,7 +395,7 @@ export const paymentDepositCommand: CommandDefinition<typeof depositInput, Await
 
 const applyInput = z.object({
   workspaceId: optionalId200,
-  paymentId: z.string().min(1),
+  paymentId: nonempty,
   allocations: z.array(paymentAllocationSchema).min(1).max(100),
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
 }).strict();
@@ -442,7 +442,7 @@ export const paymentApplyCommand: CommandDefinition<typeof applyInput, Awaited<R
 
 const voidInput = z.object({
   workspaceId: optionalId200,
-  paymentId: z.string().min(1),
+  paymentId: nonempty,
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
   reason: optionalText300,
 }).strict();

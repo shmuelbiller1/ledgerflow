@@ -5,7 +5,7 @@
  * hold stops all of it: nothing is pruned and a deleted workspace is never purged.
  * Shared by the server (enforcement) and Settings (the form).
  */
-import { z } from './validation';
+import { integer, z } from './validation';
 import {
   RETENTION_DEFAULTS,
   RETENTION_LIMITS,
@@ -16,7 +16,7 @@ import {
 
 export { RETENTION_DEFAULTS, RETENTION_LIMITS, retentionFor, scheduledPurgeAt, type RetentionSettings };
 
-const days = (key: keyof typeof RETENTION_LIMITS) => z.number().int().min(RETENTION_LIMITS[key].min).max(RETENTION_LIMITS[key].max);
+const days = (key: keyof typeof RETENTION_LIMITS) => integer.min(RETENTION_LIMITS[key].min).max(RETENTION_LIMITS[key].max);
 
 export const RetentionSettingsSchema = z.object({
   deletionGraceDays: days('deletionGraceDays'),

@@ -1,5 +1,5 @@
 import { ACCOUNTANTS } from './types';
-import { z } from '../../lib/validation';
+import { integer, optionalBool, z } from '../../lib/validation';
 import {
   alertSettingsAuditDescription,
   normalizeAlertSettings,
@@ -11,9 +11,9 @@ import { alertSettingsProblem, type AlertSettings } from '../../lib/bookAlerts';
 import type { CommandDefinition } from './types';
 
 export const alertSettingsUpdateInput = z.object({
-  cashLowCents: z.number().int().nullable().optional(),
-  closeReminderDay: z.number().int().nullable().optional(),
-  budgetAlerts: z.boolean().optional(),
+  cashLowCents: integer.nullable().optional(),
+  closeReminderDay: integer.nullable().optional(),
+  budgetAlerts: optionalBool,
 }).strict();
 
 type AlertSettingsUpdateInput = z.output<typeof alertSettingsUpdateInput>;

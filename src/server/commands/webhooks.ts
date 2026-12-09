@@ -1,6 +1,6 @@
 import { OWNERS } from './types';
 import crypto from 'node:crypto';
-import { z } from '../../lib/validation';
+import { trimmedNonempty, trimmedText, optionalBool, z } from '../../lib/validation';
 import { SecurityService } from '../../services/securityService';
 import type { Firestore, Transaction } from '../db/firestore';
 import { commandStageId } from '../db/pg/commandStage';
@@ -100,17 +100,17 @@ const webhookDocIdSchema = z
   .refine(id => !id.includes('/'), 'Id cannot contain a slash');
 
 export const webhookCreateInput = z.object({
-  url: z.string().trim().min(1),
-  description: z.string().trim().optional(),
+  url: trimmedNonempty,
+  description: trimmedText.optional(),
   events: z.array(WebhookEventChoiceSchema).min(1),
 });
 
 export const webhookUpdateInput = z.object({
   subscriptionId: webhookDocIdSchema,
-  url: z.string().trim().min(1).optional(),
-  description: z.string().trim().optional(),
+  url: trimmedNonempty.optional(),
+  description: trimmedText.optional(),
   events: z.array(WebhookEventChoiceSchema).min(1).optional(),
-  enabled: z.boolean().optional(),
+  enabled: optionalBool,
 });
 
 export const webhookIdInput = z.object({

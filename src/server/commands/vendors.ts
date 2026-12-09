@@ -1,19 +1,19 @@
 import { WRITERS } from './types';
-import { optionalId200, trimmedId200, optionalText200, optionalText100, optionalText500, z } from '../../lib/validation';
+import { id200, trimmedText, optionalBool, trimmedNonempty, optionalDict, optionalId200, trimmedId200, optionalText200, optionalText100, optionalText500, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
 import { mergeMetadataPatch } from '../../lib/metadataPatch';
 import type { CommandDefinition } from './types';
 
-const optionalVendorId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Vendor id cannot contain a slash').optional();
-const requiredVendorId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Vendor id cannot contain a slash');
+const optionalVendorId = id200.refine(id => !id.includes('/'), 'Vendor id cannot contain a slash').optional();
+const requiredVendorId = id200.refine(id => !id.includes('/'), 'Vendor id cannot contain a slash');
 const vendorWorkspaceId = optionalId200;
 
 const VendorRecordSchema = z.object({
   id: optionalVendorId,
   workspaceId: vendorWorkspaceId,
   name: trimmedId200,
-  category: z.string().trim().max(100).optional(),
+  category: trimmedText.max(100).optional(),
   email: z.string().max(320).optional(),
   phone: optionalText100,
   website: optionalText500,
@@ -21,15 +21,15 @@ const VendorRecordSchema = z.object({
   taxNumber: optionalText100,
   paymentTerms: optionalText100,
   terms: optionalText100,
-  billsExpected: z.boolean().optional(),
+  billsExpected: optionalBool,
   type: optionalText100,
-  status: z.string().trim().min(1).max(40).optional(),
+  status: trimmedNonempty.max(40).optional(),
   pipelineStage: optionalText100,
-  is1099: z.boolean().optional(),
-  isForeign: z.boolean().optional(),
+  is1099: optionalBool,
+  isForeign: optionalBool,
   rating: z.number().finite().optional(),
   tags: z.array(z.string().max(100)).max(200).optional(),
-  metadata: z.record(z.string(), z.unknown()).optional(),
+  metadata: optionalDict,
   address: z.string().max(2000).optional(),
   currency: z.string().max(10).optional(),
   deliveryMethod: z.string().max(40).optional(),

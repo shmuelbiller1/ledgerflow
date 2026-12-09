@@ -3,6 +3,7 @@ import { Terminal, Command, X, ChevronRight, Loader2, Globe, Sparkles } from 'lu
 import { motion, AnimatePresence } from 'motion/react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { StrategicEngine } from '../../services/strategicEngine';
 import { DoubleEntryAuditor } from '../../services/auditor';
 import { cn, formatCurrency } from '../../lib/utils';
@@ -36,6 +37,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
   const accounts = computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   const projects = useLedgerStore(s => s.projects);
   useAuthStore(s => s.userProfile);
+  const workspaceCurrency = useBookCurrency();
 
   useEffect(() => {
     if (isOpen && inputRef.current) {
@@ -97,7 +99,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
             runwayMonths: runway
           }
         } as unknown as Parameters<typeof StrategicEngine.analyze>[0]['metrics'];
-        const insights = StrategicEngine.analyze({ metrics: metrics, projects: projects }, transactions, accounts);
+        const insights = StrategicEngine.analyze({ metrics: metrics, projects: projects }, transactions, accounts, workspaceCurrency);
         const advice = insights.map(i => `${i.title}: ${i.description}`);
         if (advice.length === 0) advice.push("No significant anomalies or strategic deviations detected at this time.");
 
@@ -136,12 +138,12 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
         break;
       case 'accounts':
         accounts.forEach(a => {
-          newHistory.push(`  [Node] ${a.name.padEnd(20)} | Bal: ${formatCurrency((a.balanceCents || 0))}`);
+          newHistory.push(`  [Node] ${a.name.padEnd(20)} | Bal: ${formatCurrency((a.balanceCents || 0), workspaceCurrency)}`);
         });
         break;
       case 'history':
         transactions.slice(0, 25).forEach(t => {
-          newHistory.push(`  [Tx] ${t.date} | ${t.description.slice(0, 30).padEnd(32)} | ${formatCurrency(t.totalAmountCents)}`);
+          newHistory.push(`  [Tx] ${t.date} | ${t.description.slice(0, 30).padEnd(32)} | ${formatCurrency(t.totalAmountCents, workspaceCurrency)}`);
         });
         if (transactions.length > 25) newHistory.push(`  ... and ${transactions.length - 25} more transactions.`);
         break;
@@ -155,8 +157,8 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
         const auditResult = DoubleEntryAuditor.auditLedger(transactions, allAccounts);
         
         newHistory.push(`Audit complete: ${auditResult.isBalanced ? 'System is Balanced.' : 'Imbalance Detected.'}`);
-        newHistory.push(`> Total Debits: ${formatCurrency(auditResult.totalDebits)}`);
-        newHistory.push(`> Total Credits: ${formatCurrency(auditResult.totalCredits)}`);
+        newHistory.push(`> Total Debits: ${formatCurrency(auditResult.totalDebits, workspaceCurrency)}`);
+        newHistory.push(`> Total Credits: ${formatCurrency(auditResult.totalCredits, workspaceCurrency)}`);
         if (!auditResult.hashChainValid) {
            newHistory.push(`> WARNING: Cryptographic chain drift detected at index ${auditResult.brokenChainIndex}.`);
         }

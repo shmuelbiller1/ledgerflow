@@ -1,4 +1,4 @@
-import { recordId, nonnegativeSafeInteger, trimmedId200, trimmedLabel120, z } from '../../lib/validation';
+import { trimmedText, integer, optionalBool, unknownDict, positiveNumber, recordId, nonnegativeSafeInteger, trimmedId200, trimmedLabel120, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
@@ -35,8 +35,8 @@ function ownItem(ctx: CommandContext, snapshot: { exists: boolean; data(): unkno
  */
 const idSchema = recordId;
 const cents = nonnegativeSafeInteger;
-const text = (max: number) => z.string().trim().max(max);
-const nonNegative = z.number().int().min(0).max(1_000_000);
+const text = (max: number) => trimmedText.max(max);
+const nonNegative = integer.min(0).max(1_000_000);
 
 /**
  * #839: a location's reorder band (`min` / `max`), the shape the item model and the screen use
@@ -71,22 +71,22 @@ const cardFields = {
   standardCostCents: cents.optional(),
   reorderPoint: nonNegative.optional(),
   measurementUnit: text(40).optional(),
-  unitsPerPackage: z.number().int().min(1).max(100000).optional(),
+  unitsPerPackage: integer.min(1).max(100000).optional(),
   category: text(120).optional(),
   itemType: z.enum(['stock', 'service']).optional(),
   defaultTaxCodeId: text(120).nullable().optional(),
   productTaxCategory: text(60).optional(),
   consignment: text(60).optional(),
   bundleParts: z.array(bundlePart).max(200).optional(),
-  assembleOnDemand: z.boolean().optional(),
+  assembleOnDemand: optionalBool,
   locationLevels: z.record(trimmedLabel120, locationLevel)
     .refine(levels => Object.keys(levels).length <= 200, 'At most 200 locations').optional(),
   /** the defaults a sale of this item starts with; `null` takes them away, absent leaves them as they were */
-  documentDefaults: z.record(z.string(), z.unknown()).nullable().optional(),
+  documentDefaults: unknownDict.nullable().optional(),
   /** T-11: the item's trade facts for Intrastat (`metadata.trade`); `null` takes them away, absent leaves them */
   trade: z.object({
-    commodityCode: z.string().trim().regex(/^\d{8}$/, 'A commodity code is 8 digits').optional(),
-    netMassGrams: z.number().positive().max(100_000_000).optional(),
+    commodityCode: trimmedText.regex(/^\d{8}$/, 'A commodity code is 8 digits').optional(),
+    netMassGrams: positiveNumber.max(100_000_000).optional(),
   }).strict().nullable().optional(),
   tags: z.array(text(40)).max(40).optional(),
   status: z.enum(['active', 'inactive']).optional(),

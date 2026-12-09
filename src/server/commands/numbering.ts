@@ -1,6 +1,6 @@
 import { ACCOUNTANTS } from './types';
 import { workspaceMissing } from './sharedRefusals';
-import { z } from '../../lib/validation';
+import { trimmedNonempty, integer, z } from '../../lib/validation';
 import { formatTzDate } from '../../lib/calendarDate';
 import {
   formatDocumentNumber,
@@ -17,14 +17,14 @@ import {
 import type { CommandDefinition } from './types';
 
 export const numberingTypeInput = z.enum(NUMBERED_TYPES as unknown as [NumberedType, ...NumberedType[]]);
-export const numberingEntityInput = z.string().trim().min(1).max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -');
+export const numberingEntityInput = trimmedNonempty.max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -');
 export const numberingLanguageInput = z.enum(['en', 'he']);
 
 /** The same strict series shape accepted by PUT /numbering/:type, plus optional A-131 entity & language scope. */
 export const numberingSeriesInput = z.object({
   prefix: z.string().max(20).regex(/^[\p{L}\p{N} _\-/.#]*$/u, 'Use letters, digits, spaces and - _ / . #'),
-  nextNumber: z.number().int().min(1).max(999_999_999),
-  padding: z.number().int().min(1).max(10),
+  nextNumber: integer.min(1).max(999_999_999),
+  padding: integer.min(1).max(10),
   entityId: numberingEntityInput.optional(),
   language: numberingLanguageInput.optional(),
 }).strict();

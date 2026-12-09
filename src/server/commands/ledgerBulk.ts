@@ -1,5 +1,5 @@
 import { WRITERS } from './types';
-import { z } from '../../lib/validation';
+import { optionalText, unknownDict, optionalDict, z } from '../../lib/validation';
 import { BankLineImportSchema, TransactionSchema } from '../../schemas';
 import type { Transaction } from '../../types';
 import { BulkRefusal, prepareLedgerBulkCommit, type BulkResult, type PreparedLedgerBulkCommit } from '../services/ledgerBulkCommit';
@@ -9,10 +9,10 @@ import { requestPayloadHash } from '../utils/idempotency';
 import type { CommandContext, CommandDefinition } from './types';
 
 const legacyInputSchema = z.object({
-  workspaceId: z.string().optional(),
+  workspaceId: optionalText,
   // TransactionValidator supplies the canonical uid/workspace, derives totals and validates the
   // full ledger schema. Retain the original submitted rows, including those server-owned fields.
-  transactions: z.array(z.record(z.string(), z.unknown())).optional(),
+  transactions: z.array(unknownDict).optional(),
   bankLines: BankLineImportSchema.extend({
     importIdentity: BankLineImportSchema.shape.importIdentity.describe('Source fingerprint used to skip previously imported statement lines'),
   }).array().max(5000).nullish(),
@@ -20,9 +20,9 @@ const legacyInputSchema = z.object({
     collection: z.string(),
     docId: z.string(),
     action: z.enum(['create', 'delete', 'update']),
-    data: z.record(z.string(), z.unknown()).optional(),
+    data: optionalDict,
   }).nullish(),
-  postingDay: z.string().optional().describe('Legacy browser day; does not affect the operation fingerprint'),
+  postingDay: optionalText.describe('Legacy browser day; does not affect the operation fingerprint'),
 });
 // Named callers get a typed journal schema. Keep the existing adapter's input coercion and
 // normalization: the legacy route has always validated its raw rows in TransactionValidator.

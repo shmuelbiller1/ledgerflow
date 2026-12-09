@@ -1,12 +1,12 @@
 import { WRITERS } from './types';
 import { randomUUID } from 'node:crypto';
-import { z } from '../../lib/validation';
+import { optionalDict, z } from '../../lib/validation';
 import { requireLiveDb } from '../db/firestore';
 import { processDeepAuditInBackground } from '../services/deepAuditWorker';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
 import type { CommandDefinition } from './types';
 
-const inputSchema = z.object({ payload: z.record(z.string(), z.unknown()).optional() }).strict();
+const inputSchema = z.object({ payload: optionalDict }).strict();
 
 export const deepAuditCommand: CommandDefinition<typeof inputSchema, { jobId: string }> = {
   name: 'audit.deep',

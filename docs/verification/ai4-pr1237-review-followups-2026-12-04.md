@@ -134,3 +134,34 @@ Follow-up validation:
 - **14 real Chromium browser tests passed**, including both CI-failing tests, receipt entry, feedback focus return, named invoice/customer/bill/vendor/credit dialogs and their accessibility checks, estimate accessibility, chart-template desktop/phone and reconciliation wizard. The sandbox browser version is not the CI browser version; this is local functional evidence, not screenshot-baseline certification. Generated evidence screenshots were restored, not committed/rebaselined.
 - Root TypeScript, changed-file zero-warning ESLint, a fresh Node24 production build and unchanged client budgets pass (**3,251.8 KiB** total JS gzip). No server code changed in this follow-up.
 - Main remains **2e2c7c15** and no unresolved review threads appeared. The complete correction batch needs its own fresh-head CI; no merge or external/SEC-10 certification is claimed.
+
+## Latest-main reconciliation and second self-audit (`f0310065`)
+
+The previously pushed `4823727a` completed CI run `48351365018` successfully. Main then advanced to `f0310065840e96204d26b07f965a85af43650547`, producing fresh conflicts; that older green result is not verification of this merge.
+
+### Conflict and security review
+
+- Resolved all 264 index-unmerged paths. Rebuilt generated command artifacts from the reconciled registry rather than picking stale generated output. The hand-merged command implementations preserve upstream transaction-local template replacement/removal, staged IDs, branding writes and rate behavior, as well as this branch's shared role/refusal contracts.
+- Preserved upstream first-month checklist merge/no-op behavior and sign-in refusal metadata. Checklist tests cover two devices, cross-book retention, idempotent marks and caller-owned profile identity.
+- The exhaustive Flo inventory is **248 registered / 147 admitted / 101 denied**. `inventory.consignmentmove` remains explicitly excluded; the upstream template/branding/rates, query messaging, opening-balance and standard-cost admission changes are retained, not silently backed out to make the merge easier. The targeted PostgreSQL suites exercise their actual admission/review/replay/refusal boundaries. This is not independent approval of every upstream feature or provider behavior.
+- Authorization reconciliation preserves all **1,267 surface IDs/policies/details** and the **1,266 reviewed entries**, including original review provenance and the branch's intentional overrides. Updated source fingerprints reflect the reviewed merge and exact primitive extraction; strict reviewed coverage is empty. No policy exemption or gate was added.
+
+### Real source reduction, not a higher ceiling
+
+The merged source initially measured **4,115,098 bytes**, above the unchanged **4,100,000-byte** ceiling. It now measures **4,099,747 bytes** (253 bytes of headroom). This remains very tight; future changes need genuine reductions rather than another increase.
+
+- Factored the three duplicate business-template constructors into `businessTemplateRows.ts`, with readable fixed-column static rows. Existing canonical digests still verify every expanded template; numeric positions/weights remain numbers and account codes remain strings. Empty optional config columns represent the original absent values. Before conversion, all data was checked for delimiter/newline/escape ambiguity and finite numeric values.
+- Reused 13 additional exact Zod primitive definitions in 101 files that already import the shared validation module. An AST reverse-expansion audit reconstructs **all 101 original source files exactly, excluding import syntax only**. All **35 exported schema input/output contracts** are unchanged, and all **316 generated command artifacts** match the pre-extraction merged-tree contents byte for byte. The shared-validator regression compares parsing, defaults, boundaries, refinement errors and input/output schemas against the original expressions. No validation was weakened.
+- Compacted only the 12 static payroll bracket row literals, not the calculations, rates, dates or sources. Deep comparison against the pre-edit merged module confirmed all three full exported tables are identical. Added pinned pre-edit export hashes alongside the existing static-table regression, plus ran the independent payroll worked-figure tests. These hashes were captured before changing the representation, not generated from replacement outputs as a new expected result.
+- Ran the currency scanner's tightening operation after deduplication. The existing counts decreased; no accepted-pattern count increased and no new exception was added.
+
+### Verification on the reconciled tree
+
+- **570 passed / 0 failed / 0 skipped**, 77 selected test files, sequential Node 24 run with fresh built output and isolated PostgreSQL. Includes all prior review selections, new-main changed tests, live SEC-13 route/command/RLS matrices, Flo admission/replay, opening-balance/standard-cost worked figures, consignment, dunning/concurrent credits, async UI identity, checklist/readiness, financial reports, generated artifacts, static equivalence and source/serverless/deployment boundaries.
+- The earlier parallel attempt had a screen timing failure while full-repository lint competed for CPU. The unchanged timing test passed alone, then the entire selection passed sequentially. The initial overlapping build was killed by sandbox resource pressure; the isolated fresh production build succeeded. Neither failure was converted into a skip or a wider threshold.
+- Real Chromium browser follow-up: **14 passed**, including the prior dialog focus failures, nested receipt inbox, accessibility checks, phone budget feedback and reconciliation language. No screenshot baseline or browser assertion was changed. This is the local Chromium executable, not independent cross-engine certification.
+- Additional currency-selected dunning/credit/limit tests: **13 passed in JPY and 13 passed in KWD**, zero skips. The live concurrency and consignment tests independently exercise both currencies.
+- Root TypeScript passed. Changed-file ESLint passed with zero warnings; full ESLint reported only the two existing allowed `any` warnings, zero errors. Live PostgreSQL RLS script reported **ALL RLS TESTS PASSED**.
+- Fresh Node 24 production build and unchanged performance-budget check passed: first-load **319.4/360 KiB**, total JS **3253.4/3310 KiB**, maximum chunk **229.9/300 KiB**, CSS **36.4/60 KiB**. No budget/ceiling file was changed by this reconciliation.
+
+Final-head GitHub CI and new bot feedback must still be checked after the complete batch is pushed. Provider/government and SEC-10 owner verification gates remain open; AI #4 does not merge its own PR.

@@ -9,7 +9,7 @@ import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
 import { getShardedCounterValue } from "../services/shardedCounterService";
 import express from "express";
-import { z } from '../../lib/validation';
+import { nonempty, z } from '../../lib/validation';
 import { GoogleGenAI } from "@google/genai";
 import { BayesianClassifier } from "../../lib/algorithms";
 import { callCostCents } from "../../lib/ai/modelPricing";
@@ -196,7 +196,7 @@ You MUST output a valid JSON object matching this schema exactly:
       }
 
       const brainResponseSchema = z.object({
-        analysis: z.string().min(1)
+        analysis: nonempty
       });
       const validatedResponse = brainResponseSchema.parse(parsedJson);
 

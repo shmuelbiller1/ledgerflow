@@ -20,7 +20,7 @@ import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { assistantFacts, todayIn } from './assistantFacts';
 import type express from 'express';
 import type { FunctionDeclaration } from '@google/genai';
-import { z } from '../../lib/validation';
+import { trimmedNonempty, z } from '../../lib/validation';
 import { ASSISTANT_SYSTEM_PROMPT } from '../../../assistant/systemPrompt.generated';
 import type { reviewSandbox } from '../commands/sandboxReview';
 import type { Firestore } from '../db/firestore';
@@ -40,7 +40,7 @@ import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveT
 import type { RequestUser } from '../auth/requestUser';
 
 export const assistantTurnBody = z.object({
-  question: z.string().trim().min(1).max(2000),
+  question: trimmedNonempty.max(2000),
   /** Chosen by the browser, so it can fetch this turn's reply if the connection drops before the answer arrives. */
   turnId: z.string().uuid().optional(),
 }).strict();

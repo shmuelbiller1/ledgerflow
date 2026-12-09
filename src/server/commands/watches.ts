@@ -1,10 +1,10 @@
-import { z } from '../../lib/validation';
+import { optionalAny, id200, z } from '../../lib/validation';
 import type { Watch } from '../../lib/watches';
 import { prepareWatchTarget, unwatchInTransaction, watchRecordInTransaction, WatchError, type PreparedWatchTarget } from '../services/watchService';
 import type { CommandDefinition } from './types';
 
-export const watchCreateInput = z.object({ record: z.unknown().optional() }).strict();
-export const watchRemoveInput = z.object({ watchId: z.string().min(1).max(200) }).strict();
+export const watchCreateInput = z.object({ record: optionalAny }).strict();
+export const watchRemoveInput = z.object({ watchId: id200 }).strict();
 
 type WatchCreateInput = z.output<typeof watchCreateInput>;
 type WatchRemoveInput = z.output<typeof watchRemoveInput>;

@@ -2,6 +2,11 @@ import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import * as esbuild from 'esbuild';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { getSupabase } from '../lib/db/client';
@@ -20,6 +25,45 @@ import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers
 // The product target is REPORT_BUDGET_MS (1 s, shown on the benchmark screen). Shared CI runners are slower and
 // noisy, so the automated check allows three times that there: it still catches a real slowdown, not a busy machine.
 const TEST_BUDGET_MS = process.env.CI ? REPORT_BUDGET_MS * 3 : REPORT_BUDGET_MS;
+
+/**
+ * Time the ten busiest screens being *loaded*, as a browser loads them: one plain-JavaScript module holding the
+ * screens and everything they import, built with esbuild (which Vite already runs) and imported in a fresh Node
+ * process - a cold load, with nothing else warm.
+ *
+ * This check used to time `import()` of the TypeScript sources directly (#834). That measured the test runner
+ * transpiling ~1,900 files on every run: 2,030 ms against 380-435 ms for the same ten modules as the browser
+ * receives them. A test runner's compile step is not a property of the screens, so it is measured apart. The
+ * budget (1,500 ms local, three times that on CI) is unchanged.
+ */
+async function measureColdScreenLoad(paths: string[], budgetMs: number): Promise<number> {
+  // Inside the repository, so the bundle resolves the app's own node_modules — and created if CI has
+  // never cached anything here (a fresh runner has no node_modules/.cache at all).
+  const cacheRoot = join(process.cwd(), 'node_modules', '.cache');
+  mkdirSync(cacheRoot, { recursive: true });
+  const dir = mkdtempSync(join(cacheRoot, 'lf-preload-'));
+  const entry = join(dir, 'screens.ts');
+  writeFileSync(entry, paths
+    .map((path, index) => `export { default as s${index} } from ${JSON.stringify(join(process.cwd(), path))};`)
+    .join('\n'));
+  const outfile = join(dir, 'screens.mjs');
+  const built = await esbuild.build({
+    entryPoints: [entry], bundle: true, format: 'esm', platform: 'browser', jsx: 'automatic', outfile,
+    logLevel: 'silent', define: { 'process.env.NODE_ENV': '"production"' },
+    loader: { '.tsx': 'tsx', '.ts': 'ts', '.jsx': 'jsx' }, external: ['*.css'],
+  });
+  assert.deepEqual(built.errors, [], 'the ten screen modules bundle');
+  // a separate process is the cold load: no module cache, no test runner, no fixtures built yet
+  const measured = execFileSync(process.execPath, ['--input-type=module', '-e',
+    `const t = performance.now(); await import(${JSON.stringify(pathToFileURL(outfile).href)}); process.stdout.write(String(performance.now() - t));`,
+  ], { encoding: 'utf8' });
+  const preloadMs = Number(Number(measured).toFixed(2));
+  assert.ok(
+    preloadMs < budgetMs,
+    `Loading all 10 screen modules took ${preloadMs} ms (budget ${budgetMs} ms)`,
+  );
+  return preloadMs;
+}
 
 afterEach(async () => {
   cleanup();
@@ -219,17 +263,18 @@ describe('A-206: AI #3 heaviest reports load well under 1,000 ms on the 12-month
     });
 
     const screenBudgetMs = process.env.CI ? 1500 * 3 : 1500;
-    const tenBusiestScreens: Array<[string, () => Promise<{ default?: React.ComponentType<Record<string, unknown>> }>]> = [
-      ['Overview', () => import('../components/Dashboard') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
-      ['Sales', () => import('../components/sales/Sales') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
-      ['Purchases', () => import('../components/purchases/Purchases') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
-      ['Banking', () => import('../components/banking/Banking') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
-      ['Reconcile', () => import('../components/ledger/Reconciliation') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
-      ['ProfitAndLoss', () => import('../components/ledger/ProfitAndLossView') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
-      ['BalanceSheet', () => import('../components/ledger/BalanceSheetView') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
-      ['TrialBalance', () => import('../components/ledger/TrialBalanceView') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
-      ['Taxes', () => import('../components/finance/TaxManager') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
-      ['Settings', () => import('../components/platform/Settings') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
+    // the source path (for the cold-load check) and the loader (for the mounts below)
+    const tenBusiestScreens: Array<[string, string, () => Promise<{ default?: React.ComponentType<Record<string, unknown>> }>]> = [
+      ['Overview', 'src/components/Dashboard', () => import('../components/Dashboard') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
+      ['Sales', 'src/components/sales/Sales', () => import('../components/sales/Sales') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
+      ['Purchases', 'src/components/purchases/Purchases', () => import('../components/purchases/Purchases') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
+      ['Banking', 'src/components/banking/Banking', () => import('../components/banking/Banking') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
+      ['Reconcile', 'src/components/ledger/Reconciliation', () => import('../components/ledger/Reconciliation') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
+      ['ProfitAndLoss', 'src/components/ledger/ProfitAndLossView', () => import('../components/ledger/ProfitAndLossView') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
+      ['BalanceSheet', 'src/components/ledger/BalanceSheetView', () => import('../components/ledger/BalanceSheetView') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
+      ['TrialBalance', 'src/components/ledger/TrialBalanceView', () => import('../components/ledger/TrialBalanceView') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
+      ['Taxes', 'src/components/finance/TaxManager', () => import('../components/finance/TaxManager') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
+      ['Settings', 'src/components/platform/Settings', () => import('../components/platform/Settings') as unknown as Promise<{ default: React.ComponentType<Record<string, unknown>> }>],
     ];
     const screenProps = {
       transactions: scale4Fixture.transactions,
@@ -252,13 +297,8 @@ describe('A-206: AI #3 heaviest reports load well under 1,000 ms on the 12-month
 
     // The app shell preloads the route chunks once at workspace start; time that cold import
     // separately, then measure each screen activation from render start to committed DOM.
-    const preloadStart = performance.now();
-    const preloadedScreens = await Promise.all(tenBusiestScreens.map(([, loadScreen]) => loadScreen()));
-    const preloadMs = Number((performance.now() - preloadStart).toFixed(2));
-    assert.ok(
-      preloadMs < screenBudgetMs,
-      `Loading all 10 screen modules took ${preloadMs} ms (budget ${screenBudgetMs} ms)`,
-    );
+    await measureColdScreenLoad(tenBusiestScreens.map(([, path]) => path), screenBudgetMs);
+    const preloadedScreens = await Promise.all(tenBusiestScreens.map(([, , loadScreen]) => loadScreen()));
 
     for (const [index, [name]] of tenBusiestScreens.entries()) {
       const ScreenComp = preloadedScreens[index].default!;

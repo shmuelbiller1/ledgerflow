@@ -12,6 +12,13 @@ export const BILL_IS_ISSUED = new Set<Bill['status']>([
   'pending', 'approved', 'unpaid', 'overdue', 'partially_paid', 'paid'
 ]);
 
+/** The currency a party report is stated in. Required: a report must not assume the book keeps dollars. */
+export function requireBaseCurrency(baseCurrency?: string | null): string {
+  const base = String(baseCurrency || '').trim().toUpperCase();
+  if (!base) throw new Error("A party report needs the books' currency; it cannot be assumed to be USD.");
+  return base;
+}
+
 export function toBaseCents(
   amountCents: number = 0,
   exchangeRate?: number,
@@ -19,9 +26,10 @@ export function toBaseCents(
   baseCurrency?: string | null,
 ): number {
   const rate = typeof exchangeRate === 'number' && exchangeRate > 0 ? exchangeRate : 1;
-  // A missing currency is legacy data: treat it as the workspace/default currency. When both
-  // currencies are present, use the shared ISO minor-unit conversion (JPY/KWD are not cents).
-  const base = String(baseCurrency || 'USD').trim().toUpperCase();
+  // A missing currency is legacy data: treat it as the currency the report is stated in, which the
+  // caller has to give. When both currencies are present, use the shared ISO minor-unit conversion
+  // (JPY/KWD are not cents). A report that cannot say what its figures are in is not produced.
+  const base = requireBaseCurrency(baseCurrency);
   const from = String(fromCurrency || base).trim().toUpperCase();
   return convertMinorUnits(amountCents, rate, from, base);
 }
@@ -43,12 +51,12 @@ export function computeCustomerBalanceSummary(
   invoices: Invoice[] = [],
   payments: Payment[] = [],
   creditNotes: CreditNote[] = [],
+  baseCurrency: string,
   asOfDateOrStartDate?: string,
   endDate?: string,
   timezone?: string,
-  baseCurrency: string = 'USD'
 ): CustomerBalanceSummaryRow[] {
-  const base = String(baseCurrency || 'USD').trim().toUpperCase();
+  const base = requireBaseCurrency(baseCurrency);
   const end = endDate || asOfDateOrStartDate || (timezone ? getDateInTimezoneISO(new Date(), timezone) : getLocalDateISO());
 
   return customers.map(cust => {
@@ -127,12 +135,12 @@ export function computeVendorBalanceSummary(
   bills: Bill[] = [],
   payments: Payment[] = [],
   vendorCredits: VendorCredit[] = [],
+  baseCurrency: string,
   asOfDateOrStartDate?: string,
   endDate?: string,
   timezone?: string,
-  baseCurrency: string = 'USD'
 ): VendorBalanceSummaryRow[] {
-  const base = String(baseCurrency || 'USD').trim().toUpperCase();
+  const base = requireBaseCurrency(baseCurrency);
   const end = endDate || asOfDateOrStartDate || (timezone ? getDateInTimezoneISO(new Date(), timezone) : getLocalDateISO());
 
   return vendors.map(vendor => {
@@ -206,11 +214,11 @@ export function computeTransactionsByCustomer(
   invoices: Invoice[] = [],
   payments: Payment[] = [],
   creditNotes: CreditNote[] = [],
+  baseCurrency: string,
   startDate?: string,
   endDate?: string,
-  baseCurrency: string = 'USD'
 ): PartyTransactionRow[] {
-  const base = String(baseCurrency || 'USD').trim().toUpperCase();
+  const base = requireBaseCurrency(baseCurrency);
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
   const customerMap = new Map(customers.map(c => [c.id, c.name]));
@@ -275,11 +283,11 @@ export function computeTransactionsByVendor(
   bills: Bill[] = [],
   payments: Payment[] = [],
   vendorCredits: VendorCredit[] = [],
+  baseCurrency: string,
   startDate?: string,
   endDate?: string,
-  baseCurrency: string = 'USD'
 ): PartyTransactionRow[] {
-  const base = String(baseCurrency || 'USD').trim().toUpperCase();
+  const base = requireBaseCurrency(baseCurrency);
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
   const vendorMap = new Map(vendors.map(v => [v.id, v.name]));

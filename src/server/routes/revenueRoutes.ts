@@ -1,14 +1,14 @@
 import express from 'express';
-import { z } from '../../lib/validation';
+import { optionalText, integer, z } from '../../lib/validation';
 import { revenueRecognizeCommand } from '../commands/verticalAccounting';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../utils/commandExecutor';
 import { journalDocumentAnswer } from '../utils/journalDocumentAnswer';
 
 const RecognizeRevenueSchema = z.object({
   workspaceId: z.string().min(1, 'workspaceId is required'),
-  contractId: z.string().optional(),
-  periodId: z.string().optional(),
-  amountCents: z.number().int().positive('amountCents must be a positive integer'),
+  contractId: optionalText,
+  periodId: optionalText,
+  amountCents: integer.positive('amountCents must be a positive integer'),
   deferredAccountId: z.string().min(1, 'deferredAccountId is required'),
   revenueAccountId: z.string().min(1, 'revenueAccountId is required'),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD format').optional()

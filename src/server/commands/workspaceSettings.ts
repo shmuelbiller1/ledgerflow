@@ -1,5 +1,5 @@
 import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
-import { isoDayShape, trimmedId200, z } from '../../lib/validation';
+import { nonempty, integer, trimmedNonempty, isoDayShape, trimmedId200, z } from '../../lib/validation';
 import { workspaceMissing } from './sharedRefusals';
 
 import { HttpError } from '../auth/requestUser';
@@ -72,8 +72,8 @@ export const workspaceModulesCommand: CommandDefinition<typeof workspaceModulesI
 export const workspaceOpeningBalancesInput = z.object({
   date: isoDayShape,
   balances: z.array(z.object({
-    accountId: z.string().min(1).max(127),
-    amountCents: z.number().int(),
+    accountId: nonempty.max(127),
+    amountCents: integer,
   }).strict()).max(300),
 }).strict();
 type WorkspaceOpeningBalancesInput = z.output<typeof workspaceOpeningBalancesInput>;
@@ -226,7 +226,7 @@ export const workspaceRetentionCommand: CommandDefinition<typeof workspaceRetent
 
 export const workspaceNextNumberInput = z.object({
   type: z.enum(NUMBERED_TYPES as unknown as [NumberedType, ...NumberedType[]]),
-  entityId: z.string().trim().min(1).max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -').optional(),
+  entityId: trimmedNonempty.max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -').optional(),
   language: z.enum(['en', 'he']).optional(),
 }).strict();
 type WorkspaceNextNumberInput = z.output<typeof workspaceNextNumberInput>;

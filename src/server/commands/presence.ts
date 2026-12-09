@@ -1,4 +1,4 @@
-import { z } from '../../lib/validation';
+import { trimmedText, z } from '../../lib/validation';
 import type { CommandContext, CommandDefinition } from './types';
 
 const memberRequired = { code: 'NOT_A_MEMBER', when: 'The caller is not a member of the workspace.', next: 'Open a workspace the person belongs to.' };
@@ -21,7 +21,7 @@ const memberRequired = { code: 'NOT_A_MEMBER', when: 'The caller is not a member
  * Presence is *not* a record: nothing in it is historical, and a beat writes no audit line (there would be one every
  * thirty seconds per person). It is deliberately the one command pair that keeps a heartbeat.
  */
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => trimmedText.max(max);
 
 export const presenceBeatInput = z.object({
   /** what the presence list shows for this person; the identity fields beside it come from the session */

@@ -1,5 +1,5 @@
 import express from "express";
-import { z } from '../../lib/validation';
+import { trimmedText, optionalBool, z } from '../../lib/validation';
 import { authenticate, requireAdmin, writeAuditLogStrict, handleApiError, sendError } from "../http/serverKit";
 import type { AuthenticatedRequest } from "../http/serverKit";
 import { getDb } from "../db/firestore";
@@ -16,10 +16,10 @@ import { BRAND_NAME } from '../../config/brand';
  *   none   → back to the Free plan, free access taken away
  */
 export const GiveAccessSchema = z.object({
-  email: z.string().trim().toLowerCase().email(),
+  email: trimmedText.toLowerCase().email(),
   level: z.enum(["full", "pro", "growth", "tester", "none"]).optional(),
-  makeAdmin: z.boolean().optional(),
-  removeAdmin: z.boolean().optional(),
+  makeAdmin: optionalBool,
+  removeAdmin: optionalBool,
 }).superRefine((val, ctx) => {
   if (val.makeAdmin && val.removeAdmin) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Cannot grant and remove platform admin in the same request" });

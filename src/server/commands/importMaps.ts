@@ -1,4 +1,4 @@
-import { optionalId200, z } from '../../lib/validation';
+import { integer, optionalText, optionalId200, z } from '../../lib/validation';
 
 import type { CommandDefinition } from './types';
 
@@ -17,8 +17,8 @@ const mapColumns = z.object({
 }).strict();
 const savedMap = z.object({
   columns: mapColumns,
-  skipRows: z.number().int().min(0).max(20),
-  savedAt: z.string().optional(),
+  skipRows: integer.min(0).max(20),
+  savedAt: optionalText,
 }).strict();
 const mapsSchema = z.record(mapSignature, savedMap)
   .refine(maps => Object.keys(maps).length <= MAX_IMPORT_MAPS, `A snapshot can contain at most ${MAX_IMPORT_MAPS} layouts`);
@@ -26,7 +26,7 @@ const mapsSchema = z.record(mapSignature, savedMap)
 export const importMapSaveInput = z.object({
   signature: mapSignature,
   columns: mapColumns,
-  skipRows: z.number().int().min(0).max(20),
+  skipRows: integer.min(0).max(20),
 }).strict();
 export const importMapRestoreInput = z.object({ maps: mapsSchema }).strict();
 

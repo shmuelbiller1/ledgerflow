@@ -1,5 +1,5 @@
 import { WRITERS } from './types';
-import { z } from '../../lib/validation';
+import { id200, optionalDict, trimmedNonempty, nonempty, z } from '../../lib/validation';
 import { commitPreparedDocumentPost, prepareDocumentRequest, previewDocumentPost,
   type DocumentPostInput, type DocumentPostResult, type PreparedDocumentRequest } from '../services/documentPostService';
 import { requestPayloadHash } from '../utils/idempotency';
@@ -7,17 +7,17 @@ import type { CommandContext, CommandDefinition } from './types';
 
 export const postedDocumentType = z.enum(['invoices', 'bills', 'creditNotes', 'vendorCredits']);
 export const legacyDocumentBody = z.object({
-  workspaceId: z.string().min(1).max(200),
+  workspaceId: id200,
   action: z.enum(['create', 'update', 'delete']),
-  data: z.record(z.string(), z.unknown()).optional(),
+  data: optionalDict,
   // The service accepts a day only if within one day of its own (L-94).
   postingDay: z.string().max(10).optional(),
-  creditLimitOverride: z.object({ reason: z.string().trim().min(1).max(500) }).strict().optional(),
+  creditLimitOverride: z.object({ reason: trimmedNonempty.max(500) }).strict().optional(),
 }).strict();
 
 const inputSchema = legacyDocumentBody.partial({ workspaceId: true }).extend({
   collection: postedDocumentType,
-  docId: z.string().min(1).describe('ID of the invoice, bill, credit note or vendor credit being posted'),
+  docId: nonempty.describe('ID of the invoice, bill, credit note or vendor credit being posted'),
 });
 type Input = z.output<typeof inputSchema>;
 

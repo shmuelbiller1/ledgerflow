@@ -1,4 +1,4 @@
-import { optionalId200, trimmedId200, optionalText500, z } from '../../lib/validation';
+import { id200, trimmedNonempty, positiveInt, optionalText, optionalId200, trimmedId200, optionalText500, z } from '../../lib/validation';
 import { writerRoleRequired } from './sharedRefusals';
 
 import { createHash } from 'node:crypto';
@@ -18,11 +18,11 @@ import type { Transaction } from '../db/firestore';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
 import type { Transaction as LedgerTransaction } from '../../types';
 
-const optionalDocumentId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
-const requiredDocumentId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Document id cannot contain a slash');
+const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
+const requiredDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash');
 const workspaceIdInput = optionalId200;
 const postingDayInput = z.string().refine(isIsoDate, 'postingDay must be a real date (YYYY-MM-DD)').optional();
-const creditLimitOverrideInput = z.object({ reason: z.string().trim().min(1).max(500) }).strict().optional();
+const creditLimitOverrideInput = z.object({ reason: trimmedNonempty.max(500) }).strict().optional();
 const createDate = z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional();
 const requiredCreateDate = z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)');
 
@@ -57,7 +57,7 @@ const emailReceiptInput = z.object({
   name: trimmedId200,
   fileUrl: z.string().max(1_000_000).startsWith('data:'),
   mimeType: z.enum(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']),
-  sizeBytes: z.number().int().positive().max(700 * 1024),
+  sizeBytes: positiveInt.max(700 * 1024),
   ocrText: z.string().max(20_000).optional(),
   messageId: optionalText500,
 }).strict();
@@ -82,9 +82,9 @@ const invoiceUpdateData = InvoiceSchema.omit({ id: true, uid: true, workspaceId:
 const billUpdateData = BillSchema.omit({ id: true, uid: true, workspaceId: true }).partial();
 const creditStatus = z.enum(['draft', 'open', 'applied', 'partially_applied', 'void']).optional();
 const creditNoteUpdateData = CreditNoteSchema.omit({ id: true, uid: true, workspaceId: true })
-  .extend({ status: creditStatus, currency: z.string().optional() }).partial();
+  .extend({ status: creditStatus, currency: optionalText }).partial();
 const vendorCreditUpdateData = VendorCreditSchema.omit({ id: true, uid: true, workspaceId: true })
-  .extend({ status: creditStatus, currency: z.string().optional() }).partial();
+  .extend({ status: creditStatus, currency: optionalText }).partial();
 
 export const invoiceUpdateInput = z.object({
   id: requiredDocumentId,

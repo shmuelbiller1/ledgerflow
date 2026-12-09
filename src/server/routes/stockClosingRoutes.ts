@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from '../../lib/validation';
+import { id200, z } from '../../lib/validation';
 import { errorMessage } from '../auth/requestUser';
 import { getDb } from '../db/firestore';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -16,7 +16,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
  */
 export function registerStockClosingRoutes(router: express.Router): void {
   router.post('/stock-closing', requireWorkspaceRole(['owner']), async (req, res) => {
-    const parsed = z.object({ workspaceId: z.string().min(1).max(200), asOf: day.optional() }).strict().safeParse(req.body);
+    const parsed = z.object({ workspaceId: id200, asOf: day.optional() }).strict().safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Say the workspace and, if not the lock date, the period end (YYYY-MM-DD)' });
     // Import lazily to avoid the executor's existing workspaceRoutes role-helper cycle during router setup.
     const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
@@ -31,7 +31,7 @@ export function registerStockClosingRoutes(router: express.Router): void {
   });
 
   router.get('/stock-closing', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), async (req, res) => {
-    const parsed = z.object({ workspaceId: z.string().min(1).max(200), asOf: day.optional() }).safeParse(req.query);
+    const parsed = z.object({ workspaceId: id200, asOf: day.optional() }).safeParse(req.query);
     if (!parsed.success) return res.status(400).json({ error: 'Say the workspace and, optionally, the day (YYYY-MM-DD)' });
     // requireWorkspaceRole checked the body's workspace before the query's: read only the one it checked
     const bodyWs = (req.body as { workspaceId?: unknown } | undefined)?.workspaceId;
