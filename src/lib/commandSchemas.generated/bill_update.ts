@@ -16,12 +16,12 @@ export const COMMAND_INPUT_SCHEMA = {
         "taxAmountCents": COMMAND_SCHEMA_PARTS.part144,
         "taxRate": COMMAND_SCHEMA_PARTS.part92,
         "receiptUrl": COMMAND_SCHEMA_PARTS.part170,
-        "splits": COMMAND_SCHEMA_PARTS.part197,
+        "splits": COMMAND_SCHEMA_PARTS.part198,
         "projectId": COMMAND_SCHEMA_PARTS.part27,
         "issueDate": COMMAND_SCHEMA_PARTS.part27,
         "date": COMMAND_SCHEMA_PARTS.part27,
         "dueDate": COMMAND_SCHEMA_PARTS.part27,
-        "status": COMMAND_SCHEMA_PARTS.part230,
+        "status": COMMAND_SCHEMA_PARTS.part231,
         "tags": COMMAND_SCHEMA_PARTS.part88,
         "metadata": COMMAND_SCHEMA_PARTS.part169,
         "reversalEventId": COMMAND_SCHEMA_PARTS.part27,
@@ -45,7 +45,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "lineSumCents": COMMAND_SCHEMA_PARTS.part166,
         "taxCodeId": COMMAND_SCHEMA_PARTS.part64,
         "taxTreatment": COMMAND_SCHEMA_PARTS.part183,
-        "taxBreakdown": COMMAND_SCHEMA_PARTS.part293,
+        "taxBreakdown": COMMAND_SCHEMA_PARTS.part294,
         "pricesIncludeTax": COMMAND_SCHEMA_PARTS.part30
       }
     },

@@ -10,7 +10,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "columns": COMMAND_SCHEMA_PARTS.part306,
+          "columns": COMMAND_SCHEMA_PARTS.part307,
           "skipRows": COMMAND_SCHEMA_PARTS.part93,
           "savedAt": COMMAND_SCHEMA_PARTS.part27
         },

@@ -210,6 +210,8 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "vendorcredit.create": "CommandInput_vendorcredit_create",
   "vendorcredit.delete": "CommandInput_vendorcredit_delete",
   "vendorcredit.update": "CommandInput_vendorcredit_update",
+  "vendorupload.accept": "CommandInput_vendorupload_accept",
+  "vendorupload.reject": "CommandInput_vendorupload_reject",
   "warranty.update": "CommandInput_warranty_update",
   "watches.create": "CommandInput_watches_create",
   "watches.remove": "CommandInput_watches_remove",

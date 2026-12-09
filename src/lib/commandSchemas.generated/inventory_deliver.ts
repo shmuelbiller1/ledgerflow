@@ -8,7 +8,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "orderId": COMMAND_SCHEMA_PARTS.part53,
     "deliveryId": COMMAND_SCHEMA_PARTS.part125,
     "date": COMMAND_SCHEMA_PARTS.part133,
-    "lines": COMMAND_SCHEMA_PARTS.part285,
+    "lines": COMMAND_SCHEMA_PARTS.part286,
     "inventoryAccountId": COMMAND_SCHEMA_PARTS.part53,
     "cogsAccountId": COMMAND_SCHEMA_PARTS.part53,
     "locationId": COMMAND_SCHEMA_PARTS.part64,

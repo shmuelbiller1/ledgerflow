@@ -212,6 +212,8 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'vendor.create',
   'vendor.portallinkcreate',
   'vendor.portallinkrevoke',
+  'vendorupload.accept',
+  'vendorupload.reject',
   'vendor.update',
   'vendorcredit.create',
   'vendorcredit.delete',

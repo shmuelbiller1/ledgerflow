@@ -10683,6 +10683,58 @@
       }
     },
     {
+      "name": "propose_vendorupload_accept",
+      "description": "Propose vendorupload.accept for review; never apply it to the live books. Accept a file a vendor sent through their upload link: it becomes a draft bill for that vendor with the file attached. Nothing is posted; fill in and post the draft like any bill.\nExample input: {\"uploadId\":\"vu_123\"}\nNOT_FOUND: The upload is not in this workspace. Reload the inbox.\nCONFLICT: The upload was already accepted or rejected, or its vendor is gone. Reload the inbox; reject an upload whose vendor is gone.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "uploadId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "uploadId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_vendorupload_reject",
+      "description": "Propose vendorupload.reject for review; never apply it to the live books. Reject a file a vendor sent through their upload link, with the reason; no bill is made and the file is deleted after 30 days.\nExample input: {\"uploadId\":\"vu_123\",\"reason\":\"Not our invoice\"}\nNOT_FOUND: The upload is not in this workspace. Reload the inbox.\nCONFLICT: The upload was already accepted or rejected. Reload the inbox.\nINVALID_INPUT: No reason was given, or it is longer than 500 characters. Say briefly why.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "uploadId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "uploadId",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_warranty_update",
       "description": "Propose warranty.update for review; never apply it to the live books. Set the warranty end date for a serial on an issued invoice and preserve who changed it; do not use this command to change inventory, invoices, or posted amounts.\nExample input: {\"candidate\":{\"id\":\"w_example\",\"workspaceId\":\"workspace_123\",\"customerId\":\"customer_123\",\"invoiceId\":\"invoice_123\",\"invoiceLineId\":\"line_1\",\"itemId\":\"item_1\",\"serial\":\"SN-100\"},\"endDate\":\"2028-01-15\"}\nINVALID_INPUT: The selected serial or warranty end date is invalid. Choose an issued invoice serial and enter a real calendar date.\nCONFLICT: The customer, invoice line, or serial changed before the update. Reload the warranty register and select the current serial row.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {

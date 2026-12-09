@@ -32,7 +32,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "contacts": COMMAND_SCHEMA_PARTS.part89,
         "noteLog": COMMAND_SCHEMA_PARTS.part89,
         "notes": COMMAND_SCHEMA_PARTS.part77,
-        "bankDetails": COMMAND_SCHEMA_PARTS.part275
+        "bankDetails": COMMAND_SCHEMA_PARTS.part276
       },
       "additionalProperties": false
     }

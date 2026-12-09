@@ -82,6 +82,7 @@ import {
 import { WORKSPACE_API_COMMANDS } from '../workspaceApi';
 import { WORKSPACE_HOUSEKEEPING_COMMANDS } from '../workspaceHousekeeping';
 import { VENDOR_PORTAL_COMMANDS } from '../vendorPortal';
+import { VENDOR_UPLOAD_COMMANDS } from '../vendorUploads';
 import { workspaceInviteRevokeCommand } from '../workspaceInvites';
 import { workspaceCancelDeletionCommand } from '../workspaceLifecycle';
 import {
@@ -193,6 +194,7 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   ...CLIENT_QUERY_COMMANDS,
   ...WORKSPACE_HOUSEKEEPING_COMMANDS,
   ...VENDOR_PORTAL_COMMANDS,
+  ...VENDOR_UPLOAD_COMMANDS,
   ...WORKSPACE_API_COMMANDS,
   ...webhookCommands,
   ...integrationCommands,

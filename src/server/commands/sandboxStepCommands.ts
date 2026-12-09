@@ -111,7 +111,8 @@ export function stepRisk(name: string): CommandRisk {
 //  - stages.move: clearing a stage is refused; stage definitions show all before/after lists.
 //  - vendor.portallinkcreate/revoke (G-17): a link that lets someone outside send files into the books'
 //    inbox is made by a signed-in owner or accountant, never drafted, like the other links sent to people.
-const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
+//  - vendorupload.accept/reject (G-17): deciding on a file someone outside sent is a signed-in person's call.
+const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock']);
 
 export function stepCommand(name: string) {
