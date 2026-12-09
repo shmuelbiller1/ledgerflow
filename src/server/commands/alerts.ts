@@ -7,6 +7,7 @@ import {
   type AlertSettingsWriteResult,
 } from '../services/bookAlertService';
 import { alertSettingsProblem, type AlertSettings } from '../../lib/bookAlerts';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import type { CommandDefinition } from './types';
 
 export const alertSettingsUpdateInput = z.object({
@@ -38,7 +39,8 @@ export const alertSettingsUpdateCommand: CommandDefinition<typeof alertSettingsU
     const alerts = normalizeAlertSettings(input);
     return {
       title: 'Update book alert settings',
-      lines: [alertSettingsAuditDescription(alerts, String(ctx.workspace.currency || 'USD'))],
+      // the settings' thresholds are money in the book's currency; '' when it has none, never a guessed USD
+      lines: [alertSettingsAuditDescription(alerts, bookCurrencyFrom(ctx.workspace) ?? '')],
     };
   },
   audit(_input, result) {

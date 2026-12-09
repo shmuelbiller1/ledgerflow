@@ -3,6 +3,7 @@ import { calculateAmountDue } from '../../lib/documentMath';
 import { isOpenBill, isOpenInvoice } from '../../lib/txFilters';
 import { toBaseCents } from '../reports/partyReports';
 import { HttpError } from '../auth/requestUser';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import type { CommandContext, CommandDefinition } from './types';
 
 /**
@@ -62,7 +63,9 @@ function balanceCommand(spec: ContactBalanceSpec): CommandDefinition<typeof cont
           .where(spec.partyField, '==', input.id),
       );
       const open = documents.docs.map(row => row.data()).filter(spec.isOpen);
-      const base = String(ctx.workspace?.currency || 'USD').trim().toUpperCase();
+      // the party's open balance is converted into the book's own currency: without one there is nothing to sum it in
+      const base = bookCurrencyFrom(ctx.workspace);
+      if (!base) throw new HttpError(BOOK_CURRENCY_MISSING, 409);
       const balanceCents = open.reduce((sum, document) => sum
         + toBaseCents(calculateAmountDue(document as { amountCents?: number; amountPaidCents?: number; depositCents?: number }),
           (document as { exchangeRate?: number }).exchangeRate,

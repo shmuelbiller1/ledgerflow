@@ -1,5 +1,16 @@
 import { z } from 'zod';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+
+/**
+ * A reversal keeps the currency of the entry it reverses. An entry that records none cannot be
+ * reversed into a guessed dollar: it is refused, naming what is missing.
+ */
+function reversalCurrency(currency: unknown, entryId: string): string {
+  const code = bookCurrencyFrom({ currency });
+  if (!code) throw new HttpError(`Entry ${entryId} records no currency, so its reversal cannot say what its amounts are in.`, 409);
+  return code;
+}
 import { FieldValue, isWorkspaceMemberData, type DocumentData } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
@@ -142,7 +153,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       date: revDate,
       description: `Reversal of ${origData.description || id}`,
       totalAmountCents: origData.totalAmountCents,
-      currency: origData.currency || 'USD',
+      currency: reversalCurrency(origData.currency, origData.id || id),
       originalCurrency: origData.originalCurrency,
       exchangeRate: origData.exchangeRate || 1,
       payee: origData.payee,
@@ -179,7 +190,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
         date: replacement.date || revDate,
         description: replacement.description || origData.description,
         totalAmountCents: replacement.totalAmountCents || getAbsoluteTotal(replacement as Transaction),
-        currency: replacement.currency || origData.currency || 'USD',
+        currency: replacement.currency || reversalCurrency(origData.currency, origData.id || id),
         originalCurrency: replacement.originalCurrency || origData.originalCurrency,
         exchangeRate: replacement.exchangeRate || origData.exchangeRate || 1,
         payee: replacement.payee || origData.payee,
