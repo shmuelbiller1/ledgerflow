@@ -1,3 +1,6 @@
+import { WRITERS, ACCOUNTANTS } from './types';
+import { nonempty, optionalId200, optionalText100, z } from '../../lib/validation';
+import { viewerForbidden, bookkeeperForbidden } from './sharedRefusals';
 /**
  * Two workspace-wide housekeeping writes: renaming a tag everywhere, and filing a tax return.
  *
@@ -8,7 +11,7 @@
  * inverse (a merged tag cannot be told apart from a tag that was always called that, and a filed
  * return is a dated record), so both are one-way.
  */
-import { z } from 'zod';
+
 import { changeTag } from '../services/tagService';
 import { commitPreparedTaxReturnFiling, prepareTaxReturnFiling, type PreparedTaxReturnFiling } from '../services/taxReturnService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
@@ -18,8 +21,8 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 // --------------------------------------------------------------------------- tag.change
 
 export const tagChangeInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
-  from: z.string().min(1).max(50),
+  workspaceId: optionalId200,
+  from: nonempty.max(50),
   /** the new name, or null to take the tag off every row that carries it */
   to: z.string().max(50).nullable(),
 }).strict();
@@ -27,7 +30,7 @@ export const tagChangeInput = z.object({
 export const tagChangeCommand: CommandDefinition<typeof tagChangeInput, { changed: number }> = {
   name: 'tag.change', apiKeyScope: 'write:workspaces',
   input: tagChangeInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, _tx, input) {
     const changed = await changeTag(ctx.db, ctx.workspaceId, input.from, input.to, { uid: ctx.actor, email: ctx.email });
     return { changed };
@@ -49,7 +52,7 @@ export const tagChangeCommand: CommandDefinition<typeof tagChangeInput, { change
     example: { from: 'Travel', to: 'Travel & meals' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The old name is blank, the new name is longer than 50 characters, or the body has an extra field.', next: 'Send just `from` and `to` (null removes the tag).' },
-      { code: 'FORBIDDEN', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper.' },
+      viewerForbidden,
     ],
   },
 };
@@ -57,10 +60,10 @@ export const tagChangeCommand: CommandDefinition<typeof tagChangeInput, { change
 // --------------------------------------------------------------------------- tax.file
 
 export const taxFileInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   startDate: z.string().regex(YMD),
   endDate: z.string().regex(YMD),
-  reference: z.string().max(100).optional(),
+  reference: optionalText100,
   /** CON-4b: the registration the return is for ('vat:IL:514000001'); absent: the whole workspace */
   registration: z.string().max(120).regex(/^[a-z_]+:[^:]{2,60}:[^:]{1,40}$/).optional(),
 }).strict();
@@ -68,7 +71,7 @@ export const taxFileInput = z.object({
 export const taxFileCommand: CommandDefinition<typeof taxFileInput, Record<string, unknown>> = {
   name: 'tax.file', apiKeyScope: 'write:workspaces',
   input: taxFileInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async prepare(ctx, input) {
     return prepareTaxReturnFiling(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, startDate: input.startDate, endDate: input.endDate,
@@ -98,7 +101,7 @@ export const taxFileCommand: CommandDefinition<typeof taxFileInput, Record<strin
     refusals: [
       { code: 'INVALID_INPUT', when: 'A date is not YYYY-MM-DD, the period is backwards, or the registration is not shaped like `vat:XX:123`.', next: 'Send both dates and, if you mean one registration, its full id.' },
       { code: 'NOT_FOUND', when: 'The registration is not one this workspace holds for that period.', next: 'Check the registration id on the tax profile, or leave it out to file for the whole workspace.' },
-      { code: 'FORBIDDEN', when: 'The caller is a bookkeeper or a viewer.', next: 'Ask an owner or an accountant.' },
+      bookkeeperForbidden,
     ],
   },
 };

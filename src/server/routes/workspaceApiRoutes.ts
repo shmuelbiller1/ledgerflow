@@ -16,7 +16,7 @@ import { memberSignInFacts } from "../services/memberSignInService";
 import { roleInWorkspace, LEDGER_WRITER_ROLES } from "../middleware/requireLedgerWriter";
 import { BRAND } from '../../config/brand';
 import { computeLedgerCloseAnchor, verifyAuditHashChain, type HashChainableAuditEntry } from '../../lib/auditHashChain';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { sanitizeCsvCell } from '../../lib/csv';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 

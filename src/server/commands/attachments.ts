@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { trimmedText, integer, nonempty, recordId, z } from '../../lib/validation';
+
 import { mayRemoveAttachment } from '../../lib/attachments';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
@@ -23,8 +24,8 @@ import { assertStorableFile, assertStorableName, StoredFileRefused } from '../se
  * this writes the row that points at it. Nothing here posts, posts nothing to the ledger, and a document never
  * carries a balance.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
-const text = (max: number) => z.string().trim().max(max);
+const idSchema = recordId;
+const text = (max: number) => trimmedText.max(max);
 
 export const documentSaveInput = z.object({
   /** present when an existing document is being linked to a record; absent when a new one is written */
@@ -33,7 +34,7 @@ export const documentSaveInput = z.object({
   /** the storage answer: a data URI or a URL; the row points at it and never contains the file twice */
   fileUrl: text(8_000_000).min(1).optional(),
   mimeType: text(120).optional(),
-  sizeBytes: z.number().int().min(0).max(200_000_000).optional(),
+  sizeBytes: integer.min(0).max(200_000_000).optional(),
   tags: z.array(text(60)).max(20).optional(),
   /** what filed it (a vault upload, a snapped receipt, an attachment), kept for the list's own grouping */
   source: text(60).optional(),
@@ -82,6 +83,19 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       const entry = await tx.get(ctx.db.collection('transactions').doc(linkTarget));
       if (!entry.exists || (entry.data() as Record<string, unknown> | undefined)?.workspaceId !== ctx.workspaceId) {
         throw Object.assign(new HttpError('That journal entry is not in this workspace.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
+      }
+    }
+    // SEC-2e: prevent parent-child linking of an attachment to an existing record owned by another workspace
+    const linkedCollection = typeof fields.linkedCollection === 'string' ? fields.linkedCollection.trim() : '';
+    const linkedId = typeof fields.linkedId === 'string' ? fields.linkedId.trim() : '';
+    if (linkedCollection && linkedId) {
+      if (linkedCollection === 'workspaces' && linkedId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('That linked record is not in this workspace.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
+      }
+      const linkedSnap = await tx.get(ctx.db.collection(linkedCollection).doc(linkedId));
+      const linkedWorkspaceId = (linkedSnap.data() as Record<string, unknown> | undefined)?.workspaceId;
+      if (linkedSnap.exists && typeof linkedWorkspaceId === 'string' && linkedWorkspaceId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('That linked record is not in this workspace.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
       }
     }
     if (!id) {
@@ -160,7 +174,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
   },
 };
 
-const documentRemoveInput = z.object({ id: z.string().min(1).describe('Id of the attachment row, not the linked record') }).strict();
+const documentRemoveInput = z.object({ id: nonempty.describe('Id of the attachment row, not the linked record') }).strict();
 type AttachmentRow = { uid?: string; workspaceId?: string; name?: string; linkedCollection?: string; linkedId?: string; linkedLabel?: string };
 type RemovedAttachment = { id: string; file: Omit<AttachmentRow, 'uid' | 'workspaceId'> };
 

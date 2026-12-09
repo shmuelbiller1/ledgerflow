@@ -9,7 +9,7 @@
  * "The tax return could not be prepared" with the cause for a 500.
  */
 import express from 'express';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
 import { computeWorkspaceTaxReturn, listTaxReturns, TaxReturnError } from '../services/taxReturnService';
 import { taxFileCommand } from '../commands/tagAndTax';

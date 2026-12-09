@@ -19,7 +19,7 @@
  *       (b) Production `noteLegacySignIn()` / `alg=HS256` verification telemetry observed at `0` across at least
  *           one full access-token + refresh-session overlap window;
  *       (c) End-to-end staging/production sign-in smoke check passing with `SUPABASE_JWT_SECRET` unset;
- *       (d) Migration of `liveApiServer.ts` and `secHarness.ts` (+ 12 direct signer tests + 2 audit probes)
+ *       (d) Migration of `liveApiServer.ts` and `secHarness.ts` (+ 13 direct signer tests + 2 audit probes)
  *           to `setSigningKeysForTests` local asymmetric JWKS.
  */
 import assert from 'node:assert/strict';
@@ -45,6 +45,7 @@ const PINNED_DIRECT_HS256_SIGNER_TESTS = [
   'src/tests/cmd1-protocol-boundaries.test.ts',
   'src/tests/require-two-step.test.ts',
   'src/tests/security-s8-s38-s39-isolation.test.ts',
+  'src/tests/security-sec13-forbidden-status.test.ts',
   'src/tests/security-sec13ab-admin-and-public-routes.test.ts',
   'src/tests/security-sec13e-commands-and-surfaces.test.ts',
   'src/tests/security-sec13f-public-auth-and-account-routes.test.ts',
@@ -83,6 +84,7 @@ const PINNED_AUDIT_HS256_CALLERS = [
  * from `liveApiServer.ts` / `secHarness.ts` (automatically migrated once those 2 helpers switch to JWKS).
  */
 const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
+  'src/tests/ai4-review-concurrency.test.ts',
   'src/tests/aup01-branding-profiles.test.ts',
   'src/tests/aup10-14-api-reads.test.ts',
   'src/tests/aup19-audit-log-ids.test.ts',

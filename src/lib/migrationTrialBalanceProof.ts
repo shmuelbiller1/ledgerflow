@@ -1,5 +1,8 @@
 import { parseCsv } from './csv';
 import { parseMoneyCents } from './recordImport';
+import { compareImport, readSourceTrialBalance, type Acceptance, type AcceptanceLine } from './importAcceptance';
+import { formatDecimal } from './moneyFormat';
+import type { ChartAccount } from '../types';
 
 /**
  * E-57: read-only comparison of a QuickBooks Trial Balance CSV with the full-history
@@ -179,5 +182,164 @@ export function compareTrialBalances(source: SourceTrialBalance, server: ServerT
       ledgerDebitCents === source.totalDebitCents &&
       ledgerCreditCents === source.totalCreditCents,
     financialMigrationVerified: false as const,
+  };
+}
+
+export interface ServerMigrationControlsSnapshot {
+  currency: string;
+  asOfDate: string | null;
+  chartAccounts: Array<Pick<ChartAccount, 'id' | 'code' | 'name' | 'type' | 'category'>>;
+  defaultAccountMappings?: Record<string, string | undefined>;
+  glControls: {
+    trialBalanceCents: number;
+    arCents: number;
+    apCents: number;
+    cashCents: number;
+    taxPayableCents: number;
+    taxAccountName: string | null;
+  };
+  subledgerControls: {
+    openArCount: number;
+    openArCents: number;
+    openApCount: number;
+    openApCents: number;
+  };
+}
+
+export interface MigrationReadinessResult {
+  currency: string;
+  sourceDebitCents: number;
+  sourceCreditCents: number;
+  ledgerDebitCents: number;
+  ledgerCreditCents: number;
+  debitDifferenceCents: number;
+  creditDifferenceCents: number;
+  checks: Acceptance['checks'];
+  differences: AcceptanceLine[];
+  agreeing: number;
+  problems: string[];
+  hasServerControls: boolean;
+  tbMatch: boolean;
+  ready: boolean;
+  subledgerControls?: ServerMigrationControlsSnapshot['subledgerControls'];
+  glControls?: ServerMigrationControlsSnapshot['glControls'];
+}
+
+/**
+ * A-154 / AU-4: evaluates a QuickBooks, Xero, or generic CSV Trial Balance against the
+ * server's trial-balance + migrationControls snapshot across any book currency (USD, JPY, KWD, ILS).
+ * Certifies `ready: true` ("You are ready") ONLY when `migrationControls` is supplied by the server,
+ * the server trial balance reconciles internally, all 5 control totals and every account agree,
+ * and any open A/R or open A/P documents tie to the GL A/R and A/P controls.
+ */
+export function evaluateMigrationReadiness(
+  sourceCsv: string,
+  server: ServerTrialBalanceSnapshot & { migrationControls?: ServerMigrationControlsSnapshot },
+  fallbackCurrency: string,
+): MigrationReadinessResult {
+  if (!server || !Array.isArray(server.accounts) ||
+      !safeCents(server.totalDebit) || !safeCents(server.totalCredit) ||
+      typeof server.isBalanced !== 'boolean') {
+    throw new Error('Server trial balance is unavailable or invalid.');
+  }
+  const seenAccountIds = new Set<string>();
+  let rawDebit = 0;
+  let rawCredit = 0;
+  let ledgerDebitCents = 0;
+  let ledgerCreditCents = 0;
+  for (const acc of server.accounts) {
+    if (!acc || typeof acc.id !== 'string' || !acc.id.trim() ||
+        typeof acc.name !== 'string' || !acc.name.trim() ||
+        !safeCents(acc.debit) || !safeCents(acc.credit) || acc.debit < 0 || acc.credit < 0) {
+      throw new Error('Server returned an invalid account balance.');
+    }
+    if (seenAccountIds.has(acc.id)) throw new Error('Server returned a duplicate account id.');
+    seenAccountIds.add(acc.id);
+    rawDebit = addSafe(rawDebit, acc.debit);
+    rawCredit = addSafe(rawCredit, acc.credit);
+    const net = addSafe(acc.debit, -acc.credit);
+    ledgerDebitCents = addSafe(ledgerDebitCents, Math.max(0, net));
+    ledgerCreditCents = addSafe(ledgerCreditCents, Math.max(0, -net));
+  }
+  if (rawDebit !== server.totalDebit || rawCredit !== server.totalCredit ||
+      server.isBalanced !== (rawDebit === rawCredit)) {
+    throw new Error('Server trial balance does not reconcile to its account rows.');
+  }
+
+  const controls = server.migrationControls;
+  const currency = controls?.currency || fallbackCurrency;
+  const source = readSourceTrialBalance(sourceCsv, currency);
+  if (source.lines.length === 0) {
+    throw new Error(source.problems[0] || 'The Trial Balance file has no accounts.');
+  }
+
+  const chart: ChartAccount[] = controls
+    ? controls.chartAccounts.map(c => ({
+        id: c.id,
+        uid: '',
+        workspaceId: '',
+        code: c.code || '',
+        name: c.name,
+        type: c.type,
+        category: c.category,
+        balanceCents: 0,
+      }))
+    : server.accounts.map(a => ({
+        id: a.id,
+        uid: '',
+        workspaceId: '',
+        code: '',
+        name: a.name,
+        type: 'asset' as ChartAccount['type'],
+        category: 'Cash' as ChartAccount['category'],
+        balanceCents: 0,
+      }));
+
+  const acceptance = compareImport(source, chart, server.accounts, controls?.defaultAccountMappings);
+  const subledgerProblems: string[] = [];
+  if (controls) {
+    const { glControls, subledgerControls } = controls;
+    if (subledgerControls.openArCount > 0 && subledgerControls.openArCents !== glControls.arCents) {
+      subledgerProblems.push(
+        `Open A/R documents (${formatDecimal(subledgerControls.openArCents, currency)}) do not match the ledger A/R control (${formatDecimal(glControls.arCents, currency)}).`,
+      );
+    }
+    if (subledgerControls.openApCount > 0 && subledgerControls.openApCents !== glControls.apCents) {
+      subledgerProblems.push(
+        `Open A/P documents (${formatDecimal(subledgerControls.openApCents, currency)}) do not match the ledger A/P control (${formatDecimal(glControls.apCents, currency)}).`,
+      );
+    }
+  }
+
+  const problems = [...acceptance.problems, ...subledgerProblems];
+  const tbMatch = acceptance.differences.length === 0 &&
+    ledgerDebitCents === source.totalDebitCents &&
+    ledgerCreditCents === source.totalCreditCents &&
+    acceptance.problems.length === 0;
+  const ready = Boolean(
+    controls &&
+    server.isBalanced &&
+    acceptance.accepted &&
+    subledgerProblems.length === 0 &&
+    ledgerDebitCents === source.totalDebitCents &&
+    ledgerCreditCents === source.totalCreditCents,
+  );
+
+  return {
+    currency,
+    sourceDebitCents: source.totalDebitCents,
+    sourceCreditCents: source.totalCreditCents,
+    ledgerDebitCents,
+    ledgerCreditCents,
+    debitDifferenceCents: ledgerDebitCents - source.totalDebitCents,
+    creditDifferenceCents: ledgerCreditCents - source.totalCreditCents,
+    checks: controls ? acceptance.checks : [],
+    differences: acceptance.differences,
+    agreeing: acceptance.agreeing,
+    problems,
+    hasServerControls: Boolean(controls),
+    tbMatch,
+    ready,
+    ...(controls ? { subledgerControls: controls.subledgerControls, glControls: controls.glControls } : {}),
   };
 }

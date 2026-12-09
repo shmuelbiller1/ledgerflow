@@ -12,6 +12,38 @@ import { REGISTERED_COMMAND_NAMES } from '../../sdk/commands.generated';
 import { renderCommandArtifacts } from '../../scripts/generate-commands';
 import type { CommandInput } from '../../sdk/commands.generated';
 
+test('adding unrelated commands does not renumber existing generated schemas or manifest imports', () => {
+  const before = renderCommandArtifacts();
+  const base = commandRegistry.list()[0];
+  const remove: Array<() => void> = [];
+  try {
+    for (const suffix of ['first', 'second']) {
+      remove.push(commandRegistry.register({
+        ...base,
+        name: `aaregeneration.${suffix}`,
+        input: z.object({ stableGenerationProbe: z.string().min(137).max(911) }).strict(),
+        describe: {
+          sentence: `Stable identifier regression ${suffix}.`,
+          example: { stableGenerationProbe: `Unique regression example ${suffix}` },
+          refusals: [{ code: 'INVALID_INPUT', when: `Unique regression condition ${suffix}`, next: `Unique regression recovery ${suffix}` }],
+        },
+      }));
+    }
+    const after = renderCommandArtifacts();
+    for (const [file, content] of Object.entries(before)) {
+      if ((file.startsWith('src/lib/commandSchemas.generated/') && !file.endsWith('/shared.ts'))
+        || file.startsWith('src/lib/commandManifests.generated/')) {
+        assert.equal(after[file], content, `${file} must not change when unrelated commands are added`);
+      }
+    }
+    assert.ok(after['src/lib/commandSchemas.generated/aaregeneration_first.ts']);
+    assert.ok(after['src/lib/commandSchemas.generated/aaregeneration_second.ts']);
+  } finally {
+    for (const unregister of remove.reverse()) unregister();
+  }
+  assert.deepEqual(renderCommandArtifacts(), before, 'temporary commands leave no registry or generator state');
+});
+
 test('generated SDK inputs follow command schemas while remaining browser-safe', () => {
   const alertInput: CommandInput<'alerts.update'> = { cashLowCents: 50000, closeReminderDay: 5, budgetAlerts: true };
   const customerInput: CommandInput<'customer.create'> = { customer: { name: 'Acme' } };

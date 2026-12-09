@@ -35,6 +35,14 @@ export interface ConsigneeLocationMark {
   customerId: string;
 }
 
+export interface ConsignorLocationMark {
+  kind: 'from-supplier';
+  vendorId: string;
+  unitCost?: { cents: number; currency: string };
+}
+
+export type ConsignmentLocationMark = ConsigneeLocationMark | ConsignorLocationMark;
+
 export interface DimensionNode {
   id: string;            // The short code, e.g. "P1"
   dimensionId: string;   // Maps to DimensionDefinition.id, e.g. "property"
@@ -44,8 +52,8 @@ export interface DimensionNode {
   /** EU-E3: the value this one sits under, in the same label (Region → Property → Unit) */
   parentId?: string;
   createdAt?: string;
-  /** BF-05 phase 1: marks a Location label value as ours held at a customer (consignee). */
-  consignment?: ConsigneeLocationMark | null;
+  /** BF-05: marks a Location label value as ours held at a customer (`at-customer`) or supplier-owned held here (`from-supplier`). */
+  consignment?: ConsignmentLocationMark | null;
 }
 
 export interface SplitAllocation {

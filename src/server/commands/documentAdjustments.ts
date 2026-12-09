@@ -1,3 +1,5 @@
+import { id200, optionalText, positiveInt, integer, optionalId200, optionalText300, z } from '../../lib/validation';
+import { ownerOrAccountantRequired, viewerForbidden } from './sharedRefusals';
 /**
  * Writing off a bad debt (K-19) and spreading a bill's expense or an invoice's income over months
  * (K-17, K-16) — and the undos. Each service already owned its rule, its transaction, its audit line
@@ -6,23 +8,23 @@
  * the rest and writes. They deliberately declare no `dated`: the service's lock answer is a 409 with
  * its own words, and the runner's dated check answers 400 before the service is reached.
  */
-import { z } from 'zod';
+
 import { reverseWriteOff, writeOffInvoice } from '../services/badDebtService';
 import { spreadBillExpense, spreadInvoiceRevenue, undoBillSpread, undoInvoiceSpread } from '../services/prepaidService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
 const WRITERS = ['owner', 'accountant', 'bookkeeper'] as const;
 const ADMINS = ['owner', 'accountant'] as const;
-const id = z.string().min(1).max(200);
+const id = id200;
 
 // --------------------------------------------------------------------------- bad debt
 
 export const invoiceWriteOffInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   invoiceId: id,
-  badDebtAccountId: z.string().min(1).max(200).optional(),
-  date: z.string().optional(),
-  reason: z.string().max(300).optional(),
+  badDebtAccountId: optionalId200,
+  date: optionalText,
+  reason: optionalText300,
 }).strict();
 
 type WriteOffInput = z.output<typeof invoiceWriteOffInput>;
@@ -53,17 +55,17 @@ export const invoiceWriteOffCommand: CommandDefinition<typeof invoiceWriteOffInp
     refusals: [
       { code: 'INVALID_INPUT', when: 'The invoice or the bad debt account is not a real one, or the date is not a day.', next: 'Send the invoice, a real date and an expense account for the bad debt.' },
       { code: 'CONFLICT', when: 'The invoice is a draft, void, cancelled or already paid, or nothing is left to write off.', next: 'Write off only an open invoice that still owes money.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner or an accountant.', next: 'Ask an owner or an accountant.' },
+      ownerOrAccountantRequired,
       { code: 'PERIOD_LOCKED', when: 'The write-off date is in a closed period.', next: 'Choose an open date.' },
     ],
   },
 };
 
 export const invoiceWriteOffReverseInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   invoiceId: id,
-  date: z.string().optional(),
-  reason: z.string().max(300).optional(),
+  date: optionalText,
+  reason: optionalText300,
 }).strict();
 
 export const invoiceWriteOffReverseCommand: CommandDefinition<typeof invoiceWriteOffReverseInput, Record<string, unknown>> = {
@@ -96,17 +98,17 @@ export const invoiceWriteOffReverseCommand: CommandDefinition<typeof invoiceWrit
 // --------------------------------------------------------------------------- prepaid expense (bill)
 
 const spreadBase = {
-  workspaceId: z.string().min(1).max(200).optional(),
-  amountCents: z.number().int().positive(),
-  months: z.number().int().min(2).max(60),
+  workspaceId: optionalId200,
+  amountCents: positiveInt,
+  months: integer.min(2).max(60),
   startMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
 };
 
 export const billSpreadInput = z.object({
   ...spreadBase,
   billId: id,
-  expenseAccountId: z.string().min(1).max(200),
-  prepaidAccountId: z.string().min(1).max(200).optional(),
+  expenseAccountId: id200,
+  prepaidAccountId: optionalId200,
 }).strict();
 
 export const billSpreadCommand: CommandDefinition<typeof billSpreadInput, Record<string, unknown>> = {
@@ -132,12 +134,12 @@ export const billSpreadCommand: CommandDefinition<typeof billSpreadInput, Record
     refusals: [
       { code: 'CONFLICT', when: 'The bill is not posted, is already spread, or its date is in a closed period.', next: 'Spread a posted bill that is not spread yet, from an open period.' },
       { code: 'INVALID_INPUT', when: 'The amount is more than the bill, the months are outside 2–60, or the account is not an expense account.', next: 'Choose an expense account and no more than the bill over 2 to 60 months.' },
-      { code: 'FORBIDDEN', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper.' },
+      viewerForbidden,
     ],
   },
 };
 
-export const billSpreadUndoInput = z.object({ workspaceId: z.string().min(1).max(200).optional(), billId: id }).strict();
+export const billSpreadUndoInput = z.object({ workspaceId: optionalId200, billId: id }).strict();
 
 export const billSpreadUndoCommand: CommandDefinition<typeof billSpreadUndoInput, Record<string, unknown>> = {
   name: 'bill.spreadundo', apiKeyScope: 'write:transactions',
@@ -166,8 +168,8 @@ export const billSpreadUndoCommand: CommandDefinition<typeof billSpreadUndoInput
 export const invoiceSpreadInput = z.object({
   ...spreadBase,
   invoiceId: id,
-  revenueAccountId: z.string().min(1).max(200),
-  deferredAccountId: z.string().min(1).max(200).optional(),
+  revenueAccountId: id200,
+  deferredAccountId: optionalId200,
 }).strict();
 
 export const invoiceSpreadCommand: CommandDefinition<typeof invoiceSpreadInput, Record<string, unknown>> = {
@@ -193,12 +195,12 @@ export const invoiceSpreadCommand: CommandDefinition<typeof invoiceSpreadInput, 
     refusals: [
       { code: 'CONFLICT', when: 'The invoice is not issued, is already spread, or its date is in a closed period.', next: 'Spread an issued invoice that is not spread yet, from an open period.' },
       { code: 'INVALID_INPUT', when: 'The amount is more than the invoice, the months are outside 2–60, or the account is not income.', next: 'Choose an income account and no more than the invoice over 2 to 60 months.' },
-      { code: 'FORBIDDEN', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper.' },
+      viewerForbidden,
     ],
   },
 };
 
-export const invoiceSpreadUndoInput = z.object({ workspaceId: z.string().min(1).max(200).optional(), invoiceId: id }).strict();
+export const invoiceSpreadUndoInput = z.object({ workspaceId: optionalId200, invoiceId: id }).strict();
 
 export const invoiceSpreadUndoCommand: CommandDefinition<typeof invoiceSpreadUndoInput, Record<string, unknown>> = {
   name: 'invoice.spreadundo', apiKeyScope: 'write:transactions',

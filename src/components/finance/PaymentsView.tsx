@@ -6,9 +6,11 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, parseLocalDate, cn, formatDate } from '../../lib/utils';
 
-import { DollarSign, Search, Eye, Download, Printer } from 'lucide-react';
+import { DollarSign, Search, Eye, Download, Paperclip, Printer, X } from 'lucide-react';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { useDialog } from '../../hooks/useDialog';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
+import AttachmentsPanel from '../common/AttachmentsPanel';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { LoadingState } from '../ui/LoadingState';
@@ -49,6 +51,8 @@ export default function PaymentsView() {
     (alloc.documentType === 'bill' ? numbers.bill : numbers.invoice).get(alloc.documentId) || `#${alloc.documentId.slice(0, 8)}`;
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const [previewPayment, setPreviewPayment] = useState<import("../../types").Payment | null>(null);
+  const [filesPayment, setFilesPayment] = useState<import("../../types").Payment | null>(null);
+  const filesDialog = useDialog(() => setFilesPayment(null), Boolean(filesPayment));
   
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -147,6 +151,15 @@ columns={[
                       ))}
                     </div>) },
 { id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: payment } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        aria-label={`Files for payment ${payment.reference || payment.contactName || payment.id}`}
+                        onClick={() => setFilesPayment(payment)}
+                        className="p-2 text-[var(--muted)] hover:text-indigo-600 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                        title="Attached files"
+                      >
+                        <Paperclip aria-hidden="true" size={16} />
+                      </button>
                       <button aria-label="Preview PDF Receipt"
                         onClick={() => setPreviewPayment(payment)}
                         className="p-2 text-[var(--muted)] hover:text-indigo-600 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
@@ -185,6 +198,38 @@ columns={[
           workspaceId={currentWorkspaceId || 'default'}
           filename={`receipt_${previewPayment.number || previewPayment.id}.pdf`}
         />
+      )}
+
+      {filesPayment && (
+        <div
+          {...filesDialog.dialogProps}
+          className="fixed inset-0 z-[220] flex items-center justify-center bg-black/50 p-4"
+        >
+          <div
+            className="w-full max-w-xl rounded-2xl bg-[var(--surface)] border border-[var(--line)] shadow-xl p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
+              <h2 id={filesDialog.titleId} className="text-sm font-bold text-[var(--text)]">
+                Payment files · {filesPayment.reference || filesPayment.contactName || filesPayment.id}
+              </h2>
+              <button
+                type="button"
+                aria-label="Close payment files"
+                onClick={() => setFilesPayment(null)}
+                className="p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
+              >
+                <X aria-hidden="true" size={16} />
+              </button>
+            </div>
+            <AttachmentsPanel
+              target={{
+                collection: 'payments',
+                id: filesPayment.id,
+                label: `Payment ${filesPayment.reference || filesPayment.number || filesPayment.id}`.trim(),
+              }}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { trimmedNonempty, optionalBool, trimmedId200, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import { guardPlainRecordDelete, guardPlainRecordSave } from './plainRecordGuards';
 import { guardPurchaseOrderApproval } from './purchaseOrderApprovalGuard';
@@ -22,13 +23,13 @@ import type { CommandContext, CommandDefinition } from './types';
  * command that owns the meaning of those rows. Nor is it a way to create a row with an id someone else chose and
  * overwrite it: a create whose id already exists is a `CONFLICT`, never a silent replace.
  */
-const idSchema = z.string().trim().min(1).max(400).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = trimmedNonempty.max(400).refine(id => !id.includes('/'), 'Id cannot contain a slash');
 
 const collectionSchema = z.enum([...PLAIN_RECORD_COLLECTIONS] as [PlainRecordCollection, ...PlainRecordCollection[]]);
 
 /** Segments that would walk into the prototype chain instead of into the record. */
 const PROTOTYPE_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
-const fieldPathSchema = z.string().trim().min(1).max(200)
+const fieldPathSchema = trimmedId200
   .refine(path => !path.includes('/'), 'A field path cannot contain a slash')
   .refine(path => path.split('.').every(part => !PROTOTYPE_SEGMENTS.has(part)), 'A field path cannot name a prototype key');
 
@@ -44,7 +45,7 @@ export const recordSaveInput = z.object({
    */
   unset: z.array(fieldPathSchema).max(50).optional(),
   /** explicit, so "replace this row" and "make this row" are different requests rather than a guess */
-  create: z.boolean().optional(),
+  create: optionalBool,
 }).strict().refine(input => Object.keys(input.data).length > 0 || (input.unset?.length ?? 0) > 0,
   { message: 'Send at least one field to write or remove', path: ['data'] });
 

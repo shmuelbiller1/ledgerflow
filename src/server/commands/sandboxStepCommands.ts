@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { nonempty, id200, integer, optionalText, optionalBool, z } from '../../lib/validation';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { STAGE_KINDS } from '../../lib/stages';
 import { BrandingSchema } from '../../lib/branding';
@@ -43,20 +43,20 @@ const validDisplayLocale = (value: string) => {
   try { return Intl.getCanonicalLocales(value).length === 1; } catch { return false; }
 };
 export const floMoneyDisplay = z.object({
-  locale: z.string().min(1).max(64).regex(/^[A-Za-z0-9-]+$/).refine(validDisplayLocale, 'Use a valid locale'),
+  locale: nonempty.max(64).regex(/^[A-Za-z0-9-]+$/).refine(validDisplayLocale, 'Use a valid locale'),
   negativeStyle: z.enum(['minus', 'accounting']),
 }).strict();
 const storedMoneyDisplay = floMoneyDisplay.partial();
 // Inline image payloads can be very large and cannot be meaningfully reviewed in chat.
 export const floBranding = BrandingSchema.omit({ logoDataUrl: true });
-const ratesMap = z.record(z.string().min(1).max(200), z.number().int().nonnegative().safe());
+const ratesMap = z.record(id200, integer.nonnegative().safe());
 export const floRates = z.object({ projects: ratesMap.optional(), customers: ratesMap.optional(), people: ratesMap.optional() }).strict()
   .refine(value => Object.values(value).reduce((count, map) => count + Object.keys(map ?? {}).length, 0) <= 50, 'At most 50 rates per replacement');
-export const floOpening = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), balances: z.array(z.object({ accountId: z.string().min(1).max(127), amountCents: z.number().int().safe() }).strict()).min(1).max(50) }).strict()
+export const floOpening = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), balances: z.array(z.object({ accountId: nonempty.max(127), amountCents: integer.safe() }).strict()).min(1).max(50) }).strict()
   .refine(value => value.balances.every(row => row.amountCents !== 0), 'Remove zero balances; use setup complete to start from zero')
   .refine(value => new Set(value.balances.map(row => row.accountId)).size === value.balances.length, 'List each account once');
-const templateLine = z.object({ accountId: z.string(), debitCents: z.number().int().nonnegative().safe(), creditCents: z.number().int().nonnegative().safe(), dimensions: z.record(z.string(), z.string()).optional() }).strict();
-const storedTemplate = z.object({ id: z.string(), workspaceId: z.string(), kind: z.literal('journalTemplate'), name: z.string(), description: z.string().optional(), adjusting: z.boolean().optional(), lines: z.array(templateLine).max(100), createdBy: z.string().optional(), createdAt: z.string().optional(), updatedAt: z.string().optional() }).strict();
+const templateLine = z.object({ accountId: z.string(), debitCents: integer.nonnegative().safe(), creditCents: integer.nonnegative().safe(), dimensions: z.record(z.string(), z.string()).optional() }).strict();
+const storedTemplate = z.object({ id: z.string(), workspaceId: z.string(), kind: z.literal('journalTemplate'), name: z.string(), description: optionalText, adjusting: optionalBool, lines: z.array(templateLine).max(100), createdBy: optionalText, createdAt: optionalText, updatedAt: optionalText }).strict();
 
 /** Individually reviewed commands; neither workspace nor stages is admitted wholesale. */
 const EXTRA_STEPS: ReadonlySet<string> = new Set([
@@ -112,7 +112,9 @@ export function stepRisk(name: string): CommandRisk {
 //  - vendor.portallinkcreate/revoke (G-17): a link that lets someone outside send files into the books'
 //    inbox is made by a signed-in owner or accountant, never drafted, like the other links sent to people.
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
-  'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock']);
+  'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
+  // Supplier-owned stock needs its own independent assistant-admission review.
+  'inventory.consignmentmove']);
 
 export function stepCommand(name: string) {
   const command = commandRegistry.get(name);
