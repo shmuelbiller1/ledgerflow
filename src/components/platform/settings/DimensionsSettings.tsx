@@ -17,6 +17,7 @@ import { RecordInlineField } from '../../ui/RecordInlineField';
 import { WorkspaceDimensionName } from './WorkspaceDimensionName';
 import { RequiredLabelRules } from './RequiredLabelRules';
 import { LabelRoles } from './LabelRoles';
+import { LabelImportExport } from './LabelImportExport';
 import { hasRoleAtLeast, useCurrentRole } from '../../../hooks/useCurrentRole';
 import React, { useState, useEffect, useRef } from 'react';
 import { Plus, Archive, Check, Database, Layers, RefreshCw, ShieldCheck, Lock } from 'lucide-react';
@@ -732,6 +733,8 @@ columns={[
       <RequiredLabelRules dimensions={dimensions}
         onSaved={saved => setDimensions(prev => prev.map(d => ({ ...d, requiredOn: saved.find(x => x.id === d.id)?.requiredOn })))} />
       <LabelRoles dimensions={dimensions} onSaved={saved => setDimensions(prev => prev.map(d => ({ ...d, role: saved.find(x => x.id === d.id)?.role })))} />
+      {/* labels in and out: the import saves label types itself, so the list here follows it, keeping edits not yet saved */}
+      <LabelImportExport onAxesChanged={next => setDimensions(prev => next.map(axis => prev.find(d => d.id === axis.id) ?? axis))} />
 
       {/* Save Button Bar — saving the label axes is workspace.dimensionaxes, which only owners and accountants may run */}
       {canAdmin && (

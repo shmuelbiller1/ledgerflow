@@ -14,6 +14,7 @@ import { resolveAccountRole } from '../../lib/accountUtils';
 import { QBOMigrationWizardView } from './QBOMigrationWizardView';
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
+import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -36,7 +37,12 @@ interface ParsedRow {
   netCents: number;
   class?: string;
   location?: string;
+  /** the row in the file (1-based, header counted), for messages; not part of the row's id */
+  fileRow?: number;
 }
+
+/** A QuickBooks row's Class and Location, as labels for both lines of its entry (AI #5 batch, 7 Dec). */
+const qbLabelPicks = (row: ParsedRow) => [{ label: 'Class', value: row.class ?? '' }, { label: 'Location', value: row.location ?? '' }];
 
 interface AccountMapping {
   qbAccount: string;
@@ -46,7 +52,11 @@ interface AccountMapping {
   targetAccountName: string;
 }
 
-function useQBOMigrationWizardModel({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
+  isOpen: boolean; onClose: () => void;
+  /** Injected by tests: where the Class/Location labels are read from and written to. */
+  labelsIo?: Pick<import('../../lib/importLineLabels').ImportLabelsOptions, 'readSaved' | 'writes'>;
+}) {
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const [step, setStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -65,6 +75,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose }: { isOpen: boolean; onCl
   const accounts = useLedgerStore(s => s.accounts) || [];
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId) || 'default';
   const user = useAuthStore(s => s.user);
+  const role = useCurrentRole();
   const { addEntity } = useEntityOperations();
 
   // J-11 (#903): a refused read clears every earlier result and says what to do next, in the dialog.
@@ -254,7 +265,8 @@ function useQBOMigrationWizardModel({ isOpen, onClose }: { isOpen: boolean; onCl
           creditCents,
           netCents,
           class: cls,
-          location: loc
+          location: loc,
+          fileRow: r + 1
         });
 
         accountCounts[account] = (accountCounts[account] || 0) + 1;
@@ -454,6 +466,12 @@ function useQBOMigrationWizardModel({ isOpen, onClose }: { isOpen: boolean; onCl
         // #904 (Gitar on #974): each entry's id comes from its own row, so a retry (also of a corrected file)
         // keeps the ids of rows already saved; those are left out below and the server refuses them anyway
         const rowIds = await mi.migrationRowIds(currentWorkspaceId, parsedRows);
+        // AI #5 (7 Dec): QuickBooks Class and Location become labels on each line. The books get the values they
+        // lack before any account or entry is written; a name that cannot be used stops the import here.
+        const ll = await import('../../lib/importLineLabels');
+        const labels = await ll.prepareImportLabels(currentWorkspaceId,
+          ll.lineLabelRows(parsedRows.map((row, i) => ({ row: row.fileRow ?? i + 2, picks: qbLabelPicks(row) }))),
+          { canAddLabelType: hasRoleAtLeast(role, 'accountant'), ...labelsIo });
         // 1. Create missing accounts in chartAccounts with type-based GAAP numbering
         const createdAccountMap: Record<string, string> = {};
         const updatedAccounts = [...accounts];
@@ -555,18 +573,22 @@ function useQBOMigrationWizardModel({ isOpen, onClose }: { isOpen: boolean; onCl
           const primaryAmt = row.netCents >= 0 ? row.debitCents : -row.creditCents;
           const splitAmt = -primaryAmt;
 
+          // the row's Class and Location on both lines: the posting and the line it is split against
+          const lineLabels = ll.lineLabels(labels.plan, qbLabelPicks(row));
           const lines = [
             {
               accountId: primaryAccId,
               accountName: primaryAccName,
               amountCents: primaryAmt,
-              description: row.memo
+              description: row.memo,
+              ...(lineLabels ? { dimensions: lineLabels } : {})
             },
             {
               accountId: splitAccId,
               accountName: splitAccName,
               amountCents: splitAmt,
-              description: row.memo
+              description: row.memo,
+              ...(lineLabels ? { dimensions: { ...lineLabels } } : {})
             }
           ];
 
@@ -582,8 +604,6 @@ function useQBOMigrationWizardModel({ isOpen, onClose }: { isOpen: boolean; onCl
             status: 'completed',
             type: 'actual',
             lines,
-            classId: row.class,
-            locationId: row.location,
             // #904: no client time in the body, so an unchanged retry is the same request (the server stamps createdAt)
             metadata: {
               importedFrom: 'quickbooks',
@@ -629,7 +649,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose }: { isOpen: boolean; onCl
 
         // rows matching one already in the books are skipped, and said so (Codex on #974: never silently)
         if (skipped > 0) toast.message?.(`${skipped} row(s) were already imported and were skipped. If they are separate transactions, change their memo or reference and import them again.`);
-        toast.success(`Successfully migrated ${parsedRows.length - skipped} transactions into ${BRAND_NAME}!`);
+        toast.success(`Successfully migrated ${parsedRows.length - skipped} transactions into ${BRAND_NAME}!${labels.summary ? ` Labels added: ${labels.summary}.` : ''}`);
         setIsProcessing(false);
         onClose();
       } catch (err) {

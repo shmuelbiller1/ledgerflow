@@ -258,6 +258,7 @@ test.describe('View Registry & Navigation Coverage Suite', () => {
     { label: 'Currencies', componentName: 'CurrenciesSettingsView' },
     { label: 'Groups of books', componentName: 'GroupsSettingsView' },
     { label: 'Tax profiles', componentName: 'TaxProfilesSettingsView' },
+    { label: 'Facts', componentName: 'FactsSettingsView' },
     { label: 'Custom fields', componentName: 'CustomFieldsSettingsView' },
   ];
 

@@ -243,6 +243,7 @@
       "rules",
       "dimensions",
       "tax-profiles",
+      "facts",
       "appearance",
       "team",
       "billing",
