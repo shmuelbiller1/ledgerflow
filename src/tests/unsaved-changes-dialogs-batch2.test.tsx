@@ -232,4 +232,22 @@ describe('F-9 batch 2: unsaved-changes guards on remaining write dialogs', () =>
     assert.equal(closed, 1);
     assert.equal(prompts.length, 0);
   });
+
+  test('PartyModal clears discarded edits on confirmed close so reopening starts pristine', () => {
+    let open = true;
+    const view = render(<CustomerModal isOpen={open} onClose={() => { open = false; }} onSave={() => {}} />);
+    act(() => {
+      fireEvent.change(view.getByLabelText('Customer Name'), { target: { value: 'Unsaved contact' } });
+    });
+    confirmAnswer = true;
+    act(() => {
+      fireEvent.click(view.getByRole('button', { name: 'Cancel' }));
+    });
+    assert.equal(open, false);
+
+    view.rerender(<CustomerModal isOpen={false} onClose={() => {}} onSave={() => {}} />);
+    view.rerender(<CustomerModal isOpen onClose={() => { open = false; }} onSave={() => {}} />);
+    assert.equal((view.getByLabelText('Customer Name') as HTMLInputElement).value, '');
+    assert.equal(confirmUnsavedLeave(), true);
+  });
 });

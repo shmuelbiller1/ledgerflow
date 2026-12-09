@@ -130,7 +130,11 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
     contacts: state.contacts.map(({ rowKey: _k, ...rest }) => rest),
   });
   const dirty = isOpen && comparable(form) !== comparable(blank());
-  const guardedClose = useGuardedClose(dirty && !saving, side, onClose, isOpen);
+  const discardAndClose = () => {
+    setForm(blank());
+    onClose();
+  };
+  const guardedClose = useGuardedClose(dirty && !saving, side, discardAndClose, isOpen);
   const { dialogProps, titleId } = useDialog(guardedClose, isOpen);
   if (!isOpen) return null;
 
