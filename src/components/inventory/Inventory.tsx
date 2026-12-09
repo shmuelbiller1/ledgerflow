@@ -97,7 +97,7 @@ function InventoryForSession() {
   const [taxCategoryFilter, setTaxCategoryFilter] = useState('');
   const focusedItem = useRecordFocus('item', { ready: false, onFocus: () => { setSearchTerm(''); setCategoryFilter(''); setTaxCategoryFilter(''); } });
   const [isManagingCategories, setIsManagingCategories] = useState(false);
-  const baseCurrency = useLedgerStore(s => s.baseCurrency) || 'USD';
+  const baseCurrency = useLedgerStore(s => s.baseCurrency);
   // J-15: "Export CSV" writes the shown rows in the shown order, hidden columns left out, prices in the books' decimals
   const itemExport = useMemo(() => itemListExport(baseCurrency, 'Export CSV'), [baseCurrency]);
   const role = useCurrentRole();
@@ -532,7 +532,7 @@ function InventoryForSession() {
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{formatCurrency(item.unitPriceCents)}</div>
+                  <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{formatCurrency(item.unitPriceCents, baseCurrency)}</div>
                   <div className={cn('text-xs font-mono font-bold', item.quantityAtHand <= item.reorderPoint ? 'text-rose-700 dark:text-rose-400' : 'text-[var(--muted)]')}>
                     Qty: {item.quantityAtHand}
                   </div>

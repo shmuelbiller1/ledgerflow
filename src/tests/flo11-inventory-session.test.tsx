@@ -97,3 +97,11 @@ test('switching identity closes an old item editor even in the same book', async
   act(() => useAuthStore.setState({ user: { ...user, uid: 'different-user' } }));
   assert.equal(screen.queryByRole('dialog'), null);
 });
+
+test('item card prices use the open book currency, including zero-decimal books', async () => {
+  setComponentWorkspace('viewer', 'JPY');
+  records = [row('Chair')];
+  render(<Inventory />);
+  assert.ok(await screen.findByText('Chair'));
+  assert.match(document.body.textContent || '', /[¥￥]100/);
+});
