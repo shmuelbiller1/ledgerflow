@@ -15,7 +15,7 @@ export function useScopedRecord<T extends { id: string; workspaceId?: string }>(
   const key = enabled && workspaceId ? JSON.stringify([collection, id, workspaceId, sessionKey]) : null;
   const [retry, setRetry] = useState(0);
   // A new token also distinguishes a disabled/re-enabled subscription with the same book and user.
-  const token = useMemo(() => ({ key, retry }), [key, retry]);
+  const token = useMemo(() => ({ key }), [key]);
   const [result, setResult] = useState<{ token: object; status: 'found' | 'missing' | 'error'; record?: T } | null>(null);
 
   useEffect(() => {
@@ -30,14 +30,14 @@ export function useScopedRecord<T extends { id: string; workspaceId?: string }>(
         } else {
           setResult({ token, status: 'found', record: { ...data, id } as T });
         }
-      }, () => { if (active) setResult({ token, status: 'error' }); });
+      }, () => { if (active) setResult(previous => ({ token, status: 'error', record: previous?.token === token ? previous.record : undefined })); });
       return () => { active = false; unsubscribe(); };
     } catch {
       // Invalid document paths are reported as read failures, not missing records.
       queueMicrotask(() => { if (active) setResult({ token, status: 'error' }); });
     }
     return () => { active = false; };
-  }, [key, token, collection, id, workspaceId]);
+  }, [key, token, retry, collection, id, workspaceId]);
 
   const current = key && result?.token === token ? result : null;
   return { status: key ? current?.status ?? 'loading' : 'idle', record: current?.record, retry: () => setRetry(n => n + 1) } as const;

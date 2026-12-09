@@ -464,16 +464,18 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
   };
 
   /** Optimistically applies transaction edits, registers any new dimension labels, and persists with workspace-scoped rollback on failure. */
-  const handleUpdateTransaction = async (id: string, updates: Partial<Transaction>): Promise<boolean> => {
+  const handleUpdateTransaction = async (id: string, updates: Partial<Transaction>, original?: Transaction): Promise<boolean> => {
     if (!user || !currentWorkspaceId) return false;
     // #107: a reply for this workspace never changes another workspace's list
     const scope = identityScope(currentIdentity, () => useAuthStore.getState().currentWorkspaceId);
     
     const originalTransactions = [...useLedgerStore.getState().transactions];
     const txIndex = originalTransactions.findIndex(t => t.id === id);
-    if (txIndex === -1) return false;
-
-    const tx = originalTransactions[txIndex];
+    const tx = txIndex === -1 ? original : originalTransactions[txIndex];
+    if (!tx || tx.id !== id || tx.workspaceId !== currentWorkspaceId) {
+      toast.error('This transaction is no longer available in these books.');
+      return false;
+    }
     if (updates.date && isPeriodLocked(updates.date)) {
       toast.error("Period freeze active. Modification blocked.");
       return false;
@@ -503,8 +505,10 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
       updatedAt: optimisticUpdatedAt,
     };
     const nextTransactions = [...originalTransactions];
-    nextTransactions[txIndex] = updatedTx as Transaction;
-    setTransactions(nextTransactions);
+    if (txIndex !== -1) {
+      nextTransactions[txIndex] = updatedTx as Transaction;
+      setTransactions(nextTransactions);
+    }
     setIsSyncing(true);
 
     try {

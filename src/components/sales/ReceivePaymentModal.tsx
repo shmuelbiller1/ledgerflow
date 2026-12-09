@@ -16,6 +16,8 @@ import { describePaymentRefusal } from '../../lib/paymentRefusals';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { savedInOtherWorkspace, workspaceChangedSince } from '../../lib/saveWorkspace';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useScopedRecord } from '../../hooks/useScopedRecord';
+import type { Invoice, Bill } from '../../types';
 import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import WithholdingField, { type Withholding } from '../purchases/WithholdingField';
@@ -65,7 +67,7 @@ export default function ReceivePaymentModal({
 
   // #114: the same payment retried after a lost reply is recorded once (server idempotency)
   const paymentOps = useRef(new Map<string, string>());
-  const defaultsKey = JSON.stringify([defaultDirection, defaultContactId, defaultDocumentId, isOpen]);
+  const defaultsKey = JSON.stringify([defaultDirection, defaultContactId, defaultDocumentId, isOpen, currentWorkspaceId, user?.uid]);
   const [syncedKey, setSyncedKey] = useState(defaultsKey);
   const [dirty, setDirty] = usePageSyncedState<boolean>(defaultsKey, false, false);
   const [direction, setDirection] = usePageSyncedState<'received' | 'made'>(defaultsKey, defaultDirection, defaultDirection);
@@ -106,13 +108,20 @@ export default function ReceivePaymentModal({
   const pickedAccount = cashAccounts.some(a => a.id === depositAccountId) ? depositAccountId : '';
   const selectedDepositAccountId = pickedAccount || paymentModeAccountId(method, cashAccounts, accountMappings);
 
+  const defaultStillSelected = Boolean(defaultDocumentId && direction === defaultDirection && contactId === defaultContactId);
+  const listedDefault = (direction === 'received' ? invoices : bills).find(d => d.id === defaultDocumentId && d.workspaceId === currentWorkspaceId);
+  const directDocument = useScopedRecord<Invoice | Bill>({ enabled: Boolean(isOpen && user && currentWorkspaceId && defaultStillSelected && !listedDefault),
+    collection: direction === 'received' ? 'invoices' : 'bills', id: defaultDocumentId, workspaceId: currentWorkspaceId, sessionKey: user?.uid || '' });
+
   // Filter target open documents
   // oldest first, so a payment settles the oldest invoices/bills first (the store lists newest first)
   const openDocs = useMemo(() => {
     const isReceived = direction === 'received';
+    const availableInvoices = directDocument.record && isReceived && !listedDefault ? [...invoices, directDocument.record as Invoice] : invoices;
+    const availableBills = directDocument.record && !isReceived && !listedDefault ? [...bills, directDocument.record as Bill] : bills;
     const raw = isReceived
-      ? (invoices || []).filter(inv => (!contactId || inv.customerId === contactId) && calculateAmountDue(inv) > 0 && inv.status !== 'void' && inv.status !== 'draft' && inv.status !== 'rejected')
-      : (bills || []).filter(b => (!contactId || b.vendorId === contactId) && calculateAmountDue(b) > 0 && b.status !== 'void' && b.status !== 'draft');
+      ? (availableInvoices || []).filter(inv => inv.workspaceId === currentWorkspaceId && (!contactId || inv.customerId === contactId) && calculateAmountDue(inv) > 0 && inv.status !== 'void' && inv.status !== 'draft' && inv.status !== 'rejected')
+      : (availableBills || []).filter(b => b.workspaceId === currentWorkspaceId && (!contactId || b.vendorId === contactId) && calculateAmountDue(b) > 0 && b.status !== 'void' && b.status !== 'draft');
     return raw.map(d => ({
       id: d.id,
       number: d.number || d.id,
@@ -124,7 +133,8 @@ export default function ReceivePaymentModal({
       rate: d.exchangeRate && d.exchangeRate > 0 ? d.exchangeRate : 1,
       type: (isReceived ? 'invoice' : 'bill') as 'invoice' | 'bill',
     })).sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number));
-  }, [direction, contactId, invoices, bills, homeCurrency]);
+  }, [direction, contactId, invoices, bills, homeCurrency, directDocument.record, listedDefault, currentWorkspaceId]);
+  const requestedDocumentUnavailable = defaultStillSelected && (directDocument.status === 'error' || !openDocs.some(doc => doc.id === defaultDocumentId));
 
   // Pre-fill the requested document once for each document list/default combination.
   if (defaultDocumentId && (prefillSource?.documentId !== defaultDocumentId || prefillSource.documents !== openDocs)) {
@@ -198,6 +208,10 @@ export default function ReceivePaymentModal({
     e.preventDefault();
     if (!currentWorkspaceId || !user) {
       toast.error('Workspace or user context missing');
+      return;
+    }
+    if (requestedDocumentUnavailable) {
+      toast.error('The selected document is not available for payment.');
       return;
     }
     if (paymentAmountCents <= 0) {
@@ -333,6 +347,7 @@ export default function ReceivePaymentModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          {requestedDocumentUnavailable && <div role="status">{directDocument.status === 'error' ? <>Could not load the selected document. <button type="button" onClick={directDocument.retry}>Try again</button></> : directDocument.status === 'loading' ? 'Loading the selected document…' : 'The selected document is not available for payment.'}</div>}
           {/* Direction toggle */}
           <div className="grid grid-cols-2 gap-3 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
             {(['received', 'made'] as const).map(mode => (
@@ -584,7 +599,7 @@ export default function ReceivePaymentModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || requestedDocumentUnavailable}
               className="px-5 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors disabled:opacity-50 inline-flex items-center gap-2"
             >
               {isSubmitting ? 'Posting Payment...' : 'Record & Post Payment'}

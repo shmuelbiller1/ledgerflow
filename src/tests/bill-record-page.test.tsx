@@ -551,6 +551,7 @@ test('Purchases rechecks the current bill if it becomes paid during Void confirm
   const updates: string[] = [];
   globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input).includes('/commands/bill.update')) updates.push(String(input));
+    if (String(input).includes('/rest/v1/bills')) return Promise.resolve(new Response(JSON.stringify([{ id: 'b1', data: confirmed ? currentBill({ status: 'paid', amountPaidCents: 12000 }) : currentBill() }]), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     return fetchBefore(input, init);
   }) as typeof fetch;
   window.confirm = () => {
@@ -603,4 +604,27 @@ test('party record next-step actions open the existing forms with the correct pa
   assert.ok(screen.getByRole('dialog', { name: 'Record New Bill' }));
   assert.equal((screen.getByLabelText('Vendor') as HTMLSelectElement).value, vendor.id);
   purchases.unmount();
+});
+
+test('a bill outside the capped list can be voided only after two fresh scoped reads', async () => {
+  const priorConfirm = window.confirm;
+  const priorFetch = globalThis.fetch;
+  let reads = 0;
+  const writes: unknown[] = [];
+  useLedgerStore.setState({ bills: [], truncatedCollections: { bills: true } });
+  window.confirm = () => true;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes('/rest/v1/bills')) { reads++; return Response.json([{ id: 'bill-1', data: currentBill() }]); }
+    if (url.includes('/commands/bill.update')) { writes.push(JSON.parse(String(init?.body))); return Response.json({ status: 'success', data: {} }); }
+    return priorFetch(input, init);
+  }) as typeof fetch;
+  try {
+    render(<Purchases />);
+    act(() => useUIStore.getState().openRecord({ type: 'bill', id: 'bill-1' }));
+    assert.ok(await screen.findByRole('heading', { name: 'Bill B-24' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Void' }));
+    await waitFor(() => assert.equal(writes.length, 1));
+    assert.ok(reads >= 3, 'initial direct read plus checks before and after confirmation');
+  } finally { window.confirm = priorConfirm; globalThis.fetch = priorFetch; }
 });

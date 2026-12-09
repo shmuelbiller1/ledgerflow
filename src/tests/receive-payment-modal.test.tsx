@@ -28,13 +28,13 @@ function seed() {
     vendors: [makeVendor({ id: 'v1', name: 'Paper Co' })],
     invoices: [
       // newest first, as the store keeps them
-      makeInvoice({ id: 'i2', number: 'INV-2', customerId: 'c1', status: 'partial' as never, amountCents: 10000, amountPaidCents: 2000, date: '2026-09-01' }),
-      makeInvoice({ id: 'i1', number: 'INV-1', customerId: 'c1', status: 'sent', amountCents: 10000, date: '2026-08-01' }),
-      makeInvoice({ id: 'i3', number: 'INV-3', customerId: 'c1', status: 'draft', amountCents: 5000 }),
-      makeInvoice({ id: 'i4', number: 'INV-4', customerId: 'c1', status: 'void', amountCents: 5000 }),
-      makeInvoice({ id: 'i5', number: 'INV-5', customerId: 'c2', status: 'sent', amountCents: 5000 }),
+      makeInvoice({ workspaceId: 'w1', id: 'i2', number: 'INV-2', customerId: 'c1', status: 'partial' as never, amountCents: 10000, amountPaidCents: 2000, date: '2026-09-01' }),
+      makeInvoice({ workspaceId: 'w1', id: 'i1', number: 'INV-1', customerId: 'c1', status: 'sent', amountCents: 10000, date: '2026-08-01' }),
+      makeInvoice({ workspaceId: 'w1', id: 'i3', number: 'INV-3', customerId: 'c1', status: 'draft', amountCents: 5000 }),
+      makeInvoice({ workspaceId: 'w1', id: 'i4', number: 'INV-4', customerId: 'c1', status: 'void', amountCents: 5000 }),
+      makeInvoice({ workspaceId: 'w1', id: 'i5', number: 'INV-5', customerId: 'c2', status: 'sent', amountCents: 5000 }),
     ],
-    bills: [makeBill({ id: 'b1', number: 'A-1', vendorId: 'v1', status: 'pending', amountCents: 4000 })],
+    bills: [makeBill({ workspaceId: 'w1', id: 'b1', number: 'A-1', vendorId: 'v1', status: 'pending', amountCents: 4000 })],
   });
 }
 
@@ -185,7 +185,7 @@ describe('Payment dialog', () => {
 describe('Paying a foreign-currency invoice (L-192)', () => {
   beforeEach(() => {
     seed();
-    useLedgerStore.setState({ invoices: [makeInvoice({ id: 'e1', number: 'EUR-1', customerId: 'c1', status: 'sent', amountCents: 10000, currency: 'EUR', exchangeRate: 1.1, date: '2026-09-01' })] });
+    useLedgerStore.setState({ invoices: [makeInvoice({ workspaceId: 'w1', id: 'e1', number: 'EUR-1', customerId: 'c1', status: 'sent', amountCents: 10000, currency: 'EUR', exchangeRate: 1.1, date: '2026-09-01' })] });
   });
   afterEach(() => cleanup());
 
@@ -255,4 +255,40 @@ describe('Payment dialog: an answer that cannot be read (#939)', () => {
     assert.ok(ids[0]);
     assert.equal(ids[1], ids[0], 'a retry cannot post a second payment');
   });
+});
+
+test('a capped invoice and bill are fetched for the selected payment and allocated, never from another book', async () => {
+  for (const side of ['received', 'made'] as const) {
+    seed();
+    const invoice = makeInvoice({ id: 'outside', workspaceId: 'w1', number: 'OUT-1', customerId: 'c1', status: 'sent', amountCents: 12000 });
+    const bill = makeBill({ id: 'outside', workspaceId: 'w1', number: 'OUT-1', vendorId: 'v1', status: 'approved', amountCents: 12000 });
+    useLedgerStore.setState({ invoices: [], bills: [] });
+    let post: Record<string, unknown> | null = null;
+    const oldFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/rest/v1/')) return new Response(JSON.stringify([{ id: 'outside', data: side === 'received' ? invoice : bill }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      if (url === '/api/v1/payments') post = JSON.parse(String(init?.body));
+      return new Response(JSON.stringify({ status: 'success' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    try {
+      render(<ReceivePaymentModal isOpen onClose={() => {}} defaultDirection={side} defaultContactId={side === 'received' ? 'c1' : 'v1'} defaultDocumentId="outside" />);
+      await waitFor(() => assert.equal((screen.getByLabelText('Allocation amount for document OUT-1') as HTMLInputElement).value, '120.00'));
+      await click('Record & Post Payment');
+      await waitFor(() => assert.ok(post));
+      assert.deepEqual((post as unknown as { allocations: unknown[] }).allocations, [{ documentId: 'outside', documentType: side === 'received' ? 'invoice' : 'bill', amountCents: 12000 }]);
+    } finally { cleanup(); globalThis.fetch = oldFetch; }
+  }
+});
+
+test('a foreign direct document cannot become an unallocated payment', async () => {
+  seed();
+  useLedgerStore.setState({ invoices: [] });
+  const oldFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify([{ id: 'outside', data: makeInvoice({ id: 'outside', workspaceId: 'other', customerId: 'c1', status: 'sent', amountCents: 12000 }) }]), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+  try {
+    render(<ReceivePaymentModal isOpen onClose={() => {}} defaultContactId="c1" defaultDocumentId="outside" />);
+    await waitFor(() => assert.match(screen.getByRole('status').textContent || '', /not available for payment/));
+    assert.equal((screen.getByRole('button', { name: 'Record & Post Payment' }) as HTMLButtonElement).disabled, true);
+  } finally { cleanup(); globalThis.fetch = oldFetch; }
 });

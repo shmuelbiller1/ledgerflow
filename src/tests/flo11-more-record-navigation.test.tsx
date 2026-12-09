@@ -103,3 +103,31 @@ test('a focused later-page item is revealed in the phone card layout', async () 
     assert.equal(card?.getAttribute('data-grid-active-row'), 'true');
   } finally { Object.defineProperty(window, 'innerWidth', { value: oldWidth, configurable: true }); }
 });
+
+test('account reveal does not undo a later manual collapse when balances refresh', async () => {
+  const accounts = [makeChartAccount({ id: 'parent', name: 'Parent', code: '100' }), makeChartAccount({ id: 'child', name: 'Child', code: '110', parentId: 'parent' })];
+  useUIStore.setState({ focusRecord: { type: 'account', id: 'child' } });
+  const view = render(<ChartOfAccountsView accounts={accounts} searchTerm="" formatCurrency={String} onDrillDown={() => {}} onDeleteAccount={() => {}} />);
+  await waitFor(() => assert.ok(screen.getByText('Child')));
+  fireEvent.click(screen.getByRole('button', { name: /Hide the accounts inside Parent/i }));
+  assert.equal(screen.queryByText('Child'), null);
+  view.rerender(<ChartOfAccountsView accounts={accounts.map(a => ({ ...a, balanceCents: 1 }))} searchTerm="" formatCurrency={String} onDrillDown={() => {}} onDeleteAccount={() => {}} />);
+  await act(async () => {});
+  assert.equal(screen.queryByText('Child'), null);
+});
+
+test('a row change before the scroll timer still reveals the focused phone card', async () => {
+  const oldWidth = window.innerWidth;
+  const oldScroll = Element.prototype.scrollIntoView;
+  const scrolled: string[] = [];
+  Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+  Element.prototype.scrollIntoView = function () { scrolled.push((this as HTMLElement).dataset.gridRowKeyboard || ''); };
+  try {
+    const rows = Array.from({ length: 70 }, (_, i) => ({ id: `i${i}`, name: `Item ${i}` }));
+    const columns = [{ id: 'name', header: 'Name', accessorFn: (row: typeof rows[number]) => row.name }];
+    const view = render(<TanStackDataGrid caption="Items" data={rows} columns={columns} pageSize={100} focusRowId="i60" />);
+    await waitFor(() => assert.ok(screen.getByText('Item 60')));
+    view.rerender(<TanStackDataGrid caption="Items" data={[{ id: 'new', name: 'New' }, ...rows]} columns={columns} pageSize={100} focusRowId="i60" />);
+    await waitFor(() => assert.ok(scrolled.includes('i60')));
+  } finally { Element.prototype.scrollIntoView = oldScroll; Object.defineProperty(window, 'innerWidth', { value: oldWidth, configurable: true }); }
+});

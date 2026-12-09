@@ -88,8 +88,10 @@ export default function ChartOfAccountsView({ accounts, searchTerm, formatCurren
     [listed, expandedIds]
   );
   const requestedAccount = useUIStore(s => s.focusRecord?.type === 'account' ? s.focusRecord.id : null);
+  const revealedAccount = React.useRef<string | null>(null);
   React.useEffect(() => {
-    if (!requestedAccount) return;
+    if (!requestedAccount) { revealedAccount.current = null; return; }
+    if (revealedAccount.current === requestedAccount) return;
     const account = accounts.find(a => a.id === requestedAccount);
     if (!account) return;
     // Defer navigation until after this render; cleanup rejects a stale link or book.
@@ -97,6 +99,7 @@ export default function ChartOfAccountsView({ accounts, searchTerm, formatCurren
     const layout = accountGroupLayout(accounts, byCode).find(row => row.kind === 'account' && row.member.id === requestedAccount);
     queueMicrotask(() => {
       if (!active) return;
+      revealedAccount.current = requestedAccount;
       if (account.isArchived) setShowArchived(true);
       if (layout?.collapsedBy.length) setExpandedIds(previous => new Set([...previous, ...layout.collapsedBy]));
     });

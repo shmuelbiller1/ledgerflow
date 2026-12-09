@@ -184,7 +184,9 @@ export function TransactionGridView(model: TransactionGridModel) {
             setEditingDetailsTx(null); setIsReverseModeModal(false);
             if (model.focusedTxId === visibleDetail.id) clearFocusRecord();
           }}
-          onUpdate={onUpdate || (() => {})}
+          refreshError={Boolean(model.focusedTxId && model.directFocus.status === 'error')}
+          onRetryRefresh={model.directFocus.retry}
+          onUpdate={(id, updates, original) => onUpdate ? onUpdate(id, updates, original) : false}
           onReverseAndCorrect={txActions.handleReverseTransaction}
         />
       )}
