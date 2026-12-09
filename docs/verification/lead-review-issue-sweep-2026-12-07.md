@@ -71,6 +71,29 @@ say so through one `percentOf()`.
 field policy for external processing, a duplicated problem-text block in the US quarter journey, the
 stale `publicInvoiceRoutes` reviewed-coverage entry, and the currency ratchet as a per-folder programme.
 
+## 1d. #894 decided: a receipt you paid for yourself is a claim draft, not a payable
+
+The issue asked which of two things G-18 wanted. The existing vendor draft bill (`receiptDraftBill`,
+`src/lib/snapReceipt.ts`) is a **payable to a supplier**: it names a vendor, and approving it owes
+that vendor money. A person who paid out of their own pocket is owed money *by the business*, and
+the vendor may not be one the books know about. Making a vendor record out of a colleague's name to
+hold a receipt is the wrong shape, so a second path was built.
+
+- Snapping a receipt now asks "who paid for it?": the business, or me to be paid back.
+- "Me" saves `receiptClaimDraft` (`src/lib/expenseClaims.ts`): the photo in Documents, the amount,
+  the date, **no payee, no submitter, `status: 'draft'`, nothing posted**. Saving a photo never
+  creates a vendor and never creates a payable.
+- The draft appears in Purchases → Expense claims under "Receipts waiting for 'who paid?'". It is
+  not in the approvers' queue, because `decisionProblem` only accepts a `submitted` claim.
+- "Say who paid" opens the existing claim form pre-filled from the draft; submitting updates **the
+  same bill** in place (`claimBill`'s payee/lines/metadata onto the draft), so the photo stays on one
+  record and no second claim is created. From there it is the existing K-22 flow: submitted →
+  an owner/accountant approves → posted → paid back as a bill payment.
+
+Still open, and not closable from here: EU-C4's device checks on iOS/Android (camera capture, the
+700 KB picker limit) before phone sign-off, and #857's server approval blocker, which this path
+inherits rather than bypasses.
+
 ## 2. Verified already fixed — safe to close
 
 | Issue | What the issue asked for | What the code does now | Evidence |
@@ -97,7 +120,7 @@ this PR records the decision and the exact open question instead of guessing.
 | **#1067** Flo memory / TokenForge / free-first tax tools | opt-in memory storage, retention, scoping and cost disclosure; which TokenForge routines to port |
 | **#1029** sensitive fields to model providers | a role/purpose field policy (employee pay, direct deposit, vendor banking/tax IDs) for every sandbox tool input/output path |
 | **#1028** read-only assistant turn for viewers | whether viewers get a person-authenticated read-only turn, and how it stays inside membership, two-step and plan limits |
-| **#894** G-18 receipt → reimbursement draft | does the existing vendor draft bill meet G-18, or is a separate receipt-backed reimbursement draft required? |
+| **#894** G-18 receipt → reimbursement draft | **decided and built in this pass** — see §1d; the remaining half (device testing on iOS/Android at the 700 KB picker limit) is a phone-sign-off item, not a contract question |
 | **#887** G-17 vendor PDF intake | the same staging/intake boundary as #1207, with vendor identity, scanning, quotas and promotion rights |
 | **#150** independent audit agent / first-tester gate, **#132** acquisition → cost → use trace | programme items (an audit run; a new stock-dimension feature), not defects |
 | **#953 follow-up** replay recovery after an unknown COMMIT | the retry no longer replays a transaction whose COMMIT acknowledgment was lost (see 1), but recovering that ambiguous write needs durable operation IDs on *every* sandbox batch; idempotency keys cover command entry points only. Decide whether every batch gets one |
