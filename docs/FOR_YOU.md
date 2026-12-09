@@ -34,7 +34,9 @@ The design is in `docs/design/G-17-vendor-portal-upload.md`. A vendor's file onl
 accept (a draft bill) or reject. Defaults taken:
 
 - **Link lifetime 90 days** — your choice: any of 7–365 days, or "G-17 no expiry".
-- **10 MB per file, PDF / JPEG / PNG / WebP only** — your choice: "G-17 25 MB", or add other types.
+- **3 MB per file, PDF / JPEG / PNG / WebP only** (9 Dec: was 10 MB, but the site runs on Vercel, which refuses any
+  request over 4.5 MB, and the file travels in the request; a phone photo or a scanned bill is usually under 3 MB) —
+  your choice: "G-17 bigger files" (files then go straight to storage, a larger piece of work), or add other types.
 - **No e-mail to staff per upload** (the inbox shows a count) — your choice: "G-17 email".
 - **No virus scanning service** (same as all uploads today) — see the existing "virus scanning" item.
 
