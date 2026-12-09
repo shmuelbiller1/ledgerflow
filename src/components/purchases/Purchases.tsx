@@ -22,7 +22,7 @@ import { undoSpreadRequest } from '../../services/spreadActions';
 import SpreadBillDialog from './SpreadBillDialog';
 import PaymentRunDialog from './PaymentRunDialog';
 import ExpenseClaims, { type NewClaim } from './ExpenseClaims';
-import { claimBill, claimDecision, claimOf, receiptClaimDraft } from '../../lib/expenseClaims';
+import { claimBill, claimDecision, claimOf } from '../../lib/expenseClaims';
 import { calculateAmountDue } from '../../lib/documentMath';
 import BillModal from './BillModal';
 import VendorModal from './VendorModal';
