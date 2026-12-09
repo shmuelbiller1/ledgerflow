@@ -148,7 +148,7 @@
 - [ ] `swallowing-action` src/hooks/transactionActions/workspaceActions.ts:39 — handleResetWorkspace
 - [ ] `swallowing-action` src/hooks/transactionActions/workspaceActions.ts:108 — handleDeleteAccount
 - [ ] `swallowing-action` src/hooks/transactionActions/workspaceActions.ts:157 — handleCloseMonth
-- [ ] `swallowing-action` src/hooks/useAIActions.ts:20 — handleAnalyzeTrends
+- [ ] `swallowing-action` src/hooks/useAIActions.ts:23 — handleAnalyzeTrends
 - [ ] `swallowing-action` src/hooks/useCollaborators.ts:69 — updatePresence
 - [ ] `swallowing-action` src/hooks/useEntityOperations.ts:149 — recordLearnedPattern
 - [ ] `unchecked-write` src/components/platform/SystemCommandCenter.tsx:159 — fetchWithAuth

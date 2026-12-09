@@ -342,7 +342,6 @@
  "usd-fallback|src/components/inventory/StockAdjustDialog.tsx|StockAdjustDialog": 2,
  "usd-fallback|src/components/inventory/StockRevalueDialog.tsx|StockRevalueDialog": 2,
  "usd-fallback|src/components/layout/CommandPortal.tsx|CommandPortal": 1,
- "usd-fallback|src/components/layout/SnapReceiptDialog.tsx|SnapReceiptDialog": 1,
  "usd-fallback|src/components/layout/StatusBar.tsx|StatusBar": 1,
  "usd-fallback|src/components/ledger/BankLineActionDialog.tsx|cents": 1,
  "usd-fallback|src/components/ledger/BankLineActionDialog.tsx|toggle": 1,

@@ -170,4 +170,37 @@ describe('EU-C4: Snap a receipt', () => {
     await act(async () => { finishBill('bill-late'); });
     assert.equal(closed, 0, 'the late save did not call onClose');
   });
+
+  test('G-18: a receipt the person paid for themselves is a claim draft, not a vendor payable', async () => {
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls)} />);
+    // only the photo, amount and date: no vendor is chosen, because the person paid
+    const photo = new window.File([new Uint8Array([1, 2, 3])], 'IMG_0042.JPG', { type: 'image/jpeg' });
+    await act(async () => { fireEvent.change(screen.getByTestId('snap-receipt-photo'), { target: { files: [photo] } }); });
+    await screen.findByAltText('Snapped receipt');
+    fireEvent.click(screen.getByRole('radio', { name: /I did, to be paid back/i }));
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: inputMoney(4250) } });
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-12' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save claim draft' })); });
+    await waitFor(() => assert.equal(closed, 1));
+    assert.deepEqual(calls.map(([name]) => name), ['saveDocument', 'saveBill', 'linkDocument']);
+    const bill = calls[1][1][0] as Record<string, unknown> & { metadata: Record<string, unknown> };
+    assert.deepEqual([bill.status, bill.vendorId, bill.vendorName, bill.amountPaidCents], ['draft', undefined, undefined, 0]);
+    assert.deepEqual(bill.metadata.expenseClaim, {
+      state: 'draft', createdBy: 'test-user', createdAt: bill.metadata.expenseClaim && (bill.metadata.expenseClaim as { createdAt: string }).createdAt, receiptDocId: 'doc-1',
+    });
+    assert.equal((bill.metadata.expenseClaim as { createdAt: string }).createdAt.length > 0, true);
+    assert.equal(bill.metadata.receiptDocId, 'doc-1');
+    assert.deepEqual(calls[2][1], ['doc-1', { linkedCollection: 'bills', linkedId: 'bill-1', linkedLabel: 'Receipt claim (draft)' }]);
+  });
+
+  test('G-18: the business path still needs a vendor, and the claim path does not ask for one', async () => {
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls)} />);
+    const photo = new window.File([new Uint8Array([1, 2, 3])], 'IMG_0042.JPG', { type: 'image/jpeg' });
+    await act(async () => { fireEvent.change(screen.getByTestId('snap-receipt-photo'), { target: { files: [photo] } }); });
+    await screen.findByAltText('Snapped receipt');
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: inputMoney(4250) } });
+    assert.match(document.body.textContent || '', /Choose who the receipt is from/, 'a business receipt still names the vendor');
+    fireEvent.click(screen.getByRole('radio', { name: /I did, to be paid back/i }));
+    assert.doesNotMatch(document.body.textContent || '', /Choose who the receipt is from/);
+  });
 });

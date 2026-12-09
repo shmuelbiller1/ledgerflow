@@ -22,7 +22,7 @@ import { undoSpreadRequest } from '../../services/spreadActions';
 import SpreadBillDialog from './SpreadBillDialog';
 import PaymentRunDialog from './PaymentRunDialog';
 import ExpenseClaims, { type NewClaim } from './ExpenseClaims';
-import { claimBill, claimDecision, claimOf } from '../../lib/expenseClaims';
+import { claimBill, claimDecision, claimOf, receiptClaimDraft } from '../../lib/expenseClaims';
 import { calculateAmountDue } from '../../lib/documentMath';
 import BillModal from './BillModal';
 import VendorModal from './VendorModal';
@@ -223,6 +223,21 @@ export default function Purchases() {
       const created = await addEntity('vendors', { name: c.payeeName, type: 'employee', category: 'Employee', status: 'active' }, `${c.payeeName} added as someone to pay back`);
       if (!created) return;
       payee = { id: created.id, name: c.payeeName };
+    }
+    // G-18: a receipt the person already snapped is this claim, not a second copy of it. Answering
+    // "who paid" is what turns the draft into a submitted claim; the same photo stays linked to it.
+    const snapped = c.receiptDocId ? bills.find(b => b.metadata?.expenseClaim && claimOf(b)?.state === 'draft' && b.metadata?.receiptDocId === c.receiptDocId) : undefined;
+    if (snapped) {
+      const submitted = claimBill({
+        payee, date: c.date, lines: c.lines, note: c.note, currency: homeCurrency, now: new Date().toISOString(),
+        submittedBy: currentUser?.uid || '', submittedByName: currentUser?.displayName || currentUser?.email || undefined,
+      });
+      await updateEntity('bills', snapped.id, {
+        vendorId: submitted.vendorId, vendorName: submitted.vendorName, date: submitted.date, dueDate: submitted.dueDate,
+        status: submitted.status, amountCents: submitted.amountCents, splits: submitted.splits,
+        metadata: { ...(snapped.metadata || {}), ...submitted.metadata, receiptDocId: snapped.metadata?.receiptDocId },
+      }, 'Expense claim submitted for approval');
+      return;
     }
     await addEntity('bills', claimBill({
       payee, date: c.date, lines: c.lines, note: c.note, currency: homeCurrency, now: new Date().toISOString(),

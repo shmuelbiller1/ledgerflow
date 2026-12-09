@@ -23,6 +23,8 @@ import { getLocalDateISO } from '../../lib/utils';
 import {
   MAX_RECEIPT_BYTES, parseReceiptAmount, readerCentsToMinor, receiptAmountText, receiptDraftBill, receiptDraftProblem, receiptFileName,
 } from '../../lib/snapReceipt';
+import { receiptClaimDraft, receiptClaimProblem } from '../../lib/expenseClaims';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { RelatedRecordEditButton } from '../common/RelatedRecordEditButton';
 
 function readAsDataUrl(file: File): Promise<string> {
@@ -37,7 +39,7 @@ function readAsDataUrl(file: File): Promise<string> {
 /** The writes this dialog makes. Injectable so a component test can stub the database boundary. */
 export interface ReceiptWrites {
   saveDocument(data: Record<string, unknown>): Promise<string>;
-  saveBill(bill: ReturnType<typeof receiptDraftBill>): Promise<string | null>;
+  saveBill(bill: ReturnType<typeof receiptDraftBill> | ReturnType<typeof receiptClaimDraft>): Promise<string | null>;
   linkDocument(docId: string, link: { linkedCollection: 'bills'; linkedId: string; linkedLabel: string }): Promise<void>;
 }
 
@@ -65,11 +67,14 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
   const [vendorId, setVendorId] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(getLocalDateISO());
+  // G-18: a receipt paid out of someone's own pocket becomes a claim draft; a business one a bill draft.
+  const [purpose, setPurpose] = useState<'business' | 'reimbursement'>('business');
   const [busy, setBusy] = useState<'' | 'reading' | 'saving'>('');
   const [error, setError] = useState('');
   // the photo on screen now: a reading that finishes after the photo was replaced is stale
   const currentPhoto = useRef<File | null>(null);
-  const currency = workspace?.currency || 'USD';
+  // the book's own currency, the same chain every other screen uses (#1081), not a silent dollar
+  const currency = useBookCurrency();
   // a receipt belongs to the books it was snapped in: a change of person or workspace drops it
   const scope = `${user?.uid || ''}:${workspace?.id || ''}`;
   const openedIn = useRef(scope);
@@ -128,10 +133,13 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
   const vendor = vendors.find(v => v.id === vendorId);
   const problem = !file ? 'Take a photo of the receipt first.'
     : amountCents === null ? `Type the amount as a number in ${currency}.`
-      : receiptDraftProblem({ vendorId, amountCents, date, receiptDocId: 'pending' });
+      : purpose === 'reimbursement'
+        ? receiptClaimProblem({ amountCents, receiptDocId: 'pending' })
+        : receiptDraftProblem({ vendorId, amountCents, date, receiptDocId: 'pending' });
 
   const save = async () => {
-    if (problem || !file || amountCents === null || !vendor) return;
+    if (problem || !file || amountCents === null) return;
+    if (purpose === 'business' && !vendor) return;
     if (!user || !workspace?.id) { setError('Sign in to save receipts.'); return; }
     setBusy('saving');
     savingRef.current = true;
@@ -148,17 +156,26 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         tags: ['Receipt'],
         createdAt: new Date().toISOString(),
       });
-      const billId = await io.saveBill(receiptDraftBill({
-        vendorId: vendor.id, vendorName: vendor.name, amountCents, date,
-        currency, receiptDocId,
-      }));
+      // G-18: a reimbursement is not a payable to a vendor yet — the person who paid has not been
+      // named — so it is saved as a claim draft in Purchases → Expense claims, still unposted.
+      const billId = purpose === 'reimbursement'
+        ? await io.saveBill(receiptClaimDraft({
+            amountCents, date, currency, receiptDocId,
+            createdBy: user.uid, now: new Date().toISOString(),
+          }))
+        : await io.saveBill(receiptDraftBill({
+            vendorId: vendor!.id, vendorName: vendor!.name, amountCents, date, currency, receiptDocId,
+          }));
       if (!billId) throw new Error('the draft bill was not saved');
       // the bill exists now: a failed link must not invite a second save (and a second bill)
       try {
         await io.linkDocument(receiptDocId, {
-          linkedCollection: 'bills', linkedId: billId, linkedLabel: `${vendor.name} receipt (draft)`,
+          linkedCollection: 'bills', linkedId: billId,
+          linkedLabel: purpose === 'reimbursement' ? 'Receipt claim (draft)' : `${vendor!.name} receipt (draft)`,
         });
-        if (mounted.current) toast.success('Receipt saved as a draft bill. Nothing is posted until it is approved.');
+        if (mounted.current) toast.success(purpose === 'reimbursement'
+          ? 'Receipt saved as an expense claim draft. Say who paid in Purchases to submit it.'
+          : 'Receipt saved as a draft bill. Nothing is posted until it is approved.');
       } catch (linkErr) {
         if (mounted.current) toast.warning(`Receipt saved as a draft bill, but the photo could not be linked to it (${linkErr instanceof Error ? linkErr.message : String(linkErr)}). The photo is in Documents.`);
       }
@@ -195,7 +212,20 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
             {busy === 'reading' ? 'Reading…' : 'Read the amount and date for me'}
           </button>
         )}
-        <div className="space-y-1">
+        <fieldset className="space-y-1">
+          <legend className="text-sm font-medium">Who paid for it?</legend>
+          <div className="grid grid-cols-2 gap-2">
+            <label className={`min-h-11 flex items-center gap-2 rounded-lg border px-2 text-sm ${purpose === 'business' ? 'border-[var(--text)] font-semibold' : 'border-[var(--line)]'}`}>
+              <input type="radio" name="receipt-purpose" value="business" checked={purpose === 'business'} onChange={() => setPurpose('business')} />
+              The business
+            </label>
+            <label className={`min-h-11 flex items-center gap-2 rounded-lg border px-2 text-sm ${purpose === 'reimbursement' ? 'border-[var(--text)] font-semibold' : 'border-[var(--line)]'}`}>
+              <input type="radio" name="receipt-purpose" value="reimbursement" checked={purpose === 'reimbursement'} onChange={() => setPurpose('reimbursement')} />
+              I did, to be paid back
+            </label>
+          </div>
+        </fieldset>
+        <div className={purpose === 'reimbursement' ? 'hidden' : 'space-y-1'}>
           <div className="flex items-center justify-between gap-2">
             <label htmlFor={ids.vendor} className="text-sm font-medium">Vendor</label>
             {vendorId && <RelatedRecordEditButton target={{ kind: 'vendors', id: vendorId }} />}
@@ -216,9 +246,11 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
           </div>
         </div>
         {(error || problem) && <p role={error ? 'alert' : undefined} className="text-sm text-[var(--muted)]">{error || problem}</p>}
-        <p className="text-xs text-[var(--muted)]">Saved as a draft bill with the photo attached. Nothing is posted until it is approved; match it to the bank payment later.</p>
+        <p className="text-xs text-[var(--muted)]">{purpose === 'reimbursement'
+          ? 'Saved as an expense claim draft with the photo attached. Nothing is claimed or posted until you say who paid and it is approved.'
+          : 'Saved as a draft bill with the photo attached. Nothing is posted until it is approved; match it to the bank payment later.'}</p>
         <button type="button" disabled={Boolean(problem) || busy !== ''} onClick={() => void save()} className="w-full min-h-11 rounded-xl bg-[var(--text)] text-[var(--surface)] font-semibold disabled:opacity-50">
-          {busy === 'saving' ? 'Saving…' : 'Save draft'}
+          {busy === 'saving' ? 'Saving…' : purpose === 'reimbursement' ? 'Save claim draft' : 'Save draft'}
         </button>
       </div>
     </div>,

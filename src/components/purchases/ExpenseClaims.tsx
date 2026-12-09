@@ -3,13 +3,13 @@ import { Receipt, Plus, Trash2, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
-import { claimOf, claimProblem, decimalNumber, decisionProblem, mileageLine, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
+import { claimOf, claimProblem, decimalNumber, decisionProblem, isClaimDraft, mileageLine, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
 import { parseCorporateCardCsv, type CorporateCardImportResult } from '../../lib/corporateCardImport';
 import { mileageRateFor, perDiemRateFor, rateSuggestionText, COUNTRY_NAMES, type PerDiemRow, type RateCountry } from '../../lib/tax/expenseRateTables';
 import { findGsaLocality, gsaLocalitiesToPerDiemRows, gsaLocalityLabel, readGsaPerDiemCsv, type GsaPerDiemImport } from '../../lib/tax/gsaPerDiemImport';
 import type { Bill, ChartAccount, Vendor } from '../../types';
 
-export interface NewClaim { payeeName: string; date: string; lines: ClaimLine[]; note: string }
+export interface NewClaim { payeeName: string; date: string; lines: ClaimLine[]; note: string; /** G-18: set when this answer submits a receipt draft instead of creating a claim */ receiptDocId?: string }
 
 /** One line of the claim form: an expense typed as an amount, or mileage / per diem worked out (BE-09, BE-10). */
 interface DraftLine { key: string; kind: ClaimLineKind; description: string; accountId: string; amount: string; from: string; to: string; distance: string; unit: DistanceUnit; rate: string; days: string; /** A-75/A-76: the country whose dated rate table suggests the rate (none = type it) */ country: string; /** A-107: the GSA locality picked for a US per-diem line, as "Destination, ST" (none = the standard rate) */ locality: string }
@@ -68,6 +68,10 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const waiting = useMemo(() => bills.filter(b => claimOf(b)?.state === 'submitted' && b.status === 'draft'), [bills]);
+  // G-18: receipts snapped on the phone whose person has not been named yet. They are not submitted
+  // and are not payables; they wait here until someone says who paid.
+  const drafts = useMemo(() => bills.filter(b => isClaimDraft(b) && b.status === 'draft'), [bills]);
+  const [submittingDraft, setSubmittingDraft] = useState<Bill | null>(null);
   const canSubmit = role !== 'viewer';
   if (!canSubmit && waiting.length === 0) return null;
 
@@ -121,6 +125,31 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
           })}
         </ul>
       )}
+      {drafts.length > 0 && (
+        <>
+          <h3 className="text-xs font-bold text-[var(--muted)] pt-1">Receipts waiting for “who paid?”</h3>
+          <ul className="divide-y divide-[var(--line)]">
+            {drafts.map(b => (
+              <li key={b.id} className="py-2 text-sm flex flex-wrap items-center gap-3">
+                <span className="flex-1 min-w-0">
+                  <span className="font-semibold text-[var(--text)]">A receipt from {String(b.date || '').slice(0, 10)}</span>
+                  <span className="block text-xs text-[var(--muted)]">Snapped on the phone · nothing is claimed or posted yet</span>
+                </span>
+                <span className="font-mono font-bold">{formatCurrency(b.amountCents || 0, b.currency || currency)}</span>
+                {canSubmit && (
+                  <button type="button" onClick={() => setSubmittingDraft(b)}
+                    className="px-2 py-1 text-xs font-semibold rounded border border-[var(--line)] text-indigo-600 dark:text-indigo-400">Say who paid</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {submittingDraft && (
+        <NewClaimDialog bills={bills} vendors={vendors} accounts={accounts} currency={currency} draft={submittingDraft}
+          onClose={() => setSubmittingDraft(null)}
+          onSubmit={async claim => { await onSubmit({ ...claim, receiptDocId: String(submittingDraft.metadata?.receiptDocId || '') }); setSubmittingDraft(null); }} />
+      )}
       {creating && (
         <NewClaimDialog bills={bills} vendors={vendors} accounts={accounts} currency={currency} onClose={() => setCreating(false)}
           onSubmit={async claim => { await onSubmit(claim); setCreating(false); }} />
@@ -129,16 +158,20 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
   );
 }
 
-function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit }: {
-  bills: Bill[]; vendors: Vendor[]; accounts: ChartAccount[]; currency: string; onClose: () => void; onSubmit: (claim: NewClaim) => Promise<void>;
+function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, onSubmit }: {
+  bills: Bill[]; vendors: Vendor[]; accounts: ChartAccount[]; currency: string; /** G-18: the snapped receipt this claim answers for */ draft?: Bill; onClose: () => void; onSubmit: (claim: NewClaim) => Promise<void>;
 }) {
   const { dialogProps, titleId } = useDialog(onClose, true);
   const expenseAccounts = useMemo(() => accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'expense'), [accounts]);
   const people = useMemo(() => vendors.filter(v => v.type === 'employee').map(v => v.name), [vendors]);
   const [payeeName, setPayeeName] = useState('');
-  const [date, setDate] = useState(getLocalDateISO());
-  const [note, setNote] = useState('');
-  const [lines, setLines] = useState<DraftLine[]>([blankLine()]);
+  // a receipt draft already knows its date, amount and what was photographed; only "who paid" and
+  // the category are missing, so the form opens with the rest filled in rather than asking twice
+  const [date, setDate] = useState(draft ? String(draft.date || '').slice(0, 10) || getLocalDateISO() : getLocalDateISO());
+  const [note, setNote] = useState(String(draft?.metadata?.memo || ''));
+  const [lines, setLines] = useState<DraftLine[]>(draft
+    ? [{ ...blankLine(), description: 'Receipt', amount: formatCurrency(draft.amountCents || 0, draft.currency || currency).replace(/[^\d.,-]/g, '').replace(/,/g, '') }]
+    : [blankLine()]);
   const [saving, setSaving] = useState(false);
   // A-107: the GSA locality table read from the person's own GSA file for this claim only.
   // It is held in the dialog and never saved: a rate it suggests fills an empty field exactly
@@ -281,14 +314,14 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">New expense claim</h2>
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{draft ? 'Who paid for this receipt?' : 'New expense claim'}</h2>
           <button type="button" onClick={onClose} aria-label="Close expense claim" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
         </div>
         <div className="p-5 space-y-4 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Who paid</span>
-              <input list="claim-people" value={payeeName} onChange={e => setPayeeName(e.target.value)} placeholder="Name" className={field} />
+              <input list="claim-people" aria-label="Who paid" value={payeeName} onChange={e => setPayeeName(e.target.value)} placeholder="Name" className={field} />
               <datalist id="claim-people">{people.map(p => <option key={p} value={p} />)}</datalist>
             </label>
             <label className="block">
