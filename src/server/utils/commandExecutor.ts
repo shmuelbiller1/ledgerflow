@@ -59,6 +59,14 @@ export function withLegacyInputIdempotencyHash<Schema extends ZodType, Result, P
  * CommandInvocation and use the registered-command pipeline below; the string overload remains
  * only while old routes are converted in small batches.
  */
+function withResponseRequestId<T>(res: Response, body: T): T {
+  if (!isRecord(body) || typeof body.requestId === 'string') return body;
+  const raw = typeof res.getHeader === 'function' ? res.getHeader('x-request-id') : undefined;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const requestId = typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  return requestId ? ({ ...body, requestId } as T) : body;
+}
+
 async function executeLegacyCommand<T>(
   req: Request,
   res: Response,
@@ -71,10 +79,10 @@ async function executeLegacyCommand<T>(
   options: { implicitIdempotency?: boolean } = {},
 ) {
   if (!workspaceId || typeof workspaceId !== 'string' || !workspaceId.trim()) {
-    return res.status(400).json({
+    return res.status(400).json(withResponseRequestId(res, {
       status: 'error',
       message: 'Workspace ID is required for command execution'
-    });
+    }));
   }
 
   const user = requestUser(req);
@@ -107,18 +115,18 @@ async function executeLegacyCommand<T>(
       if (status >= 500) {
         const correlationId = `err_${Date.now()}_${randomBytes(4).toString('hex')}`;
         console.error('[CommandExecutor:%s] %s failed:', correlationId, operationType, error);
-        return res.status(status).json({
+        return res.status(status).json(withResponseRequestId(res, {
           status: 'error',
           message: 'An internal server error occurred.',
           correlationId
-        });
+        }));
       }
       console.error('[CommandExecutor] Operation %s failed:', operationType, error);
-      return res.status(status).json({
+      return res.status(status).json(withResponseRequestId(res, {
         status: 'error',
         message: errorMessage(error),
         details: (error as { details?: unknown }).details
-      });
+      }));
     }
   }
 
@@ -133,24 +141,24 @@ async function executeLegacyCommand<T>(
     return res.json({ status: 'success', data: result, ...extra() });
   } catch (error) {
     if ((error as { status?: number }).status === 409 || errorMessage(error).includes('already in progress')) {
-      return res.status(409).json({ status: 'error', message: errorMessage(error) });
+      return res.status(409).json(withResponseRequestId(res, { status: 'error', message: errorMessage(error) }));
     }
     const status = (error as { status?: number }).status || 500;
     if (status >= 500) {
       const correlationId = `err_${Date.now()}_${randomBytes(4).toString('hex')}`;
       console.error('[CommandExecutor:%s] Idempotent operation %s failed:', correlationId, logSafe(scopedKey), logSafeDetail(error));
-      return res.status(status).json({
+      return res.status(status).json(withResponseRequestId(res, {
         status: 'error',
         message: 'An internal server error occurred.',
         correlationId
-      });
+      }));
     }
     console.error('[CommandExecutor] Idempotent operation %s failed:', logSafe(scopedKey), logSafeDetail(error));
-    return res.status(status).json({
+    return res.status(status).json(withResponseRequestId(res, {
       status: 'error',
       message: errorMessage(error),
       details: (error as { details?: unknown }).details
-    });
+    }));
   }
 }
 
@@ -747,6 +755,6 @@ export async function executeCommand<T>(
   const formatted = invocationOrWorkspaceId.legacyRoute && !outcome.ok && outcome.code === 'PERIOD_LOCKED'
     && !(outcome.error as { status?: unknown } | undefined)?.status ? { ...outcome, status: 500 } : outcome;
   const response = invocationOrWorkspaceId.formatResponse?.(formatted) || defaultResponse(outcome);
-  res.status(response.status).json(response.body);
+  res.status(response.status).json(outcome.ok ? response.body : withResponseRequestId(res, response.body));
   return outcome;
 }
