@@ -86,6 +86,10 @@ jobs:
     name: What changed
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # actions: read, to find the draft's passing run of the same commit (step `reuse`)
+    permissions:
+      contents: read
+      actions: read
     outputs:
       docs_only: ${{ steps.diff.outputs.docs_only }}
       browser_mode: ${{ steps.diff.outputs.browser_mode }}
@@ -95,6 +99,7 @@ jobs:
       unit_selection: ${{ steps.affected.outputs.unit_selection || 'all' }}
       unit_files: ${{ steps.affected.outputs.unit_files }}
       unit_shards: ${{ steps.affected.outputs.unit_shards || '[1,2,3]' }}
+      reuse_run: ${{ steps.reuse.outputs.reuse_run }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: ${{ github.event_name == 'pull_request' }}
@@ -144,6 +149,30 @@ jobs:
           git diff --name-status --no-renames -z "$BASE...$HEAD" \
             | LF_TYPESCRIPT="$RUNNER_TEMP/ts/package/lib/typescript.js" node scripts/ci-affected-tests.mjs > affected.txt
           cat affected.txt >> "$GITHUB_OUTPUT"
+      # Marking a draft ready reruns nothing that already passed on this commit (owner, 9 Dec: "why does it
+      # rerun the tests that ran before with no more changes?"). If a CI run of this same head commit passed
+      # (the draft's quick tier), validate, the unit shards and the build report that run instead of running
+      # again; the time-zone, currency and browser runs the draft skipped still run. Only for the
+      # ready_for_review event: any push is a new commit and runs everything it needs.
+      - id: reuse
+        if: ${{ github.event_name == 'pull_request' && github.event.action == 'ready_for_review' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          RUN="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$HEAD&event=pull_request&status=success&per_page=5" --jq '.workflow_runs[0].id // empty')"
+          [ -n "$RUN" ] || { echo "No passing run of $HEAD yet: running everything."; exit 0; }
+          # it must have run (not skipped) and passed the jobs it stands in for
+          PASSED="$(gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion == "success") | .name] | map(select(test("^(Lint, Typecheck, and Database rules|Unit tests [1-4]/4)$"))) | length')"
+          if [ "$PASSED" = 5 ]; then
+            echo "reuse_run=$RUN" >> "$GITHUB_OUTPUT"
+            echo "Validate, unit shards and build already passed on $HEAD in run $RUN: not repeated." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Run $RUN did not pass validate and all four unit shards: running everything."
+          fi
 
   # Docs-only pull requests: just the tests that read a doc file.
   docs_checks:
@@ -181,7 +210,7 @@ jobs:
   validate:
     name: Lint, Typecheck, and Database rules
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -293,7 +322,7 @@ jobs:
   unit:
     name: Unit tests ${{ matrix.shard }}/4
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -379,17 +408,22 @@ jobs:
           DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
           UNIT_RESULT: ${{ needs.unit.result }}
           DOCS_RESULT: ${{ needs.docs_checks.result }}
+          REUSE_RUN: ${{ needs.changes.outputs.reuse_run }}
         run: |
+          if [ -n "$REUSE_RUN" ]; then
+            echo "The four unit parts and their coverage gate passed on this commit in run $REUSE_RUN." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ "$DOCS_ONLY" = true ]; then test "$DOCS_RESULT" = success; else test "$UNIT_RESULT" = success; fi
 
       - name: Checkout repository
-        if: ${{ needs.changes.outputs.docs_only != 'true' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
       - name: Collect the coverage of the four parts
-        if: ${{ needs.changes.outputs.docs_only != 'true' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: coverage-shard-*
@@ -397,18 +431,18 @@ jobs:
           merge-multiple: true
 
       - name: Coverage gate (all parts merged)
-        if: ${{ needs.changes.outputs.docs_only != 'true' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' }}
         run: |
           test "$(ls coverage/shard-*.lcov | wc -l)" -eq 4
           npm run coverage:gate
 
       # D-40: coverage per folder (every folder with its own files and everything under it), on the run page and kept
       - name: Coverage per folder (summary)
-        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && hashFiles('coverage/folders.md') != '' }}
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
         run: cat coverage/folders.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the coverage per folder
-        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && hashFiles('coverage/folders.md') != '' }}
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-per-folder
@@ -430,7 +464,7 @@ jobs:
     # (`scripts/ci-build-inputs.test.mjs` walks the two entry graphs and proves it), so the check
     # reports "skipped" instead of rebuilding the same output. The exception is the three tests that
     # assert on dist/ (BUNDLE_INVARIANT_TESTS): their artifact assertions run only in this job.
-    if: ${{ needs.changes.outputs.build_mode == 'full' }}
+    if: ${{ needs.changes.outputs.build_mode == 'full' && needs.changes.outputs.reuse_run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # SEC-9(c) / DEF-117: on a push to main this job also signs a build-provenance record (which

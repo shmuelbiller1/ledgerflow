@@ -220,3 +220,19 @@ test('the workflow wires the tier: drafts are quick, and marking ready starts th
     assert.match(block, /needs\.changes\.outputs\.tier == 'full'/, `${job} waits for the full tier`);
   }
 });
+
+test('marking a draft ready does not repeat what passed on the same commit', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const step = workflow.split('      - id: reuse\n')[1].split(/\n      - /)[0];
+  // only on ready_for_review: a push is a new commit
+  assert.match(step, /if: \$\{\{ github\.event_name == 'pull_request' && github\.event\.action == 'ready_for_review' \}\}/);
+  // a passing run of this exact head commit, which ran and passed validate and all four unit shards
+  assert.match(step, /head_sha=\$HEAD&event=pull_request&status=success/);
+  assert.match(step, /\[ "\$PASSED" = 5 \]/);
+  assert.match(step, /continue-on-error: true/);
+  // what it stands in for; the runs the draft skipped do not look at it
+  const job = name => workflow.split(new RegExp(`^  ${name}:$`, 'm'))[1].split(/^ {2}[a-z_]+:$/m)[0];
+  for (const name of ['validate', 'unit', 'build']) assert.match(job(name), /^    if: .*needs\.changes\.outputs\.reuse_run == ''/m, name);
+  for (const name of ['timezones', 'currencies', 'e2e_shards', 'security_cross_engine']) assert.doesNotMatch(job(name), /reuse_run/, name);
+  assert.match(job('unit_gate'), /if \[ -n "\$REUSE_RUN" \]; then/);
+});
