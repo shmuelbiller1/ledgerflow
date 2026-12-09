@@ -84,6 +84,7 @@ export interface DataQualityInput {
   payments?: Payment[];
   inventory?: Array<Partial<InventoryItem> & { id: string; name?: string }>;
   taxYear?: number;
+  /** the books' currency; when it is absent the 1099 threshold cannot be applied or denied */
   homeCurrency?: string;
   workspaceCountry?: string;
 }
@@ -187,12 +188,13 @@ export function contactsMissingFilingDetails(input: {
   bills?: Bill[];
   payments?: Payment[];
   taxYear?: number;
-  homeCurrency?: string;
+  /** the books' currency: the US 1099 threshold is a dollar amount, so a book's own currency must be named */
+  homeCurrency: string;
   workspaceCountry?: string;
 }): MissingFilingPartyRow[] {
   const year = input.taxYear ?? 2026;
   const yearPrefix = `${year}-`;
-  const homeCurrency = (input.homeCurrency || 'USD').toUpperCase();
+  const homeCurrency = input.homeCurrency.toUpperCase();
   const wsCountry = (input.workspaceCountry || '').toUpperCase();
   const clampedYear = Math.max(2020, Math.min(2099, Number.isInteger(year) ? year : 2026));
   const threshold1099 = threshold1099Cents(clampedYear, '1099-NEC', '1a');
@@ -417,7 +419,7 @@ export function itemsMissingPricing(
 
 export function evaluateDataQuality(input: DataQualityInput): DataQualityReport {
   const taxYear = input.taxYear ?? 2026;
-  const homeCurrency = (input.homeCurrency || 'USD').toUpperCase();
+  const homeCurrency = (input.homeCurrency ?? '').toUpperCase();
   return {
     taxYear,
     homeCurrency,

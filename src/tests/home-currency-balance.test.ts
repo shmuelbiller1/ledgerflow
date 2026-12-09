@@ -131,11 +131,21 @@ test('same decimals (EUR into USD) behave exactly as before: balanced lines get 
   assert.deepEqual(t.lines!.map(l => l.baseAmountCents), [undefined, undefined]);
 });
 
-test('books with no currency are USD: a yen journal still converts by the digits', () => {
+test('a book with no currency gets no guessed scale: a yen journal converts by its plain rate, not as dollars', () => {
+  // CUR-1 (#1081): this used to assume a USD book and shift by two decimals. Without the books'
+  // currency the scale is unknown, so the rate stands as the document stated it.
   const t = { currency: 'JPY', exchangeRate: 0.0067, lines: [
     { accountId: 'bank', amountCents: 1_000_000 },
     { accountId: 'sales', amountCents: -1_000_000 },
   ] } as unknown as Parameters<typeof settleHomeCurrency>[0];
   settleHomeCurrency(t, undefined);
-  assert.deepEqual(t.lines!.map(l => l.baseAmountCents), [670_000, -670_000]);
+  assert.deepEqual(t.lines!.map(l => l.baseAmountCents), [undefined, undefined], 'no book currency: no home amounts are invented');
+
+  // and with the book's currency named, the digits of a yen book are applied (¥1,000,000 = 670,000 cents)
+  const named = { currency: 'JPY', exchangeRate: 0.0067, lines: [
+    { accountId: 'bank', amountCents: 1_000_000 },
+    { accountId: 'sales', amountCents: -1_000_000 },
+  ] } as unknown as Parameters<typeof settleHomeCurrency>[0];
+  settleHomeCurrency(named, 'USD');
+  assert.deepEqual(named.lines!.map(l => l.baseAmountCents), [670_000, -670_000]);
 });

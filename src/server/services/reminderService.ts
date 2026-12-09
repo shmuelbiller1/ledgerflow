@@ -10,6 +10,7 @@
  * email actually goes.
  */
 import type { Firestore } from '../db/firestore';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { emailInvoice, emailStatements } from './documentEmailService';
 import { isMailConfigured } from './mailer';
 import { logger } from '../utils/logger';
@@ -25,7 +26,8 @@ import { notify } from './notificationService';
 
 /** The currency to show a reminder amount in: the invoice's own, else the workspace's. */
 function currencyOf(invoice: { currency?: string } | undefined, workspace: { currency?: string }): string {
-  return String(invoice?.currency || workspace?.currency || 'USD');
+  // the invoice's own currency, else the book's; '' when neither says, so nothing is quoted as dollars
+  return String(invoice?.currency || bookCurrencyFrom(workspace) || '');
 }
 
 export async function runReminders(db: Firestore, now = new Date(), baseUrl?: string): Promise<{ sent: number; failed: number }> {
@@ -43,7 +45,9 @@ export async function runReminders(db: Firestore, now = new Date(), baseUrl?: st
       .docs.map(d => ({ ...d.data(), id: d.id }) as ReminderInvoice);
     // BE-04: an invoice over the approval limit that nobody has signed off yet never reached the
     // customer, so chasing them for it would be wrong; it waits for the signature like the email does
-    const invoices = loaded.filter(inv => !holdsSending(inv, workspace.invoiceApproval, String(workspace.currency || 'USD')));
+    const book = bookCurrencyFrom(workspace) ?? '';
+    // no book currency: the limit cannot be compared, so nothing is held back and nothing is sent as dollars
+    const invoices = book ? loaded.filter(inv => !holdsSending(inv, workspace.invoiceApproval, book)) : [];
     const quiet = new Set((await db.collection('customers').where('workspaceId', '==', wsDoc.id).where('noReminders', '==', true).get()).docs.map(d => d.id));
     // Y-27: these customers get a printed or posted reminder instead of an email
     const paper = new Set((await db.collection('customers').where('workspaceId', '==', wsDoc.id).where('deliveryMethod', 'in', [...PAPER_DELIVERY_METHODS]).get()).docs.map(d => d.id));
