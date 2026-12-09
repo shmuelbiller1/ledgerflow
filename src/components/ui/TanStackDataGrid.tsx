@@ -89,6 +89,8 @@ export interface TanStackDataGridProps<TData extends object> {
   cardFooterContent?: React.ReactNode;
   afterTable?: React.ReactNode;
   getRowProps?: (row: TData) => DataGridRowProps;
+  /** Reveal a record on its sorted page when arriving from a record link. */
+  focusRowId?: string | null;
   /**
    * The id of the column that names each row. It is drawn as a row header (`<th scope="row">`) and is
    * never hidden by the column chooser, so a screen reader always has a name for the row it is in —
@@ -154,6 +156,7 @@ export function TanStackDataGrid<TData extends object>({
   cardFooterContent,
   afterTable,
   getRowProps,
+  focusRowId,
   announceRow,
   rowHeaderColumn,
   totals,
@@ -373,6 +376,34 @@ export function TanStackDataGrid<TData extends object>({
 
   const { virtualize, virtualStart, virtualEnd, virtualRows, rowHeight, firstRowRef, ensureIndexVisible, onGridScroll } =
     useGridVirtualization({ gridRef, visibleRows, showCards, printing });
+
+  // A record link may target a later sorted page, or a row outside the virtual window.
+  // Wait until data arrives; once revealed do not drag the person back if they change pages.
+  const revealedRow = useRef<string | null>(null);
+  const lastFocusRow = useRef<string | null>(null);
+  const focusIndex = focusRowId ? table.getPrePaginationRowModel().rows.findIndex(row => row.id === focusRowId) : -1;
+  useEffect(() => {
+    if (lastFocusRow.current !== (focusRowId ?? null)) {
+      lastFocusRow.current = focusRowId ?? null;
+      revealedRow.current = null;
+    }
+    if (!focusRowId || revealedRow.current === focusRowId || focusIndex < 0) return;
+    const page = Math.floor(focusIndex / pageSizeInForce);
+    // A link is an external navigation request and the correct page depends on loaded, sorted rows.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (pageIndex !== page) { setPageIndex(page); return; }
+    const localIndex = rowIds.indexOf(focusRowId);
+    if (localIndex < 0) return;
+    ensureIndexVisible(localIndex);
+    if (virtualize && (localIndex < virtualStart || localIndex >= virtualEnd)) return;
+    setActiveRowId(focusRowId);
+    revealedRow.current = focusRowId;
+    const timer = window.setTimeout(() => {
+      Array.from(gridRef.current?.querySelectorAll<HTMLElement>('[data-grid-row-keyboard]') ?? [])
+        .find(row => row.dataset.gridRowKeyboard === focusRowId)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [focusRowId, focusIndex, pageSizeInForce, pageIndex, rowIds, ensureIndexVisible, virtualize, virtualStart, virtualEnd]);
 
   // U-1: while the list holds focus, the arrow keys move the highlight and Home/End jump to the ends;
   // Tab is never taken, so the list can always be left, and keys pressed in a control inside a row (a

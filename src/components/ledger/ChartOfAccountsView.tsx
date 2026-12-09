@@ -9,6 +9,8 @@ import { csvMoney, downloadCsv } from '../../lib/csvExport';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
+import { useUIStore } from '../../stores/useUIStore';
 import { suggestionsFrom } from '../../lib/inlineEdit';
 import { ACCOUNT_GROUP_INDENT_PX, accountGroupLayout, accountParentProblem, allowedParentAccounts, rowsInsideExpandedGroups } from '../../lib/accountGroups';
 import InlineEdit from '../ui/InlineEdit';
@@ -85,6 +87,19 @@ export default function ChartOfAccountsView({ accounts, searchTerm, formatCurren
     () => rowsInsideExpandedGroups(accountGroupLayout(listed, byCode).filter(row => row.kind === 'account'), expandedIds),
     [listed, expandedIds]
   );
+  const requestedAccount = useUIStore(s => s.focusRecord?.type === 'account' ? s.focusRecord.id : null);
+  React.useEffect(() => {
+    if (!requestedAccount) return;
+    const account = accounts.find(a => a.id === requestedAccount);
+    if (!account) return;
+    // A link is an external navigation request; reveal the saved row after accounts load.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (account.isArchived) setShowArchived(true);
+    const layout = accountGroupLayout(accounts, byCode).find(row => row.kind === 'account' && row.member.id === requestedAccount);
+    if (layout?.collapsedBy.length) setExpandedIds(previous => new Set([...previous, ...layout.collapsedBy]));
+  }, [requestedAccount, accounts]);
+  const focusedAccount = useRecordFocus('account', { ready: searchTerm === '' && rows.some(row => row.member.id === requestedAccount) });
+
   /** The parents this account may sit inside: archived accounts are not offered, a saved one stays shown. */
   const parentOptions = (account: ChartAccount) => {
     const allowed = allowedParentAccounts(accounts.filter(a => !a.isArchived), account);
@@ -144,10 +159,11 @@ rows={(searchTerm === '' ? rows : accountGroupLayout(filteredFlat.map(account =>
 return { row, account, depth, hasChildren, isExpanded, parent }; })}
 rowKey={({ account }) => account.id}
 rowHeaderClassName={'font-normal text-start'}
-rowClassName={({ depth }) => cn(
+rowClassName={({ depth, account }) => cn(
           "group hover:bg-[var(--ink)] transition-colors cursor-pointer border-b border-[var(--line)]",
-          depth > 0 && "bg-[var(--ink)]/20"
+          depth > 0 && "bg-[var(--ink)]/20", focusedAccount === account.id && 'ring-2 ring-inset ring-[var(--brass)]'
         )}
+rowProps={({ account }) => ({ id: recordElementId('account', account.id), 'aria-current': focusedAccount === account.id ? 'true' : undefined })}
 emptyRow={accounts.length === 0 ? <tr>
                 <td colSpan={6}>
                   <EmptyState
