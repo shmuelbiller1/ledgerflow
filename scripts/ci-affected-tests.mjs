@@ -18,8 +18,15 @@ import { isDocumentationPath, isUnitTestPath } from './ci-change-scope.mjs';
  *
  * It fails closed: any change it cannot follow through imports runs the whole suite —
  *   - a deleted, renamed or binary-unknown file; package.json, a lockfile, a workflow, tsconfig, a migration, any
- *     non-code file outside the documentation trees (tests read JSON and SQL through `fs`, not `import`);
+ *     other non-code file outside the documentation trees that is not a data file named below;
  *   - an empty or unreadable diff.
+ * A data file (a fixture CSV, `perf/budgets.json`, `currency-baseline.json`, an OFX statement: `DATA`) is read
+ * through `fs` or a JSON import, not followed by the graph, so its readers are found by text instead (owner, 9 Dec:
+ * of the last 35 code commits on main, 20 ran "all", 14 of them because of one such file). Setup files are never
+ * followed (`SETUP`: package.json, the lockfile, tsconfig, vercel.json, dotfiles, workflows, supabase/). A reader is any code file
+ * that names the file (`classes-locations.csv`) or one of its folders as a path segment (`'quickbooks'`,
+ * `"fixtures/…`, `/tests/`), which also catches a test that lists a whole folder. The readers then count as
+ * changed code, so whatever imports them is reached too. A data file that nothing names runs everything.
  * Imports are read with the TypeScript parser. Type-only imports are left out (they are erased before the code
  * runs). Imports it cannot resolve statically are widened, never dropped: a file with a computed `import(path)`
  * counts as importing every code file, and `import.meta.glob('dir/*.tsx')` as importing every file it matches.
@@ -34,6 +41,36 @@ import { isDocumentationPath, isUnitTestPath } from './ci-change-scope.mjs';
 const CODE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const INERT = /\.(?:css|scss|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|mp4|webm)$/i;
 const isBrowserOnly = p => /^e2e\//.test(p);
+const DATA = /\.(?:json|jsonl|csv|tsv|txt|xml|ya?ml|sql|ofx|qfx|qif|iif|bai2|html?)$/i;
+// Files that change how everything is built or run, or the database every server test uses: never followed.
+const SETUP = /^(?:package(?:-lock)?\.json|tsconfig[^/]*\.json|vercel\.json|\.[^/]*|\.github\/.*|supabase\/.*)$/;
+const isDataFile = p => DATA.test(p) && !SETUP.test(p);
+const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The code files that read a data file. Any code file that names the file, or a path tail of two or more of
+ * its folders (`fixtures/quickbooks`), reads it. A test file that names one of its folders as a path segment
+ * (`'quickbooks'`, or `'fixtures'` to list every fixture) reads it too; for other code one folder name is too
+ * common to mean that (`import/quickbooks/` is a module folder), and `src`, `tests` and `perf` never count
+ * alone. Import specifiers are not reads, so they are left out of the search.
+ */
+const ROOT_FOLDERS = new Set(['src', 'tests', 'perf', 'scripts']);
+const IMPORT_SPECIFIER = /\b(?:from|import)\s*\(?\s*(['"`])[^'"`\n]*\1/g;
+export function dataReaders(path, files, readText) {
+  const parts = path.split('/');
+  const name = parts.at(-1);
+  const dirs = parts.slice(0, -1);
+  const segment = text => new RegExp(`[\`'"/]${escapeRegExp(text)}[\`'"/]`);
+  const tails = dirs.slice(0, -1).map((_, i) => segment(dirs.slice(i).join('/')));
+  const folders = dirs.filter(dir => !ROOT_FOLDERS.has(dir)).map(segment);
+  return files.filter(file => {
+    // import specifiers load modules, not data files: `from './fixtures/rows'` does not read a CSV
+    // (a JSON import is a read, so a specifier that names a data file stays)
+    const text = readText(file).replace(IMPORT_SPECIFIER, spec => (DATA.test(spec.slice(0, -1)) ? spec : ''));
+    if (text.includes(name) || tails.some(tail => tail.test(text))) return true;
+    return isUnitTestPath(file) && folders.some(folder => folder.test(text));
+  });
+}
 const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '/index.ts', '/index.tsx', '/index.js', '/index.mjs'];
 /** Above this share of the suite, running the subset saves nothing worth the risk: run all. */
 export const ALL_SHARE = 0.6;
@@ -172,6 +209,12 @@ export function selectUnitTests(ts, changes, files, readText) {
   for (const { status, path } of changes) {
     if (typeof path !== 'string' || !path || typeof status !== 'string') return all('the diff is unreadable');
     if (isDocumentationPath(path) || isBrowserOnly(path) || INERT.test(path)) continue;
+    if (isDataFile(path) && 'AMD'.includes(status)) {
+      const readers = dataReaders(path, files, readText);
+      if (readers.length === 0) return all(`${path} is a data file that no code file names`);
+      seeds.push(...readers);
+      continue;
+    }
     if (!CODE.test(path)) return all(`${path} is not code the import graph can follow`);
     if (status !== 'A' && status !== 'M') return all(`${path} was ${status === 'D' ? 'deleted' : 'renamed, copied or changed type'}`);
     seeds.push(path);
