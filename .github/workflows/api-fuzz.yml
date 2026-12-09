@@ -49,6 +49,8 @@ on:
       - 'audit/**.log'
   pull_request:
     branches: [main]
+    # A draft runs this once it is marked ready for review (owner, 9 Dec; ci.yml "draft tier").
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -61,6 +63,7 @@ concurrency:
 jobs:
   schemathesis:
     name: Schemathesis OpenAPI fuzzing (Phase 1 report-only)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 

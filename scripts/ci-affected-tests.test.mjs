@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { ONE_SHARD_MAX, outputLines, parseNameStatus, runtimeImports, selectUnitTests } from './ci-affected-tests.mjs';
+import { ONE_SHARD_MAX, dataReaders, outputLines, parseNameStatus, runtimeImports, selectUnitTests } from './ci-affected-tests.mjs';
 
 // a small repository: two libraries, a component, a helper and four tests
 const FILES = {
@@ -47,7 +47,8 @@ test('anything the graph cannot follow runs everything (fail closed)', () => {
     [[M('package-lock.json')], /not code/],
     [[M('.github/workflows/ci.yml')], /not code/],
     [[M('supabase/migrations/1_x.sql')], /not code/],
-    [[M('src/data/rates.json')], /not code/],
+    [[M('src/data/rates.json')], /data file that no code file names/],
+    [[M('config/rates.bin')], /not code/],
     [[{ status: 'D', path: 'src/lib/money.ts' }], /deleted/],
     [[{ status: 'T', path: 'src/lib/money.ts' }], /renamed|type/],
     [[{ status: 'M' }], /unreadable/],
@@ -108,4 +109,36 @@ test('the workflow wires the selection into the time-zone and currency runs, and
     assert.match(job(name), /UNIT_FILES: \$\{\{ needs\.changes\.outputs\.unit_files \}\}/, name);
   }
   for (const name of ['unit', 'validate', 'build']) assert.doesNotMatch(job(name), /unit_files|unit_selection/, `${name} always runs everything`);
+});
+
+test('a data file selects the code that reads it, through its name or its folders', () => {
+  const DATA_FILES = {
+    'src/lib/budget.ts': `import limits from '../../perf/budgets.json';\nexport const limit = limits.x;`,
+    'src/lib/import/quickbooks/parse.ts': `export const parse = (s: string) => s;`,
+    'src/lib/help.ts': `// see perf/ and the quickbooks importer\nexport const h = 1;`,
+    'src/tests/budget.test.ts': `import { limit } from '../lib/budget';`,
+    'src/tests/qbo.test.ts': `import { parse } from '../lib/import/quickbooks/parse';\nreadFileSync(join(dir, 'fixtures', 'quickbooks', 'classes.csv'));`,
+    'src/tests/corpus.test.ts': `for (const f of readdirSync(new URL('./fixtures/', import.meta.url))) read(f);`,
+    'src/tests/rows.test.ts': `import { rows } from './fixtures/rows';`,
+    'src/tests/fixtures/rows.ts': `export const rows = [];`,
+    'src/tests/help.test.ts': `import { h } from '../lib/help';`,
+    ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`src/tests/z${i}.test.ts`, `export const n = ${i};`])),
+  };
+  const dataFiles = Object.keys(DATA_FILES);
+  const readData = f => DATA_FILES[f];
+  const select = changes => selectUnitTests(ts, changes, dataFiles, readData);
+  // a JSON import is a read, and whatever imports the reader is reached
+  assert.deepEqual(select([M('perf/budgets.json')]).tests, ['src/tests/budget.test.ts']);
+  // a fixture: the test that names it, and the test that lists every fixture; not the module folder of the
+  // same name, not a test that only imports a fixture module, not a comment that says "quickbooks"
+  assert.deepEqual(select([M('src/tests/fixtures/quickbooks/classes.csv')]).tests, ['src/tests/corpus.test.ts', 'src/tests/qbo.test.ts']);
+  assert.deepEqual(dataReaders('src/tests/fixtures/quickbooks/classes.csv', dataFiles, readData), ['src/tests/qbo.test.ts', 'src/tests/corpus.test.ts']);
+  // a new or deleted fixture is found the same way
+  assert.deepEqual(select([{ status: 'D', path: 'src/tests/fixtures/quickbooks/old.csv' }]).tests, ['src/tests/corpus.test.ts', 'src/tests/qbo.test.ts']);
+  // a data file nothing names runs everything
+  assert.equal(select([M('perf/nobody.json')]).selection, 'all');
+  // setup files are never followed: they change how everything builds or what every database test sees
+  for (const setup of ['package.json', 'package-lock.json', 'tsconfig.app.json', 'vercel.json', '.npmrc', '.github/labels.yml', 'supabase/seed.sql']) {
+    assert.equal(select([M(setup)]).selection, 'all', setup);
+  }
 });
