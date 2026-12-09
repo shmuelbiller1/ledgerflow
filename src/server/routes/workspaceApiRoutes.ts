@@ -1,3 +1,4 @@
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../utils/commandExecutor';
 import { workspaceApiCreateCommand, workspaceMemberAddCommand, workspaceMemberRemoveCommand, workspaceRestoreBackupCommand } from '../commands/workspaceApi';
 import type { CommandExecutionOutcome } from '../commands/types';
@@ -41,7 +42,8 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
       const ownedWorkspaces: Array<Record<string, unknown>> = ownedWSQuery.docs.map(doc => ({
           id: doc.id,
           name: doc.data().name || "Unnamed Workspace",
-          currency: doc.data().currency || "USD",
+          // the workspace's own; "" when it has none, so the list never shows a book as dollars by guess
+          currency: bookCurrencyFrom(doc.data()) ?? "",
           businessType: doc.data().businessType || "general",
           lockDate: doc.data().lockDate || null,
           createdAt: doc.data().createdAt || null,
@@ -169,12 +171,16 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
         // (2) An amount is written with the decimals of the currency it is stored in: `/ 100` then
         // `toFixed(2)` wrote ¥100,000 (stored as 100000 minor units) as "1000.00" and KWD 12.345 as
         // "12.35". The row's own currency wins; the workspace's currency is the fallback.
-        const bookCurrency = String(wsData?.currency || wsData?.settings?.currency || "USD").trim().toUpperCase();
+        // the book's own currency, '' when none is set; a row with neither its own nor the book's is
+        // refused below rather than written as dollars
+        const bookCurrency = String(bookCurrencyFrom(wsData) || bookCurrencyFrom((wsData as { settings?: unknown } | undefined)?.settings as never) || "").toUpperCase();
         const accountsMap = new Map(accounts.map((a) => [a.id, a.name || a.code || a.id]));
         const rows: Array<Array<string | number>> = [["Date", "Amount", "Description", "Category", "Type", "Status", "Reference"]];
         transactions.forEach((t) => {
           const categoryName = t.lines && t.lines.length > 0 ? (accountsMap.get(t.lines[0].accountId) || t.lines[0].accountName || 'Uncategorized') : 'Uncategorized';
           const rowCurrency = /^[A-Z]{3}$/.test(String(t.currency || "").toUpperCase()) ? String(t.currency).toUpperCase() : bookCurrency;
+          // no currency on the row and none on the book: its amount has no decimals to say, so the row is refused
+          if (!/^[A-Z]{3}$/.test(rowCurrency)) throw new Error(BOOK_CURRENCY_MISSING);
           rows.push([
             String(t.date || ''),
             minorToMajor(Number(t.totalAmountCents || 0), rowCurrency).toFixed(currencyDigits(rowCurrency)),
