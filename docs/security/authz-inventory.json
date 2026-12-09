@@ -10294,7 +10294,9 @@
         "src/tests/first-week-checklist.test.tsx",
         "src/tests/flo-agent-first-ui.test.tsx",
         "src/tests/flo-shared-conversation.test.tsx",
+        "src/tests/flo11-account-direct-lookup.test.tsx",
         "src/tests/flo11-document-direct-lookup.test.tsx",
+        "src/tests/flo11-inventory-session.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
         "src/tests/flo11-recurring-direct-lookup.test.tsx",
         "src/tests/flo11-transaction-direct-lookup.test.tsx",
@@ -18105,6 +18107,7 @@
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/flo11-account-direct-lookup.test.tsx",
         "src/tests/plain-record-commands.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/workspace-groups.test.tsx"
@@ -18140,6 +18143,7 @@
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/flo11-account-direct-lookup.test.tsx",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -18178,6 +18182,7 @@
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/flo11-account-direct-lookup.test.tsx",
         "src/tests/workspace-groups.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -18211,6 +18216,7 @@
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/flo11-account-direct-lookup.test.tsx",
         "src/tests/workspace-groups.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -46826,7 +46832,9 @@
         "src/tests/first-week-checklist.test.tsx",
         "src/tests/flo-agent-first-ui.test.tsx",
         "src/tests/flo-shared-conversation.test.tsx",
+        "src/tests/flo11-account-direct-lookup.test.tsx",
         "src/tests/flo11-document-direct-lookup.test.tsx",
+        "src/tests/flo11-inventory-session.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
         "src/tests/flo11-recurring-direct-lookup.test.tsx",
         "src/tests/flo11-transaction-direct-lookup.test.tsx",
