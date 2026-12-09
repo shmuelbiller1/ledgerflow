@@ -14,6 +14,14 @@ import { isStandardizing, validStandardCost } from '../../lib/standardCostSettin
 import { ledgerCreate } from './ledgerDoor';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
+function bookCurrency(workspace: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new CogsError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 export class CogsError extends Error {
   constructor(readonly status: number, message: string) {
@@ -107,7 +115,7 @@ export async function cogsInTransaction(db: Firestore, t: Transaction, input: Co
     date,
     description: `Inventory COGS Recognition: ${itemName} (Qty: ${quantitySold})`,
     totalAmountCents: prepared.totalCogsCents,
-    currency: String(input.wsData?.currency || 'USD'),
+    currency: bookCurrency(input.wsData),
     type: 'journal',
     status: 'approved',
     isCleared: true,

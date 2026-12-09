@@ -7,6 +7,14 @@ import {
   creditLimitCheck, creditLimitForeignNote, creditLimitRefusalMessage,
   type CreditLimitCustomer, type CreditLimitInvoice,
 } from '../../lib/customerCreditLimits';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
+function bookCurrency(workspace: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 /**
  * EG-5: the customer's credit limit, enforced when an invoice is saved as issued, inside the very database transaction
@@ -46,7 +54,7 @@ export async function enforceCreditLimit(db: Firestore, t: Tx, input: {
   const customerData = customerSnap.exists ? customerSnap.data() : undefined;
   if (!customerData || customerData.workspaceId !== input.workspaceId) return {};
   const customer = { ...customerData, id: customerSnap.id, name: String(customerData.name || 'the customer') } as unknown as CreditLimitCustomer;
-  const home = String(input.workspace?.currency || 'USD');
+  const home = bookCurrency(input.workspace);
   const others = (await t.get(db.collection('invoices').where('workspaceId', '==', input.workspaceId).where('customerId', '==', customer.id)))
     .docs.map(d => ({ ...d.data(), id: d.id }) as unknown as CreditLimitInvoice);
   const check = creditLimitCheck({ customer, others, invoice, before: input.existing as CreditLimitInvoice | undefined, homeCurrency: home });

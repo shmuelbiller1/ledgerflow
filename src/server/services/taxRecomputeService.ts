@@ -6,6 +6,14 @@ import { fallbackTaxAccounts, findTaxDifferences, taxAdjustmentEntry, type TaxDi
 import { formatTzDate } from '../../lib/calendarDate';
 import type { Bill, ChartAccount, Invoice, Transaction } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
+function bookCurrency(workspace: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 /**
  * Tax recompute (AE-04), run by hand with scripts/recompute-document-tax.ts. Lists the invoices
@@ -42,7 +50,7 @@ export async function recomputeDocumentTax(db: Firestore, input: TaxRecomputeInp
   ]);
 
   const only = input.documentIds ? new Set(input.documentIds) : null;
-  const baseCurrency = typeof workspace.currency === 'string' && workspace.currency ? workspace.currency : 'USD';
+  const baseCurrency = bookCurrency(workspace);
   const differences = findTaxDifferences({ invoices, bills, transactions, baseCurrency }).filter(d => !only || only.has(d.id));
   const result: TaxRecomputeResult = { differences, posted: [], failed: [] };
   if (!input.apply) return result;
@@ -64,7 +72,7 @@ export async function recomputeDocumentTax(db: Firestore, input: TaxRecomputeInp
         const prepared = await TransactionValidator.validateAndPrepare(
           {
             id: db.collection('transactions').doc().id, workspaceId: input.workspaceId, uid: input.uid,
-            currency: workspace.currency || 'USD', exchangeRate: 1, status: 'completed', type: 'actual', ...entry,
+            currency: bookCurrency(workspace), exchangeRate: 1, status: 'completed', type: 'actual', ...entry,
           },
           { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t,
         );
