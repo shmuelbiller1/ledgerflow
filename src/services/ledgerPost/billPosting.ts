@@ -1,4 +1,5 @@
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
 import { Bill } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents } from '../../lib/documentMath';
@@ -7,6 +8,16 @@ import { allocateCents } from '../../lib/Allocation';
 import { BILL_ACCRUAL_TYPE, billItemProblem, billStockLines, planStandardReceipt } from '../../lib/billStock';
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, findAccount, resolveAccount, lineAccounts, loadInventory, postTxsServerApi, postingToday, documentMinorRate, taxLineStamp, liveDocumentPostings, reversalEntries } from './postingCore';
 import type { EntityMutation, LedgerPostContext } from './postingCore';
+
+/**
+ * The book's currency for a document that names none of its own: the workspace's, or a refusal. A
+ * document is never posted into dollars because nobody set the book's currency (CUR-1, #1081).
+ */
+function documentBookCurrency(workspace: { currency?: string } | undefined, documentCurrency?: string): string {
+  const code = bookCurrencyFrom({ currency: documentCurrency || workspace?.currency });
+  if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 /**
  * Post standard double-entry journal entries for a bill.
@@ -253,7 +264,7 @@ export async function postBillLedger(
     date: billDate,
     description: `Bill ${billNum} - ${vendor}`,
     totalAmountCents: amount,
-    currency: billData.currency || 'USD',
+    currency: documentBookCurrency(currentWs, billData.currency),
     exchangeRate: billData.exchangeRate || 1,
     status: 'completed',
     type: 'actual',
@@ -280,7 +291,7 @@ export async function postBillLedger(
         date: paymentDate,
         description: `Payment Sent for Bill ${billNum} - ${vendor}`,
         totalAmountCents: paidAmtCents,
-        currency: billData.currency || 'USD',
+        currency: documentBookCurrency(currentWs, billData.currency),
         exchangeRate: billData.exchangeRate || 1,
         status: 'completed',
         type: 'actual',

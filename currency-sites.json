@@ -541,8 +541,5 @@
  "usd-fallback|src/server/services/taxRecomputeService.ts|recomputeDocumentTax": 1,
  "usd-fallback|src/server/services/workspaceRestoreService.ts|exportWorkspaceBackup": 1,
  "usd-fallback|src/services/auditor.ts|computeHash": 1,
- "usd-fallback|src/services/ledgerPost/billPosting.ts|postBillLedger": 2,
- "usd-fallback|src/services/ledgerPost/invoicePosting.ts|postInvoiceLedger": 4,
- "usd-fallback|src/services/ledgerPost/paymentPosting.ts|postPaymentLedger": 2,
  "usd-fallback|src/stores/useLedgerStore.ts|(module)": 1
 }
