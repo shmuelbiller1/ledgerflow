@@ -16,6 +16,9 @@
  *   whole account: 10,000 + 5,000 + 20,000 + 3,000 + 7,000 − 12,000 − 1,000 = 32,000
  */
 import { stubFetch } from './helpers/dom';
+
+/** The real fetch, taken before any test stubs it: the database routes below must reach their own server. */
+const nativeFetch = globalThis.fetch;
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -189,11 +192,12 @@ describe('C-78: one entity, one statement, in every output', () => {
 
   test('the screen: World A shows 60.00 and the PDF, preview and e-mail are on, carrying the entity', async () => {
     const calls: Array<{ url: string; body?: string }> = [];
+    const before = globalThis.fetch;
     stubFetch(404);
-    const realFetch = globalThis.fetch;
+    const stub = globalThis.fetch;
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       calls.push({ url: String(input), body: typeof init?.body === 'string' ? init.body : undefined });
-      return realFetch(input, init);
+      return stub(input, init);
     }) as typeof fetch;
     const realConfirm = window.confirm;
     window.confirm = () => true;
@@ -225,7 +229,8 @@ describe('C-78: one entity, one statement, in every output', () => {
       assert.ok(mailCall, `the e-mail was asked for (calls: ${calls.map(c => c.url).join(', ')})`);
       assert.deepEqual(JSON.parse(mailCall!.body || '{}'), { customerIds: [ACME], ...PERIOD, entity: 'World A' });
     } finally {
-      globalThis.fetch = realFetch;
+      // put back what was there before the stub, not the stub (the database tests below need the real fetch)
+      globalThis.fetch = before;
       window.confirm = realConfirm;
     }
   });
@@ -243,7 +248,7 @@ describe('C-78 routes on a real database: GET /reports/statement and GET /docume
   let server: import('node:http').Server;
   let base = '';
   let db: import('../server/db/pgFirestore').Firestore;
-  const get = (path: string) => fetch(`${base}${path}`, { headers: { 'x-test-uid': OWNER } });
+  const get = (path: string) => nativeFetch(`${base}${path}`, { headers: { 'x-test-uid': OWNER } });
   const json = (q: string) => get(`/api/v1/reports/statement?workspaceId=${ws}&type=customer&contactId=${acme}&startDate=${PERIOD.startDate}&endDate=${PERIOD.endDate}${q}`);
   const pdf = (q: string) => get(`/api/v1/documents/statement/${acme}/pdf?workspaceId=${ws}&startDate=${PERIOD.startDate}&endDate=${PERIOD.endDate}${q}`);
 
