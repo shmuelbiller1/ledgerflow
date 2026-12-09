@@ -10546,6 +10546,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -10887,6 +10888,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -11228,6 +11230,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -11569,6 +11572,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -11910,6 +11914,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -12251,6 +12256,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -12592,6 +12598,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -12933,6 +12940,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -13274,6 +13282,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -13615,6 +13624,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -14773,6 +14783,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -15114,6 +15125,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -15455,6 +15467,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -15796,6 +15809,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -16137,6 +16151,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -16478,6 +16493,7 @@
         "src/tests/numbering.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/odoo-gap-restore-db.test.ts",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -17702,7 +17718,8 @@
         "src/tests/budget-control-command.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/sandbox-review-flo15.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -17766,7 +17783,8 @@
       },
       "relatedTests": [
         "src/tests/budget-commands.test.ts",
-        "src/tests/commands.test.ts"
+        "src/tests/commands.test.ts",
+        "src/tests/sandbox-review-flo15.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -21805,6 +21823,7 @@
         "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/journal-intercompany-command.test.ts",
+        "src/tests/sandbox-review-flo15.test.tsx",
         "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
@@ -23433,6 +23452,7 @@
       },
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/odoo-gap-bank-statement-matrix.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -23468,6 +23488,7 @@
       },
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/odoo-gap-bank-statement-matrix.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -23503,6 +23524,7 @@
       },
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/odoo-gap-bank-statement-matrix.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -23537,6 +23559,7 @@
       },
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/odoo-gap-bank-statement-matrix.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -23572,6 +23595,7 @@
       },
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/odoo-gap-bank-statement-matrix.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -23607,6 +23631,7 @@
       },
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/odoo-gap-bank-statement-matrix.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -23642,6 +23667,7 @@
       },
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
+        "src/tests/odoo-gap-bank-statement-matrix.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/sandbox-review-flo15.test.tsx",
@@ -24141,6 +24167,7 @@
         "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/flo15-stage-steps.test.ts",
         "src/tests/sandbox-assistant.test.ts",
+        "src/tests/sandbox-review-flo15.test.tsx",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/stages.test.tsx"
       ],
@@ -24382,6 +24409,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/payroll-and-journal-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24413,6 +24441,7 @@
       },
       "relatedTests": [
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
+        "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/payroll-and-journal-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26621,6 +26650,7 @@
         "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/sandbox-assistant.test.ts",
+        "src/tests/sandbox-review-flo15.test.tsx",
         "src/tests/setup-wizard-workspace-save.test.ts",
         "src/tests/workspace-settings-command.test.ts"
       ],

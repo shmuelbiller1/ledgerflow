@@ -1,4 +1,4 @@
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useUIStore } from '../../stores/useUIStore';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import React, { useId, useMemo, useState } from 'react';
@@ -33,7 +33,6 @@ interface CashMovementDialogProps {
  * `src/lib/cashMovement.ts`, where they are tested.
  */
 const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose, direction }) => {
-  const { dialogProps, titleId } = useDialog(onClose, isOpen);
   const amountId = useId();
   const language = useUIStore(st => st.language);
   const bankText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
@@ -51,8 +50,9 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
   const { setSafeTimeout } = useTimeout();
   const money = (cents: number) => formatCurrency(cents, getCurrentWorkspace()?.currency);
 
+  const [initialDate] = useState(getLocalDateISO);
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState(getLocalDateISO());
+  const [date, setDate] = useState(initialDate);
   const [cashAccountId, setCashAccountId] = useState('');
   const [counterAccountId, setCounterAccountId] = useState('');
   const [contactName, setContactName] = useState('');
@@ -60,6 +60,17 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
   const [reference, setReference] = useState('');
   const [posted, setPosted] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
+  const isDirty = !posted && (
+    amount.trim() !== ''
+    || cashAccountId !== ''
+    || counterAccountId !== ''
+    || contactName.trim() !== ''
+    || description.trim() !== ''
+    || reference.trim() !== ''
+    || date !== initialDate
+  );
+  const requestClose = useGuardedClose(isDirty, 'cash movement', onClose, isOpen);
+  const { dialogProps, titleId } = useDialog(requestClose, isOpen);
 
   const cashAccounts = useMemo(() => cashAccountOptions(accounts), [accounts]);
   const counterAccounts = useMemo(() => counterAccountChoices(accounts, transactions), [accounts, transactions]);
@@ -97,7 +108,15 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
     };
     const sentence = cashMovementSentence(input, money);
     setRefused(null);
-    await txActions.handleQuickAdd(createCashMovement(input));
+    const saved = await txActions.handleQuickAdd(createCashMovement(input));
+    if (saved !== true) return;
+    setAmount('');
+    setCashAccountId('');
+    setCounterAccountId('');
+    setContactName('');
+    setDescription('');
+    setReference('');
+    setDate(initialDate);
     setPosted(sentence);
     setSafeTimeout(() => { setPosted(null); onClose(); }, 1800);
   };
@@ -112,7 +131,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
               : <ArrowUpFromLine aria-hidden="true" className="h-4 w-4 text-rose-700" />}
             <h2 id={titleId} className="text-sm font-bold text-neutral-900">{direction === 'in' ? bankText('cash.titleIn', 'Money In') : bankText('cash.titleOut', 'Money Out')}</h2>
           </div>
-          <button onClick={onClose} aria-label={bankText('cash.close', 'Close dialog')} className="rounded-md p-1.5 text-neutral-400 hover:text-neutral-700">
+          <button onClick={requestClose} aria-label={bankText('cash.close', 'Close dialog')} className="rounded-md p-1.5 text-neutral-400 hover:text-neutral-700">
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>

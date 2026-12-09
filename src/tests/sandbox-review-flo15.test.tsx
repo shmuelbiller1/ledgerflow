@@ -332,6 +332,151 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
     assert.ok(screen.getByText('The draft is empty.'));
     assert.equal(screen.queryAllByTestId('sandbox-step').length, 0);
   });
+
+  test('viewer trying to accept a non-posting Flo step (budget.save) is refused with 403 and journal.intercompany stays excluded', async () => {
+    setComponentWorkspace('viewer', 'USD');
+    assert.equal(stepCommand('budget.save').name, 'budget.save');
+    assert.equal(stepRisk('budget.save'), 'normal');
+
+    let intercompanyErr: unknown;
+    try {
+      stepCommand('journal.intercompany');
+    } catch (err) {
+      intercompanyErr = err;
+    }
+    assert.ok(intercompanyErr instanceof CommandRefusal);
+    assert.equal(intercompanyErr.code, 'SANDBOX_COMMAND_UNAVAILABLE');
+
+    const BUDGET_STEP_ID = '55555555-5555-4555-8555-555555555555';
+    const calls = stubServer(call => {
+      if (call.url.endsWith('/sandboxes') && call.method === 'GET') {
+        return { body: { sandboxes: [{ id: SANDBOX_ID, createdAt: '2026-12-07T10:00:00Z', expiresAt: '2026-12-14T10:00:00Z', pendingSteps: 1 }] } };
+      }
+      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}`) && call.method === 'GET') {
+        return {
+          body: {
+            id: SANDBOX_ID,
+            revision: 'rev-viewer-1',
+            outcome: 'review',
+            accepted: [],
+            skipped: [],
+            steps: [
+              {
+                id: BUDGET_STEP_ID,
+                position: 1,
+                command: 'budget.save',
+                input: { name: 'Q4 Operating Budget' },
+                state: 'pending',
+                failureReason: null,
+                inverse: null,
+                preview: { title: 'Save budget Q4 Operating Budget', lines: ['Annual operating target'], effects: [], allocatedIds: {} },
+              },
+            ],
+          },
+        };
+      }
+      if (call.url.endsWith('/tools/run_report')) return { body: { accounts: [], totalDebit: 0, totalCredit: 0, isBalanced: true } };
+      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}/accept`)) {
+        return {
+          status: 403,
+          body: { status: 'error', code: 'FORBIDDEN_ROLE', message: 'Viewers cannot accept assistant drafts into the books.' },
+        };
+      }
+      return { body: {} };
+    });
+
+    render(
+      <>
+        <Toaster />
+        <SandboxReviewView />
+      </>,
+    );
+    await waitFor(() => assert.ok(screen.getByText('Save budget Q4 Operating Budget')));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
+    });
+    await waitFor(() => assert.match(document.body.textContent || '', /Viewers cannot accept assistant drafts into the books/));
+    assert.ok(screen.getByText('Ready to accept'));
+    assert.equal(calls.filter(c => c.url.endsWith('/accept')).length, 1);
+  });
+
+  test('non-posting FLO-15 steps (stages.move + workspace.settings) confirm needs-recheck and support Undo after accept', async () => {
+    setComponentWorkspace('owner', 'USD');
+    assert.equal(stepCommand('stages.move').name, 'stages.move');
+    assert.equal(stepRisk('stages.move'), 'normal');
+    assert.equal(stepCommand('workspace.settings').name, 'workspace.settings');
+    assert.equal(stepRisk('workspace.budgetcontrol'), 'high');
+
+    const STAGE_STEP_ID = '66666666-6666-4666-8666-666666666666';
+    let stepState: 'needs-recheck' | 'accepted' | 'undone' = 'needs-recheck';
+    const makeReview = () => ({
+      id: SANDBOX_ID,
+      revision: stepState === 'needs-recheck' ? 'rev-stage-1' : stepState === 'accepted' ? 'rev-stage-2' : 'rev-stage-3',
+      outcome: stepState === 'accepted' ? 'accepted' : 'review',
+      accepted: stepState === 'accepted' ? [STAGE_STEP_ID] : [],
+      skipped: [],
+      steps: [
+        {
+          id: STAGE_STEP_ID,
+          position: 1,
+          command: 'stages.move',
+          input: { kind: 'invoice', recordId: 'inv-42', stageId: 'approved' },
+          state: stepState,
+          failureReason: null,
+          inverse: { command: 'stages.move', input: { kind: 'invoice', recordId: 'inv-42', stageId: 'review' } },
+          preview: {
+            title: 'Move invoice INV-0042 to Approved stage',
+            lines: ['Workflow stage: Review -> Approved'],
+            effects: [],
+            allocatedIds: {},
+          },
+        },
+      ],
+    });
+
+    const calls = stubServer(call => {
+      if (call.url.endsWith('/sandboxes') && call.method === 'GET') {
+        return { body: { sandboxes: [{ id: SANDBOX_ID, createdAt: '2026-12-07T10:00:00Z', expiresAt: '2026-12-14T10:00:00Z', pendingSteps: stepState === 'needs-recheck' ? 1 : 0 }] } };
+      }
+      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}`) && call.method === 'GET') return { body: makeReview() };
+      if (call.url.endsWith('/tools/run_report')) return { body: { accounts: [], totalDebit: 0, totalCredit: 0, isBalanced: true } };
+      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}/accept`)) {
+        stepState = 'accepted';
+        return { body: makeReview() };
+      }
+      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}/steps/${STAGE_STEP_ID}/undo`)) {
+        stepState = 'undone';
+        return { body: { status: 'ok' } };
+      }
+      return { body: {} };
+    });
+
+    render(
+      <>
+        <Toaster />
+        <SandboxReviewView />
+      </>,
+    );
+    await waitFor(() => assert.ok(screen.getByText('Move invoice INV-0042 to Approved stage')));
+    assert.ok(screen.getByText('Books changed: recheck'));
+    assert.ok(screen.getByText('Changed since review'));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
+    });
+    await waitFor(() => assert.ok(screen.getByText('Accepted')));
+    assert.deepEqual(
+      calls.filter(c => c.url.endsWith('/accept')).map(c => c.body),
+      [{ revision: 'rev-stage-1', stepIds: [STAGE_STEP_ID], confirmRechecked: [STAGE_STEP_ID] }],
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    });
+    await waitFor(() => assert.ok(screen.getByText('Undone')));
+    assert.equal(calls.filter(c => c.url.endsWith(`/steps/${STAGE_STEP_ID}/undo`)).length, 1);
+  });
 });
 
 describe(

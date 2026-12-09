@@ -20,6 +20,10 @@ import EstimatesView from '../components/sales/EstimatesView';
 import ExpenseClaims from '../components/purchases/ExpenseClaims';
 import PurchaseOrdersView from '../components/purchases/PurchaseOrdersView';
 import TransactionEditModal from '../components/transactions/TransactionEditModal';
+import { TransferModal } from '../components/banking/TransferModal';
+import CashMovementDialog from '../components/banking/CashMovementDialog';
+import MakeDepositDialog from '../components/banking/MakeDepositDialog';
+import OpeningDocumentsDialog from '../components/common/OpeningDocumentsDialog';
 import { orderProgress } from '../lib/salesOrders';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
@@ -445,5 +449,125 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     assert.equal(leaveAttempt(), false, 'CUR-3 review approval alone leaves transaction clean');
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     assert.equal(closed, 2, 'Escape cancels exchange-difference review without confirm');
+  });
+
+  test('TransferModal asks before discarding an unsaved transfer on Escape, Cancel, and tab switch', () => {
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({ accounts: [bank, savings], transactions: [] } as never);
+    let closed = 0;
+    const asked: string[] = [];
+    let answer = false;
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+
+    const view = render(<TransferModal isOpen onClose={() => { closed++; }} />);
+    assert.equal(leaveAttempt(), false, 'clean transfer modal does not block unload');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    assert.equal(closed, 1, 'clean Cancel closes immediately');
+
+    view.rerender(<TransferModal isOpen onClose={() => { closed++; }} />);
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '250' } });
+    assert.equal(leaveAttempt(), true, 'typed transfer amount registers beforeunload guard');
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    assert.equal(closed, 1, 'Escape cancelled keeps transfer open');
+    assert.match(asked[0], /Discard your changes to this transfer/);
+
+    useUIStore.setState({ activeTab: 'banking' });
+    useUIStore.getState().setActiveTab('dashboard');
+    assert.equal(useUIStore.getState().activeTab, 'banking', 'declining leave prompt blocks tab switch');
+
+    answer = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Close transfer dialog' }));
+    assert.equal(closed, 2, 'accepting prompt closes transfer modal');
+  });
+
+  test('CashMovementDialog asks before discarding typed cash movement and keeps form on failed save', async () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('transactions', 'accounts', 'customers', 'vendors');
+    useLedgerStore.setState({ accounts: [bank, fees], transactions: [], customers: [], vendors: [] } as never);
+    let closed = 0;
+    const asked: string[] = [];
+    let answer = false;
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+
+    render(<CashMovementDialog isOpen direction="out" onClose={() => { closed++; }} />);
+    assert.equal(leaveAttempt(), false, 'clean cash movement modal does not block unload');
+
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '120' } });
+    fireEvent.change(screen.getByLabelText('Money comes out of'), { target: { value: 'bank' } });
+    fireEvent.change(screen.getByLabelText('What was it for?'), { target: { value: 'fees' } });
+    assert.equal(leaveAttempt(), true);
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    assert.equal(closed, 0);
+    assert.match(asked[0], /Discard your changes to this cash movement/);
+
+    // Failed server save preserves form input without showing posted banner
+    stubFetch(500, { status: 'error', message: 'Database unavailable' });
+    fireEvent.click(screen.getByRole('button', { name: 'Record money out' }));
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).value, '120', 'failed save keeps typed amount');
+    assert.equal(leaveAttempt(), true, 'form stays dirty after failed save');
+
+    answer = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    assert.equal(closed, 1);
+  });
+
+  test('MakeDepositDialog asks before discarding selected undeposited payments', () => {
+    setComponentWorkspace('owner');
+    const undep = makeChartAccount({ id: 'undep', code: '1090', name: 'Undeposited Funds', type: 'asset', category: 'Current Assets' });
+    markComponentCollectionsLoaded('payments', 'accounts');
+    useLedgerStore.setState({
+      accounts: [bank, undep],
+      payments: [{ id: 'pay-1', number: 'PAY-1', contactName: 'Acme', date: '2026-11-02', amountCents: 5000, depositAccountId: 'undep', direction: 'received', status: 'completed' }],
+    } as never);
+    let closed = 0;
+    const asked: string[] = [];
+    let answer = false;
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+
+    const { unmount } = render(<MakeDepositDialog onClose={() => { closed++; }} />);
+    assert.equal(leaveAttempt(), false);
+
+    fireEvent.click(screen.getByRole('checkbox'));
+    assert.equal(leaveAttempt(), true, 'selecting a waiting payment marks deposit dirty');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    assert.equal(closed, 0);
+    assert.match(asked[0], /Discard your changes to this deposit/);
+
+    answer = true;
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    assert.equal(closed, 1);
+    unmount();
+  });
+
+  test('OpeningDocumentsDialog asks before discarding pasted opening documents', () => {
+    setComponentWorkspace('owner');
+    let closed = 0;
+    const asked: string[] = [];
+    let answer = false;
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+
+    const { unmount } = render(<OpeningDocumentsDialog side="customer" onClose={() => { closed++; }} />);
+    assert.equal(leaveAttempt(), false);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    assert.equal(closed, 1, 'clean OpeningDocumentsDialog closes without confirm');
+    unmount();
+
+    render(<OpeningDocumentsDialog side="vendor" onClose={() => { closed++; }} />);
+    fireEvent.change(screen.getByLabelText('Paste the bills'), {
+      target: { value: 'Paper Co\tB-77\t2026-08-20\t2026-09-19\t310.00' },
+    });
+    assert.equal(leaveAttempt(), true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    assert.equal(closed, 1, 'declining discard keeps pasted rows intact');
+    assert.match(asked[0], /Discard your changes to this opening bills/);
+
+    answer = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    assert.equal(closed, 2);
   });
 });

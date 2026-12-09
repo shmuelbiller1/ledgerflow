@@ -1,5 +1,5 @@
 import { runCommand } from '../../lib/runCommand';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { toast } from 'sonner';
 import { runOnce } from '../../lib/serverAction';
 import { useUIStore } from '../../stores/useUIStore';
@@ -28,7 +28,6 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   onClose,
   defaultFromAccountId
 }) => {
-  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const amountId = useId();
   const language = useUIStore(st => st.language);
   const bankText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
@@ -43,15 +42,25 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   const [activeTab, setActiveTab] = useState<'create' | 'detect'>('create');
 
   // Form state
+  const [initialDate] = useState(getLocalDateISO);
   const [fromAccountId, setFromAccountId] = useState<string>(defaultFromAccountId || '');
   const [toAccountId, setToAccountId] = useState<string>('');
   const [amount, setAmount] = useState<string>('');
-  const [date, setDate] = useState<string>(getLocalDateISO());
+  const [date, setDate] = useState<string>(initialDate);
   const [description, setDescription] = useState<string>('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const retryRef = useRef<{ fingerprint: string; operationId: string } | null>(null);
   const { setSafeTimeout } = useTimeout();
+  const isDirty = !successMessage && activeTab === 'create' && (
+    fromAccountId !== (defaultFromAccountId || '')
+    || toAccountId !== ''
+    || amount.trim() !== ''
+    || description.trim() !== ''
+    || date !== initialDate
+  );
+  const requestClose = useGuardedClose(isDirty, 'transfer', onClose, isOpen);
+  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(requestClose, isOpen);
 
   // Cash / Bank accounts filter
   const cashAccounts = useMemo(() => {
@@ -111,6 +120,11 @@ export const TransferModal: React.FC<TransferModalProps> = ({
       const saved = await runOnce(`transfer:${fingerprint}`, () => txActions.handleQuickAdd({ ...transferTx, currency: currentWorkspace?.currency || transferTx.currency }, operationId));
       if (saved !== true) return;
       retryRef.current = null;
+      setFromAccountId(defaultFromAccountId || '');
+      setToAccountId('');
+      setAmount('');
+      setDescription('');
+      setDate(initialDate);
       setSuccessMessage(`Transferred ${formatCurrency(amountCents, currentWorkspace?.currency)} from ${fromAcc.name} to ${toAcc.name}`);
       setSafeTimeout(() => {
         setSuccessMessage(null);
@@ -169,7 +183,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
             <ArrowRightLeft aria-hidden="true" className="w-4 h-4 text-neutral-800" />
             <h2 id={overlayTitleId} className="text-sm font-bold text-neutral-900">{bankText('transfer.title', 'Inter-Account Transfer')}</h2>
           </div>
-          <button onClick={onClose} aria-label={bankText('transfer.close', 'Close transfer dialog')} className="p-1.5 text-neutral-400 hover:text-neutral-700 rounded-md">
+          <button onClick={requestClose} aria-label={bankText('transfer.close', 'Close transfer dialog')} className="p-1.5 text-neutral-400 hover:text-neutral-700 rounded-md">
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
@@ -289,7 +303,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
               <div className="pt-2 flex items-center justify-end gap-2">
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={requestClose}
                   className="px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors"
                 >
                   {bankText('action.cancel', 'Cancel')}
