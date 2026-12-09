@@ -42,7 +42,7 @@ export async function computeWorkspaceTaxReturn(db: Firestore, workspaceId: stri
   if (!YMD.test(startDate) || !YMD.test(endDate) || startDate > endDate) throw new TaxReturnError(400, 'Choose a valid period');
   // the return's figures are the books' own: with neither the caller's currency nor the workspace's,
   // there is nothing to file them in
-  const resolvedBase = baseCurrency || bookCurrencyOf(await db.collection('workspaces').doc(workspaceId).get());
+  const resolvedBase = baseCurrency || bookCurrencyOf((await db.collection('workspaces').doc(workspaceId).get()).data());
   const [invoices, bills, creditNotes, vendorCredits] = (await Promise.all(
     ['invoices', 'bills', 'creditNotes', 'vendorCredits'].map(t => load(db, t, workspaceId))))
     .map(docs => scope ? docs.filter(d => belongsTo(d, scope.profiles, scope.order, scope.registration)) : docs);

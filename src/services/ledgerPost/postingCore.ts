@@ -120,8 +120,9 @@ export function reversalEntries(
       date: reversalDate(prevTx.date, options.today, options.context),
       description: options.describe(prevTx),
       totalAmountCents: prevTx.totalAmountCents,
-      // a reversal is the same money in the same currency: an entry with none cannot be reversed as dollars
-      currency: requiredCurrency(prevTx.currency, prevTx.id),
+      // a reversal is the same money in the same currency; an older entry that recorded none is in the
+      // book's, which is known — never a dollar by guess
+      currency: reversalCurrency(prevTx, options.workspaceId, options.context),
       exchangeRate: prevTx.exchangeRate || 1,
       status: 'completed',
       type: 'actual',
@@ -178,10 +179,14 @@ function baseCurrencyOf(workspaceId: string, context?: LedgerPostContext): strin
   return code;
 }
 
-/** What a reversal keeps from the entry it reverses: its currency, or a refusal naming the entry. */
-function requiredCurrency(currency: string | undefined, txId: string): string {
-  if (!currency) throw new Error(`Entry ${txId} records no currency, so its reversal cannot say what its amounts are in.`);
-  return currency;
+/**
+ * What a reversal keeps from the entry it reverses: its own currency. An older entry written before
+ * entries recorded one is in the book's currency, which is known; a workspace that never set one is
+ * refused rather than reversed into dollars.
+ */
+function reversalCurrency(previous: Transaction, workspaceId: string, context?: LedgerPostContext): string {
+  if (previous.currency) return previous.currency;
+  return baseCurrencyOf(workspaceId, context);
 }
 
 /** The label axes the browser has loaded, for a posting that must put every line on its labels (DIM-1). */
