@@ -120,6 +120,10 @@ work/
 # src/tests/commands-generated.test.ts pins the committed bytes, so a changed command still fails CI.
 /src/lib/commandSchemas.generated/
 /src/lib/commandManifests.generated/
+# The same build step regenerates these indexes; clean-context generation is tested.
+/sdk/commands.generated.ts
+/src/lib/commands.generated.ts
+/src/server/commands/openApiSchemas.generated.ts
 
 # Type-only model declarations: Vite/esbuild erase their imports. The boundary test pins
 # type-only declarations and import edges; TypeScript checks run separately in CI.

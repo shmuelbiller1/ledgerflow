@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { describe, it } from 'node:test';
 import ignore from 'ignore';
 import ts from 'typescript';
@@ -17,7 +18,13 @@ const TYPE_ONLY_MODELS = new Set(['src/model/ledger.ts', 'src/model/documents.ts
  * bytes stay pinned by src/tests/commands-generated.test.ts, so a stale commit still fails CI.
  */
 const BUILD_TIME_GENERATED_DIRS = ['src/lib/commandSchemas.generated/', 'src/lib/commandManifests.generated/'];
-const isBuildTimeGenerated = (relPath: string) => BUILD_TIME_GENERATED_DIRS.some(dir => relPath.startsWith(dir));
+const BUILD_TIME_GENERATED_FILES = new Set([
+  'sdk/commands.generated.ts',
+  'src/lib/commands.generated.ts',
+  'src/server/commands/openApiSchemas.generated.ts',
+]);
+const isBuildTimeGenerated = (relPath: string) => BUILD_TIME_GENERATED_FILES.has(relPath)
+  || BUILD_TIME_GENERATED_DIRS.some(dir => relPath.startsWith(dir));
 
 function loadVercelIgnore(): ignore.Ignore {
   const raw = fs.readFileSync(path.join(ROOT, '.vercelignore'), 'utf8');
@@ -185,6 +192,30 @@ describe('.vercelignore deployment context boundary', () => {
     assert.ok(generatorAt >= 0, 'npm run build must run the command generator');
     for (const consumer of ['vite build', 'esbuild server.ts']) {
       assert.ok(generatorAt < build.indexOf(consumer), `the command generator must run before \`${consumer}\` in npm run build`);
+    }
+  });
+
+  it('bootstraps all generated artifacts from only the filtered deployment context in a fresh process', () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ledgerflow-deploy-context-'));
+    try {
+      const kept = loadVercelIgnore().filter(getTrackedFiles());
+      for (const relative of kept) {
+        const destination = path.join(directory, relative);
+        fs.mkdirSync(path.dirname(destination), { recursive: true });
+        fs.copyFileSync(path.join(ROOT, relative), destination);
+      }
+      fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(directory, 'node_modules'), 'dir');
+      for (const relative of [...BUILD_TIME_GENERATED_FILES, ...BUILD_TIME_GENERATED_DIRS]) {
+        assert.equal(fs.existsSync(path.join(directory, relative)), false, `${relative} must genuinely be absent before generation`);
+      }
+      execFileSync(process.execPath, ['--import', 'tsx', 'scripts/generate-commands.ts'], {
+        cwd: directory, env: { ...process.env, NODE_ENV: 'test' }, timeout: 30_000, stdio: 'pipe',
+      });
+      for (const [relative, expected] of Object.entries(renderCommandArtifacts())) {
+        assert.equal(fs.readFileSync(path.join(directory, relative), 'utf8'), expected, `${relative} must regenerate identically from clean deployment input`);
+      }
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
     }
   });
 
