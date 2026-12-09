@@ -1,7 +1,8 @@
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
+import { operationIdFor } from '../../lib/serverAction';
 import { useUIStore } from '../../stores/useUIStore';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
-import React, { useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -60,6 +61,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
   const [reference, setReference] = useState('');
   const [posted, setPosted] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
+  const movementOps = useRef(new Map<string, string>());
   const isDirty = !posted && (
     amount.trim() !== ''
     || cashAccountId !== ''
@@ -108,8 +110,10 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
     };
     const sentence = cashMovementSentence(input, money);
     setRefused(null);
-    const saved = await txActions.handleQuickAdd(createCashMovement(input));
+    const operationId = operationIdFor(movementOps.current, JSON.stringify(input));
+    const saved = await txActions.handleQuickAdd(createCashMovement(input), operationId);
     if (saved !== true) return;
+    movementOps.current.clear();
     setAmount('');
     setCashAccountId('');
     setCounterAccountId('');
@@ -136,13 +140,14 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
           </button>
         </div>
 
-        <div className="space-y-3 p-4">
+        <fieldset disabled={Boolean(posted)} className="space-y-3 p-4 disabled:opacity-60">
           <div className="grid grid-cols-2 gap-3">
             <Labelled label={bankText('cash.amount', 'Amount')}>
               <input
                 id={amountId}
                 type="text"
                 inputMode="decimal"
+                disabled={Boolean(posted)}
                 value={amount}
                 onChange={e => { setAmount(e.target.value); setRefused(null); }}
                 placeholder="0.00"
@@ -150,19 +155,19 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
               />
             </Labelled>
             <Labelled label={bankText('cash.date', 'Date')}>
-              <input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" />
+              <input type="date" disabled={Boolean(posted)} value={date} onChange={e => setDate(e.target.value)} className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" />
             </Labelled>
           </div>
 
           <Labelled label={direction === 'in' ? bankText('cash.into', 'Money goes into') : bankText('cash.outOf', 'Money comes out of')}>
-            <select value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2 text-sm">
+            <select disabled={Boolean(posted)} value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2 text-sm">
               <option value="">{bankText('cash.chooseAccount', 'Choose an account…')}</option>
               {cashAccounts.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
           </Labelled>
 
           <Labelled label={direction === 'in' ? bankText('cash.whatForIn', 'What is it for?') : bankText('cash.whatForOut', 'What was it for?')}>
-            <select value={counterAccountId} onChange={e => setCounterAccountId(e.target.value)} className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2 text-sm">
+            <select disabled={Boolean(posted)} value={counterAccountId} onChange={e => setCounterAccountId(e.target.value)} className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2 text-sm">
               <option value="">{bankText('cash.chooseAccount', 'Choose an account…')}</option>
               {counterAccounts.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
@@ -171,15 +176,15 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
 
           <div className="grid grid-cols-2 gap-3">
             <Labelled label={direction === 'in' ? bankText('cash.whoPaid', 'Who paid it (optional)') : bankText('cash.youPaid', 'Who you paid (optional)')}>
-              <input value={contactName} onChange={e => setContactName(e.target.value)} placeholder={bankText('cash.namePlaceholder', 'Acme Ltd')} className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" list="lf-cash-movement-contacts" />
+              <input disabled={Boolean(posted)} value={contactName} onChange={e => setContactName(e.target.value)} placeholder={bankText('cash.namePlaceholder', 'Acme Ltd')} className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" list="lf-cash-movement-contacts" />
             </Labelled>
             <Labelled label={bankText('cash.reference', 'Cheque or bank reference (optional)')}>
-              <input value={reference} onChange={e => setReference(e.target.value)} placeholder="1042" className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" />
+              <input disabled={Boolean(posted)} value={reference} onChange={e => setReference(e.target.value)} placeholder="1042" className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" />
             </Labelled>
           </div>
 
           <Labelled label={bankText('cash.description', 'What to call it (optional)')}>
-            <input value={description} onChange={e => setDescription(e.target.value)} placeholder={counterAccount ? `${labels.verb}: ${counterAccount.name}` : labels.verb} className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" list="lf-cash-movement-descriptions" />
+            <input disabled={Boolean(posted)} value={description} onChange={e => setDescription(e.target.value)} placeholder={counterAccount ? `${labels.verb}: ${counterAccount.name}` : labels.verb} className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" list="lf-cash-movement-descriptions" />
           </Labelled>
           <datalist id="lf-cash-movement-descriptions">
             {suggestions.map(s => <option key={s} value={s} />)}
@@ -212,13 +217,13 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
             <button
               type="button"
               onClick={() => { void submit(); }}
-              disabled={!!problem || !amountCents}
+              disabled={!!problem || !amountCents || Boolean(posted)}
               className="h-9 w-full rounded-lg bg-neutral-900 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-neutral-300"
             >
               {direction === 'in' ? bankText('cash.buttonIn', 'Record money in') : bankText('cash.buttonOut', 'Record money out')}
             </button>
           )}
-        </div>
+        </fieldset>
       </div>
     </div>
   );

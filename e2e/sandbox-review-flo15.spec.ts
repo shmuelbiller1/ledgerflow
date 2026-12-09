@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { mountJourney, remountJourney, setLedgerField } from './support/journeyFixture';
-import { stepCommand, stepRisk } from '../src/server/commands/sandboxStepCommands';
+import { safeSandboxInverse, stepCommand, stepRisk } from '../src/server/commands/sandboxStepCommands';
 import { CommandRefusal } from '../src/server/utils/commandExecutor';
-import { createFlo15RecheckHarness, FLO15_STAGE_STEP_ID } from '../src/tests/helpers/flo15SandboxFixture';
+import { createFlo15RecheckHarness, FLO15_SETTINGS_STEP_ID, FLO15_STAGE_STEP_ID } from '../src/tests/helpers/flo15SandboxFixture';
 import { computeTrialBalance } from '../src/server/reports/computeReports';
 import type { ChartAccount, Transaction } from '../src/types';
 
@@ -396,11 +396,12 @@ test('"unlock a period" is refused by the real sandbox admission gate and leaves
   expect(errors).toEqual([]);
 });
 
-test('viewer is refused on Accept and owner confirms needs-recheck + Undo on non-posting FLO-15 steps', async ({ page }) => {
+test('viewer is refused on Accept and owner confirms needs-recheck (no Undo on stages.move, Undo on workspace.settings)', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
 
   expect(stepCommand('budget.save').name).toBe('budget.save');
-  expect(stepCommand('stages.move').name).toBe('stages.move');
+  expect(safeSandboxInverse('stages.move')).toBe(false);
+  expect(safeSandboxInverse('workspace.settings')).toBe(true);
   expect(stepRisk('workspace.budgetcontrol')).toBe('high');
 
   const harness = createFlo15RecheckHarness(SANDBOX_ID, true);
@@ -418,27 +419,32 @@ test('viewer is refused on Accept and owner confirms needs-recheck + Undo on non
     },
   });
 
-  const stepRow = page.getByTestId('sandbox-step').first();
-  await expect(stepRow).toContainText('Move invoice INV-0042 to Approved stage');
+  const stageRow = page.getByTestId('sandbox-step').nth(0);
+  const settingsRow = page.getByTestId('sandbox-step').nth(1);
+  await expect(stageRow).toContainText('Move invoice INV-0042 to Approved stage');
+  await expect(settingsRow).toContainText('Hide trailing .00 cents in money display');
   await expect(page.getByText('Changed since review', { exact: true })).toBeVisible();
 
   // 1. Viewer attempt is refused with 403 and leaves the step unaccepted
-  await stepRow.getByRole('button', { name: 'Accept' }).click();
+  await stageRow.getByRole('button', { name: 'Accept' }).click();
   await expect(page.getByText(/Viewers cannot accept assistant drafts into the books/).first()).toBeVisible();
-  await expect(stepRow).toContainText('Books changed: recheck');
+  await expect(stageRow).toContainText('Books changed: recheck');
 
-  // 2. Owner confirms needs-recheck and accepts, then Undoes back to Undone
+  // 2. Owner accepts each needs-recheck step individually; stages.move omits Undo while workspace.settings exposes Undo
   harness.setViewer(false);
-  await stepRow.getByRole('button', { name: 'Accept' }).click();
-  await expect(stepRow).toContainText('Accepted');
-  expect(harness.acceptPayloads[1]).toEqual({
-    revision: 'rev-stage-1',
-    stepIds: [FLO15_STAGE_STEP_ID],
-    confirmRechecked: [FLO15_STAGE_STEP_ID],
-  });
+  await stageRow.getByRole('button', { name: 'Accept' }).click();
+  await expect(stageRow).toContainText('Accepted');
+  await expect(stageRow.getByRole('button', { name: 'Undo' })).toHaveCount(0);
 
-  await stepRow.getByRole('button', { name: 'Undo' }).click();
-  await expect(stepRow).toContainText('Undone');
+  await settingsRow.getByRole('button', { name: 'Accept' }).click();
+  await expect(settingsRow).toContainText('Accepted');
+  expect(harness.acceptPayloads.slice(1)).toEqual([
+    { revision: 'rev-flo15-1', stepIds: [FLO15_STAGE_STEP_ID], confirmRechecked: [FLO15_STAGE_STEP_ID] },
+    { revision: 'rev-flo15-2', stepIds: [FLO15_SETTINGS_STEP_ID], confirmRechecked: [FLO15_SETTINGS_STEP_ID] },
+  ]);
+
+  await settingsRow.getByRole('button', { name: 'Undo' }).click();
+  await expect(settingsRow).toContainText('Undone');
   expect(harness.undoCalls).toBe(1);
   expect(errors).toEqual([]);
 });

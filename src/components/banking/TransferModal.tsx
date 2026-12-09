@@ -52,7 +52,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   const [saving, setSaving] = useState(false);
   const retryRef = useRef<{ fingerprint: string; operationId: string } | null>(null);
   const { setSafeTimeout } = useTimeout();
-  const isDirty = !successMessage && activeTab === 'create' && (
+  const isDirty = !successMessage && (
     fromAccountId !== (defaultFromAccountId || '')
     || toAccountId !== ''
     || amount.trim() !== ''

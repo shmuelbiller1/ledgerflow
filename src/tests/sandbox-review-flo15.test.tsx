@@ -21,9 +21,9 @@ import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { formatCurrency } from '../lib/moneyFormat';
 import { Firestore } from '../server/db/firestore';
 import { computeTrialBalance } from '../server/reports/computeReports';
-import { stepCommand, stepRisk } from '../server/commands/sandboxStepCommands';
+import { safeSandboxInverse, stepCommand, stepRisk } from '../server/commands/sandboxStepCommands';
 import { CommandRefusal } from '../server/utils/commandExecutor';
-import { createFlo15RecheckHarness, FLO15_STAGE_STEP_ID } from './helpers/flo15SandboxFixture';
+import { createFlo15RecheckHarness, FLO15_SETTINGS_STEP_ID, FLO15_STAGE_STEP_ID } from './helpers/flo15SandboxFixture';
 import type { ChartAccount, Transaction } from '../types';
 
 const SANDBOX_ID = '11111111-1111-4111-8111-111111111111';
@@ -397,11 +397,12 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
     assert.equal(calls.filter(c => c.url.endsWith('/accept')).length, 1);
   });
 
-  test('non-posting FLO-15 steps (stages.move + workspace.settings) confirm needs-recheck and support Undo after accept', async () => {
+  test('non-posting FLO-15 steps (stages.move + workspace.settings) confirm needs-recheck, omit Undo on stages.move, and support Undo on workspace.settings', async () => {
     setComponentWorkspace('owner', 'USD');
     assert.equal(stepCommand('stages.move').name, 'stages.move');
-    assert.equal(stepRisk('stages.move'), 'normal');
+    assert.equal(safeSandboxInverse('stages.move'), false);
     assert.equal(stepCommand('workspace.settings').name, 'workspace.settings');
+    assert.equal(safeSandboxInverse('workspace.settings'), true);
     assert.equal(stepRisk('workspace.budgetcontrol'), 'high');
 
     const harness = createFlo15RecheckHarness(SANDBOX_ID, false);
@@ -411,20 +412,28 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
     });
 
     render(<><Toaster /><SandboxReviewView /></>);
-    await waitFor(() => assert.ok(screen.getAllByText(/Move invoice INV-0042 to Approved stage/).length >= 1));
-    assert.ok(screen.getByText('Books changed: recheck'));
+    await waitFor(() => assert.equal(screen.getAllByTestId('sandbox-step').length, 2));
     assert.ok(screen.getByText('Changed since review'));
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
+      fireEvent.click(screen.getAllByRole('button', { name: 'Accept' })[0]);
     });
-    await waitFor(() => assert.ok(screen.getByText('Accepted')));
+    await waitFor(() => assert.equal(screen.getAllByText('Accepted').length, 1));
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Accept' })[0]);
+    });
+    await waitFor(() => assert.equal(screen.getAllByText('Accepted').length, 2));
     assert.deepEqual(harness.acceptPayloads, [
-      { revision: 'rev-stage-1', stepIds: [FLO15_STAGE_STEP_ID], confirmRechecked: [FLO15_STAGE_STEP_ID] },
+      { revision: 'rev-flo15-1', stepIds: [FLO15_STAGE_STEP_ID], confirmRechecked: [FLO15_STAGE_STEP_ID] },
+      { revision: 'rev-flo15-2', stepIds: [FLO15_SETTINGS_STEP_ID], confirmRechecked: [FLO15_SETTINGS_STEP_ID] },
     ]);
 
+    // stages.move has inverse: null (safeSandboxInverse === false), so only workspace.settings renders Undo
+    const undoButtons = screen.getAllByRole('button', { name: 'Undo' });
+    assert.equal(undoButtons.length, 1);
+
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      fireEvent.click(undoButtons[0]);
     });
     await waitFor(() => assert.ok(screen.getByText('Undone')));
     assert.equal(harness.undoCalls, 1);

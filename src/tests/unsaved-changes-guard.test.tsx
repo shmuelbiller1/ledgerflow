@@ -476,19 +476,22 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     useUIStore.getState().setActiveTab('dashboard');
     assert.equal(useUIStore.getState().activeTab, 'banking', 'declining leave prompt blocks tab switch');
 
+    // Switching to Transfer Suggestions inside the modal keeps the typed transfer guarded
+    fireEvent.click(screen.getByRole('button', { name: /Transfer Suggestions/ }));
+    assert.equal(leaveAttempt(), true, 'transfer draft stays dirty on Transfer Suggestions tab');
+
     answer = true;
     fireEvent.click(screen.getByRole('button', { name: 'Close transfer dialog' }));
     assert.equal(closed, 2, 'accepting prompt closes transfer modal');
   });
 
-  test('CashMovementDialog asks before discarding typed cash movement and keeps form on failed save', async () => {
+  test('CashMovementDialog asks before discarding typed cash movement, reuses operationId on retry, and locks posted state', async () => {
     setComponentWorkspace('owner');
     markComponentCollectionsLoaded('transactions', 'accounts', 'customers', 'vendors');
     useLedgerStore.setState({ accounts: [bank, fees], transactions: [], customers: [], vendors: [] } as never);
     let closed = 0;
     const asked: string[] = [];
-    let answer = false;
-    window.confirm = (msg?: string) => { asked.push(String(msg)); return answer; };
+    window.confirm = (msg?: string) => { asked.push(String(msg)); return false; };
 
     render(<CashMovementDialog isOpen direction="out" onClose={() => { closed++; }} />);
     assert.equal(leaveAttempt(), false, 'clean cash movement modal does not block unload');
@@ -502,16 +505,42 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
     assert.equal(closed, 0);
     assert.match(asked[0], /Discard your changes to this cash movement/);
 
-    // Failed server save preserves form input without showing posted banner
-    stubFetch(500, { status: 'error', message: 'Database unavailable' });
-    fireEvent.click(screen.getByRole('button', { name: 'Record money out' }));
-    await new Promise(resolve => setTimeout(resolve, 20));
-    assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).value, '120', 'failed save keeps typed amount');
-    assert.equal(leaveAttempt(), true, 'form stays dirty after failed save');
+    // Failed server save preserves form input AND reuses the same idempotency key on retry
+    const idempotencyKeys: string[] = [];
+    const origFetch = globalThis.fetch;
+    let shouldFail = true;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/api/v1/transactions')) {
+        const hdrs = new Headers(init?.headers);
+        idempotencyKeys.push(hdrs.get('x-operation-id') || '');
+        if (shouldFail) {
+          return new Response(JSON.stringify({ status: 'error', message: 'Database unavailable' }), {
+            status: 500, headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(JSON.stringify({ status: 'ok', transactions: [] }), {
+          status: 200, headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return origFetch(input, init);
+    }) as typeof fetch;
 
-    answer = true;
-    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
-    assert.equal(closed, 1);
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Record money out' }));
+      await new Promise(resolve => setTimeout(resolve, 25));
+      assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).value, '120', 'failed save keeps typed amount');
+      assert.equal(leaveAttempt(), true, 'form stays dirty after failed save');
+
+      shouldFail = false;
+      fireEvent.click(screen.getByRole('button', { name: 'Record money out' }));
+      await new Promise(resolve => setTimeout(resolve, 25));
+      assert.equal(idempotencyKeys.length, 2);
+      assert.ok(idempotencyKeys[0].length > 0);
+      assert.equal(idempotencyKeys[1], idempotencyKeys[0], 'retrying retained draft reuses exact Idempotency-Key');
+      assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).disabled, true, 'inputs disabled during posted confirmation');
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 
   test('MakeDepositDialog asks before discarding selected undeposited payments', () => {
