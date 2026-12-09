@@ -14,7 +14,7 @@ import {
   Package, Plus, Trash2, Edit2, BarChart3, Database, Zap,
   ShieldAlert, ShoppingCart, SlidersHorizontal, ClipboardList, History } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { useTimeout } from '../../hooks/useTimeout';
+import { guestSession } from '../../lib/db/guestDatabase';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
 import {
   collection, query, where, onSnapshot } from '../../lib/db/firestore';
@@ -66,7 +66,16 @@ const parseBundleParts = (raw: FormDataEntryValue | null): BundlePart[] | undefi
   } catch { return undefined; }
 };
 
+// A book or identity change remounts all local dialogs, undo state, and subscriptions. An old
+// item's dialog must never be submitted using the newly selected workspace.
 export default function Inventory() {
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const uid = useAuthStore(s => workspaceActor(s)?.uid);
+  const guest = useAuthStore(s => s.isGuest && !s.user);
+  return <InventoryForSession key={JSON.stringify([workspaceId, uid, guest ? guestSession() : null])} />;
+}
+
+function InventoryForSession() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest);
   const uid = useAuthStore(s => workspaceActor(s)?.uid);
@@ -74,7 +83,9 @@ export default function Inventory() {
   const accounts = useLedgerStore(s => s.accounts);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [items, setItems] = useState<InventoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(workspaceId && uid));
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [isAdding, setIsAdding] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [showRuleIntel, setShowRuleIntel] = useState(false);
@@ -86,7 +97,7 @@ export default function Inventory() {
   const [taxCategoryFilter, setTaxCategoryFilter] = useState('');
   const focusedItem = useRecordFocus('item', { ready: false, onFocus: () => { setSearchTerm(''); setCategoryFilter(''); setTaxCategoryFilter(''); } });
   const [isManagingCategories, setIsManagingCategories] = useState(false);
-  const baseCurrency = useLedgerStore(s => s.baseCurrency) || 'USD';
+  const baseCurrency = useLedgerStore(s => s.baseCurrency);
   // J-15: "Export CSV" writes the shown rows in the shown order, hidden columns left out, prices in the books' decimals
   const itemExport = useMemo(() => itemListExport(baseCurrency, 'Export CSV'), [baseCurrency]);
   const role = useCurrentRole();
@@ -96,29 +107,27 @@ export default function Inventory() {
   const [revalueDraft, setRevalueDraft] = useState<{ item: InventoryItem; workspaceId: string | null } | null>(null);
   const revalueItem = revalueDraft && revalueDraft.workspaceId === workspaceId ? revalueDraft.item : null;
   const setRevalueItem = useCallback((item: InventoryItem | null) => setRevalueDraft(item ? { item, workspaceId } : null), [workspaceId]);
-  const { setSafeTimeout } = useTimeout();
-
   useEffect(() => {
-    if (!workspaceId || !uid) {
-      setSafeTimeout(() => setLoading(false), 0);
-      return;
-    }
-
+    if (!workspaceId || !uid) return;
+    let active = true;
     const q = query(
       collection(db, 'inventory'),
       where('workspaceId', '==', workspaceId),
     );
 
     const unsubInventory = onSnapshot(q, (snapshot) => {
-      const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as InventoryItem));
-      setItems(data.filter(i => !isDeletePending(`inventory/${i.id}`)));
+      if (!active) return;
+      const data = snapshot.docs.map(d => ({ ...d.data(), id: d.id } as InventoryItem));
+      setItems(data.filter(i => i.workspaceId === workspaceId && !isDeletePending(`inventory/${i.id}`)));
+      setLoadFailed(false);
       setLoading(false);
-    }, () => setLoading(false));
+    }, () => { if (active) { setLoadFailed(true); setLoading(false); } });
 
     return () => {
+      active = false;
       unsubInventory();
     };
-  }, [workspaceId, uid, setSafeTimeout]);
+  }, [workspaceId, uid, loadAttempt]);
 
   const activeTransactions = useMemo(() => storeTransactions.filter(isPostable), [storeTransactions]);
   const economicItems = useMemo(() => StrategicEngine.analyzeUnitEconomics(items, activeTransactions, accounts), [items, activeTransactions, accounts]);
@@ -299,6 +308,9 @@ export default function Inventory() {
 
   return (
     <div className="space-y-8 p-4 sm:p-6 lg:p-8">
+      {loadFailed && <div role="status">Inventory could not be loaded. <button type="button" onClick={() => { setLoading(true); setLoadFailed(false); setLoadAttempt(n => n + 1); }}>Try again</button></div>}
+      {focusedItem && loading && <p role="status">Loading the linked item…</p>}
+      {focusedItem && !loading && !loadFailed && workspaceId && uid && !items.some(item => item.id === focusedItem) && <p role="status">That item was not found in these books.</p>}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 py-6 px-2 border-b border-[var(--line)]/30">
         <div className="space-y-4">
           <div className="flex items-center gap-5">
@@ -520,7 +532,7 @@ export default function Inventory() {
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{formatCurrency(item.unitPriceCents)}</div>
+                  <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{formatCurrency(item.unitPriceCents, baseCurrency)}</div>
                   <div className={cn('text-xs font-mono font-bold', item.quantityAtHand <= item.reorderPoint ? 'text-rose-700 dark:text-rose-400' : 'text-[var(--muted)]')}>
                     Qty: {item.quantityAtHand}
                   </div>
@@ -577,20 +589,20 @@ export default function Inventory() {
           )}
           focusRowId={focusedItem}
           getRowProps={item => ({ id: recordElementId('item', item.id), className: cn('group', focusedItem === item.id && 'ring-2 ring-inset ring-[var(--brass)]') })}
-          emptyState={(
+          emptyState={!loadFailed && !focusedItem ? (
             <EmptyState
               title="No items yet"
               description="Items are what you sell or buy — stock, services, parts. Each can carry price, cost and stock level."
               actionLabel={canChangeStock ? 'Add your first item' : undefined}
               onAction={canChangeStock ? () => setIsAdding(true) : undefined}
             />
-          )}
-          filteredEmptyState={(
+          ) : null}
+          filteredEmptyState={!loadFailed && !focusedItem ? (
             <EmptyState
               title="No items match these filters"
               description="Choose another search, category or tax category above to widen the list."
             />
-          )}
+          ) : null}
         />
       </div>
 

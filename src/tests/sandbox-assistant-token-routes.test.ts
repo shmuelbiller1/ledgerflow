@@ -12,6 +12,7 @@ const WRITE = new Set(['post', 'put', 'patch', 'delete']);
 const PUBLIC_NO_TOKEN = [
   /^\/api\/webhooks?\//, /^\/api\/csp-report/, /^\/api\/v1\/telemetry\//, /^\/api\/v1\/email-events/, /^\/api\/v1\/invites\//,
   /^\/api\/v1\/invoices\/public\//, /^\/api\/cron\//, /^\/api\/v1\/auth\//, /^\/api\/v1\/registration-status/, /^\/api\/v1\/logs/,
+  /^\/api\/v1\/public\/vendor-upload\//, // G-17: the vendor's link token is in the address; a sign-in token is never read
 ];
 /** Of those, the ones that answer 2xx to anyone (they record a browser's report and nothing else). */
 const PUBLIC_ALWAYS_2XX = [/^\/api\/csp-report$/];

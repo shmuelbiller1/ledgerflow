@@ -508,9 +508,11 @@ describe('.vercelignore deployment context boundary', () => {
       0,
     );
 
+    // 9 Dec (#1277, owner sign-off): C-99's runtime code (~35 KB) took the context past 20 MiB with
+    // nothing non-runtime left to cut (owner, 8 Dec: cut first, raise only when there is no good cut).
     assert.ok(
-      keptBytes < 20 * 1024 * 1024,
-      `Expected filtered Vercel context < 20 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
+      keptBytes < 21 * 1024 * 1024,
+      `Expected filtered Vercel context < 21 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
     );
   });
 

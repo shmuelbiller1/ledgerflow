@@ -74,6 +74,6 @@ main; the lead merges it in step 2. Never fix a `money` issue unless you are the
 
 ## When the lead role moves to another AI
 
-Read, in order: this file, `CLAUDE.md` / `AGENTS.md`, `docs/PLAN.md`, the last 30 lines of
-`docs/COORDINATION.md` (Messages), `docs/FOR_YOU.md` sections A–B. Post one line under Messages:
+Read, in order: this file, `CLAUDE.md` / `AGENTS.md`, `docs/PLAN.md`, the newest files in
+`docs/coordination/messages/`, `docs/FOR_YOU.md` sections A–B. Write a message file there:
 "AI #N is lead from <date>". Keep the same files and rules; nothing here is Claude-specific.

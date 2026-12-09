@@ -10,7 +10,7 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 
 const SETTINGS_GROUPS = [
   { name: 'Workspace', ids: ['appearance', 'team', 'security', 'billing', 'modules', 'groups', 'shortcuts'] },
-  { name: 'Accounting', ids: ['defaults', 'tax-profiles', 'facts', 'currencies', 'dimensions', 'tags', 'split-rules'] },
+  { name: 'Accounting', ids: ['defaults', 'tax-profiles', 'facts', 'entity-profiles', 'currencies', 'dimensions', 'tags', 'split-rules'] },
   { name: 'Documents & sales', ids: ['templates', 'branding', 'branding-profiles', 'numbering', 'price-lists', 'price-list-import', 'custom-fields', 'sales-reps', 'stages'] },
   { name: 'Automation', ids: ['rules', 'rule', 'emails', 'schedule', 'incoming-events', 'scheduled-reports', 'alerts'] },
   { name: 'Data & developer', ids: ['import', 'export', 'developer'] },
