@@ -88,6 +88,34 @@ describe('useDialog', () => {
     assert.equal(document.activeElement, opener);
   });
 
+  test('focus returns after commit even while an animated exit keeps the dialog DOM connected', () => {
+    function RetainedDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+      const { dialogProps } = useDialog(onClose, open);
+      const close = React.useRef<HTMLButtonElement>(null);
+      useLayoutEffect(() => {
+        // Model React's selection restoration during the closing commit: the old dialog
+        // remains connected for its exit animation, and focus briefly goes back inside it.
+        if (!open) close.current?.focus();
+      }, [open]);
+      return <div {...dialogProps}><button ref={close}>Exit control</button></div>;
+    }
+    function AnimatedPage() {
+      const [open, setOpen] = useState(false);
+      const [shown, setShown] = useState(false);
+      return <><button onClick={() => { setShown(true); setOpen(true); }}>Open animated dialog</button>
+        {shown && <RetainedDialog open={open} onClose={() => setOpen(false)} />}</>;
+    }
+    render(<AnimatedPage />);
+    const opener = screen.getByText('Open animated dialog');
+    opener.focus();
+    fireEvent.click(opener);
+    const exit = screen.getByText('Exit control');
+    assert.equal(document.activeElement, exit);
+    fireEvent.keyDown(exit, { key: 'Escape' });
+    assert.equal(exit.isConnected, true, 'the animation still owns the exiting DOM');
+    assert.equal(document.activeElement, opener, 'React selection restoration must not steal opener focus');
+  });
+
   test('Escape in a dialog inside another closes only the inner one', () => {
     let outer = 0;
     let inner = 0;

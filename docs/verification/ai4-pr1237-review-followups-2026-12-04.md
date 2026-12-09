@@ -119,3 +119,18 @@ Local evidence for this tree:
 GitHub review threads were refreshed during the audit: none unresolved. A fresh final-head CI run is still required after the complete batch is pushed. No full-suite, external-mail/provider, government simulator or SEC-10 owner-gate approval is claimed; AI #4 does not merge this PR.
 
 The full repository lint command also completed: TypeScript passed, and ESLint reported **0 errors / 2 existing warnings** (`supabaseAuth.ts`, `db/pg/values.ts`), within its unchanged two-warning allowance. Both new/extended regression files separately pass zero-warning ESLint. A final regeneration comparison still reports **316 byte-identical artifacts**.
+
+## Fresh CI feedback on f720318d: explicit legacy callers and animated focus return
+
+Fresh run **48345123236** passed production build, lint/types/database rules, CodeQL, Sonar, cross-engine security, browser shards 2/4/5, and multiple unit/timezone/currency shards. It then ended **cancelled**, with these observed failures (not a green CI claim):
+
+1. Upstream's new PQ-3 exact HS256 migration manifest had not inventoried two existing branch test callers. Added `security-sec13-forbidden-status.test.ts` to direct signers and `ai4-review-concurrency.test.ts` to indirect `startLiveApiServer` callers. The direct-signer documentation count is now 13. Production's zero-caller restriction, exact manifest comparisons, asymmetric-only algorithm policy and live-removal preconditions are unchanged.
+2. Browser shards 1/3 exposed a regression from the earlier layout-effect move: budget drill-down and reconciliation review did not return focus. Reproduced the actual budget browser assertion locally and instrumented focus calls: layout cleanup focused the opener, then React's mutation-phase selection restoration focused the still-connected animated-exit control again. Keyboard listeners, dialog registration and focus entry remain before paint; only return-focus cleanup runs in a separate passive effect, using the opener captured at entry. This retains the immediate-Escape correction without competing with React's selection restoration.
+
+Added a deterministic retained-exit DOM regression. It **fails against f720318d's hook** (`Exit control` focused instead of opener), and passes with the split lifecycle. No browser assertion, screenshot, retry count or tolerance was changed.
+
+Follow-up validation:
+- **45 passed / 0 failed / 0 skipped**, including the new focus regression, immediate Escape, StrictMode/out-of-order previews, receipt/scope races, unsaved forms, both PQ-2/PQ-3 suites, strict forbidden-status HTTP checks and real PostgreSQL credit concurrency. The first local combined invocation omitted the database URL and skipped five existing PQ-2 DB cases; the final run supplied it and all 45 executed.
+- **14 real Chromium browser tests passed**, including both CI-failing tests, receipt entry, feedback focus return, named invoice/customer/bill/vendor/credit dialogs and their accessibility checks, estimate accessibility, chart-template desktop/phone and reconciliation wizard. The sandbox browser version is not the CI browser version; this is local functional evidence, not screenshot-baseline certification. Generated evidence screenshots were restored, not committed/rebaselined.
+- Root TypeScript, changed-file zero-warning ESLint, a fresh Node24 production build and unchanged client budgets pass (**3,251.8 KiB** total JS gzip). No server code changed in this follow-up.
+- Main remains **2e2c7c15** and no unresolved review threads appeared. The complete correction batch needs its own fresh-head CI; no merge or external/SEC-10 certification is claimed.
