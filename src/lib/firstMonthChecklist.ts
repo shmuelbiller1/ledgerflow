@@ -159,7 +159,7 @@ export function profileFirstMonthManualState(profile: unknown, workspaceId: stri
   return out;
 }
 
-/** The marks that are on the profile, when it has any for this book; otherwise the browser's. */
+/** The marks stored on the profile for this book; when the profile has none, the browser's. */
 export function firstMonthManualState(
   profile: unknown,
   userId: string | null | undefined,

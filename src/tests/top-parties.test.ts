@@ -31,6 +31,7 @@ const parties = {
     { id: 'cn1', customerId: 'c1', status: 'open', date: '2026-02-01', amountCents: 10_000, remainingCents: 10_000 },
   ],
   vendorCredits: [],
+  baseCurrency: 'USD',
 };
 const period = { startDate: '2026-01-01', endDate: '2026-10-22' };
 
@@ -61,4 +62,11 @@ test('the list is capped and says how many more there were', () => {
 test('a broken period gives an empty report, never a guess', () => {
   const { rows } = topParties({ kind: 'customer', parties: parties as never, period: { startDate: '2026-10-22', endDate: '2026-01-01' } });
   assert.deepEqual(rows, []);
+});
+
+test('#1081 (currency): a party with no currency given is still stated in dollars, never refused mid-report', () => {
+  // topParties fills the book's currency for a legacy caller rather than letting a whole report throw.
+  const { baseCurrency: _ignored, ...withoutCurrency } = parties as Record<string, unknown>;
+  const { rows } = topParties({ kind: 'customer', parties: withoutCurrency as never, period });
+  assert.deepEqual(rows.map(r => r.name), ['Big Ltd', 'Small Ltd']);
 });

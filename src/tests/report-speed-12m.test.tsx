@@ -3,7 +3,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
@@ -37,8 +37,11 @@ const TEST_BUDGET_MS = process.env.CI ? REPORT_BUDGET_MS * 3 : REPORT_BUDGET_MS;
  * budget (1,500 ms local, three times that on CI) is unchanged.
  */
 async function measureColdScreenLoad(paths: string[], budgetMs: number): Promise<number> {
-  // inside the repository, so the bundle resolves the app's own node_modules
-  const dir = mkdtempSync(join(process.cwd(), 'node_modules', '.cache', 'lf-preload-'));
+  // Inside the repository, so the bundle resolves the app's own node_modules — and created if CI has
+  // never cached anything here (a fresh runner has no node_modules/.cache at all).
+  const cacheRoot = join(process.cwd(), 'node_modules', '.cache');
+  mkdirSync(cacheRoot, { recursive: true });
+  const dir = mkdtempSync(join(cacheRoot, 'lf-preload-'));
   const entry = join(dir, 'screens.ts');
   writeFileSync(entry, paths
     .map((path, index) => `export { default as s${index} } from ${JSON.stringify(join(process.cwd(), path))};`)

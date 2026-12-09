@@ -51,8 +51,13 @@ function FirstMonthOnboardingContent() {
 
   const activeEmail = emails.find(template => template.day === selectedDay) ?? emails[0];
 
-  const handleToggleManual = async (stepId: FirstMonthStepId, currentlyManual: boolean) => {
-    const done = !currentlyManual;
+  const handleToggleManual = (stepId: FirstMonthStepId, currentlyManual: boolean) => handleToggleMark(stepId, !currentlyManual);
+
+  /**
+   * Returns whether the mark was kept anywhere, so a caller can tell a saved mark from a refused one.
+   * Both failures are reported to the person as well: the tick is only honest where a store took it.
+   */
+  const handleToggleMark = async (stepId: FirstMonthStepId, done: boolean): Promise<boolean> => {
     // The screen shows the mark at once; it is the same self-reported mark either way, never a
     // detection of work in the books.
     setManual(current => ({ ...current, [stepId]: done }));
@@ -77,7 +82,8 @@ function FirstMonthOnboardingContent() {
     }
     // The mark shows only where it was actually kept. Nothing was saved anywhere → take it back, rather
     // than leaving a tick that says a milestone is done when neither store has it.
-    if (!inBrowser && !onProfile) setManual(current => { const reverted = { ...current }; if (currentlyManual) reverted[stepId] = true; else delete reverted[stepId]; return reverted; });
+    if (!inBrowser && !onProfile) setManual(current => { const reverted = { ...current }; if (!done) reverted[stepId] = true; else delete reverted[stepId]; return reverted; });
+    return inBrowser || onProfile;
   };
 
   return (

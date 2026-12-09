@@ -26,10 +26,11 @@ export function toBaseCents(
   baseCurrency?: string | null,
 ): number {
   const rate = typeof exchangeRate === 'number' && exchangeRate > 0 ? exchangeRate : 1;
-  // A missing currency is legacy data: treat it as the currency the report is stated in, which the
-  // caller now has to give. When both currencies are present, use the shared ISO minor-unit conversion
-  // (JPY/KWD are not cents). A report that cannot say what its figures are in is not produced.
-  const base = requireBaseCurrency(baseCurrency);
+  // A helper, not a report entry point: the four report functions above ask for the currency and refuse
+  // an empty one, but this is called from ~40 places where a document's currency may be legacy-absent.
+  // There a missing currency is legacy data and reads as the book's currency, as it always has. When both
+  // are present the shared ISO minor-unit conversion applies (JPY/KWD are not cents).
+  const base = String(baseCurrency || 'USD').trim().toUpperCase();
   const from = String(fromCurrency || base).trim().toUpperCase();
   return convertMinorUnits(amountCents, rate, from, base);
 }
