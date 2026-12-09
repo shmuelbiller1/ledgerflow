@@ -533,9 +533,6 @@
  "usd-fallback|src/server/services/assetTransferService.ts|transferAsset": 1,
  "usd-fallback|src/server/services/badDebtService.ts|post": 1,
  "usd-fallback|src/server/services/badDebtService.ts|writeOffInvoice": 3,
- "usd-fallback|src/server/services/balanceService.ts|chartExplorationOver": 1,
- "usd-fallback|src/server/services/balanceService.ts|invoiceSalesInputs": 1,
- "usd-fallback|src/server/services/balanceService.ts|purchaseTrendsOver": 1,
  "usd-fallback|src/server/services/bankLineService.ts|readPendingLine": 1,
  "usd-fallback|src/server/services/bankLineService.ts|splitBankLineInTransaction": 1,
  "usd-fallback|src/server/services/billApprovalGuard.ts|billAwaitsApproval": 1,
@@ -586,9 +583,6 @@
  "usd-fallback|src/server/services/reminderService.ts|currencyOf": 1,
  "usd-fallback|src/server/services/reminderService.ts|runReminders": 1,
  "usd-fallback|src/server/services/repostService.ts|repostStockCost": 1,
- "usd-fallback|src/server/services/scheduledReportService.ts|buildReport": 1,
- "usd-fallback|src/server/services/scheduledReportService.ts|buildReports": 1,
- "usd-fallback|src/server/services/scheduledReportService.ts|reportEmail": 2,
  "usd-fallback|src/server/services/stockAdjustmentService.ts|prepareAdjustStock": 1,
  "usd-fallback|src/server/services/stockRevaluationService.ts|prepareRevalueStock": 1,
  "usd-fallback|src/server/services/taxRecomputeService.ts|recomputeDocumentTax": 1,
@@ -601,8 +595,5 @@
  "usd-fallback|src/services/ledgerPost/creditPosting.ts|postVendorCreditLedger": 1,
  "usd-fallback|src/services/ledgerPost/invoicePosting.ts|postInvoiceLedger": 4,
  "usd-fallback|src/services/ledgerPost/paymentPosting.ts|postPaymentLedger": 2,
- "usd-fallback|src/services/ledgerPost/postingCore.ts|documentMinorRate": 1,
- "usd-fallback|src/services/ledgerPost/postingCore.ts|inBaseCurrency": 1,
- "usd-fallback|src/services/ledgerPost/postingCore.ts|reversalEntries": 1,
  "usd-fallback|src/stores/useLedgerStore.ts|(module)": 1
 }

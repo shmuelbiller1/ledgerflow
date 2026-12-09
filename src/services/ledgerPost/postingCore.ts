@@ -4,6 +4,7 @@ import { isLockedDate } from '../../lib/periodLock';
 import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { isPostable } from '../../lib/txFilters';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 
 // What every posting needs (F-11, moved from LedgerPostService): the data to post against, the
@@ -116,7 +117,8 @@ export function reversalEntries(
       date: reversalDate(prevTx.date, options.today, options.context),
       description: options.describe(prevTx),
       totalAmountCents: prevTx.totalAmountCents,
-      currency: prevTx.currency || 'USD',
+      // a reversal is the same money in the same currency: an entry with none cannot be reversed as dollars
+      currency: requiredCurrency(prevTx.currency, prevTx.id),
       exchangeRate: prevTx.exchangeRate || 1,
       status: 'completed',
       type: 'actual',
@@ -162,6 +164,23 @@ export function getWorkspaces(context?: LedgerPostContext): Workspace[] {
   return context?.workspaces || host?.workspaces() || [];
 }
 
+/**
+ * The workspace's own currency: an entry is recorded in it, so there is no dollar default. A
+ * workspace that never set one cannot post — the caller shows the refusal rather than filing the
+ * amounts as dollars.
+ */
+function baseCurrencyOf(workspaceId: string, context?: LedgerPostContext): string {
+  const code = bookCurrencyFrom(getWorkspaces(context).find(w => w.id === workspaceId));
+  if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+  return code;
+}
+
+/** What a reversal keeps from the entry it reverses: its currency, or a refusal naming the entry. */
+function requiredCurrency(currency: string | undefined, txId: string): string {
+  if (!currency) throw new Error(`Entry ${txId} records no currency, so its reversal cannot say what its amounts are in.`);
+  return currency;
+}
+
 /** The lock exception (a reopened range): the given context's when it sets the lock, else the browser's own. */
 function lockException(context?: LedgerPostContext): unknown {
   return context && context.lockDate !== undefined ? context.lockException ?? null : host?.lockException() ?? null;
@@ -186,7 +205,7 @@ export async function loadInventory(documentData: Partial<Invoice> | Partial<Bil
 export function inBaseCurrency<T extends { currency?: string; exchangeRate?: number; date?: string; lines: TransactionLine[]; metadata?: Record<string, unknown> }>(
   tx: T, workspaceId: string, context?: LedgerPostContext, recordedRate?: Partial<RateUsed> | null,
 ): T {
-  const baseCurrency = getWorkspaces(context).find(w => w.id === workspaceId)?.currency || 'USD';
+  const baseCurrency = baseCurrencyOf(workspaceId, context);
   const documentCurrency = tx.currency || baseCurrency;
   // BM-06: a converted entry says which rate it used (its day and where it came from), on the entry and on each line
   const rateUsed = documentCurrency !== baseCurrency
@@ -207,7 +226,7 @@ export function inBaseCurrency<T extends { currency?: string; exchangeRate?: num
  * currency, or one of the same decimals, converts by its rate alone, as before.
  */
 export function documentMinorRate(doc: { currency?: string; exchangeRate?: number }, workspaceId: string, context?: LedgerPostContext): number {
-  const baseCurrency = getWorkspaces(context).find(w => w.id === workspaceId)?.currency || 'USD';
+  const baseCurrency = baseCurrencyOf(workspaceId, context);
   return minorUnitRate(doc.exchangeRate || 1, doc.currency || baseCurrency, baseCurrency);
 }
 
