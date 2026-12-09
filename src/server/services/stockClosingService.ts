@@ -12,12 +12,19 @@
 import type { ChartAccount, Transaction } from '../../types';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import type { StockMove } from '../../lib/stockMoves';
+import { BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { buildStockClosing, checkStockAgainstBooks, closingFreshness, inventoryEntriesChecksum, negativeStockDays, type StockClosing } from '../../lib/stockInvariants';
 import { balancesAsOf, bookCurrencyOf, snapshotFromEntries } from './balanceService';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const stockClosingId = (workspaceId: string, asOf: string) => `${workspaceId}_${asOf}`;
+
+/** The book's currency, or a refusal: a stock figure has no unit without it (CUR-1, #1081). */
+function bookCurrency(currency: string | undefined): string {
+  if (!currency) throw new Error(BOOK_CURRENCY_MISSING);
+  return currency;
+}
 
 export class StockClosingError extends Error {
   constructor(readonly status: number, message: string) { super(message); this.name = 'StockClosingError'; }
@@ -124,7 +131,8 @@ export async function stockCheckReport(db: Firestore, input: { workspaceId: stri
     asOf,
     closing: picked && freshness ? { ...picked, fresh: freshness.fresh, freshness: freshness.message, changedItems: freshness.changedItems } : null,
     closings: all.map(c => ({ asOf: c.asOf, builtAt: c.builtAt })),
-    books: checkStockAgainstBooks({ asOf, moves, entries, accounts, inventoryBalanceCents, currency: input.currency }),
+    // the stock figures are in the book's currency; a workspace with none cannot be compared in dollars
+    books: checkStockAgainstBooks({ asOf, moves, entries, accounts, inventoryBalanceCents, currency: bookCurrency(input.currency) }),
     negative: negativeStockDays(moves, asOf),
   };
 }
