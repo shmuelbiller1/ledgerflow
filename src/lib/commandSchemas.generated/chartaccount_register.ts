@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part26,
+    "id": COMMAND_SCHEMA_PARTS.part27,
     "name": {
       "type": "string",
       "minLength": 2,
@@ -28,10 +28,10 @@ export const COMMAND_INPUT_SCHEMA = {
         "other_expense"
       ]
     },
-    "category": COMMAND_SCHEMA_PARTS.part61,
-    "subtype": COMMAND_SCHEMA_PARTS.part26,
-    "taxCategory": COMMAND_SCHEMA_PARTS.part26,
-    "currency": COMMAND_SCHEMA_PARTS.part26,
+    "category": COMMAND_SCHEMA_PARTS.part62,
+    "subtype": COMMAND_SCHEMA_PARTS.part27,
+    "taxCategory": COMMAND_SCHEMA_PARTS.part27,
+    "currency": COMMAND_SCHEMA_PARTS.part27,
     "balanceCents": {
       "default": 0,
       "description": "Accepted for legacy callers but does not set the ledger balance",
@@ -39,7 +39,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
-    "description": COMMAND_SCHEMA_PARTS.part67,
+    "description": COMMAND_SCHEMA_PARTS.part68,
     "parentId": {
       "description": "Null or omitted for a top-level account",
       "anyOf": [
@@ -47,7 +47,7 @@ export const COMMAND_INPUT_SCHEMA = {
           "type": "string",
           "description": "ID of the account group"
         },
-        COMMAND_SCHEMA_PARTS.part20
+        COMMAND_SCHEMA_PARTS.part21
       ]
     },
     "openingBalanceCents": {
@@ -57,8 +57,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
-    "isActive": COMMAND_SCHEMA_PARTS.part29,
-    "tags": COMMAND_SCHEMA_PARTS.part87
+    "isActive": COMMAND_SCHEMA_PARTS.part30,
+    "tags": COMMAND_SCHEMA_PARTS.part88
   },
   "required": [
     "name",

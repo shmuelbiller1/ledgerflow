@@ -109,7 +109,9 @@ export function stepRisk(name: string): CommandRisk {
 //  - workspace.dimensionaxes: append-only informational axes, retaining every existing axis exactly;
 //    updates, migrations, consignment and broad dimension configuration stay out.
 //  - stages.move: clearing a stage is refused; stage definitions show all before/after lists.
-const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
+//  - vendor.portallinkcreate/revoke (G-17): a link that lets someone outside send files into the books'
+//    inbox is made by a signed-in owner or accountant, never drafted, like the other links sent to people.
+const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock']);
 
 export function stepCommand(name: string) {
