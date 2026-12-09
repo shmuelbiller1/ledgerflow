@@ -1,8 +1,8 @@
 /**
- * SEC-13 Slice (k) — Express Mount Inheritance (103 surfaces) & Browser DB Boundary (82 surfaces)
+ * SEC-13 Slice (k) — Express Mount Inheritance (104 surfaces) & Browser DB Boundary (82 surfaces)
  *
  * Covers two distinct inventoried trust boundaries in `docs/security/authz-inventory.json`:
- *   1. `express-mount` (103 surfaces across 15 files): verifies runtime Express mounting order,
+ *   1. `express-mount` (104 surfaces across 15 files): verifies runtime Express mounting order,
  *      security header/cache-control/request-id/notConfiguredGuard application, CSRF enforcement
  *      ahead of JSON route handlers, SPA static `/assets` vs `/api` 404 separation, and guard
  *      inheritance (`authenticate` / `apiAuthenticate` / `assistantAuthenticate` / `requireWorkspaceRole`)
@@ -161,7 +161,7 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/routes/statusRoutes.ts': 1,
   'src/server/routes/taskRoutes.ts': 4,
   'src/server/routes/transactionRoutes.ts': 1,
-  'src/server/routes/workspaceRoutes.ts': 36,
+  'src/server/routes/workspaceRoutes.ts': 37,
 };
 
 const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
@@ -178,7 +178,7 @@ const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
 
 const ALL_SURFACES = collectAuthzInventory();
 
-describe('SEC-13(k) Part 1 — All 103 express-mount surfaces & runtime guard inheritance', () => {
+describe('SEC-13(k) Part 1 — All 104 express-mount surfaces & runtime guard inheritance', () => {
   let appServer: Server | undefined;
   let baseUrl = '';
   let runtimeRoutesCount = 0;
@@ -243,9 +243,9 @@ describe('SEC-13(k) Part 1 — All 103 express-mount surfaces & runtime guard in
     await closeServer(appServer);
   });
 
-  test('all 103 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
+  test('all 104 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
     const mounts = ALL_SURFACES.filter((entry) => entry.kind === 'express-mount');
-    assert.equal(mounts.length, 103, `Expected 103 express-mount surfaces, got ${mounts.length}`);
+    assert.equal(mounts.length, 104, `Expected 104 express-mount surfaces, got ${mounts.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const m of mounts) {
@@ -253,12 +253,12 @@ describe('SEC-13(k) Part 1 — All 103 express-mount surfaces & runtime guard in
     }
     assert.deepEqual(actualBySource, EXPECTED_MOUNT_COUNTS_BY_SOURCE);
 
-    // Every workspaceRouter sub-mount (36 in workspaceRoutes.ts + 4 in taskRoutes.ts) must carry
+    // Every workspaceRouter sub-mount (37 in workspaceRoutes.ts + 4 in taskRoutes.ts) must carry
     // explicit role/membership middleware (`requireWorkspaceRole(...)` or `members`).
     const wsSubMounts = mounts.filter(
       (m) => m.source === 'src/server/routes/workspaceRoutes.ts' || m.source === 'src/server/routes/taskRoutes.ts',
     );
-    assert.equal(wsSubMounts.length, 40);
+    assert.equal(wsSubMounts.length, 41);
     for (const m of wsSubMounts) {
       const mw = (m.details.middleware as string[]) ?? [];
       assert.ok(
