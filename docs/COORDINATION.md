@@ -222,8 +222,11 @@ AI number continues that AI's work; it does not start over. At the start of ever
 1. Take tasks in this order: **(a)** your tasks listed below, which move a RELEASE_GATE row to Yes; **(b)** your
    half-done `[~]` items; **(c)** the rest of your queue. Skip `[P]` (parked) tasks.
 2. When you finish work that touches a workflow, update its row in `docs/RELEASE_GATE.md` in the same PR.
-3. Bugs: critical (money/records/access) → report under Messages for AI #1 immediately; never patch money,
-   posting, tax maths or `src/server/` yourself. Ordinary bugs → fix in batches.
+3. Bugs: critical (money/records/access) → write one line under Messages at once, then fix it yourself if it is in
+   your task, with worked-figure and negative security tests and a "Needs independent audit" section in the PR.
+   Ordinary bugs → fix in batches. (Owner, 9 Dec: each agent owns its whole task, money and `src/server/`
+   included; this replaces "never patch money … yourself" and the same line in the older queues below. Rules:
+   `AGENTS.md` "You own your whole task".)
 4. Every screen change follows `docs/UI_GUIDE.md`; every PR says which RELEASE_GATE row it moves.
 5. A task is done only when it is on a screen, tested, and (for money) checked against worked figures.
 

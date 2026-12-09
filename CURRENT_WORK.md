@@ -12,7 +12,7 @@ full text where they are in [`docs/COORDINATION.md`](docs/COORDINATION.md) (sear
 
 | # | Lane | Branch | Your list |
 |---|---|---|---|
-| **AI #1** | Lead (Claude): plans, reviews and merges every PR, Supabase and Vercel, owns money/posting and `src/server/` reviews | `claude/…` | [`docs/TRACKER.md`](docs/TRACKER.md) |
+| **AI #1** | Lead (Claude): architecture, coordination, independent review and merging of every PR, Supabase migrations and Vercel, release integrity, settles conflicts between agents | `claude/…` | [`docs/TRACKER.md`](docs/TRACKER.md) |
 | **AI #2** | **Route tests and stability**: SEC-13 (a test for every untested API route), errors, timeouts, unsaved changes, reconnects | `ai2/…` | COORDINATION "THREE AGENTS" → AI #2 |
 | **AI #3** | **Wording, ease of use, screens and reports** | `ai3/…` | COORDINATION "THREE AGENTS" → AI #3 |
 | **AI #4** | **Security, money, tax and stock** (server; worked-figure tests for every money change) | `ai4/…` | COORDINATION "THREE AGENTS" → AI #4 |
@@ -43,8 +43,10 @@ so it is clear who to ask.
   with the PR number and move on; that counts as done.
 - **When CI is red on your PR, fixing it comes before the next task.**
 - A database migration may ride in the batch PR: say "Migration: yes" in the description. AI #1 applies it after the merge.
-- Stay in your lane's files. If a task needs another lane's area, write one line under "Messages" in COORDINATION
-  instead of changing it.
+- **You own your whole task (owner, 9 Dec):** build every layer it needs (screen, server, database, API, money,
+  security, tests), even where that used to be AI #1's. Before you change a file, check the open PRs for it; if
+  another agent's open PR changes the same code, build on it ("builds on #NNN") or write one line under "Messages".
+  Full rules: [`AGENTS.md`](AGENTS.md) "You own your whole task".
 
 ## 2. Every session, in this order (this is the "Start of every session" that AGENTS.md links to)
 
@@ -68,8 +70,12 @@ so it is clear who to ask.
    When fewer than two tasks are open in your queue, say so there.
 
 Rules that never change:
-- Money, posting, tax maths, statements/PDFs and `src/server/` belong to AI #1. Report problems under Messages; do not
-  patch them. **AI #9** may change money/tax/stock code in its own lane only, through a PR with worked-figure tests.
+- **You own your whole task** (owner, 9 Dec; replaces "money and `src/server/` belong to AI #1"): money, posting, tax,
+  statements/PDFs and `src/server/` included. Money changes need worked-figure tests (two currencies, one JPY or KWD);
+  saved data needs real-database tests; routes need wrong-role / wrong-workspace / signed-out tests. A PR touching
+  money, posting, tax, stock, authorization or the database lists what to check under **"Needs independent audit"**
+  and is merged only after an independent audit (AI #1 or another agent that did not write it).
+  Never weaken a test, an authorization check or a financial safeguard to finish. Details: [`AGENTS.md`](AGENTS.md).
 - Only AI #1 merges, once CI is green and the review comments are dealt with. Never merge your own PR.
 - Docs-only changes may go straight to `main` (owner, 23 Nov) — **but first run the tests that read the docs**:
   `npx tsx --test src/tests/release-gate-table.test.ts src/tests/capabilities-guard.test.ts src/tests/help-pages-coverage.test.ts`
