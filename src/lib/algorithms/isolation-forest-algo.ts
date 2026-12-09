@@ -67,7 +67,7 @@ export const ISOLATION_FOREST_ALGO: AlgorithmDefinition = {
           date: tx.date,
           description: tx.description || 'Transaction',
           account: acc?.name || 'General Ledger',
-          amount: formatCurrency(tx.totalAmountCents),
+          amount: formatCurrency(tx.totalAmountCents, ctx.reportingCurrency),
           isolationScore: score.toFixed(3),
           reason: score >= 0.8 ? 'Severe Structural Anomaly' : 'Moderate Dimension Deviation'
         });
