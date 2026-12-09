@@ -102,7 +102,7 @@ Expanded `security-sec2e-postgres.test.ts` evidence:
   (**32 refusals**) and permitted local-reference updates. A prepared invoice save
   also fails when the stored customer moves workspaces before commit, even though
   the update payload does not include `customerId`.
-- **250 authenticated SQL probes**: ten record fixtures, five actors (owner,
+- **300 authenticated SQL probes**: twelve record fixtures, five actors (owner,
   accountant, bookkeeper, viewer and the reverse-workspace owner), and five write
   paths (UPDATE/DELETE/INSERT/`lf_update`/`lf_delete`). Own-row SELECTs prove fixture
   visibility; foreign-row SELECTs must be empty. Only permission errors, narrowly
@@ -114,7 +114,8 @@ Expanded `security-sec2e-postgres.test.ts` evidence:
   notifications, allocation operations, payment allocations and idempotency keys.
 - A real receipt of **15000 minor units**, application of **5000**, and void proves
   invoice/payment balances of **10000** before void, invoice paid balance **0**
-  after void, individually balanced journals and cash/receivable payment net **0**.
+  after void, individually balanced journals, cash **+15000** / receivables **−15000**
+  before void and cash/receivable payment net **0** afterward.
   These are book minor units in USD/JPY/KWD, never assumed two-decimal amounts.
 
 Local validation on the expanded version: **12 passed / 0 failed / 0 skipped in each

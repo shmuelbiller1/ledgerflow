@@ -258,6 +258,7 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
     const before = await snapshot();
     const records = [
       ['customers', 'cust'], ['vendors', 'vend'], ['invoices', 'inv'], ['bills', 'bill'],
+      ['creditNotes', 'credit'], ['vendorCredits', 'vendor-credit'],
       ['payments', 'pay'], ['bankLines', 'bank'], ['transactions', 'tx'],
       ['documents', 'att'], ['documents', 'task'], ['clientQueries', 'query'],
     ];
@@ -311,7 +312,7 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
         client.release();
       }
     }
-    assert.equal(writeAttempts, 250, 'five roles × ten record fixtures × five write paths');
+    assert.equal(writeAttempts, 300, 'five roles × twelve record fixtures × five write paths');
     assert.deepEqual(await snapshot(), before, 'rolled-back SQL probes must preserve both books and all effects');
   });
 
@@ -432,6 +433,18 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
       assert.equal(invoice?.amountPaidCents, 5000);
       assert.equal(Number(invoice?.amountCents) - Number(invoice?.amountPaidCents), 10000);
       assert.equal(payment?.unappliedCents, 10000);
+      const receiptEntries = (await ctx.db.collection('transactions').where('workspaceId', '==', ctx.wsA).where('metadata.paymentId', '==', paymentId).get()).docs.map(d => d.data());
+      const receiptNet = new Map<string, number>();
+      for (const entry of receiptEntries) {
+        assert.equal(entry.currency, TEST_CURRENCY);
+        const lines = entry.lines as Array<{ accountId: string; amountCents: number }>;
+        assert.equal(lines.reduce((sum, line) => sum + line.amountCents, 0), 0);
+        for (const line of lines) receiptNet.set(line.accountId, (receiptNet.get(line.accountId) || 0) + line.amountCents);
+      }
+      // The whole receipt, not just the applied part, debits cash 15000 and
+      // credits receivables 15000. Reversing an incorrect amount must not pass
+      // merely because an equally incorrect reversal would later net to zero.
+      assert.deepEqual(Object.fromEntries([...receiptNet].sort()), { [id('ar-a')]: -15000, [id('cash-a')]: 15000 });
       const voided = await request(base, 'POST', `/api/v1/payments/${paymentId}/void`, ctx.tokens.ownerA, { workspaceId: ctx.wsA, date: '2026-11-17', reason: 'Positive control reversal' });
       assert.equal(voided.status, 200, voided.text);
       assert.equal((await ctx.db.collection('invoices').doc(id('inv-a')).get()).data()?.amountPaidCents, 0);
