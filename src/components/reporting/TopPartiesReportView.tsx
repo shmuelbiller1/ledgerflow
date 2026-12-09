@@ -9,6 +9,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { topParties, topPartiesCsvHeaders, topPartiesCsvRows } from '../../lib/topParties';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import ReportSchedule from './ReportSchedule';
 import { useReportText, fill } from './useReportText';
 
@@ -52,7 +53,6 @@ export default function TopPartiesReportView() {
   const creditNotes = useLedgerStore(state => state.creditNotes);
   const vendorCredits = useLedgerStore(state => state.vendorCredits);
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
-  const workspace = useAuthStore(state => state.getCurrentWorkspace());
   useLedgerCollections('customers', 'vendors', 'invoices', 'bills', 'payments', 'creditNotes', 'vendorCredits');
 
   const today = getLocalDateISO();
@@ -60,7 +60,9 @@ export default function TopPartiesReportView() {
   const [from, setFrom] = useState(`${today.slice(0, 4)}-01-01`);
   const [to, setTo] = useState(today);
 
-  const home = workspace?.currency || 'USD';
+  // The same chain every other report uses: workspace, then the store, then the app default — never a
+  // silent USD for a book that keeps another currency (#1081).
+  const home = useBookCurrency();
   const keys = kind === 'customer' ? ['customers', 'invoices', 'payments', 'creditNotes'] as const : ['vendors', 'bills', 'payments', 'vendorCredits'] as const;
   const health = useScreenDataHealth(keys);
   const provenance = useBrowserProvenance(keys, false);

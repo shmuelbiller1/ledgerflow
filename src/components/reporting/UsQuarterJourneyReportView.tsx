@@ -143,7 +143,7 @@ export function UsQuarterJourneyPanel({ journey, currency = 'USD', quarterText, 
         <input aria-label={reportText('r.quarter', 'Quarter')} className={field} value={quarterText} onChange={event => onQuarterChange(event.target.value)} placeholder={CODE_NAMES.c0} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!journey || loading}
-        onClick={() => journey && downloadCsv(`us-quarter-journey-${journey.quarter}`, [...US_QUARTER_JOURNEY_CSV_HEADERS, 'Capability'], usQuarterJourneyCsvRows(journey).map(row => [...row, taxCapabilityCsvValue('us-quarter-journey')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
+        onClick={() => journey && downloadCsv(`us-quarter-journey-${journey.quarter}`, [...US_QUARTER_JOURNEY_CSV_HEADERS, 'Capability'], usQuarterJourneyCsvRows(journey, currency).map(row => [...row, taxCapabilityCsvValue('us-quarter-journey')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <JourneyNotices problem={problem} loading={loading} partial={partial} problems={journey?.problems}

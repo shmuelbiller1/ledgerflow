@@ -4,17 +4,13 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "command": COMMAND_SCHEMA_PARTS.part110,
+    "command": COMMAND_SCHEMA_PARTS.part111,
     "subject": {
       "type": "string",
       "minLength": 1,
       "maxLength": 260
     },
-    "field": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 60
-    }
+    "field": COMMAND_SCHEMA_PARTS.part103
   },
   "additionalProperties": false
 } as const;

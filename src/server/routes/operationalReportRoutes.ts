@@ -105,8 +105,8 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
         streamWorkspaceCollection<CreditNote>(db, 'creditNotes', workspaceId),
         streamWorkspaceCollection<VendorCredit>(db, 'vendorCredits', workspaceId),
       ]);
-      const customerRows = computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, asOfDate, undefined, undefined, baseCurrency);
-      const vendorRows = computeVendorBalanceSummary(vendors, bills, payments, vendorCredits, asOfDate, undefined, undefined, baseCurrency);
+      const customerRows = computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, baseCurrency, asOfDate);
+      const vendorRows = computeVendorBalanceSummary(vendors, bills, payments, vendorCredits, baseCurrency, asOfDate);
       const contactRows = computeContactBalanceSummary(customerRows, vendorRows);
       return res.json({ customerRows, vendorRows, contactRows, provenance: serverProvenance() });
     } catch (error) {

@@ -4,11 +4,11 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part110,
+    "id": COMMAND_SCHEMA_PARTS.part111,
     "data": {
       "type": "object",
       "properties": {
-        "name": COMMAND_SCHEMA_PARTS.part110,
+        "name": COMMAND_SCHEMA_PARTS.part111,
         "category": COMMAND_SCHEMA_PARTS.part61,
         "email": COMMAND_SCHEMA_PARTS.part65,
         "phone": COMMAND_SCHEMA_PARTS.part61,
@@ -24,15 +24,15 @@ export const COMMAND_INPUT_SCHEMA = {
         "is1099": COMMAND_SCHEMA_PARTS.part29,
         "isForeign": COMMAND_SCHEMA_PARTS.part29,
         "rating": COMMAND_SCHEMA_PARTS.part25,
-        "tags": COMMAND_SCHEMA_PARTS.part161,
-        "metadata": COMMAND_SCHEMA_PARTS.part167,
+        "tags": COMMAND_SCHEMA_PARTS.part162,
+        "metadata": COMMAND_SCHEMA_PARTS.part168,
         "address": COMMAND_SCHEMA_PARTS.part73,
         "currency": COMMAND_SCHEMA_PARTS.part54,
         "deliveryMethod": COMMAND_SCHEMA_PARTS.part56,
         "contacts": COMMAND_SCHEMA_PARTS.part88,
         "noteLog": COMMAND_SCHEMA_PARTS.part88,
         "notes": COMMAND_SCHEMA_PARTS.part76,
-        "bankDetails": COMMAND_SCHEMA_PARTS.part272
+        "bankDetails": COMMAND_SCHEMA_PARTS.part273
       },
       "additionalProperties": false
     }

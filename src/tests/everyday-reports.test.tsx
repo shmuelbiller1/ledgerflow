@@ -19,7 +19,7 @@ import {useDataNeedsStore} from '../stores/useDataNeedsStore';
 import {makeCustomer,makeVendor,makeInvoice,makeBill,makePayment,makeCreditNote,makeVendorCredit,makeChartAccount,makeTransaction} from './fixtures';
 const ledger=useLedgerStore.getState(),auth=useAuthStore.getState(),needs=useDataNeedsStore.getState();
 afterEach(()=>{cleanup();useLedgerStore.setState(ledger,true);useAuthStore.setState(auth,true);useDataNeedsStore.setState(needs,true);});
-const empty:PartyPeriodInput={customers:[],vendors:[],invoices:[],bills:[],payments:[],creditNotes:[],vendorCredits:[]};
+const empty:PartyPeriodInput={customers:[],vendors:[],invoices:[],bills:[],payments:[],creditNotes:[],vendorCredits:[],baseCurrency:'USD'};
 const period={startDate:'2024-02-29',endDate:'2024-03-31'};
 test('customer period summary uses prior-day opening, FX, net refunds and inclusive boundaries',()=>{
  const input={...empty,customers:[makeCustomer({name:'לקוח A'})],invoices:[makeInvoice({id:'before',date:'2024-02-28',amountCents:10000}),makeInvoice({id:'in',date:'2024-02-29',amountCents:5000,exchangeRate:2}),makeInvoice({id:'draft',date:'2024-03-01',amountCents:999999,status:'draft'}),makeInvoice({id:'after',date:'2024-04-01',amountCents:777})],payments:[makePayment({date:'2024-03-31',amountCents:2000})],creditNotes:[makeCreditNote({date:'2024-03-31',amountCents:500,refundedCents:100})]};

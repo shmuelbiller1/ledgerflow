@@ -5,7 +5,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part52,
-    "amountCents": COMMAND_SCHEMA_PARTS.part155,
+    "amountCents": COMMAND_SCHEMA_PARTS.part156,
     "paymentDate": COMMAND_SCHEMA_PARTS.part26,
     "cashAccountId": COMMAND_SCHEMA_PARTS.part52,
     "paymentMethod": COMMAND_SCHEMA_PARTS.part26,
@@ -19,10 +19,10 @@ export const COMMAND_INPUT_SCHEMA = {
     "allocations": {
       "default": COMMAND_SCHEMA_PARTS.part0,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part292
+      "items": COMMAND_SCHEMA_PARTS.part293
     },
     "sendRemittance": COMMAND_SCHEMA_PARTS.part29,
-    "paymentExchangeRate": COMMAND_SCHEMA_PARTS.part139,
+    "paymentExchangeRate": COMMAND_SCHEMA_PARTS.part140,
     "paymentRateSource": {
       "type": "string",
       "enum": [
@@ -32,8 +32,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "books-on-date"
       ]
     },
-    "estimateId": COMMAND_SCHEMA_PARTS.part110,
-    "withheldCents": COMMAND_SCHEMA_PARTS.part142,
+    "estimateId": COMMAND_SCHEMA_PARTS.part111,
+    "withheldCents": COMMAND_SCHEMA_PARTS.part143,
     "withholdingRatePercent": COMMAND_SCHEMA_PARTS.part91,
     "withholdingCertificate": COMMAND_SCHEMA_PARTS.part56
   },

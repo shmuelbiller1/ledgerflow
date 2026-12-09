@@ -19,6 +19,7 @@
  * Pure: no storage, no fetching, no clock.
  */
 import type { Customer, Invoice } from '../types';
+import { formatMoney } from './moneyFormat';
 
 export const CREDIT_LIMIT_METADATA_KEY = 'creditLimitCents';
 
@@ -141,7 +142,9 @@ export function creditLimitCheck(input: {
   };
 }
 
-const money = (cents: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
+// The limit and the exposure are integer minor units of the workspace's currency: a JPY book's
+  // 5,000 is ¥5,000, not ¥50.00, and KWD has three digits. The message must not inflate or deflate it.
+  const money = (cents: number, currency: string) => formatMoney(cents, currency);
 
 /** "Over Acme's credit limit: limit $5,000.00, owed $4,200.00, this invoice $1,000.00 → $5,200.00" */
 export function creditLimitRefusalMessage(name: string, check: CreditLimitCheck, homeCurrency = 'USD'): string {

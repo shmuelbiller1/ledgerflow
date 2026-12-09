@@ -12,7 +12,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "type": "object",
         "properties": {
           "id": COMMAND_SCHEMA_PARTS.part63,
-          "data": COMMAND_SCHEMA_PARTS.part167,
+          "data": COMMAND_SCHEMA_PARTS.part168,
           "expectedUpdatedAt": COMMAND_SCHEMA_PARTS.part59
         },
         "additionalProperties": COMMAND_SCHEMA_PARTS.part1

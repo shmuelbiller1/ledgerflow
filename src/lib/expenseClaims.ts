@@ -6,10 +6,14 @@
  * except the owner (a business of one).
  */
 
-export type ClaimState = 'submitted' | 'approved' | 'rejected';
+export type ClaimState = 'draft' | 'submitted' | 'approved' | 'rejected';
 
 export interface ClaimRecord {
   state: ClaimState;
+  /** Only a `draft` (a snapped receipt) has no submitter yet; every later state does. */
+  createdBy?: string;
+  createdAt?: string;
+  receiptDocId?: string;
   submittedBy: string;
   submittedByName?: string;
   submittedAt: string;
@@ -153,6 +157,57 @@ export function claimBill(input: {
       expenseClaim: { state: 'submitted', submittedBy: input.submittedBy, submittedByName: input.submittedByName, submittedAt: input.now } as ClaimRecord,
     },
   };
+}
+
+/** A claim that came from a snapped receipt and has not been submitted: who paid is still unanswered. */
+export function isClaimDraft(bill: ClaimBill): boolean {
+  return claimOf(bill)?.state === 'draft';
+}
+
+/**
+ * G-18: a receipt photographed on the phone becomes a claim **draft** — the photo in Documents, a
+ * bill owed to the person who paid, and nothing submitted, approved or posted. The person has not
+ * said who paid when they snap it, so the draft deliberately carries no payee: saving the photo must
+ * not quietly create a vendor or a payable. It waits in Purchases → Expense claims until the person
+ * answers, and only then is `claimBill` used (submitted, still a draft in the books, still unposted).
+ */
+export function receiptClaimDraft(input: {
+  amountCents: number;
+  date: string;
+  currency: string;
+  note?: string;
+  receiptDocId: string;
+  createdBy: string;
+  now: string;
+}) {
+  return {
+    date: input.date,
+    dueDate: input.date,
+    status: 'draft' as const,
+    currency: input.currency,
+    exchangeRate: 1,
+    amountCents: input.amountCents,
+    amountPaidCents: 0,
+    splits: [{ accountId: '', amountCents: input.amountCents, description: 'Receipt' }],
+    metadata: {
+      memo: input.note?.trim() || 'Receipt photographed on the phone',
+      source: 'phone-receipt',
+      receiptDocId: input.receiptDocId,
+      expenseClaim: {
+        state: 'draft',
+        createdBy: input.createdBy,
+        createdAt: input.now,
+        receiptDocId: input.receiptDocId,
+      },
+    },
+  };
+}
+
+/** Why a receipt claim draft cannot be submitted yet, or null when it can. */
+export function receiptClaimProblem(draft: { amountCents?: number; receiptDocId?: string; metadata?: { expenseClaim?: unknown } }): string | null {
+  if (!draft.receiptDocId) return 'The photo was not saved.';
+  if (!Number.isInteger(draft.amountCents) || (draft.amountCents as number) <= 0) return 'Say how much the receipt was for.';
+  return null;
 }
 
 /** The changes that approve (posts the bill) or reject (it stays out of the books) a claim. */
