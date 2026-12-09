@@ -1,5 +1,6 @@
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useDialog } from '../../hooks/useDialog';
+import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { useState, useEffect, useRef, useId, useMemo } from 'react';
 import { Transaction, TransactionLine, ChartAccount } from '../../types';
 
@@ -403,23 +404,32 @@ function useTransactionEditModalModel({
   const handleSaveRef = useRef(handleSave);
   useEffect(() => { handleSaveRef.current = handleSave; });
 
+  const txSnapshot = JSON.stringify([
+    date, description, payee, project, type, status, isCleared, isFlagged,
+    originalCurrency, exchangeRate, fileUrls, lines,
+    isReverseMode, reversalDate, correctionReason,
+  ]);
+  const txInitKey = `${isOpen}:${transaction?.id ?? ''}:${initialReverseMode}`;
+  const [txInit, setTxInit] = useState({ key: txInitKey, snap: txSnapshot });
+  if (txInit.key !== txInitKey) setTxInit({ key: txInitKey, snap: txSnapshot });
+  const txDirty = txSnapshot !== txInit.snap;
+  const requestClose = useGuardedClose(txDirty, 'transaction', onClose, isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
         void handleSaveRef.current();
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
-  const { dialogProps, titleId } = useDialog(onClose, isOpen);
+  const { dialogProps, titleId } = useDialog(requestClose, isOpen);
   if (!isOpen) return null;
 
-  return { fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
+  return { fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose: requestClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
 }
 
 export type TransactionEditModalModel = NonNullable<ReturnType<typeof useTransactionEditModalModel>>;

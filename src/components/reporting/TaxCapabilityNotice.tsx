@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { summarizeProfileFacts, taxCapabilityFor } from '../../lib/tax/capability';
 import type { TaxProfiles } from '../../lib/tax/profile';
 import { fill, useSharedReportText } from './reportTextShared';
@@ -12,13 +13,16 @@ interface Props {
 
 /**
  * C-55 & C-60: Displays the screen's honest capability badge (`Calculation only`, `Reviewed`, or
- * `Filing-ready`) and warns when outcomes depend on declared tax-profile facts without verified evidence.
+ * `Filing-ready`) and warns when outcomes depend on declared facts without verified evidence. The
+ * counts include the facts kept directly (C-56's Settings → Facts), so verifying one there lowers
+ * the declared count here, and the button opens that screen to do it.
  */
 export default function TaxCapabilityNotice({ screenId, profiles }: Props) {
   const reportText = useSharedReportText();
   const goToPage = useUIStore(s => s.goToPage);
+  const directFacts = useAuthStore(s => s.getCurrentWorkspace()?.factSources);
   const level = taxCapabilityFor(screenId);
-  const facts = useMemo(() => summarizeProfileFacts(profiles), [profiles]);
+  const facts = useMemo(() => summarizeProfileFacts(profiles, directFacts), [profiles, directFacts]);
 
   const badge = level === 'filing-ready'
     ? reportText('r.cap.badge.filing', 'Filing-ready')
@@ -47,18 +51,18 @@ export default function TaxCapabilityNotice({ screenId, profiles }: Props) {
             {fill(
               reportText(
                 'r.cap.declared-facts',
-                'Outcomes depend on {declared} declared tax-profile fact(s) ({verified} verified); verify registrations and places before relying on them.',
+                'Outcomes depend on {declared} declared fact(s) without verified evidence ({verified} verified); verify them in Settings → Facts before relying on them.',
               ),
               { declared: facts.declaredCount, verified: facts.verifiedCount },
             )}
           </span>
           <button
             type="button"
-            onClick={() => goToPage({ tab: 'settings', sub: 'tax-profiles' })}
+            onClick={() => goToPage({ tab: 'settings', sub: 'facts' })}
             data-print-hide
             className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-semibold text-[var(--text)]"
           >
-            {reportText('r.cap.open-tax-profiles', 'Open Tax profiles')}
+            {reportText('r.cap.open-facts', 'Verify declared facts')}
           </button>
         </div>
       )}

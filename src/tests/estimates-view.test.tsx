@@ -55,18 +55,24 @@ test('saved estimates have a linked-file panel in the workspace scope', async ()
 });
 
 test('estimate validation and Cancel send no create request', () => {
-  const calls = stubFetchWithBodies(200, {});
-  const view = render(<EstimatesView />);
-  fireEvent.click(view.getByRole('button', { name: 'New Estimate' }));
-  const amount = view.getByLabelText(`Amount (${TEST_CURRENCY === 'USD' ? '$' : TEST_CURRENCY}) *`);
-  fireEvent.change(amount, { target: { value: '-1' } });
-  fireEvent.submit(amount.closest('form')!);
-  fireEvent.change(amount, { target: { value: '10' } });
-  fireEvent.submit(amount.closest('form')!);
-  assert.equal(calls.length, 0);
-  fireEvent.click(view.getByRole('button', { name: 'Cancel' }));
-  assert.equal(view.queryByRole('button', { name: 'Save Estimate' }), null);
-  assert.equal(calls.length, 0);
+  const realConfirm = window.confirm;
+  window.confirm = () => true;
+  try {
+    const calls = stubFetchWithBodies(200, {});
+    const view = render(<EstimatesView />);
+    fireEvent.click(view.getByRole('button', { name: 'New Estimate' }));
+    const amount = view.getByLabelText(`Amount (${TEST_CURRENCY === 'USD' ? '$' : TEST_CURRENCY}) *`);
+    fireEvent.change(amount, { target: { value: '-1' } });
+    fireEvent.submit(amount.closest('form')!);
+    fireEvent.change(amount, { target: { value: '10' } });
+    fireEvent.submit(amount.closest('form')!);
+    assert.equal(calls.length, 0);
+    fireEvent.click(view.getByRole('button', { name: 'Cancel' }));
+    assert.equal(view.queryByRole('button', { name: 'Save Estimate' }), null);
+    assert.equal(calls.length, 0);
+  } finally {
+    window.confirm = realConfirm;
+  }
 });
 
 test('without a number from the series nothing is saved (no random EST-1234 that could repeat; L-189)', async () => {

@@ -8,6 +8,7 @@
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
+import pg from 'pg';
 import type { Firestore } from '../server/db/pgFirestore';
 import { KEPT_AFTER_WORKSPACE_PURGE, WORKSPACE_PURGE_ORDER } from '../constants/collections';
 import { documentTables } from './helpers/migrations';
@@ -29,12 +30,16 @@ describe('Workspace purge (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
   const ws = `ws_purge_${suffix}`;
   const other = `ws_keep_${suffix}`;
   let db: Firestore;
+  let cronLockClient: pg.PoolClient | null = null;
   const tables = ['transactions', 'invoices', 'customers', 'purchaseOrders', 'taxReturns', 'notifications', 'banks', 'apiKeys', 'members', 'emailEvents'];
 
   before(async () => {
     process.env.DATABASE_URL = url;
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
+    // Serialize against live `/api/cron/daily` tests so global retention/purge sweeps do not race pending_deletion fixtures
+    cronLockClient = await db.pool.connect();
+    await cronLockClient.query('SELECT pg_advisory_lock(913013013)');
     await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Gone', status: 'pending_deletion', scheduledPurgeAt: '2026-01-01T00:00:00.000Z' });
     await db.collection('workspaces').doc(other).set({ uid: 'owner-2', name: 'Kept' });
     for (const t of tables) {
@@ -49,8 +54,16 @@ describe('Workspace purge (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
   });
 
   after(async () => {
-    for (const t of tables) await db.collection(t).doc(`${other}_${t}`).delete().catch(() => {});
-    await db.collection('workspaces').doc(other).delete().catch(() => {});
+    try {
+      for (const t of tables) await db.collection(t).doc(`${other}_${t}`).delete().catch(() => {});
+      await db.collection('workspaces').doc(other).delete().catch(() => {});
+    } finally {
+      if (cronLockClient) {
+        await cronLockClient.query('SELECT pg_advisory_unlock(913013013)').catch(() => {});
+        cronLockClient.release();
+        cronLockClient = null;
+      }
+    }
   });
 
   test('the workspace and all its data go; its audit trail and other workspaces stay', async () => {

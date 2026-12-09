@@ -2,6 +2,7 @@ import { useListText } from '../../lib/i18n/useListText';
 import { RowTable } from '../ui/RowTable';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { useDialog } from '../../hooks/useDialog';
+import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { PageHeader } from '../ui/PageHeader';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
@@ -77,7 +78,15 @@ export const PurchaseOrdersView: React.FC = () => {
   const [isCreatingPO, setIsCreatingPO] = useState(false);
   const [poVendorId, setPoVendorId] = useState('');
   const [poExpectedDate, setPoExpectedDate] = useState(today);
+  const [poBaseDate, setPoBaseDate] = useState(today);
   const [poItems, setPoItems] = useState<DraftLine[]>([newLine()]);
+  const resetNewPo = () => {
+    setIsCreatingPO(false);
+    setPoVendorId('');
+    setPoExpectedDate(today);
+    setPoBaseDate(today);
+    setPoItems([newLine()]);
+  };
   const poCurrency = workspace?.currency || 'USD';
   // K-23 + A-120: evaluate PO approval threshold against the draft total in the workspace currency
   const draftPoTotalCents = useMemo(() => poItems.reduce((sum, l) => {
@@ -139,11 +148,7 @@ export const PurchaseOrdersView: React.FC = () => {
       currency: workspace?.currency || 'USD', receipts: [],
     }, asRequest ? `Purchase order ${poNumber} sent for approval` : `Purchase order ${poNumber} saved`);
     setSaving(false);
-    if (saved) {
-      setIsCreatingPO(false);
-      setPoVendorId('');
-      setPoItems([newLine()]);
-    }
+    if (saved) resetNewPo();
   };
 
   const openReceive = (po: PurchaseOrder) => {
@@ -235,7 +240,14 @@ export const PurchaseOrdersView: React.FC = () => {
   const statusClass = (status: string) => status === 'received' || status === 'billed' || status === 'matched'
     ? 'bg-[var(--pos)]/10 text-[var(--pos)]' : status === 'cancelled' ? 'bg-[var(--line)] text-[var(--muted)]' : 'bg-[var(--brass-soft)] text-[var(--text)]';
 
-  const { dialogProps: newPoDialogProps } = useDialog(() => setIsCreatingPO(false), isCreatingPO);
+  const poDirty = Boolean(
+    poVendorId ||
+    poExpectedDate !== poBaseDate ||
+    poItems.length !== 1 ||
+    poItems.some(l => l.desc.trim() || l.unitPrice || l.qty !== '1' || l.itemId),
+  );
+  const closeNewPo = useGuardedClose(poDirty, 'purchase order', resetNewPo, isCreatingPO);
+  const { dialogProps: newPoDialogProps } = useDialog(closeNewPo, isCreatingPO);
   const { dialogProps: receiveDialogProps } = useDialog(() => setReceivingPO(null), !!receivingPO);
 
   return (
@@ -245,7 +257,7 @@ export const PurchaseOrdersView: React.FC = () => {
         description={<>Order from a vendor, record what arrives, then turn the order into a bill. The 3-way match compares all three.
           {poRule.enabled && poRule.thresholdCents > 0 ? ` Orders above ${formatCurrency(poRule.thresholdCents, workspace?.currency)} require approval before receiving or billing.` : ''}</>}>
         {canEdit && (
-          <button type="button" onClick={() => setIsCreatingPO(true)} id="create-po-btn"
+          <button type="button" onClick={() => { setPoBaseDate(today); setPoExpectedDate(today); setIsCreatingPO(true); }} id="create-po-btn"
             className="px-4 py-2 text-xs font-semibold bg-[var(--brass)] text-[var(--ink)] rounded-lg flex items-center gap-1.5">
             <Plus className="w-3.5 h-3.5" aria-hidden="true" /> New purchase order
           </button>
@@ -571,7 +583,7 @@ export const PurchaseOrdersView: React.FC = () => {
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-xl w-full border border-[var(--line)]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between">
               <h2 id={`${ids}-new`} className="text-sm font-bold">New purchase order</h2>
-              <button type="button" onClick={() => setIsCreatingPO(false)} className="p-1.5 text-[var(--muted)]" aria-label="Close"><X className="w-4 h-4" aria-hidden="true" /></button>
+              <button type="button" onClick={closeNewPo} className="p-1.5 text-[var(--muted)]" aria-label="Close"><X className="w-4 h-4" aria-hidden="true" /></button>
             </div>
             <div className="p-5 space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
@@ -622,7 +634,7 @@ export const PurchaseOrdersView: React.FC = () => {
               </fieldset>
               <button type="button" onClick={() => setPoItems(lines => [...lines, newLine()])} className="font-semibold flex items-center gap-1"><Plus className="w-3.5 h-3.5" aria-hidden="true" /> Add item</button>
               <div className="pt-3 flex items-center justify-end gap-2">
-                <button type="button" onClick={() => setIsCreatingPO(false)} className="px-4 py-2 font-semibold border border-[var(--line)] rounded-lg">Cancel</button>
+                <button type="button" onClick={closeNewPo} className="px-4 py-2 font-semibold border border-[var(--line)] rounded-lg">Cancel</button>
                 <button type="button" disabled={saving} onClick={handleSavePO} className="px-4 py-2 font-semibold bg-[var(--brass)] text-[var(--ink)] rounded-lg flex items-center gap-1.5 disabled:opacity-50">
                   <Check className="w-3.5 h-3.5" aria-hidden="true" /> {asRequest ? 'Send for approval' : 'Save purchase order'}
                 </button>
