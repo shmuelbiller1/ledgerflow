@@ -10,47 +10,20 @@
  * the command file has a test).
  */
 import './helpers/dom';
-import test, { afterEach, beforeEach, mock } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EntityProfileSettings from '../components/platform/settings/EntityProfileSettings';
 import { entityProfilesSaveCommand } from '../server/commands/entityProfiles';
 import { entityProfilesProblem, compactEntityProfiles } from '../lib/entityProfiles';
-import { auth, db } from '../firebase';
-import { getSupabase } from '../lib/db/client';
 import { useAuthStore } from '../stores/useAuthStore';
-import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
-import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
-import type { Workspace } from '../types';
+import { api, settingsScreenHarness } from './helpers/settingsScreenHarness';
 import type { EntityProfiles } from '../lib/entityProfiles';
 
-const realFetch = globalThis.fetch;
-let workspace: Workspace;
-let latest: Workspace;
-function api(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }); }
-
-beforeEach(() => {
-  workspace = setComponentWorkspace();
-  latest = structuredClone(workspace);
-  auth.currentUser = useAuthStore.getState().user;
-  useLedgerStore.setState({ dimensionNodes: [{ id: 'entity', dimensionId: 'world', description: 'Entity' }], truncatedCollections: {}, auditLogs: [] });
-  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: { id: workspace.id, data: latest }, error: null }) };
-  mock.method(db, 'client', () => ({ from: () => query }) as unknown as ReturnType<typeof db.client>);
-  globalThis.fetch = async () => api({ message: 'Unexpected request' }, 500);
-  markComponentCollectionsLoaded('auditLogs');
-});
-afterEach(async () => {
-  cleanup(); mock.restoreAll(); globalThis.fetch = realFetch; auth.currentUser = null;
-  useUIStore.setState({ language: 'en' });
-  getSupabase().realtime.disconnect(); await getSupabase().auth.dispose();
-});
-function profiles(value: EntityProfiles) {
-  workspace = { ...workspace, entityProfiles: value };
-  latest = structuredClone(workspace);
-  useAuthStore.getState().setWorkspaces([workspace]);
-}
+const harness = settingsScreenHarness();
+function profiles(value: EntityProfiles) { harness.keep({ entityProfiles: value }); }
 
 test('the registered command is the one the screen saves through', () => {
   assert.equal(entityProfilesSaveCommand.name, 'savedlist.entityprofiles');
@@ -101,8 +74,7 @@ test('saving sends the whole set to entity-profiles and the server confirms it',
 });
 
 test('a viewer sees the profile and no way to change it', () => {
-  workspace = setComponentWorkspace('viewer');
-  latest = structuredClone(workspace);
+  harness.asViewer();
   profiles({ books: { legalName: 'Acme Ltd' } });
   render(<EntityProfileSettings />);
   assert.match(screen.getByTestId('entity-legal-name').textContent || '', /Acme Ltd/);
@@ -116,7 +88,7 @@ test('a concurrent edit to the profile is refused and the draft is retained', as
   fireEvent.click(screen.getByTestId('entity-profile-edit'));
   fireEvent.change(screen.getByTestId('entity-legal-name-input'), { target: { value: 'Acme Draft Ltd' } });
   // another editor saves a different legal name for the books while this draft is open
-  latest = { ...latest, entityProfiles: { books: { legalName: 'Someone Else Ltd' } } };
+  harness.latest = { ...harness.latest, entityProfiles: { books: { legalName: 'Someone Else Ltd' } } };
   let writes = 0;
   globalThis.fetch = async () => { writes++; return api({ message: 'should not be sent' }, 500); };
   fireEvent.click(screen.getByTestId('entity-profile-save'));
