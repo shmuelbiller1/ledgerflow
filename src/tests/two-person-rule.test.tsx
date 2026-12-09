@@ -35,8 +35,8 @@ describe('The rule', () => {
   });
 
   test('an owner\'s own save no longer signs it; without the rule it still does', () => {
-    assert.equal(approvalForSave(big, settings, { role: 'owner', uid: 'owner', now, twoPerson: true })?.state, 'awaiting');
-    assert.equal(approvalForSave(big, settings, { role: 'owner', uid: 'owner', now })?.state, 'approved');
+    assert.equal(approvalForSave(big, settings, { role: 'owner', uid: 'owner', now, twoPerson: true }, 'USD')?.state, 'awaiting');
+    assert.equal(approvalForSave(big, settings, { role: 'owner', uid: 'owner', now }, 'USD')?.state, 'approved');
   });
 
   test('on the server: a save that issues it and says "approved" waits; approving your own is refused; someone else may', () => {
