@@ -3,6 +3,7 @@ import express from "express";
 import type { DecodedIdToken } from "../auth/supabaseAuth";
 import type { DocumentData, Query } from "../db/firestore";
 import { z } from "zod";
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { getDb } from "../db/firestore";
 import { isOpenBill, isOpenInvoice, isPostable, lineAmount } from "../../lib/txFilters";
 import { ReportRangeSchema, WorkspaceIdSchema } from "../../schemas";
@@ -112,9 +113,13 @@ function sendError(res: express.Response, message: string, status: number = 500,
   });
 }
 
-/** Standard error mapping shared by all report routes: membership → 403, missing → 404, else 500. */
+/**
+ * Standard error mapping shared by all report routes: membership → 403, missing → 404, a book with no
+ * currency → 409 (the report's amounts would have no unit), else 500.
+ */
 function reportError(res: express.Response, error: unknown, fallbackMessage = "Internal Reporting Error") {
   const msg = errorMessage(error);
+  if (msg === BOOK_CURRENCY_MISSING) return sendError(res, BOOK_CURRENCY_MISSING, 409);
   if (/not a member|Unauthorized|FORBIDDEN/i.test(msg)) return sendError(res, "Forbidden", 403);
   if (msg === "NOT_FOUND" || msg.includes("NOT_FOUND")) return sendError(res, "Workspace not found", 404);
   sendError(res, fallbackMessage, 500, msg);
@@ -176,6 +181,13 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     return scope.authorize(workspaceId, req.user);
   }
 
+  /** The books' currency, or a refusal: a money report cannot be built in a currency nobody set. */
+  function bookCurrency(ws: { currency?: string } | undefined): string {
+    const code = bookCurrencyFrom(ws);
+    if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+    return code;
+  }
+
   async function getReportContext(req: AuthenticatedRequest, workspaceId: string, startDate?: string, endDate?: string) {
     const { data: ws } = await authorizeWorkspace(req, workspaceId);
     const accountsSnap = await db.collection("chartAccounts").where("workspaceId", "==", workspaceId).get();
@@ -203,8 +215,9 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       accounts: accountsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as ChartAccount),
       transactions,
       // CUR-1b: every report converts lines without a stored home amount into the books' own minor units
-      // (¥ none, KWD three); without it the helpers assumed USD
-      baseCurrency: String((ws as { currency?: string } | undefined)?.currency || 'USD'),
+      // (¥ none, KWD three). A workspace that never set one cannot be reported in dollars by guess: the
+      // route refuses the report instead (caught below as a 409 by money reports).
+      baseCurrency: bookCurrency(ws as { currency?: string } | undefined),
     };
   }
 
