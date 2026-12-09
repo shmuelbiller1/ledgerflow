@@ -444,7 +444,6 @@
  "usd-fallback|src/components/reporting/TagBreakdownReportView.tsx|TagBreakdownReportView": 1,
  "usd-fallback|src/components/reporting/TaxLiabilityView.tsx|TaxLiabilityView": 1,
  "usd-fallback|src/components/reporting/ThreeWayMatchReviewView.tsx|ThreeWayMatchReviewPanel": 1,
- "usd-fallback|src/components/reporting/TopPartiesReportView.tsx|TopPartiesReportView": 1,
  "usd-fallback|src/components/reporting/TransactionsByReferenceView.tsx|TransactionsByReferenceView": 1,
  "usd-fallback|src/components/reporting/Us1099PreviewReportView.tsx|cell": 2,
  "usd-fallback|src/components/reporting/Us1099PreviewReportView.tsx|Us1099PreviewReportView": 3,
