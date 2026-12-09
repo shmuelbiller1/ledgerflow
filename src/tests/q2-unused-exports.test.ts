@@ -24,7 +24,6 @@ const KEPT: Record<string, string> = {
   'src/lib/tax/usNexus.ts:nexusWatchAll': 'tax lane (AI #4)',
   'src/lib/tax/usProductTaxability.ts:US_PRODUCT_TAXABILITY_CATEGORIES': 'tax tables (AI #4)',
   // the browser db shim mirrors the Firestore API on purpose (localStore.ts)
-  'src/lib/db/firestore.ts:runTransaction': 'part of the Firestore-shaped API',
   // where a data table comes from, kept beside the table
   'src/lib/goldenYearFixtures.ts:GOLDEN_YEAR_SOURCES': 'provenance of the fixture figures',
   'src/lib/isoCurrencyReference.ts:ISO_CURRENCY_REFERENCE_SOURCE': 'provenance of the ISO 4217 table',

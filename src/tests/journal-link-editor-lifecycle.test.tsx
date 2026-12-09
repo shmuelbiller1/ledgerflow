@@ -48,6 +48,7 @@ function modelFor(editingDetailsTx: Transaction | null): TransactionGridModel {
     isReverseModeModal: false,
     focusedTxId: null,
     focusedTxMissing: false,
+    directFocus: { status: 'idle', retry: () => {} },
     transactionHealth: {},
     transactionListCapped: false,
     selectedIds: new Set<string>(),
