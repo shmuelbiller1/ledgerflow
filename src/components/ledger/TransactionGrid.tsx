@@ -30,6 +30,8 @@ import { useSavedViewsStore } from '../../stores/useSavedViewsStore';
 
 import { useAutoRules } from '../../hooks/useAutoRules';
 import { useRecordFocus } from '../../hooks/useRecordFocus';
+import { useScopedRecord } from '../../hooks/useScopedRecord';
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
@@ -40,6 +42,8 @@ function useTransactionGridModel() {
   useLedgerCollections('transactions');
   const transactionHealth = useScreenDataHealth(['transactions']);
   const transactions = useLedgerStore(s => s.transactions);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const activeFocus = useUIStore(s => s.focusRecord?.type === 'transaction' ? s.focusRecord.id : null);
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const baseCurrency = useLedgerStore(s => s.baseCurrency);
   // search and date range can come from a shared link (?search=&from=&to=) and stay in the address (I-17)
@@ -91,7 +95,11 @@ function useTransactionGridModel() {
   }, [saveRule]);
   const dateFormat = 'MMM dd, yyyy';
   // Defensive array checks
-  const safeTransactions = useMemo(() => Array.isArray(transactions) ? transactions : [], [transactions]);
+  const safeTransactions = useMemo(() => {
+    const rows = Array.isArray(transactions) ? transactions : [];
+    // While a link is open, stale rows retained from another book must not appear behind its dialog.
+    return activeFocus ? rows.filter(t => t.workspaceId === workspaceId) : rows;
+  }, [transactions, activeFocus, workspaceId]);
 
   const [searchTerm, setSearchTerm] = useState(linkedList.search);
   useEffect(() => {
@@ -106,16 +114,16 @@ function useTransactionGridModel() {
   const [isReverseModeModal, setIsReverseModeModal] = useState(false);
   // A record link (#transactions/transaction/<id>, e.g. from Data Health) opens that entry once it has loaded
   const focusedTxId = useRecordFocus('transaction', { ready: false });
-  const [openedFocusId, setOpenedFocusId] = useState<string | null>(null);
-  if (!focusedTxId && openedFocusId !== null) setOpenedFocusId(null);
-  if (focusedTxId && openedFocusId !== focusedTxId) {
-    const tx = safeTransactions.find(t => t.id === focusedTxId);
-    if (tx) {
-      // Open a loaded record link once, without an extra effect-driven render.
-      setOpenedFocusId(focusedTxId);
-      setEditingDetailsTx(tx);
-    }
-  }
+  const actor = useAuthStore(s => s.user?.uid || '');
+  const guest = useAuthStore(s => s.isGuest && !s.user);
+  const loadedWorkspace = useDataNeedsStore(s => s.loadedWorkspaceId);
+  const transactionsLoaded = useDataNeedsStore(s => s.loaded.transactions);
+  const current = !!workspaceId && loadedWorkspace === workspaceId && (guest || !!actor);
+  const listedFocus = current && focusedTxId ? safeTransactions.find(t => t.id === focusedTxId && t.workspaceId === workspaceId) : undefined;
+  const transactionListCapped = isCollectionCapped(truncated, 'transactions');
+  const directFocus = useScopedRecord<Transaction>({ enabled: Boolean(focusedTxId && current && transactionsLoaded && transactionListCapped && !listedFocus),
+    collection: 'transactions', id: focusedTxId || '', workspaceId, sessionKey: guest ? 'guest' : actor });
+  const focusedTransaction = listedFocus || directFocus.record;
   const lockDate = useLedgerStore(state => state.lockDate);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const toggleSelectAll = () => {
@@ -514,7 +522,7 @@ function useTransactionGridModel() {
     return data.transactions[index]?.id || `idx-${index}`;
   }, []);
 
-  return { columnLayout, naturalColumnOrder, columnOrder, setColumnWidth, moveColumn, resetColumnLayout, formId, filterCriteria, onFilterApplied, onAction, txActions, onUpdate, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, focusedTxId, focusedTxMissing: Boolean(focusedTxId && !safeTransactions.some(tx => tx.id === focusedTxId)), transactionHealth, transactionListCapped: isCollectionCapped(truncated, 'transactions'), editingDetailsTx, setEditingDetailsTx, isReverseModeModal, setIsReverseModeModal, lockDate, selectedIds, setSelectedIds, toggleSelectAll, parsingQueue, setParsingQueue, splittingTxId, setSplittingTxId, accounts, projects, dragActive, sortConfig, handleSort, splittingTransaction, activeView, transactionsWithBalance, stats, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, hiddenColumns, show, toggleColumnVisibility, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, selectedTransactions, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy, handleDrag, handleDrop, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell };
+  return { columnLayout, naturalColumnOrder, columnOrder, setColumnWidth, moveColumn, resetColumnLayout, formId, filterCriteria, onFilterApplied, onAction, txActions, onUpdate, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, focusedTxId, focusedTxMissing: Boolean(focusedTxId && !focusedTransaction), focusedTransaction, focusCurrent: current, directFocus, transactionHealth, transactionListCapped, editingDetailsTx, setEditingDetailsTx, isReverseModeModal, setIsReverseModeModal, lockDate, selectedIds, setSelectedIds, toggleSelectAll, parsingQueue, setParsingQueue, splittingTxId, setSplittingTxId, accounts, projects, dragActive, sortConfig, handleSort, splittingTransaction, activeView, transactionsWithBalance, stats, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, hiddenColumns, show, toggleColumnVisibility, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, selectedTransactions, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy, handleDrag, handleDrop, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell };
 }
 
 export type TransactionGridModel = ReturnType<typeof useTransactionGridModel>;
