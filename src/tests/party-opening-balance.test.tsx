@@ -86,7 +86,7 @@ describe('On the contact page', () => {
     setComponentWorkspace('bookkeeper');
     markComponentCollectionsLoaded('bills', 'invoices', 'accounts');
     useLedgerStore.setState({ bills: [], invoices: [], accounts: [
-      makeChartAccount({ id: 'obe', name: 'Opening Balance Equity', type: 'equity', category: 'Equity', code: '3900' }),
+      makeChartAccount({ id: 'obe', workspaceId: 'component-workspace', name: 'Opening Balance Equity', type: 'equity', category: 'Equity', code: '3900' }),
       makeChartAccount({ id: 'ap', name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' }),
       makeChartAccount({ id: 'cash', name: 'Checking', type: 'asset', category: 'Cash', code: '1000' }),
       makeChartAccount({ id: 'exp', name: 'Supplies', type: 'expense', category: 'Operating', code: '6000' }),
@@ -118,8 +118,24 @@ describe('On the contact page', () => {
       ['POST', 'component-workspace', 'v1', 4000, '2026-01-01', 'opening-balance']);
   });
 
+  test('an incomplete document list cannot offer a duplicate opening balance', () => {
+    useLedgerStore.setState({ truncatedCollections: { bills: true } });
+    render(<PartyOpeningBalance side="vendor" party={{ id: 'v1', name: 'Paper Co' }} />);
+    assert.match(document.body.textContent || '', /Cannot check opening balance/);
+    assert.equal(screen.queryByLabelText('Opening balance of Paper Co'), null);
+    act(() => useLedgerStore.setState({ truncatedCollections: {} }));
+  });
+
+  test('an incomplete account list cannot create an extra equity account', () => {
+    useLedgerStore.setState({ truncatedCollections: { accounts: true } });
+    render(<PartyOpeningBalance side="vendor" party={{ id: 'v1', name: 'Paper Co' }} />);
+    assert.match(document.body.textContent || '', /account list is incomplete/);
+    assert.equal(screen.queryByLabelText('Opening balance of Paper Co'), null);
+    act(() => useLedgerStore.setState({ truncatedCollections: {} }));
+  });
+
   test('once entered it is shown, not entered again; viewers only read', () => {
-    useLedgerStore.setState({ bills: [makeBill({ id: 'b1', vendorId: 'v1', amountCents: 4000, date: '2026-01-01', status: 'pending', metadata: { type: 'opening-balance' } })] });
+    useLedgerStore.setState({ bills: [makeBill({ id: 'b1', workspaceId: 'component-workspace', vendorId: 'v1', amountCents: 4000, date: '2026-01-01', status: 'pending', metadata: { type: 'opening-balance' } })] });
     render(<PartyOpeningBalance side="vendor" party={{ id: 'v1', name: 'Paper Co' }} />);
     assert.ok(screen.getByText(/on 2026-01-01/));
     assert.equal(screen.queryByLabelText('Opening balance of Paper Co'), null);

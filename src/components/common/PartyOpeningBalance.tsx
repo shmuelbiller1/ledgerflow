@@ -3,6 +3,8 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { isOpeningBalanceEquity } from '../../lib/openingBalances';
@@ -18,8 +20,17 @@ import type { PartySide } from './PartyModal';
  */
 export default function PartyOpeningBalance({ side, party }: { side: PartySide; party: { id: string; name: string } }) {
   const id = useId();
-  useLedgerCollections(side === 'customer' ? 'invoices' : 'bills');
-  const docs = useLedgerStore(s => (side === 'customer' ? s.invoices : s.bills)) as Array<{ id: string; customerId?: string; vendorId?: string; amountCents: number; date?: string; status?: string; metadata?: Record<string, unknown> }>;
+  const docKey = side === 'customer' ? 'invoices' : 'bills';
+  useLedgerCollections(docKey, 'accounts');
+  const health = useScreenDataHealth([docKey]);
+  const accountsHealth = useScreenDataHealth(['accounts']);
+  const docLoaded = useDataNeedsStore(s => s.loaded[docKey]);
+  const accountsLoaded = useDataNeedsStore(s => s.loaded.accounts);
+  const loadedWorkspace = useDataNeedsStore(s => s.loadedWorkspaceId);
+  const isGuest = useAuthStore(s => s.isGuest && !s.user);
+  const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.[docKey]));
+  const accountsCapped = useLedgerStore(s => Boolean(s.truncatedCollections?.accounts));
+  const docs = useLedgerStore(s => (side === 'customer' ? s.invoices : s.bills)) as Array<{ id: string; workspaceId?: string; customerId?: string; vendorId?: string; amountCents: number; date?: string; status?: string; metadata?: Record<string, unknown> }>;
   const accounts = useLedgerStore(s => s.accounts);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const canEdit = useCurrentRole() !== 'viewer';
@@ -28,19 +39,21 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
   const [date, setDate] = useState(() => workspace?.openingBalanceDate || getLocalDateISO());
   const [busy, setBusy] = useState(false);
   const currency = workspace?.currency || 'USD';
-  const existing = docs.find(d => (side === 'customer' ? d.customerId : d.vendorId) === party.id && isOpeningBalanceDocument(d) && d.status !== 'void');
+  const existing = docs.find(d => d.workspaceId === workspace?.id && (side === 'customer' ? d.customerId : d.vendorId) === party.id && isOpeningBalanceDocument(d) && d.status !== 'void');
 
   if (existing) {
     return <span>{formatCurrency(existing.amountCents, currency)} on {existing.date} <span className="text-[var(--muted)]">({existing.status})</span></span>;
   }
+  if (capped || !health.ready || loadedWorkspace !== workspace?.id || (isGuest && !docLoaded)) return <span className="text-[var(--muted)]">Cannot check opening balance while the document list is incomplete.</span>;
   if (!canEdit) return <span className="text-[var(--muted)]">None</span>;
+  if (accountsCapped || !accountsHealth.ready || (isGuest && !accountsLoaded)) return <span className="text-[var(--muted)]">Cannot add an opening balance while the account list is incomplete.</span>;
 
   const add = async () => {
     const cents = parseInlineValue('money', amount, currency); // MU-01: the books' minor units
     if (typeof cents !== 'number' || cents <= 0) { toast.error('Enter an amount above 0'); return; }
     setBusy(true);
     try {
-      let equity: { id: string; name: string } | null = accounts.find(a => !a.isArchived && isOpeningBalanceEquity(a)) || null;
+      let equity: { id: string; name: string } | null = accounts.find(a => a.workspaceId === workspace?.id && !a.isArchived && isOpeningBalanceEquity(a)) || null;
       if (!equity) {
         const used = new Set(accounts.map(a => a.code));
         const code = ['3900', '3910', '3990', '3999'].find(c => !used.has(c)) || '';
