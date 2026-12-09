@@ -100,16 +100,9 @@ embedded Postgres 19 with all 79 migrations applied.
 2. **Mutation testing on `computeTax` / `splitAllocations`**: run the existing
    Stryker money-format config against the new worked examples; add mutants
    for compound ordering and largest-remainder ties if survivors appear.
-3. **Bank-statement currency matrix** (Odoo `test_account_bank_statement.py`):
-   statement currency ≠ journal currency, split statement lines, zero-amount
-   lines — map to `bankLineService` / reconciliation commands and test the
-   unproven combinations.
+3. ✅ **Done (`src/tests/odoo-gap-bank-statement-matrix.test.ts`) — Bank-statement currency matrix** (Odoo `test_account_bank_statement.py`):
+   statement currency ≠ journal currency (`409` on both `pay` and `split`), zero-amount statement lines (`400`), split statement lines (balanced outflow and inflow, sum-mismatch and self-bank refusals, replay `409`), and multi-invoice partial deposits into Customer Deposits — verified across `USD`, `JPY`, and `KWD` over `reconciliations.banklinepay` / `reconciliations.banklinesplit` and `/api/v1/transactions/bank-lines/:id/{pay,split}`.
 4. **Per-line tax rounding decision**: if AI #1 ever moves to per-line tax,
    T2 in `odoo-gap-tax-reports.test.ts` is the pin that must change; until
    then whole-document behavior is locked.
-5. **Tax-report endpoint coverage** (next testing phase): T4 in
-   `odoo-gap-tax-reports.test.ts` posts through the real `postInvoiceLedger`
-   route and runs `computeTaxReturn` over committed invoices, but calls the
-   calculation function directly rather than the full tax-report HTTP
-   endpoint. A follow-up should exercise the endpoint itself (auth, workspace
-   scoping, period filtering) against the same committed figures.
+5. ✅ **Done (`src/tests/odoo-gap-tax-report-endpoint.test.ts`) — Tax-report endpoint coverage**: exercises `GET /api/v1/workspaces/:workspaceId/tax-returns/preview`, `POST /api/v1/workspaces/:workspaceId/tax-returns` (`tax.file`), and `GET /api/v1/workspaces/:workspaceId/tax-returns` (unauthenticated `401`, cross-workspace `403`, viewer `200` preview vs `403` file, `[startDate, endDate]` period filtering, duplicate-period `409`, and post-filing snapshot immutability) against committed `postInvoiceLedger` figures across `USD`, `JPY`, and `KWD`.
