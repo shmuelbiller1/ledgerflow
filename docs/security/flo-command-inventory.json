@@ -1,7 +1,7 @@
 {
   "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
-  "registryCount": 250,
-  "admittedCount": 147,
+  "registryCount": 251,
+  "admittedCount": 148,
   "deniedCount": 103,
   "groups": [
     {
