@@ -24435,7 +24435,7 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/statement\"#1",
-      "fingerprint": "32219204d47210579590a11a0a1431d7afba4fca7994226b185af444a7235881",
+      "fingerprint": "910735ffb05930b84cdc8bcb32c23fe5d78140e196a8c9dd52724ee78b0edb84",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24449,11 +24449,12 @@
       },
       "tests": [
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/af007-report-cache-bound.test.ts"
+        "src/tests/af007-report-cache-bound.test.ts",
+        "src/tests/c78-statement-by-entity-outputs.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "32219204d47210579590a11a0a1431d7afba4fca7994226b185af444a7235881",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. C-78 (9 Dec 2026, AI #3, re-review): the optional entity filter is validated (one value, no control characters, must be a label on this contact's documents, else 400); the workspace guard is unchanged and another workspace's contact still answers 404.",
+      "reviewedAtRevision": "5493ebd1e4ec4285bcf3683ddcf6276f556f58ff",
+      "reviewedFingerprint": "910735ffb05930b84cdc8bcb32c23fe5d78140e196a8c9dd52724ee78b0edb84",
       "reviewedPolicy": "route-unreviewed"
     },
     {
