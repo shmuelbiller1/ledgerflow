@@ -16,9 +16,11 @@
  *   - A document whose lines carry two or more different entity labels belongs to no single
  *     entity. Splitting it would mean recalculating its amount here, which this module must not
  *     do, so it is kept out of every by-entity statement and the screen says how many there are.
- *   - The server statement JSON and PDF still cover the whole account (AI #1's `loadStatement` has
- *     no entity argument), so the screen refuses those two buttons while an entity is chosen
- *     rather than showing a page that disagrees with the one beside it.
+ *   - C-78: the server statement JSON, the PDF and e-mailed statements take the same entity
+ *     (statementService.ts `loadStatement`'s `entity`) and run the same `scopeStatementDocuments`,
+ *     with the same entity dimension (`statementEntityDimension`), the same choices
+ *     (`statementEntityChoices`) and the same credit rule (`creditSourceDocumentId`), so the screen,
+ *     the JSON, the PDF and the e-mail show one total for one entity.
  */
 
 /** The one value that means "documents with no entity label at all". */
@@ -111,6 +113,36 @@ export function entityOptions(documents: unknown[], entityDimensionId = 'world')
     for (const label of entityLabelsOf(doc, entityDimensionId)) values.add(label);
   }
   return Array.from(values).sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * C-78: the dimension that carries the entity label — the workspace's World / Entity dimension, else
+ * `world`. The screen and the server read it the same way.
+ */
+export function statementEntityDimension(workspace: { dimensions?: unknown } | null | undefined): string {
+  const list = workspace && Array.isArray(workspace.dimensions) ? workspace.dimensions : [];
+  for (const raw of list) {
+    const record = asRecord(raw);
+    if (record?.isWorld === true && typeof record.id === 'string' && record.id) return record.id;
+  }
+  return 'world';
+}
+
+/**
+ * C-78: the entities one contact's statement can be scoped to: every label its invoices, bills and
+ * credits use, then `UNLABELLED_ENTITY` when one of them carries none. The screen offers these and
+ * the server accepts only these.
+ */
+export function statementEntityChoices(documents: unknown[], entityDimensionId = 'world'): string[] {
+  const labels = entityOptions(documents, entityDimensionId);
+  const hasUnlabelled = documents.some(doc => entityLabelsOf(doc, entityDimensionId).length === 0);
+  return [...labels, ...(hasUnlabelled ? [UNLABELLED_ENTITY] : [])];
+}
+
+/** A credit note carries no labels of its own: it belongs to the invoice or bill it credits. */
+export function creditSourceDocumentId(credit: unknown): string | undefined {
+  const source = propertyOf(credit, 'invoiceId') ?? propertyOf(credit, 'billId');
+  return typeof source === 'string' && source ? source : undefined;
 }
 
 /** The same rule `computeStatement` applies: only a posted payment is money on the statement. */
@@ -266,7 +298,7 @@ export function scopeStatementDocuments<I, B, P, C>(
  * What the screen says when an entity is chosen, in plain words. Says what a reader must know:
  * which label these figures are for, how much posted money is not in them and why (applied to
  * another entity, or applied to nothing yet), which documents are in no by-entity statement, and
- * that the PDF is the whole account.
+ * that the PDF, the server statement and e-mailed statements carry the same entity (C-78).
  */
 export function entityStatementNote(input: {
   entity: string;
@@ -295,5 +327,5 @@ export function entityStatementNote(input: {
   const mixed = (input.mixedLabelDocuments ?? 0) > 0
     ? ` ${input.mixedLabelDocuments} document${input.mixedLabelDocuments === 1 ? ' carries' : 's carry'} lines for more than one entity and ${input.mixedLabelDocuments === 1 ? 'is' : 'are'} in no single-entity statement; the whole-account statement has ${input.mixedLabelDocuments === 1 ? 'it' : 'them'}.`
     : '';
-  return `This statement covers ${scope} only, read from the same documents as the whole-account statement.${missing}${mixed} The PDF and the server statement still cover the whole account, so they are switched off while an entity is chosen.`;
+  return `This statement covers ${scope} only, read from the same documents as the whole-account statement.${missing}${mixed} The PDF and e-mailed statements cover the same entity.`;
 }
