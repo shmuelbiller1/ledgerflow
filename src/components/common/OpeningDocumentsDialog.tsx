@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
 import { identityScope } from '../../lib/serverAction';
 import { openingRowsCsv } from '../../lib/partyOpeningBalance';
@@ -59,14 +59,15 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
   const captureScope = () => identityScope(currentIdentity, () => useAuthStore.getState().currentWorkspaceId);
   const currency = workspace?.currency || 'USD';
   const startDate = workspace?.openingBalanceDate;
-  const { dialogProps, titleId } = useDialog(onClose, true);
   const [text, setText] = useState('');
+  const word = side === 'customer' ? 'invoice' : 'bill';
+  const requestClose = useGuardedClose(text.trim() !== '', `opening ${word}s`, onClose);
+  const { dialogProps, titleId } = useDialog(requestClose, true);
   const [busy, setBusy] = useState<'preview' | 'confirm' | null>(null);
   // the file the preview was made from: confirm sends exactly this, so it is the file that was checked
   const [checked, setChecked] = useState<{ csv: string; lines: number[]; rows: OpenItemRow[]; openTotalCents: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const file = useMemo(() => openingRowsCsv(text), [text]);
-  const word = side === 'customer' ? 'invoice' : 'bill';
   const current = checked && checked.csv === file.csv ? checked : null;
   const rows = current?.rows || [];
   const ok = rows.filter(r => !r.problem);
@@ -126,7 +127,7 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Opening {word}s</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
+          <button type="button" onClick={requestClose} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
         </div>
         <div className="p-5 space-y-4 text-sm">
           <p className="text-xs text-[var(--muted)]">
@@ -176,7 +177,7 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
             />
           )}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={onClose} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
+            <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
             <button type="button" onClick={() => void preview()} disabled={!signedIn || !file.csv || !!busy || !!current}
               className="px-4 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-50">
               {busy === 'preview' ? 'Checking…' : 'Check'}
