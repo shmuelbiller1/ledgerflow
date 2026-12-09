@@ -3,7 +3,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import type { ChartAccount, DimensionDefinition } from '../../types';
 import { formatCurrency } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
@@ -32,13 +32,15 @@ const accountLabel = (a: ChartAccount) => `${a.code ? `${a.code} - ` : ''}${a.na
  * does not have, a row that does not add up or a facility the books do not have stops the import with the reason.
  */
 export default function PayrollImportDialog({ workspaceId, accounts, dimensions, currency, onClose }: PayrollImportDialogProps) {
-  const { dialogProps, titleId } = useDialog(onClose, true);
   const [provider, setProvider] = useState<PayrollProvider>('gusto');
   const [csv, setCsv] = useState('');
   const [fileName, setFileName] = useState('');
   const [chosen, setChosen] = useState<PayrollAccounts>({});
   const [labelDimensionId, setLabelDimensionId] = useState('');
   const [saving, setSaving] = useState(false);
+  const dirty = provider !== 'gusto' || Boolean(csv || fileName || labelDimensionId) || Object.values(chosen).some(Boolean);
+  const guardedClose = useGuardedClose(dirty && !saving, 'payroll import', onClose);
+  const { dialogProps, titleId } = useDialog(guardedClose, true);
   const [serverProblems, setServerProblems] = useState<string[]>([]);
   // a new file or a second click makes an earlier answer stale: only the latest request's answer is shown
   const requestSeq = useRef(0);
@@ -106,7 +108,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Import payroll from a provider</h2>
             <p className="text-xs text-[var(--muted)]">Records what your payroll provider ran: one entry per pay date. It does not run payroll.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close payroll import" className="min-h-11 min-w-11 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={guardedClose} aria-label="Close payroll import" className="min-h-11 min-w-11 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -193,7 +195,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
 
           <p className="text-xs text-[var(--muted)]">The same file is refused a second time. To correct an imported pay date, reverse its entry (Reverse &amp; Correct), then import the corrected file. Pay the net amount from the bank to the payroll clearing account.</p>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={onClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--elevated)]">Cancel</button>
+            <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--elevated)]">Cancel</button>
             <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-neutral-900 text-white disabled:opacity-50">
               {saving ? 'Recording…' : `Record ${preview.payDates.length || ''} ${preview.payDates.length === 1 ? 'entry' : 'entries'}`.replace(/\s+/g, ' ')}
             </button>

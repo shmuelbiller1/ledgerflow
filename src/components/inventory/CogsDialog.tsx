@@ -2,7 +2,7 @@ import { runCommand } from '../../lib/runCommand';
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import type { ChartAccount, InventoryItem } from '../../types';
 import { formatCurrency } from '../../lib/utils';
 import { resolveAccountRole } from '../../lib/accountUtils';
@@ -24,7 +24,8 @@ interface CogsDialogProps {
 export default function CogsDialog({ item, workspaceId, accounts, currency, onClose }: CogsDialogProps) {
   const [quantity, setQuantity] = useState(1);
   const [posting, setPosting] = useState(false);
-  const { dialogProps, titleId } = useDialog(onClose, true);
+  const guardedClose = useGuardedClose(quantity !== 1 && !posting, 'cost of goods sold entry', onClose);
+  const { dialogProps, titleId } = useDialog(guardedClose, true);
   const inventoryAcc = inventoryAccountsOf(accounts)[0];
   const cogsAcc = accounts.find(a => !a.isArchived && resolveAccountRole(a) === 'cogs');
   const unitCost = item.unitCostCents || 0;
@@ -65,7 +66,7 @@ export default function CogsDialog({ item, workspaceId, accounts, currency, onCl
             <h2 id={titleId} className="text-lg font-black text-[var(--text)] tracking-tight">Recognize COGS / Record Sale</h2>
             <p className="text-xs text-[var(--muted)] font-mono mt-0.5">{item.name} ({item.sku})</p>
           </div>
-          <button type="button" aria-label="Close cost of goods sold dialog" onClick={onClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
+          <button type="button" aria-label="Close cost of goods sold dialog" onClick={guardedClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
             <X aria-hidden="true" size={18} className="text-[var(--muted)]" />
           </button>
         </div>
