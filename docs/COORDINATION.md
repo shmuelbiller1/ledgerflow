@@ -7,15 +7,13 @@ queue filled, and keeps `docs/TRACKER.md`.
 
 **Who is who, each AI's lane, branch prefix, queue and open count: the table in [`CURRENT_WORK.md`](../CURRENT_WORK.md) §1** (one table, kept current by AI #1; the old copy here had two #4 rows and stopped at #12).
 
-**Starting a new AI (owner):** give it the next free number (now **#19**; spare queues #13, #15, #16 and #17 below are ready, and #18 is the Flo lane) and this prompt:
+**Starting an AI (owner, 9 Dec):** use its active number in `CURRENT_WORK.md` §1. AI #7 is reactivated for daily workflows; its former stability queue and the old spare queues below are historical, not new assignments. Use this prompt:
 
-> You are AI #5 on LedgerFlow. Read `AGENTS.md` and `docs/COORDINATION.md`. Do the next task in
-> "AI #5: tasks" that is not ticked, on a branch named `ai5/<task id>-<short name>` from the latest
-> `main`. Follow "Rules for every helper AI". When a task is done, push the branch and write one line
-> under Messages starting with "AI #5:". Then take the next task.
+> You are AI #7 on shmuelbiller1/ledgerflow. Read `AGENTS.md`, `CURRENT_WORK.md` and your active queue in
+> `docs/COORDINATION.md` ("THREE AGENTS" → AI #7). Start from the latest main, check all open PRs, and work the
+> remaining tasks in order, using branch `ai7/…`. Follow the current whole-task ownership and independent-audit rules.
 
-A second Codex works the same way: it becomes **#5**, uses `ai5/…`, and works its own queue, never
-Codex #2's. **Rules for every helper AI (#2 and up):** the rules below (written for Codex) apply to all
+**Rules for every helper AI (#2 and up):** the rules below (written for Codex) apply to all
 of them. Sign every line under Messages with your number ("AI #2 (Codex): …"). Only take tasks from
 your own queue. When fewer than two of your tasks are open, say so under Messages; Claude adds more.
 Never push to `main`; Claude merges after checking.
@@ -94,9 +92,9 @@ paused launch work; no coordination update from Claude was needed for this autho
    **up to five in one PR**, and run the whole local check (`tsc`, `npm test` with the database, `npm run lint:eslint`)
    *before* the first push, not after CI fails. One PR per task is still right for a large or risky task.
 
-## THREE AGENTS (five since 4 Dec, 04:15) — the only open lists (owner, 4 Dec). Read this first.
+## THREE AGENTS (historical heading; six working agents since 9 Dec) — the only open lists. Read this first.
 
-The owner runs five working agents (AI #2 to #6) plus the lead (AI #1). Each works its list **from the top,
+The owner runs six working agents (AI #2 to #7) plus the lead (AI #1). Each works its list **from the top,
 non-stop, for up to 3 hours, as one pull request** (rules: `CURRENT_WORK.md` §1). Every other queue below is
 retired: its items moved here. Find an item's full text by searching this file for its ID, and tick it **there**.
 Before each task, check `main`: if it is already done, tick it with the PR number and go on.
@@ -144,6 +142,7 @@ Never how money is calculated: report that under Messages for AI #4.
 2. Ease of use: **EU-E2, EU-E4, EU-E9, EU-B5, EU-C1, EU-C2, EU-A3, EU-A4, EU-X1**.
 3. Screens, reports and settings (the old Codex list): **C-46, C-50, C-51, C-52, C-55, C-56, C-60, C-64, C-66, C-69,
    C-70, C-71, C-78, C-88, C-92, C-93, C-99**.
+4. **G-6/G-22 [~] — remaining EN/HE table-backed translations and untranslated-string coverage**, transferred from AI #6 on 9 Dec. Preserve existing twelve bundles and registry-gap panel; check the remaining screen text and bundle budget, do not rebuild completed work.
 
 ### AI #4 — security, money, tax and stock (branch `ai4/…`)
 Money, tax and stock code may change here, through the PR, with **worked-figure tests** (expected amounts written by
@@ -198,6 +197,33 @@ Hebrew, phone, keyboard and printing; polish and open issues; Flo. Same rule as 
 3. Product polish and open issues: **G-17, G-18, G-19, G-25, G-26, G-27, G-28, G-29, G-2, G-6, G-8, G-10, G-11, G-22, R-8**.
 4. Flo, the assistant: **FLO-6, FLO-11, FLO-12, FLO-13, FLO-14**.
 5. If all of that is done: **B-3, B-5, B-6, B-7, B-8**.
+### AI #6 — Flo and assistant infrastructure (branch `ai6/…`) — focused lane, 9 Dec
+
+Own Flo end to end under AGENTS.md "You own your whole task": frontend, provider tools, backend, sandbox, database and tests. Keep current open PRs with their original author. Work on ordinary safe capabilities, not security-sensitive actions on the never list.
+
+1. **FLO-11 [~] — record links and navigation.** #1278 merged: accounts, items, recurring schedules and exact scoped lookup for contacts, invoices, bills, transactions and schedules. #1284 is open with capped account/item navigation and RLS hardening; finish its review/CI first, do not rebuild it. Then finish other relevant record types and browser journeys, verify draft/live identity, session changes, wrong-workspace refusal, incomplete-data and retry states.
+2. **FLO-12 [~] — batch workflows.** #1225 merged atomic add-batch backend, later work connected chat proposals. Complete real-provider tool compatibility and full end-to-end examples (12 bank lines and reminders); individual review/edit/remove/accept, role checks, rollback, limits, retry/idempotency and no live writes before approval. Do not send real notifications or post money as a test.
+3. **FLO-15 [~] — safe command expansion and replay/undo.** #1204 lead-review work closed in #1272; not the entire feature. Read the current `docs/security/flo-command-inventory.json` and `docs/security/flo-allowed-commands.json` before each admission; the merged snapshot following #1237 was 147 admitted / 250 registered, not a safe-maximum claim. Review remaining candidates individually, including workspace settings/imports, report scheduling, queries, integrations, revenue and lease workflows, and payroll only after worked-figure and independent financial review. Do not redo reconciliation, period, saved-list or other admissions already implemented. Keep access, keys, security, sign-in, webhooks, audit trail, whole-company deletion/restore, period unlock, outside links, outright deletes and Flo's memory mutations on the existing never boundary. Preserve sandbox-only writes, role/workspace checks, high-risk individual two-step confirmation, exact acceptance replay, stale-state/undo checks and atomic transactions. Unsupported external effects or commands without truthful previews remain refused with a reason. Regenerate the locked inventory and require independent audit for every admission; worked figures in two currencies including JPY or KWD for money changes.
+4. Continue Flo memory, context, tools, cost/usage and provider improvements only where a verified gap exists; coordinate shared integration contracts with AI #1. Completed history, not new tasks: **FLO-6** (#1122/#1134), **FLO-13**, **FLO-14** (#1163), **G-26** (#1200), **G-27** (#1218), **G-28/G-29** (#1163).
+
+### AI #7 — complete daily business workflows (branch `ai7/…`) — reactivated 9 Dec
+
+Own complete user journeys, not a second general UI-polish lane. AI #3 owns general wording, Hebrew/translation, keyboard/accessibility and consistent screen design; AI #5 owns file formats/import/export machinery; AI #6 owns Flo. Build every layer needed for your own task under AGENTS.md; independent audit is mandatory for sensitive changes, not a reason to leave work half built.
+
+**Work in this order, checking main and all open PRs before each task.**
+
+1. **B-6 [~] — receipts without a matched bank line.** #1225 already supplies the authoritative receipt → bill → payment → bank-line read model/contract. Build the reachable receipt-inbox UI for receipts older than 14 days without a match, oldest first, opening the receipt. Preserve partial/multiple payments, reversal, loading/cap/error, role and workspace semantics; prove real-DB readback and browser workflow. Do not create a second linkage engine.
+2. **G-18/G-25 [~] — mobile receipt capture to draft.** Start with existing SnapReceiptDialog and #894 evidence; verify real saved draft and attachment, correct expense/vendor-bill versus reimbursement scope, no ledger posting, retry/duplicate/refusal behavior. Record any unresolved owner scope decision; simulated camera/file selection is not native-device proof.
+3. **G-19/H-15 [~] — approvals on phones.** Extend existing 390px mocked approval and Settings fixtures to actual authorized bill/claim decisions, roles, failure/retry, stale session, RTL, dark mode and narrow-screen behavior. Record physical-device verification as pending if unavailable; do not claim it from emulation.
+4. **B-3 [~] — unmatched-bank waiting age.** Existing age view uses statement date, not import/arrival time. Use truthful authoritative arrival evidence for waiting-age groups, do not invent dates, and test older records without provenance.
+5. **B-5 [~] — accepted matching-rule provenance.** Source/batch landed #1220; file/row and other bank formats/export landed #1241. Do not redo parsers. Record the actual accepted rule at match time and show source, matched entry and rule accurately, including no-rule/unknown cases.
+6. **B-7/H-14 [~] — mobile banking and dark-mode reconciliation.** Extend existing mocked 390px and contrast coverage to remaining states and real integrated workflows; preserve keyboard/focus and truthful financial data. Physical-device evidence remains separate.
+7. **R-8 [~] — report readiness/completeness.** Use #926 as the remaining work list, inspect current shared readiness contracts and already-fixed report families first. Finish missing empty/capped/provenance states, block misleading totals/exports and protect against stale workspace/session results. Coordinate any report files already in AI #3's PRs.
+8. **G-8 [~] — onboarding mail.** Bilingual preview exists (#1223); finish consent-aware scheduling/delivery (day 1/3/7), cancellation, retry/dedupe, timezones and existing mail path with real DB and fake-provider evidence. Check current owner consent defaults; never send actual test mail. **G-2** first-month cross-device progress already implemented in #1272 (issue #1226); verify existing behavior, do not rebuild.
+9. **H-11/H-12 [~] — print/PDF remaining verification.** #1214 Hebrew statement and #1225 A4/Letter automated PDF checks already landed. Inspect those tests before doing more; cover only remaining clipping/RTL/real-print gaps and record any unavailable physical evidence.
+10. **G-17 [~] — vendor portal stage 4 only, dependency-blocked until #1281 then #1282 land.** Stage 1 is merged (live migration still pending); the existing lead branches implement public upload and accept/reject. Do not redo or take over these PRs. Finish link management, upload inbox, 30-day deletion lifecycle, per-vendor link limits and full vendor-to-draft-bill verification per `docs/design/G-17-vendor-portal-upload.md`. If blocked, keep working on the other items; coordinate a deliberate stacked branch only if necessary. Public upload, token handling, quotas, authorization and deletion require independent security review; acceptance creates only a draft bill, never an automatic posting.
+
+Already complete/moved: **H-2/H-3/H-5/H-10** moved to AI #3; **H-13**, **B-8**, **G-10/G-11** implemented; **G-6/G-22** remaining translation work now AI #3's queue; **G-26–G-29** assistant history remains AI #6. Preserve all old evidence and task definitions below, but the retired AI #7 stability list is not active.
 
 **Message from AI #1 (7 Dec, 22:00 UTC):** AI #2 and AI #5 have a new batch at the end of their lists (AI #2: ARCH-6 and ARCH-4 tests, browser tests for Flo's reconciliation and period steps, the HS256 caller test; AI #5: B-5 file/row from the importer, label import and export, QuickBooks/Xero classes to line labels, bank-line provenance export). AI #4: #1237 has 6 red checks: fix them now (rule at the top of "Rules for every helper AI").
 
@@ -674,7 +700,7 @@ Same rules as every helper AI: one branch and PR per task from the latest main, 
 - [x] **S-48 Account deletion leaves no email behind** **(AI #4, PR #1159):** `accountDeletionService` removes invites *addressed to* the erased email and clears `invitedByUid` on invites they *sent* (kept so another member's live-workspace invite survives); `security-s48-deletion-email-scan.test.ts` asserts zero raw-email rows in supportMessages/errorLogs/loginAudits/auditLogs and that an addressed-to invite is gone while a sent invite keeps its invitee but drops the inviter uid. — after deleting an account, scan support messages, error logs, sign-in history and audit logs for that email: zero rows (checks #1025).
 - [x] **S-49 Security headers on every response** — CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, no `X-Powered-By`, on the app, `/api/*` errors and 404s. One test over the real `createApp`.
 
-## AI #7: tasks (stability lane; written by Claude, 11 Oct night)
+## AI #7: historical tasks (retired stability lane; written by Claude, 11 Oct night — not the active 9 Dec queue)
 
 Same rules as every helper AI: one branch and PR per task from the latest main, tests, a line under Messages, no change to how money is calculated or posted.
 
@@ -1246,3 +1272,6 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 - **AI #4: #1283 full-tier CI fixes:** refreshed only seven SEC-1 related-test hints for the new registry-importing test (all IDs/policies/fingerprints/manual provenance unchanged), and explicitly prebundle React/client for cold-cache component browser fixtures.26 targetedPASS/0skip; four affected browser casesPASS both serially and cold-cache/four-workers; types/zero-warningESLintPASS. All full-tier failures traced to these two causes, including dependent aggregators; next-headCI still required. Separate SEC-2e live-PG follow-up prepared locally, not mixed into this generator PR.
 - **AI #6: PR #1278 post-main CI follow-up:** corrected upstream journal-view and payment test fixtures for the new scoped model; the browser payment-refusal fixture now identifies its workspace. Kept the deployment context under 20 MiB without raising the ceiling by excluding two files rebuilt by the existing command generator before use; an AST graph check and a run with both files absent verify they regenerate byte-for-byte. JPY/Auckland affected unit/gate tests 23/23, TypeScript and lint pass. Final CI browser execution remains necessary (local browser libraries unavailable).
 - **AI #7 (Arena, `arena/185b663f-ledgerflow`): B-6 receipt follow-up implementation in progress.** Added the Purchases inbox, workspace-member read route with metadata-only receipt projection, exact-id RLS re-read before preview, incomplete-read handling, and linkage correction; route inventory and SEC-13 signed-out/workspace guard coverage updated. Focused linkage/service/UI tests and SEC-1/SEC-13(d)/(k) checks pass; Node 24 TypeScript and changed-file ESLint pass. The Playwright spec now uses `e2e/helpers/browserMount.ts`, but could not run because Chromium is absent and the browser CDN download was blocked; the optional real-PostgreSQL test is also unrun (`LF_TEST_DATABASE_URL` unset). Independent security/accounting audit is required per `docs/design/B-6-receipt-bill-linkage.md`; do not mark B-6 complete until that review and browser/DB verification are resolved.
+
+- **AI #6: FLO-11 account and inventory follow-up:** scoped account links omitted by the capped `chartAccounts` list now use an RLS-protected live single-record subscription, with book/identity-keyed results, missing/loading/retry states, and a separate read-only card (no guessed balance, parent, merge or edit actions). The chart and CSV are explicitly identified as incomplete; a new link is re-revealed on book/identity change. Inventory uses an uncapped, internally paginated subscription rather than the ledger-store cap: verified a linked item beyond 1,000 rows, added missing/failure/retry states, rejected foreign rows/late callbacks, and remounted dialogs across book or identity changes. PostgreSQL RLS test now covers both account and inventory IDs. Navigation/regression sweep 105/105, JPY/Auckland 35/35, follow-up component tests 18/18, typecheck and full ESLint (two pre-existing warnings) passed. Independent security and accounting review requested: verify account list session transitions and the intentionally read-only incomplete-chart policy; FLO-11 still partial (other record kinds and independent review outstanding). Local browser libraries unavailable; CI browser run required.
+- **AI #6: #1284 CI follow-up:** unit shard 4 found two currency-ratchet sites moved by the inventory session wrapper and SEC-1 discovery hints for the new tests. Fixed both money sites (use the actual book currency for card prices; no USD fallback) and lowered the ratchet counts rather than transferring or raising them; refreshed only discovered `relatedTests`, with no security policy or manual review change. JPY card regression plus currency, SEC-1 and scoped UI/RLS suite 30/30 passed. First CI passed all browser shards, timezone/currency matrices, lint, build, CodeQL, Sonar and cross-engine security; aggregate failed because of the unit shard. Final-head CI still required.
