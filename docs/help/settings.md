@@ -8,6 +8,8 @@ Use Settings to find the options for these books. Your role determines which cha
 2. Open Team & Invites to review access to this workspace.
 3. Use Backup & Export to download a backup before major changes. A file checksum is not proof that the backup is complete or can be restored.
 
+The Accounting group also holds **Facts**: what the rules know about these books and each label value, every fact shown as declared or verified with who checked it and when.
+
 ## עברית
 
 במסך ההגדרות מוצאים את האפשרויות לספרי העסק. ההרשאה שלכם קובעת אילו שינויים תוכלו לשמור.
@@ -15,6 +17,8 @@ Use Settings to find the options for these books. Your role determines which cha
 1. חפשו הגדרה או בחרו מדור, למשל הגדרות תצוגה.
 2. פתחו את מדור הצוות וההזמנות כדי לבדוק למי יש גישה לספרים האלה.
 3. לפני שינויים גדולים הורידו גיבוי ממדור הגיבוי והייצוא. ערך ביקורת של קובץ אינו הוכחה שהגיבוי מלא או שניתן לשחזר אותו.
+
+במדור החשבונאות נמצא גם דף **עובדות**: מה הכללים יודעים על הספרים האלה ועל כל ערך תווית, כל עובדה מוצגת כהצהרה או כמאומתת, עם מי בדק אותה ומתי.
 
 ![Search settings above Workspace, Accounting, and Documents & sales sections. · חיפוש הגדרות מעל מדורי סביבת העבודה, החשבונאות והמסמכים והמכירות.](../../public/help/settings.webp)
 

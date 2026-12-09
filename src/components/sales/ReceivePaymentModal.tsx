@@ -1,5 +1,6 @@
 import { currencyDigits, minorToMajor, minorUnitRate } from '../../lib/currencyMinorUnits';
 import { useDialog } from '../../hooks/useDialog';
+import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { operationIdFor } from '../../lib/serverAction';
 import React, { useRef, useState, useMemo } from 'react';
 import { X, DollarSign, Sparkles } from 'lucide-react';
@@ -22,6 +23,20 @@ import { runCommand, ServerCommandError, writeWasAccepted } from '../../lib/runC
 import { UNDO_MS } from '../../lib/undoableChange';
 
 const cn = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(' ');
+const freshPaymentDraft = () => ({
+  date: getLocalDateISO(),
+  amountDollars: '',
+  method: 'bank_transfer' as 'cash' | 'check' | 'bank_transfer' | 'card' | 'other',
+  paymentTypeId: '',
+  reference: '',
+  depositAccountId: '',
+  allocationsMap: {} as Record<string, string>,
+  dayRate: null as number | null,
+  dayRateSource: 'typed' as 'typed' | 'last-used' | 'live' | 'books-on-date',
+  withholding: null as Withholding | null,
+  rateTyped: false,
+  prefillSource: null as { documentId: string; documents: ReadonlyArray<{ id: string }> } | null,
+});
 
 interface ReceivePaymentModalProps {
   isOpen: boolean;
@@ -50,26 +65,29 @@ export default function ReceivePaymentModal({
 
   // #114: the same payment retried after a lost reply is recorded once (server idempotency)
   const paymentOps = useRef(new Map<string, string>());
-  const defaultsKey = JSON.stringify([defaultDirection, defaultContactId, isOpen]);
+  const defaultsKey = JSON.stringify([defaultDirection, defaultContactId, defaultDocumentId, isOpen]);
+  const [syncedKey, setSyncedKey] = useState(defaultsKey);
+  const [dirty, setDirty] = usePageSyncedState<boolean>(defaultsKey, false, false);
   const [direction, setDirection] = usePageSyncedState<'received' | 'made'>(defaultsKey, defaultDirection, defaultDirection);
   const [contactId, setContactId] = usePageSyncedState(defaultsKey, defaultContactId, defaultContactId);
-  const [date, setDate] = useState<string>(getLocalDateISO());
-  const [amountDollars, setAmountDollars] = useState<string>('');
-  const [method, setMethod] = useState<'cash' | 'check' | 'bank_transfer' | 'card' | 'other'>('bank_transfer');
+  const [draft, setDraft] = useState(freshPaymentDraft);
+  const patchDraft = (patch: Partial<ReturnType<typeof freshPaymentDraft>>) => setDraft(prev => ({ ...prev, ...patch }));
+  const { date, amountDollars, method, paymentTypeId, reference, depositAccountId, allocationsMap, dayRate, dayRateSource, withholding, rateTyped, prefillSource } = draft;
   // CC-09: one of the workspace's payment types, if chosen; its method is `method`
   const paymentTypes = normalizePaymentTypes(useAuthStore(s => s.getCurrentWorkspace()?.paymentTypes));
-  const [paymentTypeId, setPaymentTypeId] = useState('');
-  const [reference, setReference] = useState<string>('');
-  const [depositAccountId, setDepositAccountId] = useState<string>('');
-  const [allocationsMap, setAllocationsMap] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
-  // L-192: the rate on the payment day for a foreign document (what really reached the bank)
-  const [dayRate, setDayRate] = useState<number | null>(null);
-  // BM-06: where the day's rate came from, sent with the payment
-  const [dayRateSource, setDayRateSource] = useState<'typed' | 'last-used' | 'live' | 'books-on-date'>('typed');
-  const [withholding, setWithholding] = useState<Withholding | null>(null); // IL-5
-  const [rateTyped, setRateTyped] = useState(false);
+
+  const resetDraft = () => {
+    setDirty(false);
+    setDirection(defaultDirection);
+    setContactId(defaultContactId);
+    setDraft(freshPaymentDraft());
+  };
+  if (syncedKey !== defaultsKey) {
+    setSyncedKey(defaultsKey);
+    resetDraft();
+  }
 
   // Filter bank/cash accounts
   const cashAccounts = useMemo(() => {
@@ -91,52 +109,32 @@ export default function ReceivePaymentModal({
   // Filter target open documents
   // oldest first, so a payment settles the oldest invoices/bills first (the store lists newest first)
   const openDocs = useMemo(() => {
-    const oldestFirst = <T extends { date: string; number: string }>(list: T[]) =>
-      [...list].sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number));
-    if (direction === 'received') {
-      // what the server accepts: issued (not draft or void) and still owed (calculateAmountDue)
-      return oldestFirst((invoices || []).filter(inv => {
-        if (contactId && inv.customerId !== contactId) return false;
-        return calculateAmountDue(inv) > 0 && inv.status !== 'void' && inv.status !== 'draft' && inv.status !== 'rejected';
-      }).map(inv => ({
-        id: inv.id,
-        number: inv.number || inv.id,
-        date: inv.date || '',
-        totalCents: inv.amountCents || 0,
-        paidCents: inv.amountPaidCents || 0,
-        remainingCents: calculateAmountDue(inv),
-        currency: (inv.currency || homeCurrency).toUpperCase(),
-        rate: inv.exchangeRate && inv.exchangeRate > 0 ? inv.exchangeRate : 1,
-        type: 'invoice' as const
-      })));
-    } else {
-      return oldestFirst((bills || []).filter(b => {
-        if (contactId && b.vendorId !== contactId) return false;
-        return calculateAmountDue(b) > 0 && b.status !== 'void' && b.status !== 'draft';
-      }).map(b => ({
-        id: b.id,
-        number: b.number || b.id,
-        date: b.date || b.dueDate || '',
-        totalCents: b.amountCents || 0,
-        paidCents: b.amountPaidCents || 0,
-        remainingCents: calculateAmountDue(b),
-        currency: (b.currency || homeCurrency).toUpperCase(),
-        rate: b.exchangeRate && b.exchangeRate > 0 ? b.exchangeRate : 1,
-        type: 'bill' as const
-      })));
-    }
+    const isReceived = direction === 'received';
+    const raw = isReceived
+      ? (invoices || []).filter(inv => (!contactId || inv.customerId === contactId) && calculateAmountDue(inv) > 0 && inv.status !== 'void' && inv.status !== 'draft' && inv.status !== 'rejected')
+      : (bills || []).filter(b => (!contactId || b.vendorId === contactId) && calculateAmountDue(b) > 0 && b.status !== 'void' && b.status !== 'draft');
+    return raw.map(d => ({
+      id: d.id,
+      number: d.number || d.id,
+      date: d.date || ('dueDate' in d ? d.dueDate || '' : ''),
+      totalCents: d.amountCents || 0,
+      paidCents: d.amountPaidCents || 0,
+      remainingCents: calculateAmountDue(d),
+      currency: (d.currency || homeCurrency).toUpperCase(),
+      rate: d.exchangeRate && d.exchangeRate > 0 ? d.exchangeRate : 1,
+      type: (isReceived ? 'invoice' : 'bill') as 'invoice' | 'bill',
+    })).sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number));
   }, [direction, contactId, invoices, bills, homeCurrency]);
 
   // Pre-fill the requested document once for each document list/default combination.
-  const [prefillSource, setPrefillSource] = useState<{ documentId: string; documents: typeof openDocs } | null>(null);
   if (defaultDocumentId && (prefillSource?.documentId !== defaultDocumentId || prefillSource.documents !== openDocs)) {
-    setPrefillSource({ documentId: defaultDocumentId, documents: openDocs });
     const target = openDocs.find(d => d.id === defaultDocumentId);
-    if (target) {
-      const own = currencyDigits(target.currency);
-      setAmountDollars(minorToMajor(target.remainingCents, target.currency).toFixed(own));
-      setAllocationsMap({ [defaultDocumentId]: minorToMajor(target.remainingCents, target.currency).toFixed(own) });
-    }
+    const own = target ? currencyDigits(target.currency) : 2;
+    const val = target ? minorToMajor(target.remainingCents, target.currency).toFixed(own) : '';
+    patchDraft({
+      prefillSource: { documentId: defaultDocumentId, documents: openDocs },
+      ...(target ? { amountDollars: val, allocationsMap: { [defaultDocumentId]: val } } : {}),
+    });
   }
 
   // the currency of what is being paid: the documents chosen (one payment is one currency)
@@ -153,13 +151,14 @@ export default function ReceivePaymentModal({
   const isForeign = payCurrency !== homeCurrency;
   const rateNote = useSuggestedRate({
     currency: payCurrency, homeCurrency, enabled: isForeign && !rateTyped,
-    docs: [...(invoices || []), ...(bills || [])], onRate: (rate, from) => { setDayRate(rate); setDayRateSource(from.source); }, date,
+    docs: [...(invoices || []), ...(bills || [])], onRate: (rate, from) => patchDraft({ dayRate: rate, dayRateSource: from.source }), date,
   });
   const bookedCents = payDoc ? Math.round(paymentAmountCents * minorUnitRate(payDoc.rate, payCurrency, homeCurrency)) : 0;
   const arrivedCents = dayRate ? Math.round(paymentAmountCents * minorUnitRate(dayRate, payCurrency, homeCurrency)) : bookedCents;
   const fxCents = (direction === 'received' ? 1 : -1) * (arrivedCents - bookedCents);
 
   const handleAutoAllocate = () => {
+    setDirty(true);
     let remainingToDistribute = paymentAmountCents;
     const nextMap: Record<string, string> = {};
 
@@ -170,7 +169,7 @@ export default function ReceivePaymentModal({
       remainingToDistribute -= alloc;
     }
 
-    setAllocationsMap(nextMap);
+    patchDraft({ allocationsMap: nextMap });
   };
 
   /** EU-B5: Undo of a just-recorded payment — void it on its own date (EG-2 step 4), never guess. */
@@ -216,28 +215,12 @@ export default function ReceivePaymentModal({
 
     setIsSubmitting(true);
     try {
-      const contactObj = direction === 'received' 
-        ? customers.find(c => c.id === contactId) 
-        : vendors.find(v => v.id === contactId);
-
-      const contactName = contactObj?.name || 'Contact';
-
-      // Allocations array
-      const allocations: { documentId: string; documentType: 'invoice' | 'bill'; amountCents: number }[] = [];
-      Object.entries(allocationsMap).forEach(([docId, valStr]) => {
-        const p = Number.parseFloat(valStr);
-        const cents = Number.isNaN(p) || p <= 0 ? 0 : Math.round(p * 10 ** digits);
-        if (cents > 0) {
-          allocations.push({
-            documentId: docId,
-            documentType: direction === 'received' ? 'invoice' : 'bill',
-            amountCents: cents
-          });
-        }
-      });
-
-      const contactType = direction === 'received' ? 'customer' : 'vendor';
-      const memo = '';
+      const isReceived = direction === 'received';
+      const contactName = (isReceived ? customers : vendors).find(p => p.id === contactId)?.name || 'Contact';
+      const documentType: 'invoice' | 'bill' = isReceived ? 'invoice' : 'bill';
+      const allocations = Object.entries(allocationsMap)
+        .map(([documentId, valStr]) => ({ documentId, documentType, amountCents: toMinor(valStr) }))
+        .filter(a => a.amountCents > 0);
 
       const paymentBody = JSON.stringify({
           workspaceId: currentWorkspaceId,
@@ -246,18 +229,14 @@ export default function ReceivePaymentModal({
           paymentMethod: method,
           ...(paymentTypeId ? { paymentTypeId } : {}),
           referenceNumber: reference || '',
-          memo: memo || '',
-          customerId: contactType === 'customer' ? contactId : undefined,
-          vendorId: contactType === 'vendor' ? contactId : undefined,
+          memo: '',
+          customerId: isReceived ? contactId : undefined,
+          vendorId: isReceived ? undefined : contactId,
           entityName: contactName,
           cashAccountId: selectedDepositAccountId,
           ...(isForeign && dayRate ? { paymentExchangeRate: dayRate, paymentRateSource: dayRateSource } : {}),
           ...(direction === 'made' && withholding ? { withheldCents: withholding.withheldCents, withholdingRatePercent: withholding.ratePercent, ...(withholding.certificate ? { withholdingCertificate: withholding.certificate } : {}) } : {}),
-          allocations: allocations.map(a => ({
-            documentId: a.documentId,
-            documentType: a.documentType,
-            amountCents: a.amountCents
-          }))
+          allocations,
         });
       const operationId = operationIdFor(paymentOps.current, paymentBody);
       // `paymentBody` is the serialized text the operation id was derived from, so it is sent as-is: sending
@@ -284,12 +263,14 @@ export default function ReceivePaymentModal({
           });
         } else toast.success(done);
       }
+      resetDraft();
       onClose();
     } catch (err) {
       console.error('Failed to post payment:', err);
       // #939: a 2xx whose answer was cut off is a recorded payment. Saying "not recorded" invites a second one.
       if (writeWasAccepted(err)) {
         toast.info(`Payment of ${formatCurrency(paymentAmountCents, payCurrency)} recorded; the server's answer could not be read.`, { description: 'Check the payments list before entering it again.' });
+        resetDraft();
         onClose();
         return;
       }
@@ -310,7 +291,18 @@ export default function ReceivePaymentModal({
     }
   };
 
-  const { dialogProps, titleId } = useDialog(onClose, isOpen);
+  const requestClose = useGuardedClose(dirty, 'payment', () => {
+    resetDraft();
+    onClose();
+  }, isOpen);
+  const switchDirection = (next: 'received' | 'made') => {
+    setDirty(true);
+    setDirection(next);
+    setContactId('');
+    patchDraft({ allocationsMap: {} });
+  };
+
+  const { dialogProps, titleId } = useDialog(requestClose, isOpen);
   if (!isOpen) return null;
 
   return (
@@ -333,7 +325,7 @@ export default function ReceivePaymentModal({
           <button
             type="button"
             aria-label="Close"
-            onClick={onClose}
+            onClick={requestClose}
             className="text-[var(--muted)] hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
           >
             <X className="w-5 h-5" />
@@ -343,38 +335,23 @@ export default function ReceivePaymentModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Direction toggle */}
           <div className="grid grid-cols-2 gap-3 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
-            <button
-              type="button"
-              onClick={() => {
-                setDirection('received');
-                setContactId('');
-                setAllocationsMap({});
-              }}
-              className={cn(
-                'py-2 text-sm font-semibold rounded-md transition-colors',
-                direction === 'received'
-                  ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              )}
-            >
-              Receive Customer Payment
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setDirection('made');
-                setContactId('');
-                setAllocationsMap({});
-              }}
-              className={cn(
-                'py-2 text-sm font-semibold rounded-md transition-colors',
-                direction === 'made'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              )}
-            >
-              Pay Vendor Bill
-            </button>
+            {(['received', 'made'] as const).map(mode => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => switchDirection(mode)}
+                className={cn(
+                  'py-2 text-sm font-semibold rounded-md transition-colors',
+                  direction === mode
+                    ? mode === 'received'
+                      ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
+                      : 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                )}
+              >
+                {mode === 'received' ? 'Receive Customer Payment' : 'Pay Vendor Bill'}
+              </button>
+            ))}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -387,18 +364,15 @@ export default function ReceivePaymentModal({
                 id="pay-contact"
                 value={contactId}
                 onChange={e => {
+                  setDirty(true);
                   setContactId(e.target.value);
-                  setAllocationsMap({});
+                  patchDraft({ allocationsMap: {} });
                 }}
                 required
                 className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
               >
                 <option value="">Select {direction === 'received' ? 'Customer' : 'Vendor'}...</option>
-                {direction === 'received' ? (
-                  customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)
-                ) : (
-                  vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)
-                )}
+                {(direction === 'received' ? customers : vendors).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </div>
 
@@ -414,7 +388,7 @@ export default function ReceivePaymentModal({
                 min="0.01"
                 placeholder="0.00"
                 value={amountDollars}
-                onChange={e => setAmountDollars(e.target.value)}
+                onChange={e => { setDirty(true); patchDraft({ amountDollars: e.target.value }); }}
                 required
                 className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white font-mono"
               />
@@ -426,7 +400,7 @@ export default function ReceivePaymentModal({
                   {homeCurrency} for 1 {payCurrency} on the payment day
                 </label>
                 <input id="pay-day-rate" type="number" step="0.000001" min="0" placeholder={String(payDoc?.rate || '')}
-                  value={dayRate ?? ''} onChange={e => { setRateTyped(true); setDayRateSource('typed'); const n = Number.parseFloat(e.target.value); setDayRate(Number.isFinite(n) && n > 0 ? n : null); }}
+                  value={dayRate ?? ''} onChange={e => { setDirty(true); const n = Number.parseFloat(e.target.value); patchDraft({ rateTyped: true, dayRateSource: 'typed', dayRate: Number.isFinite(n) && n > 0 ? n : null }); }}
                   className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white font-mono" />
                 <p className="mt-1 text-xs text-[var(--muted)]" role="status">
                   {dayRate
@@ -446,7 +420,7 @@ export default function ReceivePaymentModal({
                 id="pay-date"
                 type="date"
                 value={date}
-                onChange={e => setDate(e.target.value)}
+                onChange={e => { setDirty(true); patchDraft({ date: e.target.value }); }}
                 required
                 className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
               />
@@ -460,7 +434,7 @@ export default function ReceivePaymentModal({
               <select
                 id="pay-deposit-acc"
                 value={selectedDepositAccountId}
-                onChange={e => setDepositAccountId(e.target.value)}
+                onChange={e => { setDirty(true); patchDraft({ depositAccountId: e.target.value }); }}
                 required
                 className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
               >
@@ -479,10 +453,13 @@ export default function ReceivePaymentModal({
                 id="pay-method"
                 value={paymentTypeId ? `type:${paymentTypeId}` : method}
                 onChange={e => {
+                  setDirty(true);
                   const value = e.target.value;
                   const type = value.startsWith('type:') ? paymentTypes.find(t => `type:${t.id}` === value) : undefined;
-                  setPaymentTypeId(type ? type.id : '');
-                  setMethod(type ? type.method : value as 'cash' | 'check' | 'bank_transfer' | 'card' | 'other');
+                  patchDraft({
+                    paymentTypeId: type ? type.id : '',
+                    method: type ? type.method : value as 'cash' | 'check' | 'bank_transfer' | 'card' | 'other',
+                  });
                 }}
                 className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
               >
@@ -509,7 +486,7 @@ export default function ReceivePaymentModal({
                 type="text"
                 placeholder="e.g. CHK-90412"
                 value={reference}
-                onChange={e => setReference(e.target.value)}
+                onChange={e => { setDirty(true); patchDraft({ reference: e.target.value }); }}
                 className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
               />
             </div>
@@ -561,7 +538,8 @@ export default function ReceivePaymentModal({
                         value={allocationsMap[docItem.id] || ''}
                         onChange={e => {
                           const val = e.target.value;
-                          setAllocationsMap(prev => ({ ...prev, [docItem.id]: val }));
+                          setDirty(true);
+                          patchDraft({ allocationsMap: { ...allocationsMap, [docItem.id]: val } });
                         }}
                         className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md font-mono text-right text-slate-900 dark:text-white"
                       />
@@ -574,7 +552,8 @@ export default function ReceivePaymentModal({
 
           {direction === 'made' && !isForeign && contactId && (
             <WithholdingField vendor={vendors.find(v => v.id === contactId)} date={date} bills={bills || []} currency={payCurrency}
-              allocations={Object.fromEntries(Object.entries(allocationsMap).map(([k, v]) => [k, toMinor(v)]))} onChange={setWithholding} />
+              allocations={Object.fromEntries(Object.entries(allocationsMap).map(([k, v]) => [k, toMinor(v)]))}
+              onChange={w => patchDraft({ withholding: w })} onUserEdit={() => setDirty(true)} />
           )}
 
           {/* Payment Summary Footer */}
@@ -598,7 +577,7 @@ export default function ReceivePaymentModal({
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               className="px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
             >
               Cancel

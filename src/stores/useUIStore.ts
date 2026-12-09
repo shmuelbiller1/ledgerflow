@@ -10,6 +10,7 @@ import { create } from 'zustand';
 import type { AppTab, FilterCriteria } from '../types';
 import { parseRecordHash, recordHash, newRecordHash, NEW_RECORD_TABS } from '../lib/recordLinks';
 import { setDateDisplayFormat } from '../lib/utils';
+import { confirmUnsavedLeave } from '../hooks/useDialog';
 import type { NewRecordType, RecordRef } from '../lib/recordLinks';
 
 /** A file being read into transactions (shown above the transaction list). */
@@ -442,6 +443,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     return s;
   }),
   setActiveTab: (activeTab) => {
+    if (activeTab !== get().activeTab && !confirmUnsavedLeave()) return;
     if (typeof window !== 'undefined' && window.location.hash !== `#${activeTab}`) {
       window.location.hash = activeTab;
     }

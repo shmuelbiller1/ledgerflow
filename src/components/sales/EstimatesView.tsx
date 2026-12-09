@@ -7,6 +7,7 @@ import { dueMilestones } from '../../lib/milestones';
 import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { Plus, ArrowRight, FileText, Eye, Download, Paperclip } from 'lucide-react';
 import { nextDocumentNumber } from '../../services/documentNumbers';
@@ -97,6 +98,16 @@ export default function EstimatesView() {
   const [expiryDate, setExpiryDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [previewEstimate, setPreviewEstimate] = useState<import("../../types").Estimate | null>(null);
+  const estimateDirty = Boolean(customerId || description.trim() || amountDollars.trim() || expiryDate || lines.length > 0);
+  const resetCreateEstimate = () => {
+    setIsCreating(false);
+    setCustomerId('');
+    setDescription('');
+    setAmountDollars('');
+    setExpiryDate('');
+    setLines([]);
+  };
+  const closeCreateEstimate = useGuardedClose(estimateDirty, 'estimate', resetCreateEstimate, isCreating);
 
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,11 +158,7 @@ export default function EstimatesView() {
 
       await saveEstimate(currentWorkspaceId, estData as unknown as Record<string, unknown>);
       toast.success('Estimate created successfully');
-      setIsCreating(false);
-      setCustomerId('');
-      setDescription('');
-      setAmountDollars('');
-      setLines([]);
+      resetCreateEstimate();
     } catch (err) {
       toast.error((err as Error).message || 'Failed to create estimate');
     } finally {
@@ -336,7 +343,7 @@ export default function EstimatesView() {
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => { setIsCreating(false); setLines([]); }}
+              onClick={closeCreateEstimate}
               className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg"
             >
               Cancel
@@ -418,22 +425,12 @@ columns={[
                         onClick={() => toggleFiles(attachmentKey)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-slate-500 hover:text-indigo-600 focus-visible:outline focus-visible:outline-2" title="Files">
                         <Paperclip className="w-4 h-4" aria-hidden="true" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewEstimate(est)}
-                        aria-label={`Preview PDF for estimate ${est.number || est.id}`}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors"
-                        title="Preview PDF"
-                      >
+                      <button type="button" onClick={() => setPreviewEstimate(est)} aria-label={`Preview PDF for estimate ${est.number || est.id}`}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Preview PDF">
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => downloadDocumentPdf('estimate', est.id, currentWorkspaceId || 'default', `estimate_${est.number || est.id}.pdf`)}
-                        aria-label={`Download PDF for estimate ${est.number || est.id}`}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors"
-                        title="Download PDF"
-                      >
+                      <button type="button" onClick={() => downloadDocumentPdf('estimate', est.id, currentWorkspaceId || 'default', `estimate_${est.number || est.id}.pdf`)} aria-label={`Download PDF for estimate ${est.number || est.id}`}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Download PDF">
                         <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                       {canTakeDeposit && !['converted', 'declined', 'expired'].includes(est.status) && (
@@ -474,11 +471,8 @@ columns={[
                         </button>
                       )}
                       {est.status !== 'converted' && !isOrder(est) && stage !== 'declined' && (
-                        <button
-                          type="button"
-                          onClick={() => handleConvertToInvoice(est)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors ms-1"
-                        >
+                        <button type="button" onClick={() => handleConvertToInvoice(est)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors ms-1">
                           <span>Convert</span>
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
                         </button>

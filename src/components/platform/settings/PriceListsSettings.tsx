@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { BadgePercent } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -10,6 +10,8 @@ import InlineEdit from '../../ui/InlineEdit';
 import { guestSession } from '../../../lib/db/guestDatabase';
 import { formatCurrency, formatDecimal, readAmountCents } from '../../../lib/utils';
 import { listCurrency, priceListsProblem, type PriceList } from '../../../lib/priceLists';
+import { WORLD_CURRENCIES } from '../../../lib/exchangeRates';
+import { addUse, rankStrings, todayKey, type Uses } from '../../../lib/suggestionRanking';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -49,6 +51,15 @@ export default function PriceListsSettings() {
   const [editing, setEditing] = useState<{ index: number | null; draft: Draft } | null>(null);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
+  const currencyListId = useId();
+  // KBD-2: the books' currency, then the ones other price lists use, then the rest
+  const bookCode = workspace?.currency ?? '';
+  const otherLists = workspace?.priceLists;
+  const currencyChoices = useMemo(() => {
+    const uses: Uses = new Map();
+    for (const l of otherLists ?? []) addUse(uses, l.currency?.toUpperCase(), null, todayKey());
+    return rankStrings([bookCode, ...WORLD_CURRENCIES], uses, bookCode);
+  }, [otherLists, bookCode]);
   if (!workspace) return null;
   const lists = workspace.priceLists || [];
   const currency = workspace.currency || 'USD';
@@ -152,7 +163,7 @@ export default function PriceListsSettings() {
           <legend className="px-1 font-semibold text-[var(--text)]">{editing?.index === null ? 'New price list' : 'Change the price list'}</legend>
           <div className="flex flex-wrap gap-3">
             <label className="flex flex-col gap-1 text-[var(--muted)]">Name<input value={draft.name} onChange={e => set({ name: e.target.value })} className={field} /></label>
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Currency<input aria-label="Currency" value={draft.currency} onChange={e => set({ currency: e.target.value })} placeholder={currency} maxLength={3} className={`${field} w-24 uppercase`} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">Currency<input aria-label="Currency" list={currencyListId} value={draft.currency} onChange={e => set({ currency: e.target.value.toUpperCase() })} placeholder={currency} maxLength={3} className={`${field} w-24 uppercase`} /><datalist id={currencyListId}>{currencyChoices.map(c => <option key={c} value={c} data-suggested={c === bookCode ? 'true' : undefined} />)}</datalist></label>
             <label className="flex flex-col gap-1 text-[var(--muted)]">Discount on every item, %<input inputMode="decimal" value={draft.discount} onChange={e => set({ discount: e.target.value })} placeholder="none" className={`${field} w-28`} /></label>
           </div>
           <div role="group" aria-label="Prices of their own" className="space-y-2">

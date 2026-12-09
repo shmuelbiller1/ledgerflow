@@ -30,6 +30,7 @@
 import { parseCsv } from './csv';
 import { bankStatementDate } from './bankStatementDate';
 import { currencyDigits } from './currencyMinorUnits';
+import type { LineLabelPick } from './importLineLabels';
 
 export type XeroDocumentKind = 'invoices' | 'bills';
 export type XeroDateOrder = 'dmy' | 'mdy';
@@ -46,6 +47,9 @@ export interface XeroDraftLine {
   /** The Xero account code, already matched to a chart account by the screen. */
   accountCode: string;
   taxType?: string;
+  /** Xero tracking categories on this line (TrackingName1/TrackingOption1, …2), with the CSV row they came from;
+   * saved as the line's own labels, never the whole document's. */
+  tracking?: { row: number; picks: LineLabelPick[] };
 }
 
 /** A document ready to be saved as a draft. It carries no id: saving assigns one. */
@@ -104,6 +108,9 @@ const HEADERS = {
   total: ['total', 'invoicetotal', 'billtotal', 'documenttotal'],
   discount: ['discount', 'discountamount', 'discount amount', 'discountpercent', 'discount percent'],
 } as const;
+
+/** Xero's two tracking categories: the category's name and the option chosen on the line, matched exactly. */
+const TRACKING = [['trackingname1', 'trackingoption1'], ['trackingname2', 'trackingoption2']] as const;
 
 /** Column names normalised: lower case, spaces and punctuation collapsed. */
 function key(value: string): string {
@@ -240,6 +247,13 @@ export function readXeroDocumentsCsv(content: string, options: XeroDocumentImpor
   for (const [field, index] of Object.entries(at)) {
     if (index >= 0) columns[field] = header[index].trim();
   }
+  const tracking = TRACKING.map(([name, option]) => ({ name: header.findIndex(cell => key(cell) === name), option: header.findIndex(cell => key(cell) === option) }))
+    .filter(pair => pair.name >= 0 || pair.option >= 0);
+  for (const [i, pair] of tracking.entries()) {
+    if (pair.name < 0 || pair.option < 0) throw new Error(`The file has a tracking ${pair.name < 0 ? 'option' : 'name'} column without its tracking ${pair.name < 0 ? 'name' : 'option'} column. Re-export with both, as listed in docs/XERO_DOCUMENTS_IMPORT.md.`);
+    columns[`trackingName${i + 1}`] = header[pair.name].trim();
+    columns[`trackingOption${i + 1}`] = header[pair.option].trim();
+  }
 
   const existing = new Set((options.existingNumbers || []).map(number => number.trim().toLowerCase()).filter(Boolean));
   const knownAccounts = options.accountCodes && options.accountCodes.length
@@ -336,6 +350,12 @@ export function readXeroDocumentsCsv(content: string, options: XeroDocumentImpor
 
     const taxType = cell(row, at.taxType);
     const totalCell = cell(row, at.total);
+    const picks: LineLabelPick[] = [];
+    for (const pair of tracking) {
+      const label = cell(row, pair.name); const value = cell(row, pair.option);
+      if (value && !label) return fail(rowNumber, `Line "${description}" on ${number} has the tracking option "${value}" but no tracking category name.`);
+      if (label && value) picks.push({ label, value });
+    }
     const line: XeroDraftLine = {
       description,
       quantity: quantityScaled / 10_000,
@@ -344,6 +364,7 @@ export function readXeroDocumentsCsv(content: string, options: XeroDocumentImpor
       taxAmountCents: taxCents,
       accountCode,
       ...(taxType ? { taxType } : {}),
+      ...(picks.length ? { tracking: { row: rowNumber, picks } } : {}),
     };
     doc.lines.push(line);
     doc.netCents += netCents;

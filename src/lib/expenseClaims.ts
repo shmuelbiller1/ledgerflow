@@ -65,6 +65,22 @@ export function mileageLine(input: { purpose: string; from?: string; to?: string
   };
 }
 
+/** KBD-2: the places earlier mileage lines went from and to (read back from their descriptions), most used first. */
+export function mileagePlaces(descriptions: Iterable<string | null | undefined>): string[] {
+  const counts = new Map<string, { value: string; n: number }>();
+  for (const d of descriptions) {
+    const m = /^Mileage (.+?) → (.+?) \(/.exec(d ?? '');
+    if (!m) continue;
+    for (const place of [m[1], m[2]]) {
+      const value = place.trim();
+      if (!value) continue;
+      const hit = counts.get(value.toLocaleLowerCase());
+      if (hit) hit.n++; else counts.set(value.toLocaleLowerCase(), { value, n: 1 });
+    }
+  }
+  return [...counts.values()].sort((a, b) => b.n - a.n || a.value.localeCompare(b.value)).map(c => c.value);
+}
+
 export function perDiemLine(input: { purpose: string; days: number; dailyRateCents: number; accountId: string; currency: string }): ClaimLine {
   const how = `${input.days} day${input.days === 1 ? '' : 's'} × ${input.currency} ${(input.dailyRateCents / 100).toFixed(2)}`;
   return {
