@@ -23,11 +23,11 @@ describe('aging', () => {
   });
 
   test('what is still owed: after payments and deposit, in the base currency; closed documents owe nothing', () => {
-    assert.equal(outstandingBaseCents(makeInvoice({ amountCents: 100000, amountPaidCents: 30000, status: 'sent' }), 'customer'), 70000);
-    assert.equal(outstandingBaseCents(makeInvoice({ amountCents: 100000, depositCents: 20000, status: 'sent' }), 'customer'), 80000);
-    assert.equal(outstandingBaseCents(makeInvoice({ amountCents: 10000, exchangeRate: 1.1, currency: 'EUR', status: 'sent' }), 'customer'), 11000);
+    assert.equal(outstandingBaseCents(makeInvoice({ amountCents: 100000, amountPaidCents: 30000, status: 'sent' }), 'customer', 'USD'), 70000);
+    assert.equal(outstandingBaseCents(makeInvoice({ amountCents: 100000, depositCents: 20000, status: 'sent' }), 'customer', 'USD'), 80000);
+    assert.equal(outstandingBaseCents(makeInvoice({ amountCents: 10000, exchangeRate: 1.1, currency: 'EUR', status: 'sent' }), 'customer', 'USD'), 11000);
     for (const status of ['paid', 'void', 'draft'] as const) {
-      assert.equal(outstandingBaseCents(makeInvoice({ amountCents: 5000, status }), 'customer'), 0, status);
+      assert.equal(outstandingBaseCents(makeInvoice({ amountCents: 5000, status }), 'customer', 'USD'), 0, status);
     }
   });
 
@@ -39,7 +39,7 @@ describe('aging', () => {
       makeInvoice({ id: 'i3', customerId: 'b', amountCents: 10000, exchangeRate: 1.1, currency: 'EUR', date: '2026-01-01', dueDate: '2026-01-31', status: 'overdue' }), // 150 days
       makeInvoice({ id: 'i4', customerId: 'z', amountCents: 9999, status: 'paid' }),
     ];
-    const rows = computePartyAging(customers, invoices, 'customer', today);
+    const rows = computePartyAging(customers, invoices, 'customer', today, 'USD');
     assert.deepEqual(rows, [
       { partyId: 'a', partyName: 'Acme', buckets: { current: 50000, d1_30: 0, d31_60: 15000, d61_90: 0, d90plus: 0 }, total: 65000 },
       { partyId: 'b', partyName: 'Bob', buckets: { current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90plus: 11000 }, total: 11000 },
@@ -47,7 +47,7 @@ describe('aging', () => {
   });
 
   test('vendors and bills work the same way', () => {
-    const rows = computePartyAging([{ id: 'v', name: 'Power Co' }], [makeBill({ vendorId: 'v', amountCents: 30000, dueDate: '2026-06-15', status: 'approved' })], 'vendor', today);
+    const rows = computePartyAging([{ id: 'v', name: 'Power Co' }], [makeBill({ vendorId: 'v', amountCents: 30000, dueDate: '2026-06-15', status: 'approved' })], 'vendor', today, 'USD');
     assert.deepEqual(rows[0].buckets, { current: 0, d1_30: 30000, d31_60: 0, d61_90: 0, d90plus: 0 });
   });
 
@@ -65,6 +65,6 @@ describe('aging', () => {
       makePayment({ direction: 'received', status: 'void', amountCents: 99900 }),
       makePayment({ direction: 'made', status: 'posted', amountCents: 5000 }),
     ];
-    assert.deepEqual(partyStats(invoices, payments, 'customer', today), { outstandingCents: 51000, overdueCents: 11000, lifetimeCents: 81000, paymentsCents: 31000 });
+    assert.deepEqual(partyStats(invoices, payments, 'customer', today, 'USD'), { outstandingCents: 51000, overdueCents: 11000, lifetimeCents: 81000, paymentsCents: 31000 });
   });
 });

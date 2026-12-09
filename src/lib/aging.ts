@@ -45,7 +45,7 @@ export function agingBucket(days: number): AgingBucketKey {
 }
 
 /** What is still owed on an open document, in cents of the base currency (0 when closed). */
-export function outstandingBaseCents(doc: Invoice | Bill, side: 'customer' | 'vendor', baseCurrency: string = 'USD'): number {
+export function outstandingBaseCents(doc: Invoice | Bill, side: 'customer' | 'vendor', baseCurrency: string): number {
   if (!(side === 'customer' ? isOpenInvoice(doc) : isOpenBill(doc))) return 0;
   return Math.max(0, toBaseCents(calculateAmountDue(doc), doc.exchangeRate, doc.currency, baseCurrency));
 }
@@ -92,7 +92,8 @@ export function outstandingAsOfCents(
   doc: Invoice | Bill,
   settlements: SettlementEvent[],
   cutoff: string,
-  baseCurrency: string = 'USD',
+  /** The book's currency: the figures are stated in it, and it is never assumed. */
+  baseCurrency: string,
   voidDates?: ReadonlyMap<string, string>,
 ): number {
   const status = String(doc.status || '');
@@ -148,7 +149,8 @@ export function computePartyAging(
   documents: Array<Invoice | Bill>,
   side: 'customer' | 'vendor',
   today: string,
-  baseCurrency: string = 'USD',
+  /** The book's currency: the figures are stated in it, and it is never assumed. */
+  baseCurrency: string,
   settlements?: SettlementEvent[],
   voidDates?: ReadonlyMap<string, string>,
 ): PartyAgingRow[] {
@@ -179,7 +181,8 @@ export function partyStats(
   payments: Array<{ direction?: string; status?: string; amountCents?: number; exchangeRate?: number; currency?: string }>,
   side: 'customer' | 'vendor',
   today: string,
-  baseCurrency: string = 'USD',
+  /** The book's currency: the figures are stated in it, and it is never assumed. */
+  baseCurrency: string,
 ): PartyStats {
   const stats: PartyStats = { outstandingCents: 0, overdueCents: 0, lifetimeCents: 0, paymentsCents: 0 };
   for (const doc of documents) {
