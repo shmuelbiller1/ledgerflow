@@ -35,7 +35,9 @@ interface TransactionEditModalProps {
   accounts: ChartAccount[];
   lockDate?: string | null;
   onClose: () => void;
-  onUpdate: (id: string, updates: Partial<Transaction>) => void | boolean | Promise<void | boolean>;
+  onUpdate: (id: string, updates: Partial<Transaction>, original?: Transaction) => void | boolean | Promise<void | boolean>;
+  refreshError?: boolean;
+  onRetryRefresh?: () => void;
   isReverseAndCorrectMode?: boolean;
   onReverseAndCorrect?: (id: string, reversalDate: string, reason: string, replacement?: Partial<Transaction>) => Promise<unknown>;
 }
@@ -48,9 +50,12 @@ function useTransactionEditModalModel({
   lockDate,
   onClose,
   onUpdate,
+  refreshError,
+  onRetryRefresh,
   isReverseAndCorrectMode: initialReverseMode = false,
   onReverseAndCorrect
 }: TransactionEditModalProps) {
+  const [originalTransaction] = useState(transaction);
   const formId = useId();
   const canEdit = useCurrentRole() !== 'viewer';
   const storeBaseCurrency = useLedgerStore(s => s.baseCurrency);
@@ -380,7 +385,7 @@ function useTransactionEditModalModel({
       lines: finalLines,
       ...(fxAudit ? { metadata: { ...transaction.metadata, ...fxAudit } } : {}),
       totalAmountCents: calculatedTotal
-    });
+    }, originalTransaction);
     if (saveResult === false) return false;
 
     toast.success('Ledger state synchronized with extreme precision');
@@ -429,7 +434,7 @@ function useTransactionEditModalModel({
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
   if (!isOpen) return null;
 
-  return { fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose: requestClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
+  return { refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose: requestClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
 }
 
 export type TransactionEditModalModel = NonNullable<ReturnType<typeof useTransactionEditModalModel>>;

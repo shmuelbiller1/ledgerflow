@@ -17,7 +17,8 @@ const TYPE_ONLY_MODELS = new Set(['src/model/ledger.ts', 'src/model/documents.ts
  * bytes stay pinned by src/tests/commands-generated.test.ts, so a stale commit still fails CI.
  */
 const BUILD_TIME_GENERATED_DIRS = ['src/lib/commandSchemas.generated/', 'src/lib/commandManifests.generated/'];
-const isBuildTimeGenerated = (relPath: string) => BUILD_TIME_GENERATED_DIRS.some(dir => relPath.startsWith(dir));
+const BUILD_TIME_GENERATED_FILES = new Set(['assistant/systemPrompt.generated.ts', 'src/server/commands/openApiSchemas.generated.ts']);
+const isBuildTimeGenerated = (relPath: string) => BUILD_TIME_GENERATED_FILES.has(relPath) || BUILD_TIME_GENERATED_DIRS.some(dir => relPath.startsWith(dir));
 
 function loadVercelIgnore(): ignore.Ignore {
   const raw = fs.readFileSync(path.join(ROOT, '.vercelignore'), 'utf8');
@@ -185,6 +186,30 @@ describe('.vercelignore deployment context boundary', () => {
     assert.ok(generatorAt >= 0, 'npm run build must run the command generator');
     for (const consumer of ['vite build', 'esbuild server.ts']) {
       assert.ok(generatorAt < build.indexOf(consumer), `the command generator must run before \`${consumer}\` in npm run build`);
+    }
+  });
+
+  it('the generator does not depend on the generated files excluded from its own input', () => {
+    const queue = ['scripts/generate-commands.ts'];
+    const visited = new Set<string>();
+    while (queue.length) {
+      const current = queue.shift()!;
+      if (visited.has(current)) continue;
+      visited.add(current);
+      assert.equal(isBuildTimeGenerated(current), false, `Generator needs excluded output ${current} before it can regenerate it`);
+      if (!/\.(?:[cm]?[jt]sx?)$/.test(current)) continue;
+      const ast = ts.createSourceFile(current, fs.readFileSync(path.join(ROOT, current), 'utf8'), ts.ScriptTarget.Latest, true);
+      const add = (specifier: string) => {
+        const resolved = resolveRelativeTarget(current, specifier);
+        if (resolved && !visited.has(resolved)) queue.push(resolved);
+      };
+      const visit = (node: ts.Node) => {
+        if (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly && ts.isStringLiteral(node.moduleSpecifier)) add(node.moduleSpecifier.text);
+        if (ts.isExportDeclaration(node) && !node.isTypeOnly && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) add(node.moduleSpecifier.text);
+        if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || node.expression.getText(ast) === 'require') && node.arguments[0] && ts.isStringLiteral(node.arguments[0])) add(node.arguments[0].text);
+        ts.forEachChild(node, visit);
+      };
+      visit(ast);
     }
   });
 

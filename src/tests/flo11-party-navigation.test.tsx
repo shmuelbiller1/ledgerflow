@@ -42,7 +42,7 @@ for (const [type, tab, id, name] of [['customer', 'sales', 'c1', 'Acme'], ['vend
     assert.ok(screen.getByText(`Loading ${type}…`));
     act(() => { useDataNeedsStore.setState({ loadedWorkspaceId: 'other-workspace' }); useLedgerStore.setState({ truncatedCollections: { [type === 'customer' ? 'customers' : 'vendors']: true } }); });
     assert.equal(screen.queryByRole('heading', { name, level: 1 }), null);
-    assert.ok(screen.getByText('The contact list is incomplete, so this record could not be checked.'));
+    assert.ok(screen.getByText(`Loading ${type}…`), 'the missing record is checked directly without exposing the old workspace');
     view.unmount();
   });
 }
