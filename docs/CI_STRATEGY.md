@@ -15,6 +15,30 @@ In GitHub **Settings → Branches / Rules → Create ruleset** for `main`, requi
 
 Also prevent bypass by automated contributors and require branches to be up to date before merging, if the repository settings allow it. Branch protection is an owner setting and is **not** changed by this PR. Until it is enabled, a red GitHub Actions run may coexist with a merged commit.
 
+## Draft tier (owner, 9 Dec 2026)
+
+A **draft** pull request runs the quick tier on every push; marking it **ready for review** runs the full tier
+on the same commit, and every later push to a ready pull request runs the full tier again.
+
+| | Draft (quick) | Ready, `main`, by hand (full) |
+|---|---|---|
+| Lint, typecheck, database rules | yes | yes |
+| Unit suite (4 shards) and coverage gate | yes | yes |
+| Production build | when a bundle input changed | when a bundle input changed |
+| Browser tests | only the specs the change touched | all five shards (or the changed specs for a spec-only change) |
+| Time-zone and currency runs (12 jobs) | no | the unit tests the change reaches |
+| security-cross-engine | only when its spec changed | yes |
+| CodeQL, API fuzzing, SBOM | no | yes |
+
+GitHub cannot merge a draft, so every merge has passed the full tier. `scripts/ci-change-scope.mjs`
+(`applyTier`, `CI_TIER=quick`) decides; `node scripts/ci-change-scope.mjs --explain <files>` with
+`CI_TIER=quick` shows the quick plan.
+
+Why (measured 8 Dec, PR runs of CI): 72 runs, of which **38 were cancelled** by the next push to the same pull
+request, 12 failed and 22 passed. Every one of them started 27 jobs, about 140 runner-minutes, on a public
+repository that runs about 20 jobs at a time. Successful runs took a median of 21 minutes (11–49), most jobs
+waiting about 5 minutes for a runner. The intermediate pushes were the queue.
+
 ## What a change runs (measured 15 Nov 2026)
 
 One script decides, and the workflow only reads its outputs: `scripts/ci-change-scope.mjs` classifies

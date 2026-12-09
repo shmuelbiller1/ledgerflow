@@ -67,14 +67,14 @@ test('a docs-only pull request skips the long runs but still runs the tests that
   }
   // the time-zone and currency runs also skip when no unit test reaches the change (scripts/ci-affected-tests.mjs)
   for (const name of ['timezones', 'currencies']) {
-    assert.match(job(name), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only != 'true' && needs\.changes\.outputs\.unit_selection != 'none' \}\}$/m, name);
+    assert.match(job(name), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only != 'true' && needs\.changes\.outputs\.tier == 'full' && needs\.changes\.outputs\.unit_selection != 'none' \}\}$/m, name);
   }
   // The build is the one long job with its own output: a documentation, unit-test, spec or
   // screenshot change cannot change dist/ or build/ (scripts/ci-build-inputs.test.mjs walks the
   // entry graphs and proves it), so it reports skipped for those changes too.
   assert.match(job('build'), /^    if: \$\{\{ needs\.changes\.outputs\.build_mode == 'full' \}\}$/m);
   assert.match(job('changes'), /build_mode: \$\{\{ steps\.diff\.outputs\.build_mode \}\}/);
-  assert.match(job('changes'), /printf 'docs_only=false\\nbrowser_mode=full\\ntargeted_specs=\[\]\\nbuild_mode=full\\n'/);
+  assert.match(job('changes'), /printf 'docs_only=false\\nbrowser_mode=full\\ntargeted_specs=\[\]\\nbuild_mode=full\\ntier=full\\n'/);
   assert.match(job('e2e_shards'), /^    if: \$\{\{ needs\.changes\.outputs\.browser_mode == 'full' \}\}$/m);
   assert.match(job('e2e_targeted'), /^    if: \$\{\{ needs\.changes\.outputs\.browser_mode == 'targeted' \}\}$/m);
   assert.match(job('docs_checks'), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only == 'true' \}\}$/m);

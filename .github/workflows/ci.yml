@@ -5,6 +5,10 @@ name: CI
 #  - a pull request runs it on the PR merged with the latest main (what will actually land);
 #  - a push to main checks the newest merged result; obsolete main runs cancel;
 #  - a push to a branch with no PR does NOT run it (helper AIs open a draft PR to get CI);
+#  - a DRAFT pull request runs the quick tier (owner, 9 Dec): validate, the unit suite, the build and
+#    the browser specs it changed. Marking it ready for review starts the full tier, which is all of
+#    this; GitHub cannot merge a draft, so every merge passes the full tier. Measured 8 Dec: 72 PR runs,
+#    38 cancelled by the next push, each holding up to 27 runners (docs/CI_STRATEGY.md "Draft tier");
 #  - by hand any time (Actions → CI → "Run workflow").
 # Before this, every push to a helper branch with an open PR ran CI twice (push + pull_request).
 on:
@@ -52,6 +56,8 @@ on:
       - 'audit/**.patch'
       - 'audit/**.log'
   pull_request:
+    # ready_for_review: a draft marked ready runs the full tier on the same commit.
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 # Newer commits on the same PR or main cancel obsolete checks; the newest head is tested.
@@ -85,6 +91,7 @@ jobs:
       browser_mode: ${{ steps.diff.outputs.browser_mode }}
       targeted_specs: ${{ steps.diff.outputs.targeted_specs }}
       build_mode: ${{ steps.diff.outputs.build_mode }}
+      tier: ${{ steps.diff.outputs.tier || 'full' }}
       unit_selection: ${{ steps.affected.outputs.unit_selection || 'all' }}
       unit_files: ${{ steps.affected.outputs.unit_files }}
       unit_shards: ${{ steps.affected.outputs.unit_shards || '[1,2,3]' }}
@@ -100,21 +107,26 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          CI_TIER: ${{ github.event.pull_request.draft && 'quick' || 'full' }}
         run: |
           if [ "$EVENT" != pull_request ]; then
-            printf 'docs_only=false\nbrowser_mode=full\ntargeted_specs=[]\nbuild_mode=full\n' >> "$GITHUB_OUTPUT"
+            printf 'docs_only=false\nbrowser_mode=full\ntargeted_specs=[]\nbuild_mode=full\ntier=full\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # --no-renames exposes both sides of a move (including removed application code).
           git diff --name-status --no-renames "$BASE...$HEAD"
           # NUL-delimited status/path pairs preserve deletions without shell parsing.
           git diff --name-status --no-renames -z "$BASE...$HEAD" | node scripts/ci-change-scope.mjs >> "$GITHUB_OUTPUT"
+          if [ "$CI_TIER" = quick ]; then
+            echo "Draft pull request: quick tier. Time-zone, currency and full browser runs start when it is marked ready for review."
+            echo "### Draft: quick tier. Mark the pull request ready for review to run the full tier." >> "$GITHUB_STEP_SUMMARY"
+          fi
       # Which unit tests the time-zone and currency runs need: the ones that reach a changed file through
       # imports (scripts/ci-affected-tests.mjs; owner, 8 Dec). Only TypeScript is fetched here, for the parser:
       # the exact tarball package-lock.json names, checked against its integrity hash before it is unpacked.
       # Anything that fails leaves the outputs empty, which means "all".
       - id: affected
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
         continue-on-error: true
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -479,7 +491,7 @@ jobs:
   timezones:
     name: Unit tests in ${{ matrix.tz }} (${{ matrix.shard }}/${{ needs.changes.outputs.unit_shards == '[1]' && '1' || '3' }})
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.unit_selection != 'none' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier == 'full' && needs.changes.outputs.unit_selection != 'none' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -556,7 +568,7 @@ jobs:
   currencies:
     name: Unit tests on ${{ matrix.currency }} books (${{ matrix.shard }}/${{ needs.changes.outputs.unit_shards == '[1]' && '1' || '3' }})
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.unit_selection != 'none' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier == 'full' && needs.changes.outputs.unit_selection != 'none' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

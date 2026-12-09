@@ -63,7 +63,12 @@ so it is clear who to ask.
    and one might be held back. Money, database and security changes go in their own PR.
 4. **Let GitHub CI do the heavy testing** (owner, 18 Nov; this replaces ADR 0007's "run everything locally"). Before
    you push, run only the fast checks: the type check, ESLint on the files you changed, and the tests for the code
-   you changed. CI runs the whole suite on every push. Say in the PR which checks you ran.
+   you changed. Say in the PR which checks you ran.
+   **Open your PR as a draft** (owner, 9 Dec). A draft runs the quick CI tier on every push: lint, typecheck, the
+   unit suite, the build and the browser specs you changed. When your batch is done and the quick tier is green,
+   **mark it ready for review** (`gh pr ready <number>`, or the button on the PR); that runs the full tier (time
+   zones, currencies, all browser shards, CodeQL). GitHub cannot merge a draft, so nothing lands without the full
+   tier. Why: on 8 Dec 38 of 72 PR runs were cancelled by the next push, each holding up to 27 runners.
 5. **Write one line under "Messages"** at the bottom of COORDINATION, starting with your number ("AI #7: …").
    When fewer than two tasks are open in your queue, say so there.
 

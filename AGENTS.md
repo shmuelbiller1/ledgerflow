@@ -11,7 +11,9 @@
 4. **Work through your queue, top to bottom, on one branch and one PR for the session** (one commit per task;
    money, database and security changes in their own PR), from the latest `main`, into `shmuelbiller1/ledgerflow`
    `main`. Before pushing, run the fast checks only (type check, ESLint and tests for what you changed); GitHub CI
-   runs the full suite. Do not stop after one task; do not take items from another AI's queue.
+   runs the full suite. **Open the PR as a draft** and mark it ready for review only when the batch is done: a draft
+   runs the quick CI tier, ready runs the full tier (owner, 9 Dec; [`docs/CI_STRATEGY.md`](docs/CI_STRATEGY.md)
+   "Draft tier"). Do not stop after one task; do not take items from another AI's queue.
 5. **After each task,** write one line at the bottom of COORDINATION under "Messages", starting "AI #N:".
    When fewer than two items are left, say so there; AI #1 refills the queue.
 
