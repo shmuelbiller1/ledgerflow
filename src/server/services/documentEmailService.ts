@@ -23,6 +23,15 @@ import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
 
 /**
+ * The book's currency, or '' when the workspace never set one. An email states an amount, so a
+ * document that names no currency of its own must be shown in the book's; there is no dollar
+ * default (#1081: a $ sign on a shekel book's invoice is a lie the customer acts on).
+ */
+function bookCurrencyOf(workspace: DocumentData): string {
+  return typeof workspace.currency === 'string' ? workspace.currency : '';
+}
+
+/**
  * Emailing an invoice or a payment reminder to the customer (S-01, BE-01, BL-03, BL-05, K-08).
  * - owner/accountant/bookkeeper; the invoice must be issued (a draft isn't in the books yet);
  * - addresses that bounced or complained are skipped (suppression list, BL-03);
@@ -97,7 +106,9 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
 
   // BE-04: over the approval limit, a person who cannot sign gets refused; a person who can signs.
   const settings = workspace.invoiceApproval;
-  const baseCurrency = String(workspace.currency || 'USD');
+  const baseCurrency = bookCurrencyOf(workspace);
+  // the limit is in the book's money: without one, the comparison cannot be made here
+  if (!baseCurrency) throw new EmailSendError(409, 'Set the workspace currency before this invoice is emailed (the approval limit is kept in it)');
   const held = holdsSending(invoice, settings, baseCurrency);
   const approver = isApproverRole(workspaceRole(workspace, input.uid));
   if (held && !input.system) {
@@ -118,7 +129,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   let token = typeof invoice.paymentToken === 'string' ? invoice.paymentToken : '';
   if (!token) token = `pay_${crypto.randomBytes(32).toString('hex')}`;
 
-  const currency = String(invoice.currency || workspace.currency || 'USD');
+  const currency = String(invoice.currency || bookCurrencyOf(workspace));
   const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
   const due = typeof invoice.dueDate === 'string' ? invoice.dueDate.slice(0, 10) : '';
   const values: TemplateValues = {
@@ -252,7 +263,7 @@ async function sendReceipt(
       return 'already sent';
     }
   }
-  const currency = String(invoice.currency || workspace.currency || 'USD');
+  const currency = String(invoice.currency || bookCurrencyOf(workspace));
   const values: TemplateValues = {
     company: String(workspace.name || ''),
     customer: String(invoice.customerName || customer?.name || ''),
@@ -323,7 +334,7 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     const name = String(statement.contact.name || id);
     const to = String(statement.contact.email || '').trim().toLowerCase();
     // the statement is worked out in the book's currency (#805), so its balance is shown in that currency
-    const currency = String(statement.statement.currency || workspace.currency || 'USD');
+    const currency = String(statement.statement.currency || bookCurrencyOf(workspace));
     if (statement.endingBalanceCents <= 0) { result.skipped.push({ id, name, reason: 'nothing is open' }); continue; }
     if (!isEmailShape(to)) { result.skipped.push({ id, name, reason: 'no email address' }); continue; }
     if (await isSuppressed(db, to)) { result.skipped.push({ id, name, reason: `${to} bounced or reported spam` }); continue; }
@@ -375,9 +386,9 @@ export async function emailRemittance(db: Firestore, payment: DocumentData): Pro
   const labels: string[] = [];
   for (const a of allocations.filter(x => x.documentType === 'bill')) {
     const bill = (await db.collection('bills').doc(a.documentId).get()).data();
-    labels.push(`${bill?.number || 'bill'} (${formatCurrency(a.amountCents, String(bill?.currency || workspace.currency || 'USD'))})`);
+    labels.push(`${bill?.number || 'bill'} (${formatCurrency(a.amountCents, String(bill?.currency || bookCurrencyOf(workspace) || payment.currency || ''))})`);
   }
-  const currency = String(payment.currency || workspace.currency || 'USD');
+  const currency = String(payment.currency || bookCurrencyOf(workspace));
   const values: TemplateValues = {
     company: String(workspace.name || ''),
     vendor: String(vendor.name || payment.contactName || ''),

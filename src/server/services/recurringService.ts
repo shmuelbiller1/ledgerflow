@@ -67,6 +67,17 @@ async function markProblem(db: Firestore, ruleId: string, message: string) {
   await db.collection('recurring').doc(ruleId).update({ lastErrorCode: message.slice(0, 200), lastErrorAt: new Date().toISOString() });
 }
 
+/**
+ * The books' currency, for a generated document or entry that does not name its own. There is no
+ * dollar default: a schedule that names no currency and books that never set one are refused, so
+ * the occurrence fails and is reported instead of being filed as dollars.
+ */
+function bookCurrencyOf(workspace: DocumentData): string {
+  const currency = typeof workspace.currency === 'string' ? workspace.currency : '';
+  if (!currency) throw new Error('Set the workspace currency before recurring documents are generated');
+  return currency;
+}
+
 async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: string, nextOccurrence: string) {
   const key = `${rule.id}:${date}`;
   const existing = await db.collection('invoices').where('workspaceId', '==', rule.workspaceId).where('recurrenceOccurrenceKey', '==', key).limit(1).get();
@@ -94,7 +105,7 @@ async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: 
     dueDate: addDaysYMD(date, dueDays),
     customerId: t.customerId || legacy.customerId || '',
     customerName: t.customerName || rule.payee || '',
-    currency: t.currency || workspace.currency || 'USD',
+    currency: t.currency || bookCurrencyOf(workspace),
     items,
     amountCents,
     recurrenceOccurrenceKey: key,
@@ -147,7 +158,7 @@ async function generateBill(db: Firestore, rule: RecurringTransaction & { billTe
     dueDate: addDaysYMD(date, dueDays),
     vendorId: t.vendorId || '',
     vendorName: t.vendorName || rule.payee || '',
-    currency: t.currency || workspace.currency || 'USD',
+    currency: t.currency || bookCurrencyOf(workspace),
     splits: Array.isArray(t.splits) ? t.splits : [],
     amountCents,
     recurrenceOccurrenceKey: key,
@@ -220,7 +231,7 @@ async function generateEstimate(db: Firestore, rule: RecurringTransaction & { es
       ...fields,
       workspaceId: rule.workspaceId,
       uid: rule.uid,
-      currency: (current.currency as string | undefined) || workspace.currency || 'USD',
+      currency: (current.currency as string | undefined) || bookCurrencyOf(workspace),
       recurrenceOccurrenceKey: key,
       metadata: { recurringTemplateId: rule.id, generatedAt: new Date().toISOString() },
       createdAt: new Date().toISOString(),
@@ -273,13 +284,13 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
       id: txRef.id,
       workspaceId: rule.workspaceId,
       uid: rule.uid,
-      currency: rule.template?.currency || wsNow.currency || 'USD',
+      currency: rule.template?.currency || bookCurrencyOf(wsNow),
       exchangeRate: rule.template?.exchangeRate ?? 1,
       lines: rule.template?.lines?.map(l => ({ ...l })),
       totalAmountCents: rule.template!.lines!.reduce((sum, l) => sum + Math.max(0, l.amountCents), 0),
       createdAt: new Date().toISOString(),
     } as Transaction;
-    settleHomeCurrency(entryToPost, String(wsNow.currency || "USD"));
+    settleHomeCurrency(entryToPost, bookCurrencyOf(wsNow));
     // #654: the total is the settled home-currency debits, as every validated entry's is
     entryToPost.totalAmountCents = getAbsoluteTotal(entryToPost);
     await ledgerWrite(tx, txRef, entryToPost as unknown as Record<string, unknown>);
