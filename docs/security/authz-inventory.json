@@ -25383,7 +25383,7 @@
       "operation": "vendorupload.accept",
       "source": "src/server/commands/vendorUploads.ts",
       "line": 1,
-      "fingerprint": "9be0d21b76ea129d3fa1307c4f996e500e92a7b5ec6043115872f68af8b6a6af",
+      "fingerprint": "f2ba79d1d2ff44612513ddf72d216479d9c04e5870eba0b49fb16625251ab17f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25415,7 +25415,7 @@
       "operation": "vendorupload.reject",
       "source": "src/server/commands/vendorUploads.ts",
       "line": 1,
-      "fingerprint": "9be0d21b76ea129d3fa1307c4f996e500e92a7b5ec6043115872f68af8b6a6af",
+      "fingerprint": "f2ba79d1d2ff44612513ddf72d216479d9c04e5870eba0b49fb16625251ab17f",
       "policy": "command-workspace",
       "details": {
         "roles": [
