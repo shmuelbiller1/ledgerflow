@@ -467,6 +467,7 @@ export default function Sales() {
       <>
         <InvoiceRecordPage
           invoiceId={focusedInvoiceId}
+          scopedLink
           onBack={() => clearFocusRecord()}
           onEdit={inv => { setNewInvoiceFor(inv); setIsInvoiceModalOpen(true); }}
           onSendEmail={inv => setEmailInvoice(inv)}
