@@ -176,6 +176,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'savedlist.allocationrules',
   'savedlist.approvaldelegate',
   'savedlist.customergroup',
+  'savedlist.entityprofiles',
   'savedlist.facts',
   'savedlist.paymenttype',
   'savedlist.pricelists',
