@@ -323,10 +323,10 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
 
     useLedgerStore.setState({
       invoices: [
-        makeInvoice({ id: 'inv-fx', number: 'INV-FX', customerId: 'cust-1', date: '2026-02-01', amountCents: 10_000, amountPaidCents: 0, status: 'sent', currency: 'EUR', exchangeRate: 1.1 }),
+        makeInvoice({ workspaceId: 'component-workspace', id: 'inv-fx', number: 'INV-FX', customerId: 'cust-1', date: '2026-02-01', amountCents: 10_000, amountPaidCents: 0, status: 'sent', currency: 'EUR', exchangeRate: 1.1 }),
       ],
       bills: [
-        makeBill({ id: 'bill-wh', number: 'BILL-WH', vendorId: 'vend-1', date: '2026-02-01', amountCents: 20_000, amountPaidCents: 0, status: 'unpaid' }),
+        makeBill({ workspaceId: 'component-workspace', id: 'bill-wh', number: 'BILL-WH', vendorId: 'vend-1', date: '2026-02-01', amountCents: 20_000, amountPaidCents: 0, status: 'unpaid' }),
       ],
       vendors: [
         makeVendor({
