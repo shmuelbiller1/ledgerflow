@@ -167,7 +167,8 @@ export function missingRequiredLabelEntries(input: {
       transactionId: tx.id,
       date: tx.date || '',
       description: tx.description || 'Entry',
-      currency: tx.currency || 'USD',
+      // the entry's own currency; '' when it has none, so nothing downstream reads it as dollars
+      currency: tx.currency || '',
       totalAmountCents: tx.totalAmountCents ?? debitSum,
       severity: misses.some(m => refusingDimIds.has(m.dimensionId)) ? 'medium' : 'low',
       missing: misses,
