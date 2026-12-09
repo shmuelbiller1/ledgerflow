@@ -81,7 +81,8 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -100,7 +101,8 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -119,7 +121,8 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -138,7 +141,8 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -157,7 +161,8 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -176,7 +181,8 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -195,7 +201,8 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -214,7 +221,8 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -233,7 +241,8 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -252,7 +261,8 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -271,7 +281,8 @@
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -22878,6 +22889,7 @@
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/use-command.test.tsx",
         "src/tests/validation-guard.test.ts",
@@ -27265,6 +27277,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27325,6 +27338,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27385,6 +27399,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27446,6 +27461,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27507,6 +27523,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27568,6 +27585,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27628,6 +27646,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27689,6 +27708,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27750,6 +27770,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27811,6 +27832,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27872,6 +27894,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27933,6 +27956,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -27993,6 +28017,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28054,6 +28079,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28114,6 +28140,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28175,6 +28202,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28236,6 +28264,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28296,6 +28325,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28357,6 +28387,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28418,6 +28449,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28479,6 +28511,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28540,6 +28573,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28601,6 +28635,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28662,6 +28697,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28723,6 +28759,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28784,6 +28821,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28845,6 +28883,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28906,6 +28945,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -28964,6 +29004,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -29024,6 +29065,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -29084,6 +29126,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -29145,6 +29188,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -29206,6 +29250,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
@@ -29267,6 +29312,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",

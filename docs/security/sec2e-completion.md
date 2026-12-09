@@ -68,3 +68,67 @@ all SEC-2 route/API-key/browser/Flo combinations, a deployment, external process
 acceptance or SEC-10 default-on. SEC-1/SEC-2 remain partial until their broader review
 criteria are met. Security submission is held separately from generator PR #1283
 on the fixed session branch until that PR is integrated by a maintainer.
+
+## Expanded persisted batch — 4 December 2026
+
+This section supersedes the earlier follow-up's scope/results; the earlier seven-test
+result describes its original version, not the expanded suite. Generator #1283 is
+merged; security remains a separate submission requiring independent review.
+
+**Production defect reproduced and fixed:** an owner could update an existing local
+invoice's `customerId` to a real customer in another workspace. The command returned
+200 and persisted that foreign reference. `prepareLedgerBulkCommit` now reads each
+nonempty customer/vendor reference on the merged document **inside the commit
+transaction**, before ledger/audit writes, for invoices, bills, customer credits and
+vendor credits. A real foreign party, or a real party without a workspace, yields
+403. Missing legacy/staged party references retain their established behavior; this
+is an ownership check, not a new requirement to create every party first. Deletes
+remain available to remove invalid legacy documents. No route, scope, schema, RLS
+policy or financial calculation was weakened, and no migration is required.
+
+Expanded `security-sec2e-postgres.test.ts` evidence:
+
+- Fifteen foreign command attempts for both an owner session and a fully scoped
+  workspace API key; anonymous, read-only-key and viewer command denials. Viewer
+  query replies remain intentionally permitted and are checked for persistence.
+- Eleven legacy HTTP write paths receive foreign-target/role/scope probes, alongside
+  permitted invoice/bill edits, bank notes, tasks/replies, attachment removal and
+  draft journal edit/delete controls. Independent apps isolate API limiter state;
+  the shared PDF limiter key resets only between independent test matrices, not in
+  production and not to accept 429 as authorization evidence.
+- Local children cannot acquire foreign customers/vendors, bank-match transactions
+  or attachment parents. All four document families receive create/update party
+  substitution attempts through command and legacy saves, with sessions and keys
+  (**32 refusals**) and permitted local-reference updates. A prepared invoice save
+  also fails when the stored customer moves workspaces before commit, even though
+  the update payload does not include `customerId`.
+- **250 authenticated SQL probes**: ten record fixtures, five actors (owner,
+  accountant, bookkeeper, viewer and the reverse-workspace owner), and five write
+  paths (UPDATE/DELETE/INSERT/`lf_update`/`lf_delete`). Own-row SELECTs prove fixture
+  visibility; foreign-row SELECTs must be empty. Only permission errors, narrowly
+  specified hidden-update errors or verified no-op deletes pass. Before rolling
+  back a successful no-op, the same transaction rereads **all** snapshot tables
+  with the privileged test role to rule out uncommitted ledger/audit/outbox effects.
+  Anonymous SQL/RPC checks supplement this matrix.
+- Snapshots include both books, documents, chart, audit, outbox, numbering,
+  notifications, allocation operations, payment allocations and idempotency keys.
+- A real receipt of **15000 minor units**, application of **5000**, and void proves
+  invoice/payment balances of **10000** before void, invoice paid balance **0**
+  after void, individually balanced journals and cash/receivable payment net **0**.
+  These are book minor units in USD/JPY/KWD, never assumed two-decimal amounts.
+
+Local validation on the expanded version: **12 passed / 0 failed / 0 skipped in each
+of USD, JPY and KWD**; **86 neighboring tests passed / 0 skipped** (posting, credits,
+authority-at-commit, SEC-2, SEC-10 and SEC-13l); authorization inventory **13 passed**;
+RLS SQL suite passed; root TypeScript and zero-warning touched ESLint passed.
+TypeScript required a 3584 MiB heap after the default heap exhausted memory.
+Only 46 discovery `relatedTests` hints were refreshed; manual reviewed-coverage,
+source provenance, policies and fingerprints were not rewritten.
+
+**Needs independent audit:** `prepareLedgerBulkCommit` party-reference reads and
+all added test matrices, especially legacy/staged-reference compatibility, merged
+updates, commit-time authority, no-op SQL behavior and financial positive controls.
+Existing SEC-13l catalog tests cover effective local routine grants/search paths;
+local plain PostgreSQL is not certification of hosted Supabase grants/deployment.
+SEC-1/2 remain partial. SEC-10 owner default-on, official tax-source checkpoints
+A-166/A-290/A-293/A-294 and E-33 external simulator acceptance remain blockers.
