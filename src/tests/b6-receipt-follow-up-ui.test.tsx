@@ -59,6 +59,24 @@ test('Purchases exposes a viewer-readable receipt inbox, oldest first, with hone
   assert.ok(screen.getByRole('dialog', { name: 'receipt-old.pdf' }));
 });
 
+test('refresh replaces the snapshot so a newly matched receipt drops out of the inbox', async () => {
+  setComponentWorkspace('owner');
+  let requests = 0;
+  globalThis.fetch = (async () => {
+    requests++;
+    const body = requests === 1 ? response() : response({ rows: [] });
+    return new Response(JSON.stringify(body), { status: 200 });
+  }) as typeof fetch;
+  render(<ReceiptFollowUpInbox />);
+  fireEvent.click(screen.getByRole('button', { name: 'Open receipt follow-up inbox' }));
+  await waitFor(() => assert.ok(screen.getByText('receipt-old.pdf')));
+  assert.ok(screen.getByText(/Checked/));
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh receipt follow-up' }));
+  await waitFor(() => assert.ok(screen.getByText('No older receipts need bank matching.')));
+  assert.equal(screen.queryByText('receipt-old.pdf'), null, 'a fresh read replaces old rows rather than preserving a stale match state');
+  assert.equal(requests, 2);
+});
+
 test('a capped read and fetch failure are explicit, and retry recovers without claiming an empty inbox', async () => {
   setComponentWorkspace('owner');
   let requests = 0;

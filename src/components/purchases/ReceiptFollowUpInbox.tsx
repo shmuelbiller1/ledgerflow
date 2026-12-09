@@ -160,9 +160,15 @@ function ReceiptFollowUpDialog({
             <h2 id={titleId} className="text-xl font-bold text-[var(--text)]">Receipt follow-up</h2>
             <p className="mt-1 text-sm text-[var(--muted)]">Receipts at least 14 days old with a bill payment that has no confirmed bank-line match, oldest first.</p>
           </div>
-          <button type="button" onClick={onClose} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)]" aria-label="Close receipt follow-up">
-            <X size={18} aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {state === 'ready' && <button type="button" onClick={() => { setError(''); setState('loading'); setRetry(value => value + 1); }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold hover:bg-[var(--elevated)]" aria-label="Refresh receipt follow-up">
+              <RotateCw size={15} aria-hidden="true" /> Refresh
+            </button>}
+            <button type="button" onClick={onClose} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)]" aria-label="Close receipt follow-up">
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
         </header>
 
         <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
@@ -178,6 +184,7 @@ function ReceiptFollowUpDialog({
           )}
           {state === 'ready' && result && (
             <>
+              <p className="mb-3 text-xs text-[var(--muted)]">Checked {new Date(result.asOf).toLocaleString()} · follow-up age cutoff {new Date(result.cutoffAt).toLocaleDateString()}</p>
               {result.truncated && (
                 <div role="status" className="mb-4 flex gap-2 rounded-xl border border-amber-400/60 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
                   <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
