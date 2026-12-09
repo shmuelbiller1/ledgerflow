@@ -280,9 +280,13 @@ describe('.vercelignore deployment context boundary', () => {
     const tracked = getTrackedFiles();
     const kept = ig.filter(tracked);
     const keptBytes = kept.reduce((sum, rel) => sum + fs.statSync(path.join(ROOT, rel)).size, 0);
+    // 9 Dec (#1277, owner sign-off): main sat at 19.98 MiB (18.9 KB under 20 MiB); C-99's runtime code (the
+    // bilingual Entity profiles screen, its model, command and service, ~35 KB) reached 20.02 MiB. Every
+    // non-runtime file was already excluded and only 1.6 KB of unreachable code was left, so there was no good
+    // place to cut (owner, 8 Dec: cut first, raise only when there is none); 21 MiB keeps the guard's role.
     assert.ok(
-      keptBytes < 20 * 1024 * 1024,
-      `Expected filtered Vercel context < 20 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
+      keptBytes < 21 * 1024 * 1024,
+      `Expected filtered Vercel context < 21 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
     );
   });
 
