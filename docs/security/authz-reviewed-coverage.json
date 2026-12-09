@@ -17935,7 +17935,7 @@
     },
     {
       "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#8",
-      "fingerprint": "0f164ea4523e8f905dd81271fe89fd1d2c8093dedd979d20ec7178e0560af089",
+      "fingerprint": "c951eb26182046af170fce3f4f239afdd0c656d010ee788f7251a54682132c8b",
       "policy": "route-unreviewed",
       "details": {
         "method": "USE",
@@ -17950,7 +17950,7 @@
       ],
       "assertions": "SEC-13(k): global HTTP hardening mount (app.use (pathless middleware)) in src/server/http/securityMiddleware.ts applies CORS allowlist, Helmet/CSP headers, compression, request-id context, private no-store /api caching, or fail-closed 503 notConfiguredGuard prior to route dispatch; verified end-to-end against createApp() in security-sec13k.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "0f164ea4523e8f905dd81271fe89fd1d2c8093dedd979d20ec7178e0560af089",
+      "reviewedFingerprint": "c951eb26182046af170fce3f4f239afdd0c656d010ee788f7251a54682132c8b",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -30819,6 +30819,26 @@
       "reviewedFingerprint": "5e31ddbf1552bb09f3832b993028a84e559bca7e1cefffdfed6ddeb8c3e30a5d",
       "reviewedPolicy": "sql-unreviewed",
       "deploymentVerified": false
+    },
+    {
+      "id": "express-route:src/server/routes/vendorUploadRoutes.ts:app.post VENDOR_UPLOAD_PATH#1",
+      "fingerprint": "8e698c25382a0e9c504b13ef450ad9df01fb67339a30d38c17100ad0a365a151",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "VENDOR_UPLOAD_PATH",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "expression-needs-expansion",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/g17-vendor-upload-route.test.ts"
+      ],
+      "assertions": "G-17 public vendor upload (POST /api/v1/public/vendor-upload/:token, no sign-in, CSRF-exempt public prefix, no cookies read): malformed token 400 before any read; unknown, expired, revoked and dead-vendor links identical 404; workspace and vendor only from the link record (ids in the body ignored); PDF/JPEG/PNG/WebP decided from the bytes; 7 MB file and 10 MB body 413; 20 per link and 60 per IP per hour on the shared limiter (429); 50 pending per vendor and 200 MB pending per workspace; the same file within 30 days returns the same reference; writes only documents, vendorUploads and auditLogs, never the ledger; answers {received, reference} only; the token is in no table, audit row or log line. Verified on migrated test PostgreSQL in g17-vendor-upload-route.",
+      "reviewedAtRevision": "2b2c96b8b00eececaaa1e5eab86ed6cdc828ef84",
+      "reviewedFingerprint": "8e698c25382a0e9c504b13ef450ad9df01fb67339a30d38c17100ad0a365a151",
+      "reviewedPolicy": "route-unreviewed"
     }
   ]
 }

@@ -92,6 +92,7 @@ async function buildApp(): Promise<{ app: ExpressApp; port: number }> {
   app.use("/api", statusRouter);
 
   registerRegistrationStatusRoutes(app, routeContext);
+  (await import("./src/server/routes/vendorUploadRoutes.ts")).registerVendorUploadRoutes(app); // G-17: no sign-in; before the request logger, which keeps the path (the token)
 
   // --- Developer Hub: request log for the API platform ---
   app.use("/api/v1/", apiLimiter, apiRequestLogger(apiLogs));

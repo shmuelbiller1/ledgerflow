@@ -116,6 +116,13 @@ export const INGEST_JSON_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/api\/(?:v1\/)?workspaces\/[^/]+\/documents(?:\/|$)/,
 ];
 
+/** G-17: the public vendor upload takes one file of up to 7 MB, so 10 MB of JSON on this path only. */
+export const VENDOR_UPLOAD_JSON_ROUTE = /^\/api\/v1\/public\/vendor-upload\/[^/]+\/?$/;
+
+export function isVendorUploadRoute(method: string, pathOnly: string): boolean {
+  return method === "POST" && VENDOR_UPLOAD_JSON_ROUTE.test(pathOnly);
+}
+
 export function isLargeJsonRoute(method: string, pathOnly: string): boolean {
   if (method !== "POST" && method !== "PUT") return false;
   return LARGE_JSON_ROUTE_PATTERNS.some((pattern) => pattern.test(pathOnly));
@@ -148,13 +155,16 @@ export function applyJsonBodyParser(app: express.Express): void {
   const defaultJson = express.json({ limit: "1mb" });
   const ingestJson = express.json({ limit: "15mb" });
   const bulkJson = express.json({ limit: "50mb" });
+  const vendorUploadJson = express.json({ limit: "10mb" });
   app.use((req, res, next) => {
     const pathOnly = (req.originalUrl || req.url || "").split("?")[0];
     const parser = isLargeJsonRoute(req.method, pathOnly)
       ? bulkJson
       : isIngestJsonRoute(req.method, pathOnly)
         ? ingestJson
-        : defaultJson;
+        : isVendorUploadRoute(req.method, pathOnly)
+          ? vendorUploadJson
+          : defaultJson;
     parser(req, res, (err) => {
       if (err) {
         const status = typeof (err as { status?: unknown }).status === "number"

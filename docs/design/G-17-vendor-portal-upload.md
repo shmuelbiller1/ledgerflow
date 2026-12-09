@@ -38,11 +38,21 @@ This note is the security review the tracker asks for. Code follows it in small 
 
 The route never reads or writes `transactions`, `bills` or any ledger table.
 
+**As built (step 2, `src/server/routes/vendorUploadRoutes.ts`, `src/server/services/vendorUploadService.ts`).** The
+body is JSON: `fileName`, `fileUrl` (the file as a base64 `data:` address; an `https:` link is refused) and the
+three optional text fields; anything else in it is not read. Answers: **201** a new upload, **200** the same file
+again (same reference), **400** a malformed token or body, **404** a dead link, **413** a file over 7 MB or a body
+over 10 MB, **415** any other file type or a file whose bytes are not what it says, **429** a rate limit
+(`RATE_LIMIT_EXCEEDED`, with `Retry-After`) or a full inbox (`INBOX_FULL`). The per-IP limit is counted before
+the link lookup, so guessing links uses it up too. The route is registered before the API request logger, and
+the access log keeps only the route pattern, so no log line holds the token.
+
 ## 3. The inbox (staging)
 
 A new collection `vendorUploads`, one row per upload:
 `workspaceId`, `vendorId`, `linkId` (the token record), `status` (`pending` · `accepted` · `rejected`),
-the stored file (through the existing document storage, `source: 'vendor_portal'`), `sha256`, `size`, `type`,
+the stored file (`documentId`: a `documents` row tagged `inbox` and `vendor_portal`, `source: 'vendor_portal'`,
+linked to the vendor, like Gmail's inbox files), a short random `reference` the vendor can quote, `sha256`, `size`, `type`,
 the optional text fields, `receivedAt`, and on decision `decidedBy`, `decidedAt`, `reason`, `billId`.
 
 - Row-level security: readable only by members of the workspace; **no browser writes** (server only), like the
