@@ -9,7 +9,7 @@ for (const [width, language] of [[390, 'he'], [1280, 'en']] as const) {
       ledger: {
         accounts: [{ id: 'bank', name: 'Checking', type: 'asset', category: 'Cash' }],
         customers: [{ id: 'c1', name: 'Test Customer' }],
-        invoices: [{ id: 'i2', number: 'INV-2', customerId: 'c1', status: 'sent', amountCents: 8000, date: '2026-08-01' }],
+        invoices: [{ workspaceId: 'payment-refusal', id: 'i2', number: 'INV-2', customerId: 'c1', status: 'sent', amountCents: 8000, date: '2026-08-01' }],
       },
       mounts: [
         { module: '/src/components/sales/ReceivePaymentModal.tsx', props: { isOpen: true, defaultContactId: 'c1', defaultDocumentId: 'i2' } },

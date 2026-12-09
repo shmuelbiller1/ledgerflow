@@ -1,21 +1,24 @@
-import { z } from 'zod';
+import { integer, optionalText, optionalId200, z } from '../../lib/validation';
+
 import type { CommandDefinition } from './types';
+
+const workspaceMissingForMap = { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace and retry.' };
 
 const MAX_IMPORT_MAPS = 50;
 const mapSignature = z.string().regex(/^csv_\d{1,3}_[0-9a-f]{8}$/);
 const mapColumns = z.object({
-  date: z.string().min(1).max(200).optional(),
-  description: z.string().min(1).max(200).optional(),
-  amount: z.string().min(1).max(200).optional(),
-  debit: z.string().min(1).max(200).optional(),
-  credit: z.string().min(1).max(200).optional(),
-  payee: z.string().min(1).max(200).optional(),
-  memo: z.string().min(1).max(200).optional(),
+  date: optionalId200,
+  description: optionalId200,
+  amount: optionalId200,
+  debit: optionalId200,
+  credit: optionalId200,
+  payee: optionalId200,
+  memo: optionalId200,
 }).strict();
 const savedMap = z.object({
   columns: mapColumns,
-  skipRows: z.number().int().min(0).max(20),
-  savedAt: z.string().optional(),
+  skipRows: integer.min(0).max(20),
+  savedAt: optionalText,
 }).strict();
 const mapsSchema = z.record(mapSignature, savedMap)
   .refine(maps => Object.keys(maps).length <= MAX_IMPORT_MAPS, `A snapshot can contain at most ${MAX_IMPORT_MAPS} layouts`);
@@ -23,7 +26,7 @@ const mapsSchema = z.record(mapSignature, savedMap)
 export const importMapSaveInput = z.object({
   signature: mapSignature,
   columns: mapColumns,
-  skipRows: z.number().int().min(0).max(20),
+  skipRows: integer.min(0).max(20),
 }).strict();
 export const importMapRestoreInput = z.object({ maps: mapsSchema }).strict();
 
@@ -106,7 +109,7 @@ export const importMapSaveCommand: CommandDefinition<typeof importMapSaveInput, 
     refusals: [
       { code: 'INVALID_INPUT', when: 'The header signature, mapped columns, or skipped-row count is invalid.', next: 'Send a csv_<header-count>_<8 lowercase hex digits> signature, only known column names, and skipRows from 0 to 20.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace bookkeeper or above to save the mapping.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace and retry.' },
+      workspaceMissingForMap,
     ],
   },
 };
@@ -147,7 +150,7 @@ export const importMapRestoreCommand: CommandDefinition<typeof importMapRestoreI
     refusals: [
       { code: 'INVALID_INPUT', when: 'A saved layout or its header signature is malformed, or the snapshot exceeds 50 layouts.', next: 'Restore a snapshot with valid CSV signatures and at most 50 layouts.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace bookkeeper or above to restore the layout snapshot.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace and retry.' },
+      workspaceMissingForMap,
     ],
   },
 };

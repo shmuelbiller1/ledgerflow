@@ -3,12 +3,14 @@
  * person check, role check, audit line and idempotency like every other write. Each acts only on the caller's
  * OWN memory in this workspace; a viewer may change their own memory (it is never book data).
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { transactionRunner } from '../db/pg/commandStage';
 import type { CommandDefinition } from './types';
 import type { Runner } from '../db/pg/sql';
 import { BUDGET_TOKENS, COMPRESS_DAYS, type MemorySettings } from '../services/conversationMemory';
 import { clearMessages, saveMemorySettings } from '../services/conversationStore';
+
+const membershipRequired = { code: 'ROLE_REQUIRED', when: 'The caller is not a member of these books.', next: 'Sign in to a workspace you belong to.' };
 
 const runnerOf = (tx: unknown): Runner => {
   const runner = (tx as { [transactionRunner]?: () => Runner })[transactionRunner]?.();
@@ -46,7 +48,7 @@ export const setMemoryCommand: CommandDefinition<typeof setMemoryInput, { settin
     example: { enabled: true, compressAfterDays: 1, budgetTokens: 16000 },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A choice is not one of 1/7/30 days or 8000/16000/32000 tokens.', next: 'Pick one of the listed choices.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not a member of these books.', next: 'Sign in to a workspace you belong to.' },
+      membershipRequired,
     ],
   },
 };
@@ -73,7 +75,7 @@ export const forgetMemoryCommand: CommandDefinition<typeof forgetMemoryInput, { 
     sentence: 'Delete every Flo message saved for you in this workspace; it does not touch other people’s memory or any book data.',
     example: {},
     refusals: [
-      { code: 'ROLE_REQUIRED', when: 'The caller is not a member of these books.', next: 'Sign in to a workspace you belong to.' },
+      membershipRequired,
     ],
   },
 };

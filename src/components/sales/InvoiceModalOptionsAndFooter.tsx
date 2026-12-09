@@ -1,7 +1,8 @@
 import React from 'react';
-import { Download, Eye, Save, X } from 'lucide-react';
+import { Download, Eye, Save } from 'lucide-react';
 import DocumentMoreOptions from '../common/DocumentMoreOptions';
 import AttachmentsPanel from '../common/AttachmentsPanel';
+import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import AsyncButton from '../ui/AsyncButton';
 import { hasInvoiceOptions } from '../../lib/documentOptions';
 import { calculateDueDate, isFixedTerm, termOptions } from '../../lib/paymentTerms';
@@ -58,7 +59,7 @@ export function InvoiceMoreOptionsSection({
   isGuest,
   attachments,
   setAttachments,
-  handleFileUpload,
+  handleFileUpload: _handleFileUpload,
   fieldErrors,
   fieldError,
 }: InvoiceMoreOptionsSectionProps) {
@@ -240,24 +241,16 @@ export function InvoiceMoreOptionsSection({
           {isGuest ? <p className="text-sm text-[var(--muted)]">Files are not saved in the sample company. Sign in to attach files.</p> : invoice.id ? (
             <AttachmentsPanel target={{ collection: 'invoices', id: invoice.id, label: `Invoice ${invoice.number || ''}`.trim() }} />
           ) : (
-            <div className="space-y-2">
-              <label htmlFor="inv-attachments" className="micro-label">Files</label>
-              <label htmlFor="inv-attachments" className="cursor-pointer flex items-center justify-center w-full px-4 py-3 bg-[var(--ink)] border-2 border-dashed border-zinc-300 rounded-xl hover:bg-zinc-100 transition-colors">
-                <span className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Select files</span>
-                <input id="inv-attachments" aria-invalid={Boolean(fieldErrors['inv-attachments'])} aria-describedby={fieldErrors['inv-attachments'] ? 'inv-attachments-error' : undefined} type="file" multiple className="hidden" onChange={handleFileUpload} />{fieldError('inv-attachments')}
-              </label>
-              {attachments.length > 0 && (
-                <ul className="flex flex-wrap gap-2 mt-2" aria-label="Files to keep with the invoice">
-                  {attachments.map(f => (
-                    <li key={`${f.name}-${f.size}-${f.lastModified}`} className="flex items-center gap-1 px-2 py-1 bg-zinc-100 text-zinc-600 text-xs rounded-lg">
-                      <bdi>{f.name}</bdi>
-                      <button type="button" onClick={() => setAttachments(prev => prev.filter(x => x !== f))} aria-label={`Don't attach ${f.name}`} className="text-zinc-400 hover:text-rose-600"><X size={12} aria-hidden="true" /></button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {attachments.length > 0 && <p className="text-xs text-[var(--muted)]">Kept with the invoice when you save it.</p>}
-            </div>
+            <StagedAttachmentsField
+              inputId="inv-attachments"
+              label="Files"
+              recordNoun="invoice"
+              files={attachments}
+              setFiles={setAttachments}
+              invalid={Boolean(fieldErrors['inv-attachments'])}
+              describedBy={fieldErrors['inv-attachments'] ? 'inv-attachments-error' : undefined}
+              fieldError={fieldError('inv-attachments')}
+            />
           )}
         </div>
       </div>

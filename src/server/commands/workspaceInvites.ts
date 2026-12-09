@@ -1,8 +1,9 @@
-import { z } from 'zod';
+import { OWNERS } from './types';
+import { id200, z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 
 export const workspaceInviteRevokeInput = z.object({
-  inviteId: z.string().min(1).max(200),
+  inviteId: id200,
 }).strict();
 type WorkspaceInviteRevokeInput = z.output<typeof workspaceInviteRevokeInput>;
 
@@ -33,7 +34,7 @@ export const workspaceInviteRevokeCommand: CommandDefinition<typeof workspaceInv
   name: 'workspace.revokeinvite', apiKeyScope: 'write:workspaces',
   peopleOnly: true,
   input: workspaceInviteRevokeInput,
-  roles: ['owner'],
+  roles: OWNERS,
   async handler(ctx, tx, input: WorkspaceInviteRevokeInput) {
     const ref = ctx.db.collection('invites').doc(input.inviteId);
     const invite = (await tx.get(ref)).data();

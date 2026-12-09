@@ -1,3 +1,5 @@
+import { WRITERS, OWNERS } from './types';
+import { writerRoleWithoutComma } from './sharedRefusals';
 /**
  * Two workspace-wide transaction writes that were still hand-written in the routes: moving a
  * workspace's entries onto its dimension nodes, and emptying a workspace that holds only demo data.
@@ -11,7 +13,7 @@
  * as holding demo data, which is the rule the route has enforced since the reset address existed. The
  * audit trail is never among the tables cleared.
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { Transaction as FirestoreTransaction } from '../db/firestore';
 import {
   DIMENSION_MIGRATION_REFUSAL, migrateDimensionsInTransaction, prepareDimensionMigration,
@@ -41,7 +43,7 @@ export const transactionResetCommand: CommandDefinition<typeof transactionResetI
   name: 'transaction.reset', apiKeyScope: 'write:transactions',
   input: transactionResetInput,
   // the route has always required the workspace owner (or a platform admin); nothing narrower, nothing wider
-  roles: ['owner'],
+  roles: OWNERS,
   allowPlatformAdmin: true,
   async prepare(ctx) {
     // the demo-data rule and the owner check are answered against the workspace as it is read now; they
@@ -112,7 +114,7 @@ export const dimensionsMigrateCommand: CommandDefinition<
 > = {
   name: 'dimensions.migrate', apiKeyScope: 'write:workspaces',
   input: dimensionsMigrateInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   allowPlatformAdmin: true,
   prepare(ctx, input) {
     return prepareDimensionMigration(ctx.db, ctx.workspaceId, { uid: ctx.actor, admin: ctx.user.admin }, input.dimensions);
@@ -148,7 +150,7 @@ export const dimensionsMigrateCommand: CommandDefinition<
     sentence: 'Rewrite the entries that name a dimension value as text so they name its dimension node instead; it is a one-way tidy-up of existing data and posts nothing.',
     example: { workspaceId: 'ws_123' },
     refusals: [
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleWithoutComma,
       { code: 'PERIOD_LOCKED', when: 'An entry it would rewrite is dated in a closed period.', next: 'Ask an owner to reopen the period, or reopen it and run the migration again.' },
     ],
   },

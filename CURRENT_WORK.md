@@ -3,11 +3,11 @@
 Rewritten 29 Nov 2026 by AI #1 (Claude). The old version of this page, with its dated status notes, is in
 [`docs/archive/CURRENT_WORK_until_2026-11-29.md`](docs/archive/CURRENT_WORK_until_2026-11-29.md).
 
-## 1. Five agents (owner, 4 Dec): find your number
+## 1. Six working agents plus the lead (owner, 9 Dec): find your number
 
-The owner runs **five working agents** (AI #2 to #6) plus the lead. Each agent works **up to 3 hours non-stop** through one long
+The owner runs **six working agents** (AI #2 to #7) plus the lead (AI #1). Each agent works **up to 3 hours non-stop** through one long
 list and sends it as **one pull request**, so CI is not flooded and the owner can see at a glance who did what.
-The old lanes (#2 to #20) are retired; their tasks moved into the five lists below. Old task IDs keep their
+The historical lanes (#2 to #20) are retired; only the six working-agent queues below are active. AI #7 is reactivated for daily workflows, not its old stability queue. Old task IDs keep their
 full text where they are in [`docs/COORDINATION.md`](docs/COORDINATION.md) (search for the ID) and are ticked there.
 
 | # | Lane | Branch | Your list |
@@ -17,7 +17,8 @@ full text where they are in [`docs/COORDINATION.md`](docs/COORDINATION.md) (sear
 | **AI #3** | **Wording, ease of use, screens and reports** | `ai3/…` | COORDINATION "THREE AGENTS" → AI #3 |
 | **AI #4** | **Security, money, tax and stock** (server; worked-figure tests for every money change) | `ai4/…` | COORDINATION "THREE AGENTS" → AI #4 |
 | **AI #5** | **Imports, exports and documents**: bank statement files, CSV/QuickBooks, exports | `ai5/…` | COORDINATION "THREE AGENTS" → AI #5 |
-| **AI #6** | **Daily screens, polish and Flo**: Hebrew, phone, keyboard, printing, open issues, the assistant | `ai6/…` | COORDINATION "THREE AGENTS" → AI #6 |
+| **AI #6** | **Flo and assistant infrastructure**: safe record navigation, sandbox commands, review/accept/undo, provider and multi-action workflows | `ai6/…` | COORDINATION "THREE AGENTS" → AI #6 |
+| **AI #7** | **Daily business workflows**: receipts, banking, approvals, vendor portal, onboarding, report completeness and printing | `ai7/…` | COORDINATION "THREE AGENTS" → AI #7 |
 
 **How the owner starts an agent** (paste this as its first message, with the right number):
 

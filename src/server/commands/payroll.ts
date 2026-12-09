@@ -1,3 +1,4 @@
+import { id200, optionalBool, nonempty, optionalId200, optionalText500, optionalText300, z } from '../../lib/validation';
 /**
  * Pay runs (U-02, U-10, U-11): posting a run for a pay date, sending it for an owner's approval,
  * approving or sending back a run that waits, turning approval on or off, and undoing a run while its
@@ -9,7 +10,7 @@
  * runner's dated check would answer 400 first. The separate provider CSV import (PAY-1) posts through
  * the runner's transaction and audit writer, and checks every date in the file before posting.
  */
-import { z } from 'zod';
+
 import { approvePayRun, postPayRun, rejectPayRun, setPayrollApproval, setPayrollPosting, undoPayRun } from '../services/payRunService';
 import { preparePayrollImport, preparePayrollJournals, type PayrollImportResult, type PreparedPayrollImport } from '../services/payrollImportService';
 import { FieldValue } from '../db/firestore';
@@ -17,6 +18,10 @@ import { ledgerWrite } from '../services/ledgerDoor';
 import { formatMoney } from '../../lib/moneyFormat';
 import { PAYROLL_COLUMN_SETS, type PayrollTotals } from '../../lib/payrollProviderImport';
 import type { AnyCommandDefinition, CommandAuditSummary, CommandContext, CommandDefinition } from './types';
+
+const bookMissing = { code: 'NOT_FOUND', when: 'The workspace does not exist.', next: 'Check the workspace.' };
+
+const ownerRequired = { code: 'FORBIDDEN', when: 'The caller is not an owner.', next: 'Ask a workspace owner to change it.' };
 
 /**
  * U-02: owners and accountants run payroll. The approval setting is an owner's. Approving and sending
@@ -30,9 +35,9 @@ const RUNNERS = ['owner', 'accountant'] as const;
 const OWNERS = ['owner'] as const;
 const DECIDERS = ['owner', 'accountant'] as const;
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-const accountId = z.string().min(1).max(200);
-const workspaceField = z.string().min(1).max(200).optional();
-const payRunId = z.string().min(1).max(200);
+const accountId = id200;
+const workspaceField = optionalId200;
+const payRunId = id200;
 
 // --------------------------------------------------------------------------- post
 
@@ -44,7 +49,7 @@ export const payRunPostInput = z.object({
   taxExpenseAccountId: accountId,
   liabilitiesAccountId: accountId,
   /* a second run on the same date (a bonus run, say) */
-  again: z.boolean().optional(),
+  again: optionalBool,
   /* U-07: whom this run pays — one pay schedule, or everyone */
   // the same set as `Employee['payFrequency']`, plus 'all' (everyone); a case-sensitive enum, so a
   // misspelled schedule is refused here rather than silently paying nobody
@@ -147,8 +152,8 @@ export const payrollPostingCommand: CommandDefinition<typeof payrollPostingInput
     sentence: 'Turn posting of estimated pay runs on or off for the workspace; do not use it to post a run — that is payroll.run.',
     example: { enabled: true },
     refusals: [
-      { code: 'FORBIDDEN', when: 'The caller is not an owner.', next: 'Ask a workspace owner to change it.' },
-      { code: 'NOT_FOUND', when: 'The workspace does not exist.', next: 'Check the workspace.' },
+      ownerRequired,
+      bookMissing,
     ],
   },
 };
@@ -177,15 +182,15 @@ export const payRunApprovalCommand: CommandDefinition<typeof payRunApprovalInput
     sentence: 'Turn the owner’s approval of payroll on or off; do not use it to approve a particular run — that is payroll.approve.',
     example: { required: true },
     refusals: [
-      { code: 'FORBIDDEN', when: 'The caller is not an owner.', next: 'Ask a workspace owner to change it.' },
-      { code: 'NOT_FOUND', when: 'The workspace does not exist.', next: 'Check the workspace.' },
+      ownerRequired,
+      bookMissing,
     ],
   },
 };
 
 // --------------------------------------------------------------------------- approve / reject
 
-export const payRunApproveInput = z.object({ workspaceId: workspaceField, payRunId, again: z.boolean().optional() }).strict();
+export const payRunApproveInput = z.object({ workspaceId: workspaceField, payRunId, again: optionalBool }).strict();
 
 export const payRunApproveCommand: CommandDefinition<typeof payRunApproveInput, Record<string, unknown>> = {
   name: 'payroll.approve', apiKeyScope: 'write:workspaces',
@@ -212,7 +217,7 @@ export const payRunApproveCommand: CommandDefinition<typeof payRunApproveInput, 
   },
 };
 
-export const payRunRejectInput = z.object({ workspaceId: workspaceField, payRunId, note: z.string().max(500).optional() }).strict();
+export const payRunRejectInput = z.object({ workspaceId: workspaceField, payRunId, note: optionalText500 }).strict();
 
 export const payRunRejectCommand: CommandDefinition<typeof payRunRejectInput, Record<string, unknown>> = {
   name: 'payroll.reject', apiKeyScope: 'write:workspaces',
@@ -244,14 +249,14 @@ export const payRunRejectCommand: CommandDefinition<typeof payRunRejectInput, Re
 const optionalImportAccount = accountId.optional();
 export const payrollImportInput = z.object({
   provider: z.enum(['adp', 'gusto', 'paychex']),
-  csv: z.string().min(1).max(5_000_000).describe('The original provider export as CSV text, including the header row.'),
-  fileName: z.string().max(300).optional(),
+  csv: nonempty.max(5_000_000).describe('The original provider export as CSV text, including the header row.'),
+  fileName: optionalText300,
   accounts: z.object({
     wages: optionalImportAccount, employerTaxExpense: optionalImportAccount, employerBenefitExpense: optionalImportAccount,
     withholdings: optionalImportAccount, deductions: optionalImportAccount, employerTaxLiability: optionalImportAccount,
     employerBenefitLiability: optionalImportAccount, clearing: optionalImportAccount,
   }).strict(),
-  labelDimensionId: z.string().min(1).max(100).describe('Workspace dimension used to split expenses by the label column in the file.').optional(),
+  labelDimensionId: nonempty.max(100).describe('Workspace dimension used to split expenses by the label column in the file.').optional(),
 }).strict();
 
 type PayrollFile = z.output<typeof payrollImportInput>;

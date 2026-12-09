@@ -7,7 +7,7 @@
  */
 import express from 'express';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
-import { z } from 'zod';
+import { nonempty, integer, positiveInt, trimmedText, optionalNonempty, optionalBool, z } from '../../lib/validation';
 import { errorMessage, type RequestUser } from '../auth/requestUser';
 import { getWorkspaceUserRole } from './workspaceRoutes';
 import { inventoryLandedCostCommand, inventoryLandedCostInput, inventoryLandedCostUndoCommand, inventoryLandedCostUndoInput } from '../commands/inventory';
@@ -32,25 +32,25 @@ const membersGate = (roles: readonly string[]): express.RequestHandler => async 
 };
 
 const ChargeSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('bill'), billId: z.string().min(1), line: z.number().int().nonnegative() }),
+  z.object({ kind: z.literal('bill'), billId: nonempty, line: integer.nonnegative() }),
   z.object({
-    kind: z.literal('manual'), amountCents: z.number().int().positive(), accountId: z.string().min(1),
-    allocationId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/, 'allocationId: 8–80 letters, digits, - or _'), description: z.string().trim().max(200).optional(),
+    kind: z.literal('manual'), amountCents: positiveInt, accountId: nonempty,
+    allocationId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/, 'allocationId: 8–80 letters, digits, - or _'), description: trimmedText.max(200).optional(),
   }),
 ]);
 
 export const LandedCostSchema = z.object({
-  workspaceId: z.string().min(1),
+  workspaceId: nonempty,
   charge: ChargeSchema,
-  receiptBillIds: z.array(z.string().min(1)).min(1, 'Choose at least one bill whose goods were received').max(50),
+  receiptBillIds: z.array(nonempty).min(1, 'Choose at least one bill whose goods were received').max(50),
   basis: z.enum(['value', 'quantity', 'weight']),
   weights: z.record(z.string(), z.number().nonnegative()).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date: YYYY-MM-DD').optional(),
-  inventoryAccountId: z.string().min(1).optional(),
-  cogsAccountId: z.string().min(1).optional(),
+  inventoryAccountId: optionalNonempty,
+  cogsAccountId: optionalNonempty,
   /** the planHash of the reviewed dry run: a different plan now is refused (409, with the new plan) */
   expectedPlanHash: z.string().regex(/^[0-9a-f]{32}$/, 'expectedPlanHash: the planHash of the reviewed plan').optional(),
-  dryRun: z.boolean().optional(),
+  dryRun: optionalBool,
 });
 
 landedCostRouter.post('/', membersGate(['owner', 'accountant']), async (req, res) => {

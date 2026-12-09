@@ -1,6 +1,6 @@
 import { guardEffect } from '../services/sandboxEffects';
 import express from "express";
-import { z } from "zod";
+import { nonempty, optionalNonempty, z } from '../../lib/validation';
 import { getPlaidClient, plaidErrorCode, type PlaidClientLike } from '../services/plaidClient';
 import { bankReconnectCommand } from '../commands/bankFeeds';
 import { executeCommand } from '../utils/commandExecutor';
@@ -34,7 +34,7 @@ function sendError(res: express.Response, message: string, status = 500) {
 
 const ledgerWriters = requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']);
 
-const linkTokenSchema = z.object({ workspaceId: z.string().min(1), bankId: z.string().min(1).optional() });
+const linkTokenSchema = z.object({ workspaceId: nonempty, bankId: optionalNonempty });
 
 /** A Link token: a new connection, or with bankId the update-mode token to reconnect it. */
 plaidRouter.post("/create_link_token", ledgerWriters, async (req, res) => {
@@ -65,9 +65,9 @@ plaidRouter.post("/create_link_token", ledgerWriters, async (req, res) => {
 });
 
 const exchangeSchema = z.object({
-  workspaceId: z.string().min(1),
-  public_token: z.string().min(1),
-  accountId: z.string().min(1).optional(),
+  workspaceId: nonempty,
+  public_token: nonempty,
+  accountId: optionalNonempty,
   institutionName: z.string().max(200).optional(),
 });
 
@@ -342,7 +342,7 @@ export async function syncOneBank(
   }
 }
 
-const syncSchema = z.object({ workspaceId: z.string().min(1), accountId: z.string().min(1).optional() });
+const syncSchema = z.object({ workspaceId: nonempty, accountId: optionalNonempty });
 
 /** Last 30 days of transactions from this workspace's connections (optionally one bank account). */
 // AF-001: a sync stores bank lines, so it is a write to the books (owner, accountant, bookkeeper)

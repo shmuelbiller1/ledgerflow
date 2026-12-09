@@ -4,9 +4,9 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part111,
-    "customerId": COMMAND_SCHEMA_PARTS.part111,
-    "rmaId": COMMAND_SCHEMA_PARTS.part111,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part112,
+    "customerId": COMMAND_SCHEMA_PARTS.part112,
+    "rmaId": COMMAND_SCHEMA_PARTS.part112,
     "action": {
       "type": "string",
       "enum": [
@@ -26,9 +26,9 @@ export const COMMAND_INPUT_SCHEMA = {
         "closed"
       ]
     },
-    "note": COMMAND_SCHEMA_PARTS.part72,
-    "creditNoteId": COMMAND_SCHEMA_PARTS.part111,
-    "requestKey": COMMAND_SCHEMA_PARTS.part131
+    "note": COMMAND_SCHEMA_PARTS.part73,
+    "creditNoteId": COMMAND_SCHEMA_PARTS.part112,
+    "requestKey": COMMAND_SCHEMA_PARTS.part132
   },
   "required": [
     "customerId",

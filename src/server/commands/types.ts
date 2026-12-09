@@ -5,6 +5,10 @@ import type { MeteredResource } from '../middleware/planCapacity';
 import type { z } from 'zod';
 
 export const COMMAND_ROLES = ['owner', 'accountant', 'bookkeeper', 'viewer'] as const;
+// Frozen role sets prevent one definition from mutating another's shared authorization policy.
+export const WRITERS = Object.freeze(['owner', 'accountant', 'bookkeeper'] as const);
+export const ACCOUNTANTS = Object.freeze(['owner', 'accountant'] as const);
+export const OWNERS = Object.freeze(['owner'] as const);
 export type CommandRole = typeof COMMAND_ROLES[number];
 export type CommandRisk = 'normal' | 'high';
 export type ApiKeyCommandScope =

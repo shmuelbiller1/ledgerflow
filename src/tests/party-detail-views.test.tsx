@@ -22,7 +22,10 @@ const card = (label: RegExp) => screen.getByText(label).parentElement!.textConte
 describe('party pages', () => {
   beforeEach(() => {
     stubFetch(404);
+    setComponentWorkspace('owner', 'USD');
+    markComponentCollectionsLoaded('accounts', 'bills', 'customers', 'invoices', 'payments', 'vendors');
     useLedgerStore.setState({
+      truncatedCollections: {},
       customers: [makeCustomer({ id: 'c1', name: 'Acme' })],
       vendors: [makeVendor({ id: 'v1', name: 'Power Co' })],
       invoices: [

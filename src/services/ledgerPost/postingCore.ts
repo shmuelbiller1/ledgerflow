@@ -1,4 +1,4 @@
-import { ChartAccount, Transaction, TransactionLine, Workspace, Invoice, Bill, InventoryItem } from '../../types';
+import { ChartAccount, Transaction, TransactionLine, Workspace, Invoice, Bill, InventoryItem, DimensionNode } from '../../types';
 import type { LineAccountWeight } from '../../kernel/templates/TransactionTemplates';
 import { isLockedDate } from '../../lib/periodLock';
 import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
@@ -32,6 +32,8 @@ export interface LedgerPostContext {
   transactions?: Transaction[];
   workspaces?: Workspace[];
   inventory?: InventoryItem[];
+  /** BF-05: Location label values so invoice/bill posting can distinguish consignor (`from-supplier`) stock */
+  dimensionNodes?: DimensionNode[];
   idempotencyKey?: string;
   bypassPost?: boolean;
   uid?: string;
@@ -61,6 +63,7 @@ export interface PostingHost {
   transactions(): Transaction[];
   invoices(): Invoice[];
   workspaces(): Workspace[];
+  dimensionNodes?(): DimensionNode[];
   lockDate(): string | null;
   lockException(): unknown;
   loadInventory(documentData: Partial<Invoice> | Partial<Bill>): Promise<InventoryItem[]>;
@@ -179,6 +182,11 @@ function baseCurrencyOf(workspaceId: string, context?: LedgerPostContext): strin
 function requiredCurrency(currency: string | undefined, txId: string): string {
   if (!currency) throw new Error(`Entry ${txId} records no currency, so its reversal cannot say what its amounts are in.`);
   return currency;
+}
+
+/** The label axes the browser has loaded, for a posting that must put every line on its labels (DIM-1). */
+export function getDimensionNodes(context?: LedgerPostContext): DimensionNode[] {
+  return context?.dimensionNodes || host?.dimensionNodes?.() || [];
 }
 
 /** The lock exception (a reopened range): the given context's when it sets the lock, else the browser's own. */

@@ -1,4 +1,6 @@
-import { z } from 'zod';
+import { OWNERS } from './types';
+import { signInRequired } from './sharedRefusals';
+import { trimmedText, optionalBool, z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 
 /**
@@ -15,7 +17,7 @@ import type { CommandDefinition } from './types';
  * runner asks only for a signed-in person. `workspace.create` is the one command whose workspace is the row it
  * writes, which is why it cannot be workspace-scoped.
  */
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => trimmedText.max(max);
 
 export const userProvisionInput = z.object({}).strict();
 
@@ -31,7 +33,7 @@ export type UserProvisionResult = { profile: UserProfileRow; created: boolean };
 export const userProvisionCommand: CommandDefinition<typeof userProvisionInput, UserProvisionResult> = {
   name: 'user.provision', apiKeyScope: 'write:workspaces',
   input: userProvisionInput,
-  roles: ['owner'],
+  roles: OWNERS,
   scope: 'person',
   async handler(ctx, tx) {
     const ref = ctx.db.collection('users').doc(ctx.actor);
@@ -68,7 +70,7 @@ export const userProvisionCommand: CommandDefinition<typeof userProvisionInput, 
     example: {},
     refusals: [
       { code: 'INVALID_INPUT', when: 'The input carries any field.', next: 'Send an empty object: the profile is built from the signed-in person.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'workspace.create', label: 'Open your first workspace' }],
   },
@@ -84,7 +86,7 @@ export const workspaceCreateInput = z.object({
    * instead of opening a second empty book, and it keeps working after that workspace is deleted or purged,
    * because the answer is read from the row and not from a replay of an old request.
    */
-  personal: z.boolean().optional(),
+  personal: optionalBool,
 }).strict();
 type WorkspaceCreateInput = z.output<typeof workspaceCreateInput>;
 
@@ -102,7 +104,7 @@ const personalWorkspaceId = (uid: string) => `personal-${Buffer.from(uid, 'utf8'
 export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInput, WorkspaceCreateResult> = {
   name: 'workspace.create', apiKeyScope: 'write:workspaces',
   input: workspaceCreateInput,
-  roles: ['owner'],
+  roles: OWNERS,
   scope: 'person',
   async handler(ctx, tx, input: WorkspaceCreateInput) {
     // the caller owns what it creates, on the same field the database's `lf_ws_role` already reads
@@ -158,7 +160,7 @@ export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInp
     example: { name: 'Personal Workspace', businessType: 'personal', currency: 'USD', personal: true },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The currency is not three letters, or the input carries unexpected fields.', next: 'Send a name, a business type and a three-letter currency, or nothing at all.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'workspace.modules', label: 'Choose which screens this workspace shows' }],
   },

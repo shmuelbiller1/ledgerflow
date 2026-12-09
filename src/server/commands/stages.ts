@@ -1,10 +1,11 @@
-import { z } from 'zod';
+import { WRITERS, ACCOUNTANTS } from './types';
+import { optionalAny, z } from '../../lib/validation';
 import { STAGE_KINDS, stagesProblem, type StageKind, type StageSets } from '../../lib/stages';
 import { readStages, defineStagesInTransaction, moveToStageInTransaction, StageError } from '../services/stageService';
 import type { CommandDefinition } from './types';
 
-export const stageDefineInput = z.object({ sets: z.unknown().optional() }).strict();
-export const stageMoveInput = z.object({ kind: z.unknown().optional(), id: z.unknown().optional(), stage: z.unknown().optional() }).strict();
+export const stageDefineInput = z.object({ sets: optionalAny }).strict();
+export const stageMoveInput = z.object({ kind: optionalAny, id: optionalAny, stage: optionalAny }).strict();
 
 type StageDefineInput = z.output<typeof stageDefineInput>;
 type StageMoveInput = z.output<typeof stageMoveInput>;
@@ -14,7 +15,7 @@ type StageMoveResult = Awaited<ReturnType<typeof moveToStageInTransaction>>;
 export const stageDefineCommand: CommandDefinition<typeof stageDefineInput, StageDefineResult> = {
   name: 'stages.define', apiKeyScope: 'write:workspaces',
   input: stageDefineInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: StageDefineInput) {
     return defineStagesInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, sets: input.sets,
@@ -54,7 +55,7 @@ export const stageDefineCommand: CommandDefinition<typeof stageDefineInput, Stag
 export const stageMoveCommand: CommandDefinition<typeof stageMoveInput, StageMoveResult> = {
   name: 'stages.move', apiKeyScope: 'write:workspaces',
   input: stageMoveInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: StageMoveInput) {
     return moveToStageInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,

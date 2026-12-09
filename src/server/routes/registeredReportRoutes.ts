@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from 'zod';
+import { trimmedNonempty, z } from '../../lib/validation';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import type { ReportReadScope } from '../reports/readScope';
 import { serverProvenance } from '../../lib/reportProvenance';
@@ -22,7 +22,7 @@ export interface RegisteredReportCacheAdapter {
   write(key: string | null, workspaceId: string, output: ReportOutput): void;
 }
 
-const listQuerySchema = z.object({ workspaceId: z.string().trim().min(1).max(200) });
+const listQuerySchema = z.object({ workspaceId: trimmedNonempty.max(200) });
 const RESERVED_KEYS = new Set(['workspaceId', 'format', 'locale', '_read']);
 
 function mapRegistryError(res: express.Response, err: unknown): void {

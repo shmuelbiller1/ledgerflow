@@ -1,8 +1,11 @@
-import { z } from 'zod';
+import { trimmedText, optionalBool, positiveNumber, recordId, nonnegativeSafeInteger, trimmedLabel120, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import { getLocalDateISO } from '../../lib/calendarDate';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
 import type { CommandContext, CommandDefinition } from './types';
+
+const quoteMissing = { code: 'NOT_FOUND', when: 'The quote is not in the selected workspace.', next: 'Reload the quotes and choose one in this workspace.' };
 
 /** The quote a read found, when it belongs to this workspace; otherwise 404 NOT_FOUND (one check for every door here). */
 function ownQuote(ctx: CommandContext, snapshot: { exists: boolean; data(): unknown }): EstimateRow {
@@ -32,28 +35,28 @@ function ownQuote(ctx: CommandContext, snapshot: { exists: boolean; data(): unkn
  * invoice itself is created by `invoice.create` (the screen calls it first and passes the id here). Nothing here posts,
  * moves a balance or changes a report figure — an estimate is a promise, not a posting.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
-const cents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-const text = (max: number) => z.string().trim().max(max);
+const idSchema = recordId;
+const cents = nonnegativeSafeInteger;
+const text = (max: number) => trimmedText.max(max);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date is YYYY-MM-DD');
 
 const lineSchema = z.object({
   itemId: text(200).optional(),
   /** W-08: the vendor buys the units and ships them straight to the customer (no stock moves) */
-  dropShip: z.boolean().optional(),
+  dropShip: optionalBool,
   description: text(300).min(1),
-  quantity: z.number().positive().max(1_000_000),
+  quantity: positiveNumber.max(1_000_000),
   unitPriceCents: cents,
   amountCents: cents,
 }).strict();
 
 /** A milestone is a share of the order with an optional date; invoicing one writes `invoicedAt`. */
 const milestoneSchema = z.object({
-  id: z.string().trim().min(1).max(120),
+  id: trimmedLabel120,
   label: text(80).min(1),
-  percent: z.number().positive().max(100),
+  percent: positiveNumber.max(100),
   due: day.optional(),
-  invoicedAt: z.string().trim().max(40).optional(),
+  invoicedAt: trimmedText.max(40).optional(),
 }).strict();
 
 const STATUSES = ['draft', 'sent', 'accepted', 'declined', 'converted', 'expired'] as const;
@@ -177,7 +180,7 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
     refusals: [
       { code: 'INVALID_INPUT', when: 'A line, a milestone (>20, adding past 100%) or a date is not one the screen could have produced, or a new quote has no number.', next: 'Send the number the series gave it, whole cents, and dates as YYYY-MM-DD.' },
       { code: 'CONFLICT', when: 'The quote is already accepted, declined or converted and the change touches its lines or total.', next: 'Write a new quote; an accepted order\'s terms are what the customer agreed to.' },
-      { code: 'NOT_FOUND', when: 'The quote is not in the selected workspace.', next: 'Reload the quotes and choose one in this workspace.' },
+      quoteMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to write the quote.' },
     ],
     next: [{ command: 'estimate.status', label: 'Accept, decline or convert it' }],
@@ -238,7 +241,7 @@ export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput
     refusals: [
       { code: 'CONFLICT', when: 'The quote is already converted, or the stage it is in cannot go to the one asked for.', next: 'Write a new quote, or invoice the order instead of re-staging it.' },
       { code: 'INVALID_INPUT', when: 'A conversion does not name the invoice that took the quote over.', next: 'Create the invoice first, then pass its id.' },
-      { code: 'NOT_FOUND', when: 'The quote is not in the selected workspace.', next: 'Reload the quotes and choose one in this workspace.' },
+      quoteMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to move it.' },
     ],
     next: [{ command: 'estimate.save', label: 'Change its terms' }],

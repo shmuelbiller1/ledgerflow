@@ -4,14 +4,14 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part111,
-    "name": COMMAND_SCHEMA_PARTS.part111,
+    "id": COMMAND_SCHEMA_PARTS.part112,
+    "name": COMMAND_SCHEMA_PARTS.part112,
     "fileUrl": {
       "type": "string",
       "minLength": 1,
       "maxLength": 8000000
     },
-    "mimeType": COMMAND_SCHEMA_PARTS.part62,
+    "mimeType": COMMAND_SCHEMA_PARTS.part63,
     "sizeBytes": {
       "type": "integer",
       "minimum": 0,
@@ -20,14 +20,14 @@ export const COMMAND_INPUT_SCHEMA = {
     "tags": {
       "maxItems": 20,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part58
+      "items": COMMAND_SCHEMA_PARTS.part59
     },
-    "source": COMMAND_SCHEMA_PARTS.part58,
-    "linkedCollection": COMMAND_SCHEMA_PARTS.part58,
-    "linkedId": COMMAND_SCHEMA_PARTS.part63,
-    "linkedLabel": COMMAND_SCHEMA_PARTS.part62,
-    "linkedTransactionId": COMMAND_SCHEMA_PARTS.part63,
-    "ocrText": COMMAND_SCHEMA_PARTS.part77
+    "source": COMMAND_SCHEMA_PARTS.part59,
+    "linkedCollection": COMMAND_SCHEMA_PARTS.part59,
+    "linkedId": COMMAND_SCHEMA_PARTS.part64,
+    "linkedLabel": COMMAND_SCHEMA_PARTS.part63,
+    "linkedTransactionId": COMMAND_SCHEMA_PARTS.part64,
+    "ocrText": COMMAND_SCHEMA_PARTS.part78
   },
   "additionalProperties": false
 } as const;

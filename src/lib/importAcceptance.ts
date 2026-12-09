@@ -69,12 +69,15 @@ export function readSourceTrialBalance(csv: string, currency?: string): SourceTr
   const money = (amount: number) => formatDecimal(amount, currency);
   const rows = parseCsv(csv);
   const problems: string[] = [];
-  const headerAt = rows.findIndex(r => r.some(c => /^debit$/i.test(c.trim())) && r.some(c => /^credit$/i.test(c.trim())));
+  const headerAt = rows.findIndex(r =>
+    r.some(c => /^(?:ytd\s+)?debit$/i.test(c.trim())) &&
+    r.some(c => /^(?:ytd\s+)?credit$/i.test(c.trim())),
+  );
   if (headerAt < 0) return { lines: [], totalDebitCents: 0, totalCreditCents: 0, problems: ['No header row with "Debit" and "Credit" columns was found'] };
-  const header = rows[headerAt].map(c => c.trim().toLowerCase());
-  const debitCol = header.indexOf('debit');
-  const creditCol = header.indexOf('credit');
-  const codeCol = header.findIndex(h => ['code', 'account #', 'account no', 'account number', 'num'].includes(h));
+  const header = rows[headerAt].map(c => c.trim().replace(/\s+/g, ' ').toLowerCase());
+  const debitCol = header.findIndex(h => h === 'debit' || h === 'ytd debit');
+  const creditCol = header.findIndex(h => h === 'credit' || h === 'ytd credit');
+  const codeCol = header.findIndex(h => ['code', 'account code', 'account #', 'account no', 'account number', 'num'].includes(h));
   const accountCol = Math.max(0, header.findIndex(h => h === 'account' || h === 'account name' || h === 'name'));
   const lines: SourceLine[] = [];
   let fileTotal: { debit: number; credit: number } | null = null;

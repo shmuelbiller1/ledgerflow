@@ -1,10 +1,15 @@
+import { trimmedText, optionalBool, unknownDict, recordId, z } from '../../lib/validation';
+import { WRITERS, ACCOUNTANTS } from './types';
+
 import { randomUUID } from 'node:crypto';
-import { z } from 'zod';
+
 import { HttpError } from '../auth/requestUser';
 import { accountParentProblem, type AccountGroupMember } from '../../lib/accountGroups';
 import { ChartAccountSchema } from '../../schemas';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
 import type { CommandContext, CommandDefinition } from './types';
+
+const accountMissing = { code: 'NOT_FOUND', when: 'The account is not in the selected workspace.', next: 'Reload the chart and choose an account in this workspace.' };
 
 /**
  * One account's own fields, changed as a command instead of four `updateDoc` calls.
@@ -28,8 +33,8 @@ import type { CommandContext, CommandDefinition } from './types';
  * neither is `isSystem` — an account's balance comes from the entries that name it, and an account cannot promote
  * itself to a system account to escape this command's own rule.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
-const text = (max: number) => z.string().trim().max(max);
+const idSchema = recordId;
+const text = (max: number) => trimmedText.max(max);
 
 export const chartAccountUpdateInput = z.object({
   id: idSchema,
@@ -38,11 +43,11 @@ export const chartAccountUpdateInput = z.object({
   description: text(2000).optional(),
   category: text(120).optional(),
   /** the group this account sits inside; `null` takes it back to the top level */
-  parentId: z.string().trim().max(200).nullable().optional(),
+  parentId: trimmedText.max(200).nullable().optional(),
   /** archive (hidden from pickers, history kept) or bring back; the two halves of the flag move together */
-  archived: z.boolean().optional(),
+  archived: optionalBool,
   /** one month's workpaper: `{ '2026-01': { … } }`, merged per month rather than replaced */
-  workpapers: z.record(z.string().regex(/^\d{4}-\d{2}$/, 'A workpaper month is YYYY-MM'), z.record(z.string(), z.unknown())).optional(),
+  workpapers: z.record(z.string().regex(/^\d{4}-\d{2}$/, 'A workpaper month is YYYY-MM'), unknownDict).optional(),
 }).strict();
 
 /** Accounts are the shape of the books: an owner or an accountant, the same pair the database calls admin. */
@@ -156,7 +161,7 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
     refusals: [
       { code: 'CONFLICT', when: 'The code of a system account is being changed, or the group would be the wrong type, a loop, or more than three levels deep.', next: 'Leave a system account\'s code alone, and put the account in a group of its own type.' },
       { code: 'INVALID_INPUT', when: 'The payload names a field the account does not keep (a balance or `isSystem` is one), or a workpaper month is not YYYY-MM.', next: 'Send only the account\'s own fields.' },
-      { code: 'NOT_FOUND', when: 'The account is not in the selected workspace.', next: 'Reload the chart and choose an account in this workspace.' },
+      accountMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or an accountant.', next: 'Ask a workspace owner or accountant to change the chart.' },
     ],
     next: [{ command: 'workspace.dimensionnode', label: 'Change what the labels say' }],
@@ -184,9 +189,9 @@ export const chartAccountCreateInput = z.object({
   type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']),
   category: text(120).optional(),
   description: text(2000).optional(),
-  parentId: z.string().trim().max(200).nullable().optional(),
+  parentId: trimmedText.max(200).nullable().optional(),
   /** the date the account is opened, as the row keeps it; the server stamps `createdAt` */
-  asOfDate: z.string().trim().max(40).optional(),
+  asOfDate: trimmedText.max(40).optional(),
 }).strict();
 
 type CreateInput = z.output<typeof chartAccountCreateInput>;
@@ -300,7 +305,7 @@ const ACCOUNT_REFERENCES: ReadonlyArray<{ collection: string; fields: readonly s
 export const chartAccountDeleteCommand: CommandDefinition<typeof chartAccountDeleteInput, AccountRemoved> = {
   name: 'chartaccount.delete', apiKeyScope: 'write:ledger',
   input: chartAccountDeleteInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx: CommandContext, tx, input: DeleteInput) {
     const ref = ctx.db.collection('chartAccounts').doc(input.id);
     const snapshot = await tx.get(ref);
@@ -369,7 +374,7 @@ export const chartAccountDeleteCommand: CommandDefinition<typeof chartAccountDel
     sentence: 'Delete an account that nothing names; do not use it to retire an account that has history — archiving keeps the history and hides the account from pickers.',
     example: { id: 'acc-1010' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'The account is not in the selected workspace.', next: 'Reload the chart and choose an account in this workspace.' },
+      accountMissing,
       { code: 'CONFLICT', when: 'The account is a system account, or a transaction, entry, budget, line or rule names it.', next: 'Archive the account instead — chartaccount.update with archived: true.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or an accountant.', next: 'Ask a workspace owner or accountant to delete the account.' },
     ],
@@ -396,7 +401,7 @@ function accountIdConflict() {
 export const chartAccountRegisterCommand: CommandDefinition<typeof chartAccountRegisterInput, { account: RegisteredAccount }> = {
   name: 'chartaccount.register', apiKeyScope: 'write:ledger',
   input: chartAccountRegisterInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   allowPlatformAdmin: true,
   async authorizeInput(ctx) {
     if (!ctx.user.admin) await assertDeveloperUsageQuota(ctx.db, ctx.workspaceId, ctx.workspace);

@@ -1,4 +1,4 @@
-import { isForbidden } from '../http/serverKit';
+import { isForbidden, refusalStatus } from '../http/serverKit';
 import { errorMessage, requestUser } from "../auth/requestUser";
 import { formatTzDate, sendError, authorizeWorkspace, authenticate } from "../http/serverKit";
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
@@ -61,7 +61,11 @@ export function registerLabelingRoutes(app: express.Express, _ctx: ServerContext
         sampleCapped: posted.length > ANOMALY_SAMPLE_LIMIT || snapshot.docs.length >= ANOMALY_FETCH_LIMIT,
       });
     } catch (error) {
-      sendError(res, "Failed to run anomaly scan", 500, errorMessage(error));
+      const msg = errorMessage(error);
+      if (isForbidden(msg) || msg === "Workspace not found.") return sendError(res, "Forbidden", 403);
+      if (refusalStatus(msg) === 402) return sendError(res, msg, 500);
+      if (msg.startsWith("QUOTA_EXCEEDED")) return sendError(res, "Quota exceeded", 429);
+      sendError(res, "Failed to run anomaly scan", 500);
     }
   });
 

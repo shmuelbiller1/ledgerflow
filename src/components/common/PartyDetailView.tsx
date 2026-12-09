@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { DollarSign, FileText } from 'lucide-react';
 import { PARTY_SIDES, type PartySide } from '../../config/partySides';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useScopedRecord } from '../../hooks/useScopedRecord';
 import { daysOverdue, outstandingBaseCents, partyStats } from '../../lib/aging';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { offeredSteps } from '../../hooks/useCommand';
@@ -22,6 +23,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import type { Bill, Customer, Invoice, Vendor } from '../../types';
 import CustomerTaxCertificatesButton from '../sales/CustomerTaxCertificatesButton';
 import CustomerPortalLink from '../sales/CustomerPortalLink';
+import CustomerActivityTimeline from '../sales/CustomerActivityTimeline';
 import VendorTaxRecordsButton from '../purchases/VendorTaxRecordsButton';
 import AttachmentsPanel from './AttachmentsPanel';
 import PartyProfilePanel from './PartyProfilePanel';
@@ -57,23 +59,33 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
   const partyKey = side === 'customer' ? 'customers' : 'vendors';
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const guest = useAuthStore(s => s.isGuest && !s.user);
+  const userId = useAuthStore(s => s.user?.uid || '');
   const partyLoaded = useDataNeedsStore(s => s.loaded[partyKey]);
   const loadedWorkspace = useDataNeedsStore(s => s.loadedWorkspaceId);
-  const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.[partyKey]));
-  const current = !scopedLink || (!!workspaceId && loadedWorkspace === workspaceId);
+  const truncated = useLedgerStore(s => s.truncatedCollections);
+  const capped = Boolean(truncated?.[partyKey]);
+  const current = !scopedLink || (!!workspaceId && loadedWorkspace === workspaceId && (guest || !!userId));
+  const docKey = side === 'customer' ? 'invoices' : 'bills';
+  const totalsReady = !dataHealth.loadingKeys.some(key => key === docKey || key === 'payments')
+    && !dataHealth.failedKeys.some(key => key === docKey || key === 'payments')
+    && !truncated?.[docKey] && !truncated?.payments;
   const dataNotice = <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message}
     onRetry={dataHealth.retry} what={`this ${config.partySingular.toLowerCase()}`} />;
 
-  const party = useMemo(() => current ? parties.find(p => p.id === partyId && (!scopedLink || p.workspaceId === workspaceId)) : undefined, [parties, partyId, current, scopedLink, workspaceId]);
+  const listedParty = useMemo(() => current ? parties.find(p => p.id === partyId && (!scopedLink || p.workspaceId === workspaceId)) : undefined, [parties, partyId, current, scopedLink, workspaceId]);
+  const direct = useScopedRecord<Customer | Vendor>({ enabled: scopedLink && current && !!partyLoaded && capped && !listedParty,
+    collection: partyKey, id: partyId, workspaceId, sessionKey: guest ? 'guest' : userId });
+  const party = listedParty || direct.record;
   const documents = useMemo<Array<Invoice | Bill>>(() => {
-    if (side === 'customer') return invoices.filter(invoice => invoice.customerId === partyId);
-    return bills.filter(bill => bill.vendorId === partyId);
-  }, [bills, invoices, partyId, side]);
+    if (side === 'customer') return invoices.filter(invoice => invoice.customerId === partyId && (!scopedLink || invoice.workspaceId === workspaceId));
+    return bills.filter(bill => bill.vendorId === partyId && (!scopedLink || bill.workspaceId === workspaceId));
+  }, [bills, invoices, partyId, side, scopedLink, workspaceId]);
   const partyPayments = useMemo(() => payments.filter(payment =>
     payment.contactId === partyId &&
+    (!scopedLink || payment.workspaceId === workspaceId) &&
     payment.direction === config.paymentDirection &&
     payment.status !== 'void'
-  ), [config.paymentDirection, partyId, payments]);
+  ), [config.paymentDirection, partyId, payments, scopedLink, workspaceId]);
 
   // Still owed, overdue, lifetime and payments are in the base currency (src/lib/aging.ts).
   const today = getLocalDateISO();
@@ -92,7 +104,13 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
   if (loading && !party && dataHealth.loadingKeys.includes(partyKey)) {
     return <div className="p-4 sm:p-6"><LoadingState what={config.partySingular.toLowerCase()} /></div>;
   }
-  if (!party && capped) {
+  if (!party && capped && scopedLink && direct.status === 'loading') {
+    return <div className="p-4 sm:p-6"><LoadingState what={config.partySingular.toLowerCase()} /></div>;
+  }
+  if (!party && capped && scopedLink && direct.status === 'error') {
+    return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={`${config.partySingular} unavailable`} description="The record could not be checked. Try again." actionLabel={`Back to ${config.partyPlural}`} onAction={onBack} /><button type="button" onClick={direct.retry}>Try again</button></div>;
+  }
+  if (!party && capped && (!scopedLink || direct.status === 'idle')) {
     return <div className="p-4 sm:p-6"><EmptyState title={language === 'he' ? 'הרשומה אינה ברשימה שנטענה' : `${config.partySingular} not in the loaded list`} description={language === 'he' ? 'רשימת אנשי הקשר חלקית, ולכן לא ניתן היה לבדוק את הרשומה.' : 'The contact list is incomplete, so this record could not be checked.'} actionLabel={`Back to ${config.partyPlural}`} onAction={onBack} /></div>;
   }
   if (!party) {
@@ -109,12 +127,12 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
   const nextStepAction = onNewDocument && next && !isArchivedParty(party) && roleMayRun(target?.roles, role)
     ? { label: next.label, onClick: () => onNewDocument(party) }
     : undefined;
-  const metrics: RecordMetric[] = [
+  const metrics: RecordMetric[] = ([
     { id: 'outstanding', label: config.detail.outstandingLabel, value: formatCurrency(stats.outstandingCents, baseCurrency) },
     { id: 'overdue', label: config.detail.overdueLabel, value: formatCurrency(stats.overdueCents, baseCurrency), tone: stats.overdueCents > 0 ? 'danger' : 'default' },
     { id: 'lifetime', label: config.detail.lifetimeLabel, value: formatCurrency(stats.lifetimeCents, baseCurrency), tone: side === 'customer' ? 'positive' : 'default' },
     { id: 'payments', label: config.detail.paymentsLabel, value: formatCurrency(stats.paymentsCents, baseCurrency), tone: 'positive' },
-  ];
+  ] satisfies RecordMetric[]).map(metric => totalsReady ? metric : { ...metric, value: 'Not available', tone: 'default', hint: 'Related lists are incomplete.' });
 
   return (
     <RecordPage
@@ -127,7 +145,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
       subtitle={<>{party.email || 'No email'} | {party.phone || 'No phone'}{side === 'vendor' ? ` | ${(party as Vendor).category || 'Standard Vendor Category'}` : ''}</>}
       metrics={metrics}
       nextStepAction={nextStepAction}
-      banner={dataNotice}
+      banner={<>{dataNotice}{!totalsReady && <p role="status" className="rounded-xl border border-[var(--line)] p-3 text-sm">Related documents or payments are still loading, failed, or are incomplete. Totals are unavailable and the lists below are only a preview.</p>}</>}
       related={
         <>
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
@@ -175,7 +193,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
               );
             })}
             {documents.length === 0 && (
-              <div className="p-8 text-center text-[var(--muted)] dark:text-slate-400">{config.detail.emptyDocuments}</div>
+              <div className="p-8 text-center text-[var(--muted)] dark:text-slate-400">{totalsReady ? config.detail.emptyDocuments : 'No documents in the loaded preview.'}</div>
             )}
           </div>
         </div>
@@ -206,7 +224,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
               </div>
             ))}
             {partyPayments.length === 0 && (
-              <div className="p-8 text-center text-[var(--muted)] dark:text-slate-400">{config.detail.emptyPayments}</div>
+              <div className="p-8 text-center text-[var(--muted)] dark:text-slate-400">{totalsReady ? config.detail.emptyPayments : 'No payments in the loaded preview.'}</div>
             )}
           </div>
         </div>
@@ -216,9 +234,17 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
     >
       {side === 'customer' ? <CustomerTaxCertificatesButton /> : <VendorTaxRecordsButton />}
       <PartyProfilePanel side={side} party={party} />
-      <PartyLinkPanel side={side} partyId={partyId} />
-      <UnappliedPayments side={side} partyId={partyId} />
+      <PartyLinkPanel side={side} partyId={partyId} directParty={!listedParty ? party : undefined} scopedWorkspaceId={scopedLink ? workspaceId : undefined} />
+      <UnappliedPayments side={side} partyId={partyId} scopedWorkspaceId={scopedLink ? workspaceId : undefined} />
       {side === 'customer' && <CustomerPortalLink customer={party as Customer} />}
+      {side === 'customer' && (
+        <CustomerActivityTimeline
+          customer={party as Customer}
+          invoices={documents as Invoice[]}
+          payments={partyPayments}
+          baseCurrency={baseCurrency}
+        />
+      )}
     </RecordPage>
   );
 }
