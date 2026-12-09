@@ -8,9 +8,9 @@ import pg from 'pg';
 import { Firestore } from '../server/db/pgFirestore';
 import { applyJsonBodyParser } from '../server/http/securityMiddleware';
 import { SharedRateLimiter } from '../server/middleware/sharedRateLimiter';
-import { registerVendorUploadRoutes } from '../server/routes/vendorUploadRoutes';
+import { clientKey, registerVendorUploadRoutes } from '../server/routes/vendorUploadRoutes';
 import { hashVendorToken, mintVendorLink } from '../server/services/vendorPortalService';
-import { VENDOR_UPLOAD_LIMITS } from '../server/services/vendorUploadService';
+import { safeUploadName, VENDOR_UPLOAD_LIMITS } from '../server/services/vendorUploadService';
 
 /**
  * G-17 (#1207) step 2 on the real migrated Postgres: the public upload route, tests 1–7 and 10 of
@@ -179,16 +179,42 @@ describe('G-17 vendor upload route', { skip: !process.env.LF_TEST_DATABASE_URL &
     }
   });
 
-  test('4: a file over 7 MB is a 413 and a request over 10 MB is a 413; nothing is kept', async () => {
+  test('4: a file over 3 MB is a 413 and a body over 4.4 MB is a 413 (Vercel refuses 4.5 MB); nothing is kept', async () => {
     const { token } = await link();
     const before = (await rows('vendorUploads')).length;
-    const over7 = Buffer.concat([pdf(), Buffer.alloc(VENDOR_UPLOAD_LIMITS.fileBytes + 1024, 0x20)]);
-    const first = await send(token, { fileName: 'big.pdf', fileUrl: dataUrl('application/pdf', over7) });
+    const overFile = Buffer.concat([pdf(), Buffer.alloc(VENDOR_UPLOAD_LIMITS.fileBytes + 1024, 0x20)]);
+    const first = await send(token, { fileName: 'big.pdf', fileUrl: dataUrl('application/pdf', overFile) });
     assert.equal(first.status, 413);
-    const over10 = Buffer.alloc(8 * 1024 * 1024, 0x20);
-    const second = await send(token, { fileName: 'huge.pdf', fileUrl: dataUrl('application/pdf', over10) });
+    const overBody = Buffer.alloc(Math.ceil(VENDOR_UPLOAD_LIMITS.bodyBytes * 0.8), 0x20);
+    const second = await send(token, { fileName: 'huge.pdf', fileUrl: dataUrl('application/pdf', overBody) });
     assert.equal(second.status, 413);
+    assert.ok(VENDOR_UPLOAD_LIMITS.bodyBytes < 4.5 * 1024 * 1024, 'under the hosting limit');
+    assert.ok(Math.ceil(VENDOR_UPLOAD_LIMITS.fileBytes / 3) * 4 + 4096 < VENDOR_UPLOAD_LIMITS.bodyBytes, 'a file at the limit fits the body');
     assert.equal((await rows('vendorUploads')).length, before);
+  });
+
+  test('a body is read only for a live link: a large body to an unknown link gets the plain 404', async () => {
+    const response = await send(`vup_${crypto.randomBytes(32).toString('base64url')}`, { fileName: 'x.pdf', fileUrl: dataUrl('application/pdf', Buffer.alloc(3 * 1024 * 1024, 0x20)) });
+    assert.equal(response.status, 404);
+  });
+
+  test('3: a long name keeps its extension when cut, so a refused extension cannot appear', async () => {
+    assert.equal(safeUploadName(`${'x'.repeat(115)}.html.pdf`).endsWith('.pdf'), true);
+    assert.equal(safeUploadName(`${'x'.repeat(115)}.html.pdf`).length, 120);
+    assert.equal(safeUploadName('../../etc/a<b>.pdf'), 'a_b_.pdf');
+    const { token } = await link();
+    const response = await send(token, { fileName: `${'x'.repeat(115)}.html.pdf`, fileUrl: dataUrl('application/pdf', pdf()) });
+    assert.equal(response.status, 201);
+    const stored = (await rows('documents')).map(r => String(r.data.name)).find(name => name.startsWith('xxxxx'));
+    assert.ok(stored?.endsWith('.pdf'), stored);
+  });
+
+  test('5: IPv6 clients share one per-IP count per /64', () => {
+    assert.equal(clientKey('2001:db8:1:2:aaaa::1'), clientKey('2001:db8:1:2:bbbb:cccc:dddd:eeee'));
+    assert.notEqual(clientKey('2001:db8:1:2::1'), clientKey('2001:db8:1:3::1'));
+    assert.equal(clientKey('::ffff:203.0.113.9'), '203.0.113.9');
+    assert.equal(clientKey('203.0.113.9'), '203.0.113.9');
+    assert.equal(clientKey(undefined), 'unknown');
   });
 
   test('5: the 21st upload through one link in an hour and the 61st from one address are refused; so is the 51st pending item and the workspace\'s 200 MB', async () => {

@@ -29309,9 +29309,9 @@
       "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#8",
       "kind": "express-mount",
       "source": "src/server/http/securityMiddleware.ts",
-      "line": 159,
+      "line": 161,
       "operation": "app.use (pathless middleware)",
-      "fingerprint": "c951eb26182046af170fce3f4f239afdd0c656d010ee788f7251a54682132c8b",
+      "fingerprint": "9f3904958ab7cd272f6b627346b3f93d7f05f7ba48cf06d386d893df96b3e73a",
       "policy": "route-unreviewed",
       "details": {
         "method": "USE",
@@ -43260,9 +43260,9 @@
       "id": "express-route:src/server/routes/vendorUploadRoutes.ts:app.post VENDOR_UPLOAD_PATH#1",
       "kind": "express-route",
       "source": "src/server/routes/vendorUploadRoutes.ts",
-      "line": 38,
+      "line": 53,
       "operation": "app.post VENDOR_UPLOAD_PATH",
-      "fingerprint": "8e698c25382a0e9c504b13ef450ad9df01fb67339a30d38c17100ad0a365a151",
+      "fingerprint": "9e64aac2219a37139f217b8f685869cd92f26f61a807c319d1a4b54fb929200a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
