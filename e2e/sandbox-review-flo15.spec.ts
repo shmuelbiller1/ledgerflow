@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { mountJourney, remountJourney, setLedgerField } from './support/journeyFixture';
 import { stepCommand, stepRisk } from '../src/server/commands/sandboxStepCommands';
 import { CommandRefusal } from '../src/server/utils/commandExecutor';
+import { createFlo15RecheckHarness, FLO15_STAGE_STEP_ID } from '../src/tests/helpers/flo15SandboxFixture';
 import { computeTrialBalance } from '../src/server/reports/computeReports';
 import type { ChartAccount, Transaction } from '../src/types';
 
@@ -402,36 +403,7 @@ test('viewer is refused on Accept and owner confirms needs-recheck + Undo on non
   expect(stepCommand('stages.move').name).toBe('stages.move');
   expect(stepRisk('workspace.budgetcontrol')).toBe('high');
 
-  const STAGE_STEP_ID = '66666666-6666-4666-8666-666666666666';
-  let viewerMode = true;
-  let stepState: 'needs-recheck' | 'accepted' | 'undone' = 'needs-recheck';
-  const acceptBodies: unknown[] = [];
-  let undoCount = 0;
-
-  const makeReview = () => ({
-    id: SANDBOX_ID,
-    revision: stepState === 'needs-recheck' ? 'rev-stage-1' : stepState === 'accepted' ? 'rev-stage-2' : 'rev-stage-3',
-    outcome: stepState === 'accepted' ? 'accepted' : 'review',
-    accepted: stepState === 'accepted' ? [STAGE_STEP_ID] : [],
-    skipped: [],
-    steps: [
-      {
-        id: STAGE_STEP_ID,
-        position: 1,
-        command: 'stages.move',
-        input: { kind: 'invoice', recordId: 'inv-42', stageId: 'approved' },
-        state: stepState,
-        failureReason: null,
-        inverse: { command: 'stages.move', input: { kind: 'invoice', recordId: 'inv-42', stageId: 'review' } },
-        preview: {
-          title: 'Move invoice INV-0042 to Approved stage',
-          lines: ['Workflow stage: Review -> Approved'],
-          effects: [],
-          allocatedIds: {},
-        },
-      },
-    ],
-  });
+  const harness = createFlo15RecheckHarness(SANDBOX_ID, true);
 
   const { errors } = await mountJourney(page, {
     workspaceId: 'flo15-viewer-and-undo',
@@ -441,61 +413,32 @@ test('viewer is refused on Accept and owner confirms needs-recheck + Undo on non
       { module: '/src/components/ledger/SandboxReviewView.tsx' },
     ],
     api: ({ url, method, body }) => {
-      if (url.endsWith('/sandboxes') && method === 'GET') {
-        return {
-          json: {
-            sandboxes: [
-              { id: SANDBOX_ID, createdAt: '2026-12-07T10:00:00Z', expiresAt: '2026-12-14T10:00:00Z', pendingSteps: stepState === 'needs-recheck' ? 1 : 0 },
-            ],
-          },
-        };
-      }
-      if (url.endsWith(`/sandboxes/${SANDBOX_ID}`) && method === 'GET') {
-        return { json: makeReview() };
-      }
-      if (url.endsWith('/tools/run_report')) {
-        return { json: { accounts: [], totalDebit: 0, totalCredit: 0, isBalanced: true } };
-      }
-      if (url.endsWith(`/sandboxes/${SANDBOX_ID}/accept`) && method === 'POST') {
-        acceptBodies.push(body);
-        if (viewerMode) {
-          return {
-            status: 403,
-            json: { status: 'error', code: 'FORBIDDEN_ROLE', message: 'Viewers cannot accept assistant drafts into the books.' },
-          };
-        }
-        stepState = 'accepted';
-        return { json: makeReview() };
-      }
-      if (url.endsWith(`/sandboxes/${SANDBOX_ID}/steps/${STAGE_STEP_ID}/undo`) && method === 'POST') {
-        undoCount += 1;
-        stepState = 'undone';
-        return { json: { status: 'ok' } };
-      }
-      return null;
+      const reply = harness.handleRequest(url, method, body);
+      return reply ? { status: reply.status, json: reply.body } : null;
     },
   });
 
-  await expect(page.getByText('Move invoice INV-0042 to Approved stage')).toBeVisible();
-  await expect(page.getByText('Changed since review')).toBeVisible();
+  const stepRow = page.getByTestId('sandbox-step').first();
+  await expect(stepRow).toContainText('Move invoice INV-0042 to Approved stage');
+  await expect(page.getByText('Changed since review', { exact: true })).toBeVisible();
 
   // 1. Viewer attempt is refused with 403 and leaves the step unaccepted
-  await page.getByTestId('sandbox-step').first().getByRole('button', { name: 'Accept' }).click();
-  await expect(page.getByText(/Viewers cannot accept assistant drafts into the books/)).toBeVisible();
-  await expect(page.getByTestId('sandbox-step').first()).toContainText('Books changed: recheck');
+  await stepRow.getByRole('button', { name: 'Accept' }).click();
+  await expect(page.getByText(/Viewers cannot accept assistant drafts into the books/).first()).toBeVisible();
+  await expect(stepRow).toContainText('Books changed: recheck');
 
   // 2. Owner confirms needs-recheck and accepts, then Undoes back to Undone
-  viewerMode = false;
-  await page.getByTestId('sandbox-step').first().getByRole('button', { name: 'Accept' }).click();
-  await expect(page.getByTestId('sandbox-step').first()).toContainText('Accepted');
-  expect(acceptBodies[1]).toEqual({
+  harness.setViewer(false);
+  await stepRow.getByRole('button', { name: 'Accept' }).click();
+  await expect(stepRow).toContainText('Accepted');
+  expect(harness.acceptPayloads[1]).toEqual({
     revision: 'rev-stage-1',
-    stepIds: [STAGE_STEP_ID],
-    confirmRechecked: [STAGE_STEP_ID],
+    stepIds: [FLO15_STAGE_STEP_ID],
+    confirmRechecked: [FLO15_STAGE_STEP_ID],
   });
 
-  await page.getByTestId('sandbox-step').first().getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByTestId('sandbox-step').first()).toContainText('Undone');
-  expect(undoCount).toBe(1);
+  await stepRow.getByRole('button', { name: 'Undo' }).click();
+  await expect(stepRow).toContainText('Undone');
+  expect(harness.undoCalls).toBe(1);
   expect(errors).toEqual([]);
 });

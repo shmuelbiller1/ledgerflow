@@ -23,6 +23,7 @@ import { Firestore } from '../server/db/firestore';
 import { computeTrialBalance } from '../server/reports/computeReports';
 import { stepCommand, stepRisk } from '../server/commands/sandboxStepCommands';
 import { CommandRefusal } from '../server/utils/commandExecutor';
+import { createFlo15RecheckHarness, FLO15_STAGE_STEP_ID } from './helpers/flo15SandboxFixture';
 import type { ChartAccount, Transaction } from '../types';
 
 const SANDBOX_ID = '11111111-1111-4111-8111-111111111111';
@@ -385,12 +386,7 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
       return { body: {} };
     });
 
-    render(
-      <>
-        <Toaster />
-        <SandboxReviewView />
-      </>,
-    );
+    render(<><Toaster /><SandboxReviewView /></>);
     await waitFor(() => assert.ok(screen.getByText('Save budget Q4 Operating Budget')));
 
     await act(async () => {
@@ -408,57 +404,14 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
     assert.equal(stepCommand('workspace.settings').name, 'workspace.settings');
     assert.equal(stepRisk('workspace.budgetcontrol'), 'high');
 
-    const STAGE_STEP_ID = '66666666-6666-4666-8666-666666666666';
-    let stepState: 'needs-recheck' | 'accepted' | 'undone' = 'needs-recheck';
-    const makeReview = () => ({
-      id: SANDBOX_ID,
-      revision: stepState === 'needs-recheck' ? 'rev-stage-1' : stepState === 'accepted' ? 'rev-stage-2' : 'rev-stage-3',
-      outcome: stepState === 'accepted' ? 'accepted' : 'review',
-      accepted: stepState === 'accepted' ? [STAGE_STEP_ID] : [],
-      skipped: [],
-      steps: [
-        {
-          id: STAGE_STEP_ID,
-          position: 1,
-          command: 'stages.move',
-          input: { kind: 'invoice', recordId: 'inv-42', stageId: 'approved' },
-          state: stepState,
-          failureReason: null,
-          inverse: { command: 'stages.move', input: { kind: 'invoice', recordId: 'inv-42', stageId: 'review' } },
-          preview: {
-            title: 'Move invoice INV-0042 to Approved stage',
-            lines: ['Workflow stage: Review -> Approved'],
-            effects: [],
-            allocatedIds: {},
-          },
-        },
-      ],
+    const harness = createFlo15RecheckHarness(SANDBOX_ID, false);
+    stubServer(call => {
+      const reply = harness.handleRequest(call.url, call.method, call.body);
+      return reply ? { status: reply.status, body: reply.body } : { body: {} };
     });
 
-    const calls = stubServer(call => {
-      if (call.url.endsWith('/sandboxes') && call.method === 'GET') {
-        return { body: { sandboxes: [{ id: SANDBOX_ID, createdAt: '2026-12-07T10:00:00Z', expiresAt: '2026-12-14T10:00:00Z', pendingSteps: stepState === 'needs-recheck' ? 1 : 0 }] } };
-      }
-      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}`) && call.method === 'GET') return { body: makeReview() };
-      if (call.url.endsWith('/tools/run_report')) return { body: { accounts: [], totalDebit: 0, totalCredit: 0, isBalanced: true } };
-      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}/accept`)) {
-        stepState = 'accepted';
-        return { body: makeReview() };
-      }
-      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}/steps/${STAGE_STEP_ID}/undo`)) {
-        stepState = 'undone';
-        return { body: { status: 'ok' } };
-      }
-      return { body: {} };
-    });
-
-    render(
-      <>
-        <Toaster />
-        <SandboxReviewView />
-      </>,
-    );
-    await waitFor(() => assert.ok(screen.getByText('Move invoice INV-0042 to Approved stage')));
+    render(<><Toaster /><SandboxReviewView /></>);
+    await waitFor(() => assert.ok(screen.getAllByText(/Move invoice INV-0042 to Approved stage/).length >= 1));
     assert.ok(screen.getByText('Books changed: recheck'));
     assert.ok(screen.getByText('Changed since review'));
 
@@ -466,16 +419,15 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
     });
     await waitFor(() => assert.ok(screen.getByText('Accepted')));
-    assert.deepEqual(
-      calls.filter(c => c.url.endsWith('/accept')).map(c => c.body),
-      [{ revision: 'rev-stage-1', stepIds: [STAGE_STEP_ID], confirmRechecked: [STAGE_STEP_ID] }],
-    );
+    assert.deepEqual(harness.acceptPayloads, [
+      { revision: 'rev-stage-1', stepIds: [FLO15_STAGE_STEP_ID], confirmRechecked: [FLO15_STAGE_STEP_ID] },
+    ]);
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     });
     await waitFor(() => assert.ok(screen.getByText('Undone')));
-    assert.equal(calls.filter(c => c.url.endsWith(`/steps/${STAGE_STEP_ID}/undo`)).length, 1);
+    assert.equal(harness.undoCalls, 1);
   });
 });
 

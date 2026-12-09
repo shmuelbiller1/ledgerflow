@@ -1,16 +1,19 @@
 /**
- * Asymmetric ES256 live PostgreSQL + `createApp()` harness for route tests.
- * Mints real ES256 JWTs verified against an in-memory JWKS (`setSigningKeysForTests`),
- * so new route suites never depend on the legacy shared-secret sign-in path.
+ * Asymmetric ES256 live PostgreSQL + `createApp()` harness and shared workspace seeder
+ * for Odoo parity route tests. Mints ES256 JWTs against an in-memory JWKS so new suites
+ * never rely on the legacy shared-secret sign-in path.
  */
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { after, before, describe } from 'node:test';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { setSigningKeysForTests } from '../../server/auth/supabaseAuth';
+import type { MemoryDb } from './commandTestUtils';
 import { TEST_CURRENCY } from './testCurrency';
 
 export type LiveDb = Awaited<ReturnType<(typeof import('../../server/db/firestore'))['getDb']>>;
+export type Es256Actor = 'ownerA' | 'accountantA' | 'bookkeeperA' | 'viewerA' | 'ownerB';
 
 export interface Es256ApiResult {
   status: number;
@@ -23,63 +26,86 @@ export interface Es256LiveContext {
   base: string;
   wsA: string;
   wsB: string;
-  uids: {
-    ownerA: string;
-    accountantA: string;
-    bookkeeperA: string;
-    viewerA: string;
-    ownerB: string;
-  };
-  tokens: {
-    ownerA: string;
-    accountantA: string;
-    bookkeeperA: string;
-    viewerA: string;
-    ownerB: string;
-  };
+  uids: Record<Es256Actor, string>;
+  tokens: Record<Es256Actor, string>;
   call: (method: string, path: string, token?: string, body?: unknown) => Promise<Es256ApiResult>;
   seedAccount: (ws: string, id: string, code: string, name: string, type: string, category?: string) => Promise<void>;
   close: (extraTables?: readonly string[]) => Promise<void>;
 }
 
+export function seedMemoryRoleWorkspace(
+  db: MemoryDb,
+  workspaceId: string,
+  name: string,
+  ownerUid: string,
+  roles: Record<string, string>,
+): void {
+  db.seed(`workspaces/${workspaceId}`, {
+    id: workspaceId,
+    name,
+    ownerUid,
+    uid: ownerUid,
+    currency: TEST_CURRENCY,
+    baseCurrency: TEST_CURRENCY,
+    members: Object.keys(roles),
+    roles,
+  });
+}
+
+const ACTOR_ROLES: ReadonlyArray<readonly [Es256Actor, 'A' | 'B', string]> = [
+  ['ownerA', 'A', 'owner'],
+  ['accountantA', 'A', 'accountant'],
+  ['bookkeeperA', 'A', 'bookkeeper'],
+  ['viewerA', 'A', 'viewer'],
+  ['ownerB', 'B', 'owner'],
+];
+
 const ENV_KEYS = ['NODE_ENV', 'DATABASE_URL', 'SUPABASE_URL', 'SESSION_SECRET', 'SYSTEM_SALT', 'INVITE_SECRET', 'RATE_LIMIT_HIGH'] as const;
 
-export async function bootEs256LiveContext(prefix: string): Promise<Es256LiveContext> {
+export type AccountSeedSpec = readonly [key: string, code: string, name: string, type: string, category?: string];
+
+export function describePostgresEs256(
+  title: string,
+  prefix: string,
+  initialAccountsA: readonly AccountSeedSpec[],
+  extraCleanupTables: readonly string[],
+  defineTests: (getCtx: () => Es256LiveContext) => void,
+): void {
+  describe(title, { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
+    let ctx: Es256LiveContext;
+    before(async () => {
+      ctx = await bootEs256LiveContext(prefix, initialAccountsA);
+    });
+    after(async () => {
+      await ctx.close(extraCleanupTables);
+    });
+    defineTests(() => ctx);
+  });
+}
+
+export async function bootEs256LiveContext(
+  prefix: string,
+  initialAccountsA: readonly AccountSeedSpec[] = [],
+): Promise<Es256LiveContext> {
   const savedEnv = Object.fromEntries(ENV_KEYS.map(k => [k, process.env[k]]));
-  process.env.NODE_ENV = 'test';
-  process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
-  process.env.SUPABASE_URL ||= `https://${prefix}.supabase.test`;
-  process.env.SESSION_SECRET ||= `test-${prefix}-session-secret-000000000000001`;
-  process.env.SYSTEM_SALT ||= `test-${prefix}-system-salt-000000000000000001`;
-  process.env.INVITE_SECRET ||= `test-${prefix}-invite-secret-0000000000000001`;
-  process.env.RATE_LIMIT_HIGH = '1000';
+  Object.assign(process.env, {
+    NODE_ENV: 'test',
+    DATABASE_URL: process.env.LF_TEST_DATABASE_URL,
+    SUPABASE_URL: process.env.SUPABASE_URL || `https://${prefix}.supabase.test`,
+    SESSION_SECRET: process.env.SESSION_SECRET || `test-${prefix}-session-secret-000000000000001`,
+    SYSTEM_SALT: process.env.SYSTEM_SALT || `test-${prefix}-system-salt-000000000000000001`,
+    INVITE_SECRET: process.env.INVITE_SECRET || `test-${prefix}-invite-secret-0000000000000001`,
+    RATE_LIMIT_HIGH: '1000',
+  });
 
   const { publicKey, privateKey } = await generateKeyPair('ES256', { extractable: true });
   const kid = `${prefix}-es256-1`;
-  const jwk = { ...(await exportJWK(publicKey)), kid, alg: 'ES256', use: 'sig' };
-  setSigningKeysForTests(createLocalJWKSet({ keys: [jwk] }));
+  setSigningKeysForTests(createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), kid, alg: 'ES256', use: 'sig' }] }));
   const issuer = `${process.env.SUPABASE_URL}/auth/v1`;
-
-  const signEs256 = (uid: string, email: string) =>
-    new SignJWT({ email, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true } })
-      .setProtectedHeader({ alg: 'ES256', kid, typ: 'JWT' })
-      .setSubject(uid)
-      .setAudience('authenticated')
-      .setIssuer(issuer)
-      .setIssuedAt()
-      .setExpirationTime('1h')
-      .sign(privateKey);
 
   const tag = `${prefix}_${crypto.randomBytes(4).toString('hex')}`;
   const wsA = `${tag}_wsA`;
   const wsB = `${tag}_wsB`;
-  const uids = {
-    ownerA: crypto.randomUUID(),
-    accountantA: crypto.randomUUID(),
-    bookkeeperA: crypto.randomUUID(),
-    viewerA: crypto.randomUUID(),
-    ownerB: crypto.randomUUID(),
-  };
 
   const [{ getDb }, srvMod] = await Promise.all([
     import('../../server/db/firestore'),
@@ -87,42 +113,39 @@ export async function bootEs256LiveContext(prefix: string): Promise<Es256LiveCon
   ]);
   const db = getDb();
 
-  for (const [roleKey, uid] of Object.entries(uids)) {
+  const uids = {} as Record<Es256Actor, string>;
+  const tokens = {} as Record<Es256Actor, string>;
+  const rolesByBook: Record<'A' | 'B', Record<string, string>> = { A: {}, B: {} };
+
+  for (const [actor, book, role] of ACTOR_ROLES) {
+    const uid = crypto.randomUUID();
+    const email = `${tag}_${actor}@ledgerflow.test`;
+    uids[actor] = uid;
+    rolesByBook[book][uid] = role;
     await db.pool.query(
       `INSERT INTO auth.users (id, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
-       VALUES ($1::uuid, $2, now(), '{}'::jsonb, '{}'::jsonb)
-       ON CONFLICT (id) DO UPDATE SET email_confirmed_at = now()`,
-      [uid, `${tag}_${roleKey}@ledgerflow.test`],
+       VALUES ($1::uuid, $2, now(), '{}'::jsonb, '{}'::jsonb)`,
+      [uid, email],
     );
+    tokens[actor] = await new SignJWT({ email, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true } })
+      .setProtectedHeader({ alg: 'ES256', kid, typ: 'JWT' })
+      .setSubject(uid)
+      .setAudience('authenticated')
+      .setIssuer(issuer)
+      .setIssuedAt()
+      .setExpirationTime('1h')
+      .sign(privateKey);
   }
 
   const now = new Date().toISOString();
-  const rolesA = {
-    [uids.ownerA]: 'owner',
-    [uids.accountantA]: 'accountant',
-    [uids.bookkeeperA]: 'bookkeeper',
-    [uids.viewerA]: 'viewer',
-  };
-  await db.collection('workspaces').doc(wsA).set({
-    id: wsA, uid: uids.ownerA, name: `${prefix} A`, ownerUid: uids.ownerA,
-    members: Object.keys(rolesA), roles: rolesA,
-    currency: TEST_CURRENCY, baseCurrency: TEST_CURRENCY,
-    plan: 'enterprise', bypassBilling: true, computeCreditBalance: 100_000, createdAt: now, updatedAt: now,
-  });
-  await db.collection('workspaces').doc(wsB).set({
-    id: wsB, uid: uids.ownerB, name: `${prefix} B`, ownerUid: uids.ownerB,
-    members: [uids.ownerB], roles: { [uids.ownerB]: 'owner' },
-    currency: TEST_CURRENCY, baseCurrency: TEST_CURRENCY,
-    plan: 'enterprise', bypassBilling: true, computeCreditBalance: 100_000, createdAt: now, updatedAt: now,
-  });
-
-  const tokens = {
-    ownerA: await signEs256(uids.ownerA, `${tag}_ownerA@ledgerflow.test`),
-    accountantA: await signEs256(uids.accountantA, `${tag}_accountantA@ledgerflow.test`),
-    bookkeeperA: await signEs256(uids.bookkeeperA, `${tag}_bookkeeperA@ledgerflow.test`),
-    viewerA: await signEs256(uids.viewerA, `${tag}_viewerA@ledgerflow.test`),
-    ownerB: await signEs256(uids.ownerB, `${tag}_ownerB@ledgerflow.test`),
-  };
+  for (const [wsId, ownerUid, roles] of [[wsA, uids.ownerA, rolesByBook.A], [wsB, uids.ownerB, rolesByBook.B]] as const) {
+    await db.collection('workspaces').doc(wsId).set({
+      id: wsId, uid: ownerUid, name: wsId, ownerUid,
+      members: Object.keys(roles), roles,
+      currency: TEST_CURRENCY, baseCurrency: TEST_CURRENCY,
+      plan: 'enterprise', bypassBilling: true, computeCreditBalance: 100_000, createdAt: now, updatedAt: now,
+    });
+  }
 
   const app = await srvMod.createApp();
   const server = await new Promise<Server>(resolve => {
@@ -130,25 +153,23 @@ export async function bootEs256LiveContext(prefix: string): Promise<Es256LiveCon
   });
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
+  for (const [key, code, name, type, category = ''] of initialAccountsA) {
+    const id = `${wsA}_${key}`;
+    await db.collection('chartAccounts').doc(id).set({
+      id, workspaceId: wsA, code, name, type, category, currency: TEST_CURRENCY, status: 'active', isActive: true,
+    });
+  }
+
   return {
-    db,
-    base,
-    wsA,
-    wsB,
-    uids,
-    tokens,
+    db, base, wsA, wsB, uids, tokens,
     async call(method, path, token, body) {
       const headers: Record<string, string> = { 'X-LedgerFlow-Request': '1' };
       if (token) headers.Authorization = `Bearer ${token}`;
       if (body !== undefined) headers['Content-Type'] = 'application/json';
-      const res = await fetch(`${base}${path}`, {
-        method,
-        headers,
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      });
+      const res = await fetch(`${base}${path}`, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
       const text = await res.text();
       let json: unknown = text;
-      try { json = JSON.parse(text); } catch { /* plain text */ }
+      try { json = JSON.parse(text); } catch { /* raw text */ }
       return { status: res.status, json, text };
     },
     async seedAccount(ws, id, code, name, type, category = '') {
@@ -159,14 +180,12 @@ export async function bootEs256LiveContext(prefix: string): Promise<Es256LiveCon
     async close(extraTables = []) {
       await new Promise<void>(resolve => server.close(() => resolve()));
       setSigningKeysForTests(null);
-      const tables = [...new Set([...extraTables, 'auditLogs', 'notifications', 'numberingSeries', 'idempotencyKeys', 'chartAccounts'])];
-      for (const table of tables) {
+      const cleanup = [...new Set([...extraTables, 'auditLogs', 'notifications', 'numberingSeries', 'idempotencyKeys', 'chartAccounts'])];
+      for (const table of cleanup) {
         await db.pool.query(`DELETE FROM public."${table}" WHERE workspace_id = ANY($1::text[])`, [[wsA, wsB]]).catch(() => undefined);
       }
       await db.pool.query(`DELETE FROM public."workspaces" WHERE id = ANY($1::text[])`, [[wsA, wsB]]).catch(() => undefined);
-      for (const uid of Object.values(uids)) {
-        await db.pool.query(`DELETE FROM auth.users WHERE id = $1::uuid`, [uid]).catch(() => undefined);
-      }
+      await db.pool.query(`DELETE FROM auth.users WHERE id = ANY($1::uuid[])`, [Object.values(uids)]).catch(() => undefined);
       await db.terminate();
       for (const [k, v] of Object.entries(savedEnv)) {
         if (v === undefined) delete process.env[k];

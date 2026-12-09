@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
 import { bankLinePayCommand, bankLineSplitCommand } from '../server/commands/reconciliations';
 import { commandHarness, type CommandHarness } from './helpers/commandTestUtils';
-import { bootEs256LiveContext, type Es256LiveContext } from './helpers/es256LiveHarness';
+import { describePostgresEs256, seedMemoryRoleWorkspace } from './helpers/es256LiveHarness';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 
 const WS = 'ws_bank_matrix';
@@ -33,92 +33,51 @@ function seedBankWorkspace(hDb: CommandHarness['db']): void {
   const home = TEST_CURRENCY;
   const foreign = foreignCurrencyFor(home);
 
-  hDb.seed(`workspaces/${WS}`, {
-    id: WS,
-    name: 'Bank Matrix Books',
-    ownerUid: OWNER,
-    uid: OWNER,
-    currency: home,
-    baseCurrency: home,
-    members: [OWNER, VIEWER],
-    roles: { [OWNER]: 'owner', [VIEWER]: 'viewer' },
-  });
-  hDb.seed(`workspaces/${OTHER_WS}`, {
-    id: OTHER_WS,
-    name: 'Other Books',
-    ownerUid: OUTSIDER,
-    uid: OUTSIDER,
-    currency: home,
-    baseCurrency: home,
-    members: [OUTSIDER],
-    roles: { [OUTSIDER]: 'owner' },
-  });
+  seedMemoryRoleWorkspace(hDb, WS, 'Bank Matrix Books', OWNER, { [OWNER]: 'owner', [VIEWER]: 'viewer' });
+  seedMemoryRoleWorkspace(hDb, OTHER_WS, 'Other Books', OUTSIDER, { [OUTSIDER]: 'owner' });
 
   // Chart of accounts
-  hDb.seed('chartAccounts/acc_bank', {
-    id: 'acc_bank', workspaceId: WS, code: '1010', name: 'Operating Bank', type: 'asset', category: 'Cash', currency: home,
-  });
-  hDb.seed('chartAccounts/acc_ar', {
-    id: 'acc_ar', workspaceId: WS, code: '1200', name: 'Accounts Receivable', type: 'asset', category: 'Accounts Receivable', currency: home,
-  });
-  hDb.seed('chartAccounts/acc_deposits', {
-    id: 'acc_deposits', workspaceId: WS, code: '2100', name: 'Customer Deposits', type: 'liability', category: 'Current Liabilities', currency: home,
-  });
-  hDb.seed('chartAccounts/acc_supplies', {
-    id: 'acc_supplies', workspaceId: WS, code: '6100', name: 'Office Supplies', type: 'expense', category: 'Operating Expenses', currency: home,
-  });
-  hDb.seed('chartAccounts/acc_fuel', {
-    id: 'acc_fuel', workspaceId: WS, code: '6200', name: 'Vehicle Fuel', type: 'expense', category: 'Operating Expenses', currency: home,
-  });
-  hDb.seed('chartAccounts/acc_sales', {
-    id: 'acc_sales', workspaceId: WS, code: '4000', name: 'Sales Revenue', type: 'revenue', category: 'Revenue', currency: home,
-  });
-  hDb.seed('chartAccounts/acc_shipping', {
-    id: 'acc_shipping', workspaceId: WS, code: '4050', name: 'Shipping Income', type: 'revenue', category: 'Revenue', currency: home,
-  });
+  const coa: ReadonlyArray<readonly [string, string, string, string, string]> = [
+    ['acc_bank', '1010', 'Operating Bank', 'asset', 'Cash'],
+    ['acc_ar', '1200', 'Accounts Receivable', 'asset', 'Accounts Receivable'],
+    ['acc_deposits', '2100', 'Customer Deposits', 'liability', 'Current Liabilities'],
+    ['acc_supplies', '6100', 'Office Supplies', 'expense', 'Operating Expenses'],
+    ['acc_fuel', '6200', 'Vehicle Fuel', 'expense', 'Operating Expenses'],
+    ['acc_sales', '4000', 'Sales Revenue', 'revenue', 'Revenue'],
+    ['acc_shipping', '4050', 'Shipping Income', 'revenue', 'Revenue'],
+  ];
+  for (const [id, code, name, type, category] of coa) {
+    hDb.seed(`chartAccounts/${id}`, { id, workspaceId: WS, code, name, type, category, currency: home });
+  }
 
   // Invoices for two customers
-  hDb.seed('invoices/inv_1', {
-    id: 'inv_1', workspaceId: WS, uid: OWNER, number: 'INV-1', customerId: 'cust_acme', customerName: 'Acme Corp',
-    date: '2026-10-01', dueDate: '2026-10-31', status: 'sent', currency: home, exchangeRate: 1,
-    amountCents: 9_000, amountPaidCents: 0, arAccountId: 'acc_ar',
-  });
-  hDb.seed('invoices/inv_2', {
-    id: 'inv_2', workspaceId: WS, uid: OWNER, number: 'INV-2', customerId: 'cust_acme', customerName: 'Acme Corp',
-    date: '2026-10-03', dueDate: '2026-11-02', status: 'sent', currency: home, exchangeRate: 1,
-    amountCents: 6_000, amountPaidCents: 0, arAccountId: 'acc_ar',
-  });
-  hDb.seed('invoices/inv_other_cust', {
-    id: 'inv_other_cust', workspaceId: WS, uid: OWNER, number: 'INV-3', customerId: 'cust_beta', customerName: 'Beta LLC',
-    date: '2026-10-04', dueDate: '2026-11-03', status: 'sent', currency: home, exchangeRate: 1,
-    amountCents: 4_000, amountPaidCents: 0, arAccountId: 'acc_ar',
-  });
+  const invoices: ReadonlyArray<readonly [string, string, string, string, string, string, number]> = [
+    ['inv_1', 'INV-1', 'cust_acme', 'Acme Corp', '2026-10-01', '2026-10-31', 9_000],
+    ['inv_2', 'INV-2', 'cust_acme', 'Acme Corp', '2026-10-03', '2026-11-02', 6_000],
+    ['inv_other_cust', 'INV-3', 'cust_beta', 'Beta LLC', '2026-10-04', '2026-11-03', 4_000],
+  ];
+  for (const [id, number, customerId, customerName, date, dueDate, amountCents] of invoices) {
+    hDb.seed(`invoices/${id}`, {
+      id, workspaceId: WS, uid: OWNER, number, customerId, customerName,
+      date, dueDate, status: 'sent', currency: home, exchangeRate: 1,
+      amountCents, amountPaidCents: 0, arAccountId: 'acc_ar',
+    });
+  }
 
   // Statement lines
-  hDb.seed('bankLines/bl_foreign', {
-    id: 'bl_foreign', workspaceId: WS, accountId: 'acc_bank', date: '2026-10-10',
-    description: 'FOREIGN WIRE DEPOSIT', amountCents: 9_000, currency: foreign, status: 'pending',
-  });
-  hDb.seed('bankLines/bl_zero', {
-    id: 'bl_zero', workspaceId: WS, accountId: 'acc_bank', date: '2026-10-10',
-    description: 'ZERO FEE MEMO LINE', amountCents: 0, currency: home, status: 'pending',
-  });
-  hDb.seed('bankLines/bl_outflow', {
-    id: 'bl_outflow', workspaceId: WS, accountId: 'acc_bank', date: '2026-10-11',
-    description: 'CORP CARD PURCHASE', amountCents: -8_500, currency: home, status: 'pending',
-  });
-  hDb.seed('bankLines/bl_inflow', {
-    id: 'bl_inflow', workspaceId: WS, accountId: 'acc_bank', date: '2026-10-12',
-    description: 'POS SETTLEMENT BATCH', amountCents: 12_000, currency: home, status: 'pending',
-  });
-  hDb.seed('bankLines/bl_deposit', {
-    id: 'bl_deposit', workspaceId: WS, accountId: 'acc_bank', date: '2026-10-15',
-    description: 'ACME ACH REMITTANCE', amountCents: 15_000, currency: home, status: 'pending',
-  });
-  hDb.seed('bankLines/bl_other_ws', {
-    id: 'bl_other_ws', workspaceId: OTHER_WS, accountId: 'acc_bank', date: '2026-10-15',
-    description: 'OTHER BOOKS LINE', amountCents: -3_000, currency: home, status: 'pending',
-  });
+  const lines: ReadonlyArray<readonly [string, string, string, string, number, string]> = [
+    ['bl_foreign', WS, '2026-10-10', 'FOREIGN WIRE DEPOSIT', 9_000, foreign],
+    ['bl_zero', WS, '2026-10-10', 'ZERO FEE MEMO LINE', 0, home],
+    ['bl_outflow', WS, '2026-10-11', 'CORP CARD PURCHASE', -8_500, home],
+    ['bl_inflow', WS, '2026-10-12', 'POS SETTLEMENT BATCH', 12_000, home],
+    ['bl_deposit', WS, '2026-10-15', 'ACME ACH REMITTANCE', 15_000, home],
+    ['bl_other_ws', OTHER_WS, '2026-10-15', 'OTHER BOOKS LINE', -3_000, home],
+  ];
+  for (const [id, workspaceId, date, description, amountCents, currency] of lines) {
+    hDb.seed(`bankLines/${id}`, {
+      id, workspaceId, accountId: 'acc_bank', date, description, amountCents, currency, status: 'pending',
+    });
+  }
 }
 
 describe('Odoo bank-statement matrix over HTTP command routes (MemoryDb)', () => {
@@ -317,24 +276,18 @@ describe('Odoo bank-statement matrix over HTTP command routes (MemoryDb)', () =>
   });
 });
 
-describe(
+describePostgresEs256(
   'Odoo bank-statement matrix over legacy /api/v1/transactions/bank-lines HTTP routes (PostgreSQL)',
-  { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' },
-  () => {
-    let ctx: Es256LiveContext;
-
-    before(async () => {
-      ctx = await bootEs256LiveContext('odoo_bank_stmt');
-      await ctx.seedAccount(ctx.wsA, `${ctx.wsA}_bank`, '1010', 'Operating Bank', 'asset', 'Cash');
-      await ctx.seedAccount(ctx.wsA, `${ctx.wsA}_supplies`, '6100', 'Supplies', 'expense', 'Operating');
-      await ctx.seedAccount(ctx.wsA, `${ctx.wsA}_fuel`, '6200', 'Fuel', 'expense', 'Operating');
-    });
-
-    after(async () => {
-      await ctx.close(['bankLines', 'payments', 'transactions', 'invoices']);
-    });
-
+  'odoo_bank_stmt',
+  [
+    ['bank', '1010', 'Operating Bank', 'asset', 'Cash'],
+    ['supplies', '6100', 'Supplies', 'expense', 'Operating'],
+    ['fuel', '6200', 'Fuel', 'expense', 'Operating'],
+  ],
+  ['bankLines', 'payments', 'transactions', 'invoices'],
+  getCtx => {
     test('legacy HTTP /api/v1/transactions/bank-lines/:id/split enforces foreign-currency 409, zero-amount 400, and commits balanced split', async () => {
+      const ctx = getCtx();
       const foreign = foreignCurrencyFor(TEST_CURRENCY);
       const foreignId = `${ctx.wsA}_bl_fx`;
       const zeroId = `${ctx.wsA}_bl_zero`;

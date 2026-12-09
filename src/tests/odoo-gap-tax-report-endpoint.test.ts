@@ -26,7 +26,7 @@ import { computeWorkspaceTaxReturn, listTaxReturns, TaxReturnError } from '../se
 import { returnChanges } from '../lib/taxReturnDocs';
 import type { TaxReturn } from '../lib/taxCodes';
 import { commandHarness, type CommandHarness, type MemoryDb } from './helpers/commandTestUtils';
-import { bootEs256LiveContext, type Es256LiveContext } from './helpers/es256LiveHarness';
+import { describePostgresEs256, seedMemoryRoleWorkspace } from './helpers/es256LiveHarness';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 
 const WS = 'ws_tax_endpoint';
@@ -39,31 +39,13 @@ const OUTSIDER = 'outsider-tax-1';
 
 function seedTaxDocs(db: MemoryDb): void {
   const home = TEST_CURRENCY;
-  db.seed(`workspaces/${WS}`, {
-    id: WS,
-    name: 'Tax Endpoint Books',
-    ownerUid: OWNER,
-    uid: OWNER,
-    currency: home,
-    baseCurrency: home,
-    members: [OWNER, ACCOUNTANT, BOOKKEEPER, VIEWER],
-    roles: {
-      [OWNER]: 'owner',
-      [ACCOUNTANT]: 'accountant',
-      [BOOKKEEPER]: 'bookkeeper',
-      [VIEWER]: 'viewer',
-    },
+  seedMemoryRoleWorkspace(db, WS, 'Tax Endpoint Books', OWNER, {
+    [OWNER]: 'owner',
+    [ACCOUNTANT]: 'accountant',
+    [BOOKKEEPER]: 'bookkeeper',
+    [VIEWER]: 'viewer',
   });
-  db.seed(`workspaces/${OTHER_WS}`, {
-    id: OTHER_WS,
-    name: 'Other Tax Books',
-    ownerUid: OUTSIDER,
-    uid: OUTSIDER,
-    currency: home,
-    baseCurrency: home,
-    members: [OUTSIDER],
-    roles: { [OUTSIDER]: 'owner' },
-  });
+  seedMemoryRoleWorkspace(db, OTHER_WS, 'Other Tax Books', OUTSIDER, { [OUTSIDER]: 'owner' });
 
   // Counted October documents in WS
   db.seed('invoices/inv_std', {
@@ -199,45 +181,23 @@ describe('Odoo tax-report service & HTTP command contract (MemoryDb)', () => {
   });
 });
 
-describe(
+describePostgresEs256(
   'Odoo tax-report HTTP endpoints /api/v1/workspaces/:workspaceId/tax-returns over committed postings (PostgreSQL)',
-  { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' },
-  () => {
-    let ctx: Es256LiveContext;
-    const realFetch = globalThis.fetch;
-
-    before(async () => {
-      ctx = await bootEs256LiveContext('odoo_tax_ep');
-      await ctx.seedAccount(ctx.wsA, `${ctx.wsA}_ar`, '1200', 'Accounts Receivable', 'asset', 'Receivables');
-      await ctx.seedAccount(ctx.wsA, `${ctx.wsA}_rev`, '4000', 'Sales Revenue', 'income', 'Revenue');
-      await ctx.seedAccount(ctx.wsA, `${ctx.wsA}_tax`, '2200', 'Sales Tax Payable', 'liability', 'Taxes');
-
+  'odoo_tax_ep',
+  [
+    ['bank', '1010', 'Bank', 'asset', 'Cash'],
+    ['ar', '1200', 'Accounts Receivable', 'asset', 'Receivables'],
+    ['rev', '4000', 'Sales Revenue', 'income', 'Revenue'],
+    ['tax', '2200', 'Sales Tax Payable', 'liability', 'Taxes'],
+  ],
+  ['taxReturns', 'transactions', 'invoices', 'bills', 'creditNotes', 'customers'],
+  getCtx => {
+    test('committed postInvoiceLedger tax agrees with GET /tax-returns/preview, POST /tax-returns, and GET /tax-returns', async () => {
+      const ctx = getCtx();
       await ctx.db.collection('customers').doc(`${ctx.wsA}_acme`).set({
         id: `${ctx.wsA}_acme`, workspaceId: ctx.wsA, uid: ctx.uids.ownerA, name: 'Acme',
       });
-    });
-
-    after(async () => {
-      globalThis.fetch = realFetch;
-      await ctx.close(['taxReturns', 'transactions', 'invoices', 'bills', 'creditNotes', 'customers']);
-    });
-
-    test('committed postInvoiceLedger tax agrees with GET /tax-returns/preview, POST /tax-returns, and GET /tax-returns', async () => {
-      // Route relative fetches inside postInvoiceLedger to our live createApp() instance as ownerA
-      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-        const target = String(input);
-        if (!target.startsWith('/')) return realFetch(input, init);
-        return realFetch(`${ctx.base}${target}`, {
-          ...init,
-          headers: { ...(init?.headers as Record<string, string> || {}), Authorization: `Bearer ${ctx.tokens.ownerA}` },
-        });
-      }) as typeof fetch;
-
-      const { postInvoiceLedger } = await import('../services/ledgerPost/invoicePosting');
-      const accountsSnap = await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.wsA).get();
-      const accounts = accountsSnap.docs.map(d => ({ id: d.id, ...d.data() })) as unknown as import('../types').ChartAccount[];
-
-      // 1. Post in-period October invoice through real postInvoiceLedger (gross 12,000, tax 2,000, net 10,000)
+      // 1. Post in-period October invoice through the real server document posting endpoint (/api/v1/documents/invoices/:id/post)
       const invOctId = `${ctx.wsA}_inv_oct`;
       const invOctData = {
         id: invOctId, workspaceId: ctx.wsA, uid: ctx.uids.ownerA, number: 'INV-OCT-1',
@@ -246,14 +206,13 @@ describe(
         amountCents: 12_000, amountPaidCents: 0, currency: TEST_CURRENCY, taxVersion: 2, taxAmountCents: 2_000,
         items: [{ id: 'l1', description: 'Consulting', quantity: 1, rateCents: 10_000, amountCents: 10_000, accountId: `${ctx.wsA}_rev` }],
       };
-      await postInvoiceLedger(
-        invOctId, invOctData as never, ctx.wsA, ctx.uids.ownerA,
-        { collection: 'invoices', docId: invOctId, action: 'create', data: invOctData },
-        {
-          accounts, lockDate: null, uid: ctx.uids.ownerA, inventory: [], transactions: [],
-          workspaces: [{ id: ctx.wsA, uid: ctx.uids.ownerA, name: 'TaxA', currency: TEST_CURRENCY } as import('../types').Workspace],
-        },
+      const postRes = await ctx.call(
+        'POST',
+        `/api/v1/documents/invoices/${encodeURIComponent(invOctId)}/post`,
+        ctx.tokens.ownerA,
+        { workspaceId: ctx.wsA, action: 'create', data: invOctData, postingDay: '2026-10-05' },
       );
+      assert.equal(postRes.status, 200, postRes.text);
 
       // Seed out-of-period November invoice in wsA + October invoice in wsB + October approved bill in wsA
       await ctx.db.collection('invoices').doc(`${ctx.wsA}_inv_nov`).set({
@@ -274,8 +233,6 @@ describe(
         date: '2026-10-12', dueDate: '2026-11-11', status: 'approved',
         amountCents: 6_600, amountPaidCents: 0, currency: TEST_CURRENCY, taxVersion: 2, taxAmountCents: 600,
       });
-
-      globalThis.fetch = realFetch;
 
       // 2. Auth & cross-workspace scoping on HTTP endpoints
       assert.equal(
