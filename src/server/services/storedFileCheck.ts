@@ -182,7 +182,8 @@ export function assertStorableFile(fileUrl: string, declaredType?: string | null
   if (bytes.subarray(0, 4096).toString('latin1').includes(EICAR_MARK)) {
     throw new StoredFileRefused('This file was refused because it matches a known virus test signature.');
   }
-  const signature = SIGNATURES[type];
+  // own entries only: the type comes from the sender (CodeQL js/unvalidated-dynamic-method-call on the G-17 public route)
+  const signature = Object.hasOwn(SIGNATURES, type) ? SIGNATURES[type] : undefined;
   if (signature && !signature(bytes)) {
     throw new StoredFileRefused(`The file says it is ${type.split('/')[1].toUpperCase()} but its contents are not. Export it again and re-attach it.`);
   }
