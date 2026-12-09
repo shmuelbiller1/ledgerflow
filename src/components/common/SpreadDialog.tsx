@@ -10,7 +10,7 @@ import { convertMinorUnits, currencyDigits } from '../../lib/currencyMinorUnits'
 import { DEFAULT_ACCOUNT_SLOTS, accountInUse } from '../../lib/accountDefaults';
 import { deferredRevenueAccount, documentLine, prepaidAccount, spreadPlan, spreadProblem } from '../../lib/prepaidSchedule';
 import type { ChartAccount } from '../../types';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 
 const inputClass = 'w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
@@ -92,13 +92,24 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
   const date = String(doc.date || doc.issueDate || '').slice(0, 10);
   const foundHold = useMemo(() => side.findHold(accounts, mappings), [side, accounts, mappings]);
 
-  const [accountId, setAccountId] = useState(line?.accountId || '');
-  const [holdAccountId, setHoldAccountId] = useState(foundHold?.id || '');
-  const [amount, setAmount] = useState(() => minorToMajor(initialSpreadCents, currency).toFixed(digits));
+  const initialAccountId = line?.accountId || '';
+  const initialHoldAccountId = foundHold?.id || '';
+  const initialAmount = minorToMajor(initialSpreadCents, currency).toFixed(digits);
+  const initialStartMonth = date.slice(0, 7);
+
+  const [accountId, setAccountId] = useState(initialAccountId);
+  const [holdAccountId, setHoldAccountId] = useState(initialHoldAccountId);
+  const [amount, setAmount] = useState(initialAmount);
   const [months, setMonths] = useState('12');
-  const [startMonth, setStartMonth] = useState(date.slice(0, 7));
+  const [startMonth, setStartMonth] = useState(initialStartMonth);
   const [busy, setBusy] = useState(false);
-  const { dialogProps, titleId } = useDialog(onClose);
+  const dirty = accountId !== initialAccountId
+    || holdAccountId !== initialHoldAccountId
+    || amount !== initialAmount
+    || months !== '12'
+    || startMonth !== initialStartMonth;
+  const guardedClose = useGuardedClose(dirty && !busy, 'schedule', onClose);
+  const { dialogProps, titleId } = useDialog(guardedClose);
 
   const input = { date, amountCents: readSpreadMinorUnits(amount, currency) ?? Number.NaN, months: Number(months), startMonth };
   const problem = spreadProblem(input, docBaseCents, kind)
@@ -175,7 +186,7 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
           </p>
         )}
         <div className="flex justify-end gap-3">
-          <button type="button" onClick={onClose} className="px-3 py-2 text-sm text-[var(--muted)] hover:underline">Cancel</button>
+          <button type="button" onClick={guardedClose} className="px-3 py-2 text-sm text-[var(--muted)] hover:underline">Cancel</button>
           <button type="submit" disabled={Boolean(problem) || busy} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
             {busy ? 'Spreading…' : 'Spread'}
           </button>
