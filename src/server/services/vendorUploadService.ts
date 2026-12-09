@@ -18,8 +18,12 @@ import { VENDOR_UPLOADS, type VendorPortalLink } from './vendorPortalService';
  */
 
 export const VENDOR_UPLOAD_LIMITS = {
-  /** decoded file bytes (a 10 MB request carries about 7 MB after base64) */
-  fileBytes: 7 * 1024 * 1024,
+  /**
+   * decoded file bytes: the request is JSON with the file in base64 (4/3 larger), and Vercel refuses any
+   * request over 4.5 MB before it reaches the app, so 3 MB of file in a body of at most 4.4 MB
+   */
+  fileBytes: 3 * 1024 * 1024,
+  bodyBytes: 4.4 * 1024 * 1024,
   pendingPerVendor: 50,
   pendingBytesPerWorkspace: 200 * 1024 * 1024,
   duplicateDays: 30,
@@ -49,12 +53,18 @@ export interface VendorUploadReceipt { reference: string; duplicate: boolean }
 
 const DATA_URL_HEAD = /^data:([a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*)(?:;[a-z0-9=.+-]+)*;base64,/i;
 
-/** A name safe to show and download: no path, no control characters, at most 120 characters. */
+/**
+ * A name safe to show and download: no path, no control characters, at most 120 characters. A long name loses
+ * the end of its stem, never its extension, so cutting cannot turn `….html.pdf` into `….html` (audit of G-17 step 2).
+ */
 export function safeUploadName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? '';
   // eslint-disable-next-line no-control-regex
-  const clean = base.replace(/[\u0000-\u001f\u007f<>:"|?*]/g, '_').replace(/\s+/g, ' ').trim();
-  return (clean || 'upload').slice(0, 120);
+  const clean = base.replace(/[\u0000-\u001f\u007f<>:"|?*]/g, '_').replace(/\s+/g, ' ').trim() || 'upload';
+  if (clean.length <= 120) return clean;
+  const dot = clean.lastIndexOf('.');
+  const ext = dot > 0 && clean.length - dot <= 10 ? clean.slice(dot) : '';
+  return clean.slice(0, 120 - ext.length) + ext;
 }
 
 /** A short code the vendor can quote; random, so it says nothing about the workspace. */
@@ -78,7 +88,7 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
   }
   const bytes = Buffer.from(body.fileUrl.slice(head[0].length).replace(/\s+/g, ''), 'base64');
   if (bytes.length > VENDOR_UPLOAD_LIMITS.fileBytes) {
-    throw new VendorUploadError('The file is larger than 7 MB.', 413, 'FILE_TOO_LARGE');
+    throw new VendorUploadError('The file is larger than 3 MB.', 413, 'FILE_TOO_LARGE');
   }
   try {
     assertStorableName(body.fileName);
@@ -90,6 +100,12 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
 
   const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
   const name = safeUploadName(body.fileName);
+  try {
+    assertStorableName(name); // the stored name too, not only what was sent
+  } catch (err) {
+    if (err instanceof StoredFileRefused) throw new VendorUploadError(err.message, 415, 'UNSUPPORTED_FILE');
+    throw err;
+  }
   const fileUrl = `data:${type};base64,${bytes.toString('base64')}`;
   const nowIso = now.toISOString();
   const since = now.getTime() - VENDOR_UPLOAD_LIMITS.duplicateDays * 86_400_000;
