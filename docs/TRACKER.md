@@ -604,7 +604,7 @@ Method for every item: open the screen in a browser at 1280 and 1440 px (and 390
 - [~] FLO-3 Opt-in conversation memory (default OFF), per person and workspace; settings, export, delete; cleared on account deletion and workspace purge.
 - [~] FLO-4 Compression without an AI call: token counting, dedupe, facts guard, 1/7/30-day and 8k/16k/32k triggers, originals kept, omitted messages listed.
 - [~] FLO-5 Full restorable archive (built 29 Nov: export, signed, new ids on import, files, Flo memory, templates, end-to-end test; next: one-click new-workspace creation during import, streaming for archives over ~4 MB): all workspaces, attachment bytes, settings and Flo memory, server-signed; import into a new account; end-to-end test export → delete → sign up → import → compare. Security connections (members, keys, banks) listed as not restored.
-- [x] FLO-6 Flo tool: resolve a customer's address on the server instead of Flo passing it — #1122/#1134; later ship-to remains a separate follow-up.
+- [~] FLO-6 Flo tool: resolve a customer's billing address on the server instead of Flo passing it — #1122/#1134; ship-to and invoice address snapshot decision remain.
 
 Owner (29 Nov): "a user should be able to work a whole day basically just through the AI agent."
 - [~] FLO-7 No "Start assistant" gate: the first question opens a draft by itself.
@@ -613,7 +613,7 @@ Owner (29 Nov): "a user should be able to work a whole day basically just throug
 - [x] FLO-10 Attach a receipt or bill in the chat → Flo reads it (receipt OCR) and drafts the bill/expense. — ✅ PR #1082 (29 Nov): attach button in the chat; OCR draft into the question for the person to check.
 - [~] FLO-11 Flo opens screens and records with answer links — #1278/#1284 added scoped links and capped-list handling; more record types, browser journeys and independent review remain. Project record follow-up in #1291 (draft).
 - [~] FLO-12 Batch work in one turn — #1225 atomic individually reviewable draft steps and chat support; #1291 (draft) covers provider adapter and 12 bank matches. Live-provider verification and reviewed overdue-reminder delivery remain.
-- [x] FLO-13 Flo on every page shares the conversation and drafts with the full page (session scoped; not cross-tab persistence), #1217.
+- [x] FLO-13 Flo on every page shares the conversation and drafts with the full page (session scoped; not cross-tab persistence), #1209.
 - [x] FLO-14 Voice input on phones — browser speech recognition with text review, #1163; hidden when unsupported.
 
 
