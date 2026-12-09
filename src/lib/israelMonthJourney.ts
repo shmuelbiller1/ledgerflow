@@ -389,8 +389,8 @@ export function ilPcn874Rows(given: IlPcn874Input): IlPcn874Mapping {
     const docCurrency = doc.currency || currency;
     if (docCurrency !== 'ILS') { fail(`The document is in ${docCurrency}; the draft takes whole shekels from the ILS record.`); return; }
     // currency-fixed: ILS (the PCN874 row is whole shekels; the doc is already required to be ILS)
-    const baseNis = Math.round(calculateDocumentNet(doc) / 100);
-    const vatNis = Math.round(calculateDocumentTax(doc) / 100);
+    const baseNis = Math.round(calculateDocumentNet(doc) / 100); // currency-fixed: ILS (whole shekels)
+    const vatNis = Math.round(calculateDocumentTax(doc) / 100); // currency-fixed: ILS (whole shekels)
     const category = side === 'sale'
       ? (treatment === 'zero_rated' ? 'zero-sale' as const : 'taxable-sale' as const)
       : (asFixedAsset(doc) ? 'input-equipment' as const : 'input-other' as const);
@@ -482,11 +482,11 @@ export function ilPcn874Preview(input: IlPcn874Input & {
   }
   const returnTotals = (input.returns || []).reduce((sum, r) => ({
     // currency-fixed: ILS (PCN874 takes whole shekels, so agorot round to the nearest one)
-    taxableSalesNis: sum.taxableSalesNis + Math.round(r.taxableSalesCents / 100),
-    outputVatNis: sum.outputVatNis + Math.round(r.outputVatCents / 100),
-    zeroRatedSalesNis: sum.zeroRatedSalesNis + Math.round(r.zeroRatedSalesCents / 100),
-    inputOtherNis: sum.inputOtherNis + Math.round(r.otherInputVatCents / 100),
-    inputEquipmentNis: sum.inputEquipmentNis + Math.round(r.fixedAssetInputVatCents / 100),
+    taxableSalesNis: sum.taxableSalesNis + Math.round(r.taxableSalesCents / 100), // currency-fixed: ILS (whole shekels)
+    outputVatNis: sum.outputVatNis + Math.round(r.outputVatCents / 100), // currency-fixed: ILS (whole shekels)
+    zeroRatedSalesNis: sum.zeroRatedSalesNis + Math.round(r.zeroRatedSalesCents / 100), // currency-fixed: ILS (whole shekels)
+    inputOtherNis: sum.inputOtherNis + Math.round(r.otherInputVatCents / 100), // currency-fixed: ILS (whole shekels)
+    inputEquipmentNis: sum.inputEquipmentNis + Math.round(r.fixedAssetInputVatCents / 100), // currency-fixed: ILS (whole shekels)
   }), { taxableSalesNis: 0, outputVatNis: 0, zeroRatedSalesNis: 0, inputOtherNis: 0, inputEquipmentNis: 0 } as IlPcn874Totals);
   const labelled: Array<[string, keyof IlPcn874Totals]> = [
     ['Taxable sales', 'taxableSalesNis'],

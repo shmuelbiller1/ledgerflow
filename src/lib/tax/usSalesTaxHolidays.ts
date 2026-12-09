@@ -248,7 +248,8 @@ export function holidayItemAnswer(
     const band = row.bands.find(b => b.id === bandId);
     if (!band) continue;
     const within = band.capInclusive ? priceCents <= band.capCents : priceCents < band.capCents;
-    const capWords = `${band.capInclusive ? 'at or below' : 'below'} ${(band.capCents / 100).toFixed(2)}`;
+    // currency-fixed: USD (a US state's own holiday cap, published in dollars)
+    const capWords = `${band.capInclusive ? 'at or below' : 'below'} ${(band.capCents / 100).toFixed(2)}`; // currency-fixed: USD (state cap)
     return {
       state: within ? 'within-cap' : 'over-cap',
       holidayId: row.id,
@@ -257,6 +258,7 @@ export function holidayItemAnswer(
       capInclusive: band.capInclusive,
       because: within
         ? `Inside ${row.name} (${row.stateName}, ${row.from} to ${row.to}): this band is exempt while the item’s sales price is ${capWords}. The qualifying-item list in the source governs which items the band covers.`
+        // currency-fixed: USD (the item's price is judged against a US state's dollar cap)
         : `Over the cap for this band: the exemption reaches only items with a sales price ${capWords}, and this item is at ${(priceCents / 100).toFixed(2)}. The whole item is taxable — the cap is not a deduction.`,
     };
   }
@@ -267,7 +269,8 @@ export const HOLIDAY_CSV_HEADERS: string[] = ['State', 'Holiday', 'From', 'To', 
 
 /** The cap in words on the state's own side of the line: "below 100.00" or "at or below 100.00". */
 export function bandCapWords(band: HolidayBand): string {
-  return `${band.capInclusive ? 'at or below' : 'below'} ${(band.capCents / 100).toFixed(2)}`;
+  // currency-fixed: USD (a US state's holiday cap, in dollars by law)
+  return `${band.capInclusive ? 'at or below' : 'below'} ${(band.capCents / 100).toFixed(2)}`; // currency-fixed: USD (state cap)
 }
 
 /** One CSV line per row × band, the way the screen exports the calendar. */
@@ -278,7 +281,7 @@ export function holidayCsvRows(rows: SalesTaxHolidayRow[]): string[][] {
     row.from,
     row.to,
     band.label,
-    (band.capCents / 100).toFixed(2),
+    (band.capCents / 100).toFixed(2), // currency-fixed: USD (state cap)
     band.capInclusive ? 'at or below the cap' : 'below the cap',
     row.source.authority,
     row.source.url,
