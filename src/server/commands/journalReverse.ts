@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { WRITERS } from './types';
+import { id200, optionalText, optionalDict, z } from '../../lib/validation';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
 import { FieldValue, isWorkspaceMemberData, type DocumentData } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -15,17 +16,17 @@ import { documentEntryRefusal } from '../services/ledgerEditGuards';
 import type { CommandDefinition } from './types';
 
 export const journalReverseInput = z.object({
-  id: z.string().min(1).max(200),
-  requestedWorkspaceId: z.string().optional(),
-  reversalDate: z.string().optional(),
-  reason: z.string().optional(),
-  replacement: z.record(z.string(), z.unknown()).optional(),
+  id: id200,
+  requestedWorkspaceId: optionalText,
+  reversalDate: optionalText,
+  reason: optionalText,
+  replacement: optionalDict,
 }).strict();
 type ReverseResult = { originalId: string; reversal: Transaction; replacement: Transaction | null };
 
 /** Reverse and optionally correct a journal entry in the runner's own transaction. */
 export const journalReverseCommand: CommandDefinition<typeof journalReverseInput, ReverseResult> = {
-  name: 'journal.reverse', apiKeyScope: 'write:transactions', input: journalReverseInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
+  name: 'journal.reverse', apiKeyScope: 'write:transactions', input: journalReverseInput, roles: WRITERS, allowPlatformAdmin: true,
   async handler(ctx, t, input) {
     const db = ctx.db; const user = ctx.user;
     const { id, reversalDate, reason, requestedWorkspaceId } = input;

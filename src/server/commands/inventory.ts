@@ -15,6 +15,7 @@ export {
   type StockWriteResult,
 } from './inventoryStock';
 export {
+  inventoryConsignmentMoveCommand, inventoryConsignmentMoveInput,
   inventoryDeliverCommand, inventoryDeliverInput, inventoryLandedCostCommand, inventoryLandedCostInput,
   inventoryLandedCostUndoCommand, inventoryLandedCostUndoInput, inventoryReturnCommand, inventoryReturnInput,
   inventoryStockClosingCommand, inventoryStockClosingInput, inventoryStockPolicyCommand, inventoryStockPolicyInput,

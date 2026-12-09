@@ -12,7 +12,7 @@
  * Ownership, membership and permissions are never taken from the file: the importer owns what they import.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { z } from 'zod';
+import { id200, z } from '../../lib/validation';
 import { extensionRegistry } from '../../extensions/loader';
 import { extensionRecordDocId } from '../../extensions/runtime';
 import { transactionRunner } from '../db/pg/commandStage';
@@ -345,7 +345,7 @@ export async function importAccountArchive(db: Firestore, pool: Runner | undefin
 // ---- the import is a registered command (POST /api/v1/commands/account.importarchive): the workspace it fills is
 // the command's workspace, so the command door checks that the caller owns it, audits it and makes it idempotent ----
 /** `from` names the archived workspace to fill this one with; left out, only the personal templates are restored (Codex #1072). */
-export const importArchiveInput = z.object({ archive: z.unknown(), from: z.string().min(1).max(200).optional() }).strict();
+export const importArchiveInput = z.object({ archive: z.unknown(), from: id200.optional() }).strict();
 
 export const importArchiveCommand: CommandDefinition<typeof importArchiveInput, ImportResult> = {
   name: 'account.importarchive', apiKeyScope: 'write:workspaces',

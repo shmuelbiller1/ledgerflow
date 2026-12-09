@@ -184,7 +184,7 @@ export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
             date: o.date,
             account: accountName,
             description: o.description,
-            amount: formatCurrency(o.amountCents),
+            amount: formatCurrency(o.amountCents, ctx.reportingCurrency),
             anomalyScore: `Z: ${o.zScore.toFixed(2)}`,
             sourceIds: [o.transactionId]
           });
@@ -200,7 +200,7 @@ export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
         date: d.date,
         account: 'Multiple',
         description: d.description,
-        amount: formatCurrency(d.amountCents),
+        amount: formatCurrency(d.amountCents, ctx.reportingCurrency),
         anomalyScore: `${d.transactionIds.length}x Cluster`,
         sourceIds: d.transactionIds
       });

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { z } from 'zod';
+import { nonempty, id200, unknownDict, z } from '../../lib/validation';
 import type { AnyCommandDefinition, CommandAuditSummary, CommandEmittedEvent } from '../commands/types';
 import type { Firestore } from '../db/firestore';
 import { commandStageId } from '../db/pg/commandStage';
@@ -54,17 +54,17 @@ export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
 export const DomainEventTypeSchema = z.enum(DOMAIN_EVENT_TYPES);
 
 export const DomainEventEnvelopeSchema = z.object({
-  id: z.string().min(1).max(160),
+  id: nonempty.max(160),
   type: DomainEventTypeSchema,
   version: z.literal(1),
-  workspaceId: z.string().min(1).max(200),
-  actorUid: z.string().min(1).max(200),
-  commandName: z.string().min(1).max(120),
-  entityType: z.string().min(1).max(120),
-  entityId: z.string().min(1).max(300),
-  occurredAt: z.string().min(1),
+  workspaceId: id200,
+  actorUid: id200,
+  commandName: nonempty.max(120),
+  entityType: nonempty.max(120),
+  entityId: nonempty.max(300),
+  occurredAt: nonempty,
   idempotencyKey: z.string().max(200).optional(),
-  payload: z.record(z.string(), z.unknown()),
+  payload: unknownDict,
 });
 
 export type DomainEventEnvelope = z.infer<typeof DomainEventEnvelopeSchema>;

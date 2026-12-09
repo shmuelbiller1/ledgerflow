@@ -1,7 +1,7 @@
 import type { Firestore } from '../db/firestore';
 import { effectiveLockDate } from '../../lib/periodLock';
 import type { LedgerPostContext } from '../../services/ledgerPost/postingCore';
-import type { ChartAccount, InventoryItem, Invoice, Transaction, Workspace } from '../../types';
+import type { ChartAccount, DimensionNode, InventoryItem, Invoice, Transaction, Workspace } from '../../types';
 
 /**
  * L-94: what a document's entry builder (postingCore, no browser code) needs, read from the database — the chart,
@@ -49,9 +49,10 @@ export async function loadPostingContext(db: Firestore, input: {
   const key = DOCUMENT_ENTRY_KEY[collection];
   if (!key) throw new Error(`${collection} is not a document that posts`);
   const postedIds = input.exclude || new Set<string>();
-  const [chart, entries] = await Promise.all([
+  const [chart, entries, locNodes] = await Promise.all([
     db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get(),
     db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, '==', docId).get(),
+    db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).where('dimensionId', '==', 'location').get(),
   ]);
 
   // the document's entries as they were before this request: everything except what it just wrote
@@ -93,6 +94,7 @@ export async function loadPostingContext(db: Firestore, input: {
     transactions: [...before, ...invoiceEntries],
     invoices,
     inventory,
+    dimensionNodes: locNodes.docs.map(d => d.data() as unknown as DimensionNode),
     // the closing date as this user sees it: it dates the reversals of entries in a closed period, and (unless the
     // save was already checked) refuses a document dated in a closed period, as in the browser
     lockDate: effectiveLockDate(workspace as never, uid),

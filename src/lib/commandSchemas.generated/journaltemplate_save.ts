@@ -4,26 +4,26 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part111,
-    "name": COMMAND_SCHEMA_PARTS.part58,
-    "description": COMMAND_SCHEMA_PARTS.part63,
-    "adjusting": COMMAND_SCHEMA_PARTS.part29,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part112,
+    "name": COMMAND_SCHEMA_PARTS.part59,
+    "description": COMMAND_SCHEMA_PARTS.part64,
+    "adjusting": COMMAND_SCHEMA_PARTS.part30,
     "lines": {
       "maxItems": 100,
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "accountId": COMMAND_SCHEMA_PARTS.part109,
-          "debitCents": COMMAND_SCHEMA_PARTS.part143,
-          "creditCents": COMMAND_SCHEMA_PARTS.part143,
+          "accountId": COMMAND_SCHEMA_PARTS.part110,
+          "debitCents": COMMAND_SCHEMA_PARTS.part144,
+          "creditCents": COMMAND_SCHEMA_PARTS.part144,
           "dimensions": {
             "type": "object",
             "propertyNames": {
               "type": "string",
               "maxLength": 64
             },
-            "additionalProperties": COMMAND_SCHEMA_PARTS.part62
+            "additionalProperties": COMMAND_SCHEMA_PARTS.part63
           }
         },
         "required": [

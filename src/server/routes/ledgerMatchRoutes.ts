@@ -2,7 +2,7 @@ import express from "express";
 import crypto from "crypto";
 import type { AutoRule, Transaction as LedgerTransaction } from "../../types";
 import { errorMessage } from "../auth/requestUser";
-import { authenticate, authorizeWorkspace, sendError } from "../http/serverKit";
+import { authenticate, authorizeWorkspace, isForbidden, refusalStatus, sendError } from "../http/serverKit";
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import { getDb } from "../db/firestore";
 import { MatchingEngine } from "../../lib/MatchingEngine";
@@ -66,7 +66,11 @@ export function registerLedgerMatchRoutes(app: express.Express, ctx: ServerConte
         matches
       });
     } catch (err) {
-      sendError(res, errorMessage(err), 500);
+      const msg = errorMessage(err);
+      if (isForbidden(msg) || msg === "Workspace not found.") return sendError(res, "Forbidden", 403);
+      if (refusalStatus(msg) === 402) return sendError(res, msg, 500);
+      if (msg.startsWith("QUOTA_EXCEEDED")) return sendError(res, "Quota exceeded", 429);
+      sendError(res, "Failed to match ledger descriptions", 500);
     }
   });
 }

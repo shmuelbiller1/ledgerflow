@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { WRITERS } from './types';
+import { id200, optionalDict, optionalAny, optionalBool, z } from '../../lib/validation';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
 import { assertPostingOpen, lockMessage, postingLock } from '../../lib/periodLock';
@@ -12,13 +13,13 @@ import { auditSnapshot, certifyRefusal, documentEntryRefusal, isPostedEntry, pos
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
 import type { CommandDefinition } from './types';
 
-const id = z.string().min(1).max(200);
+const id = id200;
 const editInput = z.object({
   id,
-  transaction: z.record(z.string(), z.unknown()).optional(),
-  partialUpdate: z.record(z.string(), z.unknown()).optional(),
-  expectedUpdatedAt: z.unknown().optional(),
-  ifMatch: z.boolean().optional(),
+  transaction: optionalDict,
+  partialUpdate: optionalDict,
+  expectedUpdatedAt: optionalAny,
+  ifMatch: optionalBool,
 }).strict();
 type EditInput = z.output<typeof editInput>;
 type EditPrepared = { transaction?: Record<string, unknown>; validated?: Entry };
@@ -33,7 +34,7 @@ function checkVersion(input: EditInput, current: Record<string, unknown>, id: st
 }
 
 export const journalEditCommand: CommandDefinition<typeof editInput, EditResult, EditPrepared> = {
-  name: 'journal.edit', apiKeyScope: 'write:transactions', input: editInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
+  name: 'journal.edit', apiKeyScope: 'write:transactions', input: editInput, roles: WRITERS, allowPlatformAdmin: true,
   async prepare(ctx, input) {
     if (input.partialUpdate) return {};
     const raw = input.transaction;
@@ -118,7 +119,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
 const deleteInput = z.object({ id }).strict();
 type DeleteResult = { deletedId: string; deleted: Record<string, unknown> };
 export const journalDeleteCommand: CommandDefinition<typeof deleteInput, DeleteResult> = {
-  name: 'journal.delete', apiKeyScope: 'write:transactions', input: deleteInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
+  name: 'journal.delete', apiKeyScope: 'write:transactions', input: deleteInput, roles: WRITERS, allowPlatformAdmin: true,
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('transactions').doc(input.id);
     const doc = await tx.get(ref);

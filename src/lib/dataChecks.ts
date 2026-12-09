@@ -362,7 +362,7 @@ export const DATA_CHECKS: DataCheck[] = [
         const booked = Math.round(Number(entry.totalAmountCents) || 0);
         if (booked === expected) return [];
         return [{ id: `payment-ledger-${p.id}`, checkId: 'payment-ledger', severity: 'high' as const,
-          title: `Payment ${name}${who ? ` (${who})` : ''} is ${formatCurrency(expected)}, its entry ${formatCurrency(booked)}`,
+          title: `Payment ${name}${who ? ` (${who})` : ''} is ${formatCurrency(expected, baseCurrency)}, its entry ${formatCurrency(booked, baseCurrency)}`,
           description: 'The payment record and its entry in the ledger say different amounts.',
           record: { type: 'transaction' as const, id: entry.id } }];
       });
@@ -392,7 +392,7 @@ export const DATA_CHECKS: DataCheck[] = [
     id: 'label-role',
     label: 'Entries that do not meet a label\'s role (DIM-3)',
     remedy: 'Open the entry and give every line a value of the label; for a self-balancing label, each value\'s lines must add up to zero (split the line). The roles are in Settings → Dimensions.',
-    run: ({ transactions, accounts, dimensions }) => {
+    run: ({ transactions, accounts, dimensions, baseCurrency }) => {
       const byEntry = new Map<string, ReturnType<typeof labelRoleFindings>>();
       for (const p of labelRoleFindings(transactions, dimensions, accounts)) byEntry.set(p.transactionId, [...(byEntry.get(p.transactionId) || []), p]);
       return [...byEntry.values()].map(problems => {
@@ -401,7 +401,8 @@ export const DATA_CHECKS: DataCheck[] = [
         return {
           id: `label-role-${first.transactionId}`, checkId: 'label-role', severity: unbalanced ? 'medium' as const : 'low' as const,
           title: `${first.description} (${first.date}): ${problems.map(p => (p.kind === 'unbalanced'
-            ? `${p.dimensionName} ${p.value} is off by ${((p.cents || 0) / 100).toFixed(2)}`
+            // the difference is already in base minor units: state it in the book's decimals
+            ? `${p.dimensionName} ${p.value} is off by ${formatCurrency(p.cents || 0, baseCurrency)}`
             : `no ${p.dimensionName} on ${p.accountName}`)).join('; ')}`,
           description: unbalanced
             ? 'This label is self-balancing: its values\' balance sheets do not balance until each value\'s lines in this entry add up to zero.'

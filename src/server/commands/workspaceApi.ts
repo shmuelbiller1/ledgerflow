@@ -1,5 +1,7 @@
+import { OWNERS } from './types';
+import { ownerRoleRequired } from './sharedRefusals';
 import crypto from 'node:crypto';
-import { z } from 'zod';
+import { optionalNonempty, nonempty, unknownDict, z } from '../../lib/validation';
 import { WorkspaceSchema } from '../../schemas';
 import { NEW_WORKSPACE_MODULES } from '../../lib/modules';
 import { writeServerAuditLog } from '../services/auditLogService';
@@ -10,12 +12,12 @@ import { countWorkspaceOwners } from '../services/workspaceOwners';
 import { restoreWorkspaceBackup, type RestoreResult } from '../services/workspaceRestoreService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
-const memberAddInput = z.object({ memberUid: z.string().min(1).optional(), email: z.string().min(1).optional() }).strict()
+const memberAddInput = z.object({ memberUid: optionalNonempty, email: optionalNonempty }).strict()
   .refine(v => v.memberUid || v.email, 'Either memberUid or email must be provided');
 type MembersResult = { workspaceId: string; memberUid: string; members: string[]; changed: boolean };
 
 export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput, MembersResult, string> = {
-  name: 'workspace.addmember', apiKeyScope: 'write:workspaces', input: memberAddInput, roles: ['owner'], capacity: 'seats',
+  name: 'workspace.addmember', apiKeyScope: 'write:workspaces', input: memberAddInput, roles: OWNERS, capacity: 'seats',
   async prepare(_ctx, input) {
     if (input.memberUid) return input.memberUid;
     // PQ-4: someone without an account is invited (workspace.invite), never added under an id made up from their
@@ -40,15 +42,15 @@ export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput,
   async preview(_ctx, input) { return { title: 'Add a workspace member', lines: [input.memberUid || input.email!, 'The member list changes; no role is assigned'] }; },
   audit() { return null; }, inverse() { return null; }, risk: 'normal',
   describe: { sentence: 'Add a person to a workspace by user id or email; do not use it to assign a role, which is a separate action.', example: { memberUid: 'user_123' }, refusals: [
-    { code: 'ROLE_REQUIRED', when: 'The caller is not an owner.', next: 'Ask a workspace owner.' },
+    ownerRoleRequired,
     { code: 'INVALID_INPUT', when: 'Neither user id nor email is given.', next: 'Send one of them.' },
     { code: 'NO_ACCOUNT', when: 'No account uses the email.', next: 'Invite the person with workspace.invite.' },
   ] },
 };
 
-const memberRemoveInput = z.object({ memberUid: z.string().min(1) }).strict();
+const memberRemoveInput = z.object({ memberUid: nonempty }).strict();
 export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemoveInput, MembersResult> = {
-  name: 'workspace.removemember', apiKeyScope: 'write:workspaces', input: memberRemoveInput, roles: ['owner'],
+  name: 'workspace.removemember', apiKeyScope: 'write:workspaces', input: memberRemoveInput, roles: OWNERS,
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     const data = (await tx.get(ref)).data();
@@ -68,27 +70,27 @@ export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemove
   audit(_input, result) { return { action: 'MEMBER_REMOVED', entityType: 'workspace', entityId: result.workspaceId, description: `Member ${result.memberUid} removed from workspace`, details: { removedUid: result.memberUid, description: `Member ${result.memberUid} removed from workspace` } }; },
   inverse() { return null; }, risk: 'normal',
   describe: { sentence: 'Remove a member and their workspace role; do not use it to remove the last owner.', example: { memberUid: 'user_123' }, refusals: [
-    { code: 'ROLE_REQUIRED', when: 'The caller is not an owner.', next: 'Ask a workspace owner.' },
+    ownerRoleRequired,
     { code: 'CONFLICT', when: 'The member is the last owner.', next: 'Add another owner first.' },
   ] },
 };
 
 const restoreInput = z.object({ backup: z.unknown() }).strict();
 export const workspaceRestoreBackupCommand: CommandDefinition<typeof restoreInput, RestoreResult> = {
-  name: 'workspace.restorebackup', apiKeyScope: 'write:workspaces', input: restoreInput, roles: ['owner'],
+  name: 'workspace.restorebackup', apiKeyScope: 'write:workspaces', input: restoreInput, roles: OWNERS,
   async handler(ctx, tx, input) { return restoreWorkspaceBackup(ctx.db, ctx.workspaceId, input.backup, { uid: ctx.actor, email: ctx.email }, tx); },
   async preview() { return { title: 'Restore a workspace backup', lines: ['Replace the restorable records in this workspace; closed-period and backup integrity checks apply', 'Uploaded file bytes are not restored'] }; },
   // The restore service writes its detailed audit in the same transaction as the replacement.
   audit() { return null; }, inverse() { return null; }, risk: 'high',
   describe: { sentence: 'Replace the workspace books with a backup exported by the server; do not use it to undo one record, because it replaces the restorable workspace records.', example: { backup: { schemaVersion: 1 } }, refusals: [
-    { code: 'ROLE_REQUIRED', when: 'The caller is not an owner.', next: 'Ask a workspace owner.' },
+    ownerRoleRequired,
     { code: 'CONFLICT', when: 'Closed books or a foreign record prevent replacement.', next: 'Use a valid current backup for this workspace.' },
   ] },
 };
 
-const workspaceProvisionInput = z.object({ fields: z.record(z.string(), z.unknown()) }).strict();
+const workspaceProvisionInput = z.object({ fields: unknownDict }).strict();
 export const workspaceApiCreateCommand: CommandDefinition<typeof workspaceProvisionInput, { workspace: Record<string, unknown> }> = {
-  name: 'workspace.apicreate', apiKeyScope: 'write:workspaces', input: workspaceProvisionInput, scope: 'person', roles: ['owner'], denyWorkspaceApiKey: true, apiKeyAllowed: true,
+  name: 'workspace.apicreate', apiKeyScope: 'write:workspaces', input: workspaceProvisionInput, scope: 'person', roles: OWNERS, denyWorkspaceApiKey: true, apiKeyAllowed: true,
   async handler(ctx, tx, input) {
     if (ctx.user.developerWorkspaceId) throw new HttpError('Forbidden: Workspace-scoped API keys cannot create workspaces', 403);
     const validation = WorkspaceSchema.safeParse({ ...input.fields, id: undefined, uid: ctx.actor, admins: undefined, isClosed: false, lockDate: undefined, createdAt: new Date().toISOString() });

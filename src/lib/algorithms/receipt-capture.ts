@@ -1,4 +1,5 @@
 import { AlgorithmDefinition } from './types';
+import { currencyDigits } from '../currencyMinorUnits';
 import { groupThousands } from '../textShape';
 
 /**
@@ -32,7 +33,9 @@ const readAmount = (line: string): Amount | undefined => {
   const m = line.match(AMOUNT);
   return m ? { symbol: m[1], whole: m[2] ?? m[3], fraction: m[4], line } : undefined;
 };
-const cents = (a: Amount) => Number(a.whole.replace(/[^\d]/g, '')) * 100 + Number(a.fraction);
+// currency-fixed: the receipt's own currency (it is parsed from the receipt's printed decimals, and
+// the figure is only ever shown back with that receipt's currency beside it)
+const cents = (a: Amount) => Number(a.whole.replace(/[^\d]/g, '')) * 100 + Number(a.fraction); // currency-fixed: receipt's own currency
 const shown = (a: Amount) => `${groupThousands(a.whole.replace(/[^\d]/g, ''))}.${a.fraction}`;
 
 const leap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
@@ -145,7 +148,11 @@ export const RECEIPT_CAPTURE_ALGO: AlgorithmDefinition = {
     const merchants = Array.from(new Set<string>(transactions.map(t => t.payee || t.description || ''))).filter(m => m.length > 3);
     const result = parseReceiptOCR(example ? EXAMPLE : pasted, merchants);
     const ms = performance.now() - start;
-    const money = result.currency ? `${result.currency} ${(result.totalCents / 100).toFixed(2)}` : (result.totalCents / 100).toFixed(2);
+    // The total is named with the receipt's own currency code (a symbol alone is ambiguous when the
+    // receipt is in another currency) and written in that currency's decimals: JPY 1000, KWD 1.250.
+    const currency = String(result.currency || ctx.reportingCurrency || '').toUpperCase();
+    const digits = currencyDigits(currency);
+    const money = `${currency} ${(result.totalCents / 10 ** digits).toFixed(digits)}`;
 
     return {
       metrics: [

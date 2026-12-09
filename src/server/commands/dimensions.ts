@@ -1,11 +1,15 @@
-import { z } from 'zod';
-import { consigneeLocationHoldings } from '../../lib/consignmentStock';
+import { trimmedText, optionalBool, trimmedLabel120, nonnegativeInteger, z } from '../../lib/validation';
+import { writerRoleRequired } from './sharedRefusals';
+
+import { consigneeLocationHoldings, consignorLocationHoldings, resolveLocationNode } from '../../lib/consignmentStock';
 import type { StockMove } from '../../lib/stockMoves';
 import type { DimensionNode } from '../../types';
 import { HttpError } from '../auth/requestUser';
 import { FieldValue } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
+
+const workspaceClosed = { code: 'NOT_FOUND', when: 'The workspace is no longer open.', next: 'Reload the workspace and try again.' };
 
 /**
  * The workspace's labels: the axes themselves, and the values under them.
@@ -16,13 +20,26 @@ import type { CommandContext, CommandDefinition } from './types';
  * what may be written belongs with the rows rather than with whichever tab pressed save: a patch cannot arrive
  * with a different workspace on it, an axis cannot be deleted while lines still carry it, and both are audited.
  */
-const idSchema = z.string().trim().min(1).max(120).refine(id => !id.includes('/'), 'Id cannot contain a slash');
-const text = (max: number) => z.string().trim().max(max);
+const idSchema = trimmedLabel120.refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const text = (max: number) => trimmedText.max(max);
 
 const consigneeMarkSchema = z.object({
   kind: z.literal('at-customer'),
   customerId: idSchema,
 }).strict();
+
+const consignorUnitCostSchema = z.object({
+  cents: nonnegativeInteger,
+  currency: trimmedText.regex(/^[A-Za-z]{3}$/, 'Currency must be a 3-letter ISO code.').transform(s => s.toUpperCase()),
+}).strict();
+
+const consignorMarkSchema = z.object({
+  kind: z.literal('from-supplier'),
+  vendorId: idSchema,
+  unitCost: consignorUnitCostSchema.optional(),
+}).strict();
+
+const consignmentMarkSchema = z.discriminatedUnion('kind', [consigneeMarkSchema, consignorMarkSchema]);
 
 /** One value under a label. Append-only: a value is archived, never removed, so its code is not reused. */
 const nodeSchema = z.object({
@@ -32,7 +49,7 @@ const nodeSchema = z.object({
   aliases: z.array(text(300)).max(50).optional(),
   status: z.enum(['active', 'archived']).optional(),
   parentId: idSchema.optional(),
-  consignment: consigneeMarkSchema.nullable().optional(),
+  consignment: consignmentMarkSchema.nullable().optional(),
   createdAt: z.string().max(40).optional(),
   // accepted and ignored: the server stamps the time, so a screen's clock cannot date a row
   updatedAt: z.string().max(40).optional(),
@@ -42,21 +59,21 @@ const axisSchema = z.object({
   id: idSchema,
   name: text(120),
   label: text(120).optional(),
-  isWorld: z.boolean().optional(),
+  isWorld: optionalBool,
   sortOrder: z.number().finite().optional(),
-  systemDefault: z.boolean().optional(),
+  systemDefault: optionalBool,
   role: z.enum(['informational', 'attributed', 'self-balancing']).optional(),
   requiredOn: z.object({
     accountIds: z.array(idSchema).max(5000),
     since: z.string().max(40),
-    refuse: z.boolean().optional(),
+    refuse: optionalBool,
   }).strict().optional(),
 }).strict();
 
 export const dimensionNodeInput = z.object({
   /** write the whole value (`node`), or change the fields named here (`fields`) — not both */
   node: nodeSchema.optional(),
-  createOnly: z.boolean().optional().describe('Refuse an existing label instead of replacing it.'),
+  createOnly: optionalBool.describe('Refuse an existing label instead of replacing it.'),
   dimensionId: idSchema.optional(),
   nodeId: idSchema.optional(),
   fields: z.object({
@@ -64,7 +81,7 @@ export const dimensionNodeInput = z.object({
     aliases: z.array(text(300)).max(50).optional(),
     status: z.enum(['active', 'archived']).optional(),
     parentId: idSchema.nullable().optional(),
-    consignment: consigneeMarkSchema.nullable().optional(),
+    consignment: consignmentMarkSchema.nullable().optional(),
     // the screens send the moment they changed the row; the server's own clock is what is kept
     updatedAt: z.string().max(40).optional(),
   }).strict().optional(),
@@ -98,49 +115,99 @@ function assertNodeMayBeSaved(current: Record<string, unknown> | undefined, work
 
 type StockCache = { nodes?: DimensionNode[]; moves?: StockMove[] };
 
+async function loadStockCache(
+  ctx: CommandContext,
+  tx: Parameters<CommandDefinition<typeof dimensionNodeInput, NodeResult>['handler']>[1],
+  cache?: StockCache,
+): Promise<Required<StockCache>> {
+  if (!cache?.nodes || !cache.moves) {
+    const [ns, ms] = await Promise.all([
+      tx.get(ctx.db.collection('dimensionNodes').where('workspaceId', '==', ctx.workspaceId).where('dimensionId', '==', 'location')),
+      tx.get(ctx.db.collection('stockMoves').where('workspaceId', '==', ctx.workspaceId)),
+    ]);
+    const nodes = ns.docs.map(d => d.data() as unknown as DimensionNode);
+    const moves = ms.docs.map(d => d.data() as unknown as StockMove);
+    if (cache) Object.assign(cache, { nodes, moves });
+    return { nodes, moves };
+  }
+  return { nodes: cache.nodes, moves: cache.moves };
+}
+
 async function checkConsignee(
   ctx: CommandContext,
   tx: Parameters<CommandDefinition<typeof dimensionNodeInput, NodeResult>['handler']>[1],
   dimensionId: string,
   nodeId: string,
   cur: Record<string, unknown> | undefined,
-  nextMark: z.output<typeof consigneeMarkSchema> | null | undefined,
+  nextMark: z.output<typeof consignmentMarkSchema> | null | undefined,
   nextStatus: 'active' | 'archived' | undefined,
   cache?: StockCache,
 ) {
   if (nextMark) {
     if (dimensionId !== 'location') {
-      throw new CommandRefusal('Only a Location label value can be marked as a consignee location.', 400, 'INVALID_INPUT');
+      throw new CommandRefusal('Only a Location label value can be marked as a consignment location.', 400, 'INVALID_INPUT');
     }
-    const cust = await tx.get(ctx.db.collection('customers').doc(nextMark.customerId));
-    if (!cust.exists || cust.data()?.workspaceId !== ctx.workspaceId) {
-      throw Object.assign(new HttpError('Choose an existing customer in this workspace for the consignee location.', 404), { code: 'NOT_FOUND' });
+    if (nextMark.kind === 'at-customer') {
+      const cust = await tx.get(ctx.db.collection('customers').doc(nextMark.customerId));
+      if (!cust.exists || cust.data()?.workspaceId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('Choose an existing customer in this workspace for the consignee location.', 404), { code: 'NOT_FOUND' });
+      }
+    } else {
+      const vend = await tx.get(ctx.db.collection('vendors').doc(nextMark.vendorId));
+      if (!vend.exists || vend.data()?.workspaceId !== ctx.workspaceId) {
+        throw Object.assign(new HttpError('Choose an existing supplier in this workspace for the consignor location.', 404), { code: 'NOT_FOUND' });
+      }
+      const loaded = await loadStockCache(ctx, tx, cache);
+      const nodes = cur && !loaded.nodes.some(n => n.id === nodeId)
+        ? [...loaded.nodes, { ...(cur as unknown as DimensionNode), id: nodeId, dimensionId: 'location' }]
+        : loaded.nodes;
+      if (loaded.moves.some(m => m.ownedBy && m.ownedBy.vendorId !== nextMark.vendorId && (m.locationId === nodeId || resolveLocationNode(m.locationId || '', nodes)?.id === nodeId))) {
+        throw new CommandRefusal('This location has stock history for another supplier. Use a new location ID.', 409, 'CONFLICT');
+      }
+      const ownedHere = consigneeLocationHoldings(nodeId, loaded.moves, nodes);
+      if (ownedHere > 0) {
+        throw new CommandRefusal(
+          `Move the ${ownedHere} owned unit(s) out of location ${nodeId} before marking it as supplier-owned consignment.`,
+          409,
+          'CONFLICT',
+        );
+      }
     }
   }
-  const prev = cur?.consignment as { kind?: string; customerId?: string } | null | undefined;
-  const was = prev?.kind === 'at-customer' && Boolean(prev.customerId);
+  const prev = cur?.consignment as { kind?: string; customerId?: string; vendorId?: string } | null | undefined;
+  const wasCustomer = prev?.kind === 'at-customer' && Boolean(prev.customerId);
+  const wasSupplier = prev?.kind === 'from-supplier' && Boolean(prev.vendorId);
   const archiving = nextStatus === 'archived' && cur?.status !== 'archived';
-  const dropping = was && (nextMark === null || (nextMark !== undefined && nextMark.customerId !== prev?.customerId));
-  if (was && (archiving || dropping)) {
-    if (!cache?.nodes || !cache.moves) {
-      const [ns, ms] = await Promise.all([
-        tx.get(ctx.db.collection('dimensionNodes').where('workspaceId', '==', ctx.workspaceId).where('dimensionId', '==', 'location')),
-        tx.get(ctx.db.collection('stockMoves').where('workspaceId', '==', ctx.workspaceId)),
-      ]);
-      const nodes = ns.docs.map(d => d.data() as unknown as DimensionNode);
-      const moves = ms.docs.map(d => d.data() as unknown as StockMove);
-      cache = cache ? Object.assign(cache, { nodes, moves }) : { nodes, moves };
+  const droppingCustomer = wasCustomer && (nextMark === null || (nextMark !== undefined && (nextMark.kind !== 'at-customer' || nextMark.customerId !== prev?.customerId)));
+  const droppingSupplier = wasSupplier && (nextMark === null || (nextMark !== undefined && (nextMark.kind !== 'from-supplier' || nextMark.vendorId !== prev?.vendorId)));
+
+  if ((wasCustomer && (archiving || droppingCustomer)) || (wasSupplier && (archiving || droppingSupplier))) {
+    const loaded = await loadStockCache(ctx, tx, cache);
+    const nodes = cur && !loaded.nodes.some(n => n.id === nodeId)
+      ? [...loaded.nodes, { ...(cur as unknown as DimensionNode), id: nodeId, dimensionId: 'location' }]
+      : loaded.nodes;
+    if (wasCustomer && (archiving || droppingCustomer)) {
+      const held = consigneeLocationHoldings(nodeId, loaded.moves, nodes);
+      if (held > 0) {
+        throw new CommandRefusal(
+          `Move or invoice the remaining ${held} unit(s) out of consignee location ${nodeId} before archiving or reassigning it.`,
+          409,
+          'CONFLICT',
+        );
+      }
     }
-    const nodes = cur && !cache.nodes!.some(n => n.id === nodeId)
-      ? [...cache.nodes!, { ...(cur as unknown as DimensionNode), id: nodeId, dimensionId: 'location' }]
-      : cache.nodes!;
-    const held = consigneeLocationHoldings(nodeId, cache.moves!, nodes);
-    if (held > 0) {
-      throw new CommandRefusal(
-        `Move or invoice the remaining ${held} unit(s) out of consignee location ${nodeId} before archiving or reassigning it.`,
-        409,
-        'CONFLICT',
-      );
+    if (wasSupplier && (archiving || droppingSupplier)) {
+      if (droppingSupplier && loaded.moves.some(m => m.ownedBy && (m.locationId === nodeId || resolveLocationNode(m.locationId || '', nodes)?.id === nodeId))) {
+        throw new CommandRefusal('Supplier ownership is fixed after stock history exists. Use a new location for another supplier; historical sales can still be reversed here.', 409, 'CONFLICT');
+      }
+      const held = consignorLocationHoldings(nodeId, loaded.moves, nodes);
+      if (held > 0) {
+        throw new CommandRefusal(
+          `Return or sell the remaining ${held} consigned unit(s) out of consignor location ${nodeId} before archiving or reassigning it.`,
+          409,
+          'CONFLICT',
+        );
+      }
     }
   }
 }
@@ -220,7 +287,7 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
       { code: 'INVALID_INPUT', when: 'The value has no code or axis, or the change names fields the label does not have.', next: 'Send the whole value, or only the fields a label carries.' },
       { code: 'DUPLICATE_RECORD', when: 'The chosen code is already in use on a create-only request.', next: 'Reload the values or choose another code.' },
       { code: 'NOT_FOUND', when: 'The value is not in the selected workspace.', next: 'Reload the labels and choose a value in this workspace.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleRequired,
     ],
     next: [{ command: 'workspace.dimensionaxes', label: 'Manage the labels' }],
   },
@@ -261,7 +328,7 @@ export const dimensionAxesCommand: CommandDefinition<typeof dimensionAxesInput, 
     example: { dimensions: [{ id: 'property', name: 'Property' }, { id: 'class', name: 'Class' }] },
     refusals: [
       { code: 'CONFLICT', when: 'A label id appears twice in the list.', next: 'Send one entry per label.' },
-      { code: 'NOT_FOUND', when: 'The workspace is no longer open.', next: 'Reload the workspace and try again.' },
+      workspaceClosed,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask a workspace owner to grant an appropriate role.' },
     ],
     next: [{ command: 'workspace.dimensionnode', label: 'Add a value' }],
@@ -290,7 +357,7 @@ export const dimensionNodesMigrateInput = z.object({
    * `false` for every chunk but the last: clearing on the first one would drop the rest of the tree if a later
    * chunk failed.
    */
-  clearLegacy: z.boolean().optional(),
+  clearLegacy: optionalBool,
 }).strict();
 
 type MigrateInput = z.output<typeof dimensionNodesMigrateInput>;
@@ -338,7 +405,7 @@ export const dimensionNodesMigrateCommand: CommandDefinition<typeof dimensionNod
     example: { nodes: [{ id: 'n1', dimensionId: 'property', description: 'North tower' }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A label has no axis, or more than 450 arrive at once.', next: 'Send the tree in chunks of at most 450 labels, each with its axis.' },
-      { code: 'NOT_FOUND', when: 'The workspace is no longer open.', next: 'Reload the workspace and try again.' },
+      workspaceClosed,
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to run the move.' },
     ],
     next: [{ command: 'workspace.dimensionnode', label: 'Change a value' }],

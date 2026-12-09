@@ -6,7 +6,7 @@
  */
 import express from 'express';
 import crypto from 'crypto';
-import { z } from 'zod';
+import { nonempty, optionalBool, z } from '../../lib/validation';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
 import { requireWorkspaceRole } from './workspaceRoutes';
@@ -15,12 +15,12 @@ import { RepostError, repostQueueOf, runRepost } from '../services/repostService
 export const repostRouter = express.Router();
 
 const RunSchema = z.object({
-  workspaceId: z.string().min(1),
+  workspaceId: nonempty,
   runId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/, 'runId: 8–80 letters, digits, - or _').optional(),
-  kinds: z.array(z.string().min(1)).min(1, 'kinds: choose at least one, or leave it out').max(10).optional(),
-  keys: z.array(z.string().min(1)).min(1, 'keys: choose at least one item, or leave it out to run every open row').max(500).optional(),
-  dryRun: z.boolean().optional(),
-  strictLock: z.boolean().optional(),
+  kinds: z.array(nonempty).min(1, 'kinds: choose at least one, or leave it out').max(10).optional(),
+  keys: z.array(nonempty).min(1, 'keys: choose at least one item, or leave it out to run every open row').max(500).optional(),
+  dryRun: optionalBool,
+  strictLock: optionalBool,
 });
 
 repostRouter.post('/', requireWorkspaceRole(['owner', 'accountant']), async (req, res) => {

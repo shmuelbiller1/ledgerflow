@@ -94,7 +94,8 @@ test('Data Health lists each entry once: the unbalanced one as medium, the unlab
   const ctx = { transactions: LEDGER, accounts, invoices: [], bills: [], recurring: [], today: '2026-02-01', baseCurrency: 'USD', dimensions: property('self-balancing') } as unknown as CheckContext;
   const found = runDataChecks(ctx).filter(f => f.checkId === 'label-role');
   assert.deepEqual(found.map(f => [f.record?.id, f.severity, f.title]), [
-    ['deposit', 'medium', 'deposit (2026-01-25): no Property on Accounts payable; Property A is off by 20.00'],
+    // the difference is a book-currency amount, so it says which currency instead of a bare number
+    ['deposit', 'medium', 'deposit (2026-01-25): no Property on Accounts payable; Property A is off by $20.00'],
     ['fees', 'low', 'fees (2026-01-31): no Property on Bank fees; no Property on Cash'],
   ]);
   assert.equal(runDataChecks({ ...ctx, dimensions: property() } as CheckContext).filter(f => f.checkId === 'label-role').length, 0, 'no role, nothing new');

@@ -4,25 +4,25 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part52,
-    "amountCents": COMMAND_SCHEMA_PARTS.part156,
-    "paymentDate": COMMAND_SCHEMA_PARTS.part26,
-    "cashAccountId": COMMAND_SCHEMA_PARTS.part52,
-    "paymentMethod": COMMAND_SCHEMA_PARTS.part26,
-    "paymentTypeId": COMMAND_SCHEMA_PARTS.part102,
-    "referenceNumber": COMMAND_SCHEMA_PARTS.part26,
-    "memo": COMMAND_SCHEMA_PARTS.part26,
-    "customerId": COMMAND_SCHEMA_PARTS.part26,
-    "vendorId": COMMAND_SCHEMA_PARTS.part26,
-    "entityName": COMMAND_SCHEMA_PARTS.part26,
-    "offsetAccountId": COMMAND_SCHEMA_PARTS.part26,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part53,
+    "amountCents": COMMAND_SCHEMA_PARTS.part157,
+    "paymentDate": COMMAND_SCHEMA_PARTS.part27,
+    "cashAccountId": COMMAND_SCHEMA_PARTS.part53,
+    "paymentMethod": COMMAND_SCHEMA_PARTS.part27,
+    "paymentTypeId": COMMAND_SCHEMA_PARTS.part103,
+    "referenceNumber": COMMAND_SCHEMA_PARTS.part27,
+    "memo": COMMAND_SCHEMA_PARTS.part27,
+    "customerId": COMMAND_SCHEMA_PARTS.part27,
+    "vendorId": COMMAND_SCHEMA_PARTS.part27,
+    "entityName": COMMAND_SCHEMA_PARTS.part27,
+    "offsetAccountId": COMMAND_SCHEMA_PARTS.part27,
     "allocations": {
       "default": COMMAND_SCHEMA_PARTS.part0,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part293
+      "items": COMMAND_SCHEMA_PARTS.part295
     },
-    "sendRemittance": COMMAND_SCHEMA_PARTS.part29,
-    "paymentExchangeRate": COMMAND_SCHEMA_PARTS.part140,
+    "sendRemittance": COMMAND_SCHEMA_PARTS.part30,
+    "paymentExchangeRate": COMMAND_SCHEMA_PARTS.part141,
     "paymentRateSource": {
       "type": "string",
       "enum": [
@@ -32,10 +32,10 @@ export const COMMAND_INPUT_SCHEMA = {
         "books-on-date"
       ]
     },
-    "estimateId": COMMAND_SCHEMA_PARTS.part111,
-    "withheldCents": COMMAND_SCHEMA_PARTS.part143,
-    "withholdingRatePercent": COMMAND_SCHEMA_PARTS.part91,
-    "withholdingCertificate": COMMAND_SCHEMA_PARTS.part56
+    "estimateId": COMMAND_SCHEMA_PARTS.part112,
+    "withheldCents": COMMAND_SCHEMA_PARTS.part144,
+    "withholdingRatePercent": COMMAND_SCHEMA_PARTS.part92,
+    "withholdingCertificate": COMMAND_SCHEMA_PARTS.part57
   },
   "required": [
     "amountCents",

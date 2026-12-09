@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from 'zod';
+import { id200, positiveNumber, z } from '../../../lib/validation';
 import { getDb, validateWorkspaceMember } from '../../db/firestore';
 import { executeCommand } from '../../utils/commandExecutor';
 import type { CommandExecutionOutcome, CommandInvocation } from '../../commands/types';
@@ -18,10 +18,10 @@ import { commandFailureResponse } from '../../utils/commandResponses';
 import { transactionResetCommand } from '../../commands/transactionHousekeeping';
 
 const revaluationBodySchema = z.object({
-  workspaceId: z.string().min(1).max(200),
+  workspaceId: id200,
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   /** today's rates may be fetched when missing; historical month-ends require each rate to be supplied */
-  rates: z.record(z.string(), z.number().positive()).optional(),
+  rates: z.record(z.string(), positiveNumber).optional(),
 }).strict();
 
 /** What an error costs the caller: the service's own status and the plain sentence to show. */

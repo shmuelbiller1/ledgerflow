@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { nonempty, unknownDict, z } from '../../lib/validation';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerMark } from './ledgerDoor';
@@ -123,9 +123,9 @@ export async function prepareUpdateBankLine(
 
 export const updateBankLineInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1),
-  id: z.string().min(1),
-  data: z.record(z.string(), z.unknown()),
+  workspaceId: nonempty,
+  id: nonempty,
+  data: unknownDict,
 });
 
 export async function updateBankLineInTransaction(

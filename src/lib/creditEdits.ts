@@ -4,7 +4,7 @@
  * credit from its use across periods).
  */
 export function creditDateEditable(credit: { status?: string; amountCents: number; remainingCents?: number }): boolean {
-  return credit.status === 'open' && (credit.remainingCents ?? credit.amountCents) === credit.amountCents;
+  return (credit.status === 'open' || credit.status === 'draft') && (credit.remainingCents ?? credit.amountCents) === credit.amountCents;
 }
 
 /** A message when another credit already has this number (numbers must not repeat). */

@@ -2,7 +2,7 @@
  * Canonical budget, tax, inventory, and payment-ledger report definitions for `ReportRegistry`
  * (`#1073 §6 RPT-1` Phase 2 & `EG-2`).
  */
-import { z } from 'zod';
+import { z, trimmedNonempty } from '../../lib/validation';
 import { budgetMonthAmount, type SavedBudget } from '../../lib/budgetActual';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';
@@ -31,7 +31,7 @@ const budgetVsActualParams = z
   .object({
     startDate: dayParam.optional(),
     endDate: dayParam.optional(),
-    budgetId: z.string().trim().min(1).max(160).optional(),
+    budgetId: trimmedNonempty.max(160).optional(),
   })
   .strict()
   .refine(p => !p.startDate || !p.endDate || p.startDate <= p.endDate, {
@@ -488,8 +488,8 @@ const paymentLedgerParams = z
   .object({
     startDate: dayParam.optional(),
     endDate: dayParam.optional(),
-    partyId: z.string().trim().min(1).max(160).optional(),
-    documentId: z.string().trim().min(1).max(160).optional(),
+    partyId: trimmedNonempty.max(160).optional(),
+    documentId: trimmedNonempty.max(160).optional(),
   })
   .strict();
 

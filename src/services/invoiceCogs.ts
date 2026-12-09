@@ -1,5 +1,6 @@
 import { validStandardCost } from '../lib/standardCostSettings';
-import type { ChartAccount, InventoryItem, Invoice, TransactionLine } from '../types';
+import { isConsignorInvoiceLine } from '../lib/consignmentStock';
+import type { ChartAccount, DimensionNode, InventoryItem, Invoice, TransactionLine } from '../types';
 
 /** metadata.type of the cost-of-goods-sold entry posted for one invoice line. */
 export const INVOICE_COGS_TYPE = 'invoice-cogs-auto';
@@ -65,6 +66,8 @@ export interface InvoiceCogsInput {
   inventoryAccount?: Pick<ChartAccount, 'id' | 'name'>;
   cogsAccount?: Pick<ChartAccount, 'id' | 'name'>;
   items: Pick<InventoryItem, 'id' | 'name' | 'unitCostCents' | 'unitCostMicroCents' | 'standardCostCents'>[];
+  /** BF-05 phase 2: Location label values so lines from `'from-supplier'` locations skip owned Inventory COGS */
+  dimensionNodes?: DimensionNode[];
   /** M-21 step 2: the workspace posts at standard, so the cost of goods relieves stock at the item's standard */
   postAtStandard?: boolean;
   /** M-21 step 2: the historical basis each existing sale line was already posted at (lineId → the
@@ -106,6 +109,7 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
   let unknownCost = 0;
   const costed = (invoice.items || []).flatMap(line => {
     if (!line.itemId || !line.id) return [];
+    if (isConsignorInvoiceLine(line, input.dimensionNodes)) return [];
     const quantity = Number(line.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0) return [];
     itemLines += 1;

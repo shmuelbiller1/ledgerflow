@@ -1,4 +1,9 @@
-import { z } from 'zod';
+import { id200, trimmedNonempty, positiveInt, optionalText, optionalId200, trimmedId200, optionalText500, z } from '../../lib/validation';
+import { writerRoleRequired } from './sharedRefusals';
+
+import { createHash } from 'node:crypto';
+import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
+import { CommandRefusal } from '../utils/commandExecutor';
 import { BillSchema, CreditNoteSchema, InvoiceSchema, VendorCreditSchema } from '../../schemas';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 import { agreedPostingDay, todayIn } from '../services/postingContextLoader';
@@ -13,11 +18,11 @@ import type { Transaction } from '../db/firestore';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
 import type { Transaction as LedgerTransaction } from '../../types';
 
-const optionalDocumentId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
-const requiredDocumentId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Document id cannot contain a slash');
-const workspaceIdInput = z.string().min(1).max(200).optional();
+const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
+const requiredDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash');
+const workspaceIdInput = optionalId200;
 const postingDayInput = z.string().refine(isIsoDate, 'postingDay must be a real date (YYYY-MM-DD)').optional();
-const creditLimitOverrideInput = z.object({ reason: z.string().trim().min(1).max(500) }).strict().optional();
+const creditLimitOverrideInput = z.object({ reason: trimmedNonempty.max(500) }).strict().optional();
 const createDate = z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional();
 const requiredCreateDate = z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)');
 
@@ -48,9 +53,19 @@ export const invoiceCreateInput = z.object({
   creditLimitOverride: creditLimitOverrideInput,
 }).strict();
 
+const emailReceiptInput = z.object({
+  name: trimmedId200,
+  fileUrl: z.string().max(1_000_000).startsWith('data:'),
+  mimeType: z.enum(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']),
+  sizeBytes: positiveInt.max(700 * 1024),
+  ocrText: z.string().max(20_000).optional(),
+  messageId: optionalText500,
+}).strict();
+
 export const billCreateInput = z.object({
   bill: BillCreateDocumentSchema,
   postingDay: postingDayInput,
+  emailReceipt: emailReceiptInput.optional(),
 }).strict();
 
 export const creditNoteCreateInput = z.object({
@@ -67,9 +82,9 @@ const invoiceUpdateData = InvoiceSchema.omit({ id: true, uid: true, workspaceId:
 const billUpdateData = BillSchema.omit({ id: true, uid: true, workspaceId: true }).partial();
 const creditStatus = z.enum(['draft', 'open', 'applied', 'partially_applied', 'void']).optional();
 const creditNoteUpdateData = CreditNoteSchema.omit({ id: true, uid: true, workspaceId: true })
-  .extend({ status: creditStatus, currency: z.string().optional() }).partial();
+  .extend({ status: creditStatus, currency: optionalText }).partial();
 const vendorCreditUpdateData = VendorCreditSchema.omit({ id: true, uid: true, workspaceId: true })
-  .extend({ status: creditStatus, currency: z.string().optional() }).partial();
+  .extend({ status: creditStatus, currency: optionalText }).partial();
 
 export const invoiceUpdateInput = z.object({
   id: requiredDocumentId,
@@ -82,10 +97,11 @@ export const billUpdateInput = z.object({ id: requiredDocumentId, data: billUpda
 export const creditNoteUpdateInput = z.object({ id: requiredDocumentId, data: creditNoteUpdateData, postingDay: postingDayInput }).strict();
 export const vendorCreditUpdateInput = z.object({ id: requiredDocumentId, data: vendorCreditUpdateData, postingDay: postingDayInput }).strict();
 
-export const invoiceDeleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
-export const billDeleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
-export const creditNoteDeleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
-export const vendorCreditDeleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
+const deleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
+export const invoiceDeleteInput = deleteInput;
+export const billDeleteInput = deleteInput;
+export const creditNoteDeleteInput = deleteInput;
+export const vendorCreditDeleteInput = deleteInput;
 
 type DocumentAction = DocumentPostInput['action'];
 
@@ -188,21 +204,6 @@ function prepareCreate(
   return preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
 }
 
-function prepareUpdate(
-  ctx: PrepareContext,
-  collection: PostedDocumentType,
-  id: string,
-  data: Record<string, unknown>,
-  postingDay?: string,
-  creditLimitOverride?: { reason: string },
-): Promise<PreparedDocumentCommand> {
-  return preparePost(ctx, collection, id, 'update', data, postingDay, creditLimitOverride);
-}
-
-function prepareDelete(ctx: PrepareContext, collection: PostedDocumentType, id: string, postingDay?: string): Promise<PreparedDocumentCommand> {
-  return preparePost(ctx, collection, id, 'delete', {}, postingDay);
-}
-
 function previewLines(prepared: PreparedDocumentCommand): string[] {
   const entry = prepared.plan.transactions[0];
   return [
@@ -301,7 +302,7 @@ function commandDescription(collection: PostedDocumentType, action: DocumentActi
       { code: 'INVALID_INPUT', when: 'The document is missing required fields or contains an invalid amount, date, or line.', next: 'Correct the document details and retry with a new operation key.' },
       { code: 'PERIOD_LOCKED', when: 'The document date or a posting it would reverse is closed for this person.', next: 'Choose an open date or ask an authorized owner to reopen the period.' },
       { code: 'CONFLICT', when: 'Another save changed or posted this document before the command committed.', next: 'Reload the document and review the current ledger before retrying.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleRequired,
     ],
   };
 }
@@ -313,6 +314,17 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
   const { collection, field, input } = config;
+  const prepare = (ctx: PrepareContext, raw: z.output<Schema>) => {
+    const inputRecord = raw as Record<string, unknown>;
+    const document = recordAt(inputRecord, field);
+    return prepareCreate(
+      ctx,
+      collection,
+      document,
+      typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
+      inputRecord.creditLimitOverride as { reason: string } | undefined,
+    );
+  };
   return {
     name: config.name,
     apiKeyScope: 'write:transactions',
@@ -323,30 +335,10 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
       const inputRecord = raw as Record<string, unknown>;
       return postingDate(recordAt(inputRecord, field), typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined, ctx.workspace);
     },
-    prepare(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      const document = recordAt(inputRecord, field);
-      return prepareCreate(
-        ctx,
-        collection,
-        document,
-        typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
-        inputRecord.creditLimitOverride as { reason: string } | undefined,
-      );
-    },
-    handler(ctx, tx) {
-      return commitPrepared(ctx, tx);
-    },
+    prepare,
+    handler(ctx, tx) { return commitPrepared(ctx, tx); },
     async preview(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      const prepared = await prepareCreate(
-        ctx,
-        collection,
-        recordAt(inputRecord, field),
-        typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
-        inputRecord.creditLimitOverride as { reason: string } | undefined,
-      );
-      return previewPrepared(ctx, prepared);
+      return previewPrepared(ctx, await prepare(ctx, raw));
     },
     audit: (_input, result) => auditFor(result),
     inverse: () => null,
@@ -361,35 +353,28 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
   const { collection, input } = config;
+  const prepare = (ctx: PrepareContext, raw: z.output<Schema>) => {
+    const inputRecord = raw as Record<string, unknown>;
+    const data = (inputRecord.data || {}) as Record<string, unknown>;
+    return preparePost(
+      ctx,
+      collection,
+      String(inputRecord.id),
+      'update',
+      data,
+      typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
+      inputRecord.creditLimitOverride as { reason: string } | undefined,
+    );
+  };
   return {
     name: config.name,
     apiKeyScope: 'write:transactions',
     input,
     roles: ROLES,
-    prepare(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      const data = (inputRecord.data || {}) as Record<string, unknown>;
-      return prepareUpdate(
-        ctx,
-        collection,
-        String(inputRecord.id),
-        data,
-        typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
-        inputRecord.creditLimitOverride as { reason: string } | undefined,
-      );
-    },
+    prepare,
     handler(ctx, tx) { return commitPrepared(ctx, tx); },
     async preview(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      const prepared = await prepareUpdate(
-        ctx,
-        collection,
-        String(inputRecord.id),
-        (inputRecord.data || {}) as Record<string, unknown>,
-        typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
-        inputRecord.creditLimitOverride as { reason: string } | undefined,
-      );
-      return previewPrepared(ctx, prepared);
+      return previewPrepared(ctx, await prepare(ctx, raw));
     },
     audit: (_input, result) => auditFor(result),
     inverse: () => null,
@@ -404,20 +389,19 @@ function deleteCommand<Schema extends z.ZodTypeAny>(config: {
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
   const { collection, input } = config;
+  const prepare = (ctx: PrepareContext, raw: z.output<Schema>) => {
+    const inputRecord = raw as Record<string, unknown>;
+    return preparePost(ctx, collection, String(inputRecord.id), 'delete', {}, typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined);
+  };
   return {
     name: config.name,
     apiKeyScope: 'write:transactions',
     input,
     roles: ROLES,
-    prepare(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      return prepareDelete(ctx, collection, String(inputRecord.id), typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined);
-    },
+    prepare,
     handler(ctx, tx) { return commitPrepared(ctx, tx); },
     async preview(ctx, raw) {
-      const inputRecord = raw as Record<string, unknown>;
-      const prepared = await prepareDelete(ctx, collection, String(inputRecord.id), typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined);
-      return previewPrepared(ctx, prepared);
+      return previewPrepared(ctx, await prepare(ctx, raw));
     },
     audit: (_input, result) => auditFor(result),
     inverse: () => null,
@@ -427,7 +411,45 @@ function deleteCommand<Schema extends z.ZodTypeAny>(config: {
 }
 
 export const invoiceCreateCommand = createCommand({ name: 'invoice.create', collection: 'invoices', field: 'invoice', input: invoiceCreateInput });
-export const billCreateCommand = createCommand({ name: 'bill.create', collection: 'bills', field: 'bill', input: billCreateInput });
+const ordinaryBillCreate = createCommand({ name: 'bill.create', collection: 'bills', field: 'bill', input: billCreateInput });
+/** Receipt, draft and evidence link commit together; an acknowledgement loss cannot duplicate one attachment. */
+export const billCreateCommand: typeof ordinaryBillCreate = {
+  ...ordinaryBillCreate,
+  async prepare(ctx, input) {
+    if (!input.emailReceipt) return ordinaryBillCreate.prepare!(ctx, input);
+    if (input.bill.status !== 'draft') throw new CommandRefusal('Email receipts must be staged as draft bills.', 400, 'INVALID_INPUT');
+    const receipt = input.emailReceipt;
+    try {
+      assertStorableName(receipt.name);
+      assertStorableFile(receipt.fileUrl, receipt.mimeType);
+    } catch (error) {
+      if (error instanceof StoredFileRefused) throw new CommandRefusal(error.message, 400, 'INVALID_INPUT');
+      throw error;
+    }
+    // The server, not the browser, assigns durable identities from the attachment and source message.
+    const digest = createHash('sha256').update(JSON.stringify([receipt.messageId || '', receipt.fileUrl])).digest('hex');
+    const id = `email-${digest}`;
+    return prepareCreate(ctx, 'bills', { ...input.bill, id,
+      metadata: { ...(input.bill.metadata || {}), receiptDocId: `${id}-receipt` },
+    }, input.postingDay);
+  },
+  async handler(ctx, tx, input) {
+    const result = await commitPrepared(ctx, tx);
+    if (input.emailReceipt) {
+      const { ocrText, messageId, ...receipt } = input.emailReceipt;
+      const id = `${result.documentId}-receipt`;
+      const now = new Date().toISOString();
+      tx.create(ctx.db.collection('documents').doc(id), {
+        ...receipt, id, uid: ctx.actor, workspaceId: ctx.workspaceId,
+        source: 'email-inbox', tags: ['Receipt', 'Email Inbox'],
+        linkedCollection: 'bills', linkedId: result.documentId,
+        metadata: { ...(ocrText ? { ocrText } : {}), ...(messageId ? { emailMessageId: messageId } : {}) },
+        createdAt: now, updatedAt: now,
+      });
+    }
+    return result;
+  },
+};
 export const creditNoteCreateCommand = createCommand({ name: 'creditnote.create', collection: 'creditNotes', field: 'creditNote', input: creditNoteCreateInput });
 export const vendorCreditCreateCommand = createCommand({ name: 'vendorcredit.create', collection: 'vendorCredits', field: 'vendorCredit', input: vendorCreditCreateInput });
 

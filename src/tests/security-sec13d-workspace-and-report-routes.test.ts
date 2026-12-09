@@ -166,11 +166,10 @@ const SLICE_D_JSON_ROUTES: readonly Sec13RouteSpec[] = [
   { label: 'registeredReportRoutes GET /registry/:reportId', method: 'GET', path: (ws) => `/api/v1/reports/registry/trial-balance?workspaceId=${encodeURIComponent(ws)}&asOfDate=2026-07-15`, refusedRole: null },
 
   // labelingRoutes.ts (3) + ledgerMatchRoutes.ts (1) + logsUploadRoutes.ts GET /api/v1/logs (1)
-  // Cross-workspace and read-only viewer callers are refused with strict HTTP 403 (#914 sendError refusalStatus).
   { label: 'labelingRoutes GET /api/activity-feed', method: 'GET', path: (ws) => `/api/activity-feed?workspaceId=${encodeURIComponent(ws)}`, refusedRole: null },
   { label: 'labelingRoutes POST /api/v1/label-transactions', method: 'POST', path: () => '/api/v1/label-transactions', body: (ws) => ({ workspaceId: ws, transactions: [{ description: 'AWS Cloud', amountCents: -2500 }] }), refusedRole: null },
-  { label: 'labelingRoutes POST /api/v1/forensics/anomaly-scan', method: 'POST', path: () => '/api/v1/forensics/anomaly-scan', body: (ws) => ({ workspaceId: ws }), refusedRole: 'viewer' },
-  { label: 'ledgerMatchRoutes POST /api/v1/ledger/match', method: 'POST', path: () => '/api/v1/ledger/match', body: (ws) => ({ workspaceId: ws, descriptions: ['Stripe Payout'] }), refusedRole: 'viewer' },
+  { label: 'labelingRoutes POST /api/v1/forensics/anomaly-scan', method: 'POST', path: () => '/api/v1/forensics/anomaly-scan', body: (ws) => ({ workspaceId: ws }), refusedRole: 'viewer', crossWsStatuses: [403], lowRoleStatuses: [403] },
+  { label: 'ledgerMatchRoutes POST /api/v1/ledger/match', method: 'POST', path: () => '/api/v1/ledger/match', body: (ws) => ({ workspaceId: ws, descriptions: ['Stripe Payout'] }), refusedRole: 'viewer', crossWsStatuses: [403], lowRoleStatuses: [403] },
   { label: 'logsUploadRoutes GET /api/v1/logs', method: 'GET', path: (ws) => `/api/v1/logs?workspaceId=${encodeURIComponent(ws)}`, refusedRole: null },
 ];
 

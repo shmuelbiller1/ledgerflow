@@ -1,6 +1,6 @@
 # FLO-15: systematic command triage
 
-This is the AI #6 working assessment after PR #1267, not independent security approval or a proven maximum. At this branch revision the registry contains 247 commands: 147 admitted by the sandbox boundary, 100 excluded. The machine-checked, exhaustive, mutually exclusive list of all excluded commands and their current category is [`docs/security/flo-command-inventory.json`](../security/flo-command-inventory.json); the admitted list is [`docs/security/flo-allowed-commands.json`](../security/flo-allowed-commands.json). `flo-tool-boundary.test.ts` makes registry or admission drift fail until the inventory is updated on purpose. A "candidate" is **not** a promise that it is safe to admit unchanged.
+This is the AI #6 working assessment after PR #1267, not independent security approval or a proven maximum. At this branch revision the registry contains 250 commands: 147 admitted by the sandbox boundary, 103 excluded. The machine-checked, exhaustive, mutually exclusive list of all excluded commands and their current category is [`docs/security/flo-command-inventory.json`](../security/flo-command-inventory.json); the admitted list is [`docs/security/flo-allowed-commands.json`](../security/flo-allowed-commands.json). `flo-tool-boundary.test.ts` makes registry or admission drift fail until the inventory is updated on purpose. A "candidate" is **not** a promise that it is safe to admit unchanged.
 
 ## What an admission requires
 
@@ -40,3 +40,5 @@ The current count is a tested increment, not the maximum possible. Reviewers sho
 | `savedlist.facts` | `factSources.ts` can configure sources outside the books; it requires a separate outbound-data/privacy review. |
 | `workspace.openingbalances` | High-risk: up to 50 balances, complete account lines/debits/credits/equity and currency, transaction-local setup state, replay posting hash and no snapshot undo. Zero-only requests, receivables, unauthorized roles and locked periods are refused. PostgreSQL USD/JPY/KWD worked figures need independent AI #4 review. |
 | `workspace.standardcosting` | High-risk policy step: transaction-local before/after settings, named variance account, future posting consequences, inventory-drift refusal and no snapshot undo. Stale policy, account and stock changes are checked at replay. AI #4 must review financial semantics and worked figures independently. |
+
+AI #4 merge follow-up: `inventory.consignmentmove` remains a protected stock exclusion; no consignment mutation was admitted. All three Gmail connection commands remain protected external exclusions; no provider-link action is admitted to Flo.

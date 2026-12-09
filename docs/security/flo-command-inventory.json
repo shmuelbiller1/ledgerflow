@@ -1,8 +1,8 @@
 {
   "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
-  "registryCount": 248,
+  "registryCount": 251,
   "admittedCount": 148,
-  "deniedCount": 100,
+  "deniedCount": 103,
   "groups": [
     {
       "classification": "protected-account-security",
@@ -87,6 +87,8 @@
         "support.status",
         "support.tags",
         "support.ticket",
+        "vendor.portallinkcreate",
+        "vendor.portallinkrevoke",
         "webhook.create",
         "webhook.delete",
         "webhook.replay",
@@ -180,6 +182,13 @@
       "reason": "Not admitted: fact-source changes may fetch external data and need a separate effect and privacy review.",
       "commands": [
         "savedlist.facts"
+      ]
+    },
+    {
+      "classification": "protected-consignment-stock",
+      "reason": "Do not admit inventory.consignmentmove: consignment custody, ownership, cost cohorts and reversal lifecycle require an independent Flo review before assistant replay. The dedicated stock workflow remains available.",
+      "commands": [
+        "inventory.consignmentmove"
       ]
     }
   ]

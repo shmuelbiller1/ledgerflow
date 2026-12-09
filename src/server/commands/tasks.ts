@@ -1,5 +1,6 @@
+import { WRITERS } from './types';
 import { deferEffects, type EffectIntent } from '../services/sandboxEffects';
-import { z } from 'zod';
+import { optionalAny, id200, z } from '../../lib/validation';
 import { TASK_KIND, taskProblem, type Task, type TaskInput } from '../../lib/tasks';
 import { workspaceRole } from '../../lib/periodLock';
 import { notify } from '../services/notificationService';
@@ -12,17 +13,19 @@ import {
 } from '../services/taskService';
 import type { CommandDefinition } from './types';
 
+const taskMissing = { code: 'NOT_FOUND', when: 'The task is not in the selected workspace.', next: 'Reload the task list and choose an existing task.' };
+
 const taskInputSchema = z.object({
-  title: z.unknown().optional(),
-  note: z.unknown().optional(),
-  assignee: z.unknown().optional(),
-  due: z.unknown().optional(),
-  record: z.unknown().optional(),
+  title: optionalAny,
+  note: optionalAny,
+  assignee: optionalAny,
+  due: optionalAny,
+  record: optionalAny,
 }).passthrough();
 
 export const taskCreateInput = z.object({ task: taskInputSchema }).strict();
-export const taskStatusInput = z.object({ taskId: z.string().min(1).max(200), status: z.unknown().optional() }).strict();
-export const taskRemoveInput = z.object({ taskId: z.string().min(1).max(200) }).strict();
+export const taskStatusInput = z.object({ taskId: id200, status: optionalAny }).strict();
+export const taskRemoveInput = z.object({ taskId: id200 }).strict();
 
 type TaskCreateInput = z.output<typeof taskCreateInput>;
 type TaskStatusInput = z.output<typeof taskStatusInput>;
@@ -34,7 +37,7 @@ type TaskRecordResult = { task: Task };
 export const taskCreateCommand: CommandDefinition<typeof taskCreateInput, TaskRecordResult> = {
   name: 'tasks.create', apiKeyScope: 'write:workspaces',
   input: taskCreateInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: TaskCreateInput) {
     const task = await createTaskInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, task: input.task as TaskInput,
@@ -165,7 +168,7 @@ export const taskStatusCommand: CommandDefinition<typeof taskStatusInput, TaskSt
     example: { taskId: 'task_123', status: 'done' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The requested status is not open or done.', next: 'Use status open or done.' },
-      { code: 'NOT_FOUND', when: 'The task is not in the selected workspace.', next: 'Reload the task list and choose an existing task.' },
+      taskMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller did not create or receive this task and is not a workspace owner.', next: 'Ask the task creator, assignee, or workspace owner to change its status.' },
     ],
   },
@@ -199,7 +202,7 @@ export const taskRemoveCommand: CommandDefinition<typeof taskRemoveInput, Task> 
     sentence: 'Remove a task you created or any task as the workspace owner; do not use this for deleting an invoice, bill, or other financial record.',
     example: { taskId: 'task_123' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'The task is not in the selected workspace.', next: 'Reload the task list and choose an existing task.' },
+      taskMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller did not create this task and is not the workspace owner.', next: 'Ask the task creator or workspace owner to remove it.' },
     ],
   },
