@@ -60,8 +60,8 @@ export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asO
   );
 
   const localRows = useMemo(() => computeContactBalanceSummary(
-    computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, asOfDate, undefined, undefined, currency),
-    computeVendorBalanceSummary(vendors, bills, payments, vendorCredits, asOfDate, undefined, undefined, currency),
+    computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, currency, asOfDate),
+    computeVendorBalanceSummary(vendors, bills, payments, vendorCredits, currency, asOfDate),
   ), [customers, vendors, invoices, bills, payments, creditNotes, vendorCredits, asOfDate, currency]);
   const rows = serverRows || localRows;
 

@@ -21,6 +21,7 @@
 import { inventoryAsOf, type InventoryAsOfRow } from './inventoryAsOf';
 import type { ItemDetails } from './stockMoves';
 import { byCodeUnit } from './codeUnitOrder';
+import { csvMoneyForBook } from './csvExport';
 
 export const NO_LOCATION = '';
 
@@ -256,9 +257,11 @@ export const STOCK_VALUE_LOT_CSV_HEADERS = [
   'Units recorded at sale (reference only)', 'Last sold', 'On hand',
 ];
 
-export function stockValueLotCsvRows(rows: LotValueRow[]): Array<Array<string | number>> {
+export function stockValueLotCsvRows(rows: LotValueRow[], currency?: string): Array<Array<string | number>> {
+  // The report's figures are the book's minor units, so the CSV writes them in the book's digits.
+  const money = csvMoneyForBook(currency);
   return rows.map(r => [
-    r.itemName, r.lotNumber, r.expiryDates.join('; '), r.receivedQty, (r.receivedValueCents / 100).toFixed(2), (r.unitCostCents / 100).toFixed(2),
+    r.itemName, r.lotNumber, r.expiryDates.join('; '), r.receivedQty, money(r.receivedValueCents), money(r.unitCostCents),
     r.receiptNumbers.join('; '), r.vendors.join('; '), r.firstReceived || '', r.lastReceived || '',
     r.soldQty, r.lastSold || '', 'not tracked',
   ]);
@@ -268,7 +271,8 @@ export const STOCK_VALUE_LOCATION_CSV_HEADERS = [
   'Item', 'Location', 'Quantity', 'Value', 'Average cost', 'Note',
 ];
 
-export function stockValueLocationCsvRows(items: ItemLocationValuation[]): Array<Array<string | number>> {
+export function stockValueLocationCsvRows(items: ItemLocationValuation[], currency?: string): Array<Array<string | number>> {
+  const money = csvMoneyForBook(currency);
   const out: Array<Array<string | number>> = [];
   for (const item of items) {
     if (item.unknownReason) {
@@ -276,11 +280,11 @@ export function stockValueLocationCsvRows(items: ItemLocationValuation[]): Array
       continue;
     }
     if (item.rows.length === 0) {
-      out.push([item.itemName, '(no stock)', 0, '0.00', '0.00', item.note || '']);
+      out.push([item.itemName, '(no stock)', 0, money(0), money(0), item.note || '']);
       continue;
     }
     for (const r of item.rows) {
-      out.push([item.itemName, r.locationId || '(no location)', r.quantity, (r.valueCents / 100).toFixed(2), (r.unitCostCents / 100).toFixed(2), item.note || '']);
+      out.push([item.itemName, r.locationId || '(no location)', r.quantity, money(r.valueCents), money(r.unitCostCents), item.note || '']);
     }
   }
   return out;

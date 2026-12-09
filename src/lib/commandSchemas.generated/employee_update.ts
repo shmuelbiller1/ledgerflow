@@ -4,14 +4,14 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part107,
-    "name": COMMAND_SCHEMA_PARTS.part109,
-    "email": COMMAND_SCHEMA_PARTS.part255,
+    "id": COMMAND_SCHEMA_PARTS.part108,
+    "name": COMMAND_SCHEMA_PARTS.part110,
+    "email": COMMAND_SCHEMA_PARTS.part256,
     "role": COMMAND_SCHEMA_PARTS.part62,
-    "salaryCents": COMMAND_SCHEMA_PARTS.part142,
-    "payFrequency": COMMAND_SCHEMA_PARTS.part159,
+    "salaryCents": COMMAND_SCHEMA_PARTS.part143,
+    "payFrequency": COMMAND_SCHEMA_PARTS.part160,
     "filingStatus": COMMAND_SCHEMA_PARTS.part56,
-    "workerType": COMMAND_SCHEMA_PARTS.part122,
+    "workerType": COMMAND_SCHEMA_PARTS.part123,
     "state": COMMAND_SCHEMA_PARTS.part56,
     "localTaxCode": COMMAND_SCHEMA_PARTS.part55,
     "status": {
@@ -25,7 +25,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "hourly"
       ]
     },
-    "hourlyRateCents": COMMAND_SCHEMA_PARTS.part142,
+    "hourlyRateCents": COMMAND_SCHEMA_PARTS.part143,
     "timeUid": COMMAND_SCHEMA_PARTS.part62,
     "deductions": {
       "maxItems": 40,
@@ -33,8 +33,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part107,
-          "name": COMMAND_SCHEMA_PARTS.part107,
+          "id": COMMAND_SCHEMA_PARTS.part108,
+          "name": COMMAND_SCHEMA_PARTS.part108,
           "kind": {
             "type": "string",
             "enum": [
@@ -43,7 +43,7 @@ export const COMMAND_INPUT_SCHEMA = {
               "garnishment"
             ]
           },
-          "amountCents": COMMAND_SCHEMA_PARTS.part142,
+          "amountCents": COMMAND_SCHEMA_PARTS.part143,
           "percent": COMMAND_SCHEMA_PARTS.part91,
           "maxPercent": COMMAND_SCHEMA_PARTS.part91,
           "ficaExempt": COMMAND_SCHEMA_PARTS.part29
@@ -81,8 +81,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part107,
-          "date": COMMAND_SCHEMA_PARTS.part131,
+          "id": COMMAND_SCHEMA_PARTS.part108,
+          "date": COMMAND_SCHEMA_PARTS.part132,
           "hours": {
             "type": "number",
             "minimum": -1000,

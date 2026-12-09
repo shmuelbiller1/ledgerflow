@@ -15546,7 +15546,7 @@
     },
     {
       "id": "command:src/server/commands/userPreferences.ts:user.preferences#1",
-      "fingerprint": "e6a726ecbb67fe1d48d3bf1e9c9447bbcc6254d67c9de512e59f967bc4b6f339",
+      "fingerprint": "80b2f4970c7e2a69adc7a0e002f5167dfbc579c008281789b16cd2d4c857349f",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -23001,7 +23001,7 @@
     },
     {
       "id": "express-route:src/server/routes/metricsAuditRoutes.ts:app.get \"/api/v1/metrics\"#1",
-      "fingerprint": "7723446ed7c42a532f102d4949711fdbe4f80e87cc5199ad24ba0cd32c20a1a6",
+      "fingerprint": "67c0b31d56c800163f3821ea7ba733fbc8171d983b861bde3563285606597829",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -23205,7 +23205,7 @@
     },
     {
       "id": "express-route:src/server/routes/operationalReportRoutes.ts:operationalReportRouter.get '/party-balances'#1",
-      "fingerprint": "12b133530ae43dd014aeac050bb3acd29cc4f9e685f244e838d3802f2ddde28e",
+      "fingerprint": "58e794504ac50199eb0d149d37ba1f0bfc865ebcd3ea6f81dd260076672b68ea",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

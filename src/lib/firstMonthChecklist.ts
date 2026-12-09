@@ -141,6 +141,36 @@ export function saveFirstMonthStep(
   return next;
 }
 
+/**
+ * #1226: the marks as stored on the person's profile, for one workspace. Same shape as the browser
+ * copy, so the screen reads one value and the browser copy is only the offline fallback. Anything on
+ * the row that is not a known step id and a boolean is ignored, never displayed.
+ */
+export function profileFirstMonthManualState(profile: unknown, workspaceId: string | null | undefined): Partial<Record<FirstMonthStepId, boolean>> {
+  const stored = (profile as { firstMonthProgress?: unknown } | null | undefined)?.firstMonthProgress;
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
+  const forBook = (stored as Record<string, unknown>)[workspaceId || ''];
+  if (!forBook || typeof forBook !== 'object' || Array.isArray(forBook)) return {};
+  const out: Partial<Record<FirstMonthStepId, boolean>> = {};
+  for (const spec of STEP_SPECS) {
+    const val = (forBook as Record<string, unknown>)[spec.id];
+    if (typeof val === 'boolean') out[spec.id] = val;
+  }
+  return out;
+}
+
+/** The marks stored on the profile for this book; when the profile has none, the browser's. */
+export function firstMonthManualState(
+  profile: unknown,
+  userId: string | null | undefined,
+  workspaceId: string | null | undefined,
+): Partial<Record<FirstMonthStepId, boolean>> {
+  const stored = (profile as { firstMonthProgress?: unknown } | null | undefined)?.firstMonthProgress;
+  const hasBook = !!stored && typeof stored === 'object' && !Array.isArray(stored)
+    && !!(stored as Record<string, unknown>)[workspaceId || ''];
+  return hasBook ? profileFirstMonthManualState(profile, workspaceId) : loadFirstMonthManualState(userId, workspaceId);
+}
+
 export function evaluateFirstMonthChecklist(
   signals: FirstMonthSignals,
   manual: Partial<Record<FirstMonthStepId, boolean>>,

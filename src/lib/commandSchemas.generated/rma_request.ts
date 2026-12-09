@@ -4,9 +4,9 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part110,
-    "customerId": COMMAND_SCHEMA_PARTS.part110,
-    "invoiceId": COMMAND_SCHEMA_PARTS.part110,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part111,
+    "customerId": COMMAND_SCHEMA_PARTS.part111,
+    "invoiceId": COMMAND_SCHEMA_PARTS.part111,
     "reason": COMMAND_SCHEMA_PARTS.part72,
     "lines": {
       "minItems": 1,
@@ -15,7 +15,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "invoiceLineId": COMMAND_SCHEMA_PARTS.part110,
+          "invoiceLineId": COMMAND_SCHEMA_PARTS.part111,
           "quantity": COMMAND_SCHEMA_PARTS.part82
         },
         "required": [
@@ -25,7 +25,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "additionalProperties": false
       }
     },
-    "requestKey": COMMAND_SCHEMA_PARTS.part130
+    "requestKey": COMMAND_SCHEMA_PARTS.part131
   },
   "required": [
     "customerId",

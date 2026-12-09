@@ -5,7 +5,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "enabled": COMMAND_SCHEMA_PARTS.part29,
-    "varianceAccountId": COMMAND_SCHEMA_PARTS.part110
+    "varianceAccountId": COMMAND_SCHEMA_PARTS.part111
   },
   "required": COMMAND_SCHEMA_PARTS.part10,
   "additionalProperties": false

@@ -254,7 +254,7 @@ export function IsraelVatReportPanel({
             disabled={!report || loading || partial || failedKeys.length > 0 || missingRegistration}
             onClick={() => {
               if (report) {
-                downloadCsv(`israel-vat-report-${report.startDate}-to-${report.endDate}.csv`, [...csvHeaders, 'Capability'], ilVatReportCsvRows(report).map(row => [...row, taxCapabilityCsvValue('israel-vat-report')]));
+                downloadCsv(`israel-vat-report-${report.startDate}-to-${report.endDate}.csv`, [...csvHeaders, 'Capability'], ilVatReportCsvRows(report, currency).map(row => [...row, taxCapabilityCsvValue('israel-vat-report')]));
               }
             }}
             className="min-h-11 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--panel)] text-sm flex items-center gap-2 disabled:opacity-50"
