@@ -219,7 +219,7 @@ for (const { currency, subtotal, tax, expectedCsvNet } of [
     render(<TaxReturnsByRegistrationView startDate="2026-02-01" endDate="2026-02-28" />);
     await waitFor(() => assert.ok(screen.getByText(/Calculation only/)));
     assert.ok(screen.getByText(/Books Entity · 515000999/));
-    assert.ok(screen.getByText(/declared tax-profile fact/));
+    assert.ok(screen.getByText(/declared fact\(s\)/));
 
     fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
     await waitFor(() => assert.equal(blobs.length, 1));
