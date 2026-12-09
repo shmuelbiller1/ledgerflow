@@ -70,5 +70,10 @@ export async function findLiveVendorLink(db: Firestore, token: string, now: Date
   const doc = found.docs[0];
   if (!doc) return null;
   const link = { ...(doc.data() as Partial<VendorPortalLink>), id: doc.id };
-  return isLiveVendorLink(link, now) ? link : null;
+  if (!isLiveVendorLink(link, now)) return null;
+  // the vendor must still be there, in the same workspace, and not blocked: a merged or deleted vendor's
+  // record is gone (contactMergeService deletes it), so its old links stop working (audit of #1279)
+  const vendor = (await db.collection('vendors').doc(link.vendorId).get()).data();
+  if (!vendor || vendor.workspaceId !== link.workspaceId || vendor.status === 'blocked') return null;
+  return link;
 }

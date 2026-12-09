@@ -178,6 +178,6 @@
     "20261203050000_asset_guard_server_delete.sql": "9de5308e58459887783c7c06d94f1f938718d9e4619a76070050f888e3ef34fa",
     "20261204100000_subscription_fields.sql": "ad67ca81bece2b90fbeccf7720e6d527535c3f83394e2acf9694dfb65224add8",
     "20261204160000_dimension_nodes_consignment.sql": "c17f436f60e03378caba2e64c7dac98a73894d1675977d1ebd37539f96bc1260",
-    "20261209180000_vendor_portal_links_and_uploads.sql": "fe2977ae269e170b36b16ccb8ef3af23d2f75c80ffe736f5d9c07d0e8fd923de"
+    "20261209180000_vendor_portal_links_and_uploads.sql": "09d4361b740438621ef4efade930ab5d6f5b59ec70cf9f98b37e10af3a4fb86b"
   }
 }

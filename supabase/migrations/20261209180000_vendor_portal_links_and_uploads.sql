@@ -32,8 +32,10 @@ create index if not exists "vendorUploads_ws_idx" on public."vendorUploads" (wor
 create index if not exists "vendorUploads_sha_idx" on public."vendorUploads" (workspace_id, (data->>'vendorId'), (data->>'sha256'));
 alter table public."vendorUploads" enable row level security;
 
--- no browser writes (no insert/update/delete policies); the rows exist for the guard trigger
-insert into public.lf_rules (table_name) values ('vendorPortalLinks'), ('vendorUploads') on conflict (table_name) do nothing;
+-- no browser writes (no insert/update/delete policies); the rows exist for the guard trigger, and allow no
+-- keys at all (like extensionRecords), so a later broad grant would still find the guard closed
+insert into public.lf_rules (table_name, allowed_keys) values ('vendorPortalLinks', '{}'), ('vendorUploads', '{}')
+  on conflict (table_name) do update set allowed_keys = '{}';
 
 drop trigger if exists lf_guard on public."vendorPortalLinks";
 create trigger lf_guard before insert or update or delete on public."vendorPortalLinks"

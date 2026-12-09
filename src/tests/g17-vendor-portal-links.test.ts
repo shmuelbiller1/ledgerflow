@@ -23,7 +23,7 @@ describe('G-17 vendor portal links', { skip: !process.env.LF_TEST_DATABASE_URL &
   const tokens: string[] = [];
 
   const linkRow = async (id: string) => (await client.query<{ data: Record<string, unknown> }>('select data from public."vendorPortalLinks" where id = $1', [id])).rows[0]?.data;
-  const create = (uid: string, input: Record<string, unknown>, ws = WS) => commands.run(uid, ws, 'vendor.portallinkcreate', input);
+  const create = (uid: string, input: Record<string, unknown>, ws = WS, headers: Record<string, string> = {}) => commands.run(uid, ws, 'vendor.portallinkcreate', input, headers);
   const revoke = (uid: string, input: Record<string, unknown>, ws = WS) => commands.run(uid, ws, 'vendor.portallinkrevoke', input);
   const made = async (days?: number) => {
     const outcome = await create('g17-owner', days ? { vendorId: VENDOR, days } : { vendorId: VENDOR });
@@ -136,6 +136,8 @@ describe('G-17 vendor portal links', { skip: !process.env.LF_TEST_DATABASE_URL &
     assert.equal(foreign.status, 404);
     assert.ok(await findLiveVendorLink(db, token, new Date()), 'still live after refused revokes');
 
+    const byViewer = await revoke('g17-view', { linkId: link.id });
+    assert.equal(!byViewer.ok && byViewer.code, 'ROLE_REQUIRED');
     const off = await revoke('g17-acct', { linkId: link.id });
     assert.ok(off.ok, JSON.stringify(off));
     const row = await linkRow(link.id);
@@ -147,6 +149,49 @@ describe('G-17 vendor portal links', { skip: !process.env.LF_TEST_DATABASE_URL &
     assert.ok(again.ok, JSON.stringify(again));
     assert.equal((again.data as { changed: boolean }).changed, false);
     assert.equal((await linkRow(link.id)).revokedBy, 'g17-acct', 'the first revoke is kept');
+  });
+
+  test('a retry with the same idempotency key replays without the token, and the token is stored nowhere', async () => {
+    const key = `g17-retry-${suffix}`;
+    const first = await create('g17-owner', { vendorId: VENDOR }, WS, { 'idempotency-key': key });
+    assert.ok(first.ok, JSON.stringify(first));
+    const { token, link } = first.data as { token: string; link: { id: string } };
+    tokens.push(token);
+    assert.match(token, VENDOR_LINK_TOKEN);
+    const again = await create('g17-owner', { vendorId: VENDOR }, WS, { 'idempotency-key': key });
+    assert.ok(again.ok, JSON.stringify(again));
+    assert.equal(again.replayed, true);
+    assert.equal((again.data as { link: { id: string } }).link.id, link.id, 'the same link, not a second one');
+    assert.ok(!('token' in (again.data as object)), 'a replay never hands the token out again');
+    // every table with a data column: the token appears nowhere, and the full hash only on the link itself
+    const hash = hashVendorToken(token);
+    const tables = (await client.query<{ table_name: string }>(
+      `select c.table_name from information_schema.columns c join information_schema.tables t using (table_schema, table_name)
+        where c.table_schema = 'public' and c.column_name = 'data' and t.table_type = 'BASE TABLE'`)).rows.map(r => r.table_name);
+    assert.ok(tables.includes('idempotencyKeys') && tables.includes('outboxEvents') && tables.includes('auditLogs'));
+    for (const table of tables) {
+      const hits = await client.query<{ id: string }>(`select id from public."${table}" where data::text like $1 or data::text like $2`, [`%${token.slice(4)}%`, `%${hash}%`]);
+      const allowed = table === 'vendorPortalLinks' ? [link.id] : [];
+      assert.deepEqual(hits.rows.map(r => r.id), allowed, `${table} holds the token or its full hash`);
+    }
+  });
+
+  test('a link stops working when its vendor is deleted, merged away, moved or blocked', async () => {
+    const extra = `${WS}_vendor_gone`;
+    await client.query('insert into public.vendors (id, data) values ($1, $2)', [extra, { workspaceId: WS, name: 'Short-lived vendor' }]);
+    const outcome = await create('g17-owner', { vendorId: extra });
+    assert.ok(outcome.ok, JSON.stringify(outcome));
+    const { token } = outcome.data as { token: string };
+    tokens.push(token);
+    assert.ok(await findLiveVendorLink(db, token, new Date()));
+    await client.query(`update public.vendors set data = data || '{"status":"blocked"}' where id = $1`, [extra]);
+    assert.equal(await findLiveVendorLink(db, token, new Date()), null, 'blocked');
+    await client.query(`update public.vendors set data = data || '{"status":"inactive"}' where id = $1`, [extra]);
+    assert.ok(await findLiveVendorLink(db, token, new Date()), 'an inactive vendor may still send a bill');
+    await client.query(`update public.vendors set data = jsonb_set(data, '{workspaceId}', to_jsonb($2::text)) where id = $1`, [extra, OTHER]);
+    assert.equal(await findLiveVendorLink(db, token, new Date()), null, 'the vendor record now belongs to another workspace');
+    await client.query('delete from public.vendors where id = $1', [extra]);
+    assert.equal(await findLiveVendorLink(db, token, new Date()), null, 'deleted or merged away (contact.merge deletes the duplicate)');
   });
 
   test('the browser cannot read another workspace\'s links or write either table', async () => {
