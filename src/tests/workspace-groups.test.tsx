@@ -87,9 +87,9 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     const { accountRouter } = await import('../server/routes/accountRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws1).set({ currency: 'USD', uid: ann, name: 'Holding', members: [ann] });
-    await db.collection('workspaces').doc(ws2).set({ currency: 'USD', uid: bob, name: 'Daughter', members: [bob, ann], roles: { [ann]: 'accountant' } });
-    await db.collection('workspaces').doc(ws3).set({ currency: 'USD', uid: bob, name: 'Bob only', members: [bob] });
+    await db.collection('workspaces').doc(ws1).set({ uid: ann, name: 'Holding', members: [ann] });
+    await db.collection('workspaces').doc(ws2).set({ uid: bob, name: 'Daughter', members: [bob, ann], roles: { [ann]: 'accountant' } });
+    await db.collection('workspaces').doc(ws3).set({ uid: bob, name: 'Bob only', members: [bob] });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string; email: string } }).user = { uid: String(req.header('x-test-uid')), email: 'x@example.test' }; next(); });
