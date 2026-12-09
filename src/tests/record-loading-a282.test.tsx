@@ -119,15 +119,17 @@ test('A-282 transaction link: loading → failed → retry/loading → loaded de
   assert.ok(screen.getByRole('dialog', { name: 'Edit Ledger Entry details' }));
 });
 
-test('A-282 transaction link: successful but missing is not confused with a failed read or a capped list', () => {
+test('A-282 transaction link: missing in a capped list is checked and a failed lookup stays retryable', async () => {
   markComponentCollectionsLoaded('transactions');
   render(<TransactionGrid />);
   act(() => useUIStore.getState().openRecord({ type: 'transaction', id: 'not-here' }));
   let dialog = screen.getByRole('dialog', { name: 'Transaction not found' });
   assert.equal(within(dialog).queryByRole('button', { name: 'Try again' }), null);
   act(() => useLedgerStore.setState({ truncatedCollections: { transactions: true } }));
-  dialog = screen.getByRole('dialog', { name: 'Transaction not in loaded entries' });
-  assert.match(dialog.textContent || '', /Only part of the ledger is loaded/);
+  dialog = screen.getByRole('dialog', { name: 'Loading transaction' });
+  assert.ok(within(dialog).getByText('Loading transaction…'));
+  dialog = await screen.findByRole('dialog', { name: 'Transaction unavailable' });
+  assert.ok(within(dialog).getByRole('button', { name: 'Try again' }));
   fireEvent.keyDown(dialog, { key: 'Escape' });
   assert.equal(useUIStore.getState().focusRecord, null);
 });

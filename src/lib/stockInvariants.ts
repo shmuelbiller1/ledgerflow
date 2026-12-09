@@ -16,7 +16,7 @@
 import type { ChartAccount, Transaction } from '../types';
 import { resolveAccountRole } from './accountUtils';
 import { isPostable, lineAmount, transactionDate } from './txFilters';
-import { datedMoves, NO_LOCATION, orderedMoves, type StockMove } from './stockMoves';
+import { datedMoves, NO_LOCATION, orderedMoves, ownedStockMoves, type StockMove } from './stockMoves';
 import type { CheckFinding, DataCheck } from './dataChecks';
 import { formatCurrency } from './moneyFormat';
 import { byCodeUnit } from './codeUnitOrder';
@@ -76,12 +76,12 @@ const moveKey = (m: StockMove) => [m.id || '', m.itemId, m.locationId || NO_LOCA
 export const movesChecksum = (moves: StockMove[]) => fnv64(moves.map(moveKey).sort(byCodeUnit).join('\n'));
 
 /** The moves a closing at `asOf` covers. */
-export const movesUpTo = (moves: StockMove[], asOf: string) => moves.filter(m => day(m.date) !== '' && day(m.date) <= asOf);
+export const movesUpTo = (moves: StockMove[], asOf: string) => ownedStockMoves(moves).filter(m => day(m.date) !== '' && day(m.date) <= asOf);
 
 /** Each item's history start: the quantity before its first move in the order written (over ALL its moves, any date). */
 export function historyStarts(moves: StockMove[]): Map<string, number> {
   const byItem = new Map<string, StockMove[]>();
-  for (const m of moves) byItem.set(m.itemId, [...(byItem.get(m.itemId) || []), m]);
+  for (const m of ownedStockMoves(moves)) byItem.set(m.itemId, [...(byItem.get(m.itemId) || []), m]);
   return new Map([...byItem].map(([itemId, list]) => [itemId, round6(Number(orderedMoves(list)[0].quantityBefore) || 0)]));
 }
 
@@ -241,7 +241,7 @@ export interface NegativeDay { itemId: string; itemName: string; date: string; q
  */
 export function datedQuantities(moves: StockMove[]): Map<string, Array<{ date: string; quantity: number }>> {
   const byItem = new Map<string, StockMove[]>();
-  for (const m of moves) if (day(m.date)) byItem.set(m.itemId, [...(byItem.get(m.itemId) || []), m]);
+  for (const m of ownedStockMoves(moves)) if (day(m.date)) byItem.set(m.itemId, [...(byItem.get(m.itemId) || []), m]);
   const out = new Map<string, Array<{ date: string; quantity: number }>>();
   for (const [itemId, list] of byItem) {
     // EG-1's datedMoves: in date order, the quantities derived from the quantities moved; the last move of a day ends it

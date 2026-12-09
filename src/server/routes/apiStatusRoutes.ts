@@ -1,7 +1,7 @@
 import express from "express";
 import { errorMessage, requestUser } from "../auth/requestUser";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
-import { authorizeWorkspace, sendError } from "../http/serverKit";
+import { authorizeWorkspace, isForbidden, refusalStatus, sendError } from "../http/serverKit";
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 
 import { BRAND_NAME } from '../../config/brand';
@@ -35,7 +35,10 @@ export function registerApiStatusRoutes(app: express.Express, _ctx: ServerContex
         timestamp: new Date().toISOString()
       });
     } catch (err) {
-      sendError(res, errorMessage(err), 500);
+      const msg = errorMessage(err);
+      if (isForbidden(msg) || msg === "Workspace not found.") return sendError(res, "Forbidden", 403);
+      if (refusalStatus(msg) === 402) return sendError(res, msg, 500);
+      sendError(res, "Failed to load workspace status", 500);
     }
   });
 }

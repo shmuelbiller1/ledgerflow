@@ -1,15 +1,16 @@
-import { z } from 'zod';
+import { WRITERS } from './types';
+import { optionalAny, id200, z } from '../../lib/validation';
 import { ENTRY_LINK_KIND, MAX_LINK_NOTE, type EntryLink } from '../../lib/entryLinks';
 import { workspaceRole } from '../../lib/periodLock';
 import { linksOf, linkEntriesInTransaction, unlinkEntriesInTransaction, LinkError } from '../services/entryLinkService';
 import type { CommandDefinition } from './types';
 
 export const entryLinkCreateInput = z.object({
-  a: z.unknown().optional(),
-  b: z.unknown().optional(),
-  note: z.unknown().optional(),
+  a: optionalAny,
+  b: optionalAny,
+  note: optionalAny,
 }).strict();
-export const entryLinkRemoveInput = z.object({ linkId: z.string().min(1).max(200) }).strict();
+export const entryLinkRemoveInput = z.object({ linkId: id200 }).strict();
 
 type EntryLinkCreateInput = z.output<typeof entryLinkCreateInput>;
 type EntryLinkRemoveInput = z.output<typeof entryLinkRemoveInput>;
@@ -26,7 +27,7 @@ function validateLinkInput(input: EntryLinkCreateInput): asserts input is EntryL
 export const entryLinkCreateCommand: CommandDefinition<typeof entryLinkCreateInput, EntryLinkCreateResult> = {
   name: 'entrylink.create', apiKeyScope: 'write:workspaces',
   input: entryLinkCreateInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: EntryLinkCreateInput) {
     return linkEntriesInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
@@ -81,7 +82,7 @@ export const entryLinkCreateCommand: CommandDefinition<typeof entryLinkCreateInp
 export const entryLinkRemoveCommand: CommandDefinition<typeof entryLinkRemoveInput, EntryLink> = {
   name: 'entrylink.remove', apiKeyScope: 'write:workspaces',
   input: entryLinkRemoveInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: EntryLinkRemoveInput) {
     return unlinkEntriesInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, linkId: input.linkId,

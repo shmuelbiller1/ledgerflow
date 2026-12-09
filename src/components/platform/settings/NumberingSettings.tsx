@@ -1,22 +1,54 @@
 import { runCommand } from '../../../lib/runCommand';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../../../lib/db/guestDatabase';
 import { readGuestNumbering, saveGuestNumbering } from '../../../lib/guestNumbering';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Hash } from 'lucide-react';
 import { useAuthStore } from '../../../stores/useAuthStore';
+import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { previewNumber } from '../../../lib/documentNumbers';
 
 type NumberedType = 'invoice' | 'bill' | 'estimate' | 'creditNote' | 'vendorCredit' | 'payment';
-interface SeriesView { type: NumberedType; prefix: string; nextNumber: number; padding: number; next: string; highestUsed: number }
+type SeriesLanguage = '' | 'en' | 'he';
+interface SeriesView {
+  type: NumberedType;
+  entityId?: string;
+  language?: 'en' | 'he';
+  prefix: string;
+  nextNumber: number;
+  padding: number;
+  next: string;
+  highestUsed: number;
+}
 
-const LABELS: Record<NumberedType, string> = { invoice: 'Invoices', bill: 'Bills', estimate: 'Estimates', creditNote: 'Credit notes', vendorCredit: 'Vendor credits', payment: 'Payments' };
+const LABELS: Record<NumberedType, string> = {
+  invoice: 'Invoices',
+  bill: 'Bills',
+  estimate: 'Estimates',
+  creditNote: 'Credit notes',
+  vendorCredit: 'Vendor credits',
+  payment: 'Payments',
+};
 
-async function api(workspaceId: string, path: string, init?: RequestInit): Promise<NumberingAnswer> {
+function buildQueryPath(entityId: string, language: SeriesLanguage): string {
+  const cleanEntity = entityId.trim();
+  if (!cleanEntity && !language) return '/';
+  const qs = new URLSearchParams();
+  if (cleanEntity) qs.set('entityId', cleanEntity);
+  if (language) qs.set('language', language);
+  return `/?${qs.toString()}`;
+}
+
+async function api(
+  workspaceId: string,
+  path: string,
+  init?: RequestInit,
+  scope?: { entityId?: string; language?: 'en' | 'he' },
+): Promise<NumberingAnswer> {
   if (guestSession()) {
-    if (!init || init.method !== 'PUT') return { series: readGuestNumbering(workspaceId) };
-    return { series: saveGuestNumbering(workspaceId, path.slice(1) as NumberedType, JSON.parse(String(init.body))) };
+    if (!init || init.method !== 'PUT') return { series: readGuestNumbering(workspaceId, scope) };
+    return { series: saveGuestNumbering(workspaceId, path.slice(1) as NumberedType, JSON.parse(String(init.body)), scope) };
   }
   if (workspaceId === SAMPLE_WORKSPACE_ID) throw new Error('The sample company is closed.');
   const data = await runCommand<NumberingAnswer>({
@@ -35,7 +67,19 @@ interface NumberingAnswer {
   [key: string]: unknown;
 }
 
-function SeriesRow({ series, workspaceId, onSaved }: { series: SeriesView; workspaceId: string; onSaved: (s: SeriesView) => void }) {
+function SeriesRow({
+  series,
+  workspaceId,
+  entityId,
+  language,
+  onSaved,
+}: {
+  series: SeriesView;
+  workspaceId: string;
+  entityId: string;
+  language: SeriesLanguage;
+  onSaved: (s: SeriesView) => void;
+}) {
   const id = useId();
   const [prefix, setPrefix] = useState(series.prefix);
   const [next, setNext] = useState(String(series.nextNumber));
@@ -48,7 +92,18 @@ function SeriesRow({ series, workspaceId, onSaved }: { series: SeriesView; works
     setSaving(true);
     try {
       const sampleSession = guestSession();
-      const data = await api(workspaceId, `/${series.type}`, { method: 'PUT', body: JSON.stringify({ prefix, nextNumber: Number(next), padding: Number(padding) }) });
+      const cleanEntity = entityId.trim();
+      const scope = {
+        ...(cleanEntity ? { entityId: cleanEntity } : {}),
+        ...(language ? { language } : {}),
+      };
+      const payload = {
+        prefix,
+        nextNumber: Number(next),
+        padding: Number(padding),
+        ...scope,
+      };
+      const data = await api(workspaceId, `/${series.type}`, { method: 'PUT', body: JSON.stringify(payload) }, scope);
       if (guestSession() !== sampleSession || useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       const saved = data.series as SeriesView;
       onSaved(saved);
@@ -67,7 +122,14 @@ function SeriesRow({ series, workspaceId, onSaved }: { series: SeriesView; works
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label htmlFor={`${id}-prefix`} className="block text-xs font-semibold text-[var(--muted)] mb-1">Prefix</label>
-          <input id={`${id}-prefix`} value={prefix} maxLength={20} onChange={e => setPrefix(e.target.value)} className={field} />
+          <input
+            id={`${id}-prefix`}
+            dir={language === 'he' ? 'rtl' : undefined}
+            value={prefix}
+            maxLength={20}
+            onChange={e => setPrefix(e.target.value)}
+            className={field}
+          />
         </div>
         <div>
           <label htmlFor={`${id}-next`} className="block text-xs font-semibold text-[var(--muted)] mb-1">Next number</label>
@@ -92,27 +154,46 @@ function SeriesRow({ series, workspaceId, onSaved }: { series: SeriesView; works
 }
 
 /**
- * Settings → Document numbering (BA-07): prefix, next number and digits for invoices, bills,
- * estimates, credit notes, vendor credits and payments. The server refuses a next number that is already used,
- * so numbers never repeat.
+ * Settings → Document numbering (BA-07, A-131): prefix, next number and digits for invoices, bills,
+ * estimates, credit notes, vendor credits and payments — at workspace default or per entity and
+ * Hebrew/English document language. The server refuses a next number that is already used, so
+ * numbers never repeat.
  */
 export default function NumberingSettings() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant';
+  const [entitySelect, setEntitySelect] = useState('');
+  const [customEntity, setCustomEntity] = useState('');
+  const [language, setLanguage] = useState<SeriesLanguage>('');
   const [series, setSeries] = useState<SeriesView[] | null>(null);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
   const load = () => { setError(''); setVersion(v => v + 1); };
 
+  const entityNodes = useMemo(
+    () => (dimensionNodes || []).filter(n => n.dimensionId === 'entity' && n.status !== 'archived'),
+    [dimensionNodes],
+  );
+  const activeEntityId = entitySelect === '__custom__' ? customEntity.trim() : entitySelect;
+  const awaitingCustomEntity = entitySelect === '__custom__' && !activeEntityId;
+
   useEffect(() => {
     let cancelled = false;
-    if (!workspaceId || !canChange) return undefined;
-    api(workspaceId, '/')
+    if (!workspaceId || !canChange || awaitingCustomEntity) return undefined;
+    const scope = {
+      ...(activeEntityId ? { entityId: activeEntityId } : {}),
+      ...(language ? { language } : {}),
+    };
+    api(workspaceId, buildQueryPath(activeEntityId, language), undefined, scope)
       .then(d => { if (!cancelled) setSeries((Array.isArray(d.series) ? d.series : []) as SeriesView[]); })
       .catch(err => { if (!cancelled) setError((err as Error).message); });
     return () => { cancelled = true; };
-  }, [workspaceId, canChange, version]);
+  }, [workspaceId, canChange, activeEntityId, awaitingCustomEntity, language, version]);
+
+  const field = 'w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]';
+  const visibleSeries = awaitingCustomEntity ? [] : series;
 
   return (
     <section className="space-y-4" aria-labelledby="numbering-title">
@@ -120,17 +201,81 @@ export default function NumberingSettings() {
         <Hash aria-hidden="true" className="w-5 h-5 text-[var(--muted)]" />
         <h2 id="numbering-title" className="text-lg font-bold text-[var(--text)]">Document numbering</h2>
       </div>
-      <p className="text-sm text-[var(--muted)]">Each new invoice, bill, estimate, credit note, vendor credit and payment gets the next number of its series. Change the prefix (for example a new year) or where numbering continues.</p>
+      <p className="text-sm text-[var(--muted)]">
+        Each new invoice, bill, estimate, credit note, vendor credit and payment gets the next number of its series. Change the prefix (for example a new year) or configure separate Hebrew/English and entity series.
+      </p>
+      {canChange && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl border border-[var(--line)] bg-[var(--ink)]/40">
+          <div>
+            <label htmlFor="numbering-entity-scope" className="block text-xs font-semibold text-[var(--muted)] mb-1">
+              Entity series
+            </label>
+            <select
+              id="numbering-entity-scope"
+              value={entitySelect}
+              onChange={e => setEntitySelect(e.target.value)}
+              className={field}
+            >
+              <option value="">Workspace default</option>
+              {entityNodes.map(node => (
+                <option key={node.id} value={node.id}>
+                  {node.description} ({node.id})
+                </option>
+              ))}
+              <option value="__custom__">Custom entity code…</option>
+            </select>
+          </div>
+          {entitySelect === '__custom__' && (
+            <div>
+              <label htmlFor="numbering-custom-entity" className="block text-xs font-semibold text-[var(--muted)] mb-1">
+                Entity code
+              </label>
+              <input
+                id="numbering-custom-entity"
+                value={customEntity}
+                maxLength={64}
+                placeholder="e.g. IL-NORTH"
+                onChange={e => setCustomEntity(e.target.value)}
+                className={field}
+              />
+            </div>
+          )}
+          <div>
+            <label htmlFor="numbering-language-scope" className="block text-xs font-semibold text-[var(--muted)] mb-1">
+              Document language
+            </label>
+            <select
+              id="numbering-language-scope"
+              value={language}
+              onChange={e => setLanguage(e.target.value as SeriesLanguage)}
+              className={field}
+            >
+              <option value="">All languages (default)</option>
+              <option value="en">English (en)</option>
+              <option value="he">עברית — Hebrew (he)</option>
+            </select>
+          </div>
+        </div>
+      )}
       {!canChange && <p className="text-sm text-[var(--muted)]">Only owners and accountants change document numbers.</p>}
       {error && (
         <p role="alert" className="text-sm text-[var(--neg)]">
           {error} <button type="button" onClick={load} className="underline">Try again</button>
         </p>
       )}
-      {canChange && !series && !error && <p className="text-sm text-[var(--muted)]">Loading…</p>}
-      {series && workspaceId && series.map(s => (
-        <SeriesRow key={`${s.type}-${s.prefix}-${s.nextNumber}-${s.padding}`} series={s} workspaceId={workspaceId}
-          onSaved={saved => setSeries(list => (list || []).map(x => x.type === saved.type ? saved : x))} />
+      {canChange && !awaitingCustomEntity && !visibleSeries && !error && <p className="text-sm text-[var(--muted)]">Loading…</p>}
+      {canChange && awaitingCustomEntity && (
+        <p className="text-sm text-[var(--muted)]">Enter an entity code above to inspect or save its numbering series.</p>
+      )}
+      {visibleSeries && workspaceId && visibleSeries.map(s => (
+        <SeriesRow
+          key={`${activeEntityId}-${language}-${s.type}-${s.prefix}-${s.nextNumber}-${s.padding}`}
+          series={s}
+          workspaceId={workspaceId}
+          entityId={activeEntityId}
+          language={language}
+          onSaved={saved => setSeries(list => (list || []).map(x => x.type === saved.type ? saved : x))}
+        />
       ))}
     </section>
   );

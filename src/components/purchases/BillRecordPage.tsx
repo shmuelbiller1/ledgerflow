@@ -9,6 +9,8 @@ import { offeredSteps } from '../../hooks/useCommand';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useScopedRecord } from '../../hooks/useScopedRecord';
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { COMMAND_MANIFEST } from '../../lib/commands.generated';
 import { roleMayRun } from '../../lib/paletteRoleFilter';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -28,6 +30,7 @@ import BillApprovalDecision from './BillApprovalDecision';
 
 export interface BillRecordPageProps {
   billId: string;
+  scopedLink?: boolean;
   onBack: () => void;
   onEdit: (bill: Bill) => void;
   onPay: (bill: Bill) => void;
@@ -39,7 +42,7 @@ export interface BillRecordPageProps {
 
 /** A saved bill on the same record shell as an invoice: entered → approved → paid, with one real next step. */
 export default function BillRecordPage({
-  billId, onBack, onEdit, onPay, onPreviewPdf, onVoid, onOpenVendor, onApproveClaim,
+  billId, scopedLink = false, onBack, onEdit, onPay, onPreviewPdf, onVoid, onOpenVendor, onApproveClaim,
 }: BillRecordPageProps) {
   const { loading } = useLedgerCollections('bills', 'vendors', 'payments', 'auditLogs');
   const dataHealth = useScreenDataHealth(['bills', 'vendors', 'payments', 'auditLogs']);
@@ -55,18 +58,26 @@ export default function BillRecordPage({
   const actorEmail = useAuthStore(s => s.user?.email || '');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const billsLoaded = useDataNeedsStore(s => s.loaded.bills);
+  const loadedWorkspace = useDataNeedsStore(s => s.loadedWorkspaceId);
+  const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.bills));
+  const current = !scopedLink || (!!workspaceId && loadedWorkspace === workspaceId && (isGuest || !!actor));
   const role = useCurrentRole();
   const { updateEntity } = useEntityOperations();
 
-  const bill = useMemo(() => (bills || []).find(b => b.id === billId), [bills, billId]);
+  const listedBill = useMemo(() => current ? (bills || []).find(b => b.id === billId && (!scopedLink || b.workspaceId === workspaceId)) : undefined, [bills, billId, current, scopedLink, workspaceId]);
+  const direct = useScopedRecord<Bill>({ enabled: scopedLink && current && !!billsLoaded && capped && !listedBill,
+    collection: 'bills', id: billId, workspaceId, sessionKey: isGuest ? 'guest' : actor });
+  const bill = listedBill || direct.record;
   const vendor = useMemo<Vendor | undefined>(
-    () => (bill?.vendorId ? (vendors || []).find(v => v.id === bill.vendorId) : undefined),
-    [vendors, bill],
+    () => (bill?.vendorId ? (vendors || []).find(v => v.id === bill.vendorId && (!scopedLink || v.workspaceId === workspaceId)) : undefined),
+    [vendors, bill, scopedLink, workspaceId],
   );
   const relatedPayments = useMemo<Array<Payment & { appliedToBillCents: number }>>(() => {
     if (!bill) return [];
     return (payments || []).filter(p =>
-      p.direction === 'made' && p.status !== 'void' &&
+      (!scopedLink || p.workspaceId === workspaceId) && p.direction === 'made' && p.status !== 'void' &&
       ((p as Payment & { billId?: string }).billId === bill.id ||
         (Array.isArray(p.allocations) && p.allocations.some(a => a.documentType === 'bill' && a.documentId === bill.id))),
     ).map(payment => {
@@ -77,35 +88,40 @@ export default function BillRecordPage({
         ? allocations.reduce((sum, allocation) => sum + allocation.amountCents, 0)
         : payment.amountCents };
     });
-  }, [payments, bill]);
+  }, [payments, bill, scopedLink, workspaceId]);
   const historyItems = useMemo(() => {
     if (!bill) return [];
-    const logs = (auditLogs || []).filter(log => log.entityId === bill.id && ['bill', 'bills'].includes(log.entityType || ''))
+    const logs = (auditLogs || []).filter(log => (!scopedLink || (log as { workspaceId?: string }).workspaceId === workspaceId) && log.entityId === bill.id && ['bill', 'bills'].includes(log.entityType || ''))
       .map(log => ({ id: log.id, when: log.timestamp, summary: log.details?.description || log.action, actor: log.userEmail || log.email || log.uid || 'System' }));
     const derived = [
       ...(bill.createdAt ? [{ id: 'created', when: bill.createdAt, summary: 'Bill recorded', actor: 'Workspace' }] : []),
       ...(bill.paidAt ? [{ id: 'paid', when: bill.paidAt, summary: 'Bill marked paid', actor: 'Payment' }] : []),
     ];
     return (logs.length ? logs : derived).sort((a, b) => String(b.when).localeCompare(String(a.when)));
-  }, [auditLogs, bill]);
+  }, [auditLogs, bill, scopedLink, workspaceId]);
 
   // N-12: the approval record stores uids; the names come from this workspace's own audit trail
   // (who wrote what is already loaded here), falling back to the uid rather than inventing a name.
   const peopleByEmail = useMemo(() => {
     const map = new Map<string, string>();
     for (const log of auditLogs || []) {
+      if (scopedLink && (log as { workspaceId?: string }).workspaceId !== workspaceId) continue;
       const uid = String(log.uid || '');
       const label = String(log.email || log.userEmail || '');
       if (uid && label && !map.has(uid)) map.set(uid, label);
     }
     return map;
-  }, [auditLogs]);
+  }, [auditLogs, scopedLink, workspaceId]);
 
+  if (!current || (scopedLink && isGuest && !billsLoaded)) return <div className="p-4 sm:p-6"><LoadingState what="bill" /></div>;
   if (!bill && dataHealth.failedKeys.includes('bills')) return (
     <div className="p-4 sm:p-6 space-y-4">{dataNotice}<EmptyState title="Bill unavailable"
       description="The bill list could not be loaded yet." actionLabel="Back to bills" onAction={onBack} /></div>
   );
   if (loading && !bill && dataHealth.loadingKeys.includes('bills')) return <div className="p-4 sm:p-6"><LoadingState what="bill" /></div>;
+  if (!bill && scopedLink && direct.status === 'loading') return <div className="p-4 sm:p-6"><LoadingState what="bill" /></div>;
+  if (!bill && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title="Bill unavailable" description="The bill could not be checked. Try again." actionLabel="Back to bills" onAction={onBack} /><button type="button" onClick={direct.retry}>Try again</button></div>;
+  if (!bill && scopedLink && capped && direct.status === 'idle') return <div className="p-4 sm:p-6"><EmptyState title="Bill not in the loaded list" description="The bill list is incomplete, so this record could not be checked." actionLabel="Back to bills" onAction={onBack} /></div>;
   if (!bill) return (
     <div className="p-4 sm:p-6"><EmptyState title="Bill not found"
       description="This bill may have been deleted or belongs to another workspace."

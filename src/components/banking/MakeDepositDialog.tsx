@@ -9,7 +9,7 @@ import { getIdToken } from '../../firebase';
 import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 
 type WaitingPayment = { id: string; number?: string; contactName?: string; date?: string; amountCents: number; holdingId: string };
 
@@ -19,11 +19,14 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
   const payments = useLedgerStore(s => s.payments);
   const accounts = useLedgerStore(s => s.accounts);
   useLedgerCollections('payments');
+  const [initialDate] = useState(getLocalDateISO);
   const [bankAccountId, setBankAccountId] = useState('');
-  const [date, setDate] = useState(getLocalDateISO());
+  const [date, setDate] = useState(initialDate);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  const { dialogProps, titleId } = useDialog(onClose);
+  const isDirty = chosen.size > 0 || bankAccountId !== '' || date !== initialDate;
+  const requestClose = useGuardedClose(isDirty, 'deposit', onClose);
+  const { dialogProps, titleId } = useDialog(requestClose);
   const language = useUIStore(st => st.language);
   const bankText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
 
@@ -104,7 +107,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
           </>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{bankText('action.cancel', 'Cancel')}</button>
+          <button type="button" onClick={requestClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{bankText('action.cancel', 'Cancel')}</button>
           <button type="submit" disabled={busy || holdingIds.size === 0} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? bankText('deposit.saving', 'Saving…') : bankText('deposit.record', 'Record deposit')}</button>
         </div>
       </form>

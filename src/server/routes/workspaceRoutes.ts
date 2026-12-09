@@ -2,7 +2,7 @@ import { isForbidden } from '../http/serverKit';
 import { errorMessage } from '../auth/requestUser';
 import express from 'express';
 import type { DecodedIdToken } from '../auth/supabaseAuth';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { TemplateError } from '../services/templateService';
 import { ImportError } from '../services/recordImportService';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
@@ -314,7 +314,11 @@ workspaceRouter.post('/:workspaceId/next-number', requireWorkspaceRole(['owner',
   await executeCommand(req, res, {
     definition: workspaceNextNumberCommand,
     workspaceId: String(req.params.workspaceId),
-    input: { type: req.body?.type },
+    input: {
+      type: req.body?.type,
+      ...(req.body?.entityId !== undefined ? { entityId: req.body.entityId } : {}),
+      ...(req.body?.language !== undefined ? { language: req.body.language } : {}),
+    },
     formatResponse(outcome) {
       if (outcome.ok) {
         return { status: outcome.status, body: { number: (outcome.data as { number: string }).number } };

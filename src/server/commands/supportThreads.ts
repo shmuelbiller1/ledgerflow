@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { nonempty, trimmedText, z } from '../../lib/validation';
 import type { SupportMessage, SupportTicket } from '../../types';
 import type { RequestUser } from '../auth/requestUser';
 import { isWorkspaceMemberData, type Transaction } from '../db/firestore';
@@ -8,7 +8,9 @@ import { deferEffects } from '../services/sandboxEffects';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { COMMAND_ROLES, type CommandContext, type CommandDefinition } from './types';
 
-const ticketId = z.string().min(1);
+const ticketMissing = { code: 'NOT_FOUND', when: 'The ticket no longer exists.', next: 'Reload the support queue.' };
+
+const ticketId = nonempty;
 export const threadReplyFields = z.object({
   body: z.string().min(1, 'Message body is required').max(5000, 'Message body must be under 5000 characters'),
   authorRole: z.enum(['user', 'admin']),
@@ -18,7 +20,7 @@ const replyInput = threadReplyFields.extend({ ticketId }).strict();
 const statusInput = platformStatusFields.extend({ ticketId }).strict();
 /** G-15: a few short words per ticket, so the owner can sort what testers send */
 export const ticketTagsFields = z.object({
-  tags: z.array(z.string().trim().toLowerCase().min(1).max(30).regex(/^[\p{L}\p{N} _-]+$/u, 'Letters, numbers, spaces, - and _ only')).max(10),
+  tags: z.array(trimmedText.toLowerCase().min(1).max(30).regex(/^[\p{L}\p{N} _-]+$/u, 'Letters, numbers, spaces, - and _ only')).max(10),
 });
 const tagsInput = ticketTagsFields.extend({ ticketId }).strict();
 type ReadContext = Pick<CommandContext, 'db' | 'user'>;
@@ -134,7 +136,7 @@ export const supportPlatformStatusCommand: CommandDefinition<typeof statusInput,
     example: { ticketId: 'ticket_1', status: 'resolved' },
     refusals: [
       { code: 'ADMIN_REQUIRED', when: 'Only platform support can use this command.', next: 'Ask the platform support team to triage the ticket.' },
-      { code: 'NOT_FOUND', when: 'The ticket no longer exists.', next: 'Reload the support queue.' },
+      ticketMissing,
     ],
   },
 };
@@ -165,7 +167,7 @@ export const supportTicketTagsCommand: CommandDefinition<typeof tagsInput, { tic
     example: { ticketId: 'feedback-1', tags: ['bug', 'invoices'] },
     refusals: [
       { code: 'ADMIN_REQUIRED', when: 'Only platform support can tag tickets.', next: 'Ask the platform support team to triage the ticket.' },
-      { code: 'NOT_FOUND', when: 'The ticket no longer exists.', next: 'Reload the support queue.' },
+      ticketMissing,
     ],
   },
 };

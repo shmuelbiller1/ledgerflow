@@ -1,7 +1,7 @@
 /**
  * Core registry primitives & workspace collection loaders for `ReportRegistry` (`#1073 §6 RPT-1`).
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { addDaysYMD } from '../../lib/calendarDate';
 import type { DocumentData, Firestore, Query } from '../db/firestore';
 import type { ChartAccount, Transaction as LedgerTransaction } from '../../types';

@@ -21,8 +21,9 @@ import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { formatCurrency } from '../lib/moneyFormat';
 import { Firestore } from '../server/db/firestore';
 import { computeTrialBalance } from '../server/reports/computeReports';
-import { stepCommand, stepRisk } from '../server/commands/sandboxStepCommands';
+import { safeSandboxInverse, stepCommand, stepRisk } from '../server/commands/sandboxStepCommands';
 import { CommandRefusal } from '../server/utils/commandExecutor';
+import { createFlo15RecheckHarness, FLO15_SETTINGS_STEP_ID, FLO15_STAGE_STEP_ID } from './helpers/flo15SandboxFixture';
 import type { ChartAccount, Transaction } from '../types';
 
 const SANDBOX_ID = '11111111-1111-4111-8111-111111111111';
@@ -331,6 +332,111 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
     await waitFor(() => assert.match(document.body.textContent || '', /This command is not available as a sandbox step/));
     assert.ok(screen.getByText('The draft is empty.'));
     assert.equal(screen.queryAllByTestId('sandbox-step').length, 0);
+  });
+
+  test('viewer trying to accept a non-posting Flo step (budget.save) is refused with 403 and journal.intercompany stays excluded', async () => {
+    setComponentWorkspace('viewer', 'USD');
+    assert.equal(stepCommand('budget.save').name, 'budget.save');
+    assert.equal(stepRisk('budget.save'), 'normal');
+
+    let intercompanyErr: unknown;
+    try {
+      stepCommand('journal.intercompany');
+    } catch (err) {
+      intercompanyErr = err;
+    }
+    assert.ok(intercompanyErr instanceof CommandRefusal);
+    assert.equal(intercompanyErr.code, 'SANDBOX_COMMAND_UNAVAILABLE');
+
+    const BUDGET_STEP_ID = '55555555-5555-4555-8555-555555555555';
+    const calls = stubServer(call => {
+      if (call.url.endsWith('/sandboxes') && call.method === 'GET') {
+        return { body: { sandboxes: [{ id: SANDBOX_ID, createdAt: '2026-12-07T10:00:00Z', expiresAt: '2026-12-14T10:00:00Z', pendingSteps: 1 }] } };
+      }
+      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}`) && call.method === 'GET') {
+        return {
+          body: {
+            id: SANDBOX_ID,
+            revision: 'rev-viewer-1',
+            outcome: 'review',
+            accepted: [],
+            skipped: [],
+            steps: [
+              {
+                id: BUDGET_STEP_ID,
+                position: 1,
+                command: 'budget.save',
+                input: { name: 'Q4 Operating Budget' },
+                state: 'pending',
+                failureReason: null,
+                inverse: null,
+                preview: { title: 'Save budget Q4 Operating Budget', lines: ['Annual operating target'], effects: [], allocatedIds: {} },
+              },
+            ],
+          },
+        };
+      }
+      if (call.url.endsWith('/tools/run_report')) return { body: { accounts: [], totalDebit: 0, totalCredit: 0, isBalanced: true } };
+      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}/accept`)) {
+        return {
+          status: 403,
+          body: { status: 'error', code: 'FORBIDDEN_ROLE', message: 'Viewers cannot accept assistant drafts into the books.' },
+        };
+      }
+      return { body: {} };
+    });
+
+    render(<><Toaster /><SandboxReviewView /></>);
+    await waitFor(() => assert.ok(screen.getByText('Save budget Q4 Operating Budget')));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
+    });
+    await waitFor(() => assert.match(document.body.textContent || '', /Viewers cannot accept assistant drafts into the books/));
+    assert.ok(screen.getByText('Ready to accept'));
+    assert.equal(calls.filter(c => c.url.endsWith('/accept')).length, 1);
+  });
+
+  test('non-posting FLO-15 steps (stages.move + workspace.settings) confirm needs-recheck, omit Undo on stages.move, and support Undo on workspace.settings', async () => {
+    setComponentWorkspace('owner', 'USD');
+    assert.equal(stepCommand('stages.move').name, 'stages.move');
+    assert.equal(safeSandboxInverse('stages.move'), false);
+    assert.equal(stepCommand('workspace.settings').name, 'workspace.settings');
+    assert.equal(safeSandboxInverse('workspace.settings'), true);
+    assert.equal(stepRisk('workspace.budgetcontrol'), 'high');
+
+    const harness = createFlo15RecheckHarness(SANDBOX_ID, false);
+    stubServer(call => {
+      const reply = harness.handleRequest(call.url, call.method, call.body);
+      return reply ? { status: reply.status, body: reply.body } : { body: {} };
+    });
+
+    render(<><Toaster /><SandboxReviewView /></>);
+    await waitFor(() => assert.equal(screen.getAllByTestId('sandbox-step').length, 2));
+    assert.ok(screen.getByText('Changed since review'));
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Accept' })[0]);
+    });
+    await waitFor(() => assert.equal(screen.getAllByText('Accepted').length, 1));
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Accept' })[0]);
+    });
+    await waitFor(() => assert.equal(screen.getAllByText('Accepted').length, 2));
+    assert.deepEqual(harness.acceptPayloads, [
+      { revision: 'rev-flo15-1', stepIds: [FLO15_STAGE_STEP_ID], confirmRechecked: [FLO15_STAGE_STEP_ID] },
+      { revision: 'rev-flo15-2', stepIds: [FLO15_SETTINGS_STEP_ID], confirmRechecked: [FLO15_SETTINGS_STEP_ID] },
+    ]);
+
+    // stages.move has inverse: null (safeSandboxInverse === false), so only workspace.settings renders Undo
+    const undoButtons = screen.getAllByRole('button', { name: 'Undo' });
+    assert.equal(undoButtons.length, 1);
+
+    await act(async () => {
+      fireEvent.click(undoButtons[0]);
+    });
+    await waitFor(() => assert.ok(screen.getByText('Undone')));
+    assert.equal(harness.undoCalls, 1);
   });
 });
 

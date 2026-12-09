@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { integer, trimmedText, z } from '../../lib/validation';
 import { computeLoanInstallmentBreakdown } from '../../domain/accounting';
 import type { AlgorithmDefinition } from '../../lib/algorithms/types';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
@@ -7,7 +7,7 @@ import { LOANS_CATALOG_ENTRY } from '../catalog';
 import { defineExtensionManifest } from '../contract';
 
 export const loansSettingsSchema = z.object({
-  defaultCompoundingPeriodsPerYear: z.number().int().min(1).max(365).default(12),
+  defaultCompoundingPeriodsPerYear: integer.min(1).max(365).default(12),
   trackInstallmentLedgerLinks: z.boolean().default(true),
 });
 
@@ -50,13 +50,13 @@ export const loansManifest = defineExtensionManifest({
       key: 'lenderReference',
       target: 'loan',
       label: { en: 'Lender Reference', he: 'אסמכתת מלווה' },
-      schema: z.string().trim().max(120),
+      schema: trimmedText.max(120),
     },
     {
       key: 'collateralNote',
       target: 'loan',
       label: { en: 'Collateral Note', he: 'בטוחה' },
-      schema: z.string().trim().max(240),
+      schema: trimmedText.max(240),
     },
   ],
   algorithms: [loanInstallmentEstimatorAlgorithm],

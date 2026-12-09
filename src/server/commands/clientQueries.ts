@@ -1,3 +1,4 @@
+import { id200, optionalId200, z } from '../../lib/validation';
 /**
  * Client queries (BD-07): a member asks about an entry, any member answers, the asker follows up or
  * anyone with the right role closes it. Only the server writes `clientQueries` — members read them
@@ -9,17 +10,19 @@
  * narrower list would take those answers away from the service and answer 403 where it answers with
  * its own words.
  */
-import { z } from 'zod';
+
 import { askQueryInTransaction, closeQueryInTransaction, replyToQueryInTransaction } from '../services/clientQueryService';
 import { MAX_QUESTION, MAX_REPLY } from '../../lib/clientQueries';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 import { deferEffects, type EffectIntent } from '../services/sandboxEffects';
 
+const questionMissing = { code: 'NOT_FOUND', when: 'The question is not in this workspace.', next: 'Check the question in this workspace.' };
+
 const MEMBERS = ['owner', 'accountant', 'bookkeeper', 'viewer'] as const;
-const id = z.string().min(1).max(200);
+const id = id200;
 
 export const queryAskInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   transactionId: id,
   question: z.string().max(MAX_QUESTION + 100),
 }).strict();
@@ -62,7 +65,7 @@ export const queryAskCommand: CommandDefinition<typeof queryAskInput, Record<str
 };
 
 export const queryReplyInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   queryId: id,
   text: z.string().max(MAX_REPLY + 100),
 }).strict();
@@ -96,13 +99,13 @@ export const queryReplyCommand: CommandDefinition<typeof queryReplyInput, Record
     refusals: [
       { code: 'INVALID_INPUT', when: 'The answer is empty or longer than the limit.', next: 'Write the answer in a sentence or two.' },
       { code: 'CONFLICT', when: 'The question is closed, or the conversation has as many messages as it may have.', next: 'Close it and ask again if it matters.' },
-      { code: 'NOT_FOUND', when: 'The question is not in this workspace.', next: 'Check the question in this workspace.' },
+      questionMissing,
     ],
   },
 };
 
 export const queryCloseInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   queryId: id,
 }).strict();
 
@@ -125,7 +128,7 @@ export const queryCloseCommand: CommandDefinition<typeof queryCloseInput, Record
     example: { queryId: 'cq_123' },
     refusals: [
       { code: 'FORBIDDEN', when: 'The caller neither asked it nor is an owner or an accountant.', next: 'Ask the person who asked, or an owner, to close it.' },
-      { code: 'NOT_FOUND', when: 'The question is not in this workspace.', next: 'Check the question in this workspace.' },
+      questionMissing,
     ],
   },
 };

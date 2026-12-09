@@ -18,12 +18,12 @@ export const COMMAND_INPUT_SCHEMA = {
         "taxAmountCents": COMMAND_SCHEMA_PARTS.part144,
         "taxRate": COMMAND_SCHEMA_PARTS.part92,
         "receiptUrl": COMMAND_SCHEMA_PARTS.part170,
-        "splits": COMMAND_SCHEMA_PARTS.part198,
+        "splits": COMMAND_SCHEMA_PARTS.part197,
         "projectId": COMMAND_SCHEMA_PARTS.part27,
         "issueDate": COMMAND_SCHEMA_PARTS.part27,
         "date": COMMAND_SCHEMA_PARTS.part27,
         "dueDate": COMMAND_SCHEMA_PARTS.part27,
-        "status": COMMAND_SCHEMA_PARTS.part231,
+        "status": COMMAND_SCHEMA_PARTS.part230,
         "tags": COMMAND_SCHEMA_PARTS.part88,
         "metadata": COMMAND_SCHEMA_PARTS.part169,
         "reversalEventId": COMMAND_SCHEMA_PARTS.part27,
@@ -47,7 +47,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "lineSumCents": COMMAND_SCHEMA_PARTS.part166,
         "taxCodeId": COMMAND_SCHEMA_PARTS.part64,
         "taxTreatment": COMMAND_SCHEMA_PARTS.part183,
-        "taxBreakdown": COMMAND_SCHEMA_PARTS.part294,
+        "taxBreakdown": COMMAND_SCHEMA_PARTS.part293,
         "pricesIncludeTax": COMMAND_SCHEMA_PARTS.part30
       },
       "required": [
@@ -57,7 +57,42 @@ export const COMMAND_INPUT_SCHEMA = {
         "status"
       ]
     },
-    "postingDay": COMMAND_SCHEMA_PARTS.part27
+    "postingDay": COMMAND_SCHEMA_PARTS.part27,
+    "emailReceipt": {
+      "type": "object",
+      "properties": {
+        "name": COMMAND_SCHEMA_PARTS.part112,
+        "fileUrl": {
+          "type": "string",
+          "maxLength": 1000000,
+          "format": "starts_with",
+          "pattern": "^data:.*"
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": [
+            "application/pdf",
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 716800
+        },
+        "ocrText": COMMAND_SCHEMA_PARTS.part78,
+        "messageId": COMMAND_SCHEMA_PARTS.part68
+      },
+      "required": [
+        "name",
+        "fileUrl",
+        "mimeType",
+        "sizeBytes"
+      ],
+      "additionalProperties": false
+    }
   },
   "required": [
     "bill"

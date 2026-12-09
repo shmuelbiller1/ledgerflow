@@ -15,6 +15,7 @@ import {
   ShieldAlert, ShoppingCart, SlidersHorizontal, ClipboardList, History } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useTimeout } from '../../hooks/useTimeout';
+import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
 import {
   collection, query, where, onSnapshot } from '../../lib/db/firestore';
 import { db } from '../../firebase';
@@ -44,7 +45,7 @@ import { isBundle, bundleSummary, type BundlePart } from '../../lib/itemBundles'
 import { kitBuildableSummary } from '../../lib/kitAssembly';
 import { parseLocationLevelsJson } from '../../lib/locationLevels';
 import ConsignmentStockPanel from './ConsignmentStockPanel';
-import { isConsigneeLocationNode, isConsignment } from '../../lib/consignmentStock';
+import { isConsigneeLocationNode, isConsignorLocationNode, isConsignment } from '../../lib/consignmentStock';
 import { deleteWithUndo, isDeletePending } from '../../lib/undoableDelete';
 import { BRAND_NAME } from '../../config/brand';
 import { buildInventoryColumns, type InventoryRowItem } from './inventoryColumns';
@@ -83,6 +84,7 @@ export default function Inventory() {
   const [isCounting, setIsCounting] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState('');
   const [taxCategoryFilter, setTaxCategoryFilter] = useState('');
+  const focusedItem = useRecordFocus('item', { ready: false, onFocus: () => { setSearchTerm(''); setCategoryFilter(''); setTaxCategoryFilter(''); } });
   const [isManagingCategories, setIsManagingCategories] = useState(false);
   const baseCurrency = useLedgerStore(s => s.baseCurrency) || 'USD';
   // J-15: "Export CSV" writes the shown rows in the shown order, hidden columns left out, prices in the books' decimals
@@ -573,7 +575,8 @@ export default function Inventory() {
               </div>
             </div>
           )}
-          getRowProps={() => ({ className: 'group' })}
+          focusRowId={focusedItem}
+          getRowProps={item => ({ id: recordElementId('item', item.id), className: cn('group', focusedItem === item.id && 'ring-2 ring-inset ring-[var(--brass)]') })}
           emptyState={(
             <EmptyState
               title="No items yet"
@@ -593,7 +596,7 @@ export default function Inventory() {
 
       {(items.some(isConsignment) ||
         (dimensionNodes || []).some(
-          n => isConsigneeLocationNode(n) || (canChangeStock && n.dimensionId === 'location' && n.status !== 'archived'),
+          n => isConsigneeLocationNode(n) || isConsignorLocationNode(n) || (canChangeStock && n.dimensionId === 'location' && n.status !== 'archived'),
         )) && (
         <div className="mt-10">
           <ConsignmentStockPanel items={items} currency={baseCurrency} />

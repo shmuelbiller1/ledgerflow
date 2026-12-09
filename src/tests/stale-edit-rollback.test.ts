@@ -48,3 +48,36 @@ test('#107: a failed edit in the same workspace rolls back only that entry', asy
   assert.equal(list.find(t => t.id === 'a1')?.description, 'A one', 'the failed edit is undone');
   assert.equal(list.find(t => t.id === 'a2')?.description, 'A two (newer)', 'the other change is kept');
 });
+
+test('a directly opened uncached entry saves with its original version and without inserting it into the list', async () => {
+  useAuthStore.setState({ currentWorkspaceId: 'A' });
+  const tx = makeTransaction({ id: 'direct', workspaceId: 'A', description: 'Before', updatedAt: '2026-01-01T00:00:00.000Z' });
+  useLedgerStore.setState({ transactions: [] });
+  let body: Record<string, unknown> | undefined;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).includes('/api/v1/transactions/direct')) {
+      body = JSON.parse(String(init?.body));
+      return new Response(JSON.stringify({ status: 'success' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify([{ id: 'direct', data: { ...tx, description: 'After', updatedAt: '2026-01-02T00:00:00.000Z' } }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  assert.equal(await actions('A').handleUpdateTransaction('direct', { description: 'After' }, tx), true);
+  assert.equal(body?.expectedUpdatedAt, tx.updatedAt);
+  assert.equal((body?.transaction as { description: string }).description, 'After');
+  assert.deepEqual(useLedgerStore.getState().transactions, []);
+  assert.equal(await actions('A').handleUpdateTransaction('direct', { description: 'After' }, { ...tx, workspaceId: 'B' }), false);
+});
+
+test('a stale directly opened entry cannot overwrite a newer version', async () => {
+  useAuthStore.setState({ currentWorkspaceId: 'A' });
+  const tx = makeTransaction({ id: 'direct', workspaceId: 'A', updatedAt: '2026-01-01T00:00:00.000Z' });
+  useLedgerStore.setState({ transactions: [] });
+  let expected: unknown;
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    expected = JSON.parse(String(init?.body)).expectedUpdatedAt;
+    return Response.json({ error: 'version_conflict', message: 'Changed', currentTransaction: { ...tx, updatedAt: '2026-01-02T00:00:00.000Z' } }, { status: 409 });
+  }) as typeof fetch;
+  assert.equal(await actions('A').handleUpdateTransaction('direct', { description: 'stale edit' }, tx), false);
+  assert.equal(expected, tx.updatedAt);
+  assert.deepEqual(useLedgerStore.getState().transactions, []);
+});

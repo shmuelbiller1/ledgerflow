@@ -7,7 +7,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "subscriptionId": COMMAND_SCHEMA_PARTS.part112,
     "url": COMMAND_SCHEMA_PARTS.part53,
     "description": COMMAND_SCHEMA_PARTS.part27,
-    "events": COMMAND_SCHEMA_PARTS.part317,
+    "events": COMMAND_SCHEMA_PARTS.part316,
     "enabled": COMMAND_SCHEMA_PARTS.part30
   },
   "required": [

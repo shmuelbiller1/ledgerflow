@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { id200, z } from '../../lib/validation';
 import { toGeminiDeclaration, type GeminiToolDeclaration } from '../../../assistant/gemini';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { RequestUser } from '../auth/requestUser';
@@ -62,7 +62,7 @@ function floDefinition(command: AnyCommandDefinition): AnyCommandDefinition {
     input = z.object({ branding: floBranding }).strict();
   } else if (command.name === 'workspace.brandingprofiles') {
     describe = { sentence: 'Replace one label’s logo-free document branding, preserving other labels; an empty branding removes that label override.', example: { label: 'property:north', branding: { footer: 'North' } }, refusals: subsetRefusal };
-    input = z.object({ label: z.string().min(1).max(200), branding: floBranding }).strict();
+    input = z.object({ label: id200, branding: floBranding }).strict();
   } else if (command.name === 'stages.move') {
     describe = { ...command.describe, sentence: 'Move an invoice or bill to a configured stage; clearing a stage is unavailable through Flo.' };
   }

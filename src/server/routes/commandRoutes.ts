@@ -1,5 +1,5 @@
 import express from 'express';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { CommandRegistry } from '../commands/registry';
 import { commandRegistry } from '../commands/defaultRegistry';
 import type { CommandRunnerDependencies } from '../utils/commandExecutor';

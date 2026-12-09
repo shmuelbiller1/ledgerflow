@@ -64,10 +64,19 @@ export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: C
   }
   const posted = new Map<string, number>();
   for (const tx of transactions) {
+    if (!isPostable(tx) || reversed.has(tx.id) || tx.metadata?.reversesTxId) continue;
+    if (tx.metadata?.type === 'consignment-cogs-auto' && typeof tx.metadata?.invoiceId === 'string' && Array.isArray(tx.metadata?.items)) {
+      for (const row of tx.metadata.items as Array<{ lineId?: string; accruedBaseCents?: number }>) {
+        if (typeof row?.lineId === 'string' && typeof row?.accruedBaseCents === 'number') {
+          const key = `${tx.metadata.invoiceId}/${row.lineId}`;
+          posted.set(key, (posted.get(key) || 0) + Math.round(row.accruedBaseCents));
+        }
+      }
+      continue;
+    }
     const invoiceId = tx.metadata?.cogsForInvoiceId;
     const lineId = tx.metadata?.cogsForLineId;
     if (typeof invoiceId !== 'string' || typeof lineId !== 'string') continue;
-    if (!isPostable(tx) || reversed.has(tx.id) || tx.metadata?.reversesTxId) continue;
     const cost = (tx.lines || [])
       .filter(l => resolveAccountRole(accountById.get(l.accountId)) === 'cogs')
       .reduce((sum, l) => sum + lineAmount(l, tx, homeCurrency), 0);

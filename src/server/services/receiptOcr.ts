@@ -12,7 +12,7 @@
  * - Nothing about the document (text, amounts, names) is logged; the call trace holds model, tokens,
  *   time and cost only (aiGateway.ts).
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { tracedClient, withModelRetry, type AiCallTrace } from './aiGateway';
 import { assistantModels } from './assistantModels';

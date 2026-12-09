@@ -16,9 +16,9 @@ export const MAX_FOUND_LINKS = 50;
 
 /**
  * Collections whose screen opens on and highlights the record (useRecordFocus: Sales, Purchases, the
- * journal, and the customer/vendor record pages). Accounts and items have link types but their screens do not pick the record out yet.
+ * journal, recurring schedules, chart of accounts, inventory, and the customer/vendor record pages).
  */
-const LINKABLE: Record<string, RecordType> = { invoices: 'invoice', bills: 'bill', transactions: 'transaction', customers: 'customer', vendors: 'vendor' };
+const LINKABLE: Record<string, RecordType> = { invoices: 'invoice', bills: 'bill', transactions: 'transaction', customers: 'customer', vendors: 'vendor', recurring: 'recurring', chartAccounts: 'account', inventory: 'item' };
 
 const LABEL_FIELDS = ['number', 'invoiceNumber', 'billNumber', 'name', 'description', 'vendorName', 'customerName'];
 
