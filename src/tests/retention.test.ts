@@ -7,6 +7,7 @@
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
+import pg from 'pg';
 import { RETENTION_DEFAULTS, retentionFor, RetentionSettingsSchema, scheduledPurgeAt } from '../lib/retention';
 import type { Firestore } from '../server/db/pgFirestore';
 
@@ -42,6 +43,7 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
   const now = new Date('2026-10-02T12:00:00Z');
   const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000).toISOString();
   let db: Firestore;
+  let cronLockClient: pg.PoolClient | null = null;
   let svc: typeof import('../server/services/retentionService');
 
   before(async () => {
@@ -49,6 +51,8 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
     const { getDb } = await import('../server/db/firestore');
     svc = await import('../server/services/retentionService');
     db = getDb();
+    cronLockClient = await db.pool.connect();
+    await cronLockClient.query('SELECT pg_advisory_lock(913013013)');
     await db.collection('workspaces').doc(wsA).set({ uid: 'owner-1', name: 'A', members: ['owner-1', 'acct-1'], roles: { 'acct-1': 'accountant' }, retention: { deletionGraceDays: 30, emailLogDays: 90, errorLogDays: 30, legalHold: false } });
     await db.collection('workspaces').doc(wsB).set({ uid: 'owner-1', name: 'B', members: ['owner-1'], retention: { legalHold: true } });
     const email = (id: string, ws: string, event: string, at: string) => db.collection('emailEvents').doc(`${id}_${suffix}`).set({ workspaceId: ws, event, recipient: `${id}@example.com`, timestamp: at });
@@ -65,9 +69,17 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
   });
 
   after(async () => {
-    for (const table of ['emailEvents', 'errorLogs']) await db.pool.query(`delete from public."${table}" where id like $1`, [`%_${suffix}`]);
-    for (const table of ['auditLogs', 'workspaces', 'jobRuns']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[wsA, wsB]]);
-    await db.terminate();
+    try {
+      for (const table of ['emailEvents', 'errorLogs']) await db.pool.query(`delete from public."${table}" where id like $1`, [`%_${suffix}`]);
+      for (const table of ['auditLogs', 'workspaces', 'jobRuns']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[wsA, wsB]]);
+    } finally {
+      if (cronLockClient) {
+        await cronLockClient.query('SELECT pg_advisory_unlock(913013013)').catch(() => {});
+        cronLockClient.release();
+        cronLockClient = null;
+      }
+      await db.terminate();
+    }
   });
 
   const exists = async (collection: string, id: string) => (await db.collection(collection).doc(`${id}_${suffix}`).get()).exists;

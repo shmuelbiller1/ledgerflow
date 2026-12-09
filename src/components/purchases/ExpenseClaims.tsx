@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Receipt, Plus, Trash2, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
+import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { claimOf, claimProblem, decimalNumber, decisionProblem, mileageLine, mileagePlaces, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
@@ -132,7 +133,6 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
 function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit }: {
   bills: Bill[]; vendors: Vendor[]; accounts: ChartAccount[]; currency: string; onClose: () => void; onSubmit: (claim: NewClaim) => Promise<void>;
 }) {
-  const { dialogProps, titleId } = useDialog(onClose, true);
   const expenseAccounts = useMemo(() => accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'expense'), [accounts]);
   const people = useMemo(() => vendors.filter(v => v.type === 'employee').map(v => v.name), [vendors]);
   const places = useMemo(() => mileagePlaces(bills.flatMap(b => (b.splits || []).map(l => l.description))), [bills]);
@@ -151,6 +151,14 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
   const [cardImport, setCardImport] = useState<{ result: CorporateCardImportResult; fileName: string } | null>(null);
   const [cardProblem, setCardProblem] = useState('');
   const cardReadSeqRef = useRef(0);
+  const claimSnap = JSON.stringify([
+    payeeName, date, note, gsa !== null, cardImport !== null,
+    lines.map(({ key: _key, ...rest }) => rest),
+  ]);
+  const [initialClaimSnap] = useState(claimSnap);
+  const claimDirty = claimSnap !== initialClaimSnap;
+  const requestClose = useGuardedClose(claimDirty, 'expense claim', onClose);
+  const { dialogProps, titleId } = useDialog(requestClose, true);
   const worked = lines.map(l => toClaimLine(l, currency));
   const claimLines: ClaimLine[] = worked.map(w => w.line);
   const total = claimLines.reduce((sum, l) => sum + (l.amountCents > 0 ? l.amountCents : 0), 0);
@@ -283,7 +291,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">New expense claim</h2>
-          <button type="button" onClick={onClose} aria-label="Close expense claim" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
+          <button type="button" onClick={requestClose} aria-label="Close expense claim" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
         </div>
         <div className="p-5 space-y-4 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -411,7 +419,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
           <div className="flex items-center justify-between">
             <span className="font-semibold">Total {formatCurrency(total, currency)}</span>
             <div className="flex gap-2">
-              <button type="button" onClick={onClose} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
+              <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
               <button type="button" onClick={() => void submit()} disabled={Boolean(problem) || saving}
                 className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold disabled:opacity-50">{saving ? 'Submitting…' : 'Submit for approval'}</button>
             </div>
