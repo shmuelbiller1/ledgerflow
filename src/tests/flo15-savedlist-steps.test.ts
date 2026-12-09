@@ -17,7 +17,7 @@ const request = (user: RequestUser): UserRequest => ({ user } as UserRequest);
 
 test('the ordinary saved lists are draftable; approval delegates, role dashboards and fact sources are not', () => {
   const names = stepCommandNames().filter(name => name.startsWith('savedlist.'));
-  assert.deepEqual(names, ['savedlist.allocationrules', 'savedlist.customergroup', 'savedlist.paymenttype', 'savedlist.pricelists', 'savedlist.salesreps', 'savedlist.taxprofiles']);
+  assert.deepEqual(names, ['savedlist.allocationrules', 'savedlist.customergroup', 'savedlist.entityprofiles', 'savedlist.paymenttype', 'savedlist.pricelists', 'savedlist.salesreps', 'savedlist.taxprofiles']);
   for (const name of ['savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts']) {
     assert.throws(() => stepCommand(name), { code: 'SANDBOX_COMMAND_UNAVAILABLE' }, name);
   }
