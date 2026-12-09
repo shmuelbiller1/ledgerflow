@@ -170,7 +170,7 @@ for (const width of [390, 1280])
           });
           await page.keyboard.press("Escape");
           expect(stayPromptMessage).toBe(
-            `Leave without saving this ${action.toLowerCase()}?`,
+            `Discard your changes to this ${action.toLowerCase()}?`,
           );
           await expect(form).toBeVisible();
           await expect(nameField).toHaveValue("Unsaved contact");
