@@ -1,3 +1,4 @@
+import { OWNERS } from './types';
 import crypto from 'node:crypto';
 import { z } from '../../lib/validation';
 import { SecurityService } from '../../services/securityService';
@@ -72,7 +73,7 @@ function webhookOwnerRefusals(action: string, includeSubscriptionNotFound = fals
 }
 
 const OWNER_PEOPLE_ONLY_ACCESS = {
-  roles: ['owner'] as const,
+  roles: OWNERS,
   peopleOnly: true,
   apiKeyScope: 'write:workspaces' as const,
 };
@@ -126,7 +127,7 @@ export const webhookCreateCommand: CommandDefinition<
 > = {
   name: 'webhook.create',
   input: webhookCreateInput,
-  roles: ['owner'],
+  roles: OWNERS,
   peopleOnly: true,
   apiKeyScope: 'write:workspaces',
   risk: 'high',
@@ -401,7 +402,7 @@ export const webhookReplayCommand: CommandDefinition<
 > = {
   name: 'webhook.replay',
   input: webhookReplayInput,
-  roles: ['owner'],
+  roles: OWNERS,
   peopleOnly: true,
   apiKeyScope: 'write:workspaces',
   risk: 'normal',

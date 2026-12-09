@@ -70,7 +70,8 @@ test('QIF requires date order, offers retry, reviews signed amounts and imports 
   assert.equal((saved[0] as { amountCents: number }).amountCents, 25010);
   assert.equal((saved[0] as { date: string }).date, '2026-10-06');
   assert.equal((saved[0] as { importFile?: string }).importFile, 'checking.QIF');
-  assert.equal((saved[0] as { importRow?: number }).importRow, undefined, 'QIF does not expose a reliable file row');
+  // B-5 (AI #5, batch 6): the QIF reader now reports where each record starts; the selected one begins at D06/10'26.
+  assert.equal((saved[0] as { importRow?: number }).importRow, 8, 'the second QIF record starts on physical line 8');
   assert.equal(aiCalls, 0);
 });
 

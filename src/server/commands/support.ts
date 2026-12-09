@@ -1,6 +1,9 @@
-import { z } from '../../lib/validation';
+import { recordId, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
+
+const ticketNotInBook = { code: 'NOT_FOUND', when: 'The ticket is not in the selected workspace.', next: 'Reload support and choose a ticket in this workspace.' };
 
 /**
  * A support ticket, and the messages on it.
@@ -22,7 +25,7 @@ import type { CommandContext, CommandDefinition } from './types';
  * who opened it. A reply may be written by any member of that workspace (the route allows exactly that); a
  * `support.status` change is owner/accountant, which is what the screen's own triage rule was.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = recordId;
 const text = (max: number) => z.string().trim().max(max);
 const STAGES = ['open', 'pending_user', 'pending_support', 'resolved', 'closed'] as const;
 
@@ -182,7 +185,7 @@ export const supportMessageCommand: CommandDefinition<typeof supportMessageInput
     example: { ticketId: 'feedback-1', body: 'Here is the screenshot you asked for' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The message is empty or over 5000 characters.', next: 'Send a message of 1–5000 characters.' },
-      { code: 'NOT_FOUND', when: 'The ticket is not in the selected workspace.', next: 'Reload support and choose a ticket in this workspace.' },
+      ticketNotInBook,
       { code: 'ROLE_REQUIRED', when: 'The caller sends `authorRole: admin` without the platform role.', next: 'Reply as a user, or ask an administrator to answer.' },
     ],
   },
@@ -225,7 +228,7 @@ export const supportStatusCommand: CommandDefinition<typeof supportStatusInput, 
     sentence: 'Move a support ticket’s stage (open, waiting on either side, resolved, closed); do not use it to write to the ticket’s conversation.',
     example: { ticketId: 'feedback-1', status: 'resolved' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'The ticket is not in the selected workspace.', next: 'Reload support and choose a ticket in this workspace.' },
+      ticketNotInBook,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask a workspace owner or accountant to triage the ticket.' },
     ],
   },

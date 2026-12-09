@@ -8,6 +8,8 @@ import { deferEffects } from '../services/sandboxEffects';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { COMMAND_ROLES, type CommandContext, type CommandDefinition } from './types';
 
+const ticketMissing = { code: 'NOT_FOUND', when: 'The ticket no longer exists.', next: 'Reload the support queue.' };
+
 const ticketId = z.string().min(1);
 export const threadReplyFields = z.object({
   body: z.string().min(1, 'Message body is required').max(5000, 'Message body must be under 5000 characters'),
@@ -134,7 +136,7 @@ export const supportPlatformStatusCommand: CommandDefinition<typeof statusInput,
     example: { ticketId: 'ticket_1', status: 'resolved' },
     refusals: [
       { code: 'ADMIN_REQUIRED', when: 'Only platform support can use this command.', next: 'Ask the platform support team to triage the ticket.' },
-      { code: 'NOT_FOUND', when: 'The ticket no longer exists.', next: 'Reload the support queue.' },
+      ticketMissing,
     ],
   },
 };
@@ -165,7 +167,7 @@ export const supportTicketTagsCommand: CommandDefinition<typeof tagsInput, { tic
     example: { ticketId: 'feedback-1', tags: ['bug', 'invoices'] },
     refusals: [
       { code: 'ADMIN_REQUIRED', when: 'Only platform support can tag tickets.', next: 'Ask the platform support team to triage the ticket.' },
-      { code: 'NOT_FOUND', when: 'The ticket no longer exists.', next: 'Reload the support queue.' },
+      ticketMissing,
     ],
   },
 };

@@ -1,6 +1,9 @@
-import { z } from '../../lib/validation';
+import { recordId, nonnegativeSafeInteger, trimmedId200, trimmedLabel120, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
+
+const writerNeededForPlan = { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to change the plan.' };
 
 /**
  * A budget line: the amount a person plans to spend on one account in one cycle.
@@ -20,7 +23,7 @@ import type { CommandContext, CommandDefinition } from './types';
  * A viewer may read the objectives and not change them, which is the rule the button was hidden by; the refusal is
  * the server's now, so hiding the button is a courtesy rather than the guard.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = recordId;
 
 const PERIODS = ['monthly', 'quarterly', 'yearly'] as const;
 const TARGET_TYPES = ['account', 'label'] as const;
@@ -30,15 +33,15 @@ const ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
 export const budgetSaveInput = z.object({
   /** present when an existing objective is changed; absent when a new one is written */
   id: idSchema.optional(),
-  targetId: z.string().trim().min(1).max(200),
+  targetId: trimmedId200,
   targetType: z.enum(TARGET_TYPES).default('account'),
   /** whole cents, never a float: a plan is compared with posted amounts, which are cents */
-  amountCents: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  amountCents: nonnegativeSafeInteger,
   period: z.enum(PERIODS),
   /** the day the cycle starts, `YYYY-MM-DD`; the screen fills today when the person leaves it empty */
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A start date is YYYY-MM-DD'),
   /** the label the plan is kept against (EU-E5); `null` takes an existing one away */
-  label: z.object({ dimensionId: z.string().trim().min(1).max(120), value: z.string().trim().min(1).max(200) }).strict().nullable().optional(),
+  label: z.object({ dimensionId: trimmedLabel120, value: trimmedId200 }).strict().nullable().optional(),
 }).strict();
 
 export const budgetDeleteInput = z.object({ id: idSchema }).strict();
@@ -115,7 +118,7 @@ export const budgetSaveCommand: CommandDefinition<typeof budgetSaveInput, Budget
     refusals: [
       { code: 'INVALID_INPUT', when: 'The amount is not whole cents, the cycle is not monthly, quarterly or yearly, or the start date is not a day.', next: 'Send the amount in cents and the date as YYYY-MM-DD.' },
       { code: 'NOT_FOUND', when: 'The objective being changed is not in the selected workspace.', next: 'Reload the plan and choose an objective in this workspace.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to change the plan.' },
+      writerNeededForPlan,
     ],
     next: [{ command: 'budget.delete', label: 'Remove an objective' }],
   },
@@ -161,7 +164,7 @@ export const budgetDeleteCommand: CommandDefinition<typeof budgetDeleteInput, { 
     example: { id: 'budget_rent_2026_11' },
     refusals: [
       { code: 'NOT_FOUND', when: 'The objective is not in the selected workspace.', next: 'Reload the plan and choose an objective in this workspace.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to change the plan.' },
+      writerNeededForPlan,
     ],
     next: [{ command: 'budget.save', label: 'Add the plan again' }],
   },

@@ -1,4 +1,5 @@
-import React, { useId, useRef, useState } from 'react';
+import { workspaceActionScope } from '../../lib/workspaceActionScope';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { AlertTriangle, FileText, Mail, Upload, X } from 'lucide-react';
@@ -40,8 +41,25 @@ export interface ReceiptEmailInboxModalProps {
   onClose: () => void;
 }
 
-export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmailInboxModalProps) {
+export default function ReceiptEmailInboxModal(props: ReceiptEmailInboxModalProps) {
+  const workspaceId = useAuthStore(state => state.currentWorkspaceId);
+  const uid = useAuthStore(state => state.user?.uid);
+  const isGuest = useAuthStore(state => state.isGuest);
+  const [epoch, setEpoch] = useState(0);
+  useLayoutEffect(() => useAuthStore.subscribe((next, previous) => {
+    if (next.user !== previous.user || next.currentWorkspaceId !== previous.currentWorkspaceId || next.isGuest !== previous.isGuest) {
+      setEpoch(value => value + 1);
+    }
+  }), []);
+  // Remount even for batched away-and-back switches; never carry a receipt draft into another book.
+  return props.isOpen ? <ReceiptEmailInboxSession key={`${workspaceId}:${uid}:${isGuest}:${epoch}`} {...props} /> : null;
+}
+
+function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalProps) {
+  const mounted = useRef(false);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const savingRef = useRef(false);
+  const fileRequest = useRef(0);
   const requestClose = () => { if (!savingRef.current) onClose(); };
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
 
@@ -107,15 +125,18 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    const scope = workspaceActionScope();
+    const request = ++fileRequest.current;
     try {
       const text = await file.text();
+      if (!scope.isCurrent() || !mounted.current || request !== fileRequest.current) return false;
       setRawEml(text);
       applyParsedEmail(text);
       return true;
     } catch {
-      setError('Could not read the .eml file.');
+      if (scope.isCurrent() && mounted.current && request === fileRequest.current) setError('Could not read the .eml file.');
       return false;
-    }
+    } finally { scope.dispose(); }
   };
 
   const updateRow = (id: string, patch: Partial<StagedRowState>) => {
@@ -155,12 +176,14 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
       }
     }
 
+    const scope = workspaceActionScope();
     savingRef.current = true;
     setSaving(true);
     setError('');
     let stagedCount = 0;
     try {
       for (const row of selectedRows) {
+        if (!scope.isCurrent() || !mounted.current) return false;
         const amountCents = parseReceiptAmount(row.amountText, row.currency) ?? 0;
         const taxAmountCents = row.taxText.trim() ? (parseReceiptAmount(row.taxText, row.currency) ?? 0) : 0;
         const matchedVendor = activeVendors.find(v => v.id === row.vendorId);
@@ -188,6 +211,7 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
           ...(row.ocrText ? { ocrText: row.ocrText } : {}),
           ...(parsedMeta?.messageId ? { messageId: parsedMeta.messageId } : {}),
         });
+        if (!scope.isCurrent() || !mounted.current) return false;
         // A later row's refusal leaves completed rows deselected; retry only the unfinished work.
         setRows(prev => prev.map(r => r.id === row.id ? { ...r, selected: false } : r));
         stagedCount += 1;
@@ -199,11 +223,12 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
       onClose();
       return true;
     } catch (err) {
+      if (!scope.isCurrent() || !mounted.current) return false;
       savingRef.current = false;
       setSaving(false);
       setError(`${stagedCount} receipt(s) staged. ${err instanceof Error ? err.message : 'Could not stage e-mail receipt.'} Retry only the remaining selected receipts.`);
       return false;
-    }
+    } finally { scope.dispose(); savingRef.current = false; }
   };
 
   return createPortal(
@@ -259,7 +284,7 @@ export default function ReceiptEmailInboxModal({ isOpen, onClose }: ReceiptEmail
                 id={rawInputId}
                 rows={4}
                 value={rawEml}
-                onChange={e => setRawEml(e.target.value)}
+                onChange={e => { fileRequest.current += 1; setRawEml(e.target.value); }}
                 placeholder="From: vendor@example.com&#10;Subject: Receipt #1042&#10;MIME-Version: 1.0..."
                 className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 font-mono text-xs text-zinc-900 focus:border-zinc-900 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
               />

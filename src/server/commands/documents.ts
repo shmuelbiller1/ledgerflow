@@ -1,4 +1,6 @@
-import { z } from '../../lib/validation';
+import { optionalId200, trimmedId200, optionalText500, z } from '../../lib/validation';
+import { writerRoleRequired } from './sharedRefusals';
+
 import { createHash } from 'node:crypto';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -18,7 +20,7 @@ import type { Transaction as LedgerTransaction } from '../../types';
 
 const optionalDocumentId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
 const requiredDocumentId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Document id cannot contain a slash');
-const workspaceIdInput = z.string().min(1).max(200).optional();
+const workspaceIdInput = optionalId200;
 const postingDayInput = z.string().refine(isIsoDate, 'postingDay must be a real date (YYYY-MM-DD)').optional();
 const creditLimitOverrideInput = z.object({ reason: z.string().trim().min(1).max(500) }).strict().optional();
 const createDate = z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional();
@@ -52,12 +54,12 @@ export const invoiceCreateInput = z.object({
 }).strict();
 
 const emailReceiptInput = z.object({
-  name: z.string().trim().min(1).max(200),
+  name: trimmedId200,
   fileUrl: z.string().max(1_000_000).startsWith('data:'),
   mimeType: z.enum(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']),
   sizeBytes: z.number().int().positive().max(700 * 1024),
   ocrText: z.string().max(20_000).optional(),
-  messageId: z.string().max(500).optional(),
+  messageId: optionalText500,
 }).strict();
 
 export const billCreateInput = z.object({
@@ -300,7 +302,7 @@ function commandDescription(collection: PostedDocumentType, action: DocumentActi
       { code: 'INVALID_INPUT', when: 'The document is missing required fields or contains an invalid amount, date, or line.', next: 'Correct the document details and retry with a new operation key.' },
       { code: 'PERIOD_LOCKED', when: 'The document date or a posting it would reverse is closed for this person.', next: 'Choose an open date or ask an authorized owner to reopen the period.' },
       { code: 'CONFLICT', when: 'Another save changed or posted this document before the command committed.', next: 'Reload the document and review the current ledger before retrying.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleRequired,
     ],
   };
 }

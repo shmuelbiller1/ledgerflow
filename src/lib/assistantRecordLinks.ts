@@ -40,13 +40,16 @@ function link(collection: unknown, record: unknown): FoundLink | null {
   return { type: LINKABLE[collection], id, label: label(r, id), collection };
 }
 
-/** Links from one record tool's result: `get_record` ({ collection, record }) or `search_records` ({ matches }). */
+/** Links only from scoped record-tool results, including each page of `list_records`. */
 export function recordLinksFromTool(tool: string, body: unknown): FoundLink[] {
   if (!body || typeof body !== 'object') return [];
   const b = body as Record<string, unknown>;
   if (tool === 'get_record') {
     const one = link(b.collection, b.record);
     return one ? [one] : [];
+  }
+  if (tool === 'list_records' && Array.isArray(b.records)) {
+    return b.records.map(record => link(b.collection, record)).filter((l): l is FoundLink => l !== null);
   }
   if (tool === 'search_records' && Array.isArray(b.matches)) {
     return b.matches.map(m => (m && typeof m === 'object' ? link((m as Record<string, unknown>).collection, (m as Record<string, unknown>).record) : null))

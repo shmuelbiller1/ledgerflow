@@ -1,3 +1,5 @@
+import { WRITERS } from './types';
+import { writerRoleRequired } from './sharedRefusals';
 import { z } from '../../lib/validation';
 import { TransactionLineSchema, TransactionSchema } from '../../schemas';
 import type { DimensionDefinition, Transaction } from '../../types';
@@ -55,7 +57,7 @@ function accountNameFor(line: Transaction['lines'][number], accounts: Array<Reco
 export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, JournalResult, JournalPrepared> = {
   name: 'journal.create', apiKeyScope: 'write:transactions',
   input: journalCreateInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   dated: 'transaction.date',
   capacity: 'transactions',
   operationType: 'TRANSACTION_CREATE',
@@ -107,7 +109,7 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
     example: { transaction: { workspaceId: 'ws_123', date: '2026-06-30', description: 'Record depreciation', lines: [{ accountId: 'acc_expense', amountCents: 10000 }, { accountId: 'acc_asset', amountCents: -10000 }] } },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The entry is missing required fields, has invalid cents, or does not balance.', next: 'Correct the entry and make sure its lines add to zero.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleRequired,
       { code: 'PERIOD_LOCKED', when: 'The entry date is in a closed period.', next: 'Choose an open date or ask an owner to reopen the period.' },
       { code: 'PLAN_CAPACITY_EXCEEDED', when: 'The workspace has reached its configured transaction quota.', next: 'Ask the workspace owner to review the plan limit.' },
       { code: 'OVER_BUDGET', when: 'The workspace budget control blocks the entry.', next: 'Review the budget warning or ask an owner to approve the change.' },

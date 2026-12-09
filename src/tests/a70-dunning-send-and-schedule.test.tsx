@@ -381,6 +381,11 @@ test('dunning claims survive concurrent manual/cron sends and provider-acceptanc
       assert.equal(outbox.length, 1);
       await assert.rejects(() => reconcileDunning(db as never, 'ws', 'viewer', claim.id, true, 'Provider shows acceptance'), /Only an owner/);
       await assert.rejects(() => reconcileDunning(db as never, 'ws', 'owner', claim.id, true, 'Provider shows acceptance'), /15 minutes/);
+      for (const timestamp of [undefined, 'not-a-date', new Date(Date.now() + 60_000).toISOString()]) {
+        db.seed(`emailEvents/${claim.id}`, { ...claim.data, timestamp });
+        await assert.rejects(() => reconcileDunning(db as never, 'ws', 'owner', claim.id, false, 'Provider checked'), /15 minutes/);
+        assert.equal(db.read(`emailEvents/${claim.id}`)?.event, 'pending', 'missing/invalid/future age must fail closed');
+      }
       db.seed(`emailEvents/${claim.id}`, { ...claim.data, timestamp: new Date(Date.now() - 16 * 60000).toISOString() });
       await reconcileDunning(db as never, 'ws', 'owner', claim.id, true, 'Provider confirms accepted-1; no resend');
       await assert.rejects(send, /No new dunning step/);
@@ -405,4 +410,28 @@ test('dunning claims survive concurrent manual/cron sends and provider-acceptanc
   } finally {
     setMailTransportForTests(null);
   }
+});
+
+test('dunning refuses a changed invoice snapshot before contacting the provider (JPY/KWD)', async () => {
+  try {
+    for (const currency of ['JPY', 'KWD']) {
+      const db = new MemoryDb();
+      db.seed('workspaces/ws', { uid: 'owner', currency });
+      db.seed('customers/c', { workspaceId: 'ws', name: 'Original buyer', email: 'buyer@example.test' });
+      db.seed('invoices/inv', { workspaceId: 'ws', customerId: 'c', status: 'sent', currency, amountCents: 11000,
+        date: shift(getLocalDateISO(), -20), dueDate: shift(getLocalDateISO(), -8) });
+      const original = db.runTransaction.bind(db);
+      db.runTransaction = handler => {
+        // The total and due date are unchanged: checking only those misses a different buyer/currency.
+        db.seed('invoices/inv', { ...db.read('invoices/inv')!, customerId: 'different-buyer' });
+        return original(handler);
+      };
+      const outbox: MailMessage[] = [];
+      setMailTransportForTests(async message => { outbox.push(message); return { delivered: true, provider: 'test' }; });
+      await assert.rejects(() => emailInvoice(db as never, { workspaceId: 'ws', invoiceId: 'inv', uid: 'owner',
+        template: 'dunning', baseUrl: 'https://app.example.test' }), /no longer eligible/);
+      assert.equal(outbox.length, 0);
+      assert.equal(db.entries('emailEvents').length, 0);
+    }
+  } finally { setMailTransportForTests(null); }
 });

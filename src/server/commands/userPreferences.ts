@@ -1,3 +1,5 @@
+import { OWNERS } from './types';
+import { signInRequired } from './sharedRefusals';
 import { z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 
@@ -51,7 +53,7 @@ export type UserPreferencesResult = { changed: string[] };
 export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInput, UserPreferencesResult> = {
   name: 'user.preferences', apiKeyScope: 'write:workspaces',
   input: userPreferencesInput,
-  roles: ['owner'],
+  roles: OWNERS,
   scope: 'person',
   peopleOnly: true,
   async handler(ctx, tx, input: UserPreferencesInput) {
@@ -125,7 +127,7 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
     example: { notificationPrefs: { emailDigest: true, digestHour: 8 } },
     refusals: [
       { code: 'INVALID_INPUT', when: 'Nothing was named, or a notice is not a scalar or a report layout has no scope.', next: 'Send the notices, or one report’s scope key and layout.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'workspace.settings', label: 'Change a setting the whole workspace shares' }],
   },

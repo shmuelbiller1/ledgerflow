@@ -67,10 +67,13 @@ export default function StagedAttachmentsField({
 }: StagedAttachmentsFieldProps) {
   const [dragActive, setDragActive] = useState(false);
   const [preview, setPreview] = useState<StagedPreviewState | null>(null);
-  const mounted = useRef(true);
+  const mounted = useRef(false);
+  const previewRequest = useRef(0);
+  const closePreview = () => { previewRequest.current += 1; setPreview(null); };
 
-  useEffect(() => () => {
-    mounted.current = false;
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; previewRequest.current += 1; };
   }, []);
 
   const stagePicked = (picked: ArrayLike<File> | null) => {
@@ -100,9 +103,10 @@ export default function StagedAttachmentsField({
       toast.error(problem);
       return;
     }
+    const request = ++previewRequest.current;
     try {
       const fileUrl = await readStagedDataUrl(file);
-      if (!mounted.current) return;
+      if (!mounted.current || request !== previewRequest.current) return;
       const mimeType = String(file.type || '').toLowerCase();
       if (!attachmentPreviewKind({ mimeType, fileUrl })) {
         toast.error(`${file.name} cannot be safely previewed inline.`);
@@ -110,13 +114,13 @@ export default function StagedAttachmentsField({
       }
       setPreview({ name: file.name, fileUrl, mimeType });
     } catch (err) {
-      if (mounted.current) {
+      if (mounted.current && request === previewRequest.current) {
         toast.error(err instanceof Error ? err.message : String(err));
       }
     }
   };
 
-  const { dialogProps, titleId } = useDialog(() => setPreview(null), Boolean(preview));
+  const { dialogProps, titleId } = useDialog(closePreview, Boolean(preview));
   const previewSrc = preview ? safeEmbeddedDocumentUrl(preview.fileUrl) : null;
   const previewKind = preview ? attachmentPreviewKind(preview) : null;
 
@@ -192,7 +196,7 @@ export default function StagedAttachmentsField({
                   )}
                   <button
                     type="button"
-                    onClick={() => setFiles(prev => prev.filter((_, i) => i !== idx))}
+                    onClick={() => { closePreview(); setFiles(prev => prev.filter((_, i) => i !== idx)); }}
                     aria-label={`Don't attach ${f.name}`}
                     className="p-1 text-zinc-400 hover:text-rose-600 rounded"
                   >
@@ -223,7 +227,7 @@ export default function StagedAttachmentsField({
               <button
                 type="button"
                 aria-label="Close preview"
-                onClick={() => setPreview(null)}
+                onClick={closePreview}
                 className="p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
               >
                 <X className="w-4 h-4" aria-hidden="true" />

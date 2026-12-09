@@ -1,3 +1,4 @@
+import { OWNERS } from './types';
 import { z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 
@@ -33,7 +34,7 @@ export const workspaceInviteRevokeCommand: CommandDefinition<typeof workspaceInv
   name: 'workspace.revokeinvite', apiKeyScope: 'write:workspaces',
   peopleOnly: true,
   input: workspaceInviteRevokeInput,
-  roles: ['owner'],
+  roles: OWNERS,
   async handler(ctx, tx, input: WorkspaceInviteRevokeInput) {
     const ref = ctx.db.collection('invites').doc(input.inviteId);
     const invite = (await tx.get(ref)).data();

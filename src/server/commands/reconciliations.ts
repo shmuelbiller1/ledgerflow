@@ -1,3 +1,6 @@
+import { ACCOUNTANTS } from './types';
+import { optionalId200, optionalText500, z } from '../../lib/validation';
+import { ownerOrAccountantRequired } from './sharedRefusals';
 /**
  * Bank reconciliation (CA-01, CA-04, Y-09, Y-10, EG-9): the writes `transactions/reconcileRoutes.ts`
  * ran by hand. Each one keeps its legacy URL as a thin wrapper with the same request and answer
@@ -9,7 +12,7 @@
  * No posting or tax arithmetic moves here: an entry the batch creates or edits still goes through
  * `TransactionValidator.validateAndPrepare`, exactly as it did inside the route.
  */
-import { z } from '../../lib/validation';
+
 import type { CommandDefinition } from './types';
 import {
   prepareReconcile,
@@ -42,6 +45,14 @@ import {
 } from '../services/bankLineService';
 import { BankRuleError, prepareRerunBankRules, rerunBankRules } from '../services/bankRuleService';
 
+const lineNotMatchable = { code: 'CONFLICT', when: 'The line is already matched, or it is in another currency.', next: 'Pick a pending line in the books\' currency.' };
+
+const bankLineMissing = { code: 'NOT_FOUND', when: 'The bank line is not in this workspace.', next: 'Sync the feed again or check the line id.' };
+
+const writerRequired = { code: 'FORBIDDEN', when: 'The caller is not an owner, accountant or bookkeeper of the workspace.', next: 'Ask an owner, accountant or bookkeeper.' };
+
+const bookMissing = { code: 'NOT_FOUND', when: 'The workspace is not found.', next: 'Check the workspace id.' };
+
 const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date (YYYY-MM-DD)');
 
 const LEDGER_WRITERS = ['owner', 'accountant', 'bookkeeper'] as const;
@@ -56,7 +67,7 @@ const reconcileOperation = z.object({
 
 export const reconcileInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   operations: z.array(reconcileOperation).min(1).max(RECONCILE_MAX_OPERATIONS),
 }).strict();
 
@@ -110,8 +121,8 @@ export const reconcileCommand: CommandDefinition<typeof reconcileInput, { status
     example: { operations: [{ id: 'bankline_123', type: 'updateBankLine', data: { status: 'matched', matchedTransactionId: 'tx_123' } }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'An operation has no id, an unknown type, or the batch is empty or over 250.', next: 'Send between 1 and 250 operations, each with an id and a known type.' },
-      { code: 'NOT_FOUND', when: 'The workspace is not found.', next: 'Check the workspace id.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner, accountant or bookkeeper of the workspace.', next: 'Ask an owner, accountant or bookkeeper.' },
+      bookMissing,
+      writerRequired,
       { code: 'PERIOD_LOCKED', when: 'A line or entry in the batch is dated in a closed period.', next: 'Use dates in an open period.' },
     ],
   },
@@ -120,7 +131,7 @@ export const reconcileCommand: CommandDefinition<typeof reconcileInput, { status
 // --------------------------------------------------------------------------- POST /reconciliation/clear
 
 export const clearEntriesCommandInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   transactionIds: z.array(z.string().min(1)).min(1).max(CLEAR_MAX_ENTRIES),
   clearanceDate: DAY.optional(),
   cleared: z.boolean().optional(),
@@ -185,7 +196,7 @@ export const clearEntriesCommand: CommandDefinition<typeof clearEntriesCommandIn
 // --------------------------------------------------------------------------- PATCH /bank-lines/:id
 
 export const updateBankLineCommandInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   id: z.string().min(1).max(200),
   data: z.record(z.string(), z.unknown()),
 }).strict();
@@ -217,7 +228,7 @@ export const updateBankLineCommand: CommandDefinition<typeof updateBankLineComma
     sentence: 'Change a bank line the feed brought in — its note, its suggestion or its matched entry; do not use it to edit a posted entry — that is reconciliations.reconcile.',
     example: { id: 'bankline_123', data: { status: 'matched', matchedTransactionId: 'tx_123' } },
     refusals: [
-      { code: 'FORBIDDEN', when: 'The caller is not an owner, accountant or bookkeeper of the workspace.', next: 'Ask an owner, accountant or bookkeeper.' },
+      writerRequired,
       { code: 'NOT_FOUND', when: 'The bank line, or the entry it is matched to, is not in this workspace.', next: 'Sync the feed again or check the ids.' },
       { code: 'CONFLICT', when: 'The bank line is dated in a closed period.', next: 'Reopen the period or leave the line as it is.' },
       { code: 'INVALID_INPUT', when: 'A field is not one a bank line allows, or a value has the wrong shape.', next: 'Send only the fields listed in the schema.' },
@@ -228,7 +239,7 @@ export const updateBankLineCommand: CommandDefinition<typeof updateBankLineComma
 // --------------------------------------------------------------------------- POST /reconciliation/complete
 
 export const completeReconciliationCommandInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   accountId: z.string().min(1),
   statementDate: DAY,
   statementBalanceCents: z.number().int(),
@@ -304,7 +315,7 @@ export const completeReconciliationCommand: CommandDefinition<
 // --------------------------------------------------------------------------- POST /bank-lines/:id/pay
 
 export const bankLinePayInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   id: z.string().min(1).max(200),
   bankAccountId: z.string().min(1).optional(),
   allocations: z.array(z.object({
@@ -377,8 +388,8 @@ export const bankLinePayCommand: CommandDefinition<typeof bankLinePayInput, { pa
     sentence: 'Pay one or more invoices or bills with a deposit a bank line brought in; do not use it to spread a line over accounts — that is reconciliations.banklinesplit.',
     example: { id: 'bankline_123', allocations: [{ documentId: 'invoice_123', amountCents: 5000 }] },
     refusals: [
-      { code: 'NOT_FOUND', when: 'The bank line is not in this workspace.', next: 'Sync the feed again or check the line id.' },
-      { code: 'CONFLICT', when: 'The line is already matched, or it is in another currency.', next: 'Pick a pending line in the books\' currency.' },
+      bankLineMissing,
+      lineNotMatchable,
       { code: 'INVALID_INPUT', when: 'The documents are not all for the same customer or vendor, or they add up to more than the line.', next: 'Allocate at most the line\'s amount to one party.' },
     ],
   },
@@ -387,13 +398,13 @@ export const bankLinePayCommand: CommandDefinition<typeof bankLinePayInput, { pa
 // --------------------------------------------------------------------------- POST /bank-lines/:id/split
 
 export const bankLineSplitInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   id: z.string().min(1).max(200),
   bankAccountId: z.string().min(1).optional(),
   splits: z.array(z.object({
     accountId: z.string().min(1),
     amountCents: z.number().int().positive(),
-    description: z.string().max(500).optional(),
+    description: optionalText500,
   })).min(1).max(50),
 }).strict();
 
@@ -457,8 +468,8 @@ export const bankLineSplitCommand: CommandDefinition<typeof bankLineSplitInput, 
     sentence: 'Spread one bank line over several accounts, such as a card payment that is part supplies and part fuel; do not use it to pay an invoice — that is reconciliations.banklinepay.',
     example: { id: 'bankline_123', splits: [{ accountId: 'acc_supplies', amountCents: 3000 }, { accountId: 'acc_fuel', amountCents: 2000 }] },
     refusals: [
-      { code: 'NOT_FOUND', when: 'The bank line is not in this workspace.', next: 'Sync the feed again or check the line id.' },
-      { code: 'CONFLICT', when: 'The line is already matched, or it is in another currency.', next: 'Pick a pending line in the books\' currency.' },
+      bankLineMissing,
+      lineNotMatchable,
       { code: 'INVALID_INPUT', when: 'The splits do not add up to the line, or one names the bank account itself.', next: 'Make the splits add up to the line and use another account.' },
     ],
   },
@@ -467,15 +478,15 @@ export const bankLineSplitCommand: CommandDefinition<typeof bankLineSplitInput, 
 // --------------------------------------------------------------------------- POST /bank-lines/apply-rules
 
 export const bankRulesRerunInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
-  after: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
+  after: optionalId200,
   limit: z.number().int().min(1).max(5000).optional(),
 }).strict();
 
 export const bankRulesRerunCommand: CommandDefinition<typeof bankRulesRerunInput, { checked: number; changed: number; suggested: number; truncated: boolean; nextCursor?: string }, { workspace: Record<string, unknown> }> = {
   name: 'reconciliations.bankrules', apiKeyScope: 'write:transactions',
   input: bankRulesRerunInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async prepare(ctx) {
     return prepareRerunBankRules(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor });
   },
@@ -523,8 +534,8 @@ export const bankRulesRerunCommand: CommandDefinition<typeof bankRulesRerunInput
     sentence: 'Run the workspace\'s bank rules again over the pending lines to refresh their suggestions; it only suggests, so do not use it to match a line.',
     example: { limit: 200 },
     refusals: [
-      { code: 'FORBIDDEN', when: 'The caller is not an owner or an accountant.', next: 'Ask an owner or an accountant.' },
-      { code: 'NOT_FOUND', when: 'The workspace is not found.', next: 'Check the workspace id.' },
+      ownerOrAccountantRequired,
+      bookMissing,
     ],
   },
 };

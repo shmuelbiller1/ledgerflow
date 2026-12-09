@@ -7,7 +7,7 @@ import './helpers/dom';
 import test, { afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useDialog } from '../hooks/useDialog';
 
@@ -40,6 +40,19 @@ describe('useDialog', () => {
     HTMLElement.prototype.getClientRects = function () { return [{}] as unknown as DOMRectList; };
   });
   afterEach(() => cleanup());
+
+  test('Escape is ready as soon as the dialog is committed, before passive effects', () => {
+    let closes = 0;
+    function ImmediatelyInteractiveDialog() {
+      const { dialogProps } = useDialog(() => { closes += 1; });
+      useLayoutEffect(() => {
+        dialogProps.ref.current?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      }, [dialogProps.ref]);
+      return <div {...dialogProps}>Preview</div>;
+    }
+    render(<ImmediatelyInteractiveDialog />);
+    assert.equal(closes, 1, 'a visible dialog must never miss Escape while waiting for passive effects');
+  });
 
   test('announced as a modal dialog named by its title; focus moves to the first field', () => {
     render(<Page />);

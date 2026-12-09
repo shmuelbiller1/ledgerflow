@@ -6,12 +6,17 @@
  * saves the documents as **drafts** (`status: 'draft'`, `posted: false`). A draft posts no ledger
  * entries — see src/services/ledgerPost/invoicePosting.ts, which returns before building any line for
  * a draft. Sending, approving and paying stay deliberate steps in Sales / Bills.
+ *
+ * Xero tracking categories become labels on each line (AI #5 batch, 7 Dec; src/lib/importLineLabels.ts): an
+ * invoice line's `dimensions`, a bill split's `dimensions`. A bill's lines are saved as `splits`, the field
+ * bills are read and posted from (src/services/ledgerPost/billPosting.ts).
  */
 import React, { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, Upload } from 'lucide-react';
 import { useAuthStore } from '../../../stores/useAuthStore';
-import { useCurrentRole } from '../../../hooks/useCurrentRole';
+import { hasRoleAtLeast, useCurrentRole } from '../../../hooks/useCurrentRole';
+import { lineLabelRows, lineLabels, prepareImportLabels, type ImportLabelsOptions } from '../../../lib/importLineLabels';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useEntityOperations } from '../../../hooks/useEntityOperations';
 import { cn, formatCurrency } from '../../../lib/utils';
@@ -39,25 +44,32 @@ export interface XeroDraftPayload {
   lineSumCents: number;
   pricesIncludeTax: false;
   currency: string;
-  items: Array<{ id: string; description: string; quantity: number; rateCents: number; amountCents: number; accountId: string }>;
+  /** an invoice's lines */
+  items?: Array<XeroItem & { dimensions?: Record<string, string> }>;
+  /** a bill's lines: bills keep them as splits */
+  splits?: Array<{ description: string; amountCents: number; accountId: string; dimensions?: Record<string, string> }>;
   status: 'draft';
   posted: false;
   metadata: { source: string; importedAt: string };
 }
 
+type XeroItem = { id: string; description: string; quantity: number; rateCents: number; amountCents: number; accountId: string };
 interface Ready extends XeroDraftDocument {
   contactId: string;
-  items: Array<{ id: string; description: string; quantity: number; rateCents: number; amountCents: number; accountId: string }>;
+  items: XeroItem[];
 }
 
 export interface XeroDocumentsImportProps {
   /** Injected by tests; the screen uses the app's own save path. Returns how many were saved. */
   onSave?: (documents: XeroDraftPayload[]) => Promise<number>;
+  /** Injected by tests: where the line labels are read from and written to. */
+  labelsIo?: Pick<ImportLabelsOptions, 'readSaved' | 'writes'>;
 }
 
-export default function XeroDocumentsImport({ onSave }: XeroDocumentsImportProps) {
+export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsImportProps) {
   const role = useCurrentRole();
   const canImport = role !== 'viewer';
+  const canAddLabelType = hasRoleAtLeast(role, 'accountant');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const currency = workspace?.currency || 'USD';
   const { addEntity } = useEntityOperations();
@@ -76,6 +88,7 @@ export default function XeroDocumentsImport({ onSave }: XeroDocumentsImportProps
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedCount, setSavedCount] = useState<number | null>(null);
+  const [labelsAdded, setLabelsAdded] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   const accountByCode = useMemo(() => {
@@ -103,7 +116,7 @@ export default function XeroDocumentsImport({ onSave }: XeroDocumentsImportProps
 
   /** What would be created, and what stops a document: computed during render, never stored. */
   const preview = useMemo(() => {
-    if (!parsed) return { ready: [] as Ready[], payloads: [] as XeroDraftPayload[], blocked: [] as Array<{ number: string; reason: string }> };
+    if (!parsed) return { ready: [] as Ready[], payloads: [] as XeroDraftPayload[], blocked: [] as Array<{ number: string; reason: string }>, labelUse: new Map<string, Set<string>>() };
     const ready: Ready[] = [];
     const blocked: Array<{ number: string; reason: string }> = [];
     for (const doc of parsed.documents) {
@@ -145,13 +158,34 @@ export default function XeroDocumentsImport({ onSave }: XeroDocumentsImportProps
       lineSumCents: doc.netCents,
       pricesIncludeTax: false,
       currency,
-      items: doc.items,
+      ...(kind === 'invoices' ? { items: doc.items } : { splits: doc.items.map(({ description, amountCents, accountId }) => ({ description, amountCents, accountId })) }),
       status: 'draft' as const,
       posted: false,
       metadata: { source: 'xero-csv', importedAt: new Date().toISOString() },
     }));
-    return { ready, payloads, blocked };
+    // the tracking categories the lines name, for the check ("Region: North, South")
+    // (case-blind, as the labels are matched: "North" and "north" are one value)
+    const labelUse = new Map<string, Set<string>>();
+    for (const line of ready.flatMap(doc => doc.lines)) {
+      for (const pick of line.tracking?.picks ?? []) {
+        const label = [...labelUse.keys()].find(known => known.toLowerCase() === pick.label.toLowerCase()) ?? pick.label;
+        const values = labelUse.get(label) ?? new Set<string>();
+        if (![...values].some(known => known.toLowerCase() === pick.value.toLowerCase())) values.add(pick.value);
+        labelUse.set(label, values);
+      }
+    }
+    return { ready, payloads, blocked, labelUse };
   }, [parsed, contactByName, accountByCode, kind, currency]);
+
+  /** Each draft's lines with their own labels, once the books have them. */
+  const withLineLabels = (payloads: XeroDraftPayload[], plan: Parameters<typeof lineLabels>[0]): XeroDraftPayload[] => payloads.map((payload, d) => {
+    const labelsOf = (i: number) => {
+      const labels = lineLabels(plan, preview.ready[d]?.lines[i]?.tracking?.picks ?? []);
+      return labels ? { dimensions: labels } : {};
+    };
+    return payload.items ? { ...payload, items: payload.items.map((item, i) => ({ ...item, ...labelsOf(i) })) }
+      : { ...payload, splits: (payload.splits ?? []).map((split, i) => ({ ...split, ...labelsOf(i) })) };
+  });
 
   const read = async (file: File) => {
     setError('');
@@ -177,8 +211,14 @@ export default function XeroDocumentsImport({ onSave }: XeroDocumentsImportProps
     if (!preview.payloads.length || !canImport) return;
     setSaving(true);
     setError('');
+    setLabelsAdded('');
     try {
-      const saved = onSave ? await onSave(preview.payloads) : await saveDrafts(preview.payloads);
+      // the labels first: a draft line may only name a label value the books have
+      const rows = lineLabelRows(preview.ready.flatMap(doc => doc.lines.flatMap(line => (line.tracking ? [line.tracking] : []))));
+      const labels = await prepareImportLabels(workspace?.id || '', rows, { canAddLabelType, ...labelsIo });
+      const payloads = withLineLabels(preview.payloads, labels.plan);
+      const saved = onSave ? await onSave(payloads) : await saveDrafts(payloads);
+      setLabelsAdded(labels.summary);
       setSavedCount(saved);
       setParsed(null);
       toast.success(`${saved} draft ${saved === 1 ? KIND_LABEL[kind].slice(0, -1).toLowerCase() : KIND_LABEL[kind].toLowerCase()} saved for review. Nothing was sent or posted.`);
@@ -273,6 +313,12 @@ export default function XeroDocumentsImport({ onSave }: XeroDocumentsImportProps
               {parsed.skipped.length > 0 && <> · <strong>{parsed.skipped.length}</strong> skipped</>}
               {' '}· net {money(totals.net)} · tax {money(totals.tax)} · total {money(totals.total)}
             </p>
+            {preview.labelUse.size > 0 && (
+              <p className="text-xs text-[var(--text)] mt-1" data-testid="xero-line-labels">
+                Line labels from Xero tracking: {[...preview.labelUse].map(([label, values]) => `${label}: ${[...values].join(', ')}`).join('; ')}.
+                {' '}Saving adds any the books do not have yet{canAddLabelType ? '' : ' (adding a whole new label needs an owner or accountant)'}.
+              </p>
+            )}
           </div>
 
           {preview.ready.length > 0 && (
@@ -325,7 +371,7 @@ export default function XeroDocumentsImport({ onSave }: XeroDocumentsImportProps
 
       {savedCount !== null && (
         <p role="status" className="text-sm text-emerald-700">
-          {savedCount} draft {savedCount === 1 ? 'document' : 'documents'} saved. Review {kind === 'invoices' ? 'them in Sales' : 'them in Bills'}, then send or approve — that step posts the ledger.
+          {savedCount} draft {savedCount === 1 ? 'document' : 'documents'} saved.{labelsAdded ? ` Labels added: ${labelsAdded}.` : ''} Review {kind === 'invoices' ? 'them in Sales' : 'them in Bills'}, then send or approve — that step posts the ledger.
         </p>
       )}
     </section>

@@ -15,6 +15,7 @@ import {
   resolveWorkspaceProjectId,
 } from '../../lib/dimensionNodeActions';
 import { Labelled } from '../ui/Labelled';
+import { useAccountRanking } from '../../hooks/useBestFirst';
 
 /** Assigns deterministic React keys to repeated split lines even when lines lack explicit IDs. */
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
@@ -45,6 +46,7 @@ export default function SplitEditor({
 }: SplitEditorProps) {
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, true);
   const editorId = useId();
+  const accountRanking = useAccountRanking(accounts);
   const workspaceDimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes || []);
   const storeClasses = useLedgerStore(s => s.classes || []);
@@ -170,9 +172,9 @@ export default function SplitEditor({
                         className="bg-transparent border-none outline-none font-bold text-sm text-[var(--text)] focus:text-indigo-600 transition-colors"
                       />
                       <datalist id={`${editorId}-account-options-${idx}`}>
-                        {accounts.map(acc => (
-                          <option key={acc.id} value={acc.name}>{acc.code}</option>
-                        ))}
+                        {(() => { const best = accountRanking.rankedFor(line.description || transaction.description); return best.accounts.map(acc => (
+                          <option key={acc.id} value={acc.name} data-suggested={acc.id === best.guessId ? 'true' : undefined}>{acc.code}</option>
+                        )); })()}
                       </datalist>
                     </div>
                     <input 

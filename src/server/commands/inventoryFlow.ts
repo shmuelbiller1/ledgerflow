@@ -1,4 +1,6 @@
-import { z } from '../../lib/validation';
+import { ACCOUNTANTS, OWNERS } from './types';
+import { isoDayShape, optionalTrimmedText200, trimmedId200, optionalText200, optionalText300, z } from '../../lib/validation';
+
 import { DELIVERY_ID, RETURN_ID } from '../../lib/deliveries';
 import {
   deliverOrderInTransaction,
@@ -26,7 +28,7 @@ import { money, STOCK_PERIOD_REFUSAL, STOCK_ROLES, todayIn } from './inventorySt
  * the stock closing of a locked period, and a landed cost with its undo.
  */
 
-const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const DAY = isoDayShape;
 const groupIdLike = (value: string) => value.trim();
 
 // These services write their own audit inside the transaction and have no generic undo.
@@ -58,7 +60,7 @@ type StockPolicyResult = { refuseNegativeStock: boolean } | { goodsLeaveWith: 'i
 export const inventoryStockPolicyCommand: CommandDefinition<typeof inventoryStockPolicyInput, StockPolicyResult> = {
   name: 'inventory.stockpolicy', apiKeyScope: 'write:transactions',
   input: inventoryStockPolicyInput,
-  roles: ['owner'],
+  roles: OWNERS,
   async handler(ctx, tx, input: InventoryStockPolicyInput) {
     if (input.goodsLeaveWith !== undefined) {
       return setGoodsLeaveWithInTransaction(ctx.db, tx, {
@@ -115,8 +117,8 @@ export const inventoryDeliverInput = z.object({
   lines: deliveryLines,
   inventoryAccountId: z.string().min(1),
   cogsAccountId: z.string().min(1),
-  locationId: z.string().trim().max(200).optional(),
-  note: z.string().max(200).optional(),
+  locationId: optionalTrimmedText200,
+  note: optionalText200,
 }).strict();
 type InventoryDeliverInput = z.output<typeof inventoryDeliverInput>;
 
@@ -129,7 +131,7 @@ export const inventoryReturnInput = z.object({
   lines: deliveryLines,
   inventoryAccountId: z.string().min(1),
   cogsAccountId: z.string().min(1),
-  note: z.string().max(200).optional(),
+  note: optionalText200,
 }).strict();
 type InventoryReturnInput = z.output<typeof inventoryReturnInput>;
 
@@ -260,7 +262,7 @@ export const inventoryTransferInput = z.object({
   to: z.string().trim().max(200),
   quantity: z.number().positive().finite(),
   date: DAY,
-  note: z.string().max(200).optional(),
+  note: optionalText200,
 }).strict();
 type InventoryTransferInput = z.output<typeof inventoryTransferInput>;
 
@@ -312,7 +314,7 @@ type StockClosingResult = { closing: Record<string, unknown> };
 export const inventoryStockClosingCommand: CommandDefinition<typeof inventoryStockClosingInput, StockClosingResult> = {
   name: 'inventory.stockclosing', apiKeyScope: 'write:transactions',
   input: inventoryStockClosingInput,
-  roles: ['owner'],
+  roles: OWNERS,
   // the stock closing itself decides whether its day is locked (409 from the service, with its own reason),
   // so the runner does not pre-empt it with the generic period-lock gate
   resolveDate() { return undefined; },
@@ -366,7 +368,7 @@ export const inventoryLandedCostInput = z.object({
     z.object({ kind: z.literal('bill'), billId: z.string().min(1), line: z.number().int().min(0) }).strict(),
     z.object({
       kind: z.literal('manual'), amountCents: z.number().int().positive(), accountId: z.string().min(1),
-      allocationId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/, 'allocationId: 8–80 letters, digits, - or _'), description: z.string().trim().max(200).optional(),
+      allocationId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/, 'allocationId: 8–80 letters, digits, - or _'), description: optionalTrimmedText200,
     }).strict(),
   ]),
   receiptBillIds: z.array(z.string().min(1)).min(1, 'Choose at least one bill whose goods were received').max(50),
@@ -392,7 +394,7 @@ const landedCostFor = (ctx: { workspaceId: string; actor: string; email?: string
 export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLandedCostInput, Record<string, unknown>> = {
   name: 'inventory.landedcost', apiKeyScope: 'write:transactions',
   input: inventoryLandedCostInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   // a locked day is not a refusal here: the service moves the landing to today and says so (movedToOpenDay)
   resolveDate() { return undefined; },
   async prepare(ctx, input: InventoryLandedCostInput) {
@@ -434,7 +436,7 @@ export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLande
 export const inventoryLandedCostUndoCommand: CommandDefinition<typeof inventoryLandedCostUndoInput, Record<string, unknown>> = {
   name: 'inventory.landedcostundo', apiKeyScope: 'write:transactions',
   input: inventoryLandedCostUndoInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: InventoryLandedCostUndoInput) {
     const undoInput: LandedCostUndoInput = { workspaceId: ctx.workspaceId, user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin }, entryId: input.entryId };
     return { ...(await undoLandedCostInTransaction(ctx.db, tx, undoInput)) };
@@ -463,10 +465,10 @@ export const inventoryConsignmentMoveInput = z.object({
   workspaceId: z.string().min(1).optional(),
   direction: z.enum(['receive', 'return']),
   itemId: z.string().min(1),
-  locationId: z.string().trim().min(1).max(200),
+  locationId: trimmedId200,
   quantity: z.number().int().positive('quantity must be a positive whole number.'),
   date: DAY.optional(),
-  note: z.string().max(300).optional(),
+  note: optionalText300,
 }).strict();
 type InventoryConsignmentMoveInput = z.output<typeof inventoryConsignmentMoveInput>;
 

@@ -1,3 +1,4 @@
+import { ACCOUNTANTS } from './types';
 import { z } from '../../lib/validation';
 import {
   alertSettingsAuditDescription,
@@ -25,7 +26,7 @@ function assertAlertSettings(input: AlertSettings): void {
 export const alertSettingsUpdateCommand: CommandDefinition<typeof alertSettingsUpdateInput, AlertSettingsWriteResult> = {
   name: 'alerts.update', apiKeyScope: 'write:workspaces',
   input: alertSettingsUpdateInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: AlertSettingsUpdateInput) {
     return saveAlertSettingsInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId,

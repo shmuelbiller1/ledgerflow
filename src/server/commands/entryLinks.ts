@@ -1,3 +1,4 @@
+import { WRITERS } from './types';
 import { z } from '../../lib/validation';
 import { ENTRY_LINK_KIND, MAX_LINK_NOTE, type EntryLink } from '../../lib/entryLinks';
 import { workspaceRole } from '../../lib/periodLock';
@@ -26,7 +27,7 @@ function validateLinkInput(input: EntryLinkCreateInput): asserts input is EntryL
 export const entryLinkCreateCommand: CommandDefinition<typeof entryLinkCreateInput, EntryLinkCreateResult> = {
   name: 'entrylink.create', apiKeyScope: 'write:workspaces',
   input: entryLinkCreateInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: EntryLinkCreateInput) {
     return linkEntriesInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
@@ -81,7 +82,7 @@ export const entryLinkCreateCommand: CommandDefinition<typeof entryLinkCreateInp
 export const entryLinkRemoveCommand: CommandDefinition<typeof entryLinkRemoveInput, EntryLink> = {
   name: 'entrylink.remove', apiKeyScope: 'write:workspaces',
   input: entryLinkRemoveInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: EntryLinkRemoveInput) {
     return unlinkEntriesInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, linkId: input.linkId,

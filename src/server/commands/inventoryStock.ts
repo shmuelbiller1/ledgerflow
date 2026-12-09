@@ -1,4 +1,6 @@
-import { z } from '../../lib/validation';
+import { ACCOUNTANTS } from './types';
+import { isoDayShape, optionalTrimmedText200, optionalText200, nonnegativeInteger, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../../lib/calendarDate';
 import { cogsInTransaction, prepareCogs, type CogsAccounts, type CogsResult } from '../services/cogsRecognitionService';
@@ -14,7 +16,7 @@ import type { CommandDefinition } from './types';
 
 export const STOCK_ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
 export const STOCK_PERIOD_REFUSAL = { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' } as const;
-const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const DAY = isoDayShape;
 
 /** The workspace-local date the legacy routes defaulted to. */
 export const todayIn = (workspace: Record<string, unknown>) =>
@@ -96,13 +98,13 @@ export const inventoryAdjustInput = z.object({
   workspaceId: z.string().min(1).optional(),
   itemId: z.string().min(1),
   quantityChange: z.number().finite().refine(n => n !== 0, 'Enter a quantity to add or remove'),
-  unitCostCents: z.number().int().nonnegative().optional(),
+  unitCostCents: nonnegativeInteger.optional(),
   inventoryAccountId: z.string().min(1),
   offsetAccountId: z.string().min(1),
   type: z.enum(['purchase', 'opening', 'adjustment']).default('adjustment'),
-  reason: z.string().max(200).optional(),
+  reason: optionalText200,
   date: DAY.optional(),
-  locationId: z.string().trim().max(200).optional(),
+  locationId: optionalTrimmedText200,
 }).strict();
 type InventoryAdjustInput = z.output<typeof inventoryAdjustInput>;
 
@@ -111,9 +113,9 @@ export const inventoryCountInput = z.object({
   workspaceId: z.string().min(1).optional(),
   inventoryAccountId: z.string().min(1),
   offsetAccountId: z.string().min(1),
-  reason: z.string().max(200).optional(),
+  reason: optionalText200,
   date: DAY.optional(),
-  locationId: z.string().trim().max(200).optional(),
+  locationId: optionalTrimmedText200,
   counts: z.array(z.object({ itemId: z.string().min(1), counted: z.number().finite().nonnegative() }).strict()).min(1).max(2000),
 }).strict();
 type InventoryCountInput = z.output<typeof inventoryCountInput>;
@@ -237,7 +239,7 @@ export const inventoryRevalueInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
   workspaceId: z.string().min(1).optional(),
   itemId: z.string().min(1),
-  newUnitCostCents: z.number().int().nonnegative(),
+  newUnitCostCents: nonnegativeInteger,
   inventoryAccountId: z.string().min(1),
   offsetAccountId: z.string().min(1),
   reason: z.string().trim().min(1, 'Say why the cost changes').max(200),
@@ -262,7 +264,7 @@ const revalueFor = (ctx: { workspaceId: string; actor: string; workspace: Record
 export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueInput, StockRevaluationResult, StockRevaluationSetup> = {
   name: 'inventory.revalue', apiKeyScope: 'write:transactions',
   input: inventoryRevalueInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   dated: 'date',
   async prepare(ctx, input: InventoryRevalueInput) {
     return prepareRevalueStock(ctx.db, revalueFor(ctx, input));
@@ -317,7 +319,6 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
     ],
   },
 };
-
 
 /** Whole cents as money, the way the screens show it. */
 export function money(cents: number): string {

@@ -1,3 +1,4 @@
+import { signInRequired } from './sharedRefusals';
 import { z } from '../../lib/validation';
 import { EMAIL_MODE_LABEL, EMAIL_MODES, type NotificationEmailMode } from '../../lib/notificationEmail';
 import { getNotificationEmail, setNotificationEmailInTransaction } from '../services/notificationEmailService';
@@ -64,7 +65,7 @@ export const accountMakeRecoveryCodesCommand: CommandDefinition<typeof accountMa
     refusals: [
       { code: 'CONFLICT', when: 'Two-step login is off, so there is no authenticator to recover from.', next: 'Turn on two-step login first, then make recovery codes.' },
       { code: 'INVALID_INPUT', when: 'The input carries unexpected fields.', next: 'Send an empty input object.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'account.userecoverycode', label: 'Use a recovery code when the authenticator is lost' }],
   },
@@ -191,7 +192,7 @@ export const accountSetNotificationEmailCommand: CommandDefinition<typeof accoun
     example: { mode: 'daily' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The mode is not off, immediate or daily.', next: 'Choose off, immediate or daily.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
   },
 };

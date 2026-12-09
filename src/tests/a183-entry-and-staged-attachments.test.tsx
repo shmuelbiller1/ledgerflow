@@ -45,7 +45,7 @@ describe('A-183: drag-and-drop + safe preview across staged forms, journal entri
         />
       );
     }
-    render(<Harness />);
+    render(<React.StrictMode><Harness /></React.StrictMode>);
     const dropzone = screen.getByTestId('test-staged-dropzone');
     const big = new PageFile(['x'], 'too-big.png', { type: 'image/png' });
     Object.defineProperty(big, 'size', { value: MAX_ATTACHMENT_BYTES + 10 });

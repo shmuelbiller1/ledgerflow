@@ -1,3 +1,4 @@
+import { requestPayloadHash } from '../utils/idempotency';
 import { guardEffect } from './sandboxEffects';
 import { takeCopyMark } from './copyMarkService';
 import type { TaxProfiles } from '../../lib/tax/profile';
@@ -221,7 +222,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   const providerKey = claimRef ? await db.runTransaction(async tx => {
     const claim = (await tx.get(claimRef)).data();
     const fresh = (await tx.get(invoiceRef)).data();
-    if (!fresh || fresh.workspaceId !== input.workspaceId || NOT_ISSUED.has(String(fresh.status)) || calculateAmountDue(fresh) !== outstandingCents || String(fresh.dueDate || '').slice(0, 10) !== due) throw new EmailSendError(409, 'The invoice is no longer eligible for dunning.');
+    if (!fresh || requestPayloadHash(fresh) !== requestPayloadHash(invoice)) throw new EmailSendError(409, 'The invoice is no longer eligible for dunning.');
     if (claim && claim.event !== 'retry-authorized') throw new EmailSendError(409, 'Dunning delivery is already claimed. If its outcome is pending, check the provider and reconcile the send log before retrying.');
     const attempt = Number(claim?.attempt || 0) + 1;
     tx.set(claimRef, { id: claimRef.id, ...logBase, event: 'pending', attempt, timestamp: new Date().toISOString() });
@@ -309,7 +310,8 @@ export async function reconcileDunning(db: Firestore, workspaceId: string, uid: 
     const row = (await tx.get(ref)).data();
     if (!row || row.workspaceId !== workspaceId || (invoiceId && row.invoiceId !== invoiceId) || !['pending', 'ambiguous'].includes(String(row.event))) throw new EmailSendError(409, 'This delivery is not awaiting reconciliation.');
     // Never release an actively running request. A crashed request remains safely blocked for review.
-    if (Date.now() - Date.parse(String(row.timestamp)) < 15 * 60_000) throw new EmailSendError(409, 'Wait 15 minutes for the active delivery to finish before reconciling.');
+    const age = Date.now() - Date.parse(String(row.timestamp));
+    if (!Number.isFinite(age) || age < 15 * 60_000) throw new EmailSendError(409, 'Wait 15 minutes for the active delivery to finish before reconciling.');
     tx.update(ref, { event: sent ? 'sent' : 'retry-authorized', reconciledBy: uid, evidence: evidence.trim(), reconciledAt: new Date().toISOString() });
   });
 }

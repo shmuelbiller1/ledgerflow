@@ -1,6 +1,9 @@
-import { z } from '../../lib/validation';
+import { recordId, nonnegativeSafeInteger, trimmedId200, trimmedLabel120, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
+
+const itemMissing = { code: 'NOT_FOUND', when: 'The item is not in the selected workspace.', next: 'Reload the list and choose an item in this workspace.' };
 
 /** The item a read found, when it belongs to this workspace; otherwise 404 NOT_FOUND (one check for every door here). */
 function ownItem(ctx: CommandContext, snapshot: { exists: boolean; data(): unknown }): ItemRow {
@@ -30,8 +33,8 @@ function ownItem(ctx: CommandContext, snapshot: { exists: boolean; data(): unkno
  * `inventoryitem.delete` removes the card; a card with stock on hand is refused (`CONFLICT`) rather than deleted with
  * value still attached to it, and the screen's confirmation is what decides to deplete first.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
-const cents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+const idSchema = recordId;
+const cents = nonnegativeSafeInteger;
 const text = (max: number) => z.string().trim().max(max);
 const nonNegative = z.number().int().min(0).max(1_000_000);
 
@@ -46,7 +49,7 @@ const locationLevel = z.object({
 }).strict().refine(level => level.max >= level.min, 'max cannot be below min');
 
 const bundlePart = z.object({
-  itemId: z.string().trim().min(1).max(200),
+  itemId: trimmedId200,
   quantity: z.number().min(0).max(100_000),
 }).strict();
 
@@ -76,7 +79,7 @@ const cardFields = {
   consignment: text(60).optional(),
   bundleParts: z.array(bundlePart).max(200).optional(),
   assembleOnDemand: z.boolean().optional(),
-  locationLevels: z.record(z.string().trim().min(1).max(120), locationLevel)
+  locationLevels: z.record(trimmedLabel120, locationLevel)
     .refine(levels => Object.keys(levels).length <= 200, 'At most 200 locations').optional(),
   /** the defaults a sale of this item starts with; `null` takes them away, absent leaves them as they were */
   documentDefaults: z.record(z.string(), z.unknown()).nullable().optional(),
@@ -266,7 +269,7 @@ export const inventoryItemFieldCommand: CommandDefinition<typeof inventoryItemFi
     example: { id: 'item_1', field: 'unitPriceCents', value: 25900 },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The field is not one a list cell corrects, or the value does not fit it.', next: 'Send one of name, sku, category, unitPriceCents, unitCostCents, standardCostCents.' },
-      { code: 'NOT_FOUND', when: 'The item is not in the selected workspace.', next: 'Reload the list and choose an item in this workspace.' },
+      itemMissing,
       { code: 'CONFLICT', when: 'The cell is the unit cost and the item has stock.', next: 'Change the cost with inventory.revalue, which posts the difference.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to correct it.' },
     ],
@@ -313,7 +316,7 @@ export const inventoryItemDeleteCommand: CommandDefinition<typeof inventoryItemD
     example: { id: 'item_1' },
     refusals: [
       { code: 'CONFLICT', when: 'The item still has stock on hand, which the books count as value.', next: 'Record the stock out with a count or an adjustment, then remove the card.' },
-      { code: 'NOT_FOUND', when: 'The item is not in the selected workspace.', next: 'Reload the list and choose an item in this workspace.' },
+      itemMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to remove it.' },
     ],
     next: [{ command: 'inventory.count', label: 'Count the stock first' }],

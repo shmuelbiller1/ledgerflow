@@ -1,3 +1,22 @@
 // Share the Zod namespace across the application instead of emitting a separate external
 // namespace wrapper for every schema module. This is the same Zod API and constructors.
-export * as z from 'zod';
+import * as z from 'zod';
+export { z };
+
+// Immutable field validators reused without adding, dropping or changing any input constraint.
+export const optionalId200 = z.string().min(1).max(200).optional();
+export const optionalText200 = z.string().max(200).optional();
+export const trimmedId200 = z.string().trim().min(1).max(200);
+export const isoDayShape = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const trimmedLabel120 = z.string().trim().min(1).max(120);
+export const optionalText100 = z.string().max(100).optional();
+export const optionalText500 = z.string().max(500).optional();
+export const optionalTrimmedLabel120 = z.string().trim().min(1).max(120).optional();
+export const nonnegativeSafeInteger = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+export const optionalTrimmedText200 = z.string().trim().max(200).optional();
+export const nonnegativeInteger = z.number().int().nonnegative();
+export const optionalText300 = z.string().max(300).optional();
+export const optionalTrimmedLabel160 = z.string().trim().min(1).max(160).optional();
+export const optionalIsoDayShape = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
+
+export const recordId = trimmedId200.refine(id => !id.includes('/'), 'Id cannot contain a slash');

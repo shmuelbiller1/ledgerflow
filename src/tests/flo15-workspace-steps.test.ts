@@ -8,7 +8,7 @@ import { Firestore } from '../server/db/firestore';
 import type { UserRequest } from '../server/auth/requestUser';
 import { openSandbox, reviewSandbox } from '../server/commands/sandboxReview';
 
-const admitted = ['workspace.dimensionnode', 'workspace.importmap', 'workspace.modules', 'workspace.settings', 'workspace.setupcomplete'];
+const admitted = ['workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete'];
 test('only the individually reviewed workspace commands enter the sandbox', () => {
   assert.deepEqual(stepCommandNames().filter(name => name.startsWith('workspace.')), admitted);
   for (const name of ['workspace.addmember', 'workspace.updaterole', 'workspace.restorebackup', 'workspace.openingbalances']) {
@@ -47,6 +47,34 @@ describe('workspace steps use a real sandbox transaction', { skip: !url && 'LF_T
     assert.equal((await a.data(`workspaces/${a.workspaceId}`))?.modules, undefined);
   });
 
+  test('a person who can write both books still cannot propose a cross-book journal', async t => {
+    const a = await sandboxFixture(live, t, { prefix: 'flo15-cross-book-a' });
+    const b = await sandboxFixture(live, t, { prefix: 'flo15-cross-book-b' });
+    await live.doc(`workspaces/${b.workspaceId}`).update({ members: [b.owner.uid, a.owner.uid], roles: { [a.owner.uid]: 'accountant' } });
+    await assert.rejects(a.add('journal.intercompany', { sourceWorkspaceId: a.workspaceId, targetWorkspaceId: b.workspaceId, amountCents: 100 }), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
+    assert.equal((await a.change({ kind: 'review' })).steps.length, 0);
+    assert.equal(await a.count('transactions'), 0);
+    assert.equal(await b.count('transactions'), 0);
+    assert.ok(!draftableCommands({ uid: a.owner.uid, members: [a.owner.uid] }, a.owner).some(command => command.name === 'journal.intercompany'));
+  });
+
+  test('independent-transaction contact and template commands are not offered until they can draft safely', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-nested-tx', tables: ['documents', 'customers'] });
+    const calls = [
+      ['contact.delete', { side: 'customer', id: f.id('customer') }],
+      ['contact.merge', { side: 'customer', keepId: f.id('keep'), mergeId: f.id('duplicate') }],
+      ['journaltemplate.remove', { templateId: f.id('template') }],
+      ['journaltemplate.save', { name: 'Rent', lines: [
+        { accountId: f.id('bank'), debitCents: 100, creditCents: 0 },
+        { accountId: f.id('rent'), debitCents: 0, creditCents: 100 },
+      ] }],
+    ] as const;
+    for (const [command, input] of calls) await assert.rejects(f.add(command, input), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
+    assert.equal((await f.change({ kind: 'review' })).steps.length, 0);
+    assert.equal(await f.count('documents'), 0);
+    assert.equal(await f.count('customers'), 0);
+  });
+
   test('module visibility is drafted, never live until acceptance, then audited', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-modules', workspace: { modules: { inventory: true, budgets: true } } });
     const draft = await f.add('workspace.modules', { modules: { inventory: false, budgets: false } });
@@ -57,6 +85,7 @@ describe('workspace steps use a real sandbox transaction', { skip: !url && 'LF_T
     assert.equal(((await f.data(`workspaces/${f.workspaceId}`))?.modules as Record<string, boolean>).inventory, true);
     const done = await f.change({ kind: 'accept', revision: draft.revision });
     assert.equal(done.outcome, 'accepted');
+    assert.equal(done.steps[0].inverse, null, 'undoing a full old module snapshot could erase later changes');
     assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.modules, { inventory: false, budgets: false });
     const result = await live.pool.query(`select count(*)::int as n from public."auditLogs" where workspace_id=$1 and data->>'action'='MODULES_SET'`, [f.workspaceId]);
     assert.equal(result.rows[0].n, 1);
@@ -128,10 +157,46 @@ describe('workspace steps use a real sandbox transaction', { skip: !url && 'LF_T
     assert.deepEqual(committed?.invoiceApproval, { enabled: true });
   });
 
+  test('complete money-display replacement is previewed, staged, accepted and audited without changing currency or amounts', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-money-display', workspace: { currency: 'JPY', moneyDisplay: { locale: 'en-US' } } });
+    const next = { locale: 'he-IL', negativeStyle: 'accounting' };
+    const draft = await f.add('workspace.settings', { moneyDisplay: next });
+    assert.deepEqual(draft.steps[0].preview.lines, ['Replace money display: before {"locale":"en-US","negativeStyle":"minus"}; after {"locale":"he-IL","negativeStyle":"accounting"}. This changes display, not stored amounts or currency.']);
+    assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.moneyDisplay, { locale: 'en-US' });
+    assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`, f.draft))?.moneyDisplay, next);
+    assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
+    const ws = await f.data(`workspaces/${f.workspaceId}`);
+    assert.deepEqual(ws?.moneyDisplay, next);
+    assert.equal(ws?.currency, 'JPY');
+    assert.equal(await f.count('transactions'), 0);
+    const audits = await live.pool.query(`select count(*)::int as n from public."auditLogs" where workspace_id=$1 and data->>'action'='WORKSPACE_SETTINGS_CHANGED'`, [f.workspaceId]);
+    assert.equal(audits.rows[0].n, 1);
+  });
+
+  test('money display rejects malformed or incomplete replacements and unsupported stored data without erasing anything', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-money-refuse', workspace: { moneyDisplay: null } });
+    const display = { locale: 'en-GB', negativeStyle: 'minus' };
+    for (const moneyDisplay of [display, { locale: 'en-US' }, { ...display, extra: true }, { ...display, locale: 'bad_locale' }, { ...display, locale: '' }, { ...display, negativeStyle: 'invented' }]) {
+      await assert.rejects(f.add('workspace.settings', { moneyDisplay }), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
+    }
+    assert.equal((await f.data(`workspaces/${f.workspaceId}`))?.moneyDisplay, null);
+    assert.equal((await f.change({ kind: 'review' })).steps.length, 0);
+  });
+
+  test('money display changing after review cannot be overwritten without re-review', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-money-stale', workspace: { moneyDisplay: { locale: 'en-US' } } });
+    const draft = await f.add('workspace.settings', { moneyDisplay: { locale: 'he-IL', negativeStyle: 'accounting' } });
+    await live.doc(`workspaces/${f.workspaceId}`).update({ moneyDisplay: { locale: 'ja-JP', negativeStyle: 'minus' } });
+    const result = await f.change({ kind: 'accept', revision: draft.revision });
+    assert.equal(result.outcome, 'review-changed');
+    assert.ok(result.steps[0].preview.lines.some(line => line.includes('ja-JP')));
+    assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.moneyDisplay, { locale: 'ja-JP', negativeStyle: 'minus' });
+  });
+
   test('safe settings subset refuses security, accounting and deletion fields even when mixed with an allowed field', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-settings-guard' });
     for (const fields of [
-      { currency: 'EUR' }, { timezone: 'UTC' }, { fiscalYearStartMonth: 2 }, { taxRounding: 'down' },
+      { currency: 'EUR' }, { businessType: 'retail' }, { timezone: 'UTC' }, { fiscalYearStartMonth: 2 }, { taxRounding: 'down' },
       { invoiceApproval: { enabled: false } }, { scheduledReports: [] }, { reminderSettings: {} },
       { aiAnswers: 'on' }, { defaultAccountMappings: {} }, { reportNotes: { pl: null } },
       { name: 'Disguise', invoiceApproval: { enabled: false } }, {},

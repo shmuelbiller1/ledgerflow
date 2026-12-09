@@ -1,3 +1,5 @@
+import { OWNERS } from './types';
+import { workspaceMissing } from './sharedRefusals';
 import { z } from '../../lib/validation';
 import { FieldValue } from '../db/firestore';
 import type { CommandDefinition } from './types';
@@ -21,7 +23,7 @@ function assertPendingDeletion(status: unknown): void {
 export const workspaceCancelDeletionCommand: CommandDefinition<typeof workspaceCancelDeletionInput, WorkspaceCancelDeletionResult> = {
   name: 'workspace.canceldeletion', apiKeyScope: 'write:workspaces',
   input: workspaceCancelDeletionInput,
-  roles: ['owner'],
+  roles: OWNERS,
   async handler(ctx, tx) {
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     const workspace = (await tx.get(ref)).data();
@@ -57,7 +59,7 @@ export const workspaceCancelDeletionCommand: CommandDefinition<typeof workspaceC
     example: {},
     refusals: [
       { code: 'WORKSPACE_NOT_PENDING_DELETION', when: 'The workspace is not scheduled for deletion.', next: 'Choose a workspace currently marked pending deletion.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is not the workspace owner.', next: 'Ask the workspace owner to restore the workspace.' },
     ],
   },

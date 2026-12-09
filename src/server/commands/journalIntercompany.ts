@@ -1,3 +1,4 @@
+import { WRITERS } from './types';
 import { z } from '../../lib/validation';
 import { isDeepStrictEqual } from 'node:util';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -183,7 +184,7 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
 }
 
 export const journalIntercompanyCommand: CommandDefinition<typeof intercompanyInput, IntercompanyResult, IntercompanyPrepared> = {
-  name: 'journal.intercompany', apiKeyScope: 'write:transactions', input: intercompanyInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
+  name: 'journal.intercompany', apiKeyScope: 'write:transactions', input: intercompanyInput, roles: WRITERS, allowPlatformAdmin: true,
   // ID-01 (audit PR #1002): a headerless retry of the same transfer replays instead of posting twice
   implicitIdempotency: true,
   async authorizeInput(ctx, input) {

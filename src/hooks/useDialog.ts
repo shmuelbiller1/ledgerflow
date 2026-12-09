@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, useSyncExternalStore } from 'react';
+import { safeConfirm } from '../lib/utils';
 
 const FOCUSABLE = 'summary:not([tabindex="-1"]), a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const FIELD = 'input:not([disabled]):not([type="hidden"]):not([type="file"]), select:not([disabled]), textarea:not([disabled])';
@@ -63,11 +64,13 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
   const titleId = useId();
   const closeRef = useRef(onClose);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     closeRef.current = onClose;
   }, [onClose]);
 
-  useEffect(() => {
+  // Bind keyboard/focus ownership before paint. An async preview can commit outside a click;
+  // passive effects leave a visible dialog briefly unable to answer Escape (A-183 CI).
+  useLayoutEffect(() => {
     const node = ref.current;
     if (!open || !node) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -130,5 +133,50 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
   return {
     titleId,
     dialogProps: { ref, role: 'dialog' as const, ...(modal ? { 'aria-modal': true as const } : {}), 'aria-labelledby': titleId, tabIndex: -1 },
+  };
+}
+
+const leaveGuards = new Set<{ message: string }>();
+
+/** Ask before switching tabs when any active form has unsaved changes. */
+export function confirmUnsavedLeave(): boolean {
+  for (const guard of leaveGuards) {
+    if (!safeConfirm(guard.message)) return false;
+  }
+  return true;
+}
+
+/**
+ * F-9 / P2-63: while a form has unsaved changes, leaving the page asks first (`beforeunload`),
+ * switching views asks `safeConfirm`, and closing the dialog asks `safeConfirm` so the person can keep editing.
+ */
+export function useUnsavedChangesGuard(
+  dirty: boolean,
+  message = 'You have unsaved changes. Leave anyway?',
+  active = true,
+): void {
+  useEffect(() => {
+    if (!dirty || !active) return;
+    const guard = { message };
+    leaveGuards.add(guard);
+    if (typeof window === 'undefined') {
+      return () => { leaveGuards.delete(guard); };
+    }
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = message;
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => {
+      leaveGuards.delete(guard);
+      window.removeEventListener('beforeunload', handler);
+    };
+  }, [dirty, message, active]);
+}
+
+export function useGuardedClose(dirty: boolean, what: string, onClose: () => void, active = true): () => void {
+  useUnsavedChangesGuard(dirty, undefined, active);
+  return () => {
+    if (!dirty || safeConfirm(`Discard your changes to this ${what}?`)) onClose();
   };
 }

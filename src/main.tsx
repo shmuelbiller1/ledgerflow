@@ -10,11 +10,14 @@ import { initPWAUpdateManager } from './lib/pwaUpdateManager';
 import { FallbackBoundary } from './components/FallbackBoundary';
 import { reloadForNewVersionUnlessUnsaved } from './lib/chunkReload';
 import { applyRobotsDirective } from './lib/privacyRobots';
+import { installKeyboardSuggest } from './lib/keyboardSuggest';
 
 // AF6-20261120-02: a token in the path (/i/, /c/, /e/, /invite/) is a credential — those pages are
 // set to noindex before anything renders, so a link forwarded into a public place is not indexed.
 applyRobotsDirective(window.location.pathname);
 initGlobalErrorTracking();
+// every typed field with choices (<input list>): Tab or Enter takes the highlighted choice, arrows move (owner, 8 Dec)
+installKeyboardSuggest();
 initPWAUpdateManager(registerSW);
 // Vite reports a screen file that could not be loaded (usually a new version went live): reload once,
 // unless there is unsaved work on screen (then the screen's own error message shows and the work stays)

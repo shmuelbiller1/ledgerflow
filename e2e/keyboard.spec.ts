@@ -76,6 +76,47 @@ test.describe('Keyboard', () => {
     await expect(page.getByRole('heading', { name: 'New invoice' })).toBeHidden({ timeout: 8000 });
   });
 
+  test('a typed field with choices: typing highlights the first match, Tab takes it, arrows move (owner, 8 Dec)', async ({ page }) => {
+    for (const name of ['Sales', 'Invoices']) {
+      await page.getByRole('button', { name, exact: true }).first().focus();
+      await page.keyboard.press('Enter');
+    }
+    await page.getByRole('button', { name: /Add Invoice/ }).first().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'New invoice' })).toBeVisible();
+    const customer = page.getByLabel('Customer', { exact: true });
+    const names = await page.locator('#invoice-customer-list option').evaluateAll(os => os.map(o => (o as HTMLOptionElement).value));
+    expect(names.length, 'the sample books have customers').toBeGreaterThan(1);
+    const target = names[0];
+    const typed = target.slice(0, 3);
+    await customer.focus();
+    await page.keyboard.type(typed);
+    const listbox = page.getByRole('listbox');
+    await expect(listbox).toBeVisible();
+    await expect(customer).toHaveAttribute('aria-expanded', 'true');
+    const expected = await listbox.getByRole('option').first().textContent();
+    expect(expected?.toLocaleLowerCase().startsWith(typed.toLocaleLowerCase())).toBe(true);
+    await page.keyboard.press('Tab');
+    await expect(customer).toHaveValue(expected!.split(' · ')[0]);
+    await expect(customer).not.toBeFocused();
+    await expect(listbox).toBeHidden();
+
+    // arrows from an empty field; Escape closes the list but not the dialog
+    await customer.focus();
+    await customer.fill('');
+    await page.keyboard.press('ArrowDown');
+    await expect(listbox.getByRole('option')).toHaveCount(Math.min(names.length, 50));
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(customer).toHaveValue(names[1]);
+    await page.keyboard.press('ArrowDown');
+    await expect(listbox).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(listbox).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'New invoice' })).toBeVisible();
+    await expect(customer).toHaveValue(names[1]);
+  });
+
   test('a budget target can be opened, filled in and saved with the keyboard only (A-226)', async ({ page }) => {
     await page.goto('/#budgets');
     await expect(page.getByRole('heading', { name: 'Budget Protocol' })).toBeVisible();

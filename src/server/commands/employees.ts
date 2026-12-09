@@ -1,4 +1,5 @@
-import { z } from '../../lib/validation';
+import { nonnegativeSafeInteger, optionalTrimmedLabel120, trimmedLabel120, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -19,16 +20,16 @@ import type { CommandContext, CommandDefinition } from './types';
  * What it is **not**: a pay run. Nothing here posts a wage, moves a liability or changes a posted figure — the run
  * reads the roster and posts through its own commands. Deliberately metadata only, exactly as the cells were.
  */
-const idSchema = z.string().trim().min(1).max(120).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = trimmedLabel120.refine(id => !id.includes('/'), 'Id cannot contain a slash');
 
 /** Whole cents, never a float: every figure on this row is compared with a pay run's. */
-const cents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+const cents = nonnegativeSafeInteger;
 const text = (max: number) => z.string().trim().max(max);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date is YYYY-MM-DD');
 
 /** A deduction as the payroll engine reads it: a kind, and either an amount or a percentage of gross. */
 const deductionSchema = z.object({
-  id: z.string().trim().min(1).max(120),
+  id: trimmedLabel120,
   name: text(120).min(1),
   kind: z.enum(['pre_tax', 'post_tax', 'garnishment']),
   amountCents: cents.optional(),
@@ -80,7 +81,7 @@ export const employeeUpdateInput = z.object({
   ptoHoursPerYear: z.number().min(0).max(10000).optional(),
   ptoOpeningHours: z.number().min(-10000).max(10000).optional(),
   ptoTaken: z.array(z.object({
-    id: z.string().trim().min(1).max(120).optional(),
+    id: optionalTrimmedLabel120,
     date: day,
     hours: z.number().min(-1000).max(1000),
     note: text(200).optional(),

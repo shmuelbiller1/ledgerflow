@@ -1,4 +1,7 @@
-import { z } from '../../lib/validation';
+import { recordId, z } from '../../lib/validation';
+
+import { writerRoleRequired } from './sharedRefusals';
+
 import { calculateAmountDue } from '../../lib/documentMath';
 import { isOpenBill, isOpenInvoice } from '../../lib/txFilters';
 import { toBaseCents } from '../reports/partyReports';
@@ -16,7 +19,7 @@ import type { CommandContext, CommandDefinition } from './types';
  * What this is *not*: a posting. Nothing here touches the ledger, an account, a tax figure or a document — it
  * replaces a cached total on one contact row with the total of that contact's own open documents.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = recordId;
 
 export const contactBalanceInput = z.object({ id: idSchema }).strict();
 
@@ -105,7 +108,7 @@ function balanceCommand(spec: ContactBalanceSpec): CommandDefinition<typeof cont
       example: spec.example,
       refusals: [
         { code: 'NOT_FOUND', when: 'The contact is not in the selected workspace.', next: 'Reload the contact list and choose a contact in this workspace.' },
-        { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+        writerRoleRequired,
       ],
       // A vendor balance is followed by a bill, never a customer invoice.
       next: [spec.documents === 'bills'

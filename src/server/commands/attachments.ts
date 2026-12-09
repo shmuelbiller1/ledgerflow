@@ -1,4 +1,5 @@
-import { z } from '../../lib/validation';
+import { recordId, z } from '../../lib/validation';
+
 import { mayRemoveAttachment } from '../../lib/attachments';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
@@ -23,7 +24,7 @@ import { assertStorableFile, assertStorableName, StoredFileRefused } from '../se
  * this writes the row that points at it. Nothing here posts, posts nothing to the ledger, and a document never
  * carries a balance.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = recordId;
 const text = (max: number) => z.string().trim().max(max);
 
 export const documentSaveInput = z.object({

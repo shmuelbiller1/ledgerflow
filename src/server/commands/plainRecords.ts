@@ -1,4 +1,5 @@
-import { z } from '../../lib/validation';
+import { trimmedId200, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import { guardPlainRecordDelete, guardPlainRecordSave } from './plainRecordGuards';
 import { guardPurchaseOrderApproval } from './purchaseOrderApprovalGuard';
@@ -28,7 +29,7 @@ const collectionSchema = z.enum([...PLAIN_RECORD_COLLECTIONS] as [PlainRecordCol
 
 /** Segments that would walk into the prototype chain instead of into the record. */
 const PROTOTYPE_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
-const fieldPathSchema = z.string().trim().min(1).max(200)
+const fieldPathSchema = trimmedId200
   .refine(path => !path.includes('/'), 'A field path cannot contain a slash')
   .refine(path => path.split('.').every(part => !PROTOTYPE_SEGMENTS.has(part)), 'A field path cannot name a prototype key');
 

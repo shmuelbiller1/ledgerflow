@@ -1,4 +1,7 @@
-import { z } from '../../lib/validation';
+import { WRITERS } from './types';
+import { optionalId200, optionalText500, nonnegativeInteger, optionalText300, z } from '../../lib/validation';
+import { writerRoleRequired, writingRoleRequired } from './sharedRefusals';
+
 import type { Transaction } from '../db/firestore';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { formatMoney } from '../../lib/moneyFormat';
@@ -36,8 +39,8 @@ export const paymentReceiveInput = z.object({
   sendRemittance: z.boolean().optional(),
   paymentExchangeRate: z.number().positive().max(1e6).optional(),
   paymentRateSource: z.enum(['typed', 'last-used', 'live', 'books-on-date']).optional(),
-  estimateId: z.string().min(1).max(200).optional(),
-  withheldCents: z.number().int().nonnegative().optional(),
+  estimateId: optionalId200,
+  withheldCents: nonnegativeInteger.optional(),
   withholdingRatePercent: z.number().min(0).max(100).optional(),
   withholdingCertificate: z.string().max(40).optional(),
 }).strict();
@@ -132,7 +135,7 @@ async function previewPayment(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
 export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput, PaymentResult, PreparedPayment> = {
   name: 'payment.receive', apiKeyScope: 'write:transactions',
   input: paymentReceiveInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   // the legacy route skipped its role check for a platform admin (audit F4/F5 pin that)
   allowPlatformAdmin: true,
   dated: 'paymentDate',
@@ -189,7 +192,7 @@ export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput
     example: { amountCents: 12500, paymentDate: '2026-06-30', cashAccountId: 'acc_bank', customerId: 'cust_123', allocations: [{ documentId: 'inv_123', documentType: 'invoice', amountCents: 12500 }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The payment amount, date, cash account, payment type, or allocation is invalid.', next: 'Correct the payment details and choose an existing cash account and open document.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleRequired,
       { code: 'PERIOD_LOCKED', when: 'The payment date is in a closed period.', next: 'Choose an open date or ask an owner to reopen the period.' },
       { code: 'CONFLICT', when: 'The operation id was already used for different payment details.', next: 'Use a new operation id for the changed request.' },
     ],
@@ -214,7 +217,7 @@ function todayInWorkspace(ctx: { workspace: Record<string, unknown> }): string {
 }
 
 const creditApplyInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   kind: z.enum(['customer', 'vendor']),
   creditId: z.string().min(1),
   documentId: z.string().min(1),
@@ -250,19 +253,19 @@ export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInpu
     refusals: [
       { code: 'INVALID_INPUT', when: 'The kind, credit, document, amount or date is missing or malformed.', next: 'Send kind, creditId, documentId, amountCents and, if you choose, a real date.' },
       { code: 'CONFLICT', when: 'The credit has no entry in the books, is smaller than the amount, or the document is settled.', next: 'Apply no more than the credit and the document still allow.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner, accountant or bookkeeper.', next: 'Ask a workspace owner for a writing role.' },
+      writingRoleRequired,
     ],
   },
 };
 
 const creditRefundInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   kind: z.enum(['customer', 'vendor']),
   creditId: z.string().min(1),
   amountCents: z.number().int().positive(),
   cashAccountId: z.string().min(1),
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
-  memo: z.string().max(500).optional(),
+  memo: optionalText500,
 }).strict();
 
 export const paymentCreditRefundCommand: CommandDefinition<typeof creditRefundInput, Record<string, unknown>> = {
@@ -296,15 +299,15 @@ export const paymentCreditRefundCommand: CommandDefinition<typeof creditRefundIn
     refusals: [
       { code: 'INVALID_INPUT', when: 'The credit, amount, cash account or date is missing or malformed.', next: 'Send a real credit, amount, cash account and date.' },
       { code: 'CONFLICT', when: 'The credit has no entry in the books, or is smaller than the refund.', next: 'Refund no more than the credit still allows.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner, accountant or bookkeeper.', next: 'Ask a workspace owner for a writing role.' },
+      writingRoleRequired,
     ],
   },
 };
 
 const creditAutoApplyInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   kind: z.enum(['customer', 'vendor']),
-  partyId: z.string().min(1).max(200).optional(),
+  partyId: optionalId200,
 }).strict();
 
 export const paymentCreditsAutoApplyCommand: CommandDefinition<typeof creditAutoApplyInput, Awaited<ReturnType<typeof autoApplyCredits>>> = {
@@ -344,17 +347,17 @@ export const paymentCreditsAutoApplyCommand: CommandDefinition<typeof creditAuto
     example: { kind: 'customer', partyId: 'cust_123' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The kind is missing or unknown.', next: 'Send kind customer or vendor.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner, accountant or bookkeeper.', next: 'Ask a workspace owner for a writing role.' },
+      writingRoleRequired,
     ],
   },
 };
 
 const depositInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   bankAccountId: z.string().min(1),
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
   paymentIds: z.array(z.string().min(1)).min(1).max(500),
-  memo: z.string().max(500).optional(),
+  memo: optionalText500,
 }).strict();
 
 export const paymentDepositCommand: CommandDefinition<typeof depositInput, Awaited<ReturnType<typeof createDeposit>>> = {
@@ -385,13 +388,13 @@ export const paymentDepositCommand: CommandDefinition<typeof depositInput, Await
     refusals: [
       { code: 'INVALID_INPUT', when: 'No payment is named, or the bank account is not a cash account of the books.', next: 'Choose the payments waiting in Undeposited Funds and a real bank account.' },
       { code: 'CONFLICT', when: 'A payment is void, already deposited, or waiting in another Undeposited Funds account.', next: 'Deposit only the payments still waiting in the same account.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner, accountant or bookkeeper.', next: 'Ask a workspace owner for a writing role.' },
+      writingRoleRequired,
     ],
   },
 };
 
 const applyInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   paymentId: z.string().min(1),
   allocations: z.array(paymentAllocationSchema).min(1).max(100),
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
@@ -432,16 +435,16 @@ export const paymentApplyCommand: CommandDefinition<typeof applyInput, Awaited<R
       { code: 'INVALID_INPUT', when: 'No allocation is named, or the date is not a real day.', next: 'Send the invoice or bill and the amount, with a real date.' },
       { code: 'CONFLICT', when: 'The amount is more than is unapplied, the document is closed, or the dates and rates do not line up.', next: 'Apply no more than the payment still holds, at that payment rate and on or after its date.' },
       { code: 'NOT_FOUND', when: 'The payment or a document is not in this workspace.', next: 'Check the payment and document ids.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner, accountant or bookkeeper.', next: 'Ask a workspace owner for a writing role.' },
+      writingRoleRequired,
     ],
   },
 };
 
 const voidInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   paymentId: z.string().min(1),
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
-  reason: z.string().max(300).optional(),
+  reason: optionalText300,
 }).strict();
 
 export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<ReturnType<typeof voidPayment>>> = {
@@ -471,7 +474,7 @@ export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<Ret
     refusals: [
       { code: 'NOT_FOUND', when: 'The payment is not in this workspace.', next: 'Check the payment id.' },
       { code: 'CONFLICT', when: 'The payment is already void, is inside a bank deposit, or the void date is before the payment or in a closed period.', next: 'Undo the deposit first, and choose an open date on or after the payment.' },
-      { code: 'FORBIDDEN', when: 'The caller is not an owner, accountant or bookkeeper.', next: 'Ask a workspace owner for a writing role.' },
+      writingRoleRequired,
     ],
   },
 };

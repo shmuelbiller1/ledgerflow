@@ -91,3 +91,31 @@ Final checks for this merged tree:
 - Final server source: **4,099,236 / 4,100,000 B**. Only 764 B of headroom remains; future features need further real size reductions rather than a raised limit.
 
 No full-suite/final-head GitHub CI pass or live Gmail/provider/government certification is claimed. SEC-10 owner-default and external-provider gates remain unchanged. PR #1237 is not merged by this agent.
+
+## Red-CI reconciliation and self-audit (main 2e2c7c15)
+
+The failing-head CI run was **48133956240** on **41a97ffd**. Inspected annotations identify two causes: A-183's visible attachment preview sometimes missed Escape before its passive effect installed the listener, and the filtered Vercel context exceeded its unchanged 20 MiB limit (20.05 MiB). Currency/time-zone failures repeat those same assertions; the accounting/coverage job failed its prerequisite `Require every part to pass` step, before coverage collection. All five browser shards passed on that head. This is not final-head CI evidence.
+
+Merged main **2e2c7c15b3286dbd14adebd3396c1d349d26f542**, resolving all eight conflicting files without discarding upstream work. Flo is exhaustively checked at **248 registered / 138 admitted / 110 denied**, retaining upstream admission restrictions and the branch's consignment denial. Upstream deployment-context exclusions are preserved and the original context-boundary assertions pass. No CI gate, test allowance or bundle budget was relaxed by this follow-up; `perf/budgets.json` matches upstream main exactly.
+
+Self-audit corrections:
+- Dialog keyboard ownership and the current close callback now install in layout effects. A new regression dispatches Escape from a later layout effect: it failed before the correction and passes afterward. Existing nested-dialog and focus-return assertions remain.
+- Staged attachment preview lifetimes now survive StrictMode's setup/cleanup replay, discard older reads, and invalidate pending reads when dismissed or removed. Controlled out-of-order reads prove an older image cannot replace the latest preview or reopen a dismissed dialog.
+- Receipt digest/save and file-upload lifetimes bind to account, workspace and sample session. Away-and-back switches permanently invalidate the action, with an abort signal forwarded to the command request. Receipt UI drafts remount on identity/book changes; a late upload cannot overwrite newer manually edited text. An abort is not a claim that an already accepted server save can be rolled back.
+- Draft-credit creation refuses a different-book invoice, rechecks scope after number allocation, rereads the latest loaded credits, and prevents stale completion from navigating. The existing document transport and transactional server validation remain authoritative; no client cache is treated as complete financial history.
+- Dunning's transaction checks the canonical fresh invoice snapshot against the one used to prepare the email, not only amount and due date. A changed buyer with the same balance/date is refused in JPY/KWD cases. Reconciliation fails closed for missing, malformed, future or too-young claim timestamps.
+
+The merged server source initially exceeded its unchanged **4,100,000 B** budget. Shared exact refusal descriptions, frozen role sets and identical immutable Zod primitives remove duplication; compact EU VAT rows preserve the pinned canonical static-table digest. **All 316 generated command artifacts compare byte-for-byte with the pre-optimization snapshot**, including input schema ordering. Permanent primitive-equivalence tests compare exact input/output JSON schemas, parsed values and error issues across undefined/null, trimmed/empty strings, length boundaries, integer bounds, nonfinite values, day shapes and slash refinements. Constructor identity and unused-schema tree shaking remain tested.
+
+Authorization reconciliation retains **1,267 surfaces** with exactly the same IDs, policies and details as the merged inventory. **510** changed-source assertion fingerprints were re-reviewed after those invariants and generated contracts were checked. Coverage retains all **1,265** upstream associations plus branch-only consignment, and six branch-specific evidence improvements (receipt/vault, email reconciliation and strict forbidden statuses). Original test ordering, assertion text, review revisions, reviewer notes and deployment-unverified flags are preserved from the relevant parent, not fabricated by regeneration. Coverage problems are **[]**; this is not deployed-policy certification.
+
+Local evidence for this tree:
+- Combined **329 passed / 0 failed / 0 skipped** across 50 test files, including live PostgreSQL SEC-13 run/preview boundaries across all 248 commands, Flo admission/replay/undo subsets, credit/stock/concurrency, receipt/readiness, dunning, dialog/StrictMode races, generated artifacts and built/serverless boundaries.
+- Separate **JPY and KWD: 25 passed each**, no skips, for document/credit/concurrency/dunning/async cases.
+- After adding primitive-equivalence coverage and preserving parent review provenance: **22 passed**, including both authorization inventories/ratchets and all three schema-sharing tests.
+- Root TypeScript passes (3 GiB heap); merged/modified TypeScript ESLint passes with zero warnings. Production build passes on Node 24. Live PostgreSQL RLS checks report **ALL RLS TESTS PASSED**.
+- Source bundle **4,099,509 / 4,100,000 B** (only **491 B headroom**); production client **3,251.8 KiB** total JS gzip, below both the earlier 3,300 KiB ceiling and upstream's current budget. Source/built boundary and client budget checks pass without changing their limits.
+
+GitHub review threads were refreshed during the audit: none unresolved. A fresh final-head CI run is still required after the complete batch is pushed. No full-suite, external-mail/provider, government simulator or SEC-10 owner-gate approval is claimed; AI #4 does not merge this PR.
+
+The full repository lint command also completed: TypeScript passed, and ESLint reported **0 errors / 2 existing warnings** (`supabaseAuth.ts`, `db/pg/values.ts`), within its unchanged two-warning allowance. Both new/extended regression files separately pass zero-warning ESLint. A final regeneration comparison still reports **316 byte-identical artifacts**.

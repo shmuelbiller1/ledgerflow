@@ -1,3 +1,4 @@
+import { WRITERS } from './types';
 import { z } from '../../lib/validation';
 import { commitPreparedDocumentPost, prepareDocumentRequest, previewDocumentPost,
   type DocumentPostInput, type DocumentPostResult, type PreparedDocumentRequest } from '../services/documentPostService';
@@ -27,7 +28,7 @@ function postInput(ctx: Pick<CommandContext, 'workspaceId'>, input: Input, idemp
 export const documentPostCommand: CommandDefinition<typeof inputSchema, DocumentPostResult, PreparedDocumentRequest> = {
   name: 'document.post', apiKeyScope: 'write:transactions',
   input: inputSchema,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   allowPlatformAdmin: true,
   idempotencyHash(_ctx, input) {
     const { postingDay: _day, ...hashed } = input;

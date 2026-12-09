@@ -1,3 +1,4 @@
+import { WRITERS } from './types';
 import { z } from '../../lib/validation';
 import { BankLineImportSchema, TransactionSchema } from '../../schemas';
 import type { Transaction } from '../../types';
@@ -49,7 +50,7 @@ function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey?: str
 export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, PreparedLedgerBulkCommit> = {
   name: 'journal.bulk', apiKeyScope: 'write:transactions',
   input: inputSchema,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   allowPlatformAdmin: true,
   async authorizeInput(ctx, input) {
     if (input.transactions?.some(entry => entry.workspaceId !== undefined && entry.workspaceId !== ctx.workspaceId)) {

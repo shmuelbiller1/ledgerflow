@@ -1,6 +1,8 @@
 import { z } from '../../lib/validation';
 import type { CommandContext, CommandDefinition } from './types';
 
+const memberRequired = { code: 'NOT_A_MEMBER', when: 'The caller is not a member of the workspace.', next: 'Open a workspace the person belongs to.' };
+
 /**
  * Who is looking at this workspace right now.
  *
@@ -63,7 +65,7 @@ export const presenceBeatCommand: CommandDefinition<typeof presenceBeatInput, Pr
     example: { name: 'Dana', color: '#3366ff' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'There is no display name.', next: 'Send the name the presence list should show.' },
-      { code: 'NOT_A_MEMBER', when: 'The caller is not a member of the workspace.', next: 'Open a workspace the person belongs to.' },
+      memberRequired,
     ],
   },
 };
@@ -89,7 +91,7 @@ export const presenceLeaveCommand: CommandDefinition<typeof presenceLeaveInput, 
     sentence: 'Take this person out of the collaborator list; do not use it to remove anyone else — the row deleted is always the caller’s own.',
     example: {},
     refusals: [
-      { code: 'NOT_A_MEMBER', when: 'The caller is not a member of the workspace.', next: 'Open a workspace the person belongs to.' },
+      memberRequired,
     ],
     next: [{ command: 'presence.beat', label: 'Come back into the list' }],
   },

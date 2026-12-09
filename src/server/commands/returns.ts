@@ -1,10 +1,11 @@
+import { optionalId200, z } from '../../lib/validation';
 /**
  * Return authorizations (ISS-143): a customer's request to send goods back against an invoice, and the
  * moves it goes through (approved, declined, received, closed, or linked to a credit note). Each request
  * carries its own `requestKey`, so a retry answers the same record instead of creating a second one —
  * the service owns that idempotency record and its audit line, inside its own transaction.
  */
-import { z } from '../../lib/validation';
+
 import { moveReturnAuthorization, requestReturnAuthorization } from '../services/returnAuthorizationService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
@@ -16,7 +17,7 @@ const ACTIONS = ['approve', 'decline', 'receive', 'link-credit-note'] as const;
 const STATUSES = ['requested', 'approved', 'declined', 'received', 'closed'] as const;
 
 export const rmaRequestInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   customerId: id,
   invoiceId: id,
   reason: z.string().max(1000),
@@ -72,7 +73,7 @@ export const rmaRequestCommand: CommandDefinition<typeof rmaRequestInput, Record
 };
 
 export const rmaMoveInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   customerId: id,
   rmaId: id,
   action: z.enum(ACTIONS),

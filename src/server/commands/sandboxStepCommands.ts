@@ -1,3 +1,4 @@
+import { z } from '../../lib/validation';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { STAGE_KINDS } from '../../lib/stages';
 import { commandStageReader, recordCommandReads } from '../db/pg/commandStage';
@@ -9,6 +10,7 @@ import { captureEffects, refuseSandboxEffect } from '../services/sandboxEffects'
 import type { Request } from 'express';
 import { assertCommandCommitAccess, CommandRefusal, enforcePlanCapacity, handlePreparedCommand, parseCommandInput, resolveCommandDate, type CommandAfterCommit } from '../utils/commandExecutor';
 import { commandRegistry } from './defaultRegistry';
+import { importMapRestoreInput } from './importMaps';
 import { requestPayloadHash } from '../utils/idempotency';
 import type { AnyCommandDefinition, CommandAuditSummary, CommandRisk } from './types';
 
@@ -35,22 +37,32 @@ const STEP_AREAS: ReadonlySet<string> = new Set([
   'payment', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
 ]);
+/** Full replacement of display preferences, not a partial patch or a change to currency. */
+const validDisplayLocale = (value: string) => {
+  try { return Intl.getCanonicalLocales(value).length === 1; } catch { return false; }
+};
+export const floMoneyDisplay = z.object({
+  locale: z.string().min(1).max(64).regex(/^[A-Za-z0-9-]+$/).refine(validDisplayLocale, 'Use a valid locale'),
+  negativeStyle: z.enum(['minus', 'accounting']),
+}).strict();
+const storedMoneyDisplay = floMoneyDisplay.partial();
+
 /** Individually reviewed commands; neither workspace nor stages is admitted wholesale. */
 const EXTRA_STEPS: ReadonlySet<string> = new Set([
-  'query.close', 'stages.define', 'stages.move', 'workspace.dimensionnode', 'workspace.importmap', 'workspace.modules', 'workspace.settings', 'workspace.setupcomplete',
+  'query.close', 'stages.define', 'stages.move', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete',
 ]);
 
 /**
- * FLO-15: the period steps that change posted figures or lock the books. They are steps like any other, but the
- * acceptance gate takes each one alone, after the person confirms it, from a two-step sign-in — the same
- * treatment as a `risk: 'high'` command, without changing what the public command routes do with period.*.
+ * FLO-15: period steps that change figures or lock books, budget policy, and complete layout
+ * replacement are accepted individually with explicit confirmation and two-step sign-in.
+ * This sandbox-only risk classification does not alter the public commands.
  */
 const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
   'period.balancesrebuild', 'period.close', 'period.depreciation', 'period.fxrevaluation', 'period.fxrevaluationundo',
-  'period.reopen', 'period.yearclose',
+  'period.reopen', 'period.yearclose', 'workspace.budgetcontrol', 'workspace.restoremaps',
 ]);
 
-/** The risk the sandbox applies to a step: its own, or high for the period steps that move the books. */
+/** Sandbox-only risk escalation; public command risk and permissions stay unchanged. */
 export function stepRisk(name: string): CommandRisk {
   return HIGH_RISK_STEPS.has(name) ? 'high' : commandRegistry.get(name)?.risk ?? 'high';
 }
@@ -68,19 +80,28 @@ export function stepRisk(name: string): CommandRisk {
 //    person confirms, from a two-step sign-in (the checklist and a sign-off are `normal`: they change no figure);
 //  - payroll.*: payroll is its own high-risk area with worked-figure tests still to come;
 //  - reportschedule.send and integration.sync/stripeconnect*: an email or a provider call leaves the sandbox;
+//  - journal.intercompany: posts to two workspaces and is not a workspace-scoped sandbox step;
+//  - contact.merge/delete and journaltemplate.save/remove start their own transaction and cannot
+//    actually draft inside the stage. Refuse them at discovery until their handlers are transaction-safe;
+//  - time.rates: its generic preview reports only a count, not the old/new rates;
 //  - numbering.update: not scoped to one workspace;
 //  - consolidation.verify and tax.file: they read other companies' books / the year's filings;
 //  - revenue.recognize and lease.capitalize: two-phase, a live job designs the step first;
 //  - query.ask/reply: notification callbacks cannot be safely drafted as currently implemented.
 //    query.close uses the transaction and sends no notification; the other query actions stay out.
-//  - workspace.settings: only workspace name, payment term default and non-deleting report notes;
+//  - workspace.budgetcontrol and workspace.restoremaps: high risk, alone after two-step confirmation;
+//    expose policy consequences and every changed or removed layout before accepting.
+//  - workspace.settings: only workspace name, payment term default, non-deleting report notes,
+//    and complete known money-display preferences (not currency);
 //    security, approval, currency, tax, schedules and all other settings stay out.
-//  - workspace.dimensionnode: only new, ordinary non-consignment values may be drafted; updates,
-//    migrations, inventory-linked values and broad dimension configuration stay out.
+//  - workspace.dimensionnode(s): only new active non-consignment values may be drafted; batches
+//    refuse overwrites, duplicates, unknown axes and inactive parents.
+//  - workspace.dimensionaxes: append-only informational axes, retaining every existing axis exactly;
+//    updates, migrations, consignment and broad dimension configuration stay out.
 //  - stages.move: clearing a stage is refused; stage definitions show all before/after lists.
-const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete',
+const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete', 'journaltemplate.save', 'journaltemplate.remove', 'time.rates',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
-  // Supplier-owned stock needs its own reviewed assistant admission before Flo can draft it.
+  // Supplier-owned stock needs its own independent assistant-admission review.
   'inventory.consignmentmove']);
 
 export function stepCommand(name: string) {
@@ -90,6 +111,15 @@ export function stepCommand(name: string) {
     throw new CommandRefusal('This command is not available as a sandbox step', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
   }
   return command;
+}
+
+/** Undo is an immediate direct command, not the reviewed high-risk step flow. Never use it for
+ * an excluded or high-risk inverse; the person must use the dedicated screen or a new reviewed step. */
+const SNAPSHOT_UNDO_DENIED = new Set(['workspace.modules', 'stages.define', 'stages.move']);
+export function safeSandboxInverse(command: string): boolean {
+  // Full snapshots can erase intervening edits; stage move can clear a stage, which Flo refuses.
+  if (SNAPSHOT_UNDO_DENIED.has(command)) return false;
+  try { stepCommand(command); return stepRisk(command) !== 'high'; } catch { return false; }
 }
 
 /** The commands the assistant may draft, for the tool list and the admission test. */
@@ -133,19 +163,82 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
       }
     }
   }
-  if (command.name === 'workspace.settings') {
-    const keys = Object.keys(fields ?? {});
-    const permitted = new Set(['name', 'paymentTermDays', 'reportNotes']);
-    const notes = fields?.reportNotes === undefined ? undefined : object(fields.reportNotes);
-    if (!keys.length || keys.some(key => !permitted.has(key)) || (notes && Object.values(notes).some(value => typeof value !== 'string'))) {
-      throw new CommandRefusal('Flo can only change the workspace name, default payment term, or save report notes; note deletion and other settings are unavailable', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+  if (command.name === 'workspace.dimensionaxes') {
+    const current = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    // Missing dimensions can activate UI defaults; treating them as empty would hide those labels.
+    const before = current?.dimensions;
+    const after = fields?.dimensions;
+    if (!Array.isArray(before) || !Array.isArray(after) || after.length <= before.length || after.length > before.length + 10 ||
+      requestPayloadHash(after.slice(0, before.length)) !== requestPayloadHash(before)) {
+      throw new CommandRefusal('Flo can only append up to ten new informational labels without changing existing labels', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    }
+    // Reports normalize axis IDs and reserve these IDs for legacy accounting fields.
+    const normalized = (id: unknown) => typeof id === 'string' ? id.normalize('NFC').toLowerCase().trim() : '';
+    const existing = new Set(before.map(axis => normalized(object(axis)?.id)));
+    const reserved = new Set(['category', 'world', 'class', 'location', 'project', 'department']);
+    for (const item of after.slice(before.length)) {
+      const axis = object(item);
+      if (!axis || existing.has(normalized(axis.id)) || reserved.has(normalized(axis.id)) || Object.keys(axis).some(key => !['id', 'name', 'label', 'role'].includes(key)) ||
+        (axis.role !== undefined && axis.role !== 'informational')) {
+        throw new CommandRefusal('New labels must be informational and cannot replace, reorder or change existing labels', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+      }
+      existing.add(normalized(axis.id));
     }
   }
-  const beforeSettings = command.name === 'workspace.settings'
+  if (command.name === 'workspace.dimensionnodes') {
+    const nodes = fields?.nodes;
+    const ws = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    const axes = Array.isArray(ws?.dimensions) ? ws.dimensions : [];
+    if (!Array.isArray(nodes) || nodes.length > 50) throw new CommandRefusal('Flo can create at most 50 label values at once', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    const rowIds = new Set<string>();
+    for (const value of nodes) {
+      const node = object(value);
+      if (!node || node.consignment !== undefined || node.createdAt !== undefined || node.updatedAt !== undefined ||
+        (node.status !== undefined && node.status !== 'active') || !axes.some(axis => object(axis)?.id === node.dimensionId)) {
+        throw new CommandRefusal('Flo can only create active non-consignment values on existing axes', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+      }
+      const rowId = `${workspaceId}_${String(node.dimensionId)}_${String(node.id)}`;
+      if (rowIds.has(rowId) || (await tx.get(db.collection('dimensionNodes').doc(rowId))).exists) {
+        throw new CommandRefusal('Every label in the batch must have a new, distinct code', 409, 'DUPLICATE_RECORD');
+      }
+      rowIds.add(rowId);
+      if (typeof node.parentId === 'string') {
+        const parent = (await tx.get(db.collection('dimensionNodes').doc(`${workspaceId}_${node.dimensionId}_${node.parentId}`))).data();
+        if (!parent || parent.workspaceId !== workspaceId || parent.dimensionId !== node.dimensionId || parent.id !== node.parentId || parent.status === 'archived') {
+          throw new CommandRefusal('Choose an existing active parent in the same workspace and axis', 409, 'SANDBOX_LINK_NOT_FOUND');
+        }
+      }
+    }
+  }
+  if (command.name === 'workspace.restoremaps') {
+    // Legacy or malformed map data can contain fields the standard layout preview cannot name.
+    // Refuse the replacement rather than silently deleting data outside the reviewed schema.
+    const existing = (await tx.get(db.collection('workspaces').doc(workspaceId))).data()?.importColumnMaps;
+    if (!importMapRestoreInput.safeParse({ maps: existing === undefined ? {} : existing }).success) {
+      throw new CommandRefusal('Saved layouts contain unsupported or malformed data; use the import settings screen to inspect them first', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    }
+  }
+  if (command.name === 'workspace.settings') {
+    const keys = Object.keys(fields ?? {});
+    const permitted = new Set(['name', 'paymentTermDays', 'reportNotes', 'moneyDisplay']);
+    const notes = fields?.reportNotes === undefined ? undefined : object(fields.reportNotes);
+    const before = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    const display = fields?.moneyDisplay;
+    if (!keys.length || keys.some(key => !permitted.has(key)) || (notes && Object.values(notes).some(value => typeof value !== 'string')) ||
+      (display !== undefined && (!floMoneyDisplay.safeParse(display).success || (before?.moneyDisplay !== undefined && !storedMoneyDisplay.safeParse(before.moneyDisplay).success)))) {
+      throw new CommandRefusal('Flo can only change the workspace name, default payment term, report notes or a complete supported money display; unknown display fields and other settings are unavailable', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
+    }
+  }
+  const beforeSettings = command.name === 'workspace.settings' || command.name === 'workspace.dimensionaxes'
     ? (await tx.get(db.collection('workspaces').doc(workspaceId))).data() : undefined;
   const beforeQuery = command.name === 'query.close' && typeof fields?.queryId === 'string'
     ? (await tx.get(db.collection('clientQueries').doc(fields.queryId))).data() : undefined;
-  const base = { actor: user.uid, email: user.email, user, workspaceId, db, role, workspace };
+  // The budget handler derives its prior mode from ctx.workspace: use the visible transaction
+  // row, not the live snapshot supplied when the draft session was authorized. Earlier draft
+  // steps may have changed the policy, and replay must disclose the actual prior mode.
+  const commandWorkspace = command.name === 'workspace.budgetcontrol'
+    ? ((await tx.get(db.collection('workspaces').doc(workspaceId))).data() ?? workspace) : workspace;
+  const base = { actor: user.uid, email: user.email, user, workspaceId, db, role, workspace: commandWorkspace };
   // the router always runs the command's own input check (cross-workspace payloads, quotas); a drafted
   // step and its replay at accept run it too, or a step could commit what a direct call refuses (Gitar on #932)
   await command.authorizeInput?.(base, input);
@@ -160,7 +253,9 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   } }, tx, input,
     db.sandboxId ? false : undefined,
     db.sandboxId ? false : undefined);
-  return { result, summary, date, input, beforeQuery, beforeSettings, inverse: db.sandboxId ? null : command.inverse?.(input, result) ?? null };
+  const inverse = db.sandboxId ? null : command.inverse?.(input, result) ?? null;
+  // Undo executes immediately: it cannot bypass the admission list or high-risk confirmation.
+  return { result, summary, date, input, beforeQuery, beforeSettings, inverse: inverse && safeSandboxInverse(inverse.command) ? inverse : null };
 }
 
 function object(value: unknown): Record<string, unknown> | undefined {
@@ -214,6 +309,29 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     `Skip ${mapInput?.skipRows} header rows`,
     ...Object.entries(columns).sort(([a], [b]) => byCodeUnit(a, b)).map(([field, header]) => `${field}: ${String(header)}`),
   ] : [];
+  // A restore replaces the entire collection, including omissions. Show every actual change, not
+  // just the count, including savedAt (which determines which layout a future save evicts).
+  const restoreLines = command === 'workspace.restoremaps' ? [
+    'This replaces the complete saved-layout set; omitted layouts are removed.',
+    ...[...new Set([...Object.keys(previousMaps ?? {}), ...Object.keys(nextMaps ?? {})])].sort(byCodeUnit).flatMap(key => {
+      const before = previousMaps?.[key];
+      const after = nextMaps?.[key];
+      const detail = (layout: unknown) => `${describeLayout(layout)}; saved at ${String(object(layout)?.savedAt ?? '(not recorded)')}`;
+      if (before === undefined) return [`Add ${key}: ${detail(after)}`];
+      if (after === undefined) return [`Remove ${key}: ${detail(before)}`];
+      if (requestPayloadHash(before) !== requestPayloadHash(after)) return [`Change ${key}: before ${detail(before)}; after ${detail(after)}`];
+      return [];
+    }),
+  ] : [];
+  const modes: Record<string, string> = {
+    off: 'no budget checks or warnings',
+    warn: 'warn on over-budget posting but allow it',
+    block: 'block over-budget posting',
+  };
+  const budgetLines = command === 'workspace.budgetcontrol' ? [
+    `Budget control: ${String(saved?.before)} (${modes[String(saved?.before)] ?? 'unknown'}) → ${String(saved?.budgetControl)} (${modes[String(saved?.budgetControl)] ?? 'unknown'})`,
+    'Applies to future posting checks, not existing entries; concurrent postings may still pass a block.',
+  ] : [];
   // Defining stages replaces the entire object, including omitted kinds. Show both old and new
   // lists from the handler result, so the person sees and rechecks any removal before accepting.
   const beforeSets = command === 'stages.define' ? object(saved?.previousSets) : undefined;
@@ -228,6 +346,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   const settingsLines = settingsInput ? [
     ...(typeof settingsInput.name === 'string' ? [`Workspace name: ${String(settingsBefore?.name ?? '(not set)')} → ${settingsInput.name}`] : []),
     ...(typeof settingsInput.paymentTermDays === 'number' ? [`Default payment term: ${String(settingsBefore?.paymentTermDays ?? '(not set)')} → ${settingsInput.paymentTermDays} days (future defaults)`] : []),
+    ...(settingsInput.moneyDisplay !== undefined ? [`Replace money display: before ${JSON.stringify({ locale: object(settingsBefore?.moneyDisplay)?.locale ?? '(browser default)', negativeStyle: object(settingsBefore?.moneyDisplay)?.negativeStyle ?? 'minus' })}; after ${JSON.stringify({ locale: object(settingsInput.moneyDisplay)?.locale, negativeStyle: object(settingsInput.moneyDisplay)?.negativeStyle })}. This changes display, not stored amounts or currency.`] : []),
     ...Object.entries(object(settingsInput.reportNotes) ?? {}).sort(([a], [b]) => byCodeUnit(a, b))
       .map(([key, value]) => `Report note ${key}: ${String(oldNotes[key] ?? '(not set)')} → ${String(value)}`),
   ] : [];
@@ -238,8 +357,24 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     `Description: ${String(nodeInput.description)}`,
     `Parent: ${String(nodeInput.parentId || 'none')}`,
     `Aliases: ${Array.isArray(nodeInput.aliases) && nodeInput.aliases.length ? nodeInput.aliases.join(', ') : 'none'}`,
-    'Create a new active value; existing values and entries are not changed',
+    'Create a new active value; entries are not rewritten, but matching codes, descriptions or aliases may display differently in reports',
   ] : [];
+  const oldAxes = Array.isArray(settingsBefore?.dimensions) ? settingsBefore.dimensions : [];
+  const proposedAxes = command === 'workspace.dimensionaxes' && Array.isArray(object(input)?.dimensions) ? object(input)!.dimensions as unknown[] : [];
+  const axesLines = command === 'workspace.dimensionaxes' ? [
+    `Keep ${oldAxes.length} existing label axes unchanged.`,
+    'Existing entries or tags with these axis IDs may appear in reports; entries are not rewritten.',
+    ...proposedAxes.slice(oldAxes.length).map(item => {
+      const axis = object(item);
+      return `Add informational label: ${JSON.stringify({ id: axis?.id, name: axis?.name, ...(axis?.label !== undefined ? { label: axis.label } : {}), ...(axis?.role !== undefined ? { role: axis.role } : {}) })}`;
+    }),
+  ] : [];
+  const batchNodes = command === 'workspace.dimensionnodes' && Array.isArray(object(input)?.nodes) ? object(input)!.nodes as unknown[] : [];
+  const batchNodeLines = batchNodes.map(item => {
+    const node = object(item);
+    return `Create active value: ${JSON.stringify({ axis: node?.dimensionId, code: node?.id, description: node?.description, parent: node?.parentId ?? null, aliases: node?.aliases ?? [], status: node?.status ?? '(default active)' })}`;
+  });
+  if (batchNodes.length) batchNodeLines.unshift('Existing entries with matching codes, descriptions or aliases may display differently in reports; entries are not rewritten.');
   const query = object(beforeQuery);
   const messages = Array.isArray(query?.messages) ? query.messages : [];
   const question = object(messages[0]);
@@ -279,7 +414,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     : undefined;
   return {
     title: summary?.description || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...stageLines, ...settingsLines, ...nodeLines, ...queryLines],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),

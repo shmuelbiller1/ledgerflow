@@ -1,3 +1,4 @@
+import { OWNERS, COMMAND_ROLES, type CommandDefinition } from './types';
 /**
  * API keys (Z-01, Z-02, AUD-09 step 3): the four writes `apiKeysRoutes.ts` made — mint a workspace key,
  * revoke one, and keep or remove the person's own Gemini key.
@@ -18,7 +19,8 @@ import { validateApiKeyScopes } from '../../lib/apiScopes';
 import { apiKeyLimit } from '../middleware/rateLimiters';
 import { FieldValue } from '../db/firestore';
 import { SecurityService } from '../../services/securityService';
-import { COMMAND_ROLES, type CommandDefinition } from './types';
+
+const keyMissing = { code: 'NOT_FOUND', when: 'No such key, or it belongs to another workspace.', next: 'Check the key id in Settings → API keys.' };
 
 /** The key id's legacy shape, `lf_id_<workspaceId>_<16 hex>`, as the console and the SDK show it. */
 const keyIdFor = (workspaceId: string) => `lf_id_${workspaceId}_${crypto.randomBytes(8).toString('hex')}`;
@@ -59,7 +61,7 @@ export const apiKeyProvisionInput = z.object({
 export const apiKeyProvisionCommand: CommandDefinition<typeof apiKeyProvisionInput, { key: Omit<ProvisionedApiKey, 'secret'> }> = {
   name: 'apikey.provision', apiKeyScope: 'write:workspaces',
   input: apiKeyProvisionInput,
-  roles: ['owner'],
+  roles: OWNERS,
   allowPlatformAdmin: true,
   // only a signed-in person mints a key: an API key could otherwise mint itself a wider one
   peopleOnly: true,
@@ -157,7 +159,7 @@ export const apiKeyRevokeInput = z.object({
 export const apiKeyRevokeCommand: CommandDefinition<typeof apiKeyRevokeInput, { keyId: string; name: string }> = {
   name: 'apikey.revoke', apiKeyScope: 'write:workspaces',
   input: apiKeyRevokeInput,
-  roles: ['owner'],
+  roles: OWNERS,
   // a platform admin may revoke a workspace key without being a member of it (AUD-09 step 3)
   allowPlatformAdmin: true,
   peopleOnly: true,
@@ -199,7 +201,7 @@ export const apiKeyRevokeCommand: CommandDefinition<typeof apiKeyRevokeInput, { 
     sentence: 'Revoke one of the workspace\'s API keys so it can no longer be used; do not use it to change what a key may read — mint a new one with the scopes you want.',
     example: { workspaceId: 'ws_123', keyId: 'lf_id_ab12cd34ef56' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'No such key, or it belongs to another workspace.', next: 'Check the key id in Settings → API keys.' },
+      keyMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner.', next: 'Ask an owner to revoke the key.' },
     ],
   },
@@ -217,7 +219,7 @@ export const apiKeyRenameInput = z.object({
 export const apiKeyRenameCommand: CommandDefinition<typeof apiKeyRenameInput, { keyId: string; name: string; previousName: string }> = {
   name: 'apikey.rename', apiKeyScope: 'write:workspaces',
   input: apiKeyRenameInput,
-  roles: ['owner'],
+  roles: OWNERS,
   peopleOnly: true,
   async prepare(ctx, input) {
     const snapshot = await ctx.db.collection('apiKeys').doc(input.keyId).get();
@@ -254,7 +256,7 @@ export const apiKeyRenameCommand: CommandDefinition<typeof apiKeyRenameInput, { 
     sentence: 'Rename one of the workspace\'s API keys; do not use it to change what a key may read — mint a new one with the scopes you want.',
     example: { workspaceId: 'ws_123', keyId: 'lf_id_ab12cd34ef56', name: 'Reporting (read only)' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'No such key, or it belongs to another workspace.', next: 'Check the key id in Settings → API keys.' },
+      keyMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner.', next: 'Ask an owner to rename the key.' },
     ],
   },

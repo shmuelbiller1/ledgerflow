@@ -1,3 +1,4 @@
+import { signInRequired, groupNotFound } from './sharedRefusals';
 import { z } from '../../lib/validation';
 import { authAdmin } from '../auth/supabaseAuth';
 import { HttpError } from '../auth/requestUser';
@@ -121,7 +122,7 @@ export const groupCreateCommand: CommandDefinition<typeof groupCreateInput, Grou
       { code: 'BAD_GROUP', when: 'The name is missing or over 80 characters, a workspace is listed twice, or the holding structure is inconsistent.', next: 'Fix the named field; the message says which rule failed.' },
       { code: 'NOT_FOUND', when: 'A listed workspace does not exist or is not openable by you.', next: 'Use only workspaces you can open.' },
       { code: 'CONFLICT', when: 'You already keep the maximum number of groups.', next: 'Remove a group first.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'groups.share', label: 'Share the group with your accountant' }],
   },
@@ -195,7 +196,7 @@ export const groupUpdateCommand: CommandDefinition<typeof groupUpdateInput, Grou
     refusals: [
       { code: 'BAD_GROUP', when: 'The new name, members or structure break a rule.', next: 'Fix the named field; the message says which rule failed.' },
       { code: 'NOT_FOUND', when: 'The group is not yours, does not exist, or a listed workspace is not openable.', next: 'List your groups and use one of them, with workspaces you can open.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'groups.delete', label: 'Delete the group' }],
   },
@@ -240,8 +241,8 @@ export const groupDeleteCommand: CommandDefinition<typeof groupDeleteInput, Grou
     sentence: 'Delete one of your groups of workspaces; there is no undo — the member workspaces lose nothing, but the grouping and its kept translation rates are gone. Do not use it to remove a workspace itself.',
     example: { groupId: 'grp_0123456789abcdef0123' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'The group is not yours or does not exist.', next: 'List your groups and use one of them.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      groupNotFound,
+      signInRequired,
     ],
     next: [{ command: 'groups.create', label: 'Start a new group' }],
   },
@@ -311,7 +312,7 @@ export const groupShareCommand: CommandDefinition<typeof groupShareInput, GroupS
       { code: 'BAD_EMAIL', when: 'The text is not an email shape.', next: 'Enter the email they sign in with.' },
       { code: 'NOT_FOUND', when: 'Nobody signs in with that email yet, or the group is not yours.', next: 'Ask them to sign up first; list your groups for the id.' },
       { code: 'BAD_GROUP', when: 'The group is already yours or is shared with the maximum number of people.', next: 'Share a different group, or stop sharing this one first.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'groups.unshare', label: 'Stop sharing the group' }],
   },
@@ -362,7 +363,7 @@ export const groupUnshareCommand: CommandDefinition<typeof groupUnshareInput, Gr
     refusals: [
       { code: 'NOT_FOUND', when: 'The group is not yours (nor shared with you, when leaving), or does not exist.', next: 'List your groups and use one of them.' },
       { code: 'INVALID_INPUT', when: 'The group or person id is missing.', next: 'Send groupId and withUid.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'groups.share', label: 'Share the group again' }],
   },
@@ -412,8 +413,8 @@ export const groupSetLineMergesCommand: CommandDefinition<typeof groupSetLineMer
     example: { groupId: 'grp_0123456789abcdef0123', merges: { 'income|Sales|Retail': 'income|Sales' } },
     refusals: [
       { code: 'BAD_GROUP', when: 'The mapping is not pairs within one section, or a combined line takes lines itself.', next: 'Send pairs of line keys within the same section; the message says which rule failed.' },
-      { code: 'NOT_FOUND', when: 'The group is not yours or does not exist.', next: 'List your groups and use one of them.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      groupNotFound,
+      signInRequired,
     ],
   },
 };
@@ -490,8 +491,8 @@ export const groupKeepRatesCommand: CommandDefinition<typeof groupKeepRatesInput
     example: { groupId: 'grp_0123456789abcdef0123', reportCurrency: 'USD', startDate: '2026-01-01', endDate: '2026-12-31', rates: { EUR: { closing: 1.2, average: 1.1, historical: 1.05 } } },
     refusals: [
       { code: 'BAD_GROUP', when: 'The currency, period or rates fail validation.', next: 'Send a three-letter reporting currency, a YYYY-MM-DD period, and three positive rates per other currency.' },
-      { code: 'NOT_FOUND', when: 'The group is not yours or does not exist.', next: 'List your groups and use one of them.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      groupNotFound,
+      signInRequired,
     ],
   },
 };

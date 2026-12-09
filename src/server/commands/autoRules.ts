@@ -1,8 +1,11 @@
-import { z } from '../../lib/validation';
+import { recordId, optionalTrimmedLabel120, optionalText500, z } from '../../lib/validation';
+
+import { writerRoleRequired } from './sharedRefusals';
+
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = recordId;
 const optionalText = (max = 200) => z.string().max(max).optional();
 const amount = z.number().finite().optional();
 
@@ -33,8 +36,8 @@ const actionSchema = z.object({
   targetDimensions: z.record(z.string(), z.string()).optional(),
   targetTags: z.array(z.string().max(200)).max(100).optional(),
   flagForReview: z.boolean().optional(),
-  descriptionPrefix: z.string().max(500).optional(),
-  descriptionSuffix: z.string().max(500).optional(),
+  descriptionPrefix: optionalText500,
+  descriptionSuffix: optionalText500,
   setNotes: z.string().max(5000).optional(),
   addTags: z.array(z.string().max(200)).max(100).optional(),
   removeTags: z.array(z.string().max(200)).max(100).optional(),
@@ -66,7 +69,7 @@ export const autoRuleUpdateInput = z.object({ id: idSchema, data: updateRuleData
 export const autoRuleDeleteInput = z.object({ id: idSchema }).strict();
 export const autoRuleGroupInput = z.object({
   groupName: z.string().min(1).max(120),
-  newName: z.string().trim().min(1).max(120).optional(),
+  newName: optionalTrimmedLabel120,
   groupIsActive: z.boolean().optional(),
 }).strict().refine(input => (input.newName !== undefined) !== (input.groupIsActive !== undefined), 'Rename a group or change its active state, not both.');
 export const autoRuleRecordHitsInput = z.object({
@@ -109,7 +112,7 @@ function commandDescription(action: string, example: unknown) {
     refusals: [
       { code: 'INVALID_INPUT', when: 'The rule or group input is malformed or exceeds supported limits.', next: 'Correct the rule fields and retry.' },
       { code: 'NOT_FOUND', when: 'The rule or group is not in the selected workspace.', next: 'Reload the rules list and choose an existing rule or group.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleRequired,
       ...(action === 'create' || action === 'group' ? [{ code: 'CONFLICT', when: 'A rule id or group name is already in use.', next: 'Choose a different id or group name.' }] : []),
     ],
   };

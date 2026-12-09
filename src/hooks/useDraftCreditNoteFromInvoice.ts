@@ -1,3 +1,4 @@
+import { workspaceActionScope } from '../lib/workspaceActionScope';
 import { useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import { buildDraftCreditNoteFromInvoice } from '../lib/draftCreditNoteFromInvoice';
@@ -29,8 +30,10 @@ export function useDraftCreditNoteFromInvoice() {
   return useCallback(async (invoice: Invoice): Promise<boolean> => {
     if (busyRef.current) return false;
     busyRef.current = true;
+    const scope = workspaceActionScope();
     try {
-      const latestCredits = useLedgerStore.getState().creditNotes || creditNotes || [];
+      if (!currentWorkspaceId || (invoice.workspaceId && invoice.workspaceId !== currentWorkspaceId)) return false;
+      let latestCredits = useLedgerStore.getState().creditNotes || creditNotes || [];
       let number: string;
       if (isGuest) {
         const nextSeq = latestCredits.length + 1;
@@ -46,6 +49,8 @@ export function useDraftCreditNoteFromInvoice() {
         }
       }
 
+      if (!scope.isCurrent()) return false;
+      latestCredits = useLedgerStore.getState().creditNotes || [];
       const customerNameFallback = (customers || []).find(c => c.id === invoice.customerId)?.name;
       const built = buildDraftCreditNoteFromInvoice({
         invoice,
@@ -65,10 +70,11 @@ export function useDraftCreditNoteFromInvoice() {
         built.creditNote,
         `Draft credit note ${number} created — review and issue when ready.`,
       );
-      if (!saved) return false;
+      if (!saved || !scope.isCurrent()) return false;
       setActiveTab('credit-notes');
       return true;
     } finally {
+      scope.dispose();
       busyRef.current = false;
     }
   }, [addEntity, creditNotes, currentWorkspaceId, customers, isGuest, setActiveTab, workspaceCurrency]);

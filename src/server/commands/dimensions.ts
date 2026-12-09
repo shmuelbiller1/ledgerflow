@@ -1,4 +1,6 @@
-import { z } from '../../lib/validation';
+import { trimmedLabel120, nonnegativeInteger, z } from '../../lib/validation';
+import { writerRoleRequired } from './sharedRefusals';
+
 import { consigneeLocationHoldings, consignorLocationHoldings, resolveLocationNode } from '../../lib/consignmentStock';
 import type { StockMove } from '../../lib/stockMoves';
 import type { DimensionNode } from '../../types';
@@ -6,6 +8,8 @@ import { HttpError } from '../auth/requestUser';
 import { FieldValue } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
+
+const workspaceClosed = { code: 'NOT_FOUND', when: 'The workspace is no longer open.', next: 'Reload the workspace and try again.' };
 
 /**
  * The workspace's labels: the axes themselves, and the values under them.
@@ -16,7 +20,7 @@ import type { CommandContext, CommandDefinition } from './types';
  * what may be written belongs with the rows rather than with whichever tab pressed save: a patch cannot arrive
  * with a different workspace on it, an axis cannot be deleted while lines still carry it, and both are audited.
  */
-const idSchema = z.string().trim().min(1).max(120).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = trimmedLabel120.refine(id => !id.includes('/'), 'Id cannot contain a slash');
 const text = (max: number) => z.string().trim().max(max);
 
 const consigneeMarkSchema = z.object({
@@ -25,7 +29,7 @@ const consigneeMarkSchema = z.object({
 }).strict();
 
 const consignorUnitCostSchema = z.object({
-  cents: z.number().int().nonnegative(),
+  cents: nonnegativeInteger,
   currency: z.string().trim().regex(/^[A-Za-z]{3}$/, 'Currency must be a 3-letter ISO code.').transform(s => s.toUpperCase()),
 }).strict();
 
@@ -283,7 +287,7 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
       { code: 'INVALID_INPUT', when: 'The value has no code or axis, or the change names fields the label does not have.', next: 'Send the whole value, or only the fields a label carries.' },
       { code: 'DUPLICATE_RECORD', when: 'The chosen code is already in use on a create-only request.', next: 'Reload the values or choose another code.' },
       { code: 'NOT_FOUND', when: 'The value is not in the selected workspace.', next: 'Reload the labels and choose a value in this workspace.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleRequired,
     ],
     next: [{ command: 'workspace.dimensionaxes', label: 'Manage the labels' }],
   },
@@ -324,7 +328,7 @@ export const dimensionAxesCommand: CommandDefinition<typeof dimensionAxesInput, 
     example: { dimensions: [{ id: 'property', name: 'Property' }, { id: 'class', name: 'Class' }] },
     refusals: [
       { code: 'CONFLICT', when: 'A label id appears twice in the list.', next: 'Send one entry per label.' },
-      { code: 'NOT_FOUND', when: 'The workspace is no longer open.', next: 'Reload the workspace and try again.' },
+      workspaceClosed,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask a workspace owner to grant an appropriate role.' },
     ],
     next: [{ command: 'workspace.dimensionnode', label: 'Add a value' }],
@@ -401,7 +405,7 @@ export const dimensionNodesMigrateCommand: CommandDefinition<typeof dimensionNod
     example: { nodes: [{ id: 'n1', dimensionId: 'property', description: 'North tower' }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A label has no axis, or more than 450 arrive at once.', next: 'Send the tree in chunks of at most 450 labels, each with its axis.' },
-      { code: 'NOT_FOUND', when: 'The workspace is no longer open.', next: 'Reload the workspace and try again.' },
+      workspaceClosed,
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to run the move.' },
     ],
     next: [{ command: 'workspace.dimensionnode', label: 'Change a value' }],

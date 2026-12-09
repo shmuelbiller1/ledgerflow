@@ -1,3 +1,4 @@
+import { WRITERS, ACCOUNTANTS } from './types';
 import { z } from '../../lib/validation';
 import { ratesProblem, timeProblem, TIME_KIND, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../lib/timeEntries';
 import {
@@ -13,6 +14,8 @@ import {
 } from '../services/timeService';
 import { notify } from '../services/notificationService';
 import type { CommandDefinition } from './types';
+
+const timeEntryMissing = { code: 'NOT_FOUND', when: 'The time entry is not in the selected workspace.', next: 'Reload the time list and select an existing entry.' };
 
 const entryInputSchema = z.object({
   date: z.unknown().optional(),
@@ -150,7 +153,7 @@ export const timeUpdateCommand: CommandDefinition<typeof timeUpdateInput, TimeEn
     example: { entryId: 'time_123', entry: { minutes: 120, description: 'Prepare the monthly close' } },
     refusals: [
       { code: 'INVALID_INPUT', when: 'One or more supplied time fields are invalid.', next: 'Correct the date, minutes, description, customer, or hourly rate.' },
-      { code: 'NOT_FOUND', when: 'The time entry is not in the selected workspace.', next: 'Reload the time list and select an existing entry.' },
+      timeEntryMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller does not own an open entry and is not an owner or accountant.', next: 'Ask an owner or accountant to update submitted time.' },
       { code: 'CONFLICT', when: 'The entry has already been invoiced.', next: 'Edit the draft invoice or create a separate adjustment instead.' },
     ],
@@ -182,7 +185,7 @@ export const timeRemoveCommand: CommandDefinition<typeof timeRemoveInput, TimeRe
     sentence: 'Remove an open entry you own or an entry an owner or accountant may edit; do not use this to remove invoiced or payroll-paid time.',
     example: { entryId: 'time_123' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'The time entry is not in the selected workspace.', next: 'Reload the time list and select an existing entry.' },
+      timeEntryMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller cannot edit this entry or it is locked.', next: 'Ask an owner or accountant to review submitted time; invoiced or paid entries cannot be removed here.' },
     ],
   },
@@ -267,7 +270,7 @@ export const timeMoveCommand: CommandDefinition<typeof timeMoveInput, TimeMoveWr
 export const timeInvoiceCommand: CommandDefinition<typeof timeInvoiceInput, TimeInvoiceResult> = {
   name: 'time.invoice', apiKeyScope: 'write:workspaces',
   input: timeInvoiceInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: TimeInvoiceInput) {
     return markInvoicedInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, entryIds: input.entryIds, invoiceId: input.invoiceId,
@@ -321,7 +324,7 @@ export const timeInvoiceCommand: CommandDefinition<typeof timeInvoiceInput, Time
 export const timeRatesCommand: CommandDefinition<typeof timeRatesInput, TimeRatesResult> = {
   name: 'time.rates', apiKeyScope: 'write:workspaces',
   input: timeRatesInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: TimeRatesInput) {
     return setRatesInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, rates: input.rates,

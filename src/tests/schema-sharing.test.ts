@@ -49,3 +49,40 @@ test('importing one schema excludes unused schema construction from bundles', ()
     assert.doesNotMatch(source, new RegExp(`\\b${unused}\\b`));
   }
 });
+
+test('shared command primitives preserve exact schemas, parsing, bounds and refinement errors', async () => {
+  const shared = await import('../lib/validation');
+  const originals = {
+    optionalId200: z.string().min(1).max(200).optional(),
+    optionalText200: z.string().max(200).optional(),
+    trimmedId200: z.string().trim().min(1).max(200),
+    isoDayShape: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    trimmedLabel120: z.string().trim().min(1).max(120),
+    optionalText100: z.string().max(100).optional(),
+    optionalText500: z.string().max(500).optional(),
+    optionalTrimmedLabel120: z.string().trim().min(1).max(120).optional(),
+    nonnegativeSafeInteger: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    optionalTrimmedText200: z.string().trim().max(200).optional(),
+    nonnegativeInteger: z.number().int().nonnegative(),
+    optionalText300: z.string().max(300).optional(),
+    optionalTrimmedLabel160: z.string().trim().min(1).max(160).optional(),
+    optionalIsoDayShape: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    recordId: z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash'),
+  };
+  const values = [undefined, null, false, {}, [], '', ' ', ' id ', 'a/b', '2026-12-04', '2026-99-99', '2026-1-1',
+    ...[99, 100, 101, 119, 120, 121, 159, 160, 161, 199, 200, 201, 299, 300, 301, 499, 500, 501].map(length => 'x'.repeat(length)),
+    -1, 0, 1, 1.5, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER + 1, NaN, Infinity];
+  for (const [name, original] of Object.entries(originals)) {
+    const replacement = shared[name as keyof typeof originals];
+    for (const io of ['input', 'output'] as const) {
+      assert.deepEqual(z.toJSONSchema(replacement, { io, unrepresentable: 'any' }), z.toJSONSchema(original, { io, unrepresentable: 'any' }), `${name} ${io}`);
+    }
+    for (const value of values) {
+      const actual = replacement.safeParse(value);
+      const expected = original.safeParse(value);
+      assert.equal(actual.success, expected.success, `${name}: ${String(value)}`);
+      if (actual.success && expected.success) assert.deepEqual(actual.data, expected.data, name);
+      else if (!actual.success && !expected.success) assert.deepEqual(actual.error.issues, expected.error.issues, name);
+    }
+  }
+});

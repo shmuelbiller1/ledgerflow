@@ -1,3 +1,5 @@
+import { optionalId200, optionalText200, z } from '../../lib/validation';
+import { viewerForbidden } from './sharedRefusals';
 /**
  * Writes that act on many journal entries at once, on `/api/v1/transactions`.
  *
@@ -10,7 +12,7 @@
  * Neither declares `dated`: the entry's own date decides the period lock, inside the transaction that
  * reads it, and a batch may touch entries in several months.
  */
-import { z } from '../../lib/validation';
+
 import { MAX_RECATEGORIZE, recategorize } from '../services/recategorizeService';
 import { batchProblem, batchWrites, type BatchUpdate } from '../services/ledgerBatchUpdate';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
@@ -21,7 +23,7 @@ const id = z.string().min(1).max(200);
 // --------------------------------------------------------------------------- recategorize
 
 export const transactionsRecategorizeInput = z.object({
-  workspaceId: z.string().min(1).max(200).optional(),
+  workspaceId: optionalId200,
   changes: z.array(z.object({
     id,
     bankAccountId: id,
@@ -60,7 +62,7 @@ export const transactionsRecategorizeCommand: CommandDefinition<typeof transacti
     refusals: [
       { code: 'INVALID_INPUT', when: 'No change is named, one is listed twice, or more than the limit is sent at once.', next: `Send up to ${MAX_RECATEGORIZE} distinct entries.` },
       { code: 'CONFLICT', when: 'An entry moved on since it was read, or one is in a closed period.', next: 'Reload the entry and try again in an open period.' },
-      { code: 'FORBIDDEN', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper.' },
+      viewerForbidden,
     ],
   },
 };
@@ -75,9 +77,9 @@ export const transactionsRecategorizeCommand: CommandDefinition<typeof transacti
  * where the caller's words are.
  */
 export const transactionsBatchInput = z.object({
-  workspaceId: z.string().max(200).optional(),
+  workspaceId: optionalText200,
   updates: z.array(z.object({
-    id: z.string().max(200).optional(),
+    id: optionalText200,
     data: z.record(z.string(), z.unknown()).optional(),
     expectedUpdatedAt: z.string().max(80).optional(),
   }).loose()).max(10_000),
@@ -117,7 +119,7 @@ export const transactionsBatchCommand: CommandDefinition<typeof transactionsBatc
     refusals: [
       { code: 'INVALID_INPUT', when: 'The list is empty, too long, an entry is listed twice, or a field is not one a batch may change.', next: 'Send distinct entries and only the fields a batch accepts.' },
       { code: 'CONFLICT', when: 'An entry changed since it was read, or is in a closed period.', next: 'Reload and try again.' },
-      { code: 'FORBIDDEN', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper.' },
+      viewerForbidden,
     ],
   },
 };
