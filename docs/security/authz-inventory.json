@@ -18620,6 +18620,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/command-generator-stability.test.ts",
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
@@ -18665,6 +18666,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/command-generator-stability.test.ts",
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
@@ -18710,6 +18712,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/command-generator-stability.test.ts",
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
@@ -18759,6 +18762,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/command-generator-stability.test.ts",
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
@@ -18805,6 +18809,7 @@
         "capacity": "transactions"
       },
       "relatedTests": [
+        "src/tests/command-generator-stability.test.ts",
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
@@ -18853,6 +18858,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/command-generator-stability.test.ts",
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
@@ -18898,6 +18904,7 @@
         "capacity": "transactions"
       },
       "relatedTests": [
+        "src/tests/command-generator-stability.test.ts",
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",

@@ -225,7 +225,9 @@ export default defineConfig({
     // F-49: scan every screen up front. Lazily loaded screens otherwise reveal new dependencies mid-session,
     // and the dev server reloads the page under a running browser test ("Failed to find script").
     entries: ['index.html', 'src/**/*.tsx'],
-    include: ['recharts', 'd3-hierarchy', 'd3-shape'],
+    // Component fixtures import the React entries before a full app navigation. Make these
+    // available in a cold cache too, rather than relying on index.html having requested them.
+    include: ['react', 'react-dom/client', 'recharts', 'd3-hierarchy', 'd3-shape'],
     esbuildOptions: {
       target: 'esnext'
     }
