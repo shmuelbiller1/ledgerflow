@@ -20,6 +20,20 @@ import { createSandboxPersonRouter } from '../server/routes/sandboxRoutes';
 import { callApi, closeServer, listenOnRandomPort } from './helpers/liveApiServer';
 
 const url = process.env.LF_TEST_DATABASE_URL;
+/** Check the response protocol, not arbitrary IDs, hashes or user content that may contain "40001". */
+function assertSuccessfulDraftTurn(res: { status: number; json: unknown }, index: number): void {
+  const body = res.json as { status?: unknown; code?: unknown; steps?: Array<{ state?: unknown; failureReason?: unknown }> } | null;
+  const context = `turn ${index}: ${JSON.stringify(res.json)}`;
+  assert.equal(res.status, 201, `expected a successful draft response: ${context}`);
+  assert.notEqual(body?.status, 'error', `draft returned an error envelope: ${context}`);
+  assert.notEqual(body?.code, '40001', `draft returned a serialization code: ${context}`);
+  assert.ok(Array.isArray(body?.steps) && body.steps.length > 0, `draft returned no steps: ${context}`);
+  for (const step of body.steps) {
+    assert.equal(step.state, 'pending', `draft step did not succeed: ${context}`);
+    assert.equal(step.failureReason, null, `draft step has a failure: ${context}`);
+  }
+}
+
 const cleanupTables = [
   'chartAccounts',
   'customers',
@@ -31,6 +45,15 @@ const cleanupTables = [
   'outboxEvents',
   'repostQueue',
 ];
+
+it('checks real draft errors without mistaking IDs and user data for SQLSTATEs', () => {
+  assert.doesNotThrow(() => assertSuccessfulDraftTurn({ status: 201, json: {
+    id: '40001', revision: 'hash40001', steps: [{ state: 'pending', failureReason: null, input: { text: '40001' } }],
+  } }, 0));
+  assert.throws(() => assertSuccessfulDraftTurn({ status: 500, json: { status: 'error', code: '40001' } }, 1));
+  assert.throws(() => assertSuccessfulDraftTurn({ status: 201, json: { status: 'error', code: '40001', steps: [] } }, 2));
+  assert.throws(() => assertSuccessfulDraftTurn({ status: 201, json: { steps: [{ state: 'failed', failureReason: 'serialization error 40001' }] } }, 3));
+});
 
 describe('S-46: sandbox person router principal boundary (DB-free)', () => {
   let server: Server | undefined;
@@ -211,9 +234,7 @@ describe('S-46 (#1026): 20×2 parallel sandbox drafting under load on PostgreSQL
     const allResponses = [...responsesA, ...responsesB];
     assert.equal(allResponses.length, 40);
     for (const [i, res] of allResponses.entries()) {
-      const bodyStr = JSON.stringify(res.json);
-      assert.ok(!bodyStr.includes('40001'), `turn ${i} leaked a 40001 serialization error: ${bodyStr}`);
-      assert.equal(res.status, 201, `turn ${i} expected 201, got ${res.status}: ${bodyStr}`);
+      assertSuccessfulDraftTurn(res, i);
     }
 
     // Cross-person read access is refused (404 SANDBOX_NOT_FOUND)

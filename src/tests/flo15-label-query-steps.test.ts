@@ -8,9 +8,9 @@ import { stepCommand } from '../server/commands/sandboxStepCommands';
 import { assistantToolsFor, draftableCommands } from '../server/services/assistantCatalog';
 import { sandboxFixture } from './helpers/floSandbox';
 
-test('only individually named safe variants enter; messaging and broad dimension operations stay out', () => {
-  for (const name of ['query.close', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes']) assert.equal(stepCommand(name).name, name);
-  for (const name of ['query.ask', 'query.reply', 'workspace.dimensionnodesmigrate', 'dimensions.migrate']) {
+test('only individually named reviewed variants enter; broad dimension operations stay out', () => {
+  for (const name of ['query.ask', 'query.reply', 'query.close', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes']) assert.equal(stepCommand(name).name, name);
+  for (const name of ['workspace.dimensionnodesmigrate', 'dimensions.migrate']) {
     assert.throws(() => stepCommand(name), { code: 'SANDBOX_COMMAND_UNAVAILABLE' }, name);
   }
   const commands = draftableCommands({ uid: 'owner', members: ['owner'] }, { uid: 'owner' });

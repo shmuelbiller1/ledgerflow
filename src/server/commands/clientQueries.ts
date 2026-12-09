@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { askQueryInTransaction, closeQueryInTransaction, replyToQueryInTransaction } from '../services/clientQueryService';
 import { MAX_QUESTION, MAX_REPLY } from '../../lib/clientQueries';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
+import { deferEffects, type EffectIntent } from '../services/sandboxEffects';
 
 const MEMBERS = ['owner', 'accountant', 'bookkeeper', 'viewer'] as const;
 const id = z.string().min(1).max(200);
@@ -35,7 +36,9 @@ export const queryAskCommand: CommandDefinition<typeof queryAskInput, Record<str
       uid: ctx.actor,
       email: ctx.email,
     });
-    ctx.afterCommit(async () => { await sendPostCommitNotifications(); });
+    const intents: EffectIntent[] = [{ kind: 'notification', action: 'query.asked', target: query.id }];
+    if (query.messages[0]?.text.includes('@')) intents.push({ kind: 'notification', action: 'mention.query', target: query.id });
+    deferEffects(ctx.db, intents, ctx.afterCommit, async () => { await sendPostCommitNotifications(); });
     return { query };
   },
   async preview(_ctx, input) {
@@ -76,7 +79,9 @@ export const queryReplyCommand: CommandDefinition<typeof queryReplyInput, Record
       uid: ctx.actor,
       email: ctx.email,
     });
-    ctx.afterCommit(async () => { await sendPostCommitNotifications(); });
+    const intents: EffectIntent[] = [{ kind: 'notification', action: query.askedBy === ctx.actor ? 'query.asked' : 'query.answered', target: query.id }];
+    if (query.messages.at(-1)?.text.includes('@')) intents.push({ kind: 'notification', action: 'mention.query', target: query.id });
+    deferEffects(ctx.db, intents, ctx.afterCommit, async () => { await sendPostCommitNotifications(); });
     return { query };
   },
   async preview(_ctx, input) {
