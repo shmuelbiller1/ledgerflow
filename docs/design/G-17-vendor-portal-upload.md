@@ -70,8 +70,10 @@ cash accounts, as for any bill). The draft is dated today in the workspace's tim
 in the books' currency (left out, never defaulted, if the workspace has none), and carries
 `metadata.vendorUpload` (upload id, document id, reference, and the vendor's three text fields as `hints`). The
 inbox document is re-linked to the bill. Reject stores the reason and sets `deleteAfter` on the document 30 days on;
-the job that deletes such files is still to come (step 4). Both refuse a decided upload (409), an upload of another
-workspace (404) and a viewer; accept also refuses (409) when the vendor is gone, and the upload can then be rejected.
+the job that deletes such files is still to come (step 4). Accept writes the bill's own `BILL_CREATED` audit line
+and a `bill.created` event, as `bill.create` alone would. Both refuse a decided upload (409), an upload of another
+workspace (404) and a viewer; accept also refuses (409) when the vendor is gone or blocked (checked again inside the
+transaction), and the upload can then be rejected.
 Flo cannot draft either decision.
 
 ## 4. What is logged

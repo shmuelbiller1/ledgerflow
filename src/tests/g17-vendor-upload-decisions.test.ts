@@ -97,8 +97,11 @@ describe('G-17 vendor upload decisions', { skip: !process.env.LF_TEST_DATABASE_U
     const document = await row('documents', documentId);
     assert.equal(document.linkedCollection, 'bills');
     assert.equal(document.linkedId, billId);
-    const audit = (await client.query<{ data: Record<string, unknown> }>(`select data from public."auditLogs" where workspace_id = $1 and data->>'action' = 'VENDOR_UPLOAD_ACCEPTED'`, [WS])).rows;
-    assert.equal(audit.length, 1);
+    const audit = (await client.query<{ data: Record<string, unknown> }>(`select data from public."auditLogs" where workspace_id = $1`, [WS])).rows.map(r => r.data);
+    assert.equal(audit.filter(a => a.action === 'VENDOR_UPLOAD_ACCEPTED').length, 1);
+    assert.equal(audit.filter(a => a.action === 'BILL_CREATED' && a.entityId === billId).length, 1, 'the bill has its own audit line');
+    const events = (await client.query<{ data: Record<string, unknown> }>(`select data from public."outboxEvents" where workspace_id = $1 and data->'envelope'->>'entityId' = $2`, [WS, billId])).rows.map(r => r.data);
+    assert.deepEqual(events.map(e => e.type), ['bill.created'], 'webhook subscribers hear bill.created');
     // decided once: a second accept or a reject afterwards is a conflict, and makes no second bill
     const bills = await count('bills');
     for (const [name, input] of [['vendorupload.accept', { uploadId: id }], ['vendorupload.reject', { uploadId: id, reason: 'late' }]] as const) {
@@ -171,5 +174,43 @@ describe('G-17 vendor upload decisions', { skip: !process.env.LF_TEST_DATABASE_U
     assert.equal(accept.status, 409);
     const reject = await commands.run('g17d-owner', WS, 'vendorupload.reject', { uploadId: id, reason: 'Vendor removed' });
     assert.ok(reject.ok, JSON.stringify(reject));
+  });
+
+  test('two people accepting the same upload at once make one bill; the other is refused', async () => {
+    const { id } = await upload();
+    const bills = await count('bills');
+    const outcomes = await Promise.all([
+      commands.run('g17d-owner', WS, 'vendorupload.accept', { uploadId: id }),
+      commands.run('g17d-acct', WS, 'vendorupload.accept', { uploadId: id }),
+      commands.run('g17d-book', WS, 'vendorupload.reject', { uploadId: id, reason: 'duplicate' }),
+    ]);
+    assert.equal(outcomes.filter(o => o.ok).length, 1, JSON.stringify(outcomes.map(o => [o.ok, o.status])));
+    for (const o of outcomes.filter(o => !o.ok)) assert.equal(o.status, 409);
+    const decided = await row('vendorUploads', id);
+    assert.equal(await count('bills'), bills + (decided.status === 'accepted' ? 1 : 0));
+  });
+
+  test('a workspace with no currency gets a draft with no currency, never a default', async () => {
+    await client.query(`update public.workspaces set data = data - 'currency' where id = $1`, [WS]);
+    try {
+      const { id } = await upload();
+      const outcome = await commands.run('g17d-owner', WS, 'vendorupload.accept', { uploadId: id });
+      if (outcome.ok) {
+        const bill = await row('bills', (outcome.data as { billId: string }).billId);
+        assert.equal(bill.currency, undefined);
+      } else {
+        assert.notEqual(outcome.status, 500, JSON.stringify(outcome));
+      }
+    } finally {
+      await client.query(`update public.workspaces set data = jsonb_set(data, '{currency}', '"JPY"') where id = $1`, [WS]);
+    }
+  });
+
+  test('a blocked vendor\'s upload cannot be accepted', async () => {
+    const blocked = `${WS}_vendor_blocked`;
+    await client.query('insert into public.vendors (id, data) values ($1, $2)', [blocked, { workspaceId: WS, name: 'Blocked Co', status: 'blocked' }]);
+    const { id } = await upload(blocked);
+    const accept = await commands.run('g17d-owner', WS, 'vendorupload.accept', { uploadId: id });
+    assert.equal(accept.status, 409);
   });
 });

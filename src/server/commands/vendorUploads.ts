@@ -11,7 +11,7 @@
  * the transaction, so two people deciding at once cannot both win.
  */
 import { z } from 'zod';
-import type { AnyCommandDefinition, CommandContext, CommandDefinition } from './types';
+import type { AnyCommandDefinition, CommandAuditSummary, CommandContext, CommandDefinition } from './types';
 import { billCreateCommand } from './documents';
 import { VENDOR_UPLOADS } from '../services/vendorPortalService';
 import { workspaceToday } from '../../lib/approvalDelegation';
@@ -52,9 +52,14 @@ export const vendorUploadAcceptInput = z.object({
 }).strict();
 
 type AcceptPrepared = { bill: unknown; billInput: z.output<typeof billCreateCommand.input> };
-type AcceptResult = { uploadId: string; billId: string; reference: string };
+type BillMade = Awaited<ReturnType<typeof billCreateCommand.handler>>;
+type AcceptResult = { uploadId: string; billId: string; reference: string; bill: BillMade };
 
-export const vendorUploadAcceptCommand: CommandDefinition<typeof vendorUploadAcceptInput, AcceptResult, AcceptPrepared> = {
+const vendorGone = () => refusal('The vendor of this upload is no longer in this workspace, or is blocked. Reject it instead.', 409, 'CONFLICT');
+const usableVendor = (ctx: Ctx, vendor: Record<string, unknown> | undefined): vendor is Record<string, unknown> =>
+  !!vendor && vendor.workspaceId === ctx.workspaceId && vendor.status !== 'blocked';
+
+export const vendorUploadAcceptCommand: CommandDefinition<typeof vendorUploadAcceptInput, AcceptResult, AcceptPrepared, CommandAuditSummary[]> = {
   name: 'vendorupload.accept', apiKeyScope: 'write:transactions',
   input: vendorUploadAcceptInput,
   roles: ROLES,
@@ -62,7 +67,7 @@ export const vendorUploadAcceptCommand: CommandDefinition<typeof vendorUploadAcc
   async prepare(ctx, input) {
     const upload = pendingUpload(ctx, await uploadRef(ctx, input.uploadId).get());
     const vendor = (await ctx.db.collection('vendors').doc(String(upload.vendorId)).get()).data();
-    if (!vendor || vendor.workspaceId !== ctx.workspaceId) throw refusal('The vendor of this upload is no longer in this workspace. Reject it instead.', 409, 'CONFLICT');
+    if (!usableVendor(ctx, vendor)) throw vendorGone();
     const today = workspaceToday(ctx.workspace, new Date().toISOString());
     const currency = typeof ctx.workspace.currency === 'string' && ctx.workspace.currency ? ctx.workspace.currency : undefined;
     const billInput = billCreateCommand.input.parse({
@@ -93,13 +98,15 @@ export const vendorUploadAcceptCommand: CommandDefinition<typeof vendorUploadAcc
     // every read before the first write (the bill's commit writes)
     const docRef = upload.documentId ? ctx.db.collection('documents').doc(upload.documentId) : null;
     const document = docRef ? (await tx.get(docRef)).data() : undefined;
+    // the vendor again, inside the transaction: it may have been deleted or blocked since `prepare`
+    if (!usableVendor(ctx, (await tx.get(ctx.db.collection('vendors').doc(String(upload.vendorId)))).data())) throw vendorGone();
     const prepared = ctx.prepared as AcceptPrepared;
     const made = await billCreateCommand.handler({ ...ctx, prepared: prepared.bill }, tx, prepared.billInput);
     const billId = made.documentId;
     const now = new Date().toISOString();
     tx.update(uploadRef(ctx, input.uploadId), { status: 'accepted', decidedBy: ctx.actor, decidedAt: now, billId });
     if (docRef && document?.workspaceId === ctx.workspaceId) tx.update(docRef, { linkedCollection: 'bills', linkedId: billId, updatedAt: now });
-    return { uploadId: input.uploadId, billId, reference: String(upload.reference ?? '') };
+    return { uploadId: input.uploadId, billId, reference: String(upload.reference ?? ''), bill: made };
   },
   async preview(_ctx, input) {
     return {
@@ -107,14 +114,21 @@ export const vendorUploadAcceptCommand: CommandDefinition<typeof vendorUploadAcc
       lines: ['A draft bill is made for the vendor, with the file attached', 'The amount stays 0 until you fill it in; a draft posts nothing'],
     };
   },
+  // the bill's own audit line too, as if `bill.create` had run on its own (audit of G-17 step 3)
   audit(_input, result) {
-    return {
+    const accepted: CommandAuditSummary = {
       action: 'VENDOR_UPLOAD_ACCEPTED',
       entityType: VENDOR_UPLOADS,
       entityId: result.uploadId,
       description: `Accepted vendor upload ${result.reference || result.uploadId} as draft bill ${result.billId}`,
       details: { billId: result.billId, reference: result.reference },
     };
+    const billLine = billCreateCommand.audit({} as never, result.bill);
+    return [accepted, ...(Array.isArray(billLine) ? billLine : billLine ? [billLine] : [])];
+  },
+  // webhook subscribers to `bill.created` hear about this bill like any other
+  emits(_input, result) {
+    return { type: 'bill.created', entityType: 'bill', entityId: result.billId, payload: { documentNumber: result.bill.documentNumber, source: 'vendor_portal', vendorUploadId: result.uploadId } };
   },
   inverse() { return null; },
   risk: 'normal',
