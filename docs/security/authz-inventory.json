@@ -29412,6 +29412,7 @@
         "src/tests/csp-report-only.test.ts",
         "src/tests/csp-supabase-project.test.ts",
         "src/tests/f29-not-configured.test.tsx",
+        "src/tests/g17-vendor-upload-route.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-preflight-scripts.test.ts",
@@ -29443,6 +29444,7 @@
         "src/tests/csp-report-only.test.ts",
         "src/tests/csp-supabase-project.test.ts",
         "src/tests/f29-not-configured.test.tsx",
+        "src/tests/g17-vendor-upload-route.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-preflight-scripts.test.ts",
@@ -29474,6 +29476,7 @@
         "src/tests/csp-report-only.test.ts",
         "src/tests/csp-supabase-project.test.ts",
         "src/tests/f29-not-configured.test.tsx",
+        "src/tests/g17-vendor-upload-route.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-preflight-scripts.test.ts",
@@ -29505,6 +29508,7 @@
         "src/tests/csp-report-only.test.ts",
         "src/tests/csp-supabase-project.test.ts",
         "src/tests/f29-not-configured.test.tsx",
+        "src/tests/g17-vendor-upload-route.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-preflight-scripts.test.ts",
@@ -29534,6 +29538,7 @@
         "src/tests/csp-report-only.test.ts",
         "src/tests/csp-supabase-project.test.ts",
         "src/tests/f29-not-configured.test.tsx",
+        "src/tests/g17-vendor-upload-route.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-preflight-scripts.test.ts",
@@ -29563,6 +29568,7 @@
         "src/tests/csp-report-only.test.ts",
         "src/tests/csp-supabase-project.test.ts",
         "src/tests/f29-not-configured.test.tsx",
+        "src/tests/g17-vendor-upload-route.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-preflight-scripts.test.ts",
@@ -29594,6 +29600,7 @@
         "src/tests/csp-report-only.test.ts",
         "src/tests/csp-supabase-project.test.ts",
         "src/tests/f29-not-configured.test.tsx",
+        "src/tests/g17-vendor-upload-route.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-preflight-scripts.test.ts",
@@ -29625,6 +29632,7 @@
         "src/tests/csp-report-only.test.ts",
         "src/tests/csp-supabase-project.test.ts",
         "src/tests/f29-not-configured.test.tsx",
+        "src/tests/g17-vendor-upload-route.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-preflight-scripts.test.ts",
@@ -29637,9 +29645,9 @@
       "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#8",
       "kind": "express-mount",
       "source": "src/server/http/securityMiddleware.ts",
-      "line": 151,
+      "line": 161,
       "operation": "app.use (pathless middleware)",
-      "fingerprint": "0f164ea4523e8f905dd81271fe89fd1d2c8093dedd979d20ec7178e0560af089",
+      "fingerprint": "9f3904958ab7cd272f6b627346b3f93d7f05f7ba48cf06d386d893df96b3e73a",
       "policy": "route-unreviewed",
       "details": {
         "method": "USE",
@@ -29654,6 +29662,7 @@
         "src/tests/csp-report-only.test.ts",
         "src/tests/csp-supabase-project.test.ts",
         "src/tests/f29-not-configured.test.tsx",
+        "src/tests/g17-vendor-upload-route.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
         "src/tests/security-preflight-scripts.test.ts",
@@ -43743,6 +43752,27 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/vendorUploadRoutes.ts:app.post VENDOR_UPLOAD_PATH#1",
+      "kind": "express-route",
+      "source": "src/server/routes/vendorUploadRoutes.ts",
+      "line": 53,
+      "operation": "app.post VENDOR_UPLOAD_PATH",
+      "fingerprint": "9e64aac2219a37139f217b8f685869cd92f26f61a807c319d1a4b54fb929200a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "VENDOR_UPLOAD_PATH",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "expression-needs-expansion",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/g17-vendor-upload-route.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.delete \"/api/v1/workspaces/:workspaceId/members/:memberUid\"#1",
       "kind": "express-route",
       "source": "src/server/routes/workspaceApiRoutes.ts",
@@ -50722,6 +50752,10 @@
     {
       "method": "GET",
       "path": "/api/v1/public/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/vendor-upload/:token"
     },
     {
       "method": "GET",
