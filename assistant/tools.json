@@ -11096,6 +11096,9 @@
             "type": "boolean"
           }
         },
+        "required": [
+          "currency"
+        ],
         "additionalProperties": false
       }
     },

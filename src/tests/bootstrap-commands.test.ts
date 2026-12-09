@@ -69,7 +69,8 @@ test('the currency must be three letters, and an unknown field is refused', asyn
   assert.equal(workspaceCreateInput.safeParse({ currency: 'US' }).success, false);
   assert.equal(workspaceCreateInput.safeParse({ currency: 'USDX' }).success, false);
   assert.equal(workspaceCreateInput.safeParse({ seedFrom: 'other-workspace' }).success, false, 'a copy is its own command');
-  assert.equal(workspaceCreateInput.safeParse({}).success, true, 'the bootstrap names nothing and gets the defaults');
+  assert.equal(workspaceCreateInput.safeParse({}).success, false, 'no currency, no book: a workspace is never opened in dollars by guess');
+  assert.equal(workspaceCreateInput.safeParse({ currency: 'ILS' }).success, true, 'the currency is named');
 });
 
 test('the personal workspace is one fixed row: asking twice answers with it instead of opening a second book', async () => {
@@ -91,7 +92,7 @@ test('the personal workspace is one fixed row: asking twice answers with it inst
 
 test('a personal workspace that no longer exists is opened again', async () => {
   const db = new MemoryDb();
-  const input = workspaceCreateInput.parse({ personal: true });
+  const input = workspaceCreateInput.parse({ personal: true, currency: 'USD' });
   const first = await executeCommand(fakeRequest(owner, { input }), captureResponse().response,
     { definition: workspaceCreateCommand, workspaceId: '', input }, runnerDependencies(db));
   const id = first.ok && (first.data as { workspace: { id: string } }).workspace.id;
@@ -107,7 +108,7 @@ test('a personal workspace that no longer exists is opened again', async () => {
 
 test('two people get two personal workspaces, and the derived id cannot be shared', async () => {
   const db = new MemoryDb();
-  const input = workspaceCreateInput.parse({ personal: true });
+  const input = workspaceCreateInput.parse({ personal: true, currency: 'USD' });
   const other = { ...owner, uid: 'owner-2' };
   await executeCommand(fakeRequest(owner, { input }), captureResponse().response,
     { definition: workspaceCreateCommand, workspaceId: '', input }, runnerDependencies(db));
