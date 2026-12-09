@@ -16,11 +16,14 @@ import { applicableDocuments, suggestApplication, unappliedPayments, type Advanc
  * that is not applied yet (BE-12, K-18): shown on the contact page with "Apply", which fills the open
  * invoices/bills oldest first; the amounts can be changed before applying.
  */
-export default function UnappliedPayments({ side, partyId }: { side: 'customer' | 'vendor'; partyId: string }) {
+export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: { side: 'customer' | 'vendor'; partyId: string; scopedWorkspaceId?: string | null }) {
   const received = side === 'customer';
-  const payments = useLedgerStore(s => s.payments) as unknown as AdvancePayment[];
-  const invoices = useLedgerStore(s => s.invoices) as unknown as ApplicableDocument[];
-  const bills = useLedgerStore(s => s.bills) as unknown as ApplicableDocument[];
+  const allPayments = useLedgerStore(s => s.payments);
+  const allInvoices = useLedgerStore(s => s.invoices);
+  const allBills = useLedgerStore(s => s.bills);
+  const payments = useMemo(() => (scopedWorkspaceId === undefined ? allPayments : allPayments.filter(p => p.workspaceId === scopedWorkspaceId)) as unknown as AdvancePayment[], [allPayments, scopedWorkspaceId]);
+  const invoices = useMemo(() => (scopedWorkspaceId === undefined ? allInvoices : allInvoices.filter(i => i.workspaceId === scopedWorkspaceId)) as unknown as ApplicableDocument[], [allInvoices, scopedWorkspaceId]);
+  const bills = useMemo(() => (scopedWorkspaceId === undefined ? allBills : allBills.filter(b => b.workspaceId === scopedWorkspaceId)) as unknown as ApplicableDocument[], [allBills, scopedWorkspaceId]);
   useLedgerCollections('payments', received ? 'invoices' : 'bills');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const baseCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';

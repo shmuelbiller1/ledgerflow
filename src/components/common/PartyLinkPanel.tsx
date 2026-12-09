@@ -12,6 +12,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { linkableVendorIds, linkedPair, partyNetPosition } from '../../lib/partyLink';
 import { formatCurrency } from '../../lib/utils';
 import type { PartySide } from './PartyModal';
+import type { Customer, Vendor } from '../../types';
 import { RelatedRecordEditButton } from './RelatedRecordEditButton';
 
 /**
@@ -19,12 +20,20 @@ import { RelatedRecordEditButton } from './RelatedRecordEditButton';
  * links (or unlinks) a vendor; both pages show what they owe us, what we owe them and the net.
  * Viewers read; other roles change the link. Display only: nothing is offset or posted.
  */
-export default function PartyLinkPanel({ side, partyId }: { side: PartySide; partyId: string }) {
+export default function PartyLinkPanel({ side, partyId, directParty, scopedWorkspaceId }: { side: PartySide; partyId: string; directParty?: Customer | Vendor; scopedWorkspaceId?: string | null }) {
   const id = useId();
-  const customers = useLedgerStore(s => s.customers);
-  const vendors = useLedgerStore(s => s.vendors);
-  const invoices = useLedgerStore(s => s.invoices);
-  const bills = useLedgerStore(s => s.bills);
+  const allCustomers = useLedgerStore(s => s.customers);
+  const allVendors = useLedgerStore(s => s.vendors);
+  const listedCustomers = useMemo(() => scopedWorkspaceId === undefined ? allCustomers : allCustomers.filter(c => c.workspaceId === scopedWorkspaceId), [allCustomers, scopedWorkspaceId]);
+  const listedVendors = useMemo(() => scopedWorkspaceId === undefined ? allVendors : allVendors.filter(v => v.workspaceId === scopedWorkspaceId), [allVendors, scopedWorkspaceId]);
+  const customers = useMemo(() => side === 'customer' && directParty && !listedCustomers.some(c => c.id === partyId)
+    ? [...listedCustomers, directParty as Customer] : listedCustomers, [listedCustomers, side, directParty, partyId]);
+  const vendors = useMemo(() => side === 'vendor' && directParty && !listedVendors.some(v => v.id === partyId)
+    ? [...listedVendors, directParty as Vendor] : listedVendors, [listedVendors, side, directParty, partyId]);
+  const allInvoices = useLedgerStore(s => s.invoices);
+  const allBills = useLedgerStore(s => s.bills);
+  const invoices = useMemo(() => scopedWorkspaceId === undefined ? allInvoices : allInvoices.filter(i => i.workspaceId === scopedWorkspaceId), [allInvoices, scopedWorkspaceId]);
+  const bills = useMemo(() => scopedWorkspaceId === undefined ? allBills : allBills.filter(b => b.workspaceId === scopedWorkspaceId), [allBills, scopedWorkspaceId]);
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const { updateEntity } = useEntityOperations();
   /**

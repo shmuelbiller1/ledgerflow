@@ -1,6 +1,7 @@
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/runCommand';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useNewRecord } from '../../hooks/useNewRecord';
+import { useRecordFocus } from '../../hooks/useRecordFocus';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useId, useState, useMemo } from 'react';
 import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
@@ -170,6 +171,7 @@ const Ledger = React.memo(() => {
   const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(() => setActiveModal(null), activeModal === 'period');
   const { dialogProps: overlay1DialogProps, titleId: overlay1TitleId } = useDialog(() => setActiveModal(null), activeModal === 'account');
   const [searchTerm, setSearchTerm] = useState('');
+  useRecordFocus('account', { ready: false, onFocus: () => { setActiveSubTab('coa'); setSearchTerm(''); } });
   
   const [newAccount, setNewAccount] = useState({
     code: '',
