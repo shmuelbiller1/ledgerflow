@@ -100,10 +100,12 @@ export function defaultAssistantTools(commands: readonly AnyCommandDefinition[])
   const byName = new Map(commands.map(command => [String(command.name), command]));
   const names = [...new Set([...preferred, ...byName.keys()])];
   const reads = readToolsFor();
+  const batch = commands.length ? [proposeBatchTool] : [];
   return [{ functionDeclarations: [
     ...reads,
     ...names.flatMap(name => byName.has(name) ? [byName.get(name)!] : [])
-      .slice(0, ASSISTANT_TOOL_LIMIT - reads.length).map(declaration),
+      .slice(0, ASSISTANT_TOOL_LIMIT - reads.length - batch.length).map(declaration),
+    ...batch,
   ] }];
 }
 

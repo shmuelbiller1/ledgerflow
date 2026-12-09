@@ -288,7 +288,8 @@
         "maxSteps": 50
       },
       "relatedTests": [
-        "src/tests/assistant-speed-sbx2.test.ts"
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/flo12-bank-match-batch.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -10602,6 +10603,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -10951,6 +10953,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -11300,6 +11303,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -11649,6 +11653,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -11998,6 +12003,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -12347,6 +12353,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -12696,6 +12703,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -13045,6 +13053,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -13394,6 +13403,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -13743,6 +13753,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -14961,6 +14972,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -15310,6 +15322,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -15659,6 +15672,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -16008,6 +16022,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -16357,6 +16372,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -16706,6 +16722,7 @@
         "src/tests/flo-day-plan.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
@@ -24099,6 +24116,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
@@ -47998,7 +48016,8 @@
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-turn-metric-sbx2.test.ts",
         "src/tests/figure-check.test.ts",
-        "src/tests/flo11-answer-record-links.test.tsx"
+        "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -48021,7 +48040,8 @@
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-turn-metric-sbx2.test.ts",
         "src/tests/figure-check.test.ts",
-        "src/tests/flo11-answer-record-links.test.tsx"
+        "src/tests/flo11-answer-record-links.test.tsx",
+        "src/tests/flo12-bank-match-batch.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
