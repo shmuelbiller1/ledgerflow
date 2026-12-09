@@ -7793,6 +7793,78 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_vendor_portallinkcreate#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_vendor_portallinkcreate",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "vendor.portallinkcreate",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_vendor_portallinkrevoke#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_vendor_portallinkrevoke",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "5a19c45430e6233cb36ff205d0be062884f8133fdc2b49ca23fecfdeebf6985c",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "vendor.portallinkrevoke",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_vendor_update#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_vendor_update",
@@ -25166,6 +25238,68 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/user-preferences-command.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/vendorPortal.ts:vendor.portallinkcreate#1",
+      "kind": "command",
+      "operation": "vendor.portallinkcreate",
+      "source": "src/server/commands/vendorPortal.ts",
+      "line": 1,
+      "fingerprint": "adbb7031633c292e8d85bdf13d00b9cb25cc75973abaf2f6c619ad81633c0ecc",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/g17-vendor-portal-links.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/vendorPortal.ts:vendor.portallinkrevoke#1",
+      "kind": "command",
+      "operation": "vendor.portallinkrevoke",
+      "source": "src/server/commands/vendorPortal.ts",
+      "line": 1,
+      "fingerprint": "adbb7031633c292e8d85bdf13d00b9cb25cc75973abaf2f6c619ad81633c0ecc",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/g17-vendor-portal-links.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },

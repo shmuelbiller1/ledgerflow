@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part111,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part112,
     "from": {
       "type": "string",
       "minLength": 1,
@@ -12,8 +12,8 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "to": {
       "anyOf": [
-        COMMAND_SCHEMA_PARTS.part57,
-        COMMAND_SCHEMA_PARTS.part20
+        COMMAND_SCHEMA_PARTS.part58,
+        COMMAND_SCHEMA_PARTS.part21
       ]
     }
   },

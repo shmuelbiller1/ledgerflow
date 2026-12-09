@@ -87,7 +87,8 @@
     "20261203030000_workspace_fact_sources.sql",
     "20261203050000_asset_guard_server_delete.sql",
     "20261204100000_subscription_fields.sql",
-    "20261204160000_dimension_nodes_consignment.sql"
+    "20261204160000_dimension_nodes_consignment.sql",
+    "20261209180000_vendor_portal_links_and_uploads.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -176,6 +177,7 @@
     "20261203030000_workspace_fact_sources.sql": "ea7ca25372150e9ddaedf927da52acb941950363df5bd258a518af1f4def604d",
     "20261203050000_asset_guard_server_delete.sql": "9de5308e58459887783c7c06d94f1f938718d9e4619a76070050f888e3ef34fa",
     "20261204100000_subscription_fields.sql": "ad67ca81bece2b90fbeccf7720e6d527535c3f83394e2acf9694dfb65224add8",
-    "20261204160000_dimension_nodes_consignment.sql": "c17f436f60e03378caba2e64c7dac98a73894d1675977d1ebd37539f96bc1260"
+    "20261204160000_dimension_nodes_consignment.sql": "c17f436f60e03378caba2e64c7dac98a73894d1675977d1ebd37539f96bc1260",
+    "20261209180000_vendor_portal_links_and_uploads.sql": "fe2977ae269e170b36b16ccb8ef3af23d2f75c80ffe736f5d9c07d0e8fd923de"
   }
 }

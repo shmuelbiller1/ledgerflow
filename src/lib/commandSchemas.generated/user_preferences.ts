@@ -6,23 +6,23 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "notificationPrefs": {
       "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part104,
+      "propertyNames": COMMAND_SCHEMA_PARTS.part105,
       "additionalProperties": {
         "anyOf": [
-          COMMAND_SCHEMA_PARTS.part29,
-          COMMAND_SCHEMA_PARTS.part25,
-          COMMAND_SCHEMA_PARTS.part63
+          COMMAND_SCHEMA_PARTS.part30,
+          COMMAND_SCHEMA_PARTS.part26,
+          COMMAND_SCHEMA_PARTS.part64
         ]
       }
     },
     "reportPreferences": {
       "type": "object",
       "properties": {
-        "scopeKey": COMMAND_SCHEMA_PARTS.part111,
-        "workspaceId": COMMAND_SCHEMA_PARTS.part111,
+        "scopeKey": COMMAND_SCHEMA_PARTS.part112,
+        "workspaceId": COMMAND_SCHEMA_PARTS.part112,
         "preferences": {
           "type": "object",
-          "propertyNames": COMMAND_SCHEMA_PARTS.part104,
+          "propertyNames": COMMAND_SCHEMA_PARTS.part105,
           "additionalProperties": COMMAND_SCHEMA_PARTS.part1
         }
       },
@@ -38,8 +38,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "properties": {
         "values": {
           "type": "object",
-          "propertyNames": COMMAND_SCHEMA_PARTS.part116,
-          "additionalProperties": COMMAND_SCHEMA_PARTS.part77
+          "propertyNames": COMMAND_SCHEMA_PARTS.part117,
+          "additionalProperties": COMMAND_SCHEMA_PARTS.part78
         }
       },
       "required": [
@@ -50,11 +50,11 @@ export const COMMAND_INPUT_SCHEMA = {
     "firstMonthProgress": {
       "type": "object",
       "properties": {
-        "workspaceId": COMMAND_SCHEMA_PARTS.part111,
+        "workspaceId": COMMAND_SCHEMA_PARTS.part112,
         "steps": {
           "type": "object",
-          "propertyNames": COMMAND_SCHEMA_PARTS.part103,
-          "additionalProperties": COMMAND_SCHEMA_PARTS.part29
+          "propertyNames": COMMAND_SCHEMA_PARTS.part104,
+          "additionalProperties": COMMAND_SCHEMA_PARTS.part30
         }
       },
       "required": [

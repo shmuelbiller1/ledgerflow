@@ -204,6 +204,8 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "user.provision": "CommandInput_user_provision",
   "vendor.balance": "CommandInput_vendor_balance",
   "vendor.create": "CommandInput_vendor_create",
+  "vendor.portallinkcreate": "CommandInput_vendor_portallinkcreate",
+  "vendor.portallinkrevoke": "CommandInput_vendor_portallinkrevoke",
   "vendor.update": "CommandInput_vendor_update",
   "vendorcredit.create": "CommandInput_vendorcredit_create",
   "vendorcredit.delete": "CommandInput_vendorcredit_delete",
