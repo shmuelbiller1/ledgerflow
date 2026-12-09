@@ -4,7 +4,7 @@
  * Built from the verified, checksum-checked server backup (never from the browser cache),
  * schema-validated in memory (`validateSaftLedgerXml`) before saving the `.xml` file.
  */
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Download, FileCode2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -14,6 +14,8 @@ import { verifiedBackupCollections } from '../../../lib/workspaceArchive';
 import { buildSaftLedgerExport, type SaftSkippedItem } from '../../../lib/saftLedgerExport';
 import type { ChartAccount, Customer, Transaction, Vendor } from '../../../types';
 import { BRAND } from '../../../config/brand';
+import { ISO_COUNTRIES, isoCountryOptionLabel } from '../../../lib/isoCountryReference';
+import { useUIStore } from '../../../stores/useUIStore';
 import { readVerifiedBackup, saveBlob, useServerExport } from '../../../hooks/useServerExport';
 
 function readBooksCountry(ws: Record<string, unknown> | null | undefined): string {
@@ -43,6 +45,9 @@ function SaftLedgerExportBody() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [countryOverride, setCountryOverride] = useState(() => readBooksCountry(workspace as unknown as Record<string, unknown>));
+  const booksCountry = readBooksCountry(workspace as unknown as Record<string, unknown>);
+  const countryListId = useId();
+  const language = useUIStore(state => state.language);
   const [lastSkipped, setLastSkipped] = useState<SaftSkippedItem[]>([]);
   const allowed = !isGuest && (role === 'owner' || role === 'accountant') && Boolean(uid && workspaceId);
   const failure = 'The server export failed. No incomplete SAF-T XML file was downloaded.';
@@ -143,9 +148,13 @@ function SaftLedgerExportBody() {
             aria-label="SAF-T country code"
             placeholder="e.g. IL, US"
             value={countryOverride}
+            list={countryListId}
             onChange={e => setCountryOverride(e.target.value.toUpperCase())}
             className="min-h-9 w-24 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 uppercase text-[var(--text)]"
           />
+          <datalist id={countryListId}>
+            {ISO_COUNTRIES.map(c => <option key={c.alpha2} value={c.alpha2} label={isoCountryOptionLabel(c, language === 'he' ? 'he' : 'en')} data-suggested={c.alpha2 === booksCountry ? 'true' : undefined} />)}
+          </datalist>
         </label>
       </div>
       {error && <p role="alert" className="mb-3 text-xs text-[var(--neg)]">{error}</p>}

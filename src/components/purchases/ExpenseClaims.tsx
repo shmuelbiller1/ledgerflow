@@ -1,9 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Receipt, Plus, Trash2, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
+import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
-import { claimOf, claimProblem, decimalNumber, decisionProblem, mileageLine, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
+import { claimOf, claimProblem, decimalNumber, decisionProblem, mileageLine, mileagePlaces, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
 import { parseCorporateCardCsv, type CorporateCardImportResult } from '../../lib/corporateCardImport';
 import { mileageRateFor, perDiemRateFor, rateSuggestionText, COUNTRY_NAMES, type PerDiemRow, type RateCountry } from '../../lib/tax/expenseRateTables';
 import { findGsaLocality, gsaLocalitiesToPerDiemRows, gsaLocalityLabel, readGsaPerDiemCsv, type GsaPerDiemImport } from '../../lib/tax/gsaPerDiemImport';
@@ -132,9 +133,9 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
 function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit }: {
   bills: Bill[]; vendors: Vendor[]; accounts: ChartAccount[]; currency: string; onClose: () => void; onSubmit: (claim: NewClaim) => Promise<void>;
 }) {
-  const { dialogProps, titleId } = useDialog(onClose, true);
   const expenseAccounts = useMemo(() => accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'expense'), [accounts]);
   const people = useMemo(() => vendors.filter(v => v.type === 'employee').map(v => v.name), [vendors]);
+  const places = useMemo(() => mileagePlaces(bills.flatMap(b => (b.splits || []).map(l => l.description))), [bills]);
   const [payeeName, setPayeeName] = useState('');
   const [date, setDate] = useState(getLocalDateISO());
   const [note, setNote] = useState('');
@@ -150,6 +151,14 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
   const [cardImport, setCardImport] = useState<{ result: CorporateCardImportResult; fileName: string } | null>(null);
   const [cardProblem, setCardProblem] = useState('');
   const cardReadSeqRef = useRef(0);
+  const claimSnap = JSON.stringify([
+    payeeName, date, note, gsa !== null, cardImport !== null,
+    lines.map(({ key: _key, ...rest }) => rest),
+  ]);
+  const [initialClaimSnap] = useState(claimSnap);
+  const claimDirty = claimSnap !== initialClaimSnap;
+  const requestClose = useGuardedClose(claimDirty, 'expense claim', onClose);
+  const { dialogProps, titleId } = useDialog(requestClose, true);
   const worked = lines.map(l => toClaimLine(l, currency));
   const claimLines: ClaimLine[] = worked.map(w => w.line);
   const total = claimLines.reduce((sum, l) => sum + (l.amountCents > 0 ? l.amountCents : 0), 0);
@@ -282,13 +291,14 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">New expense claim</h2>
-          <button type="button" onClick={onClose} aria-label="Close expense claim" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
+          <button type="button" onClick={requestClose} aria-label="Close expense claim" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
         </div>
         <div className="p-5 space-y-4 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Who paid</span>
               <input list="claim-people" value={payeeName} onChange={e => setPayeeName(e.target.value)} placeholder="Name" className={field} />
+              <datalist id="claim-places">{places.map(p => <option key={p} value={p} />)}</datalist>
               <datalist id="claim-people">{people.map(p => <option key={p} value={p} />)}</datalist>
             </label>
             <label className="block">
@@ -323,8 +333,8 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
                 </div>
                 {l.kind === 'mileage' && (
                   <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_5rem_4.5rem_6rem] gap-2 items-center pl-[7rem]">
-                    <input aria-label={`From, line ${i + 1}`} value={l.from} onChange={e => setLine(l.key, { from: e.target.value })} placeholder="From" className={field} />
-                    <input aria-label={`To, line ${i + 1}`} value={l.to} onChange={e => setLine(l.key, { to: e.target.value })} placeholder="To" className={field} />
+                    <input aria-label={`From, line ${i + 1}`} list="claim-places" value={l.from} onChange={e => setLine(l.key, { from: e.target.value })} placeholder="From" className={field} />
+                    <input aria-label={`To, line ${i + 1}`} list="claim-places" value={l.to} onChange={e => setLine(l.key, { to: e.target.value })} placeholder="To" className={field} />
                     <input aria-label={`Distance, line ${i + 1}`} inputMode="decimal" value={l.distance} onChange={e => setLine(l.key, { distance: e.target.value })} placeholder="0" className={`${field} text-right font-mono`} />
                     <select aria-label={`Unit, line ${i + 1}`} value={l.unit} onChange={e => setLine(l.key, withTableRate(l, { unit: e.target.value as DistanceUnit }))} className={field}>
                       <option value="km">km</option>
@@ -409,7 +419,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, onClose, onSubmit 
           <div className="flex items-center justify-between">
             <span className="font-semibold">Total {formatCurrency(total, currency)}</span>
             <div className="flex gap-2">
-              <button type="button" onClick={onClose} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
+              <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
               <button type="button" onClick={() => void submit()} disabled={Boolean(problem) || saving}
                 className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold disabled:opacity-50">{saving ? 'Submitting…' : 'Submit for approval'}</button>
             </div>

@@ -36,6 +36,7 @@ and the tests assert it: every saved payload carries `status: 'draft'` and `post
 | Status | Status (read only to refuse voided documents) |
 | Total | Total · InvoiceTotal · DocumentTotal (checked, never trusted) |
 | Discount | Discount (read only to refuse a non-zero one) |
+| Tracking | TrackingName1 + TrackingOption1, TrackingName2 + TrackingOption2 (exact names, always as a pair) |
 
 A file without the number, contact, date, due-date, description, quantity, unit-amount and account-code
 columns is refused whole, with the missing column named.
@@ -43,6 +44,26 @@ columns is refused whole, with the missing column named.
 **This is not a claim that every Xero CSV variant is supported.** Xero's export columns differ by product
 and version; this reads the documented line-item layout. A different layout must be re-exported with these
 columns or entered by hand.
+
+## Tracking categories → labels on each line (AI #5, Dec 2026)
+
+A line's Xero tracking (for example `TrackingName1 = Region`, `TrackingOption1 = North`) is saved as that
+line's own label (`dimensions` on an invoice item, on a bill split), never on the whole document, so one
+invoice can carry North on one line and South on another. Names are matched as the label file matches them
+(`src/lib/importLineLabels.ts`, `planLabelImport`): a label type by id or name, a value by name or alias,
+case-blind (`north` is `North`). Before the drafts are saved, the labels and values the books lack are added
+(values with the next free code, in chunks of 450); a re-import adds nothing. Adding a whole new label type
+needs an owner or accountant: for anyone else the save stops before anything is written and says so. A
+tracking option without its category name, or a name column without its option column, is refused.
+
+A bill's lines are saved as `splits`, the field bills are shown and posted from
+(`src/services/ledgerPost/billPosting.ts`). Before this, imported bill drafts carried `items`, so the bill page
+showed no lines and approving posted the whole amount to the default expense account.
+
+Worked files: `src/tests/fixtures/xero/invoices-tracking.csv` and `bills-tracking.csv`, in
+`src/tests/import-line-labels.test.tsx` (figures worked by hand at the top of the test). QuickBooks Class and
+Location columns are read the same way (`src/tests/fixtures/quickbooks/classes-locations.csv`,
+`src/tests/qbo-class-location-labels.test.tsx`).
 
 ## What it refuses, and why
 
@@ -87,7 +108,9 @@ Fractional quantities are exact: `0.3333 × 3.00` → 99.99 cents → **1.00**, 
 ```
 number, customerId/vendorId (+ name), date, dueDate, reference,
 amountCents = total including tax, taxAmountCents, taxVersion: 2, lineSumCents = net,
-pricesIncludeTax: false, currency, items[{ accountId, description, quantity, rateCents, amountCents }],
+pricesIncludeTax: false, currency,
+invoices: items[{ id, accountId, description, quantity, rateCents, amountCents, dimensions? }]
+bills:    splits[{ accountId, description, amountCents, dimensions? }]
 status: 'draft', posted: false, metadata: { source: 'xero-csv', importedAt }
 ```
 
