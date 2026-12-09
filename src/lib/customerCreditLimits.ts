@@ -64,8 +64,8 @@ export interface CreditLimitRow {
 export interface CustomerCreditLimitsInput {
   customers: CreditLimitCustomer[];
   invoices: CreditLimitInvoice[];
-  /** the workspace's base currency; the limit is stated in it */
-  homeCurrency?: string;
+  /** the workspace's base currency; the limit is stated in it, and it is never assumed */
+  homeCurrency: string;
   /** the date overdue is measured on (YYYY-MM-DD); omitted means no overdue is computed */
   asOfDate?: string;
 }
@@ -124,9 +124,10 @@ export function creditLimitCheck(input: {
   others: CreditLimitInvoice[];
   invoice: CreditLimitInvoice;
   before?: CreditLimitInvoice;
-  homeCurrency?: string;
+  /** The book's currency: the limit and the exposure are stated in it, and it is never assumed. */
+  homeCurrency: string;
 }): CreditLimitCheck | undefined {
-  const home = input.homeCurrency || 'USD';
+  const home = input.homeCurrency;
   const limitCents = creditLimitOf(input.customer);
   if (limitCents === undefined || !isIssuedStatus(input.invoice.status)) return undefined;
   const owedCents = input.others
@@ -147,18 +148,18 @@ export function creditLimitCheck(input: {
   const money = (cents: number, currency: string) => formatMoney(cents, currency);
 
 /** "Over Acme's credit limit: limit $5,000.00, owed $4,200.00, this invoice $1,000.00 → $5,200.00" */
-export function creditLimitRefusalMessage(name: string, check: CreditLimitCheck, homeCurrency = 'USD'): string {
+export function creditLimitRefusalMessage(name: string, check: CreditLimitCheck, homeCurrency: string): string {
   return `Over ${name}'s credit limit: limit ${money(check.limitCents, homeCurrency)}, owed ${money(check.owedCents, homeCurrency)}, `
     + `this invoice ${money(check.thisCents, homeCurrency)} → ${money(check.totalCents, homeCurrency)}`;
 }
 
 /** The note for an invoice in another currency: not counted against the limit and not converted. */
-export function creditLimitForeignNote(name: string, check: CreditLimitCheck, homeCurrency = 'USD'): string {
+export function creditLimitForeignNote(name: string, check: CreditLimitCheck, homeCurrency: string): string {
   return `This invoice is in ${check.foreignCurrency}: it is not counted against ${name}'s credit limit (in ${homeCurrency}) and not converted`;
 }
 
 export function customerCreditLimits(input: CustomerCreditLimitsInput): CreditLimitRow[] {
-  const home = input.homeCurrency || 'USD';
+  const home = input.homeCurrency;
   const byCustomer = new Map<string, CreditLimitRow & { currencies: Map<string, number> }>();
   for (const customer of input.customers) {
     const limitCents = creditLimitOf(customer);
@@ -220,7 +221,7 @@ export const CREDIT_LIMITS_CSV_HEADERS = [
 ];
 
 /** One CSV row per customer and other currency, so a foreign balance is never summed into the limit. */
-export function customerCreditLimitsCsvRows(rows: CreditLimitRow[], homeCurrency = 'USD'): Array<Array<string | number>> {
+export function customerCreditLimitsCsvRows(rows: CreditLimitRow[], homeCurrency: string): Array<Array<string | number>> {
   return rows.flatMap(row => {
     const base = [
       row.name, row.state, homeCurrency, row.limitCents ?? '', row.openCents, row.overdueCents,

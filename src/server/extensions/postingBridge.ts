@@ -5,7 +5,7 @@
  * while routing any `extCtx.postBalancedLedgerEntry(...)` call through `journalDocumentService`
  * (period-lock verification, minor-unit balanced-entry validation, and atomic audit logging).
  */
-import { z } from 'zod';
+import { nonempty, optionalText, z } from '../../lib/validation';
 import {
   registerExtensionPostingPort,
   type ExtensionBalancedEntrySpec,
@@ -19,8 +19,8 @@ import {
 } from '../services/journalDocumentService';
 
 const _bridgeInputSchema = z.object({
-  workspaceId: z.string().min(1),
-  date: z.string().optional(),
+  workspaceId: nonempty,
+  date: optionalText,
 });
 
 let initialized = false;

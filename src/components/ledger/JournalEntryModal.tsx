@@ -41,6 +41,8 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { savedInOtherWorkspace, workspaceChangedSince } from '../../lib/saveWorkspace';
 import { formLines, templateLines, templateProblem, templateSummary, type JournalTemplate } from '../../lib/journalTemplates';
 import { listJournalTemplates, removeJournalTemplate, saveJournalTemplate } from '../../services/journalTemplateActions';
+import { attachFiles, attachSummary } from '../../services/attachmentActions';
+import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { requiredLabelRules, requiredLabelWarnings } from '../../lib/requiredLabels';
 
@@ -67,6 +69,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   const reverseOn = reverseOnTyped || (date ? firstOfNextMonth(date) : '');
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [showDimensions, setShowDimensions] = useState(false);
+  const [stagedFiles, setStagedFiles] = useState<File[]>([]);
+  const isGuest = useAuthStore(state => state.isGuest);
   
   const baseCurrency = useLedgerStore(state => state.baseCurrency);
   const lockDate = useLedgerStore(state => state.lockDate);
@@ -411,6 +415,17 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       // PREV-5: another workspace was opened while the entry was on its way: say where it went
       if (workspaceChangedSince(workspaceId)) toast.info(savedInOtherWorkspace('The journal entry', workspaceId));
       else toast.success(autoReverse ? `Journal entry recorded; it reverses on ${reverseOn}` : 'Journal entry recorded');
+      if (stagedFiles.length > 0 && workspaceId && user.uid && !useAuthStore.getState().isGuest) {
+        const { ok, message } = attachSummary(
+          await attachFiles(
+            workspaceId,
+            user.uid,
+            { collection: 'transactions', id: entryId, label: `Journal entry ${reference || description || date}`.trim() },
+            stagedFiles,
+          ),
+        );
+        if (ok) toast.success(message); else toast.error(message);
+      }
       draft.clear();
       onClose();
       // Reset form
@@ -418,6 +433,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       setReverseOnTyped('');
       setDescription('');
       setReference('');
+      setStagedFiles([]);
       setLines([
         toEditorLine({}, 'initial-first'),
         toEditorLine({}, 'initial-second'),
@@ -665,6 +681,17 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 <ul role="status" aria-label="Required labels missing" className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-400 space-y-0.5">
                   {labelWarnings.map(w => <li key={w}>{w}</li>)}
                 </ul>
+              )}
+              {isGuest ? (
+                <p className="text-xs text-[var(--muted)]">Files are not saved in the sample company. Sign in to attach files.</p>
+              ) : (
+                <StagedAttachmentsField
+                  inputId="journal-attachments"
+                  label="Files and workpapers"
+                  recordNoun="journal entry"
+                  files={stagedFiles}
+                  setFiles={setStagedFiles}
+                />
               )}
             </form>
 

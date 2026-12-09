@@ -15,6 +15,8 @@ export const DOCUMENT_JOURNAL_INPUTS = [
   'taxBreakdown', 'taxCodeId', 'taxTreatment',
   // currency, conversion and date
   'currency', 'exchangeRate', 'metadata.rateUsed', 'date', 'issueDate',
+  // Changes accrual clearing, variance and payable lines, not just descriptive metadata.
+  'metadata.consignmentSettlement',
 ] as const;
 
 /** Fields the builders read that do not change the document's own journal, and why. */
@@ -32,7 +34,7 @@ export const NOT_DOCUMENT_JOURNAL_INPUTS: Record<string, string> = {
   depositCents: 'the deposit is its own entry against the receivable',
   revenueSchedule: 'the schedule itself',
   prepaidSchedule: 'the schedule itself',
-  metadata: 'only metadata.rateUsed feeds the amounts; the rest is bookkeeping',
+  metadata: 'nested journal-affecting fields are listed explicitly above; other keys are bookkeeping',
   'metadata.cogsPending': 'a flag the posting writes back; cost of goods is its own entry',
   'metadata.convertedFromEstimateId': 'BF-08: decides only whether the invoice books its own cost of goods (delivery mode), a separate entry; the document journal is the same',
 };

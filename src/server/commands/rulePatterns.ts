@@ -1,4 +1,7 @@
-import { z } from 'zod';
+import { trimmedText, recordId, optionalTrimmedText200, trimmedId200, z } from '../../lib/validation';
+
+import { writerRoleRequired } from './sharedRefusals';
+
 import { learnedPatternId } from '../../lib/learnedPatterns';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -11,15 +14,15 @@ import type { CommandContext, CommandDefinition } from './types';
  * of tags and dimensions was decided by a cache that only holds the patterns the open page has seen.
  * The count and the merge are the workspace's record, so the server keeps them, in one transaction.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = recordId;
 
 export const autoRuleLearnInput = z.object({
   /** The description as the person wrote it; the command cleans it the same way the matcher does. */
-  description: z.string().trim().min(3).max(500),
+  description: trimmedText.min(3).max(500),
   accountId: idSchema,
-  accountName: z.string().trim().max(200).optional(),
+  accountName: optionalTrimmedText200,
   /** Labels the matcher should carry next time; the server keeps the first five, as the cache did. */
-  tags: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
+  tags: z.array(trimmedId200).max(20).optional(),
   dimensions: z.record(z.string().max(200), z.string().max(200)).optional(),
 }).strict();
 
@@ -117,7 +120,7 @@ export const autoRuleLearnCommand: CommandDefinition<typeof autoRuleLearnInput, 
     example: { description: 'Paper Co', accountId: 'expense_supplies', accountName: 'Office supplies', tags: ['supplies'] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The description is shorter than three characters, or a label is longer than the record allows.', next: 'Use the description as the bank or the person wrote it, and keep labels short.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleRequired,
     ],
     next: [
       { command: 'autorule.create', label: 'Turn this into a rule' },

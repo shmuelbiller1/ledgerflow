@@ -7,7 +7,16 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-08 (ARCH-4 posting question; bundle budget raised 3300 → 3310).
+Last updated: 2026-12-09 (G-17 migration waiting for the database connector).
+
+## 9 Dec — one migration to apply: G-17 vendor upload tables (needs the Supabase connector)
+
+PR #1279 merged `supabase/migrations/20261209180000_vendor_portal_links_and_uploads.sql` (two new server-only
+tables, `vendorPortalLinks` and `vendorUploads`, with RLS, no browser writes, the two-step login rule and the
+sandbox overlay; safe to run twice). This session has no Supabase connector, so it is **not applied yet**.
+Nothing breaks meanwhile: the link commands and the upload route are not used by any screen yet (step 4).
+**Your choice:** connect the Supabase connector to a Claude session (set it to "Always allow" so it does not
+stop the session), or run the file yourself in the Supabase SQL editor. Say "G-17 applied" when done.
 
 ## 8 Dec — G-17 vendor bill upload: four defaults
 

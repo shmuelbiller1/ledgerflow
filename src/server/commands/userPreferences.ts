@@ -1,4 +1,6 @@
-import { z } from 'zod';
+import { OWNERS } from './types';
+import { signInRequired } from './sharedRefusals';
+import { trimmedText, trimmedNonempty, nonempty, z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 
 /**
@@ -18,7 +20,7 @@ import type { CommandDefinition } from './types';
  * What it is **not**: a way to change someone else's profile (the row is `ctx.actor`'s), or a place to put a
  * workspace setting (`workspace.settings` owns those) or a role (`workspace.updaterole`).
  */
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => trimmedText.max(max);
 
 /**
  * #1226: the first-month checklist's self-reported marks, carried on the person's own profile so they
@@ -30,11 +32,11 @@ export const FIRST_MONTH_STEP_IDS = ['bank', 'opening-balances', 'first-invoice'
 const isFirstMonthStep = (key: string): boolean => (FIRST_MONTH_STEP_IDS as readonly string[]).includes(key);
 
 /** A notice toggle or a chosen digest hour: the screen's own scalars, kept scalar. */
-const prefValue = z.union([z.boolean(), z.number().finite(), z.string().trim().max(200)]);
+const prefValue = z.union([z.boolean(), z.number().finite(), trimmedText.max(200)]);
 
 export const userPreferencesInput = z.object({
   /** The notices this person wants; merged per key, so a save that mentions one does not clear the rest. */
-  notificationPrefs: z.record(z.string().trim().min(1).max(80), prefValue).optional(),
+  notificationPrefs: z.record(trimmedNonempty.max(80), prefValue).optional(),
   /**
    * One report's layout. `scopeKey` is what the client already computes for the report — the pair of person and
    * workspace — so the command does not guess it and two layouts in the same book cannot collide.
@@ -42,14 +44,14 @@ export const userPreferencesInput = z.object({
   reportPreferences: z.object({
     scopeKey: text(200).min(1),
     workspaceId: text(200).min(1),
-    preferences: z.record(z.string().trim().min(1).max(80), z.unknown()),
+    preferences: z.record(trimmedNonempty.max(80), z.unknown()),
   }).strict().optional(),
   /**
    * The person's whole screen setup (button order, pinned pages, columns, …: src/lib/layoutPreferences.ts),
    * replaced as one value so a reset on one device is a reset everywhere.
    */
   layoutPreferences: z.object({
-    values: z.record(z.string().min(1).max(1_000), z.string().max(20_000))
+    values: z.record(nonempty.max(1_000), z.string().max(20_000))
       .refine(v => Object.keys(v).length <= 300, 'At most 300 layout settings'),
   }).strict().optional(),
   /**
@@ -73,7 +75,7 @@ export type UserPreferencesResult = { changed: string[] };
 export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInput, UserPreferencesResult> = {
   name: 'user.preferences', apiKeyScope: 'write:workspaces',
   input: userPreferencesInput,
-  roles: ['owner'],
+  roles: OWNERS,
   scope: 'person',
   peopleOnly: true,
   async handler(ctx, tx, input: UserPreferencesInput) {
@@ -174,7 +176,7 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
     example: { notificationPrefs: { emailDigest: true, digestHour: 8 } },
     refusals: [
       { code: 'INVALID_INPUT', when: 'Nothing was named, or a notice is not a scalar, a report layout has no scope, or a checklist step is not one of the five first-month steps.', next: 'Send the notices, one report’s scope key and layout, or one of the five steps.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'workspace.settings', label: 'Change a setting the whole workspace shares' }],
   },

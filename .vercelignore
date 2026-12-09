@@ -46,11 +46,12 @@ work/
 **/*.spec.ts
 **/*.spec.tsx
 
-# Developer/CI scripts — keep ONLY the three invoked by `npm run build`
+# Developer/CI scripts — keep only build scripts and the command generator's stable-ID seed
 /scripts/*
 !/scripts/vercel-csp.ts
 !/scripts/generate-supabase-config.mjs
 !/scripts/generate-commands.ts
+!/scripts/command-fragment-ids.json
 
 # Root documentation, AI instructions, linter/test configs, and quality-ratchet baselines
 **/AGENTS.md

@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { trimmedText, optionalBool, nonnegativeSafeInteger, optionalTrimmedLabel120, trimmedLabel120, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -19,30 +20,30 @@ import type { CommandContext, CommandDefinition } from './types';
  * What it is **not**: a pay run. Nothing here posts a wage, moves a liability or changes a posted figure — the run
  * reads the roster and posts through its own commands. Deliberately metadata only, exactly as the cells were.
  */
-const idSchema = z.string().trim().min(1).max(120).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = trimmedLabel120.refine(id => !id.includes('/'), 'Id cannot contain a slash');
 
 /** Whole cents, never a float: every figure on this row is compared with a pay run's. */
-const cents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-const text = (max: number) => z.string().trim().max(max);
+const cents = nonnegativeSafeInteger;
+const text = (max: number) => trimmedText.max(max);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date is YYYY-MM-DD');
 
 /** A deduction as the payroll engine reads it: a kind, and either an amount or a percentage of gross. */
 const deductionSchema = z.object({
-  id: z.string().trim().min(1).max(120),
+  id: trimmedLabel120,
   name: text(120).min(1),
   kind: z.enum(['pre_tax', 'post_tax', 'garnishment']),
   amountCents: cents.optional(),
   percent: z.number().min(0).max(100).optional(),
   maxPercent: z.number().min(0).max(100).optional(),
   /** PY-01: a section 125 pre-tax deduction, outside Social Security, Medicare and FUTA wages */
-  ficaExempt: z.boolean().optional(),
+  ficaExempt: optionalBool,
 }).strict();
 
 export const employeeCreateInput = z.object({
   /** the roster id the screen already minted, so a retry after a dropped answer does not add the person twice */
   id: idSchema,
   name: text(160).min(1),
-  email: z.string().trim().email().max(200).optional(),
+  email: trimmedText.email().max(200).optional(),
   role: text(120).optional(),
   salaryCents: cents,
   payFrequency: z.enum(['weekly', 'biweekly', 'semimonthly', 'monthly']),
@@ -52,14 +53,14 @@ export const employeeCreateInput = z.object({
   /** PY-01: the city whose income tax applies (residency or work location); empty for none */
   localTaxCode: text(20).optional(),
   status: z.enum(['Active', 'Terminated', 'On leave']).default('Active'),
-  createdAt: z.string().trim().max(40).optional(),
+  createdAt: trimmedText.max(40).optional(),
 }).strict();
 
 export const employeeUpdateInput = z.object({
   id: idSchema,
   /** the fields the roster's own cells write; anything else is refused, including a pay run's results */
   name: text(160).min(1).optional(),
-  email: z.string().trim().email().max(200).optional(),
+  email: trimmedText.email().max(200).optional(),
   role: text(120).optional(),
   salaryCents: cents.optional(),
   payFrequency: z.enum(['weekly', 'biweekly', 'semimonthly', 'monthly']).optional(),
@@ -80,7 +81,7 @@ export const employeeUpdateInput = z.object({
   ptoHoursPerYear: z.number().min(0).max(10000).optional(),
   ptoOpeningHours: z.number().min(-10000).max(10000).optional(),
   ptoTaken: z.array(z.object({
-    id: z.string().trim().min(1).max(120).optional(),
+    id: optionalTrimmedLabel120,
     date: day,
     hours: z.number().min(-1000).max(1000),
     note: text(200).optional(),

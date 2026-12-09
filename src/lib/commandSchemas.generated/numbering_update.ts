@@ -19,7 +19,9 @@ export const COMMAND_INPUT_SCHEMA = {
       "minimum": 1,
       "maximum": 10
     },
-    "type": COMMAND_SCHEMA_PARTS.part184
+    "entityId": COMMAND_SCHEMA_PARTS.part_756248a1409b569ed88c12f4ce114057a0c41471e224a267bf2f3e8674034e28,
+    "language": COMMAND_SCHEMA_PARTS.part_b23b635f5fb444985d0dd4fed96b3442ddde892ff04fa08067ceafd09df77b46,
+    "type": COMMAND_SCHEMA_PARTS.part185
   },
   "required": [
     "prefix",

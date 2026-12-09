@@ -5,7 +5,16 @@ name: CI
 #  - a pull request runs it on the PR merged with the latest main (what will actually land);
 #  - a push to main checks the newest merged result; obsolete main runs cancel;
 #  - a push to a branch with no PR does NOT run it (helper AIs open a draft PR to get CI);
-#  - by hand any time (Actions → CI → "Run workflow").
+#  - a DRAFT pull request runs the quick tier (owner, 9 Dec): validate, the unit suite, the build and
+#    the browser specs it changed. Marking it ready for review starts the full tier, which is all of
+#    this; GitHub cannot merge a draft, so every merge passes the full tier. Measured 8 Dec: 72 PR runs,
+#    38 cancelled by the next push, each holding up to 27 runners (docs/CI_STRATEGY.md "Draft tier");
+#  - a push to MAIN runs the quick set too (owner, 9 Dec): validate, the whole unit suite and the build.
+#    The merged pull request already passed the full tier on itself merged with main; what main adds is
+#    only another PR that landed in between, and the unit suite catches most of those. The full tier
+#    (time zones, currencies, all browser shards, the cross-engine checks) runs on main every night
+#    at 02:17 UTC, and a nightly failure opens (or comments on) an issue so it is fixed first thing;
+#  - by hand any time (Actions → CI → "Run workflow"): the full tier.
 # Before this, every push to a helper branch with an open PR ran CI twice (push + pull_request).
 on:
   push:
@@ -52,11 +61,17 @@ on:
       - 'audit/**.patch'
       - 'audit/**.log'
   pull_request:
+    # ready_for_review: a draft marked ready runs the full tier on the same commit.
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+  # The nightly full tier on main (see the top). 02:17 UTC: after the day's work, off the hour.
+  schedule:
+    - cron: '17 2 * * *'
 
-# Newer commits on the same PR or main cancel obsolete checks; the newest head is tested.
+# Newer commits on the same PR or main cancel obsolete checks; the newest head is tested. The nightly
+# and by-hand full runs have a group of their own, so a push to main does not cancel them.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '-full' || '' }}
   cancel-in-progress: true
 
 # Read-only token: no job here writes to the repository (zizmor excessive-permissions). The one exception
@@ -80,14 +95,20 @@ jobs:
     name: What changed
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # actions: read, to find the draft's passing run of the same commit (step `reuse`)
+    permissions:
+      contents: read
+      actions: read
     outputs:
       docs_only: ${{ steps.diff.outputs.docs_only }}
       browser_mode: ${{ steps.diff.outputs.browser_mode }}
       targeted_specs: ${{ steps.diff.outputs.targeted_specs }}
       build_mode: ${{ steps.diff.outputs.build_mode }}
+      tier: ${{ steps.diff.outputs.tier || 'full' }}
       unit_selection: ${{ steps.affected.outputs.unit_selection || 'all' }}
       unit_files: ${{ steps.affected.outputs.unit_files }}
       unit_shards: ${{ steps.affected.outputs.unit_shards || '[1,2,3]' }}
+      reuse_run: ${{ steps.reuse.outputs.reuse_run }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: ${{ github.event_name == 'pull_request' }}
@@ -100,21 +121,33 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          CI_TIER: ${{ github.event.pull_request.draft && 'quick' || 'full' }}
         run: |
+          # a push to main: the quick set (validate, unit suite, build); the full tier runs nightly
+          if [ "$EVENT" = push ]; then
+            printf 'docs_only=false\nbrowser_mode=skip\ntargeted_specs=[]\nbuild_mode=full\ntier=quick\n' >> "$GITHUB_OUTPUT"
+            echo "### Push to main: quick set. The full tier runs nightly (02:17 UTC) or by hand (Run workflow)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # nightly and by hand: everything
           if [ "$EVENT" != pull_request ]; then
-            printf 'docs_only=false\nbrowser_mode=full\ntargeted_specs=[]\nbuild_mode=full\n' >> "$GITHUB_OUTPUT"
+            printf 'docs_only=false\nbrowser_mode=full\ntargeted_specs=[]\nbuild_mode=full\ntier=full\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # --no-renames exposes both sides of a move (including removed application code).
           git diff --name-status --no-renames "$BASE...$HEAD"
           # NUL-delimited status/path pairs preserve deletions without shell parsing.
           git diff --name-status --no-renames -z "$BASE...$HEAD" | node scripts/ci-change-scope.mjs >> "$GITHUB_OUTPUT"
+          if [ "$CI_TIER" = quick ]; then
+            echo "Draft pull request: quick tier. Time-zone, currency and full browser runs start when it is marked ready for review."
+            echo "### Draft: quick tier. Mark the pull request ready for review to run the full tier." >> "$GITHUB_STEP_SUMMARY"
+          fi
       # Which unit tests the time-zone and currency runs need: the ones that reach a changed file through
       # imports (scripts/ci-affected-tests.mjs; owner, 8 Dec). Only TypeScript is fetched here, for the parser:
       # the exact tarball package-lock.json names, checked against its integrity hash before it is unpacked.
       # Anything that fails leaves the outputs empty, which means "all".
       - id: affected
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
         continue-on-error: true
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -132,6 +165,30 @@ jobs:
           git diff --name-status --no-renames -z "$BASE...$HEAD" \
             | LF_TYPESCRIPT="$RUNNER_TEMP/ts/package/lib/typescript.js" node scripts/ci-affected-tests.mjs > affected.txt
           cat affected.txt >> "$GITHUB_OUTPUT"
+      # Marking a draft ready reruns nothing that already passed on this commit (owner, 9 Dec: "why does it
+      # rerun the tests that ran before with no more changes?"). If a CI run of this same head commit passed
+      # (the draft's quick tier), validate, the unit shards and the build report that run instead of running
+      # again; the time-zone, currency and browser runs the draft skipped still run. Only for the
+      # ready_for_review event: any push is a new commit and runs everything it needs.
+      - id: reuse
+        if: ${{ github.event_name == 'pull_request' && github.event.action == 'ready_for_review' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          RUN="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$HEAD&event=pull_request&status=success&per_page=5" --jq '.workflow_runs[0].id // empty')"
+          [ -n "$RUN" ] || { echo "No passing run of $HEAD yet: running everything."; exit 0; }
+          # it must have run (not skipped) and passed the jobs it stands in for
+          PASSED="$(gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion == "success") | .name] | map(select(test("^(Lint, Typecheck, and Database rules|Unit tests [1-4]/4)$"))) | length')"
+          if [ "$PASSED" = 5 ]; then
+            echo "reuse_run=$RUN" >> "$GITHUB_OUTPUT"
+            echo "Validate, unit shards and build already passed on $HEAD in run $RUN: not repeated." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Run $RUN did not pass validate and all four unit shards: running everything."
+          fi
 
   # Docs-only pull requests: just the tests that read a doc file.
   docs_checks:
@@ -169,7 +226,7 @@ jobs:
   validate:
     name: Lint, Typecheck, and Database rules
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -231,7 +288,7 @@ jobs:
         run: |
           set +e
           set -o pipefail
-          node --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-affected-tests.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs scripts/kev-check.test.mjs 2>&1 | tee test-shard.log
+          node --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-affected-tests.test.mjs scripts/e2e-shard-plan.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs scripts/kev-check.test.mjs 2>&1 | tee test-shard.log
           status=$?
           if [ "$status" -ne 0 ]; then
             node scripts/ci-annotate-test-failures.mjs
@@ -281,7 +338,7 @@ jobs:
   unit:
     name: Unit tests ${{ matrix.shard }}/4
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -367,17 +424,22 @@ jobs:
           DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
           UNIT_RESULT: ${{ needs.unit.result }}
           DOCS_RESULT: ${{ needs.docs_checks.result }}
+          REUSE_RUN: ${{ needs.changes.outputs.reuse_run }}
         run: |
+          if [ -n "$REUSE_RUN" ]; then
+            echo "The four unit parts and their coverage gate passed on this commit in run $REUSE_RUN." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ "$DOCS_ONLY" = true ]; then test "$DOCS_RESULT" = success; else test "$UNIT_RESULT" = success; fi
 
       - name: Checkout repository
-        if: ${{ needs.changes.outputs.docs_only != 'true' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
       - name: Collect the coverage of the four parts
-        if: ${{ needs.changes.outputs.docs_only != 'true' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: coverage-shard-*
@@ -385,18 +447,18 @@ jobs:
           merge-multiple: true
 
       - name: Coverage gate (all parts merged)
-        if: ${{ needs.changes.outputs.docs_only != 'true' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' }}
         run: |
           test "$(ls coverage/shard-*.lcov | wc -l)" -eq 4
           npm run coverage:gate
 
       # D-40: coverage per folder (every folder with its own files and everything under it), on the run page and kept
       - name: Coverage per folder (summary)
-        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && hashFiles('coverage/folders.md') != '' }}
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
         run: cat coverage/folders.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the coverage per folder
-        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && hashFiles('coverage/folders.md') != '' }}
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-per-folder
@@ -418,7 +480,7 @@ jobs:
     # (`scripts/ci-build-inputs.test.mjs` walks the two entry graphs and proves it), so the check
     # reports "skipped" instead of rebuilding the same output. The exception is the three tests that
     # assert on dist/ (BUNDLE_INVARIANT_TESTS): their artifact assertions run only in this job.
-    if: ${{ needs.changes.outputs.build_mode == 'full' }}
+    if: ${{ needs.changes.outputs.build_mode == 'full' && needs.changes.outputs.reuse_run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # SEC-9(c) / DEF-117: on a push to main this job also signs a build-provenance record (which
@@ -479,7 +541,7 @@ jobs:
   timezones:
     name: Unit tests in ${{ matrix.tz }} (${{ matrix.shard }}/${{ needs.changes.outputs.unit_shards == '[1]' && '1' || '3' }})
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.unit_selection != 'none' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier == 'full' && needs.changes.outputs.unit_selection != 'none' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -556,7 +618,7 @@ jobs:
   currencies:
     name: Unit tests on ${{ matrix.currency }} books (${{ matrix.shard }}/${{ needs.changes.outputs.unit_shards == '[1]' && '1' || '3' }})
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.unit_selection != 'none' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier == 'full' && needs.changes.outputs.unit_selection != 'none' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -688,17 +750,29 @@ jobs:
       - name: Prepare the test database (Supabase migrations)
         run: npm run db:test-setup
 
+      # Shards balanced by measured time, not by test count (owner, 9 Dec): each shard takes the spec
+      # files scripts/e2e-shard-plan.mjs gives it from the list Playwright itself makes, weighted by
+      # e2e/shard-timings.json. Every listed file goes to exactly one shard.
+      - name: Choose this shard's spec files
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          node_modules/.bin/playwright test --list --project=chromium --reporter=json > "$RUNNER_TEMP/browser-list.json"
+          node scripts/e2e-shard-plan.mjs --list "$RUNNER_TEMP/browser-list.json" --shard "$SHARD" --of 5 > "$RUNNER_TEMP/shard-files.txt"
+
       - name: Run all browser tests across isolated shards
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/playwright-results-${{ matrix.shard }}.json
           WATCH_REPORT: test-results/playwright-live-${{ matrix.shard }}.json
         run: |
           set +e
+          mapfile -t SHARD_FILES < "$RUNNER_TEMP/shard-files.txt"
           # The live reporter writes running tests before Playwright finishes; the final JSON
           # reporter is separate. A test past eight minutes is named in annotations.
           WATCH_LIMIT_MINUTES=8 node scripts/watch-hung-tests.mjs &
           watcher=$!
-          npm run test:e2e -- --project=chromium --shard=${{ matrix.shard }}/5 --reporter=list,json,blob,./scripts/playwright-live-reporter.mjs
+          npm run test:e2e -- --project=chromium "${SHARD_FILES[@]}" --reporter=list,json,blob,./scripts/playwright-live-reporter.mjs
           browser_exit=$?
           kill "$watcher" 2>/dev/null
           node scripts/playwright-ci-feedback.mjs "$PLAYWRIGHT_JSON_OUTPUT_NAME"
@@ -795,7 +869,7 @@ jobs:
     steps:
       - name: Browser execution skipped for unit-test-only or docs-only change
         if: ${{ needs.changes.outputs.browser_mode == 'skip' }}
-        run: echo "No browser tests required for this safe change scope. Full E2E runs on main."
+        run: echo "No browser tests required for this change scope (or a push to main; all browser shards run nightly)."
       - if: ${{ needs.changes.outputs.browser_mode != 'skip' }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -943,3 +1017,34 @@ jobs:
           LF_REQUIRE_PRODUCTION_SECURITY=1 \
           PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 \
           node_modules/.bin/playwright test e2e/cross-engine-security.spec.ts e2e/cross-engine-excel.spec.ts --project=chromium --project=firefox --project=webkit
+
+  # The nightly full tier failed: open an issue (or comment on the open one) so it is the first thing fixed
+  # the next morning (owner, 9 Dec: main runs the quick set per merge, everything nightly). Only the
+  # nightly run writes, and only to issues; the text names the run and the failed jobs, nothing else.
+  nightly_report:
+    name: Nightly failure report
+    needs: [changes, validate, unit, unit_gate, build, timezones, currencies, e2e_shards, e2e, security_cross_engine]
+    if: ${{ always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          FAILED="$(node -e 'const n=JSON.parse(process.env.RESULTS);console.log(Object.entries(n).filter(([,v])=>v.result==="failure"||v.result==="cancelled").map(([k,v])=>`- ${k}: ${v.result}`).join("\n"))')"
+          TITLE="Nightly full CI failed on main"
+          BODY="$(printf 'The nightly full CI run on main (%s) did not pass:\n\n%s\n\nRun: %s\n\nFix this before new work: since 9 Dec a merge to main runs only the quick set, so this run is the first to see time-zone, currency and browser failures (docs/CI_STRATEGY.md \"Nightly full tier\").' "$SHA" "$FAILED" "$RUN_URL")"
+          OPEN="$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null and .title == \"$TITLE\")][0].number // empty")"
+          if [ -n "$OPEN" ]; then
+            gh api -X POST "repos/$REPO/issues/$OPEN/comments" -f body="$BODY" > /dev/null
+            echo "Commented on issue #$OPEN"
+          else
+            gh api -X POST "repos/$REPO/issues" -f title="$TITLE" -f body="$BODY" --jq '"Opened issue #\(.number)"'
+          fi

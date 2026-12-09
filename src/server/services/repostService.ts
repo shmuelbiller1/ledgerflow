@@ -31,7 +31,7 @@ import { formatTzDate } from '../../lib/calendarDate';
 import { INVOICE_COGS_TYPE } from '../../services/invoiceCogs';
 import { DELIVERY_COGS_TYPE } from '../../lib/deliveries';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
-import { compareMoves, type StockMove } from '../../lib/stockMoves';
+import { compareMoves, ownedStockMoves, type StockMove } from '../../lib/stockMoves';
 import type { Transaction } from '../../types';
 import { movingAverageCents, unitCostMicroCentsOf } from './cogsStockService';
 import { ledgerWrite } from './ledgerDoor';
@@ -224,8 +224,10 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
     return result;
   }
 
-  const moves = (await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId))).docs
-    .map(d => ({ ...d.data(), id: d.id }) as Move);
+  const moves = ownedStockMoves(
+    (await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId))).docs
+      .map(d => ({ ...d.data(), id: d.id }) as Move),
+  );
   // no opening basis: the first move kept starts from stock whose average is not in the history (finding 6)
   const first = [...moves].sort((a, b) => compareMoves({ ...a, date: '' }, { ...b, date: '' }))[0];
   if (first && round6(Number(first.quantityBefore) || 0) !== 0) {

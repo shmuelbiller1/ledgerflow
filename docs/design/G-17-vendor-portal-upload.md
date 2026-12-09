@@ -15,9 +15,10 @@ This note is the security review the tracker asks for. Code follows it in small 
   the token record, never from anything in the request.
 - **Lifetime:** expires after 90 days by default (owner can choose 7–365). Can be revoked at once.
 - **Who manages links:** owner or accountant, signed in as a person (no API key), through two registered commands,
-  `vendor.portallink.create` and `vendor.portallink.revoke`, each with an audit line.
-- **Lookup:** by the hash, in one indexed read. Unknown, expired and revoked links all give the **same 404**,
-  so a guesser learns nothing.
+  `vendor.portallinkcreate` and `vendor.portallinkrevoke` (one dot, like `portal.linkcreate`), each with an audit line.
+- **Lookup:** by the hash, in one indexed read (`findLiveVendorLink`). Unknown, expired and revoked links, and links
+  whose vendor was deleted, merged away or blocked, all give the **same 404**, so a guesser learns nothing. The
+  lookup also refuses a malformed token; the upload route checks the shape first and answers 400 (§2).
 
 ## 2. The upload endpoint
 

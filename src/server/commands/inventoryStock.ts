@@ -1,4 +1,6 @@
-import { z } from 'zod';
+import { ACCOUNTANTS } from './types';
+import { optionalNonempty, nonempty, integer, trimmedText, isoDayShape, optionalTrimmedText200, optionalText200, nonnegativeInteger, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../../lib/calendarDate';
 import { cogsInTransaction, prepareCogs, type CogsAccounts, type CogsResult } from '../services/cogsRecognitionService';
@@ -13,7 +15,8 @@ import type { CommandDefinition } from './types';
  */
 
 export const STOCK_ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
-const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const STOCK_PERIOD_REFUSAL = { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' } as const;
+const DAY = isoDayShape;
 
 /** The workspace-local date the legacy routes defaulted to. */
 export const todayIn = (workspace: Record<string, unknown>) =>
@@ -23,11 +26,11 @@ export const todayIn = (workspace: Record<string, unknown>) =>
 
 export const inventoryCogsInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  itemId: z.string().min(1),
-  quantitySold: z.number().int().positive('quantitySold must be a positive integer.'),
-  inventoryAccountId: z.string().min(1),
-  cogsAccountId: z.string().min(1),
+  workspaceId: optionalNonempty,
+  itemId: nonempty,
+  quantitySold: integer.positive('quantitySold must be a positive integer.'),
+  inventoryAccountId: nonempty,
+  cogsAccountId: nonempty,
   date: DAY.optional(),
 }).strict();
 type InventoryCogsInput = z.output<typeof inventoryCogsInput>;
@@ -83,7 +86,7 @@ export const inventoryCogsCommand: CommandDefinition<typeof inventoryCogsInput, 
       { code: 'INVALID_INPUT', when: 'A field is missing, the quantity is not a positive whole number, or an account is not in this workspace.', next: 'Send the item, a whole quantity above zero, and two accounts of this workspace.' },
       { code: 'NOT_FOUND', when: 'The item is not in this workspace.', next: 'Choose an item of this workspace.' },
       { code: 'CONFLICT', when: 'There are fewer units on hand than the quantity sold.', next: 'Check the quantity on hand, or adjust the stock first.' },
-      { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+      STOCK_PERIOD_REFUSAL,
     ],
   },
 };
@@ -92,28 +95,28 @@ export const inventoryCogsCommand: CommandDefinition<typeof inventoryCogsInput, 
 
 export const inventoryAdjustInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  itemId: z.string().min(1),
+  workspaceId: optionalNonempty,
+  itemId: nonempty,
   quantityChange: z.number().finite().refine(n => n !== 0, 'Enter a quantity to add or remove'),
-  unitCostCents: z.number().int().nonnegative().optional(),
-  inventoryAccountId: z.string().min(1),
-  offsetAccountId: z.string().min(1),
+  unitCostCents: nonnegativeInteger.optional(),
+  inventoryAccountId: nonempty,
+  offsetAccountId: nonempty,
   type: z.enum(['purchase', 'opening', 'adjustment']).default('adjustment'),
-  reason: z.string().max(200).optional(),
+  reason: optionalText200,
   date: DAY.optional(),
-  locationId: z.string().trim().max(200).optional(),
+  locationId: optionalTrimmedText200,
 }).strict();
 type InventoryAdjustInput = z.output<typeof inventoryAdjustInput>;
 
 export const inventoryCountInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  inventoryAccountId: z.string().min(1),
-  offsetAccountId: z.string().min(1),
-  reason: z.string().max(200).optional(),
+  workspaceId: optionalNonempty,
+  inventoryAccountId: nonempty,
+  offsetAccountId: nonempty,
+  reason: optionalText200,
   date: DAY.optional(),
-  locationId: z.string().trim().max(200).optional(),
-  counts: z.array(z.object({ itemId: z.string().min(1), counted: z.number().finite().nonnegative() }).strict()).min(1).max(2000),
+  locationId: optionalTrimmedText200,
+  counts: z.array(z.object({ itemId: nonempty, counted: z.number().finite().nonnegative() }).strict()).min(1).max(2000),
 }).strict();
 type InventoryCountInput = z.output<typeof inventoryCountInput>;
 
@@ -210,7 +213,7 @@ function stockCommand<Input extends InventoryAdjustInput | InventoryCountInput>(
         { code: 'INVALID_INPUT', when: 'A field is missing, a quantity is zero, or the two accounts are the same.', next: 'Fix the named field; a change is never zero.' },
         { code: 'NOT_FOUND', when: 'An item or an account is not in this workspace.', next: 'Use items and accounts of this workspace.' },
         { code: 'CONFLICT', when: 'The change would take the quantity below zero, or nothing would change.', next: 'Check the quantity on hand first.' },
-        { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+        STOCK_PERIOD_REFUSAL,
       ],
     },
   };
@@ -234,12 +237,12 @@ export const inventoryCountCommand = stockCommand(
 
 export const inventoryRevalueInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  itemId: z.string().min(1),
-  newUnitCostCents: z.number().int().nonnegative(),
-  inventoryAccountId: z.string().min(1),
-  offsetAccountId: z.string().min(1),
-  reason: z.string().trim().min(1, 'Say why the cost changes').max(200),
+  workspaceId: optionalNonempty,
+  itemId: nonempty,
+  newUnitCostCents: nonnegativeInteger,
+  inventoryAccountId: nonempty,
+  offsetAccountId: nonempty,
+  reason: trimmedText.min(1, 'Say why the cost changes').max(200),
   requestId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/, 'A revaluation needs a request id'),
   date: DAY.optional(),
 }).strict();
@@ -261,7 +264,7 @@ const revalueFor = (ctx: { workspaceId: string; actor: string; workspace: Record
 export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueInput, StockRevaluationResult, StockRevaluationSetup> = {
   name: 'inventory.revalue', apiKeyScope: 'write:transactions',
   input: inventoryRevalueInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   dated: 'date',
   async prepare(ctx, input: InventoryRevalueInput) {
     return prepareRevalueStock(ctx.db, revalueFor(ctx, input));
@@ -312,11 +315,10 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
       { code: 'INVALID_INPUT', when: 'The new cost, the reason or the request id is invalid, the date is after today, or an account is the wrong kind.', next: 'Fix the field; a revaluation takes effect from today.' },
       { code: 'NOT_FOUND', when: 'The item or an account is not in this workspace.', next: 'Use items and accounts of this workspace.' },
       { code: 'CONFLICT', when: 'The cost already is that, no stock is on hand, the change is under a cent, or the stock moved after the date.', next: 'Date the revaluation on or after the last stock change.' },
-      { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+      STOCK_PERIOD_REFUSAL,
     ],
   },
 };
-
 
 /** Whole cents as money, the way the screens show it. */
 export function money(cents: number): string {

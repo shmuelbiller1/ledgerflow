@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import stableIds from './command-fragment-ids.json';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
@@ -66,15 +68,17 @@ function sharedFragments(values: unknown[]): SharedFragments {
     }
   };
   values.forEach(visit);
+  // Preserve main's existing generated identifiers. New fragments use their content hash,
+  // never their position in the global list: adding a command must not rewrite other schemas.
   const entries = [...occurrences.entries()]
     .filter(([, fragment]) => fragment.count > 1)
     .sort(([left], [right]) => left.length - right.length || byCodeUnit(left, right))
-    .map(([key, fragment], index) => ({
-      key,
-      value: fragment.value,
-      localName: `schemaPart${index}`,
-      propertyName: `part${index}`,
-    }));
+    .map(([key, fragment]) => {
+      const digest = createHash('sha256').update(key).digest('hex');
+      const legacyId = (stableIds.fragments as Record<string, number>)[digest];
+      const id = legacyId === undefined ? `_${digest}` : String(legacyId);
+      return { key, value: fragment.value, localName: `schemaPart${id}`, propertyName: `part${id}` };
+    });
   return { entries, byKey: new Map(entries.map(entry => [entry.key, entry])) };
 }
 
@@ -166,7 +170,9 @@ export function renderCommandArtifacts(): Record<string, string> {
   }));
   const manifestEntriesByArea = new Map<string, string[]>();
   const schemaImportsByArea = new Map<string, string[]>();
-  definitions.forEach((definition, index) => {
+  definitions.forEach(definition => {
+    const legacyId = (stableIds.commands as Record<string, number>)[definition.name];
+    const index = legacyId === undefined ? `_${definition.name.replace('.', '_')}` : String(legacyId);
     const { inputSchema: _inputSchema, ...entry } = definition;
     // compact entries: the manifests are bundled into the server build un-minified, so the
     // pretty-printed form costs bundle bytes for no readability gain (the source is generated).

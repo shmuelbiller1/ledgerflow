@@ -295,14 +295,16 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" />
                 </div>
                 <p id="inv-trade-help" className="md:col-span-2 text-xs text-[var(--muted)]">For goods sold to or bought from other EU countries: the Intrastat report (Reports → Tax) groups them by this code and adds up their mass. Leave blank otherwise.</p>
-                <div className="space-y-2 md:col-span-2">
-                  <label htmlFor="inv-consignment" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Consignment</label>
-                  <select id="inv-consignment" name="consignment" defaultValue={editingItem?.consignment || ''}
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold">
-                    {CONSIGNMENT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                  <p className="text-xs text-[var(--muted)]">Consignment stock is reported on Inventory at the item&rsquo;s cost; it never posts to the books by itself.</p>
-                </div>
+                {editingItem?.consignment ? (
+                  <div className="space-y-2 md:col-span-2">
+                    <label htmlFor="inv-consignment" className="text-xs font-bold text-amber-600 uppercase tracking-widest">Legacy consignment mark (retired)</label>
+                    <select id="inv-consignment" name="consignment" defaultValue={editingItem.consignment}
+                      className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold">
+                      {CONSIGNMENT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                    <p className="text-xs text-[var(--muted)]">Consignment is now tracked per Location label (Inventory → Consignment stock). Choose Regular stock here once you have moved this item&rsquo;s stock to a consignee or consignor location.</p>
+                  </div>
+                ) : null}
                 <div className="space-y-2">
                   <label htmlFor="inv-reorder-point" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Reorder Point</label>
                   <input 

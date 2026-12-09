@@ -1,4 +1,7 @@
-import { z } from 'zod';
+import { WRITERS } from './types';
+import { id200, unknownDict, trimmedNonempty, integer, optionalText, optionalBool, nonempty, optionalId200, trimmedId200, optionalText200, optionalText100, z } from '../../lib/validation';
+import { writerRoleRequired } from './sharedRefusals';
+
 import { HttpError } from '../auth/requestUser';
 import type { Customer, EntityMetadata, InventoryItem, Invoice } from '../../types';
 import {
@@ -16,44 +19,44 @@ import { normalizeSerial } from '../../lib/serialNumbers';
 import { mergeMetadataPatch } from '../../lib/metadataPatch';
 import type { CommandContext, CommandDefinition } from './types';
 
-const optionalId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash').optional();
-const requiredId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
-const workspaceIdInput = z.string().min(1).max(200).optional();
-const customerMetadataInput = z.record(z.string(), z.unknown())
+const optionalId = id200.refine(id => !id.includes('/'), 'Id cannot contain a slash').optional();
+const requiredId = id200.refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const workspaceIdInput = optionalId200;
+const customerMetadataInput = unknownDict
   .refine(metadata => !Object.hasOwn(metadata, WARRANTIES_METADATA_FIELD) && !Object.hasOwn(metadata, RMAS_METADATA_FIELD),
     'Warranty and return-authorization history can only be changed through their dedicated workflows.')
   .optional();
 
 const customerFields = {
-  name: z.string().trim().min(1).max(200),
+  name: trimmedId200,
   email: z.string().max(320).optional(),
-  phone: z.string().max(100).optional(),
-  status: z.string().trim().min(1).max(40).optional(),
+  phone: optionalText100,
+  status: trimmedNonempty.max(40).optional(),
   pipelineStage: z.enum(['lead', 'qualified', 'proposal', 'won', 'lost', 'delinquent', 'inactive']).optional(),
   customerSegment: z.enum(['high-value', 'repeat', 'service-tier', 'standard']).optional(),
-  expectedRevenueCents: z.number().int().safe().optional(),
+  expectedRevenueCents: integer.safe().optional(),
   probability: z.number().min(0).max(1).optional(),
   score: z.number().optional(),
   tags: z.array(z.string()).optional(),
   metadata: customerMetadataInput,
-  notes: z.string().optional(),
-  isForeign: z.boolean().optional(),
-  address: z.string().optional(),
+  notes: optionalText,
+  isForeign: optionalBool,
+  address: optionalText,
   currency: z.string().max(10).optional(),
-  deliveryMethod: z.string().optional(),
-  linkedVendorId: z.string().max(200).optional(),
-  groupId: z.string().optional(),
+  deliveryMethod: optionalText,
+  linkedVendorId: optionalText200,
+  groupId: optionalText,
   contacts: z.array(z.unknown()).optional(),
   noteLog: z.array(z.unknown()).optional(),
-  noReminders: z.boolean().optional(),
-  noStatements: z.boolean().optional(),
+  noReminders: optionalBool,
+  noStatements: optionalBool,
 };
 
 const CustomerRecordSchema = z.object({
   id: optionalId,
   workspaceId: workspaceIdInput,
   ...customerFields,
-  importBatchId: z.string().optional(),
+  importBatchId: optionalText,
 }).strict();
 const CustomerUpdateDataSchema = z.object(customerFields).strict().partial();
 
@@ -106,7 +109,7 @@ async function assertNameAvailable(
 export const customerCreateCommand: CommandDefinition<typeof customerCreateInput, CustomerResult> = {
   name: 'customer.create', apiKeyScope: 'write:customers',
   input: customerCreateInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: CustomerCreateInput) {
     const customer = input.customer;
     assertCustomerWorkspace(ctx.workspaceId, customer.workspaceId);
@@ -153,7 +156,7 @@ export const customerCreateCommand: CommandDefinition<typeof customerCreateInput
 export const customerUpdateCommand: CommandDefinition<typeof customerUpdateInput, CustomerResult> = {
   name: 'customer.update', apiKeyScope: 'write:customers',
   input: customerUpdateInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: CustomerUpdateInput) {
     const ref = ctx.db.collection('customers').doc(input.id);
     const snapshot = await tx.get(ref);
@@ -197,13 +200,13 @@ export const customerUpdateCommand: CommandDefinition<typeof customerUpdateInput
 };
 
 const warrantyIdentitySchema = z.object({
-  id: z.string().min(1).max(1000),
+  id: nonempty.max(1000),
   workspaceId: requiredId,
   customerId: requiredId,
   invoiceId: requiredId,
   invoiceLineId: requiredId,
   itemId: requiredId,
-  serial: z.string().min(1).max(80),
+  serial: nonempty.max(80),
 }).strict();
 export const warrantyUpdateInput = z.object({ candidate: warrantyIdentitySchema, endDate: z.string().max(100) }).strict();
 
@@ -272,7 +275,7 @@ const warrantyExample = {
 export const warrantyUpdateCommand: CommandDefinition<typeof warrantyUpdateInput, WarrantyUpdateResult> = {
   name: 'warranty.update', apiKeyScope: 'write:customers',
   input: warrantyUpdateInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: WarrantyUpdateInput) {
     const { customer, candidate } = await resolveWarrantyCandidate(ctx, tx, input.candidate);
     const existing = warrantyRecordForCandidate(savedWarrantyRecords(customer, candidate.customerId, ctx.workspaceId), candidate);
@@ -318,7 +321,7 @@ export const warrantyUpdateCommand: CommandDefinition<typeof warrantyUpdateInput
     refusals: [
       { code: 'INVALID_INPUT', when: 'The selected serial or warranty end date is invalid.', next: 'Choose an issued invoice serial and enter a real calendar date.' },
       { code: 'CONFLICT', when: 'The customer, invoice line, or serial changed before the update.', next: 'Reload the warranty register and select the current serial row.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleRequired,
     ],
   },
 };
