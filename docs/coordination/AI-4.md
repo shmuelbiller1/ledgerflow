@@ -91,3 +91,10 @@ never invent an account or a rate, posting goes through the server.
 - [x] **D-73 Print: print stylesheet for invoices and reports (no navigation, page breaks)** — already on main (ticked 4 Dec, AI #5): `src/index.css` print rules (Y-19, A-17, A-218, H-7) + `e2e/print-styles.spec.ts`, `print-root-guard`/`print-light-guard` tests
 
 **UI design batch (owner, 18 Oct) — follow `docs/UI_GUIDE.md`; before/after screenshots in each PR; do D-45 and D-46 first.**
+
+## Current security follow-up
+
+- [x] Stable command-generator/deployment hardening — #1283 merged (separate from security).
+- [~] SEC-1/SEC-2 persisted HTTP/SQL matrix and foreign-party commit fix — #1289. Author checks: 12 live tests pass in USD/JPY/KWD; 300 SQL probes; exact receipt/application/void journals; 86 neighboring and 23 additional boundary tests pass. Independent audit and final-head full CI pending; broader SEC-1/2 review not certified.
+- [~] SEC-10: enforcement tests retained; owner default-on decision outstanding.
+- [~] A-166/A-290/A-293/A-294 and E-33: official-source/external simulator evidence outstanding; no fabricated acceptance.
