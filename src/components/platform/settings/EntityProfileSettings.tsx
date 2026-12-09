@@ -7,7 +7,7 @@ import { db } from '../../../firebase';
 import { doc, getDoc } from '../../../lib/db/firestore';
 import {
   entityProfilesProblem, TAX_ID_KINDS, TAX_ID_KIND_LABELS,
-  type EntityProfile, type EntityProfiles, type TaxIdKind,
+  type EntityProfile, type EntityProfiles, type EntityTaxId, type TaxIdKind,
 } from '../../../lib/entityProfiles';
 import { MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
 import { useUIStore } from '../../../stores/useUIStore';
@@ -154,6 +154,17 @@ function ScopedEntityProfiles() {
     const address = { line1: editing.draft.address?.line1 || '', ...editing.draft.address, ...part };
     change({ ...editing.draft, address: address.line1 || Object.values(address).some((value, i) => i > 0 && value) ? address : undefined });
   }
+  /** Patch one tax id row by position — the three row inputs share this. */
+  function setTaxId(at: number, patch: Partial<EntityTaxId>) {
+    if (!editing || busy) return;
+    change({ ...editing.draft, taxIds: (editing.draft.taxIds || []).map((row, i) => i === at ? { ...row, ...patch } : row) });
+  }
+  /** One address line of the form — the six address inputs share this. */
+  const addressInput = (draft: EntityProfile, key: keyof NonNullable<EntityProfile['address']>, label: string, id: string, max: number) => (
+    <label className="block text-xs">{label}<input className={field} data-testid={id}
+      value={String(draft.address?.[key] ?? '')} maxLength={max}
+      onChange={event => changeAddress({ [key]: event.target.value || undefined } as Partial<NonNullable<EntityProfile['address']>>)} /></label>
+  );
   function pickLogo(file: File | undefined) {
     if (!file || !editing || busy) return;
     if (!['image/png', 'image/jpeg'].includes(file.type)) { setError(copy.logoType); return; }
@@ -237,22 +248,22 @@ function ScopedEntityProfiles() {
         <label className="block">{copy.legalNameLabel}<input className={field} data-testid="entity-legal-name-input" value={editing.draft.legalName || ''} maxLength={200} placeholder={copy.legalNameHint} onChange={event => change({ ...editing.draft, legalName: event.target.value || undefined })} /></label>
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.taxIds} ({copy.taxIdRows((editing.draft.taxIds || []).length)})</legend>
           {(editing.draft.taxIds || []).map((taxId, rowIndex) => <div key={editing.rowKeys[rowIndex]} className="grid grid-cols-1 sm:grid-cols-[100px_150px_1fr_auto] gap-2" data-testid={`entity-tax-id-row-${rowIndex}`}>
-            <label className="block text-xs">{copy.country}<input className={field} data-testid={`entity-tax-id-country-${rowIndex}`} value={taxId.country} maxLength={2} placeholder="IL" onChange={event => change({ ...editing.draft, taxIds: (editing.draft.taxIds || []).map((row, i) => i === rowIndex ? { ...row, country: event.target.value.toUpperCase() } : row) })} /></label>
-            <label className="block text-xs">{copy.kind}<select className={field} data-testid={`entity-tax-id-kind-${rowIndex}`} value={taxId.kind} onChange={event => change({ ...editing.draft, taxIds: (editing.draft.taxIds || []).map((row, i) => i === rowIndex ? { ...row, kind: event.target.value as TaxIdKind } : row) })}>{TAX_ID_KINDS.map(kind => <option key={kind} value={kind}>{TAX_ID_KIND_LABELS[kind][language === 'he' ? 'he' : 'en']}</option>)}</select></label>
-            <label className="block text-xs">{copy.value}<input className={field} data-testid={`entity-tax-id-value-${rowIndex}`} value={taxId.value} maxLength={64} onChange={event => change({ ...editing.draft, taxIds: (editing.draft.taxIds || []).map((row, i) => i === rowIndex ? { ...row, value: event.target.value } : row) })} /></label>
+            <label className="block text-xs">{copy.country}<input className={field} data-testid={`entity-tax-id-country-${rowIndex}`} value={taxId.country} maxLength={2} placeholder="IL" onChange={event => setTaxId(rowIndex, { country: event.target.value.toUpperCase() })} /></label>
+            <label className="block text-xs">{copy.kind}<select className={field} data-testid={`entity-tax-id-kind-${rowIndex}`} value={taxId.kind} onChange={event => setTaxId(rowIndex, { kind: event.target.value as TaxIdKind })}>{TAX_ID_KINDS.map(kind => <option key={kind} value={kind}>{TAX_ID_KIND_LABELS[kind][language === 'he' ? 'he' : 'en']}</option>)}</select></label>
+            <label className="block text-xs">{copy.value}<input className={field} data-testid={`entity-tax-id-value-${rowIndex}`} value={taxId.value} maxLength={64} onChange={event => setTaxId(rowIndex, { value: event.target.value })} /></label>
             <button type="button" onClick={() => setEditing({ ...editing, draft: { ...editing.draft, taxIds: (editing.draft.taxIds || []).filter((_, i) => i !== rowIndex) }, rowKeys: editing.rowKeys.filter((_, i) => i !== rowIndex) })} data-testid={`entity-tax-id-remove-${rowIndex}`} className="min-h-11 border rounded px-3 text-xs">{copy.remove}</button>
           </div>)}
           <button type="button" disabled={(editing.draft.taxIds || []).length >= 10} onClick={() => setEditing({ ...editing, draft: { ...editing.draft, taxIds: [...(editing.draft.taxIds || []), { country: '', kind: 'vat', value: '' }] }, rowKeys: [...editing.rowKeys, crypto.randomUUID()] })} data-testid="entity-tax-id-add" className="min-h-11 border rounded px-3 text-xs">{copy.addTaxId}</button>
         </fieldset>
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.addressLegend}</legend>
-          <label className="block text-xs">{copy.line1}<input className={field} data-testid="entity-address-line1" value={editing.draft.address?.line1 || ''} maxLength={200} onChange={event => changeAddress({ line1: event.target.value })} /></label>
-          <label className="block text-xs">{copy.line2}<input className={field} data-testid="entity-address-line2" value={editing.draft.address?.line2 || ''} maxLength={200} onChange={event => changeAddress({ line2: event.target.value || undefined })} /></label>
+          {addressInput(editing.draft, 'line1', copy.line1, 'entity-address-line1', 200)}
+          {addressInput(editing.draft, 'line2', copy.line2, 'entity-address-line2', 200)}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <label className="block text-xs">{copy.city}<input className={field} data-testid="entity-address-city" value={editing.draft.address?.city || ''} maxLength={100} onChange={event => changeAddress({ city: event.target.value || undefined })} /></label>
-            <label className="block text-xs">{copy.region}<input className={field} data-testid="entity-address-region" value={editing.draft.address?.region || ''} maxLength={100} onChange={event => changeAddress({ region: event.target.value || undefined })} /></label>
-            <label className="block text-xs">{copy.postal}<input className={field} data-testid="entity-address-postal" value={editing.draft.address?.postalCode || ''} maxLength={40} onChange={event => changeAddress({ postalCode: event.target.value || undefined })} /></label>
+            {addressInput(editing.draft, 'city', copy.city, 'entity-address-city', 100)}
+            {addressInput(editing.draft, 'region', copy.region, 'entity-address-region', 100)}
+            {addressInput(editing.draft, 'postalCode', copy.postal, 'entity-address-postal', 40)}
           </div>
-          <label className="block text-xs">{copy.countryAddress}<input className={field} data-testid="entity-address-country" value={editing.draft.address?.country || ''} maxLength={100} onChange={event => changeAddress({ country: event.target.value || undefined })} /></label>
+          {addressInput(editing.draft, 'country', copy.countryAddress, 'entity-address-country', 100)}
         </fieldset>
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.logoLegend}</legend>
           <input type="file" accept="image/png,image/jpeg" data-testid="entity-logo-input" className="text-xs" onChange={event => pickLogo(event.target.files?.[0])} />
