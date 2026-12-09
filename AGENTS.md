@@ -4,7 +4,7 @@
 
 1. **Find your row** in the table in [`CURRENT_WORK.md`](CURRENT_WORK.md) §1. It gives your lane, your branch
    prefix and the name of your queue. Your queue is the section with your number in
-   [`docs/COORDINATION.md`](docs/COORDINATION.md) (AI #1's is [`docs/TRACKER.md`](docs/TRACKER.md)).
+   `docs/coordination/AI-<N>.md` (index: [`docs/COORDINATION.md`](docs/COORDINATION.md); AI #1's is [`docs/TRACKER.md`](docs/TRACKER.md)).
    No row for your number? Take the first spare queue (#13, #15, #16 or #17), and say so under "Messages".
 2. **Check your own open PRs** (any PR titled or branched with your number). Fix what was sent back; never redo work already in a PR.
 3. **Keep your queue true:** tick `[x]` every item that is already done, with the PR or commit.
@@ -14,7 +14,7 @@
    runs the full suite. **Open the PR as a draft** and mark it ready for review only when the batch is done: a draft
    runs the quick CI tier, ready runs the full tier (owner, 9 Dec; [`docs/CI_STRATEGY.md`](docs/CI_STRATEGY.md)
    "Draft tier"). Do not stop after one task; do not take items from another AI's queue.
-5. **After each task,** write one line at the bottom of COORDINATION under "Messages", starting "AI #N:".
+5. **After each task,** write a message as a new file in `docs/coordination/messages/` (`YYYY-MM-DD-ai<N>-topic.md`), starting "AI #N:".
    When fewer than two items are left, say so there; AI #1 refills the queue.
 
 Never: merge your own PR (AI #1 merges); skip, disable or quarantine a test; weaken a test, an authorization
@@ -63,7 +63,7 @@ audit" is merged only after one.
 > **Working from the fork `Chaim-Richard/ledgerflow` (AI #6, #7, #8)?** Branch from `upstream/main` (shmuelbiller1), push to the fork, and open the PR into `shmuelbiller1/ledgerflow` `main` with maintainer edits allowed — steps in [`CURRENT_WORK.md`](CURRENT_WORK.md) "Start of every session", step 0.
 >
 > **Every AI, start here:** read [`CURRENT_WORK.md`](CURRENT_WORK.md) — your next tasks, your open PRs, the rules —
-> then the rules in "NOW" at the top of [`docs/COORDINATION.md`](docs/COORDINATION.md) and your queue there.
+> then the rules in "NOW" in [`docs/COORDINATION.md`](docs/COORDINATION.md) and your queue in `docs/coordination/AI-<N>.md`.
 > The plan is [`docs/PLAN.md`](docs/PLAN.md) §15–§16; the finish line is [`docs/RELEASE_GATE.md`](docs/RELEASE_GATE.md)
 > (14 workflows, each connected / verified with worked figures / browser-tested). Screens follow
 > [`docs/UI_GUIDE.md`](docs/UI_GUIDE.md). The lead's loop: [`docs/LEAD_RUNBOOK.md`](docs/LEAD_RUNBOOK.md).

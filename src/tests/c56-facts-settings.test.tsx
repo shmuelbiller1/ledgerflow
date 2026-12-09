@@ -8,45 +8,19 @@
  * workspace's FACT_SOURCES_SET audit line.
  */
 import './helpers/dom';
-import test, { afterEach, beforeEach, mock } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import FactsSettings from '../components/platform/settings/FactsSettings';
-import { auth, db } from '../firebase';
-import { getSupabase } from '../lib/db/client';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
-import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
-import type { Workspace } from '../types';
+import { api, settingsScreenHarness } from './helpers/settingsScreenHarness';
 import type { FactSources } from '../lib/rules/facts';
 
-const realFetch = globalThis.fetch;
-let workspace: Workspace;
-let latest: Workspace;
-function api(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }); }
-
-beforeEach(() => {
-  workspace = setComponentWorkspace();
-  latest = structuredClone(workspace);
-  auth.currentUser = useAuthStore.getState().user;
-  useLedgerStore.setState({ dimensionNodes: [{ id: 'entity', dimensionId: 'world', description: 'Entity' }], truncatedCollections: {}, auditLogs: [] });
-  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: { id: workspace.id, data: latest }, error: null }) };
-  mock.method(db, 'client', () => ({ from: () => query }) as unknown as ReturnType<typeof db.client>);
-  globalThis.fetch = async () => api({ message: 'Unexpected request' }, 500);
-  markComponentCollectionsLoaded('auditLogs');
-});
-afterEach(async () => {
-  cleanup(); mock.restoreAll(); globalThis.fetch = realFetch; auth.currentUser = null;
-  useUIStore.setState({ language: 'en' });
-  getSupabase().realtime.disconnect(); await getSupabase().auth.dispose();
-});
-function facts(value: FactSources) {
-  workspace = { ...workspace, factSources: value };
-  latest = structuredClone(workspace);
-  useAuthStore.getState().setWorkspaces([workspace]);
-}
+const harness = settingsScreenHarness();
+function facts(value: FactSources) { harness.keep({ factSources: value }); }
 
 test('declared and verified are stated in words, with who checked and when', () => {
   facts({ books: [
@@ -109,8 +83,7 @@ test('declaring a fact adds it to the target and sends the whole set', async () 
 });
 
 test('a viewer sees the facts and no way to change them', () => {
-  workspace = setComponentWorkspace('viewer');
-  latest = structuredClone(workspace);
+  harness.asViewer();
   facts({ books: [{ attribute: 'legalForm', value: 'llc', evidence: { kind: 'declared' } }] });
   render(<FactsSettings />);
   assert.ok(screen.getByTestId('facts-table'));
@@ -125,7 +98,7 @@ test('a concurrent edit to the target is refused and the draft is retained', asy
   fireEvent.click(screen.getByRole('button', { name: 'Verify…' }));
   fireEvent.change(screen.getByLabelText('Evidence reference'), { target: { value: 'DOC-9' } });
   // another editor saves a different fact for the books while this draft is open
-  latest = { ...latest, factSources: { books: [{ attribute: 'accountingMethod', value: 'cash', evidence: { kind: 'declared' } }] } };
+  harness.latest = { ...harness.latest, factSources: { books: [{ attribute: 'accountingMethod', value: 'cash', evidence: { kind: 'declared' } }] } };
   let writes = 0;
   globalThis.fetch = async () => { writes++; return api({ message: 'should not be sent' }, 500); };
   fireEvent.click(screen.getByRole('button', { name: 'Mark verified' }));
@@ -139,7 +112,7 @@ test('a concurrent edit to the target is refused and the draft is retained', asy
 test('the last editor comes from the workspace FACT_SOURCES_SET audit line', () => {
   facts({ books: [{ attribute: 'legalForm', value: 'llc', evidence: { kind: 'declared' } }] });
   act(() => useLedgerStore.setState({ auditLogs: [{
-    id: 'audit-1', action: 'FACT_SOURCES_SET', entityType: 'workspaces', entityId: workspace.id,
+    id: 'audit-1', action: 'FACT_SOURCES_SET', entityType: 'workspaces', entityId: harness.workspace.id,
     email: 'editor@example.test', timestamp: '2026-12-01T10:00:00.000Z', details: { description: 'Facts: 1 kept, 0 verified' },
   }] }));
   render(<FactsSettings />);

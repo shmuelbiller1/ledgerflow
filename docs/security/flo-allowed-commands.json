@@ -110,6 +110,7 @@
     "rma.request",
     "savedlist.allocationrules",
     "savedlist.customergroup",
+    "savedlist.entityprofiles",
     "savedlist.paymenttype",
     "savedlist.pricelists",
     "savedlist.salesreps",

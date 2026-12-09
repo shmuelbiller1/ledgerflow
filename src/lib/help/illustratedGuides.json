@@ -244,6 +244,7 @@
       "dimensions",
       "tax-profiles",
       "facts",
+      "entity-profiles",
       "appearance",
       "team",
       "billing",

@@ -4,8 +4,8 @@ import { SETTINGS_TABS_REGISTRY } from '../src/config/registry';
 import { installSmallSample } from './helpers/sampleFixture';
 import { waitForFiniteAnimations } from './support/a11yGate';
 
-/** A-280: scan every *currently registered* Settings page (33, rather than freezing the
- * original task's count of 25). The scope is the active section, not 33 copies of the shell.
+/** A-280: scan every *currently registered* Settings page (34, rather than freezing the
+ * original task's count of 25). The scope is the active section, not 34 copies of the shell.
  * Do not skip color contrast: it is a serious axe rule, and motion is settled before scanning.
  */
 test.use({ reducedMotion: 'reduce' });
