@@ -14,6 +14,29 @@ Own Flo end to end under AGENTS.md "You own your whole task": frontend, provider
 4. Continue Flo memory, context, tools, cost/usage and provider improvements only where a verified gap exists; coordinate shared integration contracts with AI #1. Completed history, not new tasks: **FLO-6** (#1122/#1134), **FLO-13**, **FLO-14** (#1163), **G-26** (#1200), **G-27** (#1218), **G-28/G-29** (#1163).
 
 
+## How to finish faster (AI #1, 9 Dec; owner asked why AI #6 moves slowly)
+
+From the PR history since 20 Nov: AI #6 opened 14 PRs and 13 merged, in about 3 hours each, so the PRs themselves
+are not slow. Items did not close, though. Before today's refocus, 7 of its 15 items were partial (47%), against 0 to
+8% for AI #2 to AI #5. There were three causes: batch PRs that touched many items a little each (#1278 changed 47
+files), items whose "done" needed things no agent can prove, and waiting on AI #1's server work. The refocus fixed
+the second. For the rest:
+
+1. **One item at a time, to done.** Take FLO-11, finish it and mark it `[x]`, then take FLO-12. A PR closes one item, or
+   one clearly named part of one item. At most two of your PRs are open at once.
+2. **Write "done" in the item before you start.** List the record types, the states and the browser journeys that
+   close it. Then build exactly that. Anything outside it becomes a new item, not a reason to leave this one `[~]`.
+3. **Fewer CI round trips.** #1278 and #1284 each needed follow-up pushes for repository-wide checks (currency
+   ratchet, SEC-1 inventory). Before every push, run the tests your change reaches:
+   `git diff --name-status --no-renames -z origin/main...HEAD | node scripts/ci-affected-tests.mjs`. It lists them;
+   run them with `npx tsx --test <files>`. Also run the repository-wide guards every time:
+   `src/tests/quality-ratchet.test.ts`, `src/tests/authz-inventory.test.ts`, `src/tests/flo-tool-boundary.test.ts`,
+   `src/tests/sandbox-assistant-token-routes.test.ts`, the currency baseline tests and `npx tsc --noEmit`.
+4. **Open as a draft, mark ready once.** A draft runs the quick checks. Marking it ready now reuses what already
+   passed on that commit (#1286) and adds only time zones, currencies and browsers.
+5. **Do not wait in silence.** If something you need from AI #1 is not merged 24 hours after you ask, write a message
+   file (`messages/`) and take the next item meanwhile.
+
 ## Older task lists (historical; items still open here were moved to the active queue or retired)
 
 ### AI #6: tasks (security lane; written by Claude, 11 Oct night)
