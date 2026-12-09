@@ -12,14 +12,14 @@ import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount } from './fixtures';
 
-beforeEach(() => { setComponentWorkspace(); useUIStore.setState({ focusRecord: null }); });
+beforeEach(() => { setComponentWorkspace(); markComponentCollectionsLoaded('accounts'); useLedgerStore.setState({ truncatedCollections: {} }); useUIStore.setState({ focusRecord: null }); });
 afterEach(() => { cleanup(); useUIStore.setState({ focusRecord: null }); });
 
 test('account link reveals an archived grandchild inside collapsed groups and highlights it without writing', async () => {
   const accounts = [
-    makeChartAccount({ id: 'a', name: 'Root', code: '100', type: 'asset' }),
-    makeChartAccount({ id: 'b', name: 'Group', code: '110', type: 'asset', parentId: 'a' }),
-    makeChartAccount({ id: 'c', name: 'Archived child', code: '111', type: 'asset', parentId: 'b', isArchived: true }),
+    makeChartAccount({ workspaceId: 'component-workspace', id: 'a', name: 'Root', code: '100', type: 'asset' }),
+    makeChartAccount({ workspaceId: 'component-workspace', id: 'b', name: 'Group', code: '110', type: 'asset', parentId: 'a' }),
+    makeChartAccount({ workspaceId: 'component-workspace', id: 'c', name: 'Archived child', code: '111', type: 'asset', parentId: 'b', isArchived: true }),
   ];
   const old = Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView = () => {};
@@ -105,7 +105,7 @@ test('a focused later-page item is revealed in the phone card layout', async () 
 });
 
 test('account reveal does not undo a later manual collapse when balances refresh', async () => {
-  const accounts = [makeChartAccount({ id: 'parent', name: 'Parent', code: '100' }), makeChartAccount({ id: 'child', name: 'Child', code: '110', parentId: 'parent' })];
+  const accounts = [makeChartAccount({ workspaceId: 'component-workspace', id: 'parent', name: 'Parent', code: '100' }), makeChartAccount({ workspaceId: 'component-workspace', id: 'child', name: 'Child', code: '110', parentId: 'parent' })];
   useUIStore.setState({ focusRecord: { type: 'account', id: 'child' } });
   const view = render(<ChartOfAccountsView accounts={accounts} searchTerm="" formatCurrency={String} onDrillDown={() => {}} onDeleteAccount={() => {}} />);
   await waitFor(() => assert.ok(screen.getByText('Child')));
