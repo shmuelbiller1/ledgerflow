@@ -55,7 +55,8 @@ const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * alone. Import specifiers are not reads, so they are left out of the search.
  */
 const ROOT_FOLDERS = new Set(['src', 'tests', 'perf', 'scripts']);
-const IMPORT_SPECIFIER = /\b(?:from|import)\s*\(?\s*(['"`])[^'"`\n]*\1/g;
+// one optional "(" between the keyword and the quote, so the spaces around it are matched one way only
+const IMPORT_SPECIFIER = /\b(?:from|import)\s*(?:\(\s*)?(['"`])[^'"`\n]*\1/g;
 export function dataReaders(path, files, readText) {
   const parts = path.split('/');
   const name = parts.at(-1);
