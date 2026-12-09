@@ -19,7 +19,7 @@ const sessionFor = (workspaceId: string) => ({ id: `cs_test_${workspaceId}`, mod
 before(async () => {
   if (!dbUrl) return;
   h = await startBillingWebhookServer(dbUrl, uid);
-  for (const id of [first, second, third]) await h.db.collection('workspaces').doc(id).set({ uid, name: 'Isolated billing probe', members: [uid], roles: { [uid]: 'owner' }, computeCreditBalance: 0, paymentStatus: 'past_due' });
+  for (const id of [first, second, third]) await h.db.collection('workspaces').doc(id).set({ currency: 'USD', uid, name: 'Isolated billing probe', members: [uid], roles: { [uid]: 'owner' }, computeCreditBalance: 0, paymentStatus: 'past_due' });
 });
 
 after(async () => {

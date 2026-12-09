@@ -48,7 +48,7 @@ describe('S-26: platform-admin audit completeness', { skip: !hasDb && 'needs LF_
               ($3::uuid, $4, now(), '{}'::jsonb)`,
       [adminUid, adminEmail, targetUid, targetEmail],
     );
-    await db.collection('workspaces').doc(wsId).set({
+    await db.collection('workspaces').doc(wsId).set({ currency: 'USD',
       id: wsId,
       name: 'S26 Target WS',
       uid: targetUid,

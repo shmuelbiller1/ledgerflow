@@ -47,7 +47,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
         return { data: { added: page.added, modified: [], removed: [], next_cursor: page.next, has_more: false } };
       }) as never,
     });
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'AF-001', members: ['owner-1'] });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'AF-001', members: ['owner-1'] });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });

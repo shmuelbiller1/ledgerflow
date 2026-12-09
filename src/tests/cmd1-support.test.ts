@@ -38,7 +38,7 @@ describe('Support thread compatibility on PostgreSQL', { skip: !url && 'LF_TEST_
   before(async () => {
     process.env.DATABASE_URL = url;
     db = (await import('../server/db/firestore')).getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: `${ws}-owner`, members: [member], roles: { [member]: 'viewer' }, name: 'Support test' });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: `${ws}-owner`, members: [member], roles: { [member]: 'viewer' }, name: 'Support test' });
     await db.collection('users').doc(former).set({ uid: former, email: openerEmail });
     await ticket().set({ workspaceId: ws, uid: former, subject: 'An older ticket', status: 'open', unreadForUser: false, unreadForAdmin: false });
     setMailTransportForTests(async mail => {

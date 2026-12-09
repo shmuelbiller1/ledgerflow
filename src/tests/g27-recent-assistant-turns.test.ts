@@ -29,8 +29,8 @@ describe('G-27: recent assistant turns', { skip: !process.env.LF_TEST_DATABASE_U
     const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'G27', members: ['owner-1', 'acct-1', 'book-1', 'view-1'], roles: { 'acct-1': 'accountant', 'book-1': 'bookkeeper', 'view-1': 'viewer' } });
-    await db.collection('workspaces').doc(other).set({ uid: 'stranger', name: 'Other', members: ['stranger'], roles: {} });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'G27', members: ['owner-1', 'acct-1', 'book-1', 'view-1'], roles: { 'acct-1': 'accountant', 'book-1': 'bookkeeper', 'view-1': 'viewer' } });
+    await db.collection('workspaces').doc(other).set({ currency: 'USD', uid: 'stranger', name: 'Other', members: ['stranger'], roles: {} });
     const turn = (m: Record<string, unknown>) => ({ algorithmName: 'ASSISTANT_TURN', assistantTurn: { inputTokens: 900, outputTokens: 80, toolsCalled: ['get_balance'], ...m } });
     await trace(`${ws}-t1`, ws, '2026-12-06T10:00:00.000Z', turn({ path: 'model', model: 'model-a', modelCalls: 2, costCents: 3, ok: true }));
     await trace(`${ws}-t2`, ws, '2026-12-06T11:00:00.000Z', turn({ path: 'model', model: 'model-b', modelCalls: 1, costCents: null, ok: true }));

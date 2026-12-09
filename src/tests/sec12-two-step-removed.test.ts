@@ -22,11 +22,11 @@ describe('SEC-12 two-step removed alert', { skip: !url && 'LF_TEST_DATABASE_URL 
   let db: Firestore;
   before(async () => {
     db = new Firestore({ connectionString: url, max: 4 });
-    await db.collection('workspaces').doc(workspaceId).set({
+    await db.collection('workspaces').doc(workspaceId).set({ currency: 'USD',
       id: workspaceId, name: 'SEC-12 test', uid: ownerUid, members: [ownerUid, uid], roles: { [uid]: 'accountant' },
     });
     // the same person is also in a second workspace, with its own owner, which requires two-step
-    await db.collection('workspaces').doc(secondWs).set({
+    await db.collection('workspaces').doc(secondWs).set({ currency: 'USD',
       id: secondWs, name: 'SEC-12 second', uid: secondOwner, members: [secondOwner, uid], roles: { [uid]: 'bookkeeper' }, requireTwoStep: true,
     });
   });

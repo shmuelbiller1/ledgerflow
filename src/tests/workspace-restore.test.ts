@@ -18,8 +18,8 @@ describe('Workspace restore', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, 
 
   before(async () => {
     db = new Firestore({ connectionString: url, max: 4 });
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Mine', plan: 'starter', roles: { 'v-1': 'viewer' } });
-    await db.collection('workspaces').doc(other).set({ uid: 'owner-2', name: 'Theirs' });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Mine', plan: 'starter', roles: { 'v-1': 'viewer' } });
+    await db.collection('workspaces').doc(other).set({ currency: 'USD', uid: 'owner-2', name: 'Theirs' });
     await db.collection('customers').doc(`${ws}_old`).set({ workspaceId: ws, name: 'Old customer' });
     await db.collection('customers').doc(`${other}_c1`).set({ workspaceId: other, name: 'Their customer' });
   });

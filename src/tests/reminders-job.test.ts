@@ -27,7 +27,7 @@ describe('Daily payment reminders', { skip: !url && 'LF_TEST_DATABASE_URL not se
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
     await db.collection('workspaces').doc(ws).set({ uid: 'o', name: 'Remind Co', currency: 'USD', timezone: 'America/Los_Angeles', reminderSettings: { enabled: true, daysAfterDue: [3, 14] } });
-    await db.collection('workspaces').doc(off).set({ uid: 'o', name: 'Quiet Co', reminderSettings: { enabled: false, daysAfterDue: [3] } });
+    await db.collection('workspaces').doc(off).set({ currency: 'USD', uid: 'o', name: 'Quiet Co', reminderSettings: { enabled: false, daysAfterDue: [3] } });
     await db.collection('customers').doc(id('c1')).set({ workspaceId: ws, name: 'Acme', email: 'ap@acme-rem.test' });
     await db.collection('customers').doc(id('c2')).set({ workspaceId: ws, name: 'Quiet', email: 'ap@quiet-rem.test', noReminders: true });
     await db.collection('customers').doc(id('c3')).set({ workspaceId: ws, name: 'Paper Ltd', email: 'ap@paper-rem.test', deliveryMethod: 'post' });

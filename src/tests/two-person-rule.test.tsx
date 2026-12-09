@@ -63,7 +63,7 @@ describe('Turning it on (database)', { skip: !process.env.LF_TEST_DATABASE_URL &
     const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Two', members: ['owner-1', 'book-1'], roles: { 'book-1': 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Two', members: ['owner-1', 'book-1'], roles: { 'book-1': 'bookkeeper' } });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
