@@ -76,3 +76,13 @@ deliberately left:
   exactly what the issue forbids.
 
 Owner: **AI #1 with the owner** for the policy; the migration separately.
+
+## 7. EU-C4 receipt capture on real phones (from #894)
+
+The claim-draft path (#894's decision, §1d of the sweep note) is proven in unit and dialog tests with
+the database boundary stubbed. What no test here can prove is the device half: iOS and Android camera
+capture through `capture="environment"`, whether a photo straight off a current phone camera really
+fits the 700 KB picker limit without the person fighting the picker, and what the flow looks like when
+the camera permission is refused. Owner: whoever owns phone testing. Closes when the flow is walked on
+one iOS and one Android device against a named test workspace, with the photo, claim draft and link
+read back from the database rather than from the screen.
