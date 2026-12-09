@@ -10,7 +10,17 @@ Never how money is calculated: report that under Messages for AI #4.
 2. Ease of use: **EU-E2, EU-E4, EU-E9, EU-B5, EU-C1, EU-C2, EU-A3, EU-A4, EU-X1**.
 3. Screens, reports and settings (the old Codex list): **C-46, C-50, C-51, C-52, C-55, C-56, C-60, C-64, C-66, C-69,
    C-70, C-71, C-78, C-88, C-92, C-93, C-99**.
-4. **G-6/G-22 [~] — remaining EN/HE table-backed translations and untranslated-string coverage**, transferred from AI #6 on 9 Dec. Preserve existing twelve bundles and registry-gap panel; check the remaining screen text and bundle budget, do not rebuild completed work.
+   Ticks (9 Dec 2026; the task text stays in [`AI-2.md`](AI-2.md), which only AI #2 and AI #1 edit):
+   - [x] **C-78** customer statements by entity — screen, JSON, PDF and e-mail agree (AUD-01 bar). PR D, ⚠️ AI #1 lane, strong review.
+   - [x] **C-88** one header/footer frame for every server report PDF (`src/server/services/pdfFrame.ts`), Hebrew RTL mirrored;
+     the cheque is exempt (pre-printed stock). PR D, ⚠️ AI #1 lane.
+   - [x] **C-55** the server PDFs that carry tax figures (payslip) print the capability line from `src/lib/tax/capability.ts`;
+     the Israel VAT element print carries it too. There is no server tax or report-pack PDF to wire. PR D.
+   - [x] **C-99** (#1277) — back to `[~]` after AI #1's audit, then closed by the follow-up in PR D: the check runs after
+     blanks are dropped, label keys are `dimension:node`, all logos together ≤ 512 KB, saves carry a revision (409 when stale).
+     Waiting on the owner only for the migration (FOR_YOU).
+   Details: [`messages/2026-12-09-ai3-pr-d-c78-c88-c55-c99.md`](messages/2026-12-09-ai3-pr-d-c78-c88-c55-c99.md).
+4. **G-6/G-22 [~] (next PR after PR D) — remaining EN/HE table-backed translations and untranslated-string coverage**, transferred from AI #6 on 9 Dec. Preserve existing twelve bundles and registry-gap panel; check the remaining screen text and bundle budget, do not rebuild completed work.
 
 
 ## Older task lists (historical; items still open here were moved to the active queue or retired)
