@@ -6,11 +6,11 @@ import { Briefcase, Calculator } from 'lucide-react';
 
 export default function TwoLensesLedger() {
   const [lens, setLens] = useState<'owner' | 'accountant'>(() =>
-    useUIStore.getState().newRecord === 'journalEntry' ? 'accountant' : 'owner',
+    (useUIStore.getState().newRecord === 'journalEntry' || useUIStore.getState().focusRecord?.type === 'account') ? 'accountant' : 'owner',
   );
   // Manual entries live in the accountant view, including requests while this page is open.
-  useEffect(() => useUIStore.subscribe((state) => {
-    if (state.newRecord === 'journalEntry') setLens('accountant');
+  useEffect(() => useUIStore.subscribe((state, previous) => {
+    if (state.newRecord === 'journalEntry' || (state.focusRecord?.type === 'account' && state.focusRecord !== previous.focusRecord)) setLens('accountant');
   }), []);
 
   return (
