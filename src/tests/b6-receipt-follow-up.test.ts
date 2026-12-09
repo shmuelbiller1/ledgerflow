@@ -101,7 +101,7 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
   let strangerToken = '';
 
   before(async () => {
-    context = await startOwnerApp('B-6 receipt follow-up', workspaceId, { members: [], roles: {} });
+    context = await startOwnerApp('b6-receipt-follow-up', workspaceId, { members: [], roles: {} });
     db = context.db;
     await db.collection('workspaces').doc(workspaceId).set({
       uid: context.owner, name: 'B-6 receipt follow-up', currency: 'USD',
