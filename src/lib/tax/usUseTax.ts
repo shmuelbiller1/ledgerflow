@@ -200,14 +200,22 @@ export function reviewUseTax(input: {
   return base;
 }
 
+import { csvMoneyIn } from '../csvExport';
+
 export const USE_TAX_CSV_HEADERS = ['Bill date', 'Vendor', 'Bill number', 'Taxable base', 'Reduced-rate base', 'Exempt base', 'Unclear base (review)', 'State rate %', 'Estimated use tax', 'Currency', 'Note'];
 
 export function reviewUseTaxCsvRows(review: UseTaxReview): string[][] {
-  return review.rows.map(row => [
-    row.date, row.vendor, row.billNumber,
-    (row.taxableCents / 100).toFixed(2), (row.reducedCents / 100).toFixed(2), (row.exemptCents / 100).toFixed(2),
-    (row.unclearCents / 100).toFixed(2),
-    row.rate !== undefined ? (row.rate * 100).toFixed(3).replace(/\.?(?<!0)0+$/, '') : '',
-    (row.estimatedUseTaxCents / 100).toFixed(2), row.currency, row.note,
-  ]);
+  return review.rows.map(row => {
+    // each row states its own currency in the "Currency" column, so its figures are written in that
+    // currency's decimals (a yen bill has no cents, a dinar has three).
+    const money = csvMoneyIn(row.currency);
+    return [
+      row.date, row.vendor, row.billNumber,
+      money(row.taxableCents), money(row.reducedCents), money(row.exemptCents),
+      money(row.unclearCents),
+      // the rate is a percentage, not money: three decimals, trailing zeros trimmed
+      row.rate !== undefined ? (row.rate * 100).toFixed(3).replace(/\.?(?<!0)0+$/, '') : '',
+      money(row.estimatedUseTaxCents), row.currency, row.note,
+    ];
+  });
 }

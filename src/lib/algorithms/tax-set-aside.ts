@@ -1,5 +1,6 @@
 import { Transaction, ChartAccount } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 
@@ -46,7 +47,6 @@ export function calculateSafeToSpend(transactions: readonly Transaction[], accou
 
     // Signed P&L: credit notes and reversals already lower revenue/expenses above.
     const netProfitCents = revenue - expenses;
-    const netProfit = netProfitCents / 100;
 
     // PR-050: the caller (the widget's rate slider) can supply an explicit rate in percent. Without it,
     // fall back to the entity-type defaults so the Intelligence Center's entity select still works.
@@ -61,11 +61,11 @@ export function calculateSafeToSpend(transactions: readonly Transaction[], accou
     } else {
         ratePercent = 21;
     }
-    // Tax is only owed on positive profit.
-    const estimatedTax = Math.max(0, netProfit) * (ratePercent / 100);
-
-    const estimatedTaxCents = Math.round(estimatedTax * 100);
-    const effectiveTaxRate = netProfit > 0 ? (estimatedTax / netProfit) * 100 : 0;
+    // Tax is only owed on positive profit. Worked in the books' minor units throughout: dividing by
+    // 100 and multiplying back assumed a two-decimal currency (¥1,000 is 1,000 minor units, KWD is
+    // three decimals), which miscalculated the reserve on any other book.
+    const estimatedTaxCents = Math.round(Math.max(0, netProfitCents) * (ratePercent / 100));
+    const effectiveTaxRate = netProfitCents > 0 ? (estimatedTaxCents / netProfitCents) * 100 : 0;
     
     // Operating Reserve Policy (2 months of average expenses)
     const monthKeys = new Set<string>();
@@ -117,6 +117,9 @@ export const TAX_SET_ASIDE_ALGO: AlgorithmDefinition = {
     const { transactions, accounts } = ctx;
     const entityType = inputs['entityType'] || 'c_corp';
     const result = calculateSafeToSpend(transactions, accounts, { entityType });
+    // The chart plots major units of the reporting currency (¥1,000, KWD 1.234), not assumed cents.
+    const digits = currencyDigits(ctx.reportingCurrency);
+    const majorOf = (minor: number) => Number((minor / 10 ** digits).toFixed(digits));
 
     return {
       metrics: [
@@ -128,17 +131,17 @@ export const TAX_SET_ASIDE_ALGO: AlgorithmDefinition = {
       charts: [
           {
              data: [
-                 { name: 'Raw Cash', value: result.rawCashCents / 100 },
-                 { name: 'Tax Reserve', value: result.estimatedTaxCents / 100 },
-                 { name: 'Opex Buffer', value: result.recommendedReserveCents / 100 },
-                 { name: 'Safe to Spend', value: Math.max(0, result.safeToSpendCents / 100) }
+                 { name: 'Raw Cash', value: majorOf(result.rawCashCents) },
+                 { name: 'Tax Reserve', value: majorOf(result.estimatedTaxCents) },
+                 { name: 'Opex Buffer', value: majorOf(result.recommendedReserveCents) },
+                 { name: 'Safe to Spend', value: Math.max(0, majorOf(result.safeToSpendCents)) }
              ],
-             config: { xKey: 'name', yKeys: [{ key: 'value', color: '#10b981', name: 'Allocation ($)', type: 'bar' }] }
+             config: { xKey: 'name', yKeys: [{ key: 'value', color: '#10b981', name: `Allocation (${ctx.reportingCurrency})`, type: 'bar' }] }
           }
       ],
       insights: [
         `Calculated an effective tax rate of ${result.effectiveTaxRate.toFixed(2)}% resulting in a ${formatCurrency(result.estimatedTaxCents, ctx.reportingCurrency)} projected liability on ${formatCurrency(result.netProfitCents, ctx.reportingCurrency)} YTD net profit (${result.expensesCents > 0 ? `${formatCurrency(result.expensesCents, ctx.reportingCurrency)} recognized expenses` : 'zero expenses'}).`,
-        `Automatically modeled a 60-day operating expense buffer of $${(result.recommendedReserveCents/100).toLocaleString()} based on trailing transactional averages.`,
+        `Automatically modeled a 60-day operating expense buffer of ${formatCurrency(result.recommendedReserveCents, ctx.reportingCurrency)} based on trailing transactional averages.`,
         result.safeToSpendCents < 0 
           ? 'WARNING: Current liquidity is insufficient to cover accrued tax liabilities and standard operating reserves. Immediate capital intervention required.'
           : 'By surfacing "Safe to Spend" instead of "Cash Balance", structural insolvency anxiety is removed. The books are mathematically clear.'

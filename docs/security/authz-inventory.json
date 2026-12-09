@@ -21990,7 +21990,7 @@
       "operation": "journal.intercompany",
       "source": "src/server/commands/journalIntercompany.ts",
       "line": 1,
-      "fingerprint": "928949561fc43f6dd00f91db4942494f8dc0ee4bc458fb5c6a91e48ada81df9e",
+      "fingerprint": "8b8df572daeb7417900f4d55011951bcfe0d42f15b4e22f80e256bb377a0fb40",
       "policy": "command-workspace",
       "details": {
         "roles": [
