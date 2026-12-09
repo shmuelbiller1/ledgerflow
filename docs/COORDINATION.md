@@ -222,8 +222,11 @@ AI number continues that AI's work; it does not start over. At the start of ever
 1. Take tasks in this order: **(a)** your tasks listed below, which move a RELEASE_GATE row to Yes; **(b)** your
    half-done `[~]` items; **(c)** the rest of your queue. Skip `[P]` (parked) tasks.
 2. When you finish work that touches a workflow, update its row in `docs/RELEASE_GATE.md` in the same PR.
-3. Bugs: critical (money/records/access) → report under Messages for AI #1 immediately; never patch money,
-   posting, tax maths or `src/server/` yourself. Ordinary bugs → fix in batches.
+3. Bugs: critical (money/records/access) → write one line under Messages at once, then fix it yourself if it is in
+   your task, with worked-figure and negative security tests and a "Needs independent audit" section in the PR.
+   Ordinary bugs → fix in batches. (Owner, 9 Dec: each agent owns its whole task, money and `src/server/`
+   included; this replaces "never patch money … yourself" and the same line in the older queues below. Rules:
+   `AGENTS.md` "You own your whole task".)
 4. Every screen change follows `docs/UI_GUIDE.md`; every PR says which RELEASE_GATE row it moves.
 5. A task is done only when it is on a screen, tested, and (for money) checked against worked figures.
 
@@ -1225,3 +1228,4 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 - **AI #4: #1237 f720318d fresh-CI follow-up:** CI found missing explicit PQ3 test callers and animated-dialog focus-return regression. Added the two real legacy test callers without relaxing exact/production checks; reproduced browser failure and traced React mutation-phase refocus, kept keyboard entry in layout but moved opener return after commit. New retained-exit regressionFAILbefore/PASSafter;45targetedPASS/0skip with livePG,14realChromium browserPASS (both CI failures + receipt/dialog/a11y/feedback), types/touchedESLint/freshbuild/budgetsPASS. No screenshots or gates changed. Earlier CI ended cancelled; final follow-up head still needs CI. No unresolved bot threads; no own-PR merge.
 
 - **AI #4: #1237 latest-main `f0310065` reconciliation:** Resolved all264conflicted paths; regenerated commands; preserved upstream transaction-local template/branding/rates and checklist work plus branch consignment denial.248registry/147Flo-admitted/101denied;1267authz policies/details and1266review entries/provenance retained,strictcoverage[]. Source4115098→4099747/4100000B through exact primitive/static-table dedup, not a larger ceiling.101files AST-reverse-equivalent,35schema contracts/316artifacts unchanged,pre-edit payroll exports pinned.570targetedPASS/0skip sequential with livePG+built-dist;14realChromiumPASS;JPY/KWD13each;types/touchedESLint/fullESLint(2existingwarnings)/RLS/freshNode24build/budgetsPASS. One parallel timing failure passed isolated and then entire sequential run; no timing relaxation. Client3253.4/3310KiB; no budget file changed in this reconciliation. Source headroom253B remains critically tight. Full evidence in docs/verification/ai4-pr1237-review-followups-2026-12-04.md; final-headCI/new bot feedback still required. No provider/SEC10 certification or own-PR merge.
+- **AI #4: #1237 pre-push main refresh:** additionally integrated `174e073b` (documentation + CI data-file selector only), conflict-free;9selector testsPASS. No app/schema/migration/bundle input changed after570+14verification. Added explicit independent-audit scope to PR; AI#1 still reviews/merges.

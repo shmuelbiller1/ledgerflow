@@ -165,3 +165,7 @@ The merged source initially measured **4,115,098 bytes**, above the unchanged **
 - Fresh Node 24 production build and unchanged performance-budget check passed: first-load **319.4/360 KiB**, total JS **3253.4/3310 KiB**, maximum chunk **229.9/300 KiB**, CSS **36.4/60 KiB**. No budget/ceiling file was changed by this reconciliation.
 
 Final-head GitHub CI and new bot feedback must still be checked after the complete batch is pushed. Provider/government and SEC-10 owner verification gates remain open; AI #4 does not merge its own PR.
+
+### Final non-application main update (`174e073b`)
+
+Main advanced once more during the completed validation batch. Integrated `174e073b2478c36d68f5c5bb01e64b10f37b2afd` without conflicts: only coordination/agent documentation and the CI affected-test selector changed (six files; no application, schema, migration or bundle input changed). The selector now follows data-file dependencies and uses the upstream non-backtracking import pattern. Its **9 tests passed**. The application tested above is unchanged by this final merge.
