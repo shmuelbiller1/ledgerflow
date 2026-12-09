@@ -1,44 +1,46 @@
-import { z } from 'zod';
+import { WRITERS } from './types';
+import { id200, trimmedText, optionalBool, trimmedNonempty, optionalDict, optionalId200, trimmedId200, optionalText200, optionalText100, optionalText500, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import { mergeMetadataPatch } from '../../lib/metadataPatch';
 import type { CommandDefinition } from './types';
 
-const optionalVendorId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Vendor id cannot contain a slash').optional();
-const requiredVendorId = z.string().min(1).max(200).refine(id => !id.includes('/'), 'Vendor id cannot contain a slash');
-const vendorWorkspaceId = z.string().min(1).max(200).optional();
+const optionalVendorId = id200.refine(id => !id.includes('/'), 'Vendor id cannot contain a slash').optional();
+const requiredVendorId = id200.refine(id => !id.includes('/'), 'Vendor id cannot contain a slash');
+const vendorWorkspaceId = optionalId200;
 
 const VendorRecordSchema = z.object({
   id: optionalVendorId,
   workspaceId: vendorWorkspaceId,
-  name: z.string().trim().min(1).max(200),
-  category: z.string().trim().max(100).optional(),
+  name: trimmedId200,
+  category: trimmedText.max(100).optional(),
   email: z.string().max(320).optional(),
-  phone: z.string().max(100).optional(),
-  website: z.string().max(500).optional(),
-  taxId: z.string().max(100).optional(),
-  taxNumber: z.string().max(100).optional(),
-  paymentTerms: z.string().max(100).optional(),
-  terms: z.string().max(100).optional(),
-  billsExpected: z.boolean().optional(),
-  type: z.string().max(100).optional(),
-  status: z.string().trim().min(1).max(40).optional(),
-  pipelineStage: z.string().max(100).optional(),
-  is1099: z.boolean().optional(),
-  isForeign: z.boolean().optional(),
+  phone: optionalText100,
+  website: optionalText500,
+  taxId: optionalText100,
+  taxNumber: optionalText100,
+  paymentTerms: optionalText100,
+  terms: optionalText100,
+  billsExpected: optionalBool,
+  type: optionalText100,
+  status: trimmedNonempty.max(40).optional(),
+  pipelineStage: optionalText100,
+  is1099: optionalBool,
+  isForeign: optionalBool,
   rating: z.number().finite().optional(),
   tags: z.array(z.string().max(100)).max(200).optional(),
-  metadata: z.record(z.string(), z.unknown()).optional(),
+  metadata: optionalDict,
   address: z.string().max(2000).optional(),
   currency: z.string().max(10).optional(),
   deliveryMethod: z.string().max(40).optional(),
   contacts: z.array(z.unknown()).max(500).optional(),
   noteLog: z.array(z.unknown()).max(500).optional(),
   notes: z.string().max(10000).optional(),
-  importBatchId: z.string().max(200).optional(),
+  importBatchId: optionalText200,
   bankDetails: z.object({
-    accountName: z.string().max(200).optional(),
-    accountNumber: z.string().max(200).optional(),
-    routingCode: z.string().max(100).optional(),
+    accountName: optionalText200,
+    accountNumber: optionalText200,
+    routingCode: optionalText100,
   }).strict().optional(),
 }).strict();
 
@@ -60,7 +62,7 @@ function assertVendorWorkspace(workspaceId: string, value: string | undefined): 
 export const vendorCreateCommand: CommandDefinition<typeof vendorCreateInput, VendorResult> = {
   name: 'vendor.create', apiKeyScope: 'write:vendors',
   input: vendorCreateInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: VendorCreateInput) {
     const vendor = input.vendor;
     assertVendorWorkspace(ctx.workspaceId, vendor.workspaceId);
@@ -109,7 +111,7 @@ export const vendorCreateCommand: CommandDefinition<typeof vendorCreateInput, Ve
 export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, VendorResult> = {
   name: 'vendor.update', apiKeyScope: 'write:vendors',
   input: vendorUpdateInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: VendorUpdateInput) {
     const ref = ctx.db.collection('vendors').doc(input.id);
     const snapshot = await tx.get(ref);

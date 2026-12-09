@@ -30,10 +30,13 @@ on the same commit, and every later push to a ready pull request runs the full t
 | security-cross-engine | only when its spec changed | yes |
 | CodeQL, API fuzzing, SBOM | no | yes |
 
-Marking a draft ready does not repeat what already passed on that commit: when a CI run of the same head
-commit passed validate and all four unit shards, the ready run's validate, unit shards and build report
-"skipped" and the coverage gate names that run (step `reuse` in the `changes` job). The jobs the draft skipped
-still run. A push is a new commit, so it never reuses anything.
+Marking a draft ready does not repeat what already passed on that commit. A draft's runs have a concurrency
+group of their own, so marking it ready does not cancel the draft's run of the same commit (before 9 Dec it
+did, and the ready run then found nothing to reuse and ran everything again). The `reuse` job waits for that
+run to finish (up to 35 minutes); if its validate, all four unit shards and its build (when it ran) passed,
+the ready run's validate, unit shards and build report "skipped" and the coverage gate names that run, even
+if something else in the draft's run failed. The jobs the draft skipped (time zones, currencies, browsers)
+do not wait: they start at once. A push is a new commit, so it never reuses anything.
 
 GitHub cannot merge a draft, so every merge has passed the full tier. `scripts/ci-change-scope.mjs`
 (`applyTier`, `CI_TIER=quick`) decides; `node scripts/ci-change-scope.mjs --explain <files>` with

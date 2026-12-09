@@ -100,8 +100,7 @@ export default function CreditNotesView() {
   const creditCurrency = (activeTab === 'customer' ? invoices.find(i => i.id === invoiceId)?.currency : bills.find(b => b.id === billId)?.currency) || workspaceCurrency;
   const typedCents = () => readAmountCents(amountStr, { currency: creditCurrency }) ?? Number.NaN;
 
-  const handleCreateCustomerCreditNote = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitCustomerCreditNote = async (targetStatus: 'draft' | 'open') => {
     const amountCents = typedCents();
     if (!customerId) {
       toast.error('Please select a customer');
@@ -133,15 +132,23 @@ export default function CreditNotesView() {
       remainingCents: amountCents,
       date: dateStr,
       reason: reason || 'Customer Refund / Return Credit',
-      status: 'open',
+      status: targetStatus,
       currency: invoice?.currency || workspaceCurrency,
       ...(invoice?.exchangeRate ? { exchangeRate: invoice.exchangeRate } : {}),
       ...(invoice ? creditTaxFrom(amountCents, invoice) : {}),
       ...(returnedGoods.length > 0 ? { returnedGoods } : {}),
     };
 
-    await addEntity('creditNotes', newCreditNote, `Credit Note ${newCreditNote.number} issued successfully!`);
+    const msg = targetStatus === 'draft'
+      ? `Draft credit note ${newCreditNote.number} saved — issue when ready.`
+      : `Credit Note ${newCreditNote.number} issued successfully!`;
+    await addEntity('creditNotes', newCreditNote, msg);
     resetForm();
+  };
+
+  const handleCreateCustomerCreditNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitCustomerCreditNote('open');
   };
 
   const handleCreateVendorCredit = async (e: React.FormEvent) => {
@@ -300,7 +307,7 @@ columns={[
                           onSave={x => updateEntity('creditNotes', cn.id, { reason: String(x) }, 'Reason saved')} />) },
 { id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: ({ cn }) => cn.amountCents, cell: ({ row: { original: { cn } } }) => (<div className="text-end tabular-nums">{<Money cents={cn.amountCents} currency={cn.currency} colored />}</div>) },
 { id: 'remaining-credit', header: reportText('r.col-remaining-credit', 'Remaining Credit'), accessorFn: ({ cn }) => cn.remainingCents, cell: ({ row: { original: { cn } } }) => (<div className="text-end tabular-nums">{<Money cents={cn.remainingCents} currency={cn.currency} colored />}</div>) },
-{ id: 'status', header: reportText('r.status', 'Status'), accessorFn: ({ cn }) => cn.status, cell: ({ row: { original: { cn } } }) => (<span className="px-2 py-1 text-xs rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 font-semibold">
+{ id: 'status', header: reportText('r.status', 'Status'), accessorFn: ({ cn }) => cn.status, cell: ({ row: { original: { cn } } }) => (<span className={`px-2 py-1 text-xs rounded-full font-semibold ${cn.status === 'draft' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : cn.status === 'void' ? 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'}`}>
                           {cn.status.toUpperCase()}
                         </span>) },
 { id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: { cn, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
@@ -309,6 +316,16 @@ columns={[
                             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-gray-500 hover:text-indigo-600 focus-visible:outline focus-visible:outline-2" title="Files">
                             <Paperclip className="w-4 h-4" aria-hidden="true" />
                           </button>
+                          {canEdit && cn.status === 'draft' && (
+                            <button
+                              type="button"
+                              aria-label={`Issue credit note ${cn.number || ''}`.trim()}
+                              onClick={() => void updateEntity('creditNotes', cn.id, { status: 'open' }, `Credit Note ${cn.number || cn.id} issued`)}
+                              className="min-h-11 rounded-md border border-indigo-600 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950"
+                            >
+                              Issue
+                            </button>
+                          )}
                           {usable(cn) && (
                             <>
                               <button type="button" onClick={() => setCreditAction({ kind: 'customer', mode: 'apply', id: cn.id, number: cn.number, partyId: cn.customerId, partyName: cn.customerName, remainingCents: cn.remainingCents, currency: cn.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">Apply</button>
@@ -525,6 +542,16 @@ columns={[
                 >
                   Cancel
                 </button>
+                {activeTab === 'customer' && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={e => void once(async () => submitCustomerCreditNote('draft'))(e as unknown as React.FormEvent)}
+                    className="px-4 py-2 border border-gray-300 dark:border-gray-700 text-gray-800 dark:text-gray-200 font-medium text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition disabled:opacity-50"
+                  >
+                    Save as draft
+                  </button>
+                )}
                 <button
                   type="submit" disabled={saving}
                   className="px-4 py-2 btn-tonal font-medium text-sm rounded-lg hover:bg-indigo-700 transition disabled:opacity-50"

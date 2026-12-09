@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { signInRequired, groupNotFound } from './sharedRefusals';
+import { nonempty, optionalAny, z } from '../../lib/validation';
 import { authAdmin } from '../auth/supabaseAuth';
 import { HttpError } from '../auth/requestUser';
 import type { Firestore } from '../db/firestore';
@@ -43,7 +44,7 @@ let uidByEmail = async (email: string): Promise<string | undefined> => {
 };
 export function setGroupEmailLookupForTests(lookup: typeof uidByEmail): void { uidByEmail = lookup; }
 
-const groupIdInput = z.string().min(1);
+const groupIdInput = nonempty;
 const structureFields = (input: { parentId?: unknown; ownership?: unknown; investments?: unknown; acquired?: unknown }) => ({
   ...(input.parentId !== undefined ? { parentId: input.parentId as string | null } : {}),
   ...(input.ownership !== undefined ? { ownership: input.ownership as Record<string, number> } : {}),
@@ -61,11 +62,11 @@ async function readOwnGroup(ctx: { actor: string; db: Firestore }, groupId: stri
 
 export const groupCreateInput = z.object({
   name: z.unknown(),
-  workspaceIds: z.unknown().optional(),
-  parentId: z.unknown().optional(),
-  ownership: z.unknown().optional(),
-  investments: z.unknown().optional(),
-  acquired: z.unknown().optional(),
+  workspaceIds: optionalAny,
+  parentId: optionalAny,
+  ownership: optionalAny,
+  investments: optionalAny,
+  acquired: optionalAny,
 }).strict();
 type GroupCreateInput = z.output<typeof groupCreateInput>;
 export type GroupCreateResult = { group: WorkspaceGroup };
@@ -121,7 +122,7 @@ export const groupCreateCommand: CommandDefinition<typeof groupCreateInput, Grou
       { code: 'BAD_GROUP', when: 'The name is missing or over 80 characters, a workspace is listed twice, or the holding structure is inconsistent.', next: 'Fix the named field; the message says which rule failed.' },
       { code: 'NOT_FOUND', when: 'A listed workspace does not exist or is not openable by you.', next: 'Use only workspaces you can open.' },
       { code: 'CONFLICT', when: 'You already keep the maximum number of groups.', next: 'Remove a group first.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'groups.share', label: 'Share the group with your accountant' }],
   },
@@ -131,12 +132,12 @@ export const groupCreateCommand: CommandDefinition<typeof groupCreateInput, Grou
 
 export const groupUpdateInput = z.object({
   groupId: groupIdInput,
-  name: z.unknown().optional(),
-  workspaceIds: z.unknown().optional(),
-  parentId: z.unknown().optional(),
-  ownership: z.unknown().optional(),
-  investments: z.unknown().optional(),
-  acquired: z.unknown().optional(),
+  name: optionalAny,
+  workspaceIds: optionalAny,
+  parentId: optionalAny,
+  ownership: optionalAny,
+  investments: optionalAny,
+  acquired: optionalAny,
 }).strict();
 type GroupUpdateInput = z.output<typeof groupUpdateInput>;
 
@@ -195,7 +196,7 @@ export const groupUpdateCommand: CommandDefinition<typeof groupUpdateInput, Grou
     refusals: [
       { code: 'BAD_GROUP', when: 'The new name, members or structure break a rule.', next: 'Fix the named field; the message says which rule failed.' },
       { code: 'NOT_FOUND', when: 'The group is not yours, does not exist, or a listed workspace is not openable.', next: 'List your groups and use one of them, with workspaces you can open.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'groups.delete', label: 'Delete the group' }],
   },
@@ -240,8 +241,8 @@ export const groupDeleteCommand: CommandDefinition<typeof groupDeleteInput, Grou
     sentence: 'Delete one of your groups of workspaces; there is no undo — the member workspaces lose nothing, but the grouping and its kept translation rates are gone. Do not use it to remove a workspace itself.',
     example: { groupId: 'grp_0123456789abcdef0123' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'The group is not yours or does not exist.', next: 'List your groups and use one of them.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      groupNotFound,
+      signInRequired,
     ],
     next: [{ command: 'groups.create', label: 'Start a new group' }],
   },
@@ -249,7 +250,7 @@ export const groupDeleteCommand: CommandDefinition<typeof groupDeleteInput, Grou
 
 // --------------------------------------------------------------------------- groups.share / groups.unshare
 
-export const groupShareInput = z.object({ groupId: groupIdInput, email: z.string().min(1).max(254) }).strict();
+export const groupShareInput = z.object({ groupId: groupIdInput, email: nonempty.max(254) }).strict();
 type GroupShareInput = z.output<typeof groupShareInput>;
 type SharePrepared = { open: Set<string>; withUid: string; withEmail: string };
 
@@ -311,13 +312,13 @@ export const groupShareCommand: CommandDefinition<typeof groupShareInput, GroupS
       { code: 'BAD_EMAIL', when: 'The text is not an email shape.', next: 'Enter the email they sign in with.' },
       { code: 'NOT_FOUND', when: 'Nobody signs in with that email yet, or the group is not yours.', next: 'Ask them to sign up first; list your groups for the id.' },
       { code: 'BAD_GROUP', when: 'The group is already yours or is shared with the maximum number of people.', next: 'Share a different group, or stop sharing this one first.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'groups.unshare', label: 'Stop sharing the group' }],
   },
 };
 
-export const groupUnshareInput = z.object({ groupId: groupIdInput, withUid: z.string().min(1) }).strict();
+export const groupUnshareInput = z.object({ groupId: groupIdInput, withUid: nonempty }).strict();
 type GroupUnshareInput = z.output<typeof groupUnshareInput>;
 
 export const groupUnshareCommand: CommandDefinition<typeof groupUnshareInput, GroupUnshareResult> = {
@@ -362,7 +363,7 @@ export const groupUnshareCommand: CommandDefinition<typeof groupUnshareInput, Gr
     refusals: [
       { code: 'NOT_FOUND', when: 'The group is not yours (nor shared with you, when leaving), or does not exist.', next: 'List your groups and use one of them.' },
       { code: 'INVALID_INPUT', when: 'The group or person id is missing.', next: 'Send groupId and withUid.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      signInRequired,
     ],
     next: [{ command: 'groups.share', label: 'Share the group again' }],
   },
@@ -370,7 +371,7 @@ export const groupUnshareCommand: CommandDefinition<typeof groupUnshareInput, Gr
 
 // --------------------------------------------------------------------------- groups.setlinemerges
 
-export const groupSetLineMergesInput = z.object({ groupId: groupIdInput, merges: z.unknown().optional() }).strict();
+export const groupSetLineMergesInput = z.object({ groupId: groupIdInput, merges: optionalAny }).strict();
 type GroupSetLineMergesInput = z.output<typeof groupSetLineMergesInput>;
 
 export const groupSetLineMergesCommand: CommandDefinition<typeof groupSetLineMergesInput, GroupLineMergesResult> = {
@@ -412,8 +413,8 @@ export const groupSetLineMergesCommand: CommandDefinition<typeof groupSetLineMer
     example: { groupId: 'grp_0123456789abcdef0123', merges: { 'income|Sales|Retail': 'income|Sales' } },
     refusals: [
       { code: 'BAD_GROUP', when: 'The mapping is not pairs within one section, or a combined line takes lines itself.', next: 'Send pairs of line keys within the same section; the message says which rule failed.' },
-      { code: 'NOT_FOUND', when: 'The group is not yours or does not exist.', next: 'List your groups and use one of them.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      groupNotFound,
+      signInRequired,
     ],
   },
 };
@@ -422,10 +423,10 @@ export const groupSetLineMergesCommand: CommandDefinition<typeof groupSetLineMer
 
 export const groupKeepRatesInput = z.object({
   groupId: groupIdInput,
-  reportCurrency: z.unknown().optional(),
-  startDate: z.unknown().optional(),
-  endDate: z.unknown().optional(),
-  rates: z.unknown().optional(),
+  reportCurrency: optionalAny,
+  startDate: optionalAny,
+  endDate: optionalAny,
+  rates: optionalAny,
 }).strict();
 type GroupKeepRatesInput = z.output<typeof groupKeepRatesInput>;
 type KeepRatesPrepared = { open: Set<string> };
@@ -490,8 +491,8 @@ export const groupKeepRatesCommand: CommandDefinition<typeof groupKeepRatesInput
     example: { groupId: 'grp_0123456789abcdef0123', reportCurrency: 'USD', startDate: '2026-01-01', endDate: '2026-12-31', rates: { EUR: { closing: 1.2, average: 1.1, historical: 1.05 } } },
     refusals: [
       { code: 'BAD_GROUP', when: 'The currency, period or rates fail validation.', next: 'Send a three-letter reporting currency, a YYYY-MM-DD period, and three positive rates per other currency.' },
-      { code: 'NOT_FOUND', when: 'The group is not yours or does not exist.', next: 'List your groups and use one of them.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      groupNotFound,
+      signInRequired,
     ],
   },
 };

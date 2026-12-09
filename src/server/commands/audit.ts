@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { trimmedText, trimmedNonempty, z } from '../../lib/validation';
 import { HttpError } from '../auth/requestUser';
 import { writeServerAuditLog } from '../services/auditLogService';
 import type { CommandContext, CommandDefinition } from './types';
@@ -20,16 +20,16 @@ import type { CommandContext, CommandDefinition } from './types';
  * is how an audit line becomes unreadable a year later). It is deliberately not a general write: there is no field
  * for `timestamp`, `uid`, `seq` or any hash, so a caller cannot place its own note in the chain.
  */
-const idSchema = z.string().trim().max(400);
+const idSchema = trimmedText.max(400);
 const ACTION = /^[A-Z][A-Z0-9_]{2,63}$/;
 
 export const auditAppendInput = z.object({
   /** the trail's own vocabulary: `UPDATE_TRANSACTION`, `TRANSACTION_REVERSED`, `DELETE_EMPTY_ACCOUNT`… */
-  action: z.string().trim().regex(ACTION, 'An audit action is upper case letters, digits and underscores'),
-  entityType: z.string().trim().min(1).max(80),
+  action: trimmedText.regex(ACTION, 'An audit action is upper case letters, digits and underscores'),
+  entityType: trimmedNonempty.max(80),
   entityId: idSchema,
   /** the human sentence the screen showed; the existing trail puts it in `details.description` */
-  description: z.string().trim().max(500).optional(),
+  description: trimmedText.max(500).optional(),
   details: z.record(z.string(), z.union([z.string().max(500), z.number(), z.boolean(), z.null()])).optional(),
 }).strict();
 

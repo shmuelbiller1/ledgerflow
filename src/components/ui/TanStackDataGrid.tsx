@@ -1,6 +1,7 @@
 import { useListText } from '../../lib/i18n/useListText';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGridVirtualization } from './useGridVirtualization';
+import { useGridRecordFocus } from './useGridRecordFocus';
 
 import {
   useReactTable,
@@ -89,6 +90,8 @@ export interface TanStackDataGridProps<TData extends object> {
   cardFooterContent?: React.ReactNode;
   afterTable?: React.ReactNode;
   getRowProps?: (row: TData) => DataGridRowProps;
+  /** Reveal a record on its sorted page when arriving from a record link. */
+  focusRowId?: string | null;
   /**
    * The id of the column that names each row. It is drawn as a row header (`<th scope="row">`) and is
    * never hidden by the column chooser, so a screen reader always has a name for the row it is in —
@@ -154,6 +157,7 @@ export function TanStackDataGrid<TData extends object>({
   cardFooterContent,
   afterTable,
   getRowProps,
+  focusRowId,
   announceRow,
   rowHeaderColumn,
   totals,
@@ -373,6 +377,9 @@ export function TanStackDataGrid<TData extends object>({
 
   const { virtualize, virtualStart, virtualEnd, virtualRows, rowHeight, firstRowRef, ensureIndexVisible, onGridScroll } =
     useGridVirtualization({ gridRef, visibleRows, showCards, printing });
+
+  useGridRecordFocus({ focusRowId, focusIndex: focusRowId ? table.getPrePaginationRowModel().rows.findIndex(row => row.id === focusRowId) : -1,
+    pageSizeInForce, pageIndex, rowIds, ensureIndexVisible, virtualize, virtualStart, virtualEnd, gridRef, setPageIndex, setActiveRowId });
 
   // U-1: while the list holds focus, the arrow keys move the highlight and Home/End jump to the ends;
   // Tab is never taken, so the list can always be left, and keys pressed in a control inside a row (a

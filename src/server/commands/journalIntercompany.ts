@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { WRITERS } from './types';
+import { nonempty, integer, optionalText, z } from '../../lib/validation';
 import { isDeepStrictEqual } from 'node:util';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { computeIntercompanyIdentityHash } from '../../lib/selfBalancingDimensions';
@@ -12,8 +13,8 @@ import { formatTzDate } from '../utils/formatTzDate';
 import type { CommandDefinition } from './types';
 
 export const intercompanyInput = z.object({
-  sourceWorkspaceId: z.string().min(1), targetWorkspaceId: z.string().min(1), amountCents: z.number().int(),
-  description: z.string().optional(), date: z.string().optional(), sourceAccountId: z.string().optional(), targetAccountId: z.string().optional(), targetAmountCents: z.number().int().optional(),
+  sourceWorkspaceId: nonempty, targetWorkspaceId: nonempty, amountCents: integer,
+  description: optionalText, date: optionalText, sourceAccountId: optionalText, targetAccountId: optionalText, targetAmountCents: integer.optional(),
 }).strict();
 type IntercompanyPrepared = Awaited<ReturnType<typeof prepareIntercompany>>;
 type IntercompanyResult = { sourceTxId: string; targetTxId: string; sharedIdentityHash: string; sourceName: string; targetName: string; sourceAmount: number; targetAmount: number };
@@ -190,7 +191,7 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
 }
 
 export const journalIntercompanyCommand: CommandDefinition<typeof intercompanyInput, IntercompanyResult, IntercompanyPrepared> = {
-  name: 'journal.intercompany', apiKeyScope: 'write:transactions', input: intercompanyInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
+  name: 'journal.intercompany', apiKeyScope: 'write:transactions', input: intercompanyInput, roles: WRITERS, allowPlatformAdmin: true,
   // ID-01 (audit PR #1002): a headerless retry of the same transfer replays instead of posting twice
   implicitIdempotency: true,
   async authorizeInput(ctx, input) {

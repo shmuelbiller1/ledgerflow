@@ -1,4 +1,6 @@
-import { z } from 'zod';
+import { ACCOUNTANTS, OWNERS } from './types';
+import { optionalNonempty, optionalBool, integer, nonempty, trimmedText, positiveNumber, positiveInt, isoDayShape, optionalTrimmedText200, trimmedId200, optionalText200, optionalText300, z } from '../../lib/validation';
+
 import { DELIVERY_ID, RETURN_ID } from '../../lib/deliveries';
 import {
   deliverOrderInTransaction,
@@ -16,8 +18,9 @@ import {
 import { prepareStockClosing, writeStockClosingInTransaction } from '../services/stockClosingService';
 import { setNegativeStockPolicyInTransaction } from '../services/stockPolicyService';
 import { prepareTransferStock, transferStockInTransaction } from '../services/stockTransferService';
-import type { CommandDefinition } from './types';
-import { money, STOCK_ROLES } from './inventoryStock';
+import { consignmentMoveInTransaction, prepareConsignmentMove } from '../services/consignmentMoveService';
+import type { CommandContext, CommandDefinition } from './types';
+import { money, STOCK_PERIOD_REFUSAL, STOCK_ROLES, todayIn } from './inventoryStock';
 
 /**
  * The stock settings and the goods that leave (W-06, BF-08, EG-6, EG-7, W-01): the negative-stock
@@ -25,15 +28,26 @@ import { money, STOCK_ROLES } from './inventoryStock';
  * the stock closing of a locked period, and a landed cost with its undo.
  */
 
-const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const DAY = isoDayShape;
 const groupIdLike = (value: string) => value.trim();
+
+// These services write their own audit inside the transaction and have no generic undo.
+const serviceAudited = {
+  audit() { return null; },
+  inverse() { return null; },
+} as const;
+
+/** Command admission supplies the authoritative workspace/actor, never the caller's legacy fields. */
+function scopedInput<T>(ctx: Pick<CommandContext, 'workspaceId' | 'actor' | 'email'>, input: T, includeEmail = true) {
+  return { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, ...(includeEmail ? { email: ctx.email } : {}) };
+}
 
 // --------------------------------------------------------------------------- inventory.stockpolicy
 
 export const inventoryStockPolicyInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  refuseNegativeStock: z.boolean().optional(),
+  workspaceId: optionalNonempty,
+  refuseNegativeStock: optionalBool,
   goodsLeaveWith: z.enum(['invoice', 'delivery']).optional(),
 }).strict().refine(
   input => (input.refuseNegativeStock === undefined) !== (input.goodsLeaveWith === undefined),
@@ -46,7 +60,7 @@ type StockPolicyResult = { refuseNegativeStock: boolean } | { goodsLeaveWith: 'i
 export const inventoryStockPolicyCommand: CommandDefinition<typeof inventoryStockPolicyInput, StockPolicyResult> = {
   name: 'inventory.stockpolicy', apiKeyScope: 'write:transactions',
   input: inventoryStockPolicyInput,
-  roles: ['owner'],
+  roles: OWNERS,
   async handler(ctx, tx, input: InventoryStockPolicyInput) {
     if (input.goodsLeaveWith !== undefined) {
       return setGoodsLeaveWithInTransaction(ctx.db, tx, {
@@ -77,8 +91,7 @@ export const inventoryStockPolicyCommand: CommandDefinition<typeof inventoryStoc
     };
   },
   // the service writes the audit line itself (inside the same transaction), so the runner adds none
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'An owner chooses whether a sale may take stock below zero, or whether stock leaves with the invoice or with the delivery; do not use it to change stock quantities.',
@@ -93,39 +106,39 @@ export const inventoryStockPolicyCommand: CommandDefinition<typeof inventoryStoc
 
 // --------------------------------------------------------------------------- deliveries
 
-const deliveryLines = z.array(z.object({ position: z.number().int().min(0), quantity: z.number().finite() }).strict()).min(1).max(500);
+const deliveryLines = z.array(z.object({ position: integer.min(0), quantity: z.number().finite() }).strict()).min(1).max(500);
 
 export const inventoryDeliverInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  orderId: z.string().min(1),
+  workspaceId: optionalNonempty,
+  orderId: nonempty,
   deliveryId: z.string().regex(DELIVERY_ID, 'Unknown delivery id'),
   date: DAY,
   lines: deliveryLines,
-  inventoryAccountId: z.string().min(1),
-  cogsAccountId: z.string().min(1),
-  locationId: z.string().trim().max(200).optional(),
-  note: z.string().max(200).optional(),
+  inventoryAccountId: nonempty,
+  cogsAccountId: nonempty,
+  locationId: optionalTrimmedText200,
+  note: optionalText200,
 }).strict();
 type InventoryDeliverInput = z.output<typeof inventoryDeliverInput>;
 
 export const inventoryReturnInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  orderId: z.string().min(1),
+  workspaceId: optionalNonempty,
+  orderId: nonempty,
   returnId: z.string().regex(RETURN_ID, 'Unknown return id'),
   date: DAY,
   lines: deliveryLines,
-  inventoryAccountId: z.string().min(1),
-  cogsAccountId: z.string().min(1),
-  note: z.string().max(200).optional(),
+  inventoryAccountId: nonempty,
+  cogsAccountId: nonempty,
+  note: optionalText200,
 }).strict();
 type InventoryReturnInput = z.output<typeof inventoryReturnInput>;
 
 export const inventoryUndoDeliveryInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  orderId: z.string().min(1),
+  workspaceId: optionalNonempty,
+  orderId: nonempty,
   deliveryId: z.string().regex(DELIVERY_ID, 'Unknown delivery id'),
   date: DAY,
 }).strict();
@@ -141,13 +154,13 @@ export const inventoryDeliverCommand: CommandDefinition<typeof inventoryDeliverI
   roles: STOCK_ROLES,
   dated: 'date',
   async prepare(ctx, input: InventoryDeliverInput) {
-    return prepareDeliverOrder(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    return prepareDeliverOrder(ctx.db, scopedInput(ctx, input));
   },
   async handler(ctx, tx, input: InventoryDeliverInput) {
-    return deliverOrderInTransaction(ctx.db, tx, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, ctx.prepared as DeliveryAccounts);
+    return deliverOrderInTransaction(ctx.db, tx, scopedInput(ctx, input), ctx.prepared as DeliveryAccounts);
   },
   async preview(ctx, input: InventoryDeliverInput) {
-    const prepared = await prepareDeliverOrder(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    const prepared = await prepareDeliverOrder(ctx.db, scopedInput(ctx, input, false));
     return {
       title: `Deliver from order ${input.orderId}`,
       lines: [
@@ -158,8 +171,7 @@ export const inventoryDeliverCommand: CommandDefinition<typeof inventoryDeliverI
     };
   },
   // the delivery / landed-cost service writes its own audit line in the same transaction
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'Deliver units from an accepted order: stock leaves and the cost of those units is booked, never more than is left to deliver; do not use it in a workspace where the invoice ships the goods.',
@@ -168,7 +180,7 @@ export const inventoryDeliverCommand: CommandDefinition<typeof inventoryDeliverI
       { code: 'INVALID_INPUT', when: 'A line, an account or an id is malformed, or the two accounts match.', next: 'Fix the named field.' },
       { code: 'NOT_FOUND', when: 'The order or an item is not in this workspace.', next: 'Use an order and items of this workspace.' },
       { code: 'CONFLICT', when: 'The workspace ships with invoices, the order is still a quote, or more is sent than is left.', next: 'Check the shipping setting and the quantity left on the line.' },
-      { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+      STOCK_PERIOD_REFUSAL,
     ],
   },
 };
@@ -179,13 +191,13 @@ export const inventoryReturnCommand: CommandDefinition<typeof inventoryReturnInp
   roles: STOCK_ROLES,
   dated: 'date',
   async prepare(ctx, input: InventoryReturnInput) {
-    return prepareReturnDelivered(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    return prepareReturnDelivered(ctx.db, scopedInput(ctx, input));
   },
   async handler(ctx, tx, input: InventoryReturnInput) {
-    return returnDeliveredInTransaction(ctx.db, tx, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, ctx.prepared as DeliveryAccounts);
+    return returnDeliveredInTransaction(ctx.db, tx, scopedInput(ctx, input), ctx.prepared as DeliveryAccounts);
   },
   async preview(ctx, input: InventoryReturnInput) {
-    const prepared = await prepareReturnDelivered(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    const prepared = await prepareReturnDelivered(ctx.db, scopedInput(ctx, input, false));
     return {
       title: `Take back units from order ${input.orderId}`,
       lines: [
@@ -196,8 +208,7 @@ export const inventoryReturnCommand: CommandDefinition<typeof inventoryReturnInp
     };
   },
   // the delivery / landed-cost service writes its own audit line in the same transaction
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'Record goods that came back after a delivery: the units come back in and the cost booked for them is taken back; do not use it to deliver new units.',
@@ -205,7 +216,7 @@ export const inventoryReturnCommand: CommandDefinition<typeof inventoryReturnInp
     refusals: [
       { code: 'INVALID_INPUT', when: 'A line, an account or an id is malformed.', next: 'Fix the named field.' },
       { code: 'CONFLICT', when: 'More comes back than was delivered and kept.', next: 'Check what that line still has out.' },
-      { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+      STOCK_PERIOD_REFUSAL,
     ],
   },
 };
@@ -216,28 +227,27 @@ export const inventoryUndoDeliveryCommand: CommandDefinition<typeof inventoryUnd
   roles: STOCK_ROLES,
   dated: 'date',
   async prepare(ctx, input: InventoryUndoDeliveryInput) {
-    await prepareUndoDelivery(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    await prepareUndoDelivery(ctx.db, scopedInput(ctx, input));
   },
   async handler(ctx, tx, input: InventoryUndoDeliveryInput) {
-    return undoDeliveryInTransaction(ctx.db, tx, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    return undoDeliveryInTransaction(ctx.db, tx, scopedInput(ctx, input));
   },
   async preview(ctx, input: InventoryUndoDeliveryInput) {
-    await prepareUndoDelivery(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    await prepareUndoDelivery(ctx.db, scopedInput(ctx, input, false));
     return {
       title: 'Undo a delivery',
       lines: [`Delivery ${input.deliveryId} of order ${input.orderId}`, 'Its entries are reversed and the units come back'],
     };
   },
   // the delivery / landed-cost service writes its own audit line in the same transaction
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'Undo a delivery: its cost entries are reversed and the units come back; do not use it once the delivery has been invoiced.',
     example: { orderId: 'est_123', deliveryId: 'dlv_abcdef12', date: '2026-11-03' },
     refusals: [
       { code: 'NOT_FOUND', when: 'That delivery is not on this order.', next: 'Check the delivery id on the order.' },
-      { code: 'PERIOD_LOCKED', when: 'The date falls in a closed period.', next: 'Use a date in an open period.' },
+      STOCK_PERIOD_REFUSAL,
     ],
   },
 };
@@ -246,13 +256,13 @@ export const inventoryUndoDeliveryCommand: CommandDefinition<typeof inventoryUnd
 
 export const inventoryTransferInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
-  itemId: z.string().min(1),
-  from: z.string().trim().max(200),
-  to: z.string().trim().max(200),
-  quantity: z.number().positive().finite(),
+  workspaceId: optionalNonempty,
+  itemId: nonempty,
+  from: trimmedText.max(200),
+  to: trimmedText.max(200),
+  quantity: positiveNumber.finite(),
   date: DAY,
-  note: z.string().max(200).optional(),
+  note: optionalText200,
 }).strict();
 type InventoryTransferInput = z.output<typeof inventoryTransferInput>;
 
@@ -264,13 +274,13 @@ export const inventoryTransferCommand: CommandDefinition<typeof inventoryTransfe
   roles: STOCK_ROLES,
   dated: 'date',
   async prepare(ctx, input: InventoryTransferInput) {
-    await prepareTransferStock(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    await prepareTransferStock(ctx.db, scopedInput(ctx, input));
   },
   async handler(ctx, tx, input: InventoryTransferInput) {
-    return transferStockInTransaction(ctx.db, tx, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    return transferStockInTransaction(ctx.db, tx, scopedInput(ctx, input));
   },
   async preview(ctx, input: InventoryTransferInput) {
-    await prepareTransferStock(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor });
+    await prepareTransferStock(ctx.db, scopedInput(ctx, input, false));
     return {
       title: 'Move stock between locations',
       lines: [
@@ -281,8 +291,7 @@ export const inventoryTransferCommand: CommandDefinition<typeof inventoryTransfe
     };
   },
   // the transfer service writes its own audit line in the same transaction
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'Move units of an item between two locations; the total on hand and the books do not change. Do not use it to add or remove stock — that is inventory.adjust.',
@@ -305,7 +314,7 @@ type StockClosingResult = { closing: Record<string, unknown> };
 export const inventoryStockClosingCommand: CommandDefinition<typeof inventoryStockClosingInput, StockClosingResult> = {
   name: 'inventory.stockclosing', apiKeyScope: 'write:transactions',
   input: inventoryStockClosingInput,
-  roles: ['owner'],
+  roles: OWNERS,
   // the stock closing itself decides whether its day is locked (409 from the service, with its own reason),
   // so the runner does not pre-empt it with the generic period-lock gate
   resolveDate() { return undefined; },
@@ -354,26 +363,26 @@ export const inventoryStockClosingCommand: CommandDefinition<typeof inventorySto
 /** The legacy landed-cost body, minus the workspace (the runner's) and with the plan review optional. */
 export const inventoryLandedCostInput = z.object({
   /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: z.string().min(1).optional(),
+  workspaceId: optionalNonempty,
   charge: z.union([
-    z.object({ kind: z.literal('bill'), billId: z.string().min(1), line: z.number().int().min(0) }).strict(),
+    z.object({ kind: z.literal('bill'), billId: nonempty, line: integer.min(0) }).strict(),
     z.object({
-      kind: z.literal('manual'), amountCents: z.number().int().positive(), accountId: z.string().min(1),
-      allocationId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/, 'allocationId: 8–80 letters, digits, - or _'), description: z.string().trim().max(200).optional(),
+      kind: z.literal('manual'), amountCents: positiveInt, accountId: nonempty,
+      allocationId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/, 'allocationId: 8–80 letters, digits, - or _'), description: optionalTrimmedText200,
     }).strict(),
   ]),
-  receiptBillIds: z.array(z.string().min(1)).min(1, 'Choose at least one bill whose goods were received').max(50),
+  receiptBillIds: z.array(nonempty).min(1, 'Choose at least one bill whose goods were received').max(50),
   basis: z.enum(['value', 'quantity', 'weight']),
   weights: z.record(z.string(), z.number().nonnegative()).optional(),
   date: DAY.optional(),
-  inventoryAccountId: z.string().min(1).optional(),
-  cogsAccountId: z.string().min(1).optional(),
+  inventoryAccountId: optionalNonempty,
+  cogsAccountId: optionalNonempty,
   expectedPlanHash: z.string().regex(/^[0-9a-f]{32}$/, 'expectedPlanHash: the planHash of the reviewed plan').optional(),
-  dryRun: z.boolean().optional(),
+  dryRun: optionalBool,
 }).strict();
 type InventoryLandedCostInput = z.output<typeof inventoryLandedCostInput>;
 
-export const inventoryLandedCostUndoInput = z.object({ entryId: z.string().min(1) }).strict();
+export const inventoryLandedCostUndoInput = z.object({ entryId: nonempty }).strict();
 type InventoryLandedCostUndoInput = z.output<typeof inventoryLandedCostUndoInput>;
 
 const landedCostFor = (ctx: { workspaceId: string; actor: string; email?: string; user: { admin?: boolean } }, input: InventoryLandedCostInput): LandedCostInput => ({
@@ -385,7 +394,7 @@ const landedCostFor = (ctx: { workspaceId: string; actor: string; email?: string
 export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLandedCostInput, Record<string, unknown>> = {
   name: 'inventory.landedcost', apiKeyScope: 'write:transactions',
   input: inventoryLandedCostInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   // a locked day is not a refusal here: the service moves the landing to today and says so (movedToOpenDay)
   resolveDate() { return undefined; },
   async prepare(ctx, input: InventoryLandedCostInput) {
@@ -427,7 +436,7 @@ export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLande
 export const inventoryLandedCostUndoCommand: CommandDefinition<typeof inventoryLandedCostUndoInput, Record<string, unknown>> = {
   name: 'inventory.landedcostundo', apiKeyScope: 'write:transactions',
   input: inventoryLandedCostUndoInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: InventoryLandedCostUndoInput) {
     const undoInput: LandedCostUndoInput = { workspaceId: ctx.workspaceId, user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin }, entryId: input.entryId };
     return { ...(await undoLandedCostInTransaction(ctx.db, tx, undoInput)) };
@@ -439,8 +448,7 @@ export const inventoryLandedCostUndoCommand: CommandDefinition<typeof inventoryL
     };
   },
   // the delivery / landed-cost service writes its own audit line in the same transaction
-  audit() { return null; },
-  inverse() { return null; },
+  ...serviceAudited,
   risk: 'normal',
   describe: {
     sentence: 'Undo a landed cost, reversing its entry and its stock moves together; do not use it to undo an ordinary bill or journal entry.',
@@ -450,3 +458,76 @@ export const inventoryLandedCostUndoCommand: CommandDefinition<typeof inventoryL
     ],
   },
 };
+
+// --------------------------------------------------------------------------- inventory.consignmentMove
+
+export const inventoryConsignmentMoveInput = z.object({
+  workspaceId: optionalNonempty,
+  direction: z.enum(['receive', 'return']),
+  itemId: nonempty,
+  locationId: trimmedId200,
+  quantity: integer.positive('quantity must be a positive whole number.'),
+  date: DAY.optional(),
+  note: optionalText300,
+}).strict();
+type InventoryConsignmentMoveInput = z.output<typeof inventoryConsignmentMoveInput>;
+
+export const inventoryConsignmentMoveCommand: CommandDefinition<
+  typeof inventoryConsignmentMoveInput,
+  Awaited<ReturnType<typeof consignmentMoveInTransaction>>
+> = {
+  name: 'inventory.consignmentmove',
+  apiKeyScope: 'write:transactions',
+  input: inventoryConsignmentMoveInput,
+  roles: STOCK_ROLES,
+  dated: 'date',
+  async prepare(ctx, input: InventoryConsignmentMoveInput) {
+    await prepareConsignmentMove(ctx.db, {
+      workspaceId: ctx.workspaceId,
+      uid: ctx.actor,
+      email: ctx.email,
+      direction: input.direction,
+      itemId: input.itemId,
+      locationId: input.locationId,
+      quantity: input.quantity,
+      date: input.date || todayIn(ctx.workspace),
+      note: input.note,
+    });
+  },
+  async handler(ctx, tx, input: InventoryConsignmentMoveInput) {
+    return consignmentMoveInTransaction(ctx.db, tx, {
+      workspaceId: ctx.workspaceId,
+      uid: ctx.actor,
+      email: ctx.email,
+      direction: input.direction,
+      itemId: input.itemId,
+      locationId: input.locationId,
+      quantity: input.quantity,
+      date: input.date || todayIn(ctx.workspace),
+      note: input.note,
+    });
+  },
+  async preview(ctx, input: InventoryConsignmentMoveInput) {
+    const day = input.date || todayIn(ctx.workspace);
+    return {
+      title: `${input.direction === 'receive' ? 'Receive' : 'Return'} ${input.quantity} consigned unit(s)`,
+      lines: [
+        `Item ${input.itemId} at ${input.locationId} on ${day}`,
+        'Supplier-owned stock move only — zero GL postings and owned Inventory untouched',
+      ],
+    };
+  },
+  ...serviceAudited,
+  risk: 'normal',
+  describe: {
+    sentence: 'Receive supplier-owned consigned units into a consignor location or return unsold consigned units to the supplier without posting to the general ledger.',
+    example: { direction: 'receive', itemId: 'item_1', locationId: 'LOC-SUPP', quantity: 20, date: '2026-11-01' },
+    refusals: [
+      { code: 'INVALID_INPUT', when: 'The location is not marked as a supplier consignment location, or the item is a service.', next: 'Mark the Location value as held from a supplier first.' },
+      { code: 'NOT_FOUND', when: 'The item is not in this workspace.', next: 'Choose an item of this workspace.' },
+      { code: 'CONFLICT', when: 'Returning more consigned units than are currently held at that location.', next: 'Check the consigned quantity on hand at that location.' },
+      { code: 'PERIOD_LOCKED', when: 'The movement date falls in a closed period.', next: 'Use a date in an open period.' },
+    ],
+  },
+};
+

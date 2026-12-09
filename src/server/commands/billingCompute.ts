@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { z } from 'zod';
+import { nonempty, optionalText, optionalAny, z } from '../../lib/validation';
 import { FieldValue } from '../db/firestore';
 import { getShardedCounterValue, stageShardedCounterIncrement } from '../services/shardedCounterService';
 import { COMMAND_ROLES, type CommandDefinition } from './types';
 
 const input = z.object({
-  algorithmName: z.string().min(1),
-  complexityFormat: z.string().optional(),
+  algorithmName: nonempty,
+  complexityFormat: optionalText,
   // The old endpoint also receives numeric strings. Normalize after validation for both paths.
   weightScore: z.union([z.number(), z.string()]).nullish(),
   executionTimeMs: z.union([z.number(), z.string()]).nullish(),
@@ -17,9 +17,9 @@ const input = z.object({
 // command schema strict and share the transaction, audit and calculation between both doors.
 const legacyInput = z.object({
   algorithmName: z.unknown().refine(Boolean),
-  complexityFormat: z.unknown().optional(),
-  weightScore: z.unknown().optional(),
-  executionTimeMs: z.unknown().optional(),
+  complexityFormat: optionalAny,
+  weightScore: optionalAny,
+  executionTimeMs: optionalAny,
 }).strict();
 
 const normalized = (value: unknown, fallback: number, max: number) =>

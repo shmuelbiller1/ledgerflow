@@ -8,7 +8,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "minItems": 1,
       "maxItems": 450,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part317
+      "items": COMMAND_SCHEMA_PARTS.part_7fd2bd6d7e6f18d698b0331f5b5122db98fbec2a033f203bdd53f8c969104f90
     }
   },
   "required": COMMAND_SCHEMA_PARTS.part4,

@@ -2,7 +2,7 @@
  * Canonical party, aging, and general-ledger report definitions for `ReportRegistry`
  * (`#1073 §6 RPT-1` Phase 2).
  */
-import { z } from 'zod';
+import { z, trimmedNonempty } from '../../lib/validation';
 import { allocations } from '../../accounting';
 import { outstandingAsOfCents } from '../../lib/aging';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
@@ -131,7 +131,7 @@ export const generalLedgerReport = defineReport({
     .object({
       startDate: dayParam.optional(),
       endDate: dayParam.optional(),
-      accountId: z.string().trim().min(1).max(160).optional(),
+      accountId: trimmedNonempty.max(160).optional(),
     })
     .strict()
     .refine(p => !p.startDate || !p.endDate || p.startDate <= p.endDate, {

@@ -6,6 +6,7 @@
  */
 import { calculateAmountDue } from './documentMath';
 import { dayNumber } from './fiscalCalendar';
+import { parseDunningSchedule, type DunningStep } from './dunningLetters';
 
 export interface ReminderSettings {
   enabled: boolean;
@@ -15,6 +16,10 @@ export interface ReminderSettings {
   thankYou?: boolean;
   /** Y-28: each month (first daily run, normally the 1st) email every customer with something open their statement. */
   monthlyStatements?: boolean;
+  /** A-70: workspace 3-step dunning schedule (default 7/21/45 days overdue). */
+  dunningSchedule?: DunningStep[];
+  /** A-70: send due dunning letters automatically on the daily job, once per step per invoice. */
+  dunningEnabled?: boolean;
 }
 
 export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = { enabled: false, daysAfterDue: [3, 14, 30] };
@@ -22,7 +27,15 @@ export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = { enabled: false, day
 export function normalizeReminderSettings(input: Partial<ReminderSettings> | null | undefined): ReminderSettings {
   const days = Array.isArray(input?.daysAfterDue) ? input.daysAfterDue : DEFAULT_REMINDER_SETTINGS.daysAfterDue;
   const clean = [...new Set(days.map(Number).filter(d => Number.isInteger(d) && d >= 1 && d <= 365))].sort((a, b) => a - b).slice(0, 6);
-  return { enabled: Boolean(input?.enabled), daysAfterDue: clean.length ? clean : DEFAULT_REMINDER_SETTINGS.daysAfterDue, thankYou: Boolean(input?.thankYou), monthlyStatements: Boolean(input?.monthlyStatements) };
+  const parsedDunning = input?.dunningSchedule !== undefined ? parseDunningSchedule(input.dunningSchedule) : undefined;
+  return {
+    enabled: Boolean(input?.enabled),
+    daysAfterDue: clean.length ? clean : DEFAULT_REMINDER_SETTINGS.daysAfterDue,
+    thankYou: Boolean(input?.thankYou),
+    monthlyStatements: Boolean(input?.monthlyStatements),
+    ...(parsedDunning?.schedule ? { dunningSchedule: parsedDunning.schedule } : {}),
+    ...(input?.dunningEnabled !== undefined ? { dunningEnabled: Boolean(input.dunningEnabled) } : {}),
+  };
 }
 
 /**

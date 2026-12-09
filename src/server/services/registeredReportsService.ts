@@ -1,7 +1,7 @@
 /**
  * Declarative `ReportRegistry` & built-in canonical report definitions (`#1073 §6 RPT-1`).
  */
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import type { ChartAccount } from '../../types';
 import type { RequestUser } from '../auth/requestUser';
 import type { Firestore } from '../db/firestore';

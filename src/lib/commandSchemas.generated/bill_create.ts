@@ -57,7 +57,42 @@ export const COMMAND_INPUT_SCHEMA = {
         "status"
       ]
     },
-    "postingDay": COMMAND_SCHEMA_PARTS.part27
+    "postingDay": COMMAND_SCHEMA_PARTS.part27,
+    "emailReceipt": {
+      "type": "object",
+      "properties": {
+        "name": COMMAND_SCHEMA_PARTS.part112,
+        "fileUrl": {
+          "type": "string",
+          "maxLength": 1000000,
+          "format": "starts_with",
+          "pattern": "^data:.*"
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": [
+            "application/pdf",
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 716800
+        },
+        "ocrText": COMMAND_SCHEMA_PARTS.part78,
+        "messageId": COMMAND_SCHEMA_PARTS.part68
+      },
+      "required": [
+        "name",
+        "fileUrl",
+        "mimeType",
+        "sizeBytes"
+      ],
+      "additionalProperties": false
+    }
   },
   "required": [
     "bill"

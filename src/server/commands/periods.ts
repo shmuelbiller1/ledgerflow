@@ -1,4 +1,7 @@
-import { z } from 'zod';
+import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
+import { optionalBool, positiveNumber, optionalText, nonempty, optionalIsoDayShape, optionalText500, z } from '../../lib/validation';
+import { workspaceMissing } from './sharedRefusals';
+
 import { calculateNetIncome, transactionDate } from '../../lib/txFilters';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { lockMessage, monthCloseState, monthEnd, postingLock, type PeriodLockSettings } from '../../lib/periodLock';
@@ -19,6 +22,8 @@ import {
   signOff,
 } from '../services/periodCloseService';
 import type { CommandDefinition } from './types';
+
+const monthNotEnded = { code: 'INVALID_INPUT', when: 'The month is malformed or has not ended.', next: 'Choose an ended month in YYYY-MM format.' };
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const monthInput = z.string().regex(MONTH, 'Month must be YYYY-MM');
@@ -77,7 +82,7 @@ function trappedDrafts(entries: unknown[], workspace: Record<string, unknown>, c
   }).length;
 }
 
-export const periodYearCloseInput = z.object({ closingDate: fiscalYearCloseDate, lockPeriod: z.boolean().optional() }).strict();
+export const periodYearCloseInput = z.object({ closingDate: fiscalYearCloseDate, lockPeriod: optionalBool }).strict();
 type PeriodYearCloseInput = z.output<typeof periodYearCloseInput>;
 type PeriodYearCloseResult = {
   workspaceId: string;
@@ -92,7 +97,7 @@ type PeriodYearCloseResult = {
 export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInput, PeriodYearCloseResult> = {
   name: 'period.yearclose', apiKeyScope: 'write:workspaces',
   input: periodYearCloseInput,
-  roles: ['owner'],
+  roles: OWNERS,
   allowPlatformAdmin: true,
   async handler(ctx, tx, input: PeriodYearCloseInput) {
     assertYearCloseable(input.closingDate, ctx.workspace);
@@ -173,7 +178,7 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
       { code: 'INVALID_INPUT', when: 'The closing date is malformed, invalid, or in the future.', next: 'Provide a real ended date in YYYY-MM-DD format.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not the workspace owner or a platform administrator.', next: 'Ask the owner or a platform administrator to close the fiscal year.' },
       { code: 'CONFLICT', when: 'The period is already locked through or beyond the requested closing date.', next: 'Choose a date after the current lock or reopen the later period first.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
@@ -184,7 +189,7 @@ type PeriodBalancesRebuildResult = Awaited<ReturnType<typeof rebuildSnapshotsInT
 export const periodBalancesRebuildCommand: CommandDefinition<typeof periodBalancesRebuildInput, PeriodBalancesRebuildResult> = {
   name: 'period.balancesrebuild', apiKeyScope: 'write:workspaces',
   input: periodBalancesRebuildInput,
-  roles: ['owner'],
+  roles: OWNERS,
   allowPlatformAdmin: true,
   async handler(ctx, tx) {
     return { workspaceId: ctx.workspaceId, ...(await rebuildSnapshotsInTransaction(ctx.db, tx, ctx.workspaceId, ctx.actor)) };
@@ -213,14 +218,14 @@ export const periodBalancesRebuildCommand: CommandDefinition<typeof periodBalanc
     example: {},
     refusals: [
       { code: 'ROLE_REQUIRED', when: 'The caller is not the workspace owner or a platform administrator.', next: 'Ask the owner or a platform administrator to rebuild the snapshots.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
 
 export const periodFxRevaluationInput = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  rates: z.record(z.string(), z.number().positive()).optional(),
+  date: optionalIsoDayShape,
+  rates: z.record(z.string(), positiveNumber).optional(),
 }).strict();
 type PeriodFxRevaluationInput = z.output<typeof periodFxRevaluationInput>;
 type PeriodFxRevaluationResult = Awaited<ReturnType<typeof revaluateForeignBalances>>;
@@ -228,7 +233,7 @@ type PeriodFxRevaluationResult = Awaited<ReturnType<typeof revaluateForeignBalan
 export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevaluationInput, PeriodFxRevaluationResult> = {
   name: 'period.fxrevaluation', apiKeyScope: 'write:workspaces',
   input: periodFxRevaluationInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: PeriodFxRevaluationInput) {
     return revaluateForeignBalances(ctx.db, {
       workspaceId: ctx.workspaceId,
@@ -263,19 +268,19 @@ export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevalu
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask an owner or accountant to run the currency revaluation.' },
       { code: 'PERIOD_LOCKED', when: 'The revaluation date or its reversal date is closed.', next: 'Choose an open month or ask the owner to reopen it.' },
       { code: 'CONFLICT', when: 'A revaluation already exists for that date.', next: 'Undo the existing revaluation before running it again.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
 
-export const periodFxRevaluationUndoInput = z.object({ date: z.string().optional() }).strict();
+export const periodFxRevaluationUndoInput = z.object({ date: optionalText }).strict();
 type PeriodFxRevaluationUndoInput = z.output<typeof periodFxRevaluationUndoInput>;
 type PeriodFxRevaluationUndoResult = Awaited<ReturnType<typeof undoRevaluation>>;
 
 export const periodFxRevaluationUndoCommand: CommandDefinition<typeof periodFxRevaluationUndoInput, PeriodFxRevaluationUndoResult> = {
   name: 'period.fxrevaluationundo', apiKeyScope: 'write:workspaces',
   input: periodFxRevaluationUndoInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: PeriodFxRevaluationUndoInput) {
     return undoRevaluation(ctx.db, {
       workspaceId: ctx.workspaceId,
@@ -304,7 +309,7 @@ export const periodFxRevaluationUndoCommand: CommandDefinition<typeof periodFxRe
       { code: 'INVALID_INPUT', when: 'The original date is malformed or omitted.', next: 'Provide the original revaluation date in YYYY-MM-DD format.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask an owner or accountant to undo the revaluation.' },
       { code: 'CONFLICT', when: 'The original entry or scheduled reversal is missing, changed, or already reversed.', next: 'Check the existing ledger entries before making another correction.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
@@ -318,7 +323,7 @@ type PeriodCloseResult = Awaited<ReturnType<typeof closePeriod>>;
 export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, PeriodCloseResult> = {
   name: 'period.close', apiKeyScope: 'write:workspaces',
   input: periodCloseInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: PeriodCloseInput) {
     return closePeriod(ctx.db, { ...actor(ctx), ...input }, tx);
   },
@@ -349,10 +354,10 @@ export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, Peri
     sentence: 'Soft- or hard-close an ended accounting month after checking that no drafts would be trapped; do not use this to post or reverse a ledger entry.',
     example: { month: '2026-03', mode: 'soft' },
     refusals: [
-      { code: 'INVALID_INPUT', when: 'The month is malformed or has not ended.', next: 'Choose an ended month in YYYY-MM format.' },
+      monthNotEnded,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask an owner or accountant to close the period.' },
       { code: 'CONFLICT', when: 'The month is already closed or contains drafts that would be trapped.', next: 'Choose an open month and post, re-date, or remove the listed drafts first.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
@@ -365,7 +370,7 @@ type PeriodReopenResult = Awaited<ReturnType<typeof reopenPeriod>>;
 export const periodReopenCommand: CommandDefinition<typeof periodReopenInput, PeriodReopenResult> = {
   name: 'period.reopen', apiKeyScope: 'write:workspaces',
   input: periodReopenInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: PeriodReopenInput) {
     return reopenPeriod(ctx.db, { ...actor(ctx), ...input }, tx);
   },
@@ -386,7 +391,7 @@ export const periodReopenCommand: CommandDefinition<typeof periodReopenInput, Pe
       { code: 'INVALID_INPUT', when: 'The month or reason is malformed.', next: 'Use YYYY-MM and give a reason of at least five characters.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant, or an accountant tries to reopen a hard close.', next: 'Ask the workspace owner to reopen a hard-closed period.' },
       { code: 'CONFLICT', when: 'The month is already open.', next: 'Choose a closed month.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
@@ -399,7 +404,7 @@ type PeriodUnlockResult = Awaited<ReturnType<typeof partialUnlock>>;
 export const periodUnlockCommand: CommandDefinition<typeof periodUnlockInput, PeriodUnlockResult> = {
   name: 'period.unlock', apiKeyScope: 'write:workspaces',
   input: periodUnlockInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: PeriodUnlockInput) {
     return partialUnlock(ctx.db, { ...actor(ctx), ...input }, tx);
   },
@@ -418,7 +423,7 @@ export const periodUnlockCommand: CommandDefinition<typeof periodUnlockInput, Pe
     refusals: [
       { code: 'INVALID_INPUT', when: 'The date range is invalid, longer than three months, outside a closed period, or the reason is too short.', next: 'Use real YYYY-MM-DD dates in ascending order, choose dates that are closed, stay within three months, and explain why.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant, or an accountant tries to unlock hard-closed dates.', next: 'Ask the workspace owner to unlock hard-closed dates.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
@@ -429,7 +434,7 @@ type PeriodRelockResult = Awaited<ReturnType<typeof relock>>;
 export const periodRelockCommand: CommandDefinition<typeof periodRelockInput, PeriodRelockResult> = {
   name: 'period.relock', apiKeyScope: 'write:workspaces',
   input: periodRelockInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx) {
     const result = await relock(ctx.db, actor(ctx), tx);
     ctx.afterCommit(async () => {
@@ -456,15 +461,15 @@ export const periodRelockCommand: CommandDefinition<typeof periodRelockInput, Pe
     refusals: [
       { code: 'CONFLICT', when: 'No dates are currently unlocked.', next: 'Use this only after a partial period unlock.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask an owner or accountant to re-lock the dates.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
 
 export const periodSignOffBodySchema = z.object({
-  itemId: z.string().min(1).max(40),
-  note: z.string().max(500).optional(),
-  remove: z.boolean().optional(),
+  itemId: nonempty.max(40),
+  note: optionalText500,
+  remove: optionalBool,
 }).strict();
 export const periodSignOffInput = periodSignOffBodySchema.extend({ month: monthInput }).strict();
 type PeriodSignOffInput = z.output<typeof periodSignOffInput>;
@@ -473,7 +478,7 @@ type PeriodSignOffResult = Awaited<ReturnType<typeof signOff>>;
 export const periodSignOffCommand: CommandDefinition<typeof periodSignOffInput, PeriodSignOffResult> = {
   name: 'period.signoff', apiKeyScope: 'write:workspaces',
   input: periodSignOffInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: PeriodSignOffInput) {
     return signOff(ctx.db, { ...actor(ctx), ...input }, tx);
   },
@@ -497,7 +502,7 @@ export const periodSignOffCommand: CommandDefinition<typeof periodSignOffInput, 
       { code: 'INVALID_INPUT', when: 'The month or checklist item is malformed or unknown.', next: 'Choose YYYY-MM and a built-in checklist item or a current workspace step.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace writer to record the review.' },
       { code: 'CONFLICT', when: 'The period is hard-closed and sign-offs are final.', next: 'Do not alter the closed-period record; ask the owner to reopen it if correction is necessary.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
@@ -516,7 +521,7 @@ type PeriodCloseStepsResult = Awaited<ReturnType<typeof saveCloseSteps>>;
 export const periodCloseStepsCommand: CommandDefinition<typeof periodCloseStepsInput, PeriodCloseStepsResult> = {
   name: 'period.closesteps', apiKeyScope: 'write:workspaces',
   input: periodCloseStepsInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: PeriodCloseStepsInput) {
     return saveCloseSteps(ctx.db, { ...actor(ctx), ...input }, tx);
   },
@@ -553,7 +558,7 @@ export const periodCloseStepsCommand: CommandDefinition<typeof periodCloseStepsI
     refusals: [
       { code: 'INVALID_INPUT', when: 'A step is malformed, duplicated, or uses an unsupported frequency.', next: 'Provide unique step names of 2 to 120 characters and monthly, quarterly, or yearly frequency.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask an owner or accountant to edit the month-end checklist.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };
@@ -565,7 +570,7 @@ type PeriodDepreciationResult = Awaited<ReturnType<typeof runDepreciation>>;
 export const periodDepreciationCommand: CommandDefinition<typeof periodDepreciationInput, PeriodDepreciationResult> = {
   name: 'period.depreciation', apiKeyScope: 'write:workspaces',
   input: periodDepreciationInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, tx, input: PeriodDepreciationInput) {
     return runDepreciation(ctx.db, { ...actor(ctx), ...input }, tx);
   },
@@ -591,11 +596,11 @@ export const periodDepreciationCommand: CommandDefinition<typeof periodDepreciat
     sentence: 'Post month-end depreciation for active fixed assets through a specified ended month; do not use this to dispose of an asset or change its depreciation method.',
     example: { month: '2026-03' },
     refusals: [
-      { code: 'INVALID_INPUT', when: 'The month is malformed or has not ended.', next: 'Choose an ended month in YYYY-MM format.' },
+      monthNotEnded,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant, or bookkeeper.', next: 'Ask a workspace writer to run depreciation.' },
       { code: 'PERIOD_LOCKED', when: 'The month-end posting date is closed for the caller.', next: 'Choose an open month or ask an owner to reopen the period.' },
       { code: 'INVALID_INPUT', when: 'An eligible asset has no usable depreciation accounts.', next: 'Choose an expense account and an accumulated-depreciation asset account for each affected asset.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
     ],
   },
 };

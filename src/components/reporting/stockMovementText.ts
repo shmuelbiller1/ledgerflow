@@ -19,5 +19,7 @@ export function stockMovementText(reportText: (key: string, fallback: string) =>
     case 'revaluation': return reportText('r.stock-move-revaluation', 'Revalued');
     case 'cost-repost': return reportText('r.stock-move-cost-repost', 'Cost corrected (repost)');
     case 'landed-cost': return reportText('r.stock-move-landed-cost', 'Landed cost added');
+    case 'consignment-in': return reportText('r.stock-move-consignment-in', 'Consignment received');
+    case 'consignment-return': return reportText('r.stock-move-consignment-return', 'Consignment returned');
   }
 }

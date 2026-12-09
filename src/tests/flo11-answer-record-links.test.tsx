@@ -23,7 +23,7 @@ describe('links from record tools', () => {
     assert.deepEqual(parseRecordHash(answerLinkHash(links[0])), { tab: 'sales', record: { type: 'invoice', id: 'inv_9' } });
   });
 
-  test('search results link customer and bill pages, not payments, accounts or items', () => {
+  test('search results link supported records but not payments', () => {
     const links = recordLinksFromTool('search_records', { matches: [
       { collection: 'customers', id: 'c1', record: { id: 'c1', name: 'Acme' } },
       { collection: 'bills', id: 'b1', record: { id: 'b1', vendorName: 'Landlord' } },
@@ -31,8 +31,17 @@ describe('links from record tools', () => {
       { collection: 'chartAccounts', id: 'a1', record: { id: 'a1', name: 'Rent' } },
       { collection: 'inventory', id: 'i1', record: { id: 'i1', name: 'Chair' } },
     ] });
-    assert.deepEqual(links, [{ type: 'customer', id: 'c1', label: 'Acme', collection: 'customers' }, { type: 'bill', id: 'b1', label: 'Landlord', collection: 'bills' }]);
-    assert.deepEqual(publicAnswerLinks(links), [{ type: 'customer', id: 'c1', label: 'Acme' }, { type: 'bill', id: 'b1', label: 'Landlord' }], 'the reply carries no collection or version');
+    assert.deepEqual(links, [{ type: 'customer', id: 'c1', label: 'Acme', collection: 'customers' }, { type: 'bill', id: 'b1', label: 'Landlord', collection: 'bills' }, { type: 'account', id: 'a1', label: 'Rent', collection: 'chartAccounts' }, { type: 'item', id: 'i1', label: 'Chair', collection: 'inventory' }]);
+    assert.deepEqual(publicAnswerLinks(links), [{ type: 'customer', id: 'c1', label: 'Acme' }, { type: 'bill', id: 'b1', label: 'Landlord' }, { type: 'account', id: 'a1', label: 'Rent' }, { type: 'item', id: 'i1', label: 'Chair' }], 'the reply carries no collection or version');
+  });
+
+  test('accounts, items and recurring schedules have safe links to their own screens', () => {
+    for (const [collection, type, tab] of [['chartAccounts', 'account', 'ledger'], ['inventory', 'item', 'inventory'], ['recurring', 'recurring', 'recurring']] as const) {
+      const [found] = recordLinksFromTool('get_record', { collection, record: { id: 'record /1', name: 'Example' } });
+      assert.deepEqual(parseRecordHash(answerLinkHash(found)), { tab, record: { type, id: 'record /1' } });
+      assert.deepEqual(safeAnswerLinks([{ type, id: 'new', label: 'invalid' }]), []);
+      assert.deepEqual(recordLinksFromTool('list_records', { collection, records: [{ id: 'new' }] }), []);
+    }
   });
 
   test('scoped list pages link only supported returned records and never the reserved creation ID', () => {
@@ -133,6 +142,25 @@ describe('against the database: another workspace\'s record is never found, so n
         assert.deepEqual(recordLinksFromTool('search_records', parties).map(l => l.id), [`${mine}_${collection}`]);
       }
 
+      for (const collection of ['chartAccounts', 'inventory', 'recurring']) {
+        await db.collection(collection).doc(`${mine}_${collection}`).set({ workspaceId: mine, name: 'Shared example' });
+        await db.collection(collection).doc(`${theirs}_${collection}`).set({ workspaceId: theirs, name: 'Shared example' });
+        const { getRecord, listRecords } = await import('../server/services/sandboxTools');
+        const own = await getRecord(db, mine, { collection, id: `${mine}_${collection}` }, 'live-assistant');
+        assert.deepEqual(recordLinksFromTool('get_record', own).map(l => l.id), [`${mine}_${collection}`]);
+        await assert.rejects(() => getRecord(db, mine, { collection, id: `${theirs}_${collection}` }, 'live-assistant'), /No such record/);
+        const list = await listRecords(db, mine, { collection, limit: 50 }, 'live-assistant');
+        assert.deepEqual(recordLinksFromTool('list_records', list).map(l => l.id), [`${mine}_${collection}`]);
+        const { sameInLiveBooks } = await import('../server/services/assistantTurnHandler');
+        const id = `${mine}_${collection}`;
+        const data = (await db.collection(collection).doc(id).get()).data();
+        const draft = (value: unknown) => ({ collection: () => ({ doc: () => ({ get: async () => ({ data: () => value }) }) }) }) as never;
+        const found = recordLinksFromTool('get_record', own);
+        assert.equal((await sameInLiveBooks(db, draft(data), mine, found)).length, 1);
+        assert.deepEqual(await sameInLiveBooks(db, draft({ ...data, name: 'Draft only change' }), mine, found), []);
+        assert.deepEqual(await sameInLiveBooks(db, draft(undefined), mine, found), []);
+      }
+
       // the real live-assistant projection (no updatedAt reaches the tool result) still links an unchanged record
       const { getRecord, listRecords } = await import('../server/services/sandboxTools');
       await db.collection('invoices').doc(`${mine}_b`).set({ workspaceId: mine, number: 'INV-7', updatedAt: '2026-12-01T00:00:00Z' });
@@ -163,6 +191,7 @@ describe('against the database: another workspace\'s record is never found, so n
       await db.pool.query(`delete from public."invoices" where workspace_id = any($1)`, [[mine, theirs]]);
       await db.pool.query(`delete from public."customers" where workspace_id = any($1)`, [[mine, theirs]]);
       await db.pool.query(`delete from public."vendors" where workspace_id = any($1)`, [[mine, theirs]]);
+      for (const table of ['chartAccounts', 'inventory', 'recurring']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1)`, [[mine, theirs]]);
       await db.terminate();
     }
   });

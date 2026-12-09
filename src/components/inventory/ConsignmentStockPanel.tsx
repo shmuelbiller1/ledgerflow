@@ -17,7 +17,7 @@ import { loadWorkspaceStockMoves, subscribeStockMovesChanged } from '../../lib/c
 import { db } from '../../firebase';
 import { collection, onSnapshot, query, where } from '../../lib/db/firestore';
 import { orderedMoves, type StockMove } from '../../lib/stockMoves';
-import type { DimensionNode } from '../../types';
+import type { Bill, DimensionNode, Transaction } from '../../types';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -31,9 +31,11 @@ import {
   consignmentRows,
   consignmentSummary,
   isConsigneeLocationNode,
+  isConsignorLocationNode,
   type ConsignmentItem,
 } from '../../lib/consignmentStock';
 import { RowTable } from '../ui/RowTable';
+import ConsignorSupplierSection from './ConsignorSupplierSection';
 
 export interface ConsignmentStockPanelProps {
   items: ConsignmentItem[];
@@ -41,7 +43,12 @@ export interface ConsignmentStockPanelProps {
   /** Optional injection for deterministic tests; falls back to `loadWorkspaceStockMoves`. */
   moves?: StockMove[];
   nodes?: DimensionNode[];
+  locationNodes?: DimensionNode[];
   customers?: Array<{ id: string; name?: string }>;
+  vendors?: Array<{ id: string; name?: string }>;
+  transactions?: Transaction[];
+  bills?: Bill[];
+  canEditLocations?: boolean;
 }
 
 export default function ConsignmentStockPanel({
@@ -49,19 +56,30 @@ export default function ConsignmentStockPanel({
   currency,
   moves: propMoves,
   nodes: propNodes,
+  locationNodes: propLocationNodes,
   customers: propCustomers,
+  vendors: propVendors,
+  transactions: propTransactions,
+  bills: propBills,
+  canEditLocations: propCanEdit,
 }: ConsignmentStockPanelProps) {
-  useLedgerCollections('customers');
+  useLedgerCollections('customers', 'vendors', 'bills');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const storeNodes = useLedgerStore(s => s.dimensionNodes || []);
   const setStoreNodes = useLedgerStore(s => s.setDimensionNodes);
   const storeCustomers = useLedgerStore(s => s.customers || []);
+  const storeVendors = useLedgerStore(s => s.vendors || []);
+  const storeTransactions = useLedgerStore(s => s.transactions || []);
+  const storeBills = useLedgerStore(s => s.bills || []);
   const role = useCurrentRole();
-  const canEditLocations = Boolean(workspaceId && hasRoleAtLeast(role, 'bookkeeper'));
+  const canEditLocations = propCanEdit ?? Boolean(workspaceId && hasRoleAtLeast(role, 'bookkeeper'));
   const latestAssignSeq = useRef(0);
 
-  const nodes = propNodes ?? storeNodes;
+  const nodes = propNodes ?? propLocationNodes ?? storeNodes;
   const customers = propCustomers ?? storeCustomers;
+  const vendors = propVendors ?? storeVendors;
+  const transactions = propTransactions ?? storeTransactions;
+  const bills = propBills ?? storeBills;
   const locationNodes = useMemo(
     () => nodes.filter(n => n.dimensionId === 'location' && n.status !== 'archived'),
     [nodes],
@@ -70,23 +88,35 @@ export default function ConsignmentStockPanel({
     () => locationNodes.filter(isConsigneeLocationNode),
     [locationNodes],
   );
+  const consignorNodes = useMemo(
+    () => locationNodes.filter(isConsignorLocationNode),
+    [locationNodes],
+  );
 
   const [loadedMoves, setLoadedMoves] = useState<StockMove[]>([]);
   const [selectedLocId, setSelectedLocId] = useState('');
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [savingMark, setSavingMark] = useState(false);
+  const dismissKey = `lf_bf05_legacy_dismissed_${workspaceId || 'guest'}`;
+  const [legacyPromptDismissed, setLegacyPromptDismissed] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage?.getItem(dismissKey) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const itemsQtySignature = useMemo(
     () => items.map(it => `${it.id}:${it.quantityAtHand}:${it.unitCostCents}`).join('|'),
     [items],
   );
-  const consigneeNodeIdsKey = useMemo(
-    () => consigneeNodes.map(n => n.id).sort((a, b) => a.localeCompare(b)).join('|'),
-    [consigneeNodes],
+  const consignmentNodeIdsKey = useMemo(
+    () => [...consigneeNodes, ...consignorNodes].map(n => n.id).sort((a, b) => a.localeCompare(b)).join('|'),
+    [consigneeNodes, consignorNodes],
   );
 
   useEffect(() => {
-    if (propMoves !== undefined || !workspaceId || !consigneeNodeIdsKey) return;
+    if (propMoves !== undefined || !workspaceId || !consignmentNodeIdsKey) return;
     let active = true;
     const refresh = () => {
       void loadWorkspaceStockMoves(workspaceId)
@@ -112,7 +142,7 @@ export default function ConsignmentStockPanel({
       unsubSnap();
       unsubLocal();
     };
-  }, [propMoves, workspaceId, consigneeNodeIdsKey, itemsQtySignature]);
+  }, [propMoves, workspaceId, consignmentNodeIdsKey, itemsQtySignature]);
 
   const effectiveMoves = propMoves ?? loadedMoves;
   const locRows = useMemo(
@@ -128,7 +158,7 @@ export default function ConsignmentStockPanel({
   const legacySummary = useMemo(() => consignmentSummary(items), [items]);
 
   const canShowAssigner = canEditLocations && locationNodes.length > 0;
-  if (!locRows.length && !legacyRows.length && !consigneeNodes.length && !canShowAssigner) return null;
+  if (!locRows.length && !legacyRows.length && !consigneeNodes.length && !consignorNodes.length && !canShowAssigner) return null;
   const money = (cents: number) => formatCurrency(cents, currency);
 
   const assignConsignee = async (nodeId: string, customerId: string | null) => {
@@ -290,6 +320,44 @@ export default function ConsignmentStockPanel({
               { header: 'Value at cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums font-bold', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => money(row.valueCents) },
             ]}
           />
+        </div>
+      )}
+
+      <ConsignorSupplierSection
+        workspaceId={workspaceId}
+        baseCurrency={currency}
+        canEdit={canEditLocations}
+        items={items}
+        locationNodes={locationNodes}
+        allNodes={nodes}
+        vendors={vendors}
+        moves={effectiveMoves}
+        transactions={transactions}
+        bills={bills}
+        onNodesChanged={updater => setStoreNodes(updater(useLedgerStore.getState().dimensionNodes || []))}
+        onMovesChanged={() => {
+          if (workspaceId && propMoves === undefined) {
+            void loadWorkspaceStockMoves(workspaceId).then(setLoadedMoves).catch(() => undefined);
+          }
+        }}
+      />
+
+      {legacyRows.length > 0 && !legacyPromptDismissed && (
+        <div role="note" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/60 bg-amber-500/10 p-4 text-xs text-[var(--text)]">
+          <div>
+            <strong>Legacy item-level consignment detected ({legacyRows.length} item{legacyRows.length === 1 ? '' : 's'}):</strong>{' '}
+            consignment is now tracked per Location label (held at a customer or held from a supplier) so mixed owned and consigned stock stay separate. Move these units to a marked Location above, then edit the item to clear its legacy mark.
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setLegacyPromptDismissed(true);
+              try { window.localStorage?.setItem(dismissKey, '1'); } catch { /* ignore */ }
+            }}
+            className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-semibold text-[var(--text)]"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
