@@ -14,6 +14,12 @@ import { resolve } from 'node:path';
  *   build_mode   – `full` when a file that the production bundle or the server bundle is built
  *                  from changed; `skip` for docs, unit tests, browser specs and screenshots.
  *
+ * A fourth output, `tier`, is how much of that a pull request runs now (owner, 9 Dec). A draft pull
+ * request runs the `quick` tier: validate, the unit suite, the build and the browser specs it changed.
+ * The time-zone and currency runs and the five browser shards wait until the pull request is marked
+ * ready for review, when the `full` tier runs everything. GitHub cannot merge a draft, so every merge
+ * still passes the full tier; pushes to main and runs by hand are always `full`.
+ *
  * A documentation file is Markdown anywhere, or a non-code asset inside `docs/` or `audit/`.
  * Both trees are excluded from the deployment (`.vercelignore`: `/docs/`, `/audit/`), so nothing
  * in them is bundled, served, or loaded by a browser test; the unit tests that read one are named
@@ -64,7 +70,7 @@ export function classifyChangedPaths(changes) {
   const files = changes.map(normalize);
   // An unreadable or empty diff must fail closed: run everything.
   if (!files.length || !files.every(valid)) {
-    return { docs_only: false, browser_mode: 'full', targeted_specs: [], build_mode: 'full' };
+    return { docs_only: false, browser_mode: 'full', targeted_specs: [], build_mode: 'full', tier: 'full', changed_specs: [] };
   }
 
   const docsOnly = files.every(f => isDocumentationPath(f.path));
@@ -87,7 +93,21 @@ export function classifyChangedPaths(changes) {
     browser_mode: !browserRelevant ? 'skip' : specsOnly ? (presentSpecs.length ? 'targeted' : 'skip') : 'full',
     targeted_specs: specsOnly ? presentSpecs : [],
     build_mode: buildInputs ? 'full' : 'skip',
+    tier: 'full',
+    changed_specs: presentSpecs,
   };
+}
+
+/**
+ * The quick tier of a draft pull request: the five browser shards become the specs the change
+ * touched (or none); everything else is decided as for the full tier. `planJobs` and the workflow
+ * leave out the time-zone and currency runs for it.
+ */
+export function applyTier(scope, tier) {
+  if (tier !== 'quick') return { ...scope, tier: 'full' };
+  const specs = scope.changed_specs ?? scope.targeted_specs;
+  const browser_mode = scope.browser_mode === 'full' ? (specs.length ? 'targeted' : 'skip') : scope.browser_mode;
+  return { ...scope, tier: 'quick', browser_mode, targeted_specs: browser_mode === 'targeted' ? specs : [] };
 }
 export const isDocsOnlyChangedPaths = files => classifyChangedPaths(files).docs_only;
 
@@ -106,15 +126,18 @@ export function planJobs(scope) {
       because: 'lockfile, TypeScript, ESLint, production env, database rules, npm audit, scripts tests' },
     { jobs: ['unit', 'unit_gate'], runs: longRuns,
       because: 'the whole unit suite in four shards with the merged coverage gate' },
-    { jobs: ['timezones'], runs: longRuns,
-      because: 'the whole unit suite in two time zones, three shards each' },
+    { jobs: ['timezones', 'currencies'], runs: longRuns && scope.tier !== 'quick',
+      because: scope.tier === 'quick' ? 'a draft pull request: they run once it is marked ready for review'
+        : 'the unit tests a change reaches, in two time zones and on yen and dinar books' },
     { jobs: ['build'], runs: scope.build_mode === 'full',
       because: scope.build_mode === 'full' ? 'a file the bundles are built from changed'
         : 'docs, unit tests, browser specs and screenshots are not bundle inputs' },
     { jobs: ['e2e_shards'], runs: scope.browser_mode === 'full',
-      because: 'application, configuration or migration change: all five browser shards' },
+      because: scope.tier === 'quick' ? 'a draft pull request: all five shards run once it is marked ready for review'
+        : 'application, configuration or migration change: all five browser shards' },
     { jobs: ['e2e_targeted'], runs: scope.browser_mode === 'targeted',
-      because: 'only browser specs changed: just those specs, on one runner' },
+      because: scope.tier === 'quick' ? 'a draft pull request: just the specs it changed, on one runner'
+        : 'only browser specs changed: just those specs, on one runner' },
     { jobs: ['security_cross_engine'],
       runs: scope.browser_mode === 'full' || scope.targeted_specs.includes('e2e/cross-engine-security.spec.ts') || scope.targeted_specs.includes('e2e/cross-engine-excel.spec.ts'),
       because: 'cross-engine security invariants and Excel export/import on Chromium, Firefox and WebKit against the production build' },
@@ -125,7 +148,7 @@ export function planJobs(scope) {
 
 export function formatPlan(scope) {
   const lines = [
-    `docs_only=${scope.docs_only} browser_mode=${scope.browser_mode} build_mode=${scope.build_mode}`,
+    `tier=${scope.tier ?? 'full'} docs_only=${scope.docs_only} browser_mode=${scope.browser_mode} build_mode=${scope.build_mode}`,
     scope.targeted_specs.length ? `targeted specs: ${scope.targeted_specs.join(', ')}` : null,
   ].filter(Boolean);
   for (const step of planJobs(scope)) {
@@ -152,7 +175,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     changes = [];
     for (let i = 0; i < parts.length; i += 2) changes.push({ status: parts[i], path: parts[i + 1] });
   }
-  const scope = classifyChangedPaths(changes);
+  // CI_TIER=quick for a draft pull request (set by the workflow); anything else is the full tier.
+  const scope = applyTier(classifyChangedPaths(changes), process.env.CI_TIER);
   if (explain) {
     process.stdout.write(formatPlan(scope) + '\n');
   } else {
@@ -160,5 +184,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.stdout.write('browser_mode=' + scope.browser_mode + '\n');
     process.stdout.write('targeted_specs=' + JSON.stringify(scope.targeted_specs) + '\n');
     process.stdout.write('build_mode=' + scope.build_mode + '\n');
+    process.stdout.write('tier=' + scope.tier + '\n');
   }
 }

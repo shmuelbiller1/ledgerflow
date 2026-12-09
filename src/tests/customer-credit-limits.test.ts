@@ -85,7 +85,7 @@ test('another currency is listed beside the row, never added in or converted', (
 });
 
 test('a customer with neither a limit nor a balance is not a row, and the CSV has a row per currency', () => {
-  const empty = customerCreditLimits({ customers: [customer('c1', 'Nobody')], invoices: [] });
+  const empty = customerCreditLimits({ homeCurrency: 'USD', customers: [customer('c1', 'Nobody')], invoices: [] });
   assert.deepEqual(empty, []);
   const rows = customerCreditLimits({
     homeCurrency: 'USD',

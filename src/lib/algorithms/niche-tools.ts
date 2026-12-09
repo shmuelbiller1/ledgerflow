@@ -1,5 +1,15 @@
 import { AlgorithmDefinition } from './types';
-import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
+import { formatCurrency } from '../../lib/moneyFormat';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
+
+/**
+ * Minor units as the major units a chart plots, in the book's own scale (¥1,000 is 1000, KWD 1.234
+ * is 1.234). Dividing by a fixed 100 drew a yen book's money at a hundredth of its size.
+ */
+const majorUnits = (minor: number, currency: string): number => {
+  const digits = currencyDigits(currency);
+  return Number(((Number(minor) || 0) / 10 ** digits).toFixed(digits));
+};
 import type { ChartAccount } from '../../types';
 import { isOutflow, isInflow, transactionDate } from '../txFilters';
 
@@ -11,7 +21,7 @@ export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
   domain: 'finance',
   tags: ['niche', 'mortgage', 'loan', 'amortization', 'property'],
   inputs: [
-    { key: 'principal', label: 'Loan Principal ($)', min: 10000, max: 2000000, step: 5000, defaultValue: 400000 },
+    { key: 'principal', label: 'Loan Principal', min: 10000, max: 2000000, step: 5000, defaultValue: 400000 },
     { key: 'annualRate', label: 'Interest Rate (%)', min: 1, max: 15, step: 0.1, defaultValue: 6.5 },
     { key: 'termYears', label: 'Term (Years)', min: 1, max: 30, step: 1, defaultValue: 30 },
   ],
@@ -47,11 +57,14 @@ export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
       });
     }
 
+    // The inputs are money in the book's MAJOR units, so the payment figures below are major units;
+    // multiply once by the book's own scale to get the minor units formatCurrency reads.
+    const scale = 10 ** currencyDigits(ctx.reportingCurrency);
     return {
       metrics: [
-        { label: 'Monthly Payment', value: `${formatCurrency(Math.round(monthlyPayment) * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'emerald' },
-        { label: 'Total Interest (Full Term)', value: `${formatCurrency(Math.round(totalInterest) * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'amber' },
-        { label: 'Year 1 Tax Deductible Interest', value: `${formatCurrency(schedule[0] ? schedule[0].Interest : 0 * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, trend: 'Tax Deductible' }
+        { label: 'Monthly Payment', value: `${formatCurrency(Math.round(monthlyPayment * scale), ctx.reportingCurrency)}`, color: 'emerald' },
+        { label: 'Total Interest (Full Term)', value: `${formatCurrency(Math.round(totalInterest * scale), ctx.reportingCurrency)}`, color: 'amber' },
+        { label: 'Year 1 Tax Deductible Interest', value: `${formatCurrency(Math.round((schedule[0] ? schedule[0].Interest : 0) * scale), ctx.reportingCurrency)}`, trend: 'Tax Deductible' }
       ],
       charts: [
         {
@@ -66,8 +79,8 @@ export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Monthly principal + interest payment is $${Math.round(monthlyPayment).toLocaleString()}.`,
-        `In Year 1, $${schedule[0] ? schedule[0].Interest.toLocaleString() : 0} goes to interest (deductible operating expense) vs $${schedule[0] ? schedule[0].Principal.toLocaleString() : 0} to equity/principal.`
+        `Monthly principal + interest payment is ${formatCurrency(Math.round(monthlyPayment * scale), ctx.reportingCurrency)}.`,
+        `In Year 1, ${formatCurrency(Math.round((schedule[0] ? schedule[0].Interest : 0) * scale), ctx.reportingCurrency)} goes to interest (deductible operating expense) vs ${formatCurrency(Math.round((schedule[0] ? schedule[0].Principal : 0) * scale), ctx.reportingCurrency)} to equity/principal.`
       ]
     };
   }
@@ -107,8 +120,8 @@ export const SUBSCRIPTION_AUDIT_ALGO: AlgorithmDefinition = {
         annualRunrateCents += monthlyEst * 12;
         recurringList.push({
           payee,
-          MonthlyEst: Math.round(monthlyEst / 100),
-          AnnualEst: Math.round((monthlyEst * 12) / 100),
+          MonthlyEst: majorUnits(monthlyEst, ctx.reportingCurrency),
+          AnnualEst: majorUnits(monthlyEst * 12, ctx.reportingCurrency),
           Count: val.count
         });
       }
@@ -127,13 +140,13 @@ export const SUBSCRIPTION_AUDIT_ALGO: AlgorithmDefinition = {
           data: recurringList.slice(0, 8),
           config: {
             xKey: 'payee',
-            yKeys: [{ key: 'AnnualEst', color: '#8b5cf6', name: 'Annual Cost ($)', type: 'bar' }]
+            yKeys: [{ key: 'AnnualEst', color: '#8b5cf6', name: `Annual Cost (${ctx.reportingCurrency})`, type: 'bar' }]
           }
         }
       ],
       insights: [
         `Identified ${recurringList.length} recurring vendors totaling ${formatCurrency(Math.round(annualRunrateCents / 12), ctx.reportingCurrency)}/month in fixed commitment.`,
-        `Top recurring vendor: ${recurringList[0] ? recurringList[0].payee : 'None'} (${formatCurrency(recurringList[0] ? recurringList[0].AnnualEst : 0 * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}/yr).`
+        `Top recurring vendor: ${recurringList[0] ? recurringList[0].payee : 'None'} (${formatCurrency(Math.round((recurringList[0] ? recurringList[0].AnnualEst : 0) * 10 ** currencyDigits(ctx.reportingCurrency)), ctx.reportingCurrency)}/yr).`
       ]
     };
   }
@@ -179,29 +192,30 @@ export const DEDUCTION_FINDER_ALGO: AlgorithmDefinition = {
 
     const chartData = Object.keys(categoryBreakdown).map(k => ({
       Category: k,
-      Amount: Math.round(categoryBreakdown[k] / 100)
+      Amount: majorUnits(categoryBreakdown[k], ctx.reportingCurrency)
     }));
 
-    const estSavings = Math.round((deductibleCents / 100) * (((inputs.taxRate ?? 25)) / 100));
+    // A share of the deductible amount: proportions, so staying in minor units is exact.
+    const estSavingsCents = Math.round(deductibleCents * (((inputs.taxRate ?? 25)) / 100));
 
     return {
       metrics: [
         { label: 'Deductible Expenses', value: `${formatCurrency(deductibleCents, ctx.reportingCurrency)}`, color: 'emerald' },
         { label: 'Identified Line Items', value: deductibleCount, color: 'blue' },
-        { label: 'Estimated Tax Savings', value: `${formatCurrency(estSavings * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'brass', trend: `${inputs.taxRate ?? 25}% Marginal Bracket` }
+        { label: 'Estimated Tax Savings', value: `${formatCurrency(estSavingsCents, ctx.reportingCurrency)}`, color: 'brass', trend: `${inputs.taxRate ?? 25}% Marginal Bracket` }
       ],
       charts: [
         {
           data: chartData,
           config: {
             xKey: 'Category',
-            yKeys: [{ key: 'Amount', color: '#10b981', name: 'Deductible Total ($)', type: 'bar' }]
+            yKeys: [{ key: 'Amount', color: '#10b981', name: `Deductible Total (${ctx.reportingCurrency})`, type: 'bar' }]
           }
         }
       ],
       insights: [
         `Scanned ledger and isolated ${formatCurrency(deductibleCents, ctx.reportingCurrency)} in write-off eligible expenses.`,
-        `At a ${inputs.taxRate ?? 25}% tax bracket, this reduces federal/state tax liability by approximately $${estSavings.toLocaleString()}.`
+        `At a ${inputs.taxRate ?? 25}% tax bracket, this reduces federal/state tax liability by approximately ${formatCurrency(estSavingsCents, ctx.reportingCurrency)}.`
       ]
     };
   }
@@ -241,28 +255,30 @@ export const PROPERTY_PNL_ALGO: AlgorithmDefinition = {
       totalNOICents += noi;
       chartData.push({
         Property: prop,
-        Revenue: Math.round(val.revCents / 100),
-        Expenses: Math.round(val.expCents / 100),
-        NOI: Math.round(noi / 100)
+        Revenue: majorUnits(val.revCents, ctx.reportingCurrency),
+        Expenses: majorUnits(val.expCents, ctx.reportingCurrency),
+        NOI: majorUnits(noi, ctx.reportingCurrency)
       });
     });
 
     if (chartData.length === 0) {
       chartData.push(
-        { Property: '104 Main St', Revenue: 45000, Expenses: 12000, NOI: 33000 },
-        { Property: 'Unit 4B Loft', Revenue: 28000, Expenses: 8500, NOI: 19500 },
-        { Property: 'Beach House', Revenue: 62000, Expenses: 21000, NOI: 41000 }
+        { Property: '104 Main St', Revenue: majorUnits(4_500_000, ctx.reportingCurrency), Expenses: majorUnits(1_200_000, ctx.reportingCurrency), NOI: majorUnits(3_300_000, ctx.reportingCurrency) },
+        { Property: 'Unit 4B Loft', Revenue: majorUnits(2_800_000, ctx.reportingCurrency), Expenses: majorUnits(850_000, ctx.reportingCurrency), NOI: majorUnits(1_950_000, ctx.reportingCurrency) },
+        { Property: 'Beach House', Revenue: majorUnits(6_200_000, ctx.reportingCurrency), Expenses: majorUnits(2_100_000, ctx.reportingCurrency), NOI: majorUnits(4_100_000, ctx.reportingCurrency) }
       );
-      totalNOICents = (33000 + 19500 + 41000) * 100;
+      // the sample is drawn in the book's own minor units, so the total beside it is too
+      totalNOICents = 3_300_000 + 1_950_000 + 4_100_000;
     }
 
-    const estValuation = Math.round((totalNOICents / 100) / (((inputs.targetCapRate ?? 6.5)) / 100));
+    // A cap rate divides money by a rate: both sides stay in the book's minor units.
+    const estValuationCents = Math.round(totalNOICents / (((inputs.targetCapRate ?? 6.5)) / 100));
 
     return {
       metrics: [
         { label: 'Total Portfolio NOI', value: `${formatCurrency(totalNOICents, ctx.reportingCurrency)}`, color: 'emerald' },
         { label: 'Properties Tracked', value: chartData.length, color: 'blue' },
-        { label: 'Est. Portfolio Value', value: `${formatCurrency(estValuation * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'amber', trend: `At ${inputs.targetCapRate ?? 6.5}% Cap Rate` }
+        { label: 'Est. Portfolio Value', value: `${formatCurrency(estValuationCents, ctx.reportingCurrency)}`, color: 'amber', trend: `At ${inputs.targetCapRate ?? 6.5}% Cap Rate` }
       ],
       charts: [
         {
@@ -270,16 +286,16 @@ export const PROPERTY_PNL_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'Property',
             yKeys: [
-              { key: 'Revenue', color: '#10b981', name: 'Rental Revenue ($)', type: 'bar' },
-              { key: 'Expenses', color: '#ef4444', name: 'Operating Expenses ($)', type: 'bar' },
-              { key: 'NOI', color: '#3b82f6', name: 'Net Operating Income ($)', type: 'line' }
+              { key: 'Revenue', color: '#10b981', name: `Rental Revenue (${ctx.reportingCurrency})`, type: 'bar' },
+              { key: 'Expenses', color: '#ef4444', name: `Operating Expenses (${ctx.reportingCurrency})`, type: 'bar' },
+              { key: 'NOI', color: '#3b82f6', name: `Net Operating Income (${ctx.reportingCurrency})`, type: 'line' }
             ]
           }
         }
       ],
       insights: [
         `Portfolio generates ${formatCurrency(totalNOICents, ctx.reportingCurrency)} in aggregate Net Operating Income (NOI).`,
-        `At a target ${inputs.targetCapRate ?? 6.5}% cap rate, implied portfolio asset valuation is ${formatCurrency(estValuation * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}.`
+        `At a target ${inputs.targetCapRate ?? 6.5}% cap rate, implied portfolio asset valuation is ${formatCurrency(estValuationCents, ctx.reportingCurrency)}.`
       ]
     };
   }
@@ -319,19 +335,20 @@ export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
       totalRemainingCents += Math.max(0, remaining);
       chartData.push({
         Fund: name,
-        Granted: Math.round(val.receivedCents / 100),
-        Spent: Math.round(val.spentCents / 100),
-        Remaining: Math.round(Math.max(0, remaining) / 100)
+        Granted: majorUnits(val.receivedCents, ctx.reportingCurrency),
+        Spent: majorUnits(val.spentCents, ctx.reportingCurrency),
+        Remaining: majorUnits(Math.max(0, remaining), ctx.reportingCurrency)
       });
     });
 
     if (chartData.length === 0) {
       chartData.push(
-        { Fund: 'Youth Education Grant', Granted: 50000, Spent: 32000, Remaining: 18000 },
-        { Fund: 'Community Health Endowment', Granted: 120000, Spent: 95000, Remaining: 25000 },
-        { Fund: 'Art Preservation Fund', Granted: 35000, Spent: 12000, Remaining: 23000 }
+        { Fund: 'Youth Education Grant', Granted: majorUnits(5_000_000, ctx.reportingCurrency), Spent: majorUnits(3_200_000, ctx.reportingCurrency), Remaining: majorUnits(1_800_000, ctx.reportingCurrency) },
+        { Fund: 'Community Health Endowment', Granted: majorUnits(12_000_000, ctx.reportingCurrency), Spent: majorUnits(9_500_000, ctx.reportingCurrency), Remaining: majorUnits(2_500_000, ctx.reportingCurrency) },
+        { Fund: 'Art Preservation Fund', Granted: majorUnits(3_500_000, ctx.reportingCurrency), Spent: majorUnits(1_200_000, ctx.reportingCurrency), Remaining: majorUnits(2_300_000, ctx.reportingCurrency) }
       );
-      totalRemainingCents = (18000 + 25000 + 23000) * 100;
+      // the sample is drawn in the book's own minor units, so the total beside it is too
+      totalRemainingCents = 1_800_000 + 2_500_000 + 2_300_000;
     }
 
     return {
@@ -346,9 +363,9 @@ export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'Fund',
             yKeys: [
-              { key: 'Granted', color: '#3b82f6', name: 'Total Granted ($)', type: 'bar' },
-              { key: 'Spent', color: '#ef4444', name: 'Spent to Date ($)', type: 'bar' },
-              { key: 'Remaining', color: '#10b981', name: 'Remaining Balance ($)', type: 'line' }
+              { key: 'Granted', color: '#3b82f6', name: `Total Granted (${ctx.reportingCurrency})`, type: 'bar' },
+              { key: 'Spent', color: '#ef4444', name: `Spent to Date (${ctx.reportingCurrency})`, type: 'bar' },
+              { key: 'Remaining', color: '#10b981', name: `Remaining Balance (${ctx.reportingCurrency})`, type: 'line' }
             ]
           }
         }
@@ -393,8 +410,8 @@ export const PROJECT_PROFITABILITY_ALGO: AlgorithmDefinition = {
       const marginPct = val.revCents > 0 ? Math.round((net / val.revCents) * 100) : 0;
       list.push({
         Project: p,
-        Revenue: Math.round(val.revCents / 100),
-        NetProfit: Math.round(net / 100),
+        Revenue: majorUnits(val.revCents, ctx.reportingCurrency),
+        NetProfit: majorUnits(net, ctx.reportingCurrency),
         MarginPct: marginPct
       });
     });
@@ -415,7 +432,7 @@ export const PROJECT_PROFITABILITY_ALGO: AlgorithmDefinition = {
       metrics: [
         { label: 'Most Profitable Job', value: list[0] ? list[0].Project : 'None', color: 'emerald' },
         { label: 'Average Job Margin', value: `${avgMargin}%`, color: 'blue' },
-        { label: 'Top Job Net Profit', value: `${formatCurrency(list[0] ? list[0].NetProfit : 0 * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'brass' }
+        { label: 'Top Job Net Profit', value: `${formatCurrency(Math.round((list[0] ? list[0].NetProfit : 0) * 10 ** currencyDigits(ctx.reportingCurrency)), ctx.reportingCurrency)}`, color: 'brass' }
       ],
       charts: [
         {
@@ -423,8 +440,8 @@ export const PROJECT_PROFITABILITY_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'Project',
             yKeys: [
-              { key: 'Revenue', color: '#3b82f6', name: 'Revenue ($)', type: 'bar' },
-              { key: 'NetProfit', color: '#10b981', name: 'Net Profit ($)', type: 'bar' }
+              { key: 'Revenue', color: '#3b82f6', name: `Revenue (${ctx.reportingCurrency})`, type: 'bar' },
+              { key: 'NetProfit', color: '#10b981', name: `Net Profit (${ctx.reportingCurrency})`, type: 'bar' }
             ]
           }
         }

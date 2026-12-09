@@ -22080,7 +22080,7 @@
       "operation": "journal.intercompany",
       "source": "src/server/commands/journalIntercompany.ts",
       "line": 1,
-      "fingerprint": "4ce332b0ca83709bd61a10fb72e36f336b7aac8f1e28961a1e29001f16936e02",
+      "fingerprint": "a2fb3c14d8338bb156769cea110ffac8db63f1e9be9857a72d8ad7dacd98df41",
       "policy": "command-workspace",
       "details": {
         "roles": [

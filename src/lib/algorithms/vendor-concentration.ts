@@ -1,5 +1,6 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { isPostable, isOutflow, lineAmount } from '../../lib/txFilters';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 
 export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
   id: 'intelligence_4',
@@ -55,6 +56,9 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
     }
 
     const sortedVendors = Object.entries(vendorSpend).sort((a, b) => b[1] - a[1]);
+    const digits = currencyDigits(ctx.reportingCurrency);
+    // the chart plots the book's own major units (¥1,000 draws as 1000, not 10)
+    const majorOf = (minor: number) => Number(((Number(minor) || 0) / 10 ** digits).toFixed(digits));
     const topVendors = sortedVendors.slice(0, topN);
     
     // Calculate HHI
@@ -63,14 +67,14 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
     let topNSpend = 0;
 
     sortedVendors.forEach(([vendor, spend], index) => {
-      const marketShare = (spend / totalSpend) * 100;
+      const marketShare = (spend / totalSpend) * 100; // currency-fixed: ratio (share of spend, a percent)
       hhi += (marketShare * marketShare);
       
       if (index < topN) {
         chartData.push({
           Vendor: vendor,
           'Share %': Number.parseFloat(marketShare.toFixed(1)),
-          Spend: spend / 100
+          Spend: majorOf(spend)
         });
         topNSpend += spend;
       }
@@ -80,11 +84,13 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
     if (sortedVendors.length > topN) {
       chartData.push({
         Vendor: 'All Others',
+        // currency-fixed: ratio (share of spend, a percent)
         'Share %': Number.parseFloat(((totalSpend - topNSpend) / totalSpend * 100).toFixed(1)),
-        Spend: (totalSpend - topNSpend) / 100
+        Spend: majorOf(totalSpend - topNSpend)
       });
     }
 
+    // currency-fixed: ratio (share of spend, a percent)
     const topVendorReliance = topVendors.length > 0 ? (topVendors[0][1] / totalSpend) * 100 : 0;
     
     let hhiStatus = 'Low Risk';

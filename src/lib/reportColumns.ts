@@ -183,11 +183,12 @@ export function statementFigures(
   return { values, denominator: data.totalAssets };
 }
 
+/** A share of the total of two DECIMAL amounts, as a percentage (a ratio, not money). */
 export function percentageOfTotal(
   amount: number,
   total: number,
 ): number | null {
-  return total === 0 ? null : (amount / total) * 100;
+  return total === 0 ? null : (amount / total) * 100; // currency-fixed: ratio (percent, not money)
 }
 export function reportVariance(
   amount: number,
@@ -306,7 +307,8 @@ export function statementColumnCsv(
   compareLabel = "Previous",
   currency = "USD",
 ): { headers: string[]; rows: string[][] } {
-  const csvMoney = csvMoneyForCurrency(currency.trim().toUpperCase());
+  // a local writer in the statement's own currency, named apart from the two-decimal csvMoney helper
+  const money = csvMoneyForCurrency(currency.trim().toUpperCase());
   const headers = ["Account", "Code"];
   for (const column of columns) {
     const label = `${column.period.label} (${column.period.startDate} to ${column.period.endDate})`;
@@ -331,7 +333,7 @@ export function statementColumnCsv(
       const cells = [row.label, row.code || ""];
       for (const column of figures) {
         const amount = column.current.values[row.id] || 0;
-        cells.push(row.heading ? "" : csvMoney(amount));
+        cells.push(row.heading ? "" : money(amount));
         if (showPercent)
           cells.push(
             row.heading
@@ -346,8 +348,8 @@ export function statementColumnCsv(
             ? reportVariance(amount, previous)
             : undefined;
           cells.push(
-            row.heading || !column.previous ? "" : csvMoney(previous),
-            row.heading || !variance ? "" : csvMoney(variance.amount),
+            row.heading || !column.previous ? "" : money(previous),
+            row.heading || !variance ? "" : money(variance.amount),
             row.heading || !variance ? "" : reportPercent(variance.percent),
           );
         }

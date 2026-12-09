@@ -6,7 +6,7 @@
  *
  * No posting, filing, conversion, deduction or invented taxpayer metadata.
  */
-import { csvMoney } from '../csvExport';
+import { csvMoneyIn } from '../csvExport';
 import {
   form856Rows, form856Year, isForm856Payment,
   type Form856Payment, type Form856Row,
@@ -44,10 +44,13 @@ function validDate(date: string): boolean {
   return Number.isFinite(candidate.getTime()) && candidate.toISOString().slice(0, 10) === date;
 }
 
-function worksheetRow(row: Form856Row, year: string): string[] {
+function worksheetRow(row: Form856Row, year: string, bookCurrency: string): string[] {
+  // the dataset excludes every payment not in the book's currency, so the worksheet's figures are
+  // in that currency's decimals (shekels by default on an ILS book, but not assumed)
+  const money = csvMoneyIn(bookCurrency);
   return [
     year, row.contactId, row.name, row.taxId, String(row.payments),
-    csvMoney(row.paidCents), csvMoney(row.baseCents), csvMoney(row.withheldCents),
+    money(row.paidCents), money(row.baseCents), money(row.withheldCents),
     String(row.effectiveRatePercent), row.certificates.join(' '),
     row.months.join(' '), String(row.missingCertificates),
   ];
@@ -66,6 +69,8 @@ export interface Form856Exclusion {
 export interface Form856Dataset {
   /** posted, book-currency, valid payments of the year: what the screen totals and the CSVs are built from */
   included: Form856ReviewPayment[];
+  /** the book what these payments belong to keeps, in upper case: the unit every figure above is in */
+  currency: string;
   excluded: Form856Exclusion[];
   blockers: string[];
 }
@@ -110,7 +115,7 @@ export function form856Dataset(payments: readonly Form856ReviewPayment[], year: 
   }
   const order = { unposted: 0, currency: 1, invalid: 2 } as const;
   const excluded = [...groups.values()].sort((a, b) => order[a.reason] - order[b.reason] || a.currency.localeCompare(b.currency));
-  return { included, excluded, blockers: [...new Set(blockers)] };
+  return { included, currency: bookCurrency, excluded, blockers: [...new Set(blockers)] };
 }
 
 /**
@@ -149,6 +154,6 @@ export function form856ReviewExport(
     blockers: [...new Set(blockers)],
     notices,
     headers: FORM_856_REVIEW_HEADERS,
-    rows: blockers.length ? [] : reportRows.map(row => worksheetRow(row, year)),
+    rows: blockers.length ? [] : reportRows.map(row => worksheetRow(row, year, dataset.currency)),
   };
 }

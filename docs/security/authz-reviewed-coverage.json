@@ -13096,7 +13096,7 @@
     },
     {
       "id": "command:src/server/commands/journalIntercompany.ts:journal.intercompany#1",
-      "fingerprint": "4ce332b0ca83709bd61a10fb72e36f336b7aac8f1e28961a1e29001f16936e02",
+      "fingerprint": "a2fb3c14d8338bb156769cea110ffac8db63f1e9be9857a72d8ad7dacd98df41",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13121,7 +13121,7 @@
       ],
       "assertions": "SEC-6 (FIN-02 + the queued implicit-key audit): a headerless retry of the same intercompany transfer REPLAYS the stored result (same transaction ids, one posting per book, `replayed: true`); the same content from another writer is 409 'already used by another user' (actor-scoped); a concurrent double-fire posts exactly one pair; distinct content posts normally (no false dedupe). SEC-6 (FIN-03): an actor who is a writer of the source but a stranger to the TARGET is 403 before any reservation, with neither book touched.",
       "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "4ce332b0ca83709bd61a10fb72e36f336b7aac8f1e28961a1e29001f16936e02",
+      "reviewedFingerprint": "a2fb3c14d8338bb156769cea110ffac8db63f1e9be9857a72d8ad7dacd98df41",
       "reviewedPolicy": "command-workspace"
     },
     {

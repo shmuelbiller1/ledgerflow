@@ -176,7 +176,7 @@ describe('W3 and W4 with worked figures', { skip: !url && 'LF_TEST_DATABASE_URL 
     await postBill(bill.b201, 'B-201', 'beta', '2026-05-10', '2026-06-09', 45_000);
     const bills = await all<Bill>('bills');
     const vendors = [{ id: vendor.acme, name: 'Acme Supplies' }, { id: vendor.beta, name: 'Beta Parts' }];
-    const ageing = computePartyAging(vendors, bills, 'vendor', '2026-05-20');
+    const ageing = computePartyAging(vendors, bills, 'vendor', '2026-05-20', 'USD');
     assert.deepEqual(ageing.map(r => [r.partyName, r.buckets.current, r.buckets.d1_30, r.total]), [['Acme Supplies', 80_000, 120_000, 200_000], ['Beta Parts', 45_000, 0, 45_000]]);
     assert.equal((await report('/aging?type=ap')).total, 245_000, 'the report route owes the same 2,450.00');
     assert.equal(await ledgerBalance('2000', '2026-05-20'), 245_000, 'and so does the Accounts Payable account');
@@ -210,7 +210,7 @@ describe('W3 and W4 with worked figures', { skip: !url && 'LF_TEST_DATABASE_URL 
     assert.equal(acme.endingBalanceCents, 0);
     const beta = await report(`/statement?type=vendor&contactId=${vendor.beta}&startDate=2026-04-01&endDate=2026-05-31`);
     assert.deepEqual([beta.openingBalanceCents, beta.entries.length, beta.endingBalanceCents], [0, 1, 45_000]);
-    const ageing = computePartyAging([{ id: vendor.acme, name: 'Acme Supplies' }, { id: vendor.beta, name: 'Beta Parts' }], await all<Bill>('bills'), 'vendor', '2026-06-30');
+    const ageing = computePartyAging([{ id: vendor.acme, name: 'Acme Supplies' }, { id: vendor.beta, name: 'Beta Parts' }], await all<Bill>('bills'), 'vendor', '2026-06-30', 'USD');
     assert.deepEqual(ageing.map(r => [r.partyName, r.buckets.current, r.buckets.d1_30, r.total]), [['Beta Parts', 0, 45_000, 45_000]], 'B-201 is 21 days late');
     assert.equal((await report('/aging?type=ap')).total, 45_000);
     assert.equal(await ledgerBalance('2000', '2026-05-31'), 45_000, 'the ageing equals the Accounts Payable balance');

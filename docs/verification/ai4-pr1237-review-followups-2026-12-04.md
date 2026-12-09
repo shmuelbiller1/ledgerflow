@@ -169,3 +169,16 @@ Final-head GitHub CI and new bot feedback must still be checked after the comple
 ### Final non-application main update (`174e073b`)
 
 Main advanced once more during the completed validation batch. Integrated `174e073b2478c36d68f5c5bb01e64b10f37b2afd` without conflicts: only coordination/agent documentation and the CI affected-test selector changed (six files; no application, schema, migration or bundle input changed). The selector now follows data-file dependencies and uses the upstream non-backtracking import pattern. Its **9 tests passed**. The application tested above is unchanged by this final merge.
+
+## Further main movement: currency ratchet and CI draft tiers (`adfe2024`)
+
+Main advanced again after `45383013` was pushed, making that head conflict with `adfe202491e7cc846d7f39a3bacc4f665bcffda7`. Resolved the four generated-evidence conflicts (currency baseline/sites and authorization inventory/review coverage), preserving both main's actual currency fixes and this branch's lower counts. The intercompany implementation auto-merged: retained main's fail-closed missing-currency checks and normalized commit-time currency revalidation together with the branch's exact shared schemas.
+
+- Currency counts now: USD fallback **211/239**, missing-currency **7/292**, fixed-hundred **96/69**, fixed-two-decimals **49/18** (owner/screens). Counts are no higher than either applicable parent; no exception added.
+- Preserved **1,267 authz IDs/policies/details**, **1,266 review entries/provenance**, strict coverage empty. Exactly one additional fingerprint changed, the reviewed `journal.intercompany` implementation. No authorization policy changed.
+- Kept upstream CI draft/ready behavior exactly as merged; no workflow change relative to main. **68 CI-selector/cancellation/scope tests passed**, plus touched-file ESLint and root TypeScript.
+- Fresh Node 24 production build and unchanged budgets passed: server source **4,098,803/4,100,000 bytes**; total client JS **3254.1/3310 KiB**, first load **319.4/360**, maximum chunk **229.9/300**, CSS **36.4/60**.
+- **229 passed / 0 failed / 0 skipped** across 35 impacted financial/currency/command/authz/generated/bundle tests. Three legacy audit suites require the exact dedicated loopback database fixture (`55439/lf_test`); provisioned a separate isolated PostgreSQL instance, applied every migration and ran the complete selection there so those tests genuinely executed rather than counting their original gated run as coverage. Includes intercompany eliminations, historic aging and Form 856 void/zero-certificate behavior.
+- Additional changed-upstream selection: **47 passed in JPY and 47 passed in KWD**, including the real-database W3/W4 worked figures. Preliminary no-database runs are superseded by these zero-skip live runs.
+
+The prior 570-test/14-Chromium evidence is for `45383013`; these new tests/builds validate this additional main merge. Final-head CI must complete independently. No own-PR merge, provider certification, gate relaxation or test quarantine.
