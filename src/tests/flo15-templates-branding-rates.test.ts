@@ -51,6 +51,69 @@ describe('template, rates and branding sandbox with PostgreSQL', { skip: !url &&
     assert.equal(await f.count('transactions'), 0);
   });
 
+  test('two saves of the same template in one sandbox can be accepted together', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-template-double', tables: ['documents'] });
+    const lines = [
+      { accountId: f.id('rent'), debitCents: 10000, creditCents: 0 },
+      { accountId: f.id('bank'), debitCents: 0, creditCents: 10000 },
+    ];
+    await f.add('journaltemplate.save', { name: 'Rent', description: 'First', lines });
+    const draft = await f.add('journaltemplate.save', { name: 'Rent', description: 'Second', lines });
+    assert.match(draft.steps[1].preview.lines.join(' '), /First/);
+    await new Promise(resolve => setTimeout(resolve, 25));
+    const accepted = await f.change({ kind: 'accept', revision: draft.revision });
+    assert.equal(accepted.outcome, 'accepted');
+    assert.equal(accepted.accepted.length, 2);
+    const saved = await live.collection('documents').where('workspaceId', '==', f.workspaceId).where('kind', '==', 'journalTemplate').get();
+    assert.equal(saved.size, 1);
+    assert.equal(saved.docs[0].data().description, 'Second');
+    assert.equal(await f.count('transactions'), 0);
+  });
+
+  test('a timestamp-only live change to a template still requires re-review', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-template-time', tables: ['documents'] });
+    const id = f.id('template');
+    await live.doc(`documents/${id}`).create({ id, workspaceId: f.workspaceId, kind: 'journalTemplate', name: 'Rent', description: 'Old', lines: [], adjusting: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' });
+    const draft = await f.add('journaltemplate.remove', { templateId: id });
+    await live.doc(`documents/${id}`).update({ updatedAt: '2026-02-01T00:00:00.000Z' });
+    const result = await f.change({ kind: 'accept', revision: draft.revision });
+    assert.equal(result.outcome, 'review-changed');
+    assert.ok(await f.data(`documents/${id}`));
+  });
+
+  test('two staged replacements still detect a live timestamp-only change', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-template-two-stale', tables: ['documents'] });
+    const id = f.id('template');
+    await live.doc(`documents/${id}`).create({ id, workspaceId: f.workspaceId, kind: 'journalTemplate', name: 'Rent', description: 'Old', lines: [], adjusting: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' });
+    const lines = [
+      { accountId: f.id('rent'), debitCents: 10000, creditCents: 0 },
+      { accountId: f.id('bank'), debitCents: 0, creditCents: 10000 },
+    ];
+    await f.add('journaltemplate.save', { name: 'Rent', description: 'First', lines });
+    const draft = await f.add('journaltemplate.save', { name: 'Rent', description: 'Second', lines });
+    await live.doc(`documents/${id}`).update({ updatedAt: '2026-02-01T00:00:00.000Z' });
+    const result = await f.change({ kind: 'accept', revision: draft.revision });
+    assert.equal(result.outcome, 'review-changed');
+    assert.equal((await f.data(`documents/${id}`))?.description, 'Old');
+  });
+
+  test('a save followed by a removal in one sandbox is replayable', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-template-remove-staged', tables: ['documents'] });
+    const lines = [
+      { accountId: f.id('rent'), debitCents: 10000, creditCents: 0 },
+      { accountId: f.id('bank'), debitCents: 0, creditCents: 10000 },
+    ];
+    await f.add('journaltemplate.save', { name: 'Rent', description: 'Draft', lines });
+    const staged = await f.draft.collection('documents').where('workspaceId', '==', f.workspaceId).where('kind', '==', 'journalTemplate').get();
+    assert.equal(staged.size, 1);
+    const draft = await f.add('journaltemplate.remove', { templateId: staged.docs[0].id });
+    await new Promise(resolve => setTimeout(resolve, 25));
+    const result = await f.change({ kind: 'accept', revision: draft.revision });
+    assert.equal(result.outcome, 'accepted');
+    assert.equal(result.accepted.length, 2);
+    assert.equal(await f.count('documents'), 0);
+  });
+
   test('template replay detects a changed live template and refuses another workspace', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-template-stale', tables: ['documents'] });
     const other = await sandboxFixture(live, t, { prefix: 'flo15-template-other', tables: ['documents'] });

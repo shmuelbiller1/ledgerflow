@@ -393,12 +393,15 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   const templateView = (value: unknown, previous = false) => {
     const row = object(value);
     return row ? { id: row.id, name: row.name, description: row.description ?? '', adjusting: Boolean(row.adjusting), lines: row.lines,
-      ...(previous ? { createdBy: row.createdBy ?? null, createdAt: row.createdAt ?? null, updatedAt: row.updatedAt ?? null } : {}) } : null;
+      // Overlay-generated timestamps change when drafts rebuild. Real row versions are still
+      // dependencies, so even timestamp-only live changes require fresh review.
+      ...(previous ? { createdBy: row.createdBy ?? null } : {}) } : null;
   };
   const templateLines = command === 'journaltemplate.save' ? [
     `Previous template: ${shown(templateView(saved?.previousTemplate, true))}`,
     `Saved template: ${shown(templateView(saved?.template))}`,
     `Line amounts are in ${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units. A template fills a journal form; it does not post an entry.`,
+    'A replacement preserves its recorded creation time, if present, and records an updated time when saved.',
   ] : command === 'journaltemplate.remove' ? [
     `Remove template: ${shown(templateView(saved?.template, true))}`,
     `Line amounts are in ${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units. Removing this template does not delete or post journal entries.`,
