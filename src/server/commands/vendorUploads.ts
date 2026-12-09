@@ -1,8 +1,8 @@
 /**
  * G-17 (#1207) step 3: staff decide what a vendor sent through their link (`docs/design/G-17-vendor-portal-upload.md` §3).
  *
- * - **Accept** makes a **draft** bill through `bill.create`'s own prepare and commit (the same checks as any
- *   bill), for the link's vendor, in the books' currency, with the file linked to it. The vendor's text
+ * - **Accept** makes a **draft** bill through `bill.create`'s own prepare and commit (the checks every other
+ *   bill gets), for the link's vendor, in the books' currency, with the file linked to it. The vendor's text
  *   (invoice number, amount, note) is kept on the bill only as hints in `metadata.vendorUpload`; nothing is
  *   read as money, so the draft's amount is 0 until a person fills it in. A draft posts nothing.
  * - **Reject** keeps the row with the reason; the file is marked to be deleted 30 days later.
