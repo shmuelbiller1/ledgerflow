@@ -251,7 +251,7 @@ export function billReceiptChain(bill: Bill, input: Omit<LinkageInput, 'bills'>)
   // every settling payment's posting must be resolvable before a bank line can be called unmatched; a bill
   // settled by its own posting is off the bank hop entirely (no payment posting exists to match), and a bill
   // nothing has settled yet has no money to look for on the statement at all
-  const bankComplete = payable && input.complete.allocations && input.complete.bankLines
+  const bankComplete = payable && paymentIds.length > 0 && input.complete.allocations && input.complete.bankLines
     && transactionIds.length === paymentIds.length;
   const bank: ReceiptChain['bank'] = matched.length
     ? { status: 'matched', lineIds: matched.map(line => line.id).sort(byCodeUnit), transactionIds }
@@ -288,8 +288,8 @@ export function receiptBillLinkage(input: LinkageInput): LinkageReport {
       receiptsMissing: count(chain => chain.money.status !== 'not-payable' && chain.receipt.status === 'missing'),
       receiptsNotChecked: count(chain => chain.money.status !== 'not-payable' && chain.receipt.status === 'not-checked'),
       // the money totals count what is owed, so the bank totals do too: a non-payable bill is in neither
-      bankUnmatched: count(chain => chain.money.status !== 'not-payable' && chain.bank.status === 'unmatched'),
-      bankNotChecked: count(chain => chain.money.status !== 'not-payable' && chain.bank.status === 'not-checked'),
+      bankUnmatched: count(chain => chain.money.paymentIds.length > 0 && chain.bank.status === 'unmatched'),
+      bankNotChecked: count(chain => chain.money.paymentIds.length > 0 && chain.bank.status === 'not-checked'),
     },
   };
 }

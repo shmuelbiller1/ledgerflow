@@ -74,6 +74,15 @@ test('the chain computes the worked figures: 100_000 owed, 40_000 + 60_000 settl
   assert.deepEqual(chain.receipt, { status: 'attached', ids: ['att-1'], legacyUrl: false });
 });
 
+test('an issued bill with no settlement has no bank hop to call unmatched', () => {
+  const chain = billReceiptChain(bill(), full({ allocations: [], payments: [], bankLines: [] }));
+  assert.equal(chain.money.status, 'unpaid');
+  assert.equal(chain.money.paymentIds.length, 0);
+  assert.equal(chain.bank.status, 'not-checked', 'nothing has posted to a bank line yet');
+  const report = receiptBillLinkage(full({ allocations: [], payments: [], bankLines: [] }));
+  assert.equal(report.totals.bankNotChecked, 0, 'a bill with no payment is outside the bank-match totals');
+});
+
 test('a part payment is part-paid, and what is owed is as of the day asked', () => {
   const early = billReceiptChain(bill(), full({ asOf: '2026-03-10' }));
   assert.equal(early.money.settledCents, 40_000, 'only the 3 Mar payment had happened');

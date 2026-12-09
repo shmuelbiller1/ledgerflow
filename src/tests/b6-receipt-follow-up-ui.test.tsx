@@ -1,0 +1,93 @@
+import './helpers/dom';
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ReceiptFollowUpInbox } from '../components/purchases/ReceiptFollowUpInbox';
+import { setComponentWorkspace } from './helpers/componentFixtures';
+import { getSupabase } from '../lib/db/client';
+import { useAuthStore } from '../stores/useAuthStore';
+import { auth } from '../firebase';
+import { stubFetchWithBodies } from './helpers/dom';
+import type { ReceiptFollowUpResult } from '../lib/receiptFollowUp';
+import type { Attachment } from '../lib/attachments';
+
+afterEach(async () => {
+  cleanup();
+  useAuthStore.setState({ user: null, currentWorkspaceId: null, workspaces: [], isGuest: false });
+  auth.currentUser = null;
+  await getSupabase().auth.dispose();
+});
+
+const response = (over: Partial<ReceiptFollowUpResult> = {}) => ({
+  status: 'success',
+  data: {
+    rows: [
+      { attachmentId: 'receipt-old', billId: 'bill-1', billNumber: 'V-1', vendorName: 'Paper Co', receiptName: 'receipt-old.pdf',
+        receivedAt: '2026-11-01T09:00:00.000Z', ageDays: 38, amountCents: 100_000, currency: 'USD', bankStatus: 'unmatched' as const },
+      { attachmentId: 'receipt-unknown', billId: 'bill-2', billNumber: 'V-2', vendorName: 'Vendor unavailable', receiptName: 'receipt-unknown.jpg',
+        receivedAt: '2026-11-02T09:00:00.000Z', ageDays: 37, amountCents: null, currency: null, bankStatus: 'not-checked' as const },
+    ],
+    complete: { receipts: true, bills: true, allocations: true, payments: true, bankLines: true },
+    truncated: false,
+    cutoffAt: '2026-11-25T09:00:00.000Z',
+    asOf: '2026-12-09T09:00:00.000Z',
+    ...over,
+  },
+});
+
+test('Purchases exposes a viewer-readable receipt inbox, oldest first, with honest incomplete status', async () => {
+  setComponentWorkspace('viewer');
+  const calls = stubFetchWithBodies(200, response());
+  render(<ReceiptFollowUpInbox readReceipt={async (_workspaceId, row) => ({
+    id: row.attachmentId, uid: 'test-user', workspaceId: 'component-workspace', name: row.receiptName,
+    fileUrl: 'data:application/pdf;base64,JVBERi0=', mimeType: 'application/pdf', createdAt: row.receivedAt,
+    linkedCollection: 'bills', linkedId: row.billId,
+  } as Attachment)} />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open receipt follow-up inbox' }));
+  await waitFor(() => assert.ok(screen.getByText('receipt-old.pdf')));
+  assert.equal(calls[0].url, '/api/v1/workspaces/component-workspace/receipt-follow-up');
+  assert.ok(screen.getByText('No bank line matched'));
+  assert.ok(screen.getByText('Bank match not checked'));
+  assert.ok(screen.getByText('Paper Co'));
+  const visibleText = document.body.textContent || '';
+  assert.ok(visibleText.indexOf('receipt-old.pdf') < visibleText.indexOf('receipt-unknown.jpg'), 'rows follow the server oldest-first order');
+
+  fireEvent.click(screen.getAllByRole('button', { name: 'Open receipt' })[0]);
+  await waitFor(() => assert.ok(screen.getByTitle('Preview receipt-old.pdf')));
+  assert.ok(screen.getByRole('dialog', { name: 'receipt-old.pdf' }));
+});
+
+test('a capped read and fetch failure are explicit, and retry recovers without claiming an empty inbox', async () => {
+  setComponentWorkspace('owner');
+  let requests = 0;
+  globalThis.fetch = (async () => {
+    requests++;
+    if (requests === 1) return new Response(JSON.stringify({ status: 'error', message: 'temporarily unavailable' }), { status: 503 });
+    return new Response(JSON.stringify(response({ truncated: true, complete: { receipts: false, bills: true, allocations: true, payments: true, bankLines: true } })), { status: 200 });
+  }) as typeof fetch;
+  render(<ReceiptFollowUpInbox />);
+  fireEvent.click(screen.getByRole('button', { name: 'Open receipt follow-up inbox' }));
+  await waitFor(() => assert.ok(screen.getByText(/Couldn't load receipt follow-up/)));
+  assert.ok(screen.getByText(/temporarily unavailable/));
+  fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
+  await waitFor(() => assert.ok(screen.getByText(/Some records could not be checked because a source reached its read limit/)));
+  assert.ok(screen.getByText('Bank match not checked'));
+  assert.equal(requests, 2);
+});
+
+test('changing workspace closes the inbox and discards the previous workspace response', async () => {
+  setComponentWorkspace('owner');
+  let finishOldRequest: ((response: Response) => void) | undefined;
+  globalThis.fetch = (() => new Promise<Response>(resolve => { finishOldRequest = resolve; })) as typeof fetch;
+  render(<ReceiptFollowUpInbox />);
+  fireEvent.click(screen.getByRole('button', { name: 'Open receipt follow-up inbox' }));
+  await waitFor(() => assert.ok(finishOldRequest));
+  const current = useAuthStore.getState().workspaces[0];
+  act(() => useAuthStore.setState({ currentWorkspaceId: 'other-workspace', workspaces: [{ ...current, id: 'other-workspace' }] }));
+  await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Receipt follow-up' }), null));
+  finishOldRequest!(new Response(JSON.stringify(response()), { status: 200 }));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(screen.queryByText('receipt-old.pdf'), null, 'a late response cannot repopulate the old workspace inbox');
+});
