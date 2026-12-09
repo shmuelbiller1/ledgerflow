@@ -92,11 +92,15 @@ export default function ChartOfAccountsView({ accounts, searchTerm, formatCurren
     if (!requestedAccount) return;
     const account = accounts.find(a => a.id === requestedAccount);
     if (!account) return;
-    // A link is an external navigation request; reveal the saved row after accounts load.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (account.isArchived) setShowArchived(true);
+    // Defer navigation until after this render; cleanup rejects a stale link or book.
+    let active = true;
     const layout = accountGroupLayout(accounts, byCode).find(row => row.kind === 'account' && row.member.id === requestedAccount);
-    if (layout?.collapsedBy.length) setExpandedIds(previous => new Set([...previous, ...layout.collapsedBy]));
+    queueMicrotask(() => {
+      if (!active) return;
+      if (account.isArchived) setShowArchived(true);
+      if (layout?.collapsedBy.length) setExpandedIds(previous => new Set([...previous, ...layout.collapsedBy]));
+    });
+    return () => { active = false; };
   }, [requestedAccount, accounts]);
   const focusedAccount = useRecordFocus('account', { ready: searchTerm === '' && rows.some(row => row.member.id === requestedAccount) });
 

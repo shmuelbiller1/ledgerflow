@@ -127,7 +127,7 @@ describe('On the contact page', () => {
   });
 
   test('an incomplete account list cannot create an extra equity account', () => {
-    useLedgerStore.setState({ truncatedCollections: { accounts: true } });
+    useLedgerStore.setState({ truncatedCollections: { chartAccounts: true } });
     render(<PartyOpeningBalance side="vendor" party={{ id: 'v1', name: 'Paper Co' }} />);
     assert.match(document.body.textContent || '', /account list is incomplete/);
     assert.equal(screen.queryByLabelText('Opening balance of Paper Co'), null);

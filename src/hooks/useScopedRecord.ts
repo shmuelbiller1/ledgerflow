@@ -34,8 +34,7 @@ export function useScopedRecord<T extends { id: string; workspaceId?: string }>(
       return () => { active = false; unsubscribe(); };
     } catch {
       // Invalid document paths are reported as read failures, not missing records.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setResult({ token, status: 'error' });
+      queueMicrotask(() => { if (active) setResult({ token, status: 'error' }); });
     }
     return () => { active = false; };
   }, [key, token, collection, id, workspaceId]);
