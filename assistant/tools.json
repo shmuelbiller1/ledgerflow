@@ -9329,6 +9329,21 @@
       }
     },
     {
+      "name": "propose_savedlist_entityprofiles",
+      "description": "Propose savedlist.entityprofiles for review; never apply it to the live books. Replace the profile of each entity — the books and label values — with its legal name, tax identification numbers, registered address and logo; do not use it to change facts, tax rates or document branding.\nExample input: {\"profiles\":{\"books\":{\"legalName\":\"Acme Ltd\",\"taxIds\":[{\"country\":\"IL\",\"kind\":\"vat\",\"value\":\"123456789\"}]}}}\nINVALID_INPUT: A profile has a blank tax id, a country that is not two uppercase letters, a logo that is not a PNG or JPEG, or too many entities. Fix the named profile.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": {}
+      }
+    },
+    {
       "name": "propose_savedlist_facts",
       "description": "Propose savedlist.facts for review; never apply it to the live books. Replace the facts kept on the books and on label values (legal form, places, registrations…), each declared or verified with evidence; do not use it to change tax rates or tax profiles.\nExample input: {\"facts\":{\"books\":[{\"attribute\":\"legalForm\",\"value\":\"llc\",\"evidence\":{\"kind\":\"document\",\"ref\":\"Certificate of formation\",\"verify\":true}}]}}\nINVALID_INPUT: A fact has an unknown attribute, no value, a bad date, or asks to verify a declared fact. Fix the named fact.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
       "parametersJsonSchema": {

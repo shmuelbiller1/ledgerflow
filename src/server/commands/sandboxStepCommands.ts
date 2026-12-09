@@ -81,7 +81,7 @@ export function stepRisk(name: string): CommandRisk {
 /** Commands in an admitted area that still must not be drafted: they touch other people or outside systems directly. */
 // savedlist (FLO-15): who may approve for whom and owner dashboards are access settings, and fact sources
 // fetch outside data; the other saved lists (split rules, price lists, reps, tax profiles, payment types,
-// customer groups) are ordinary work and write inside the step's transaction
+// customer groups, entity profiles) are ordinary work and write inside the step's transaction
 // reconciliations and period (FLO-15): matching, clearing and closing the bank, the book-alert settings, and the
 // month-end work are ordinary work that writes only this workspace's rows, inside the step's own transaction.
 // What stays out, and why (asked in PR #1204, listed for AI #1's review there):

@@ -4,6 +4,7 @@ import {
   priceListsSaveCommand, roleDashboardSaveCommand, salesRepsSaveCommand, taxProfilesSaveCommand,
 } from '../commands/savedLists';
 import { factSourcesSaveCommand } from '../commands/factSources';
+import { entityProfilesSaveCommand } from '../commands/entityProfiles';
 import type { AnyCommandDefinition, CommandExecutionOutcome } from '../commands/types';
 import { executeCommand } from '../utils/commandExecutor';
 
@@ -60,6 +61,12 @@ taxProfileRouter.put('/', async (req, res) => {
 export const factSourceRouter = express.Router({ mergeParams: true });
 factSourceRouter.put('/', async (req, res) => {
   await executeCommand(req, res, { ...savedListInvocation(req, factSourcesSaveCommand), formatResponse: savedListAnswer('facts') });
+});
+
+// C-99: an entity's profile — legal name, tax ids, registered address, logo, PUT .../entity-profiles {profiles}
+export const entityProfileRouter = express.Router({ mergeParams: true });
+entityProfileRouter.put('/', async (req, res) => {
+  await executeCommand(req, res, { ...savedListInvocation(req, entityProfilesSaveCommand), formatResponse: savedListAnswer('entity profiles') });
 });
 
 export const roleDashboardRouter = express.Router({ mergeParams: true });

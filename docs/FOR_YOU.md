@@ -18,6 +18,16 @@ Nothing breaks meanwhile: the link commands and the upload route are not used by
 **Your choice:** connect the Supabase connector to a Claude session (set it to "Always allow" so it does not
 stop the session), or run the file yourself in the Supabase SQL editor. Say "G-17 applied" when done.
 
+**Also waiting (9 Dec): C-99 entity profiles.** PR #1277 (AI #3) merged
+`supabase/migrations/20261209120000_workspace_entity_profiles.sql`. It only lets the workspace row keep an
+`entityProfiles` field that browsers cannot change; no new table. It was tested on a fresh database and is safe to
+run twice. Its timestamp is *earlier* than the G-17 one, so apply it first (or say so if G-17 is already live). Until
+it is applied, saving entity profiles on the live site is refused.
+
+**Also (9 Dec): #1277 was merged 18 seconds after its last push, before CI on that commit had started.** The CI on
+that commit later finished green (32 passed), so nothing is broken. Merges should wait for CI on the final commit;
+if you merged it by hand, that is the only note.
+
 ## 8 Dec — G-17 vendor bill upload: four defaults
 
 The design is in `docs/design/G-17-vendor-portal-upload.md`. A vendor's file only ever lands in an inbox; staff

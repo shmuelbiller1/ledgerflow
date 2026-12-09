@@ -171,6 +171,7 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "savedlist.allocationrules": "CommandInput_savedlist_allocationrules",
   "savedlist.approvaldelegate": "CommandInput_savedlist_approvaldelegate",
   "savedlist.customergroup": "CommandInput_savedlist_customergroup",
+  "savedlist.entityprofiles": "CommandInput_savedlist_entityprofiles",
   "savedlist.facts": "CommandInput_savedlist_facts",
   "savedlist.paymenttype": "CommandInput_savedlist_paymenttype",
   "savedlist.pricelists": "CommandInput_savedlist_pricelists",

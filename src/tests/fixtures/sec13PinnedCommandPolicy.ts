@@ -192,6 +192,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "savedlist.allocationrules": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "savedlist.approvaldelegate": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "savedlist.customergroup": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
+  "savedlist.entityprofiles": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "savedlist.facts": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "savedlist.paymenttype": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "savedlist.pricelists": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},

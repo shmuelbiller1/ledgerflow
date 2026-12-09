@@ -1,11 +1,11 @@
 /**
  * SEC-13 slice (j): Exhaustive command-runner authorization & adjacent SEC-1
  * trust-boundary verification across:
- *   - All 252 registered commands in `commandRegistry` against independently
- *     pinned `PINNED_COMMAND_POLICY` (230 workspace-scoped + 22 person-scoped)
- *   - All 252 `assistant-proposal-tool` declarations + sandbox admission/dispatch/acceptance gates
+ *   - All 253 registered commands in `commandRegistry` against independently
+ *     pinned `PINNED_COMMAND_POLICY` (231 workspace-scoped + 22 person-scoped)
+ *   - All 253 `assistant-proposal-tool` declarations + sandbox admission/dispatch/acceptance gates
  *   - All 13 `assistant-read-tool` schemas + sandbox/foreign-sandbox execution gates
- *   - All 11 `api-key-scope` entries + live wrong-scope & cross-workspace API-key enforcement across all 252 commands
+ *   - All 11 `api-key-scope` entries + live wrong-scope & cross-workspace API-key enforcement across all 253 commands
  *   - All 15 `scheduled-job` entries (`BACKGROUND_JOBS`) + 1 `cron-endpoint` (`daily`)
  *   - All 6 `browser-rpc-call` call sites in `src/lib/db/firestore.ts` + live PostgreSQL `ROLE authenticated` RLS RPC verification
  */
@@ -67,7 +67,7 @@ function snapshotMemoryDb(db: MemoryDb) {
   return { directWriteCount: db.directWriteCount, entries };
 }
 
-describe('SEC-13(j): exhaustive authorization matrix across all 252 commands (independently pinned policy)', () => {
+describe('SEC-13(j): exhaustive authorization matrix across all 253 commands (independently pinned policy)', () => {
   const allCommands = commandRegistry.list();
   let unauthServer: Server;
   let unauthBaseUrl = '';
@@ -120,8 +120,8 @@ describe('SEC-13(j): exhaustive authorization matrix across all 252 commands (in
     await new Promise<void>((resolve, reject) => runnerServer.close((err) => (err ? reject(err) : resolve())));
   });
 
-  test('matches independently pinned authorization policy for all 252 commands and refuses signed-out requests with 401 (run + preview)', async () => {
-    assert.equal(allCommands.length, 252, `Expected 252 registered commands, found ${allCommands.length}`);
+  test('matches independently pinned authorization policy for all 253 commands and refuses signed-out requests with 401 (run + preview)', async () => {
+    assert.equal(allCommands.length, 253, `Expected 253 registered commands, found ${allCommands.length}`);
     assert.deepEqual(
       allCommands.map((c) => c.name).sort(),
       Object.keys(PINNED_COMMAND_POLICY).sort(),
@@ -160,7 +160,7 @@ describe('SEC-13(j): exhaustive authorization matrix across all 252 commands (in
     assert.deepEqual(snapshotMemoryDb(db), snapBefore, 'Signed-out refusals must leave DB state completely unchanged');
   });
 
-  test('refuses cross-workspace non-members and ALL disallowed roles across all 230 workspace commands (run + preview) with zero DB mutations or transactions', async () => {
+  test('refuses cross-workspace non-members and ALL disallowed roles across all 231 workspace commands (run + preview) with zero DB mutations or transactions', async () => {
     const snapBefore = snapshotMemoryDb(db);
     const txBefore = txStarts;
     const { runs: runsBefore, previews: previewsBefore, afterCommit: afterCommitBefore, audits: auditsBefore } = counters;
@@ -171,7 +171,7 @@ describe('SEC-13(j): exhaustive authorization matrix across all 252 commands (in
     };
 
     const workspaceCommands = allCommands.filter((c) => PINNED_COMMAND_POLICY[c.name].scope === 'workspace');
-    assert.equal(workspaceCommands.length, 230);
+    assert.equal(workspaceCommands.length, 231);
 
     let disallowedChecks = 0;
     for (const cmd of workspaceCommands) {
@@ -217,7 +217,7 @@ describe('SEC-13(j): exhaustive authorization matrix across all 252 commands (in
     assert.deepEqual(snapshotMemoryDb(db), snapBefore, 'Refused calls must leave full MemoryDb state unchanged');
   });
 
-  test('enforces high-risk AAL2 (run + preview), recent-sign-in recency (run), person-only API-key refusal (run + preview), and cross-workspace API-key lock across all 230 workspace commands (run + preview) with zero DB mutations', async () => {
+  test('enforces high-risk AAL2 (run + preview), recent-sign-in recency (run), person-only API-key refusal (run + preview), and cross-workspace API-key lock across all 231 workspace commands (run + preview) with zero DB mutations', async () => {
     const snapBefore = snapshotMemoryDb(db);
     const txBefore = txStarts;
     const nowSec = Math.floor(Date.now() / 1000);
@@ -286,7 +286,7 @@ describe('SEC-13(j): exhaustive authorization matrix across all 252 commands (in
       }
     }
 
-    // 4. Cross-workspace API key (`ws_sec13j_b`) is locked out of `ws_sec13j_a` across ALL 230 workspace commands on BOTH run and preview
+    // 4. Cross-workspace API key (`ws_sec13j_b`) is locked out of `ws_sec13j_a` across ALL 231 workspace commands on BOTH run and preview
     const wrongWsApiKey: RequestUser = {
       uid: 'u_outsider_b', email: 'outsider@ledgerflow.test', developerWorkspaceId: 'ws_sec13j_b', usedApiKeyId: 'lf_id_ws_sec13j_b_efgh',
     };
@@ -308,7 +308,7 @@ describe('SEC-13(j): exhaustive authorization matrix across all 252 commands (in
   });
 });
 
-describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 252 assistant proposal tools)', () => {
+describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 253 assistant proposal tools)', () => {
   test('verifies all 11 api-key-scope entries, scope validation, person-only path guards, and run+preview command scope mappings', () => {
     assert.equal(API_KEY_SCOPE_IDS.length, 11);
     for (const scope of API_KEY_SCOPE_IDS) assert.equal(isApiKeyScope(scope), true);
@@ -336,7 +336,7 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 252 as
     assert.equal(acceptsPasswordOnlySession('POST', '/api/v1/commands/apikey.provision'), false);
   });
 
-  test('verifies all 13 assistant-read-tool input schemas and declaration/admission/high-risk gates across all 252 assistant-proposal-tools', () => {
+  test('verifies all 13 assistant-read-tool input schemas and declaration/admission/high-risk gates across all 253 assistant-proposal-tools', () => {
     assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 13);
     assert.equal(geminiReadTools.length, 13);
 
@@ -369,7 +369,7 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 252 as
 
     const seenToolNames = new Set<string>();
     const admittedSet = new Set(stepCommandNames());
-    assert.ok(admittedSet.size > 0 && admittedSet.size < 252);
+    assert.ok(admittedSet.size > 0 && admittedSet.size < 253);
 
     for (const cmd of commandRegistry.list()) {
       const toolName = proposedToolName(cmd.name);
@@ -393,7 +393,7 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 252 as
         assert.equal(stepCommand(cmd.name).name, cmd.name);
       }
     }
-    assert.equal(seenToolNames.size, 252);
+    assert.equal(seenToolNames.size, 253);
 
     const wsActive = {
       id: 'ws_cat', status: 'active', members: ['u_own', 'u_acc', 'u_bk', 'u_vw'],
@@ -577,7 +577,7 @@ describe(
       await ctx.close(['apiKeys', 'projects', 'customers']);
     });
 
-    test('refuses wrong-scope workspace API keys with 403 across all 252 commands (run + preview) via live apiAuthenticate', async () => {
+    test('refuses wrong-scope workspace API keys with 403 across all 253 commands (run + preview) via live apiAuthenticate', async () => {
       const keyLedgerOnly = await makeApiKey(ctx.db, `lf_id_${ctx.wsA}_a1b2c3d4`, ctx.wsA, ctx.uids.ownerA, ['read:ledger']);
       const keyProjectsOnly = await makeApiKey(ctx.db, `lf_id_${ctx.wsA}_e5f6a7b8`, ctx.wsA, ctx.uids.ownerA, ['read:projects']);
 
