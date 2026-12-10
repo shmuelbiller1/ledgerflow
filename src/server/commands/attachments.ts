@@ -140,7 +140,12 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       }
     }
     const metadataPatch = ocrText !== undefined ? { metadata: { ...existingMeta, ocrText } } : {};
-    tx.update(ref, { ...fields, ...metadataPatch, updatedAt: now });
+    // G-17: a rejected vendor file is due for deletion (`deleteAfter`); once someone attaches it to a record it
+    // is evidence and is kept (audit of #1304)
+    const sentLinks = fields as Record<string, unknown>;
+    const linksIt = EVIDENCE_LINK_FIELDS.some(key => typeof sentLinks[key] === 'string' && sentLinks[key] !== '');
+    const keepPatch = linksIt && existing.deleteAfter != null ? { deleteAfter: null } : {};
+    tx.update(ref, { ...fields, ...metadataPatch, ...keepPatch, updatedAt: now });
     return { id, created: false };
   },
   async preview(ctx: CommandContext, input: SaveInput) {
