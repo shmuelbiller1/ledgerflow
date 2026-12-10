@@ -1,5 +1,6 @@
 import { normalizeSearchText, unquoteSearchValue } from './textNormalization';
 import { FilterCriteria, ChartAccount, Transaction, TransactionLine, DimensionNode } from '../types';
+import { lineLabelIsOneOf, lineLabelText } from './dimensionUtils';
 import type { SavedView } from '../stores/useSavedViewsStore';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { jaroWinklerSimilarity } from '../lib/algorithms';
@@ -263,8 +264,8 @@ export class TransactionQueryEngine {
           if (normalizeSearchText((l.description || '')).includes(kw)) return true;
           if (normalizeSearchText((l.accountName || '')).includes(kw)) return true;
           if (normalizeSearchText((l.memo || '')).includes(kw)) return true;
-          if (normalizeSearchText((l.class || '')).includes(kw)) return true;
-          if (normalizeSearchText((l.location || '')).includes(kw)) return true;
+          if (normalizeSearchText((lineLabelText(l, 'class', dimensionNodes) || '')).includes(kw)) return true;
+          if (normalizeSearchText((lineLabelText(l, 'location', dimensionNodes) || '')).includes(kw)) return true;
           if (l.tags && l.tags.some((tg: string) => normalizeSearchText(tg).includes(kw))) return true;
         }
       }
@@ -383,8 +384,8 @@ export class TransactionQueryEngine {
           if (!filterCriteria.selectedProjects?.includes(t.project || '')) return false;
         }
         if ((filterCriteria.selectedClasses?.length ?? 0) > 0) {
-          const txClass = t.lines?.[0]?.class;
-          if (!filterCriteria.selectedClasses?.includes(txClass || '')) return false;
+          const first = t.lines?.[0];
+          if (!first || !lineLabelIsOneOf(first, 'class', filterCriteria.selectedClasses || [], dimensionNodes)) return false;
         }
         if ((filterCriteria.selectedStatuses?.length ?? 0) > 0) {
           if (!filterCriteria.selectedStatuses?.includes(t.status || '')) return false;
@@ -404,11 +405,13 @@ export class TransactionQueryEngine {
 
         // Class and Location arrays
         if (filterCriteria.selectedClasses && filterCriteria.selectedClasses.length > 0) {
-          const match = t.lines?.some((l) => filterCriteria.selectedClasses?.includes(l.class || 'Unspecified'));
+          const match = t.lines?.some((l) => lineLabelIsOneOf(l, 'class', filterCriteria.selectedClasses || [], dimensionNodes)
+            || (!lineLabelText(l, 'class') && filterCriteria.selectedClasses?.includes('Unspecified')));
           if (!match) return false;
         }
         if (filterCriteria.selectedLocations && filterCriteria.selectedLocations.length > 0) {
-          const match = t.lines?.some((l) => filterCriteria.selectedLocations?.includes(l.location || 'Unspecified'));
+          const match = t.lines?.some((l) => lineLabelIsOneOf(l, 'location', filterCriteria.selectedLocations || [], dimensionNodes)
+            || (!lineLabelText(l, 'location') && filterCriteria.selectedLocations?.includes('Unspecified')));
           if (!match) return false;
         }
       }
@@ -445,12 +448,12 @@ export class TransactionQueryEngine {
         }
 
         if (isMatch && keyValues['class']) {
-          const hasClass = t.lines?.some((l) => normalizeSearchText((l.class || '')).includes(keyValues['class']));
+          const hasClass = t.lines?.some((l) => normalizeSearchText((lineLabelText(l, 'class', dimensionNodes) || '')).includes(keyValues['class']));
           if (!hasClass) isMatch = false;
         }
 
         if (isMatch && keyValues['location']) {
-          const hasLoc = t.lines?.some((l) => normalizeSearchText((l.location || '')).includes(keyValues['location']));
+          const hasLoc = t.lines?.some((l) => normalizeSearchText((lineLabelText(l, 'location', dimensionNodes) || '')).includes(keyValues['location']));
           if (!hasLoc) isMatch = false;
         }
 

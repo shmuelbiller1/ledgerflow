@@ -1,6 +1,7 @@
 import { TransactionLine, Transaction, DimensionDefinition, SplitAllocation, DimensionNode } from '../types';
 import { byCodeUnit } from './codeUnitOrder';
 import { bracketDimensions } from './textShape';
+import { lineLabel } from './canonicalLineDimensions';
 
 export const DEFAULT_WORKSPACE_DIMENSIONS: DimensionDefinition[] = [
   { id: 'category', name: 'Category', systemDefault: true, sortOrder: 0 },
@@ -76,6 +77,34 @@ export function resolveDimensionLabel(
   }
 
   return storedValue;
+}
+
+/**
+ * ARCH-2: a line's value for one label as people read it: the map first (an old row's legacy field otherwise),
+ * a node id shown as its node's name. Since ARCH-2 step 1 the ledger door stores the map's node id in the legacy
+ * fields too, so `line.class` can hold "C1" where the screen should say "Retail".
+ */
+export function lineLabelText(line: Pick<TransactionLine, 'class' | 'location' | 'project' | 'department' | 'dimensions'>, dimensionId: string, nodes?: readonly DimensionNode[]): string | undefined {
+  const stored = lineLabel(line, dimensionId);
+  return stored === undefined ? undefined : resolveDimensionLabel(nodes as DimensionNode[] | undefined, dimensionId, stored);
+}
+
+/**
+ * ARCH-2: whether a line's label for one dimension is one of `values`, compared by the name people read and by the
+ * stored value, so a filter saved with either still matches.
+ */
+export function lineLabelIsOneOf(line: Pick<TransactionLine, 'class' | 'location' | 'project' | 'department' | 'dimensions'>, dimensionId: string, values: readonly string[], nodes?: readonly DimensionNode[]): boolean {
+  const stored = lineLabel(line, dimensionId);
+  if (stored === undefined) return false;
+  return values.includes(stored) || values.includes(resolveDimensionLabel(nodes as DimensionNode[] | undefined, dimensionId, stored));
+}
+
+/** ARCH-2: the line with one label set through its map (a known node's name becomes its id), or removed when empty. */
+export function withLineLabel(line: TransactionLine, dimensionId: 'class' | 'location' | 'project' | 'department', value: string, nodes?: readonly DimensionNode[]): TransactionLine {
+  const text = value.trim();
+  if (text) return setLineDimension(line, dimensionId, text, nodes as DimensionNode[] | undefined);
+  const { [dimensionId]: _dropped, ...rest } = line.dimensions || {};
+  return { ...line, [dimensionId]: undefined, dimensions: rest };
 }
 
 /**
