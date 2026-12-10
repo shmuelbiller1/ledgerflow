@@ -7,7 +7,7 @@ import BankLineDetails from '../components/ledger/BankLineDetails';
 import { useUIStore } from '../stores/useUIStore';
 import type { BankStatementLine } from '../types';
 import { makeTransaction } from './fixtures';
-import { SCREEN_TRANSLATION_TABLE } from '../lib/i18n/allScreenTranslations';
+import { SCREEN_TRANSLATION_TABLE } from './helpers/allScreenTranslations';
 
 afterEach(() => { cleanup(); useUIStore.getState().clearFocusRecord(); });
 const line: BankStatementLine = { id: 'line', uid: 'u', workspaceId: 'w', date: '2026-12-01', description: 'Office supply', amountCents: -5000, status: 'matched', source: 'plaid', matchedTransactionId: 'tx-1', suggestion: { ruleIds: ['rule-a', 'rule-b'], tags: [], dimensions: {} } };

@@ -1,4 +1,4 @@
-import { screenTextPart } from '../screenText';
+import { screenTextPart } from '../screenTextPart';
 
 /** G-6: the Transactions screen (Journal Entries) toolbar. */
 export const JOURNAL_TOOLBAR_TEXT = screenTextPart('transactions', [
