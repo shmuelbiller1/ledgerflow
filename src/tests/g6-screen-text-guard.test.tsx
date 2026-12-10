@@ -3,10 +3,11 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { checkTranslatedScreen } from './helpers/translationGuard';
 import { SCREEN_TEXT_PARTS } from '../lib/i18n/screens';
-import { SCREEN_TRANSLATION_TABLE, withScreenTextParts } from '../lib/i18n/allScreenTranslations';
+import { SCREEN_TRANSLATION_TABLE, screenTextPartsFile, withScreenTextParts } from './helpers/allScreenTranslations';
+import AccessibilityAndLanguagePanel from '../components/support/AccessibilityAndLanguagePanel';
 import { MAIN_SCREEN_TRANSLATIONS } from '../lib/i18n/screenTranslations';
 import { partText, screenTextPart } from '../lib/i18n/screenText';
 import { byCodeUnit } from '../lib/i18n/screenTextCoverage';
@@ -20,7 +21,8 @@ import { useUIStore } from '../stores/useUIStore';
 /**
  * G-6 (10 Dec 2026): ten screens read their words from the EN/HE table instead of writing English into the code.
  * The guard reads each file and fails on any reader-visible string that is not a `helper('literal.key',
- * 'Literal English')` call, so a screen cannot slide back.
+ * 'Literal English')` call, so a screen cannot slide back. Round 2 added four shared pieces (files, notes, the
+ * linked-record page, the drill-down); the chart frame's words went into the shared report table instead.
  */
 const components = path.resolve(import.meta.dirname, '../components');
 const SCREENS = [
@@ -34,9 +36,14 @@ const SCREENS = [
   ['platform/Settings.tsx', 'settings', 'settingsText'],
   ['support/HelpGuideView.tsx', 'help', 'helpText'],
   ['support/SupportView.tsx', 'support', 'supportText'],
+  // round 2 (10 Dec 2026): shared pieces shown on many screens; the panel lists them with Transactions
+  ['common/AttachmentsPanel.tsx', 'transactions', 'attachText'],
+  ['common/RecordNotesPanel.tsx', 'transactions', 'notesText'],
+  ['common/LinkedRecordPage.tsx', 'transactions', 'linkedText'],
+  ['layout/DrillDownModal.tsx', 'transactions', 'drillText'],
 ] as const;
 
-describe('G-6: ten screens read every visible word from the table', () => {
+describe('G-6: the converted screens read every visible word from the table', () => {
   for (const [file, screenId, helper] of SCREENS) {
     test(`${file} has no English of its own and uses only keys of its screen`, () => {
       const result = checkTranslatedScreen(path.join(components, file), screenId, helper);
@@ -48,8 +55,8 @@ describe('G-6: ten screens read every visible word from the table', () => {
 });
 
 describe('G-6: the screen modules', () => {
-  test('ten modules, every row with English and Hebrew, no key twice in one table, no stray direction marks', () => {
-    assert.equal(SCREEN_TEXT_PARTS.length, 10);
+  test('fourteen modules, every row with English and Hebrew, no key twice in one table, no stray direction marks', () => {
+    assert.equal(SCREEN_TEXT_PARTS.length, 14);
     for (const bundle of SCREEN_TRANSLATION_TABLE) {
       const keys = bundle.strings.map(row => row.key);
       assert.equal(new Set(keys).size, keys.length, `${bundle.screenId}: a key appears twice`);
@@ -107,5 +114,17 @@ describe('G-6: a converted screen in Hebrew', () => {
     render(<ForensicAudit />);
     assert.ok(screen.getByRole('heading', { level: 1, name: 'Audit Intelligence' }));
     assert.ok(screen.getByText('Unbalanced Journal Entries'));
+  });
+});
+
+describe('G-6 round 2: the panel reads the modules from the build\'s parts file', () => {
+  afterEach(() => cleanup());
+  test('the shared pieces\' rows appear under Transactions once the file has loaded', async () => {
+    let calls = 0;
+    render(<AccessibilityAndLanguagePanel loadParts={async () => { calls += 1; return screenTextPartsFile().parts; }} loadCoverage={async () => { throw new Error('unused'); }} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Transactions/ }));
+    await screen.findByText('drill.where');
+    assert.equal(calls, 1);
+    for (const key of ['attach.title', 'notes.title', 'linked.back']) assert.ok(screen.getByText(key), key);
   });
 });

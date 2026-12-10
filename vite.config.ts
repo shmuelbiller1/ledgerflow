@@ -6,21 +6,37 @@ import path from 'path';
 import fs from 'fs';
 import packageJson from './package.json';
 import { BRAND } from './src/config/brand';
-import { compactScreenTextReport } from './scripts/screen-text-coverage';
+import { compactScreenTextReport, screenTextPartsFile } from './scripts/screen-text-coverage';
+import type { ScreenTextPart } from './src/lib/i18n/screenTextPart';
 
-/** G-22: see the plugin's line in `plugins` below and scripts/screen-text-coverage.ts. */
-function screenTextCoverage(): Plugin {
-  const report = () => JSON.stringify(compactScreenTextReport(process.cwd()));
+/**
+ * G-22 / G-6: two JSON files beside the app for Help → Accessibility & language, fetched when that panel needs
+ * them — not JavaScript, so the bundle budgets are untouched:
+ *  - `screen-text-coverage.json`: the English each screen still writes into its code (scripts/screen-text-coverage.ts);
+ *  - `screen-text-parts.json`: the rows of the per-screen EN/HE modules (src/lib/i18n/screens/), so the panel shows
+ *    them without importing them — each module then stays inside its own screen's chunk.
+ * Made from the source at build time (never stale); the dev server makes them on each request.
+ */
+function screenTextFiles(): Plugin {
+  const coverage = () => JSON.stringify(compactScreenTextReport(process.cwd()));
+  const parts = (list?: readonly ScreenTextPart[]) => JSON.stringify(screenTextPartsFile(list));
   return {
-    name: 'screen-text-coverage',
+    name: 'screen-text-files',
     configureServer(server) {
       server.middlewares.use('/screen-text-coverage.json', (_req, res) => {
         res.setHeader('Content-Type', 'application/json');
-        res.end(report());
+        res.end(coverage());
+      });
+      server.middlewares.use('/screen-text-parts.json', (_req, res, next) => {
+        server.ssrLoadModule('/src/lib/i18n/screens/index.ts').then(mod => {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(parts((mod as { SCREEN_TEXT_PARTS: readonly ScreenTextPart[] }).SCREEN_TEXT_PARTS));
+        }, next);
       });
     },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'screen-text-coverage.json', source: report() });
+      this.emitFile({ type: 'asset', fileName: 'screen-text-coverage.json', source: coverage() });
+      this.emitFile({ type: 'asset', fileName: 'screen-text-parts.json', source: parts() });
     },
   };
 }
@@ -47,7 +63,7 @@ export default defineConfig({
     // G-22: the English each screen still writes into its code, for Help → Accessibility & language. A JSON file
     // beside the app (made from the source at build time, never stale), fetched when that panel opens — not
     // JavaScript, so the bundle budgets are untouched. The dev server makes it on each request.
-    screenTextCoverage(),
+    screenTextFiles(),
     react(),
     tailwindcss(),
     VitePWA({

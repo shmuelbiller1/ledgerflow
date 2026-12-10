@@ -1,24 +1,10 @@
 import { useCallback } from 'react';
-import type { ScreenStringEntry, TranslatedScreenId } from './screenTranslations';
+import type { ScreenTextPart } from './screenTextPart';
 import { fillOnboarding } from './stringTable';
 import type { UiLanguage } from './uiLanguage';
 import { useUiLanguage } from './useUiLanguage';
 
-/**
- * G-6: one screen's English/Hebrew strings, kept in a module of its own so a screen downloads its words and no
- * other screen's (the D-62 rule). `allScreenTranslations.ts` adds every part to its screen's bundle, so the
- * Accessibility & language panel and the translation guards see one table per screen as before.
- */
-export interface ScreenTextPart {
-  /** the bundle the part belongs to */
-  screenId: TranslatedScreenId;
-  strings: readonly ScreenStringEntry[];
-  byKey: ReadonlyMap<string, ScreenStringEntry>;
-}
-
-export function screenTextPart(screenId: TranslatedScreenId, strings: readonly ScreenStringEntry[]): ScreenTextPart {
-  return { screenId, strings, byKey: new Map(strings.map(entry => [entry.key, entry])) };
-}
+export { screenTextPart, type ScreenTextPart } from './screenTextPart';
 
 /**
  * The sentence for `key`: the Hebrew when asked for and present, else the English. `fallback` is the English the

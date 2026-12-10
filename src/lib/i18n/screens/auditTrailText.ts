@@ -1,4 +1,4 @@
-import { screenTextPart } from '../screenText';
+import { screenTextPart } from '../screenTextPart';
 
 /** G-6: the Audit Trail screen. */
 export const AUDIT_TRAIL_TEXT = screenTextPart('forensics', [

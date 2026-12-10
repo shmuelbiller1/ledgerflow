@@ -1,4 +1,4 @@
-import { screenTextPart } from '../screenText';
+import { screenTextPart } from '../screenTextPart';
 
 /** G-6: the Audit Intelligence (forensic audit) screen. */
 export const FORENSIC_AUDIT_TEXT = screenTextPart('forensics', [

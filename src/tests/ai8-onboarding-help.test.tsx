@@ -28,7 +28,7 @@ import {
   auditScreenTranslations,
   translateScreenString,
 } from '../lib/i18n/screenTranslations';
-import { SCREEN_TRANSLATION_TABLE } from '../lib/i18n/allScreenTranslations';
+import { SCREEN_TRANSLATION_TABLE } from './helpers/allScreenTranslations';
 import GuestCountrySamplePicker from '../components/support/GuestCountrySamplePicker';
 import FirstMonthOnboardingHub from '../components/support/FirstMonthOnboardingHub';
 import AccessibilityAndLanguagePanel from '../components/support/AccessibilityAndLanguagePanel';

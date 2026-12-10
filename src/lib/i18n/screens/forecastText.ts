@@ -1,4 +1,4 @@
-import { screenTextPart } from '../screenText';
+import { screenTextPart } from '../screenTextPart';
 
 /** G-6: the Cash Forecasting screen. */
 export const FORECAST_TEXT = screenTextPart('planning', [

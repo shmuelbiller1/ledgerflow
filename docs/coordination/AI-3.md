@@ -24,6 +24,11 @@ Never how money is calculated: report that under Messages for AI #4.
    - [x] **G-6** ten more screens read every visible word from the EN/HE table (307 rows, one module per screen, guarded).
    - [x] **G-22** whole-screen coverage: the build lists the English still in each screen's code; Help → Accessibility & language shows it.
    Details: [`messages/2026-12-10-ai3-g6-g22-translations.md`](messages/2026-12-10-ai3-g6-g22-translations.md).
+5. **G-6 round 2 [x] (PR `[AI #3] G-6 round 2`, 10 Dec; owner's pick after the queue emptied) — the shared pieces on the EN/HE table.** Wording only; English unchanged.
+   - [x] The language panel loads the modules from `screen-text-parts.json` instead of bundling them (−3.8 KB).
+   - [x] Files and Notes panels (53 rows); the linked-record page (61 rows); the drill-down (32 rows); the chart frame's brush (7 rows, shared report table).
+   - [x] G-22 weighted count 8,954 → 8,096; totalJs 3301.7/3310.
+   Details: [`messages/2026-12-10-ai3-g6-round2-shared-components.md`](messages/2026-12-10-ai3-g6-round2-shared-components.md).
 
 
 ## Older task lists (historical; items still open here were moved to the active queue or retired)

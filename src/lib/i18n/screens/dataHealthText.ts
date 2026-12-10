@@ -1,4 +1,4 @@
-import { screenTextPart } from '../screenText';
+import { screenTextPart } from '../screenTextPart';
 
 /** G-6: the Data health screen (its frame; each check's own words come from src/lib/dataChecks.ts). */
 export const DATA_HEALTH_TEXT = screenTextPart('forensics', [
