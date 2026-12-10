@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { AlertTriangle, Clock3, ExternalLink, FileText, Inbox, RotateCw, X } from 'lucide-react';
+import { AlertTriangle, Clock3, ExternalLink, FileText, Inbox, RotateCw, Search, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { getDoc, doc } from '../../lib/db/firestore';
@@ -39,7 +39,7 @@ async function readReceiptDocument(workspaceId: string, row: ReceiptFollowUpRow)
   // The metadata list is only a pointer. Re-read the file by id through the workspace RLS boundary,
   // then verify both its workspace and bill link before any file URL is rendered.
   const snapshot = await getDoc(doc(db, 'documents', row.attachmentId));
-  const data = snapshot.exists() ? snapshot.data() as Omit<Attachment, 'id'> : undefined;
+  const data = snapshot.exists() ? snapshot.data() : undefined;
   if (!receiptDocumentMatches(data, workspaceId, row)) {
     throw new Error('This receipt is no longer available in the open workspace. Refresh the inbox and try again.');
   }
@@ -106,6 +106,7 @@ function ReceiptFollowUpDialog({
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<Attachment | null>(null);
   const [openingId, setOpeningId] = useState('');
+  const [filter, setFilter] = useState('');
   const [retry, setRetry] = useState(0);
   const previewTitleId = useId();
   const { dialogProps: previewProps } = useDialog(() => setSelected(null), Boolean(selected));
@@ -148,6 +149,10 @@ function ReceiptFollowUpDialog({
   const selectedKind = selected ? attachmentPreviewKind(selected) : null;
   const previewUrl = selected ? safeEmbeddedDocumentUrl(selected.fileUrl) : null;
   const downloadUrl = selected ? safeDownloadDocumentUrl(selected.fileUrl) : null;
+  const normalizedFilter = filter.trim().toLocaleLowerCase();
+  const visibleRows = result?.rows.filter(row => !normalizedFilter || [
+    row.receiptName, row.vendorName, row.billNumber, row.billId,
+  ].some(value => value.toLocaleLowerCase().includes(normalizedFilter))) ?? [];
 
   return (
     <div {...dialogProps} role="dialog" aria-modal="true" aria-labelledby={titleId}
@@ -197,29 +202,51 @@ function ReceiptFollowUpDialog({
                   <p className="mt-1 text-sm text-[var(--muted)]">This inbox includes only receipts at least 14 days old on bills with a payment to reconcile.</p>
                 </div>
               ) : (
-                <ul aria-label="Receipts awaiting bank-line matching" className="divide-y divide-[var(--line)]">
-                  {result.rows.map(row => (
-                    <li key={row.attachmentId} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <FileText size={16} className="shrink-0 text-[var(--muted)]" aria-hidden="true" />
-                          <span className="break-words font-semibold text-[var(--text)]"><bdi>{row.receiptName}</bdi></span>
-                          <span className="text-xs text-[var(--muted)]">{row.ageDays} days old · received {row.receivedAt.slice(0, 10)}</span>
-                        </div>
-                        <p className="mt-1 text-sm text-[var(--muted)]"><bdi>{row.vendorName}</bdi> · Bill <bdi>{row.billNumber}</bdi>
-                          {row.amountCents !== null && row.currency ? ` · ${formatCurrency(row.amountCents, row.currency)}` : ''}
-                        </p>
-                        <p className={`mt-1 text-xs font-semibold ${row.bankStatus === 'unmatched' ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--muted)]'}`}>
-                          {row.bankStatus === 'unmatched' ? 'No bank line matched' : 'Bank match not checked'}
-                        </p>
-                      </div>
-                      <button type="button" onClick={() => void openReceipt(row)} disabled={openingId === row.attachmentId}
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold hover:bg-[var(--elevated)] disabled:opacity-50">
-                        <ExternalLink size={15} aria-hidden="true" /> {openingId === row.attachmentId ? 'Opening…' : 'Open receipt'}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <label className="mb-2 flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 focus-within:ring-2 focus-within:ring-[var(--accent)]">
+                    <Search size={16} className="shrink-0 text-[var(--muted)]" aria-hidden="true" />
+                    <input
+                      type="search"
+                      value={filter}
+                      onChange={event => setFilter(event.target.value)}
+                      placeholder="Search receipts, vendors, or bills"
+                      aria-label="Search receipts, vendors, or bills"
+                      className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)]"
+                    />
+                  </label>
+                  <p className="mb-1 text-xs text-[var(--muted)]" aria-live="polite">
+                    Showing {visibleRows.length} of {result.rows.length} receipts
+                  </p>
+                  {visibleRows.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--muted)]">
+                      No receipts match “{filter.trim()}”. Try a different search.
+                    </p>
+                  ) : (
+                    <ul aria-label="Receipts awaiting bank-line matching" className="divide-y divide-[var(--line)]">
+                      {visibleRows.map(row => (
+                        <li key={row.attachmentId} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <FileText size={16} className="shrink-0 text-[var(--muted)]" aria-hidden="true" />
+                              <span className="break-words font-semibold text-[var(--text)]"><bdi>{row.receiptName}</bdi></span>
+                              <span className="text-xs text-[var(--muted)]">{row.ageDays} days old · received {row.receivedAt.slice(0, 10)}</span>
+                            </div>
+                            <p className="mt-1 text-sm text-[var(--muted)]"><bdi>{row.vendorName}</bdi> · Bill <bdi>{row.billNumber}</bdi>
+                              {row.amountCents !== null && row.currency ? ` · ${formatCurrency(row.amountCents, row.currency)}` : ''}
+                            </p>
+                            <p className={`mt-1 text-xs font-semibold ${row.bankStatus === 'unmatched' ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--muted)]'}`}>
+                              {row.bankStatus === 'unmatched' ? 'No bank line matched' : 'Bank match not checked'}
+                            </p>
+                          </div>
+                          <button type="button" onClick={() => void openReceipt(row)} disabled={openingId === row.attachmentId}
+                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold hover:bg-[var(--elevated)] disabled:opacity-50">
+                            <ExternalLink size={15} aria-hidden="true" /> {openingId === row.attachmentId ? 'Opening…' : 'Open receipt'}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
               )}
             </>
           )}

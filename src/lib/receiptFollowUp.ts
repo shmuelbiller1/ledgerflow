@@ -28,12 +28,16 @@ export interface ReceiptFollowUpResult {
 }
 
 /** A server-list row is only a pointer; only render the file after the RLS read matches this exact bill and book. */
-export function receiptDocumentMatches(data: unknown, workspaceId: string, row: ReceiptFollowUpRow): boolean {
+export function receiptDocumentMatches(data: unknown, workspaceId: string, row: ReceiptFollowUpRow): data is Omit<Attachment, 'id'> {
   if (!data || typeof data !== 'object') return false;
   const document = data as Partial<Attachment>;
   return document.workspaceId === workspaceId
     && document.linkedCollection === 'bills'
     && document.linkedId === row.billId
+    && typeof document.uid === 'string'
+    && typeof document.name === 'string'
+    && document.name.length > 0
+    && typeof document.createdAt === 'string'
     && typeof document.fileUrl === 'string'
     && document.fileUrl.length > 0;
 }

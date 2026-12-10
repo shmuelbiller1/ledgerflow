@@ -42,12 +42,17 @@ test('the file pointer must still match the current workspace and exact bill bef
     attachmentId: 'receipt-old', billId: 'bill-1', billNumber: 'V-1', vendorName: 'Paper Co', receiptName: 'receipt-old.pdf',
     receivedAt: '2026-11-01T09:00:00.000Z', ageDays: 38, amountCents: 100_000, currency: 'USD', bankStatus: 'unmatched',
   };
-  const document = { workspaceId: 'component-workspace', linkedCollection: 'bills', linkedId: 'bill-1', fileUrl: 'data:application/pdf;base64,JVBERi0=' };
+  const document = {
+    uid: 'test-user', workspaceId: 'component-workspace', name: 'receipt.pdf', createdAt: '2026-11-01T09:00:00.000Z',
+    linkedCollection: 'bills', linkedId: 'bill-1', fileUrl: 'data:application/pdf;base64,JVBERi0=',
+  };
   assert.equal(receiptDocumentMatches(document, 'component-workspace', row), true);
   assert.equal(receiptDocumentMatches({ ...document, workspaceId: 'another-workspace' }, 'component-workspace', row), false);
   assert.equal(receiptDocumentMatches({ ...document, linkedId: 'bill-2' }, 'component-workspace', row), false);
   assert.equal(receiptDocumentMatches({ ...document, linkedCollection: 'invoices' }, 'component-workspace', row), false);
   assert.equal(receiptDocumentMatches({ ...document, fileUrl: '' }, 'component-workspace', row), false);
+  assert.equal(receiptDocumentMatches({ ...document, name: '' }, 'component-workspace', row), false);
+  assert.equal(receiptDocumentMatches({ ...document, uid: undefined }, 'component-workspace', row), false);
   assert.equal(receiptDocumentMatches(null, 'component-workspace', row), false);
 });
 
@@ -72,6 +77,24 @@ test('Purchases exposes a viewer-readable receipt inbox, oldest first, with hone
   fireEvent.click(screen.getAllByRole('button', { name: 'Open receipt' })[0]);
   await waitFor(() => assert.ok(screen.getByTitle('Preview receipt-old.pdf')));
   assert.ok(screen.getByRole('dialog', { name: 'receipt-old.pdf' }));
+});
+
+test('receipt inbox search narrows by receipt, vendor, or bill and reports when there are no matches', async () => {
+  setComponentWorkspace('viewer');
+  globalThis.fetch = (async () => new Response(JSON.stringify(response()), { status: 200 })) as typeof fetch;
+  render(<ReceiptFollowUpInbox />);
+  fireEvent.click(screen.getByRole('button', { name: 'Receipts to match' }));
+  await waitFor(() => assert.ok(screen.getByText('receipt-old.pdf')));
+  const search = screen.getByRole('searchbox', { name: 'Search receipts, vendors, or bills' });
+
+  fireEvent.change(search, { target: { value: 'v-2' } });
+  assert.ok(screen.getByText('receipt-unknown.jpg'), 'bill number search is case-insensitive');
+  assert.equal(screen.queryByText('receipt-old.pdf'), null);
+  assert.ok(screen.getByText('Showing 1 of 2 receipts'));
+
+  fireEvent.change(search, { target: { value: 'does-not-exist' } });
+  assert.ok(screen.getByText(/No receipts match/));
+  assert.equal(screen.queryByRole('button', { name: 'Open receipt' }), null);
 });
 
 test('refresh replaces the snapshot so a newly matched receipt drops out of the inbox', async () => {
