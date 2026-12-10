@@ -28,6 +28,8 @@ import AccessibilityAndLanguagePanel from "./AccessibilityAndLanguagePanel";
 import { HOW_TO_ARTICLES, SCREEN_HELP_DOCS, findScreenHelpDoc, howToCategoryLabel, searchHowToArticles } from "../../lib/helpCenterArticles";
 
 import { BRAND_NAME } from '../../config/brand';
+import { useScreenText } from '../../lib/i18n/screenText';
+import { HELP_VIEW_TEXT } from '../../lib/i18n/screens/helpViewText';
 interface SectionDoc {
   id: string;
   title: string;
@@ -185,6 +187,7 @@ export default function HelpGuideView() {
   // Q-1: the library opens in the app language; the picker still switches it for this visit
   const [howToLang, setHowToLang] = useState<"en" | "he">(() => useUIStore.getState().language === "he" ? "he" : "en");
   const setActiveTab = useUIStore(state => state.setActiveTab);
+  const helpText = useScreenText(HELP_VIEW_TEXT);
   const goToPage = useUIStore(state => state.goToPage);
   const matchingHowTo = searchHowToArticles(searchQuery);
 
@@ -209,18 +212,18 @@ export default function HelpGuideView() {
                 <BookOpen aria-hidden="true" size={20} />
               </div>
               <div>
-                <h1 className="text-2xl font-black tracking-tight">Help & Operational Guide</h1>
-                <p className="text-xs text-[var(--muted)] font-medium">Standard operating procedures, workflows, and core architectural concepts</p>
-                <p className="text-xs text-[var(--muted)] font-medium">Something not working? <a href="/status" target="_blank" rel="noopener noreferrer" className="underline text-[var(--text)]">System status</a></p>
+                <h1 className="text-2xl font-black tracking-tight">{helpText('helpView.title', 'Help & Operational Guide')}</h1>
+                <p className="text-xs text-[var(--muted)] font-medium">{helpText('helpView.subtitle', 'Standard operating procedures, workflows, and core architectural concepts')}</p>
+                <p className="text-xs text-[var(--muted)] font-medium">{helpText('helpView.notWorking', 'Something not working?')} <a href="/status" target="_blank" rel="noopener noreferrer" className="underline text-[var(--text)]">{helpText('helpView.status', 'System status')}</a></p>
               </div>
             </div>
           </div>
 
           <div className="relative w-full md:w-80">
             <Search aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={16} />
-            <input aria-label="Search guide and workflows"
+            <input aria-label={helpText('helpView.searchLabel', 'Search guide and workflows')}
               type="text"
-              placeholder="Search guide & workflows (EN / עברית)..."
+              placeholder={helpText('helpView.searchPlaceholder', 'Search guide & workflows (EN / עברית)...')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 bg-[var(--panel)] border border-[var(--line)] rounded-xl text-sm font-medium outline-none focus:border-[var(--brass)] transition-colors placeholder:text-[var(--faint)]"
@@ -229,15 +232,15 @@ export default function HelpGuideView() {
         </div>
 
         <ReleaseNotes />
-        <button type="button" className="min-h-11 px-4 border rounded-lg mt-4" onClick={() => window.dispatchEvent(new Event('ledgerflow:feedback'))}>Send feedback</button>
+        <button type="button" className="min-h-11 px-4 border rounded-lg mt-4" onClick={() => window.dispatchEvent(new Event('ledgerflow:feedback'))}>{helpText('helpView.feedback', 'Send feedback')}</button>
         <div className="max-w-7xl mx-auto flex flex-wrap gap-2 mt-4">
-          <button type="button" aria-pressed={mode === 'workflows'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('workflows')}>Workflows</button>
-          <button type="button" aria-pressed={mode === 'how-to'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('how-to')}>How-to ({HOW_TO_ARTICLES.length} EN/HE)</button>
-          <button type="button" aria-pressed={mode === 'first-month'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('first-month')}>First month &amp; demo</button>
-          <button type="button" aria-pressed={mode === 'screens'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('screens')}>All screens</button>
-          <button type="button" aria-pressed={mode === 'main-path'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('main-path')}>Main path</button>
-          <button type="button" aria-pressed={mode === 'accessibility'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('accessibility')}>Accessibility &amp; language</button>
-          <button type="button" className="min-h-11 px-4 border rounded-lg" onClick={startTour}>Take the tour</button>
+          <button type="button" aria-pressed={mode === 'workflows'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('workflows')}>{helpText('helpView.tab.workflows', 'Workflows')}</button>
+          <button type="button" aria-pressed={mode === 'how-to'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('how-to')}>{helpText('helpView.tab.howTo', 'How-to ({count} EN/HE)', { count: HOW_TO_ARTICLES.length })}</button>
+          <button type="button" aria-pressed={mode === 'first-month'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('first-month')}>{helpText('helpView.tab.firstMonth', 'First month & demo')}</button>
+          <button type="button" aria-pressed={mode === 'screens'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('screens')}>{helpText('helpView.tab.screens', 'All screens')}</button>
+          <button type="button" aria-pressed={mode === 'main-path'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('main-path')}>{helpText('helpView.tab.mainPath', 'Main path')}</button>
+          <button type="button" aria-pressed={mode === 'accessibility'} className="option-state min-h-11 px-4 border rounded-lg" onClick={() => setMode('accessibility')}>{helpText('helpView.tab.a11y', 'Accessibility & language')}</button>
+          <button type="button" className="min-h-11 px-4 border rounded-lg" onClick={startTour}>{helpText('helpView.tour', 'Take the tour')}</button>
         </div>
 
         {mode === 'workflows' && (
@@ -274,12 +277,10 @@ export default function HelpGuideView() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 id="howto-library-heading" className="text-lg font-bold text-[var(--text)]">
-                  {howToLang === 'he' ? `${HOW_TO_ARTICLES.length} מדריכי הפעלה קצרים (עברית ואנגלית)` : `${HOW_TO_ARTICLES.length} Step-by-Step How-To Articles (English & עברית)`}
+                  {helpText('helpView.library.title', '{count} Step-by-Step How-To Articles (English & עברית)', { count: HOW_TO_ARTICLES.length }, howToLang)}
                 </h2>
                 <p className="text-xs text-[var(--muted)]">
-                  {howToLang === 'he'
-                    ? `${matchingHowTo.length} מתוך ${HOW_TO_ARTICLES.length} מדריכים · ${SCREEN_HELP_DOCS.length} מדריכי מסך דו־לשוניים`
-                    : `${matchingHowTo.length} of ${HOW_TO_ARTICLES.length} articles · ${SCREEN_HELP_DOCS.length} bilingual screen manuals`}
+                  {helpText('helpView.library.count', '{shown} of {total} articles · {screens} bilingual screen manuals', { shown: matchingHowTo.length, total: HOW_TO_ARTICLES.length, screens: SCREEN_HELP_DOCS.length }, howToLang)}
                 </p>
               </div>
               <HelpLanguagePicker language={howToLang} onChange={setHowToLang} />
@@ -303,7 +304,7 @@ export default function HelpGuideView() {
                     onClick={() => goToPage({ tab: article.target.tab, ...(article.target.sub ? { sub: article.target.sub } : {}) })}
                     className="btn-secondary min-h-11 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                   >
-                    <span>{howToLang === 'he' ? 'פתיחת המסך המתאים' : 'Open screen'}</span>
+                    <span>{helpText('helpView.library.open', 'Open screen', undefined, howToLang)}</span>
                     <ArrowRight size={14} aria-hidden="true" />
                   </button>
                 </article>
@@ -364,7 +365,7 @@ export default function HelpGuideView() {
             </p>
 
             <div className="space-y-4">
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--muted)]">Step-by-Step Instructions</h3>
+              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--muted)]">{helpText('helpView.steps', 'Step-by-Step Instructions')}</h3>
               <div className="space-y-3">
                 {selectedSection.steps.map((step, idx) => (
                   <div key={step} className="flex items-start gap-3 p-3.5 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
@@ -381,7 +382,7 @@ export default function HelpGuideView() {
               <div className="space-y-3 bg-[var(--brass-soft)] border border-[var(--brass-line)] p-4 rounded-xl">
                 <div className="flex items-center gap-2 text-[var(--brass)] font-bold text-xs uppercase tracking-wider">
                   <Sparkles aria-hidden="true" size={14} />
-                  <span>Important Operational Tips</span>
+                  <span>{helpText('helpView.tips', 'Important Operational Tips')}</span>
                 </div>
                 <ul className="space-y-1.5 pl-5 list-disc text-xs text-[var(--text)] leading-relaxed">
                   {selectedSection.tips.map((tip) => (
@@ -396,7 +397,7 @@ export default function HelpGuideView() {
                 onClick={() => setActiveTab("support")}
                 className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors"
               >
-                <span>Need more help? Open a Support Ticket</span>
+                <span>{helpText('helpView.needHelp', 'Need more help? Open a Support Ticket')}</span>
                 <ArrowRight aria-hidden="true" size={14} />
               </button>
             </div>

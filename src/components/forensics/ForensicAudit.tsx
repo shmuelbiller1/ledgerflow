@@ -19,6 +19,8 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { runCommand } from '../../lib/runCommand';
 import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
+import { useScreenText } from '../../lib/i18n/screenText';
+import { FORENSIC_AUDIT_TEXT } from '../../lib/i18n/screens/forensicAuditText';
 
 
 type Anomaly = { id: string; description: string; amountCents: number; reason: string };
@@ -43,6 +45,11 @@ function validAnomalies(value: unknown): value is Anomaly[] {
 
 const ForensicAudit = React.memo(() => {
   const transactions = useLedgerStore(s => s.transactions);
+  const auditText = useScreenText(FORENSIC_AUDIT_TEXT);
+  const benfordSeries = [
+    { key: 'ideal', name: auditText('audit.benford.ideal', 'Ideal Pattern'), unit: 'percent' as const },
+    { key: 'actual', name: auditText('audit.benford.actual', 'Your Ledger'), unit: 'percent' as const },
+  ];
   useLedgerStore(s => s.accounts);
   // 1. BENFORD'S LAW CALCULATION
   const benfordAnalysis = useMemo(() => {
@@ -130,32 +137,34 @@ const ForensicAudit = React.memo(() => {
     sameSigMap.forEach(count => { if (count > 1) duplicateCount += (count - 1); });
 
     return [
-      { label: 'Unbalanced Journal Entries', count: unbalancedCount, status: unbalancedCount === 0 ? 'pass' : 'fail' },
-      { label: 'Missing Project Tags', count: missingProjectCount, status: missingProjectCount < 5 ? 'pass' : 'warn' },
-      { label: 'Potential Duplicate Entries', count: duplicateCount, status: duplicateCount === 0 ? 'pass' : 'warn' },
-      { label: 'Security Protocols Active', count: 4, status: 'pass' },
+      { label: auditText('audit.check.unbalanced', 'Unbalanced Journal Entries'), count: unbalancedCount, status: unbalancedCount === 0 ? 'pass' : 'fail' },
+      { label: auditText('audit.check.noProject', 'Missing Project Tags'), count: missingProjectCount, status: missingProjectCount < 5 ? 'pass' : 'warn' },
+      { label: auditText('audit.check.duplicates', 'Potential Duplicate Entries'), count: duplicateCount, status: duplicateCount === 0 ? 'pass' : 'warn' },
+      { label: auditText('audit.check.security', 'Security Protocols Active'), count: 4, status: 'pass' },
     ];
-  }, [transactions]);
+  }, [transactions, auditText]);
 
   const benfordConfidence = useMemo(() => {
     if (!benfordAnalysis.length) return "N/A";
     const totalDiff = benfordAnalysis.reduce((sum, d) => sum + Math.abs(d.actual - d.ideal), 0);
     const confidence = Math.max(0, 100 - totalDiff);
-    return `Pattern divergence is currently ${confidence > 90 ? 'nominal' : 'concerning'} (Confidence: ${confidence.toFixed(1)}%).`;
-  }, [benfordAnalysis]);
+    return confidence > 90
+      ? auditText('audit.divergence.nominal', 'Pattern divergence is currently nominal (Confidence: {confidence}%).', { confidence: confidence.toFixed(1) })
+      : auditText('audit.divergence.concerning', 'Pattern divergence is currently concerning (Confidence: {confidence}%).', { confidence: confidence.toFixed(1) });
+  }, [benfordAnalysis, auditText]);
 
   return (
     <div className="space-y-12 pb-24">
-      <LoadedEntriesOnlyNote testId="forensic-audit-loaded-only" what="the Benford analysis and transaction compliance checks" />
+      <LoadedEntriesOnlyNote testId="forensic-audit-loaded-only" what={auditText('audit.whatLoaded', 'the Benford analysis and transaction compliance checks')} />
       {/* Header */}
       <div className="flex items-end justify-between">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-rose-50/10 text-rose-600 dark:text-rose-400 rounded-lg text-xs font-black uppercase tracking-[0.2em] border border-rose-200/20">
             <ShieldAlert size={12} />
-            Forensic Integrity Suite
+            {auditText('audit.kicker', 'Forensic Integrity Suite')}
           </div>
-          <h1 className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight">Audit Intelligence</h1>
-          <p className="text-[var(--muted)] font-medium text-sm">Automated fraud detection and anomaly projection across the general ledger.</p>
+          <h1 className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight">{auditText('audit.title', 'Audit Intelligence')}</h1>
+          <p className="text-[var(--muted)] font-medium text-sm">{auditText('audit.subtitle', 'Automated fraud detection and anomaly projection across the general ledger.')}</p>
         </div>
       </div>
 
@@ -166,10 +175,10 @@ const ForensicAudit = React.memo(() => {
               <div className="lg:w-1/3 space-y-6">
                  <div className="flex items-center gap-3 text-indigo-400">
                     <Fingerprint size={28} />
-                    <h2 className="text-xl font-medium uppercase tracking-wider text-white">Benford Patterns</h2>
+                    <h2 className="text-xl font-medium uppercase tracking-wider text-white">{auditText('audit.benford.title', 'Benford Patterns')}</h2>
                  </div>
                  <p className="text-sm text-zinc-400 leading-relaxed">
-                    Analyzing the distribution of first digits. In a natural dataset, the digit '1' should appear roughly 30% of the time, while '9' appears less than 5%. Deviations here indicate potential artificial entry or systematic errors.
+                    {auditText('audit.benford.help', 'Analyzing the distribution of first digits. In a natural dataset, the digit \'1\' should appear roughly 30% of the time, while \'9\' appears less than 5%. Deviations here indicate potential artificial entry or systematic errors.')}
                  </p>
                  <div className="pt-6">
                     <div className="p-4 bg-[var(--surface)]/5 rounded-[32px] border border-white/10 italic text-xs text-zinc-500 dark:text-zinc-400">
@@ -178,7 +187,7 @@ const ForensicAudit = React.memo(() => {
                  </div>
               </div>
 
-              <div className="flex-1 min-w-0"><ChartFrame title="First-digit distribution" rows={benfordAnalysis.map(row => ({...row,id:String(row.digit),label:String(row.digit)}))} series={[{key:'ideal',name:'Ideal Pattern',unit:'percent'},{key:'actual',name:'Your Ledger',unit:'percent'}]}>
+              <div className="flex-1 min-w-0"><ChartFrame title={auditText('audit.benford.chart', 'First-digit distribution')} rows={benfordAnalysis.map(row => ({...row,id:String(row.digit),label:String(row.digit)}))} series={benfordSeries}>
                  {({rows,hidden}) =>
                  <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={rows}>
@@ -195,9 +204,9 @@ const ForensicAudit = React.memo(() => {
                          tick={{ ...chartTick, fontSize: 10, fontWeight: 700 }}
                          tickFormatter={(val) => `${val}%`}
                        />
-                       <Tooltip content={<ChartTooltip series={[{key:'ideal',name:'Ideal Pattern',unit:'percent'},{key:'actual',name:'Your Ledger',unit:'percent'}]} />} />
-                       <Bar hide={hidden.has('ideal')} dataKey="ideal" name="Ideal Pattern" fill={chartColor(7)} fillOpacity={0.45} radius={[4, 4, 0, 0]} />
-                       <Bar hide={hidden.has('actual')} dataKey="actual" name="Your Ledger" fill={chartColor(0)} radius={[4, 4, 0, 0]} />
+                       <Tooltip content={<ChartTooltip series={benfordSeries} />} />
+                       <Bar hide={hidden.has('ideal')} dataKey="ideal" name={benfordSeries[0].name} fill={chartColor(7)} fillOpacity={0.45} radius={[4, 4, 0, 0]} />
+                       <Bar hide={hidden.has('actual')} dataKey="actual" name={benfordSeries[1].name} fill={chartColor(0)} radius={[4, 4, 0, 0]} />
                     </BarChart>
                  </ResponsiveContainer>}
                  </ChartFrame>
@@ -212,37 +221,37 @@ const ForensicAudit = React.memo(() => {
               <div>
                  <h2 className="text-xl font-black text-[var(--text)] uppercase tracking-widest flex items-center gap-3">
                     <Brain className="text-indigo-600" size={24} />
-                    Statistical Outliers
+                    {auditText('audit.outliers.title', 'Statistical Outliers')}
                  </h2>
                  <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1">{scan?.state === 'ready' && scan.info?.currency
                    // not capped: every posted entry with an amount was scanned, so say that, not "the newest 200"
                    ? scan.info.sampleCapped === false && scan.info.scanned !== undefined
-                     ? `Server scan: all ${scan.info.scanned} posted entries with an amount, in ${scan.info.currency}.`
-                     : `Server sample: the newest ${scan.info.sampleLimit ?? 200} posted entries, in ${scan.info.currency}; not a complete audit.`
-                   : 'Server sample: at most 200 entries; not a complete audit.'}</p>
+                     ? auditText('audit.outliers.all', 'Server scan: all {count} posted entries with an amount, in {currency}.', { count: scan.info.scanned, currency: scan.info.currency })
+                     : auditText('audit.outliers.newest', 'Server sample: the newest {limit} posted entries, in {currency}; not a complete audit.', { limit: scan.info.sampleLimit ?? 200, currency: scan.info.currency })
+                   : auditText('audit.outliers.atMost', 'Server sample: at most 200 entries; not a complete audit.')}</p>
               </div>
               {(scan?.state !== 'ready' || scan.info?.sampleCapped !== false) && (
                 <div className="flex items-center gap-2 px-3 py-1 bg-amber-500/10 text-amber-500 rounded-lg text-xs font-medium uppercase tracking-wider border border-amber-500/20">
-                   Limited sample
+                   {auditText('audit.outliers.limited', 'Limited sample')}
                 </div>
               )}
            </div>
 
            <div className="space-y-4">
-              {!canScan ? <p role="status">The server scan needs a signed-in workspace and at least five loaded entries.</p>
-                : !scan || scan.state === 'loading' ? <p role="status">Scanning…</p>
-                : scan.state === 'error' ? <p role="alert">The anomaly scan is unavailable. No result is shown.</p>
-                : scan.info?.skipped === 'too_few_entries' ? <p role="status">Not enough posted entries to judge (at least five are needed). This is not a clean result.</p>
-                : scan.info?.skipped === 'no_variation' ? <p role="status">Every scanned amount is the same, so there is nothing to compare. This is not a clean result.</p>
+              {!canScan ? <p role="status">{auditText('audit.outliers.cannot', 'The server scan needs a signed-in workspace and at least five loaded entries.')}</p>
+                : !scan || scan.state === 'loading' ? <p role="status">{auditText('audit.outliers.scanning', 'Scanning…')}</p>
+                : scan.state === 'error' ? <p role="alert">{auditText('audit.outliers.error', 'The anomaly scan is unavailable. No result is shown.')}</p>
+                : scan.info?.skipped === 'too_few_entries' ? <p role="status">{auditText('audit.outliers.tooFew', 'Not enough posted entries to judge (at least five are needed). This is not a clean result.')}</p>
+                : scan.info?.skipped === 'no_variation' ? <p role="status">{auditText('audit.outliers.same', 'Every scanned amount is the same, so there is nothing to compare. This is not a clean result.')}</p>
                 : scan.anomalies.length > 0 ? scan.anomalies.map(t => (
                  <div key={t.id} className="p-6 bg-[var(--ink)] rounded-[32px] border border-[var(--line)] flex items-center justify-between gap-4">
                     <div>
                       <p className="text-sm font-black text-[var(--text)] tracking-tight">{t.description}</p>
                       <p className="text-xs text-[var(--muted)]">{t.reason}</p>
                     </div>
-                    <p className="text-sm text-[var(--text)]">{scan.info?.currency ? formatCurrency(t.amountCents, scan.info.currency) : `${t.amountCents.toLocaleString()} minor units (currency not supplied)`}</p>
+                    <p className="text-sm text-[var(--text)]">{scan.info?.currency ? formatCurrency(t.amountCents, scan.info.currency) : auditText('audit.outliers.minorUnits', '{amount} minor units (currency not supplied)', { amount: t.amountCents.toLocaleString() })}</p>
                  </div>
-              )) : <p role="status">{scan.info?.scanned !== undefined ? `No outliers among the ${scan.info.scanned} entries scanned.` : 'No outliers were returned for this limited sample.'}</p>}
+              )) : <p role="status">{scan.info?.scanned !== undefined ? auditText('audit.outliers.noneAmong', 'No outliers among the {count} entries scanned.', { count: scan.info.scanned }) : auditText('audit.outliers.none', 'No outliers were returned for this limited sample.')}</p>}
            </div>
         </div>
 
@@ -251,7 +260,7 @@ const ForensicAudit = React.memo(() => {
            <div className="google-card p-4 md:p-8 border-[var(--line)] bg-slate-900/5">
               <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--text)] mb-6 flex items-center gap-2">
                  <AlertCircle size={16} />
-                 Compliance Radar
+                 {auditText('audit.radar', 'Compliance Radar')}
               </h3>
               <div className="space-y-4">
                  {complianceStats.map(item => (
@@ -268,13 +277,13 @@ const ForensicAudit = React.memo(() => {
 
            <div className="google-card p-4 md:p-8 border-[var(--line)] bg-slate-900 text-white">
               <h3 className="text-xs font-medium uppercase tracking-wider text-indigo-400 mb-6">
-                 Audit Protocol
+                 {auditText('audit.protocol', 'Audit Protocol')}
               </h3>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                 All transactions are passed through a series of deterministic and heuristic filters. The integrity suite continuously monitors for data drift and classification mismatches to ensure audit-ready ledger states.
+                 {auditText('audit.protocolHelp', 'All transactions are passed through a series of deterministic and heuristic filters. The integrity suite continuously monitors for data drift and classification mismatches to ensure audit-ready ledger states.')}
               </p>
-              <button className="min-h-11 w-full mt-6 py-3 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-white rounded-xl text-xs font-medium uppercase tracking-wider transition-all" type="button" onClick={() => useUIStore.getState().setActiveTab('audit-trail')} aria-label="Open audit trail">
-                 Open audit trail
+              <button className="min-h-11 w-full mt-6 py-3 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-white rounded-xl text-xs font-medium uppercase tracking-wider transition-all" type="button" onClick={() => useUIStore.getState().setActiveTab('audit-trail')} aria-label={auditText('audit.openTrail', 'Open audit trail')}>
+                 {auditText('audit.openTrail', 'Open audit trail')}
               </button>
            </div>
         </div>

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -6,6 +6,24 @@ import path from 'path';
 import fs from 'fs';
 import packageJson from './package.json';
 import { BRAND } from './src/config/brand';
+import { compactScreenTextReport } from './scripts/screen-text-coverage';
+
+/** G-22: see the plugin's line in `plugins` below and scripts/screen-text-coverage.ts. */
+function screenTextCoverage(): Plugin {
+  const report = () => JSON.stringify(compactScreenTextReport(process.cwd()));
+  return {
+    name: 'screen-text-coverage',
+    configureServer(server) {
+      server.middlewares.use('/screen-text-coverage.json', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.end(report());
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'screen-text-coverage.json', source: report() });
+    },
+  };
+}
 
 export default defineConfig({
   // Dev-only: allow the sandbox live-preview host (Vite rejects unknown Host headers).
@@ -26,6 +44,10 @@ export default defineConfig({
   plugins: [
     // %BRAND_NAME%, %BRAND_TAGLINE%, %BRAND_DESCRIPTION%, %BRAND_DOMAIN% in index.html come from src/config/brand.ts
     { name: 'brand-html', transformIndexHtml: (html: string) => html.replace(/%BRAND_NAME%/g, BRAND.name).replace(/%BRAND_TAGLINE%/g, BRAND.tagline).replace(/%BRAND_DESCRIPTION%/g, BRAND.description).replace(/%BRAND_DOMAIN%/g, BRAND.domain) },
+    // G-22: the English each screen still writes into its code, for Help → Accessibility & language. A JSON file
+    // beside the app (made from the source at build time, never stale), fetched when that panel opens — not
+    // JavaScript, so the bundle budgets are untouched. The dev server makes it on each request.
+    screenTextCoverage(),
     react(),
     tailwindcss(),
     VitePWA({
