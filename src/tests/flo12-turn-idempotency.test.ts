@@ -82,7 +82,7 @@ test('concurrent turn retries do not invoke a second provider or create a second
 });
 
 test('draft marker commits with the overlay, and an interrupted execution is never taken over', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
-  const { claimTurn, readExecution } = await import('../server/services/assistantTurnExecution');
+  const { claimTurn, completeTurn, readExecution } = await import('../server/services/assistantTurnExecution');
   const { reviewSandbox } = await import('../server/commands/sandboxReview');
   const f = await sandboxFixture(db, t, { prefix: 'flo12crash' });
   const req = { user: f.owner } as UserRequest;
@@ -101,6 +101,9 @@ test('draft marker commits with the overlay, and an interrupted execution is nev
   assert.equal(draft.steps.length, 1);
   row = await db.pool.query('select draft_count from assistant."turnExecutions" where turn_id = $1', [binding.turnId]);
   assert.equal(row.rows[0].draft_count, 1);
+  // A database refusal while saving the reply also leaves the committed draft and claim intact.
+  await assert.rejects(completeTurn(db.pool, claim.execution, 200, { answer: 'x'.repeat(200_000) }));
+  assert.deepEqual(await readExecution(db.pool, binding), { kind: 'pending' });
   // This simulates a process stopping after the draft transaction and before a final answer.
   assert.deepEqual(await claimTurn(db.pool, binding, question), { kind: 'pending' });
   assert.deepEqual(await readExecution(db.pool, binding), { kind: 'pending' });
