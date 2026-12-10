@@ -124,7 +124,7 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
     if (!statementEntityChoices([...invoices, ...bills, ...credits], dimensionId).includes(scope.entity)) {
       throw new StatementEntityError("That entity is not on this contact's documents");
     }
-    const scoped = scopeStatementDocuments(documents, scope.entity, dimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency: typeof workspace.currency === 'string' ? workspace.currency : undefined });
+    const scoped = scopeStatementDocuments(documents, scope.entity, dimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency: bookCurrency });
     documents = { invoices: scoped.invoices, bills: scoped.bills, payments: scoped.payments, credits: scoped.credits };
     const unlabelled = scope.entity === UNLABELLED_ENTITY;
     entity = {
