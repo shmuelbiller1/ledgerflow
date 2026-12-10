@@ -171,8 +171,8 @@ describe('EXT-1: Vertical Extensions & Domain Packs (#1073 §5)', () => {
 
   test('EVT-1 eventHandlers run when extension is enabled and skip cleanly when disabled', async () => {
     const db = new MemoryDb();
-    await db.collection('workspaces').doc('ws_enabled').set({ modules: { 'vertical-accounting': true } });
-    await db.collection('workspaces').doc('ws_disabled').set({ modules: { 'vertical-accounting': false } });
+    await db.collection('workspaces').doc('ws_enabled').set({ currency: 'USD', modules: { 'vertical-accounting': true } });
+    await db.collection('workspaces').doc('ws_disabled').set({ currency: 'USD', modules: { 'vertical-accounting': false } });
 
     const bus = new DomainEventBus();
     const extReg = createDefaultExtensionRegistry();

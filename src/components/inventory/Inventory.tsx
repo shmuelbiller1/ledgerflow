@@ -1,7 +1,8 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { workspaceActor } from '../../lib/guestActor';
 import { defaultsMetadata, cleanDocumentDefaults } from '../../lib/documentDefaults';
 import { itemTradeFromForm } from '../../lib/itemTrade';
-import { useAuthStore } from '../../stores/useAuthStore';
+import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, safeConfirm } from '../../lib/utils';
 import { itemListExport } from '../../lib/listCsvExports';
 import { ConfirmButton } from '../ui/ConfirmButton';
@@ -14,7 +15,7 @@ import {
   Package, Plus, Trash2, Edit2, BarChart3, Database, Zap,
   ShieldAlert, ShoppingCart, SlidersHorizontal, ClipboardList, History } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { guestSession } from '../../lib/db/guestDatabase';
+import { useGuestReady, useGuestSessionKey } from '../../hooks/useGuestSessionKey';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
 import {
   collection, query, where, onSnapshot } from '../../lib/db/firestore';
@@ -69,10 +70,18 @@ const parseBundleParts = (raw: FormDataEntryValue | null): BundlePart[] | undefi
 // A book or identity change remounts all local dialogs, undo state, and subscriptions. An old
 // item's dialog must never be submitted using the newly selected workspace.
 export default function Inventory() {
+  return <LinkedRecordBoundary types={['stockMove']}><InventorySessionBoundary /></LinkedRecordBoundary>;
+}
+
+function InventorySessionBoundary() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => workspaceActor(s)?.uid);
   const guest = useAuthStore(s => s.isGuest && !s.user);
-  return <InventoryForSession key={JSON.stringify([workspaceId, uid, guest ? guestSession() : null])} />;
+  const identity = useAuthStore(s => s.user ? currentIdentity() : null);
+  const guestKey = useGuestSessionKey();
+  const guestReady = useGuestReady();
+  if (guest && (!guestKey || !guestReady)) return <p role="status">Loading the sample company…</p>;
+  return <InventoryForSession key={JSON.stringify([workspaceId, uid, identity, guest ? guestKey : null])} />;
 }
 
 function InventoryForSession() {

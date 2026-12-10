@@ -1,3 +1,4 @@
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
@@ -35,6 +36,13 @@ import { ALLOCATIONS } from './allocationLedger';
  *
  * The arithmetic and every skip rule are in `src/lib/fxRevaluation.ts`, where they are tested.
  */
+
+/** The books' currency, or a refusal: a revaluation is measured in it, so there is no dollar default. */
+function bookCurrency(workspace: DocumentData | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new FxRevaluationError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 export class FxRevaluationError extends Error {
   constructor(readonly status: number, message: string) {
@@ -155,7 +163,7 @@ async function postEntry(
         id: db.collection('transactions').doc().id,
         workspaceId: input.workspaceId,
         uid: input.user.uid,
-        currency: workspace.currency || 'USD',
+        currency: bookCurrency(workspace),
         // the lines are already in the workspace's currency: a rate on the entry would convert twice
         exchangeRate: 1,
         type: 'journal',
@@ -190,7 +198,7 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
     if (!ADMIN_ROLES.includes(workspaceRole(workspace, input.user.uid))) {
       throw new FxRevaluationError(403, 'Only owners and accountants run the currency revaluation');
     }
-    const base = String(workspace.currency || 'USD').toUpperCase();
+    const base = bookCurrency(workspace);
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     const date = input.date || today;
     const dateProblem = revaluationDateProblem(date, today);

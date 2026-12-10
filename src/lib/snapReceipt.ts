@@ -75,7 +75,7 @@ export function receiptDraftBill(input: ReceiptDraftInput): ReceiptDraftBill {
  * Typed text as minor units of `currency` (its ISO 4217 decimals: 2 for USD, 0 for JPY, 3 for KWD;
  * src/lib/currencyMinorUnits.ts). "12.34" or "12,34"; null when it is not an amount in that currency.
  */
-export function parseReceiptAmount(text: string, currency = 'USD'): number | null {
+export function parseReceiptAmount(text: string, currency: string): number | null {
   const digits = currencyDigits(currency);
   const t = text.trim().replace(/\s/g, '');
   if (!t) return 0;
@@ -85,7 +85,7 @@ export function parseReceiptAmount(text: string, currency = 'USD'): number | nul
 }
 
 /** Minor units of `currency` as the text the amount field shows ("42.50", "1000", "1.250"). */
-export function receiptAmountText(minor: number, currency = 'USD'): string {
+export function receiptAmountText(minor: number, currency: string): string {
   const digits = currencyDigits(currency);
   return (Math.abs(minor) / 10 ** digits).toFixed(digits);
 }
@@ -95,7 +95,7 @@ export function receiptAmountText(minor: number, currency = 'USD'): string {
  * (src/server/services/aiBackendService.ts asks for integer cents). Convert to minor units of
  * `currency`: 125 "cents" of a KWD receipt is 1.25 KWD = 1,250 fils; 1,000 "cents" of JPY is ¥10.
  */
-export function readerCentsToMinor(cents: number, currency = 'USD'): number {
+export function readerCentsToMinor(cents: number, currency: string): number {
   return Math.round(Math.abs(cents) * 10 ** currencyDigits(currency) / 100);
 }
 

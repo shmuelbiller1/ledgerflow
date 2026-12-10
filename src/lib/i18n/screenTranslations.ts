@@ -17,7 +17,7 @@ export type TranslatedScreenId =
 /**
  * D-62: the screens whose strings live in this small table. The report strings (thousands of rows) are in
  * `reportTranslations.ts` and are read with `translateReportString`, so a screen that needs a few words of
- * its own no longer downloads every report's strings. `allScreenTranslations.ts` joins both for the
+ * its own no longer downloads every report's strings. `src/tests/helpers/allScreenTranslations.ts` joins both for the
  * coverage audit.
  */
 export type MainTranslatedScreenId = Exclude<TranslatedScreenId, 'reports'>;
@@ -38,7 +38,7 @@ export interface ScreenTranslationBundle {
 /**
  * G-6: Structured English/Hebrew translation table across the main screens without altering default English behavior.
  * G-22: Inspected by `auditScreenTranslations` to list coverage and any missing target translations per screen.
- * D-62: every screen but Reports; `SCREEN_TRANSLATION_TABLE` in `allScreenTranslations.ts` has all 12.
+ * D-62: every screen but Reports; `SCREEN_TRANSLATION_TABLE` in `src/tests/helpers/allScreenTranslations.ts` has all 12.
  */
 export const MAIN_SCREEN_TRANSLATIONS: readonly ScreenTranslationBundle[] = [
   {

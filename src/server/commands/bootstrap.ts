@@ -79,7 +79,8 @@ export const userProvisionCommand: CommandDefinition<typeof userProvisionInput, 
 export const workspaceCreateInput = z.object({
   name: text(120).optional(),
   businessType: text(40).optional(),
-  currency: text(3).length(3).optional(),
+  /** the new book's currency: asked for, never assumed — a book with no currency cannot price anything */
+  currency: text(3).length(3),
   /**
    * The caller's single personal workspace: the same row every time. Asking twice returns the one they have
    * instead of opening a second empty book, and it keeps working after that workspace is deleted or purged,
@@ -121,7 +122,7 @@ export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInp
       uid: ctx.actor,
       name: input.name || 'Personal Workspace',
       businessType: input.businessType || 'personal',
-      currency: (input.currency || 'USD').toUpperCase(),
+      currency: input.currency.toUpperCase(),
       createdAt: new Date().toISOString(),
     };
     const { id: _rowId, ...row } = workspace;
@@ -137,7 +138,7 @@ export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInp
       title: `Open the workspace “${input.name || 'Personal Workspace'}”`,
       lines: [
         'You are its owner; no books, accounts or documents are created with it',
-        `Books open in ${(input.currency || 'USD').toUpperCase()}`,
+        `Books open in ${input.currency.toUpperCase()}`,
       ],
     };
   },
@@ -158,7 +159,7 @@ export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInp
     sentence: 'Open a new empty workspace that you own; do not use it to copy, import or seed another workspace’s books — an import is its own command.',
     example: { name: 'Personal Workspace', businessType: 'personal', currency: 'USD', personal: true },
     refusals: [
-      { code: 'INVALID_INPUT', when: 'The currency is not three letters, or the input carries unexpected fields.', next: 'Send a name, a business type and a three-letter currency, or nothing at all.' },
+      { code: 'INVALID_INPUT', when: 'The currency is not three letters, or the input carries unexpected fields.', next: 'Send a name, a business type and a three-letter currency: the workspace’s amounts are kept in it, so there is no default.' },
       signInRequired,
     ],
     next: [{ command: 'workspace.modules', label: 'Choose which screens this workspace shows' }],

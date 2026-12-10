@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useState } from 'react';
@@ -34,7 +35,7 @@ import AttachmentsPanel from '../common/AttachmentsPanel';
 import { returnableBillLines, vendorReturnLines, vendorReturnProblem } from '../../lib/vendorReturns';
 import { useReportText } from '../reporting/useReportText';
 
-export default function CreditNotesView() {
+function CreditNotesView() {
   const reportText = useReportText();
   const [activeTab, setActiveTab] = useState<'customer' | 'vendor'>('customer');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -593,4 +594,8 @@ columns={[
       )}
     </div>
   );
+}
+
+export default function CreditNotesViewScreen() {
+  return <LinkedRecordBoundary types={['creditNote', 'vendorCredit']}><CreditNotesView /></LinkedRecordBoundary>;
 }

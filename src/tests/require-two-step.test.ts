@@ -42,7 +42,7 @@ describe('Two-step login required by a workspace (database)', { skip: !url && 'L
     for (const id of [owner, member, outsider]) {
       await db.pool.query('insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())', [id, `${id.slice(0, 8)}@example.com`]);
     }
-    await db.collection('workspaces').doc(ws).set({ uid: owner, name: 'Strict Books', members: [owner, member], roles: { [member]: 'accountant' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: owner, name: 'Strict Books', members: [owner, member], roles: { [member]: 'accountant' } });
     const express = (await import('express')).default;
     const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
     const { accountRouter } = await import('../server/routes/accountRoutes');

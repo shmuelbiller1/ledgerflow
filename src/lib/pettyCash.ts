@@ -172,7 +172,8 @@ function line(account: ChartAccount, amountCents: number, extra?: Partial<Transa
 interface EntryContext {
   workspaceId: string;
   uid?: string;
-  currency?: string;
+  /** the book's currency: a petty-cash entry is kept in it, so there is no dollar default */
+  currency: string;
 }
 
 /**
@@ -196,7 +197,7 @@ export function createPettyCashSpendEntry(input: EntryContext & {
     description,
     ...(receipt ? { reference: receipt } : {}),
     totalAmountCents: amount,
-    currency: input.currency || 'USD',
+    currency: input.currency,
     exchangeRate: 1,
     type: 'actual',
     status: 'completed',
@@ -222,7 +223,7 @@ export function createPettyCashTopUpEntry(input: EntryContext & {
     date: input.draft.date,
     description,
     totalAmountCents: amount,
-    currency: input.currency || 'USD',
+    currency: input.currency,
     exchangeRate: 1,
     type: 'actual',
     status: 'completed',
@@ -262,7 +263,7 @@ export function createPettyCashCountEntry(input: EntryContext & {
     date: input.draft.date,
     description,
     totalAmountCents: Math.abs(diff),
-    currency: input.currency || 'USD',
+    currency: input.currency,
     exchangeRate: 1,
     type: 'actual',
     status: 'completed',

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -6,6 +6,40 @@ import path from 'path';
 import fs from 'fs';
 import packageJson from './package.json';
 import { BRAND } from './src/config/brand';
+import { compactScreenTextReport, screenTextPartsFile } from './scripts/screen-text-coverage';
+import type { ScreenTextPart } from './src/lib/i18n/screenTextPart';
+
+/**
+ * G-22 / G-6: two JSON files beside the app for Help → Accessibility & language, fetched when that panel needs
+ * them — not JavaScript, so the bundle budgets are untouched:
+ *  - `screen-text-coverage.json`: the English each screen still writes into its code (scripts/screen-text-coverage.ts);
+ *  - `screen-text-parts.json`: the rows of the per-screen EN/HE modules (src/lib/i18n/screens/), so the panel shows
+ *    them without importing them — each module then stays inside its own screen's chunk.
+ * Made from the source at build time (never stale); the dev server makes them on each request.
+ */
+function screenTextFiles(): Plugin {
+  const coverage = () => JSON.stringify(compactScreenTextReport(process.cwd()));
+  const parts = (list?: readonly ScreenTextPart[]) => JSON.stringify(screenTextPartsFile(list));
+  return {
+    name: 'screen-text-files',
+    configureServer(server) {
+      server.middlewares.use('/screen-text-coverage.json', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.end(coverage());
+      });
+      server.middlewares.use('/screen-text-parts.json', (_req, res, next) => {
+        server.ssrLoadModule('/src/lib/i18n/screens/index.ts').then(mod => {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(parts((mod as { SCREEN_TEXT_PARTS: readonly ScreenTextPart[] }).SCREEN_TEXT_PARTS));
+        }, next);
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'screen-text-coverage.json', source: coverage() });
+      this.emitFile({ type: 'asset', fileName: 'screen-text-parts.json', source: parts() });
+    },
+  };
+}
 
 export default defineConfig({
   // Dev-only: allow the sandbox live-preview host (Vite rejects unknown Host headers).
@@ -26,6 +60,10 @@ export default defineConfig({
   plugins: [
     // %BRAND_NAME%, %BRAND_TAGLINE%, %BRAND_DESCRIPTION%, %BRAND_DOMAIN% in index.html come from src/config/brand.ts
     { name: 'brand-html', transformIndexHtml: (html: string) => html.replace(/%BRAND_NAME%/g, BRAND.name).replace(/%BRAND_TAGLINE%/g, BRAND.tagline).replace(/%BRAND_DESCRIPTION%/g, BRAND.description).replace(/%BRAND_DOMAIN%/g, BRAND.domain) },
+    // G-22: the English each screen still writes into its code, for Help → Accessibility & language. A JSON file
+    // beside the app (made from the source at build time, never stale), fetched when that panel opens — not
+    // JavaScript, so the bundle budgets are untouched. The dev server makes it on each request.
+    screenTextFiles(),
     react(),
     tailwindcss(),
     VitePWA({

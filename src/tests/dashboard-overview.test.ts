@@ -26,10 +26,10 @@ test('dashboard figures reuse posted base-currency statements, openings, COGS an
   assert.equal(result.months.length, 12); assert.equal(result.months[0].label, '2023-03'); assert.equal(result.months[11].cash, 6400); assert.equal(result.months[10].revenue, 2000);
 });
 test('aging widgets retain unknown parties, use remaining base amounts and exclude future/draft documents', () => {
-  const result = dashboardAging([{ id: 'cust-1', name: 'לקוח Mixed' }], [makeInvoice({ date: '2024-01-01', dueDate: '2024-01-31', amountCents: 10000, amountPaidCents: 2000, exchangeRate: 2 }), makeInvoice({ id: 'unknown', customerId: 'missing', date: '2024-01-01', dueDate: '2023-12-01', amountCents: 700 }), makeInvoice({ id: 'future', date: '2024-03-01', amountCents: 9000 }), makeInvoice({ id: 'draft', date: '2024-01-01', status: 'draft', amountCents: 9000 })], 'customer', '2024-02-29');
+  const result = dashboardAging([{ id: 'cust-1', name: 'לקוח Mixed' }], [makeInvoice({ date: '2024-01-01', dueDate: '2024-01-31', amountCents: 10000, amountPaidCents: 2000, exchangeRate: 2 }), makeInvoice({ id: 'unknown', customerId: 'missing', date: '2024-01-01', dueDate: '2023-12-01', amountCents: 700 }), makeInvoice({ id: 'future', date: '2024-03-01', amountCents: 9000 }), makeInvoice({ id: 'draft', date: '2024-01-01', status: 'draft', amountCents: 9000 })], 'customer', '2024-02-29', 'USD');
   assert.equal(result.rows.find(row => row.partyId === 'cust-1')?.buckets.d1_30, 16000);
   assert.deepEqual(result.top.map(row => [row.partyName, row.overdue]), [['לקוח Mixed', 16000], ['missing', 700]]);
-  const payable = dashboardAging([{ id: 'vend-1', name: 'ספק' }], [makeBill({ date: '2024-01-01', dueDate: '2024-02-29', amountCents: 500 })], 'vendor', '2024-02-29');
+  const payable = dashboardAging([{ id: 'vend-1', name: 'ספק' }], [makeBill({ date: '2024-01-01', dueDate: '2024-02-29', amountCents: 500 })], 'vendor', '2024-02-29', 'USD');
   assert.equal(payable.rows[0].buckets.current, 500); assert.equal(payable.top.length, 0);
 });
 test('personal dashboard layout refuses foreign IDs, duplicates and malformed preferences', () => {

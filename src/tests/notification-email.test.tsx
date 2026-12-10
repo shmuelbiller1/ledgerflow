@@ -54,7 +54,7 @@ describe('Who gets which email (database)', { skip: !url && 'LF_TEST_DATABASE_UR
     svc = await import('../server/services/notificationEmailService');
     notifications = await import('../server/services/notificationService');
     mailer.setMailTransportForTests(async m => { outbox.push({ to: m.to, subject: m.subject, text: m.text }); return { delivered: true, provider: 'test' }; });
-    await db.collection('workspaces').doc(ws).set({ uid: now1, name: 'Mail Co', members: [now1, daily, off], roles: { [daily]: 'accountant', [off]: 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: now1, name: 'Mail Co', members: [now1, daily, off], roles: { [daily]: 'accountant', [off]: 'bookkeeper' } });
     for (const [uid, mode] of [[now1, 'immediate'], [daily, 'daily'], [off, 'off']]) {
       await db.collection('users').doc(uid).set({ uid, email: `${uid}@example.com`, notificationEmail: mode });
     }

@@ -1,6 +1,9 @@
 import type { RecordRef } from './recordLinks';
 import type { Transaction, Invoice, Bill, RecurringTransaction, ChartAccount, InventoryItem, BankStatementLine, Customer, Vendor, Project } from '../types';
-interface RecordCollections { transactions: Transaction[]; invoices: Invoice[]; bills: Bill[]; recurring?: RecurringTransaction[]; accounts: ChartAccount[]; inventory?: InventoryItem[]; bankLines?: BankStatementLine[]; customers?: Customer[]; vendors?: Vendor[]; projects?: Project[] }
+interface RecordCollections {
+  transactions: Transaction[]; invoices: Invoice[]; bills: Bill[]; recurring?: RecurringTransaction[]; accounts: ChartAccount[];
+  inventory?: InventoryItem[]; bankLines?: BankStatementLine[]; customers?: Customer[]; vendors?: Vendor[]; projects?: Project[];
+}
 export function recentRecordLabel(record: RecordRef, data: RecordCollections): string {
   switch (record.type) {
     case 'transaction': return data.transactions.find(item => item.id === record.id)?.description || `Transaction ${record.id}`;
@@ -12,6 +15,20 @@ export function recentRecordLabel(record: RecordRef, data: RecordCollections): s
     case 'customer': return data.customers?.find(item => item.id === record.id)?.name || `Customer ${record.id}`;
     case 'vendor': return data.vendors?.find(item => item.id === record.id)?.name || `Vendor ${record.id}`;
     case 'project': return data.projects?.find(item => item.id === record.id)?.name || `Project ${record.id}`;
+    case 'estimate': return `Estimate ${record.id}`;
+    case 'purchaseOrder': return `Purchase order ${record.id}`;
+    case 'payment': return `Payment ${record.id}`;
+    case 'creditNote': return `Credit note ${record.id}`;
+    case 'vendorCredit': return `Vendor credit ${record.id}`;
+    case 'asset': return `Asset ${record.id}`;
+    case 'loan': return `Loan ${record.id}`;
+    case 'journalEntry': return `Journal entry ${record.id}`;
+    case 'period': return `Period ${record.id}`;
+    case 'document': return `Document ${record.id}`;
+    case 'reconciliation': return `Reconciliation ${record.id}`;
+    case 'stockMove': return `Stock move ${record.id}`;
+    case 'budget': return `Budget ${record.id}`;
+    case 'taxRate': return `Tax code ${record.id}`;
     case 'recurring': return data.recurring?.find(item => item.id === record.id)?.description || `Recurring ${record.id}`;
   }
 }

@@ -8,7 +8,7 @@ export async function saveWorkspacePriceLists(workspaceId: string, input: unknow
   if (sampleSession) {
     if (workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error('Only the sample company can be changed in the demo.');
     const workspace = guestRows('workspaces').find(row => row.id === workspaceId)?.data;
-    const problem = priceListsProblem(input, String(workspace?.currency || 'USD'));
+    const problem = priceListsProblem(input, String(workspace?.currency || ''));
     if (problem) throw new Error(problem);
     const lists = input.map(raw => {
       const list = raw as PriceList;

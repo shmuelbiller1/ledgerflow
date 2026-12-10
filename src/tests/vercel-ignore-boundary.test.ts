@@ -114,6 +114,8 @@ describe('.vercelignore deployment context boundary', () => {
       'scripts/generate-commands.ts',
       // The compatibility seed is a required generator input, not generated output.
       'scripts/command-fragment-ids.json',
+      // G-22: vite.config.ts imports it to write screen-text-coverage.json beside the app.
+      'scripts/screen-text-coverage.ts',
       'src/server/commands/defaultRegistry.ts',
       'src/server/services/assistantToolDefinitions.ts',
       // The generator compiles this Markdown into the shipped assistant prompt.

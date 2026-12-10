@@ -31,7 +31,7 @@ describe('S-21 member sign-in facts', { skip: !hasDb && 'needs LF_TEST_DATABASE_
     await db.pool.query(`insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values ($1::uuid, $2, now(), '{}'::jsonb)`, [viewerUid, email('viewer')]);
     await db.pool.query(`insert into auth.mfa_factors (id, user_id, factor_type, status) values ($1::uuid, $2::uuid, 'totp', 'verified')`, [crypto.randomUUID(), ownerUid]);
     await db.pool.query(`insert into auth.mfa_factors (id, user_id, factor_type, status) values ($1::uuid, $2::uuid, 'totp', 'unverified')`, [crypto.randomUUID(), bookkeeperUid]);
-    await db.collection('workspaces').doc(wsId).set({
+    await db.collection('workspaces').doc(wsId).set({ currency: 'USD',
       id: wsId, name: 'S-21', uid: ownerUid, members: [ownerUid, bookkeeperUid, viewerUid],
       roles: { [ownerUid]: 'owner', [bookkeeperUid]: 'bookkeeper', [viewerUid]: 'viewer' },
       plan: 'pro', bypassBilling: true, createdAt: new Date().toISOString(),

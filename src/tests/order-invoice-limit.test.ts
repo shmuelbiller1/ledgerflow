@@ -22,7 +22,7 @@ describe('order invoices never pass the order total (database)', { skip: !url &&
     process.env.DATABASE_URL = url;
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Shop', members: ['owner-1'] });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Shop', members: ['owner-1'] });
     await db.collection('estimates').doc(order).set({ workspaceId: ws, number: 'EST-1', customerName: 'Acme', status: 'accepted', orderedAt: '2026-05-01', amountCents: 110000,
       lines: [{ description: 'Goods', quantity: 1, unitPriceCents: 100000, amountCents: 100000 }, { description: 'Delivery', quantity: 1, unitPriceCents: 10000, amountCents: 10000 }] });
   });

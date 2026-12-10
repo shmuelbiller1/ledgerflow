@@ -114,7 +114,7 @@ export interface PriceListImportPlan {
  * are set per item; a discount sets the list's discount. The result is checked with the same rules
  * the price-list screen uses.
  */
-export function planPriceListImport(lists: PriceList[], rows: PriceListImportRow[], newListId: (index: number) => string, homeCurrency = 'USD'): PriceListImportPlan {
+export function planPriceListImport(lists: PriceList[], rows: PriceListImportRow[], newListId: (index: number) => string, homeCurrency: string): PriceListImportPlan {
   const norm = (s: string) => s.normalize('NFC').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
   const next: PriceList[] = lists.map(l => ({ ...l, prices: { ...(l.prices || {}) } }));
   let created = 0;

@@ -1,10 +1,11 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { useUIStore } from '../../stores/useUIStore';
 import React, { useEffect, useState } from 'react';
 import Ledger from './Ledger';
 import OwnerLens from './OwnerLens';
 import { Briefcase, Calculator } from 'lucide-react';
 
-export default function TwoLensesLedger() {
+function TwoLensesLedger() {
   const [lens, setLens] = useState<'owner' | 'accountant'>(() =>
     (useUIStore.getState().newRecord === 'journalEntry' || useUIStore.getState().focusRecord?.type === 'account') ? 'accountant' : 'owner',
   );
@@ -39,4 +40,8 @@ export default function TwoLensesLedger() {
       {lens === 'owner' ? <OwnerLens /> : <Ledger />}
     </div>
   );
+}
+
+export default function TwoLensesLedgerScreen() {
+  return <LinkedRecordBoundary types={['journalEntry']}><TwoLensesLedger /></LinkedRecordBoundary>;
 }
