@@ -47704,7 +47704,7 @@
       "id": "outbound-call-candidate:src/lib/i18n/screenTextCoverage.ts:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/lib/i18n/screenTextCoverage.ts",
-      "line": 68,
+      "line": 74,
       "operation": "fetch",
       "fingerprint": "cb4fa65c75ac65b5e584f2efd3106e60dcb58de9513aa8c84c79afa8bda7970e",
       "policy": "outbound-unreviewed",
@@ -47713,7 +47713,8 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
-        "src/tests/g22-screen-text-coverage.test.tsx"
+        "src/tests/g22-screen-text-coverage.test.tsx",
+        "src/tests/g6-screen-text-guard.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
