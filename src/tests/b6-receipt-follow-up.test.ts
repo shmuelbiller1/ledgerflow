@@ -116,6 +116,12 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
       uid: strangerUid, name: 'B-6 other workspace', currency: 'USD',
       members: [strangerUid], roles: { [strangerUid]: 'owner' },
     });
+    // Authentication derives verified-email status from auth.users, not the JWT's user_metadata claim.
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
+       values ($1::uuid, $2, now(), '{}'::jsonb), ($3::uuid, $4, now(), '{}'::jsonb)`,
+      [viewerUid, `${viewerUid}@example.test`, strangerUid, `${strangerUid}@example.test`],
+    );
     viewerToken = await signTestJwt({ uid: viewerUid, email: `${viewerUid}@example.test`, aal: 'aal1', userMetadata: { email_verified: true } });
     strangerToken = await signTestJwt({ uid: strangerUid, email: `${strangerUid}@example.test`, aal: 'aal1', userMetadata: { email_verified: true } });
 
@@ -141,6 +147,8 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
       await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [workspaceId]);
     }
     await db.collection('workspaces').doc(foreignWorkspaceId).delete();
+    await db.pool.query('delete from public.users where id = any($1::uuid[])', [[viewerUid, strangerUid]]);
+    await db.pool.query('delete from auth.users where id = any($1::uuid[])', [[viewerUid, strangerUid]]);
     await context.stop();
   });
 
