@@ -31,6 +31,8 @@ export interface Es256LiveContext {
   tokens: Record<Es256Actor, string>;
   call: (method: string, path: string, token?: string, body?: unknown) => Promise<Es256ApiResult>;
   seedAccount: (ws: string, id: string, code: string, name: string, type: string, category?: string) => Promise<void>;
+  /** Mint with this harness's ES256 key, including a session_id claim for tests that seed auth.sessions. */
+  mintSessionToken: (actor: Es256Actor, sessionId: string) => Promise<string>;
   close: (extraTables?: readonly string[]) => Promise<void>;
 }
 
@@ -210,6 +212,17 @@ export async function bootEs256LiveContext(
         await activeDb.collection('chartAccounts').doc(id).set({
           id, workspaceId: ws, code, name, type, category, currency: TEST_CURRENCY, status: 'active', isActive: true,
         });
+      },
+      async mintSessionToken(actor, sessionId) {
+        const email = `${tag}_${actor}@ledgerflow.test`;
+        return new SignJWT({ email, email_verified: true, aal: 'aal2', role: 'authenticated', session_id: sessionId, user_metadata: { email_verified: true } })
+          .setProtectedHeader({ alg: 'ES256', kid, typ: 'JWT' })
+          .setSubject(uids[actor])
+          .setAudience('authenticated')
+          .setIssuer(issuer)
+          .setIssuedAt()
+          .setExpirationTime('1h')
+          .sign(privateKey);
       },
       close: releaseResources,
     };

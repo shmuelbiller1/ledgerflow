@@ -82,7 +82,8 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/security-sec2e-postgres.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -102,7 +103,8 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/security-sec2e-postgres.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -122,7 +124,8 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/security-sec2e-postgres.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -142,7 +145,8 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/security-sec2e-postgres.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -162,7 +166,8 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/security-sec2e-postgres.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -182,7 +187,8 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/security-sec2e-postgres.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -202,7 +208,8 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/security-sec2e-postgres.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -222,7 +229,8 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/security-sec2e-postgres.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -242,7 +250,8 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/security-sec2e-postgres.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -262,7 +271,8 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/security-sec2e-postgres.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -282,7 +292,8 @@
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/security-sec2e-postgres.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -18675,6 +18686,7 @@
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts",
         "src/tests/use-command.test.tsx"
       ],
@@ -18719,6 +18731,7 @@
         "src/tests/party-link.test.ts",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/sandbox-review.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/use-command.test.tsx",
         "src/tests/warehouse-metadata-persistence.test.ts"
@@ -18757,6 +18770,7 @@
         "src/tests/flo11-party-direct-lookup.test.tsx",
         "src/tests/ledger-integrity-slice3.test.ts",
         "src/tests/sandbox-review.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts",
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/warehouse-operations-view.test.tsx"
       ],
@@ -20294,6 +20308,7 @@
         "src/tests/sec11-restore-proof.test.ts",
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts",
         "src/tests/sparse-fields.test.ts",
         "src/tests/stock-locations.test.tsx",
         "src/tests/stock-moves.test.tsx",
@@ -23117,6 +23132,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec2c-idempotency-membership.test.ts",
         "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec2f-sandbox-postgres.test.ts",
         "src/tests/security-sec7-control-catalog.test.ts",
         "src/tests/use-command.test.tsx",
         "src/tests/validation-guard.test.ts",
