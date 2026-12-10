@@ -66,7 +66,7 @@ test('EG-7 pure: the worked closing, the dated quantities, the checksum and the 
   const accounts = [{ id: 'inv', name: 'Inventory', type: 'asset', category: 'Inventory' }, { id: 'eq', name: 'Equity', type: 'equity' }] as ChartAccount[];
   const tx = (id: string, date: string, cents: number) => ({ id, date, status: 'completed', type: 'journal', lines: [{ accountId: 'inv', amountCents: cents }, { accountId: 'eq', amountCents: -cents }] }) as unknown as Transaction;
   const entries = [tx('t1', '2026-01-10', 10_000), tx('t2', '2026-02-10', 20_000), tx('t3', '2026-03-05', -7_400), tx('j', '2026-03-20', 1_000)];
-  const books = checkStockAgainstBooks({ asOf: '2026-03-31', moves, entries, accounts });
+  const books = checkStockAgainstBooks({ asOf: '2026-03-31', moves, entries, accounts, currency: 'USD' });
   assert.deepEqual([books.stockValueCents, books.inventoryBalanceCents, books.differenceCents], [22_500, 23_600, -1_100]);
   assert.deepEqual(books.byItem.map(i => [i.itemName, i.differenceCents]), [['Widget', -100]], 't3 posted 74.00 against a move of 75.00');
   assert.deepEqual(books.unattributed.map(u => [u.transactionId, u.differenceCents]), [['j', -1_000]]);

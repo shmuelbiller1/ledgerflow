@@ -1,7 +1,18 @@
 import { HttpError } from '../auth/requestUser';
 import { orderDecisionProblem, poOrderNeedsApproval } from '../../lib/purchaseOrderApproval';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 
 type Row = Record<string, unknown>;
+
+/**
+ * The books' currency: an order written without one is in it, and its limit is compared in it. There
+ * is no dollar default — a workspace that never set one is refused, saying what to set.
+ */
+function bookCurrency(workspace: { currency?: unknown }): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new HttpError(BOOK_CURRENCY_MISSING, 409);
+  return code;
+}
 
 /** Statuses that mean the order was approved (and may be receiving, billed or closed). */
 const LIVE_PO = new Set(['approved', 'partially_received', 'received', 'billed', 'closed']);
@@ -46,14 +57,14 @@ export function guardPurchaseOrderApproval(existing: Row | undefined, merged: Ro
     totalAmountCents: purchaseOrderTotalCents(merged),
     settings: who.workspace.invoiceApproval,
     currency: typeof merged.currency === 'string' ? merged.currency : undefined,
-    workspaceCurrency: String(who.workspace.currency || 'USD'),
+    workspaceCurrency: bookCurrency(who.workspace),
   });
   const hold = () => { merged.status = 'pending_approval'; merged.approvalStatus = 'pending'; merged.approvedBy = null; merged.approvedAt = null; merged.requestedBy = who.uid; };
   // a missing currency is the workspace's own, as poOrderNeedsApproval reads it
-  const bookCurrency = String(who.workspace.currency || 'USD');
+  const book = bookCurrency(who.workspace);
   // more exposure than what was decided or asked: a larger total, or another currency
   const grew = () => purchaseOrderTotalCents(merged) > purchaseOrderTotalCents(existing || {})
-    || String(merged.currency || bookCurrency) !== String(existing?.currency || bookCurrency);
+    || String(merged.currency || book) !== String(existing?.currency || book);
   const stamp = (state: 'approved' | 'rejected') => { merged.approvalStatus = state; merged.approvedBy = who.uid; merged.approvedAt = who.now; };
 
   // any save that puts the order into review, the status sent explicitly included, makes this person the one asking

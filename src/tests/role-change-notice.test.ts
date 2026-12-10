@@ -26,7 +26,7 @@ describe('Role change notice (database)', { skip: !url && 'LF_TEST_DATABASE_URL 
     process.env.DATABASE_URL = url;
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Roles Co', members: ['owner-1', 'acct-1', 'book-1'], roles: { 'owner-1': 'owner', 'acct-1': 'accountant', 'book-1': 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Roles Co', members: ['owner-1', 'acct-1', 'book-1'], roles: { 'owner-1': 'owner', 'acct-1': 'accountant', 'book-1': 'bookkeeper' } });
     const express = (await import('express')).default;
     const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
     const app = express();

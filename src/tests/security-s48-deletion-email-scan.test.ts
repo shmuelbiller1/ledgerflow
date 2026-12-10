@@ -38,8 +38,8 @@ describe('S-48: account deletion leaves no email behind', { skip: !hasDb && 'nee
     );
     const now = new Date().toISOString();
     // Alice owns a solo workspace (scheduled for deletion) and is a co-owner of a shared one (she leaves).
-    await db.collection('workspaces').doc(soloWsId).set({ id: soloWsId, name: 'Solo S48 Books', uid: aliceUid, members: [aliceUid], roles: { [aliceUid]: 'owner' }, createdAt: now });
-    await db.collection('workspaces').doc(sharedWsId).set({ id: sharedWsId, name: 'Shared S48 Books', uid: aliceUid, members: [aliceUid, bobUid], roles: { [aliceUid]: 'owner', [bobUid]: 'owner' }, createdAt: now });
+    await db.collection('workspaces').doc(soloWsId).set({ currency: 'USD', id: soloWsId, name: 'Solo S48 Books', uid: aliceUid, members: [aliceUid], roles: { [aliceUid]: 'owner' }, createdAt: now });
+    await db.collection('workspaces').doc(sharedWsId).set({ currency: 'USD', id: sharedWsId, name: 'Shared S48 Books', uid: aliceUid, members: [aliceUid, bobUid], roles: { [aliceUid]: 'owner', [bobUid]: 'owner' }, createdAt: now });
     await db.collection('users').doc(aliceUid).set({ uid: aliceUid, email: aliceEmail, role: 'client', createdAt: now });
     // PII that must not survive with the raw email
     await db.collection('loginAudits').doc(`login_${suffix}`).set({ id: `login_${suffix}`, uid: aliceUid, email: aliceEmail, event: 'login', timestamp: now });

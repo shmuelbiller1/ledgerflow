@@ -10,6 +10,7 @@ import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import type { ChartAccount, Transaction as LedgerEntry } from '../../types';
 import { lineAmount } from '../../lib/txFilters';
 import { writeServerAuditLog } from './auditLogService';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 
 /**
  * Spreading a document over the months it covers, in one database transaction each:
@@ -23,6 +24,13 @@ import { writeServerAuditLog } from './auditLogService';
  * it can't be spread twice; undoing it voids every entry of the schedule, and is refused once one of
  * them is in a closed period. Writers only.
  */
+
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
+function bookCurrency(workspace: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new PrepaidError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 export class PrepaidError extends Error {
   constructor(readonly status: number, message: string) {
@@ -93,7 +101,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
     const date = String(docData.date || docData.issueDate || '').slice(0, 10);
     const rate = typeof docData.exchangeRate === 'number' && docData.exchangeRate > 0 ? docData.exchangeRate : 1;
     // BM-04: the document's minor units → the books'
-    const docBaseCents = Math.round((Number(docData.amountCents) || 0) * minorUnitRate(rate, String(docData.currency || workspace.currency || 'USD'), String(workspace.currency || 'USD')));
+    const docBaseCents = Math.round((Number(docData.amountCents) || 0) * minorUnitRate(rate, String(docData.currency || bookCurrency(workspace)), bookCurrency(workspace)));
     const spread = { date, amountCents: input.amountCents, months: input.months, startMonth: input.startMonth || date.slice(0, 7) };
     const problem = spreadProblem(spread, docBaseCents, kind);
     if (problem) throw new PrepaidError(400, problem);
@@ -122,7 +130,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
     if (input.amountCents > eligible) {
       throw new PrepaidError(400, eligible === 0
         ? `This ${kind} put nothing on ${account.name}; choose the ${side.role === 'revenue' ? 'income' : 'expense'} account it was posted to`
-        : `Only ${formatCurrency(eligible, workspace.currency || 'USD')} of this ${kind} went to ${account.name} (tax is not ${side.role === 'revenue' ? 'income' : 'an expense'}); spread at most that`);
+        : `Only ${formatCurrency(eligible, bookCurrency(workspace))} of this ${kind} went to ${account.name} (tax is not ${side.role === 'revenue' ? 'income' : 'an expense'}); spread at most that`);
     }
 
     const plan = spreadPlan(spread);
@@ -130,7 +138,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
 
     const scheduleId = db.collection('transactions').doc().id;
     const label = `${kind} ${docData.number || input.documentId}${docData[side.party] ? ` (${docData[side.party]})` : ''}`;
-    const base = { workspaceId: input.workspaceId, uid: input.uid, currency: workspace.currency || 'USD', exchangeRate: 1, status: 'completed', type: 'actual' };
+    const base = { workspaceId: input.workspaceId, uid: input.uid, currency: bookCurrency(workspace), exchangeRate: 1, status: 'completed', type: 'actual' };
     const context = { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace };
     // into the holding account (first) or out of it (each month); the debit line first
     const move = (amountCents: number, description: string, intoHold: boolean) => {

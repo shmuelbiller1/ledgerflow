@@ -377,7 +377,7 @@ return (<MoneyInput
                       if (!isInvoiceLine(line)) return;
                       const text = event.target.value;
                       const item = findInventoryItem(inventoryItems, text);
-                      const pricer = customerPricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId);
+                      const pricer = customerPricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, currency, currency);
                       // BF-03: a bundle becomes its parts, each a line of its own, `count` bundles (this line's quantity)
                       let parts: InvoiceEditorLine[] = [];
                       if (item && isBundle(item)) {

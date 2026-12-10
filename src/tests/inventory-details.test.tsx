@@ -70,7 +70,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     const { reportRouter } = await import('../server/routes/reportRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Stock', members: ['owner-1', 'view-1'], roles: { 'view-1': 'viewer' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Stock', members: ['owner-1', 'view-1'], roles: { 'view-1': 'viewer' } });
     for (const m of moves) await db.collection('stockMoves').doc(`${ws}_${m.seq}`).set({ ...m, workspaceId: ws });
     const app = express();
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });

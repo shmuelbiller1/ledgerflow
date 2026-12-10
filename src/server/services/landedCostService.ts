@@ -26,7 +26,8 @@
  * - Home currency only: the charge (a bill in another currency is refused) and the stock values are in it.
  */
 import crypto from 'crypto';
-import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
+import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { postingLock } from '../../lib/periodLock';
@@ -52,6 +53,16 @@ const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
 const text = (v: unknown) => (typeof v === 'string' && v ? v : '');
 const hash = (...parts: string[]) => crypto.createHash('sha256').update(parts.join('\u0000')).digest('hex');
 const TRANSFER_KINDS = ['transfer-in', 'transfer-out'];
+
+/**
+ * The books' currency, or a refusal. A landed cost revalues Inventory in the book's own money, so a
+ * workspace that never set one cannot take one; the message says what to set.
+ */
+function landedCostCurrency(ws: DocumentData): string {
+  const code = bookCurrencyFrom(ws);
+  if (!code) throw new LandedCostError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 export class LandedCostError extends Error {
   constructor(readonly status: number, message: string, readonly plan?: LandedCostResult) {
@@ -244,7 +255,8 @@ async function readCharge(db: Firestore, t: DbTransaction, input: LandedCostInpu
 export async function landInTransaction(db: Firestore, t: DbTransaction, input: LandedCostInput): Promise<LandedCostResult> {
   const { workspaceId, user } = input;
   const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() || {};
-  const currency = String(ws.currency || 'USD');
+  // landed cost posts an entry into these books: the amounts are in the book's currency, never a guessed one
+  const currency = landedCostCurrency(ws);
   const today = formatTzDate(new Date(), text(ws.timezone) || 'UTC');
   // M-21 step 2: a landed cost raises Inventory and the item's actual cost with no variance line. Under
   // standard-cost posting the books carry the stock at the standard, so a landed cost would put Inventory out
@@ -456,7 +468,7 @@ export async function undoLandedCostInTransaction(db: Firestore, t: DbTransactio
       description: `Undo: ${String(l.description || '')}`, ...(l.dimensions ? { dimensions: l.dimensions as Record<string, string> } : {}),
     }));
     const tx = await TransactionValidator.validateAndPrepare({
-      id: undoRef.id, workspaceId, uid: user.uid, date, currency: String(entry.currency || ws.currency || 'USD'), exchangeRate: 1, type: 'journal', status: 'completed',
+      id: undoRef.id, workspaceId, uid: user.uid, date, currency: landedCostCurrency({ ...ws, currency: String(entry.currency || ws.currency || '') }), exchangeRate: 1, type: 'journal', status: 'completed',
       description: `Undo of ${String(entry.description || 'landed cost')}`, totalAmountCents: Number(entry.totalAmountCents) || 0, createdAt: new Date().toISOString(),
       metadata: { type: LANDED_COST_UNDO_TYPE, reversesTxId: entryId, undoesLandedCost: entryId, entryDate: original, movedToOpenDay: Boolean(lock), itemIds },
       lines,

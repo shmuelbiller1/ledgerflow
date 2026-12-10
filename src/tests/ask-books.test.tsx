@@ -127,7 +127,8 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     const { reportRouter } = await import('../server/routes/reportRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Ask', members: ['owner-1'], dimensions });
+    // every real workspace names its currency; the explanation states its total in it (CUR-1, #1081)
+    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Ask', currency: 'USD', members: ['owner-1'], dimensions });
     for (const acc of accounts) await db.collection('chartAccounts').doc(`${ws}_${acc.id}`).set({ ...acc, id: undefined, parentId: acc.parentId ? `${ws}_${acc.parentId}` : null, workspaceId: ws });
     const pay = (id: string, date: string, account: string, cents: number, property: string | null, status = 'completed') => db.collection('transactions').doc(`${ws}_${id}`).set({
       workspaceId: ws, date, description: id, status, type: 'actual', currency: 'USD',

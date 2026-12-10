@@ -1,10 +1,21 @@
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
 import { Payment } from '../../types';
 import { isPostable } from '../../lib/txFilters';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, reversalDate, postingToday, documentMinorRate } from './postingCore';
 import type { EntityMutation, LedgerPostContext, PostableTransaction } from './postingCore';
+
+/**
+ * The book's currency for a document that names none of its own: the workspace's, or a refusal. A
+ * document is never posted into dollars because nobody set the book's currency (CUR-1, #1081).
+ */
+function documentBookCurrency(workspace: { currency?: string } | undefined, documentCurrency?: string): string {
+  const code = bookCurrencyFrom({ currency: documentCurrency || workspace?.currency });
+  if (!code) throw new BookCurrencyMissingError();
+  return code;
+}
 
 /**
  * Post double-entry journal entries for a payment document.
@@ -78,7 +89,7 @@ export async function postPaymentLedger(
       description: `Reversal of prior payment posting (Payment ${paymentId})`,
       totalAmountCents: prevTx.totalAmountCents,
       // PR-011: fall back to the payment's own currency/rate, not a hard-coded USD/1.
-      currency: prevTx.currency || paymentData.currency || 'USD',
+      currency: documentBookCurrency(currentWs, prevTx.currency || paymentData.currency),
       exchangeRate: prevTx.exchangeRate || paymentData.exchangeRate || 1,
       status: 'completed',
       type: 'actual',
@@ -108,7 +119,7 @@ export async function postPaymentLedger(
     date: paymentDate,
     description: `${isReceipt ? 'Payment Received from' : 'Payment Made to'} ${paymentData.contactName || 'Contact'} (${paymentData.method || 'Direct'})`,
     totalAmountCents: amount,
-    currency: paymentData.currency || 'USD',
+    currency: documentBookCurrency(currentWs, paymentData.currency),
     exchangeRate: paymentData.exchangeRate || 1,
     status: 'completed',
     type: 'actual',

@@ -35,8 +35,8 @@ describe('The rule', () => {
   });
 
   test('an owner\'s own save no longer signs it; without the rule it still does', () => {
-    assert.equal(approvalForSave(big, settings, { role: 'owner', uid: 'owner', now, twoPerson: true })?.state, 'awaiting');
-    assert.equal(approvalForSave(big, settings, { role: 'owner', uid: 'owner', now })?.state, 'approved');
+    assert.equal(approvalForSave(big, settings, { role: 'owner', uid: 'owner', now, twoPerson: true }, 'USD')?.state, 'awaiting');
+    assert.equal(approvalForSave(big, settings, { role: 'owner', uid: 'owner', now }, 'USD')?.state, 'approved');
   });
 
   test('on the server: a save that issues it and says "approved" waits; approving your own is refused; someone else may', () => {
@@ -63,7 +63,7 @@ describe('Turning it on (database)', { skip: !process.env.LF_TEST_DATABASE_URL &
     const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Two', members: ['owner-1', 'book-1'], roles: { 'book-1': 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Two', members: ['owner-1', 'book-1'], roles: { 'book-1': 'bookkeeper' } });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });

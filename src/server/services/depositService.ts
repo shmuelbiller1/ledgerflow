@@ -1,6 +1,7 @@
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
@@ -17,6 +18,13 @@ const DEPOSIT_WRITER_ROLES = ['owner', 'accountant', 'bookkeeper'];
  * the single deposit line on the bank statement; each payment is marked with that entry.
  * All in one database transaction.
  */
+
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
+function bookCurrency(workspace: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new DepositError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 export class DepositError extends Error {
   constructor(readonly status: number, message: string) {
@@ -51,7 +59,7 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
     if (!DEPOSIT_WRITER_ROLES.includes(workspaceRole(workspace, input.uid))) {
       throw new DepositError(403, 'Only owners, accountants, and bookkeepers can record bank deposits');
     }
-    const baseCurrency = String(workspace.currency || 'USD').toUpperCase();
+    const baseCurrency = bookCurrency(workspace);
     const depositDate = input.date || getDateInTimezoneISO(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : undefined);
     const bank = bankSnap.data() as ChartAccount | undefined;
     if (!bank || bank.workspaceId !== input.workspaceId || resolveAccountRole(bank) !== 'cash' || isUndepositedFundsAccount(bank)) {

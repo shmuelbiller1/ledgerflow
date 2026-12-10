@@ -53,8 +53,8 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
     db = getDb();
     cronLockClient = await db.pool.connect();
     await cronLockClient.query('SELECT pg_advisory_lock(913013013)');
-    await db.collection('workspaces').doc(wsA).set({ uid: 'owner-1', name: 'A', members: ['owner-1', 'acct-1'], roles: { 'acct-1': 'accountant' }, retention: { deletionGraceDays: 30, emailLogDays: 90, errorLogDays: 30, legalHold: false } });
-    await db.collection('workspaces').doc(wsB).set({ uid: 'owner-1', name: 'B', members: ['owner-1'], retention: { legalHold: true } });
+    await db.collection('workspaces').doc(wsA).set({ currency: 'USD', uid: 'owner-1', name: 'A', members: ['owner-1', 'acct-1'], roles: { 'acct-1': 'accountant' }, retention: { deletionGraceDays: 30, emailLogDays: 90, errorLogDays: 30, legalHold: false } });
+    await db.collection('workspaces').doc(wsB).set({ currency: 'USD', uid: 'owner-1', name: 'B', members: ['owner-1'], retention: { legalHold: true } });
     const email = (id: string, ws: string, event: string, at: string) => db.collection('emailEvents').doc(`${id}_${suffix}`).set({ workspaceId: ws, event, recipient: `${id}@example.com`, timestamp: at });
     await email('a-old-sent', wsA, 'sent', daysAgo(120));
     await email('a-old-delivered', wsA, 'delivered', daysAgo(120));

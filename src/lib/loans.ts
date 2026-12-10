@@ -45,7 +45,8 @@ export interface Loan {
   liabilityAccountId: string;
   interestAccountId: string;
   bankAccountId: string;
-  currency?: string;
+  /** the currency the loan is kept in: every entry it posts is in it, so there is no dollar default */
+  currency: string;
   /** what every entry this loan posts carries (LOAN-…), so the ledger can be checked back */
   reference: string;
   note?: string;
@@ -159,7 +160,7 @@ export function createLoanDisbursementEntry(input: {
     description,
     reference: input.loan.reference,
     totalAmountCents: amount,
-    currency: input.loan.currency || 'USD',
+    currency: input.loan.currency,
     exchangeRate: 1,
     type: 'actual',
     status: 'completed',
@@ -197,7 +198,7 @@ export function createLoanPaymentEntry(input: {
     description,
     reference: input.loan.reference,
     totalAmountCents: total,
-    currency: input.loan.currency || 'USD',
+    currency: input.loan.currency,
     exchangeRate: 1,
     type: 'actual',
     status: 'completed',

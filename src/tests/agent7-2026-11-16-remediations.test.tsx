@@ -32,6 +32,7 @@ import Sales from '../components/sales/Sales';
 import { createReconcileActions } from '../hooks/transactionActions/reconcileActions';
 import { testEntryActions } from './helpers/entryActions';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { TEST_CURRENCY } from './helpers/testCurrency';
 import { makeChartAccount, makeCustomer, makeTransaction } from './fixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -358,8 +359,9 @@ const bankLine = (overrides: Partial<BankStatementLine>): BankStatementLine => (
 
 type FetchCall = { url: string; method: string; body: unknown; headers: Record<string, string> };
 
-async function runAutoReconcile(transactions: Transaction[], lines: BankStatementLine[]) {
-  setComponentWorkspace('owner');
+async function runAutoReconcile(transactions: Transaction[], lines: BankStatementLine[], bookCurrency = TEST_CURRENCY) {
+  // the books' currency decides how a foreign entry's cash leg converts, so each test names it
+  setComponentWorkspace('owner', bookCurrency);
   const calls: FetchCall[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     calls.push({
@@ -419,7 +421,7 @@ describe('A7C-07: auto-reconcile stays aligned and respects minor units', () => 
       lines: [{ accountId: 'bank', amountCents: 10_000 }, { accountId: 'sales', amountCents: -10_000 }],
     });
     // ¥10,000 at 0.0067 is $67.00 = 6,700 USD cents (not 67)
-    const calls = await runAutoReconcile([jpy], [bankLine({ amountCents: 6_700 })]);
+    const calls = await runAutoReconcile([jpy], [bankLine({ amountCents: 6_700 })], 'USD');
     assert.equal(calls.length, 1, 'the converted amount matches');
     const operations = (calls[0].body as { operations: Array<{ data: { matchedTransactionId?: string } }> }).operations;
     assert.equal(operations[0].data.matchedTransactionId, 't-jpy');

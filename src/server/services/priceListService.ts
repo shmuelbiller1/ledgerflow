@@ -18,13 +18,17 @@ export class PriceListError extends Error {
 }
 
 export async function setPriceLists(db: Firestore, input: { workspaceId: string; uid: string; email?: string; lists: unknown }, tx?: Transaction) {
-  const problem = priceListsProblem(input.lists);
-  if (problem) throw new PriceListError(400, problem);
   // FLO-15: inside a command (a drafted step, or its replay at accept) the write joins that transaction
   return inTransaction(db, tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
     const workspace = (await t.get(ref)).data();
     if (!workspace) throw new PriceListError(404, 'Workspace not found');
+    // A list with no currency prices in the book's own, and a customer is on one list per currency:
+    // without a book currency that check cannot be made, so say so instead of assuming dollars
+    const homeCurrency = typeof workspace.currency === 'string' ? workspace.currency : '';
+    if (!homeCurrency) throw new PriceListError(400, 'Set the workspace currency before saving price lists');
+    const problem = priceListsProblem(input.lists, homeCurrency);
+    if (problem) throw new PriceListError(400, problem);
     const role = workspaceRole(workspace, input.uid);
     if (role !== 'owner' && role !== 'accountant') throw new PriceListError(403, 'Only owners and accountants keep the price lists');
     const before = Array.isArray(workspace.priceLists) ? workspace.priceLists as PriceList[] : [];

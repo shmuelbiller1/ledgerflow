@@ -69,7 +69,8 @@ export function shareOfLines<L extends { amountCents: number }>(lines: L[], shar
   return out;
 }
 
-export function cashBasisEntries(accounts: ChartAccount[], transactions: Transaction[], payments: CashBasisPayment[], baseCurrency = 'USD', asOf?: string): CashBasisEntries {
+/** `baseCurrency`: the books' own — the entries are converted into it, so there is no dollar default. */
+export function cashBasisEntries(accounts: ChartAccount[], transactions: Transaction[], payments: CashBasisPayment[], baseCurrency: string, asOf?: string): CashBasisEntries {
   const byId = new Map(accounts.map(a => [a.id, a]));
   const role = (id: string) => { const a = byId.get(id); return a ? resolveAccountRole(a) : 'unknown'; };
   const notTrade = (id: string) => NOT_TRADE.test(String(byId.get(id)?.name || ''));
@@ -225,7 +226,7 @@ export function tradeAccountIds(accounts: ChartAccount[]): Set<string> {
  * liabilities (`notApplied`), so the sheet still balances. Books that don't balance on accrual basis
  * are shown as they are, without that line.
  */
-export function cashBasisBalanceSheet(accounts: ChartAccount[], transactions: Transaction[], payments: CashBasisPayment[], endDate?: string, baseCurrency = 'USD') {
+export function cashBasisBalanceSheet(accounts: ChartAccount[], transactions: Transaction[], payments: CashBasisPayment[], endDate: string | undefined, baseCurrency: string) {
   const accrual = computeBalanceSheet(accounts, transactions, endDate, undefined, baseCurrency);
   const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, baseCurrency);
   const trade = tradeAccountIds(accounts);

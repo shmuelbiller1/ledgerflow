@@ -1,5 +1,6 @@
 import crypto from 'crypto';
-import type { Firestore } from '../db/firestore';
+import type { DocumentData, Firestore } from '../db/firestore';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { workspaceRole } from '../../lib/periodLock';
 import { SIGN_TOKEN, signatureProblem, signState, type EstimateSignature } from '../../lib/estimateSignature';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
@@ -13,6 +14,17 @@ import { notify } from './notificationService';
  * estimate becomes an order (status accepted, `orderedAt`), an audit line is written and the people
  * who keep the books are told. Nothing is posted: an order is invoiced as before.
  */
+/**
+ * The currency the signing page shows: the estimate's own, else the book's. A signing page that cannot
+ * say what the amount is in is refused — a customer must never be asked to sign a $ amount on a book
+ * kept in another currency.
+ */
+function signingCurrency(est: DocumentData, ws: DocumentData): string {
+  const own = typeof est.currency === 'string' && est.currency ? est.currency : bookCurrencyFrom(ws);
+  if (!own) throw new SignError(409, BOOK_CURRENCY_MISSING);
+  return own;
+}
+
 export class SignError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
@@ -72,7 +84,7 @@ export async function signView(db: Firestore, token: string, today: string) {
     date: String(est.date || '').slice(0, 10),
     expiryDate: est.expiryDate ? String(est.expiryDate).slice(0, 10) : '',
     customerName: String(est.customerName || ''),
-    currency: String(est.currency || ws.currency || 'USD'),
+    currency: signingCurrency(est, ws),
     lines: lines.slice(0, 500).map((l, i) => ({ key: `line-${i + 1}`, description: String(l.description || ''), quantity: Number(l.quantity) || 0, amountCents: Number(l.amountCents) || 0 })),
     taxCents: Number(est.taxAmountCents) || 0,
     amountCents: Number(est.amountCents) || 0,
@@ -113,7 +125,7 @@ export async function signEstimate(db: Firestore, token: string, input: { name?:
       workspaceId: String(est.workspaceId), uid: 'customer', email: '', action: 'ESTIMATE_SIGNED', entityType: 'estimates', entityId: found.ref.id,
       details: { description: `${signature.name} signed estimate ${number} online${signature.ip ? ` from ${signature.ip}` : ''}` },
     }, { db, tx: t });
-    return { workspaceId: String(est.workspaceId), number, customer: String(est.customerName || 'The customer'), amount: formatCurrency(Number(est.amountCents) || 0, String(est.currency || ws.currency || 'USD')), signature };
+    return { workspaceId: String(est.workspaceId), number, customer: String(est.customerName || 'The customer'), amount: formatCurrency(Number(est.amountCents) || 0, signingCurrency(est, ws)), signature };
   });
   await notify(db, {
     workspaceId: result.workspaceId, kind: 'estimate.signed', title: `${result.customer} accepted estimate ${result.number}`,

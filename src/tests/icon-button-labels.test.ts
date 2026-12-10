@@ -79,7 +79,7 @@ describe('icon-only buttons (D-91)', () => {
     // Settings keeps search as a labelled input (no icon to hide, no icon-only control) and names its
     // clear control in words, so the same intent — nothing unnamed, nothing decorative announced — is
     // met by the screen's own markup rather than by an aria-label on an icon.
-    assert.match(settings, /htmlFor="settings-search"[^>]*>\s*Search settings/, 'the search field has a visible label');
+    assert.match(settings, /htmlFor="settings-search"[^>]*>\s*\{settingsText\('settings\.searchLabel', 'Search settings'\)\}/, 'the search field has a visible label (G-6: from the Settings table)');
     assert.match(settings, /Clear search/, 'the clear control says what it does');
     const sidebar = read('src/components/layout/Sidebar.tsx');
     assert.match(sidebar, /aria-hidden="true"/);

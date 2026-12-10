@@ -41,7 +41,11 @@ export interface ComparedVendorQuote extends VendorQuoteEntry {
   lastBill?: LastBillReference;
 }
 
-export function vendorQuotesFromItem(item: Pick<InventoryItem, 'metadata'>): VendorQuoteEntry[] {
+/**
+ * The quotes kept on an item. A quote that records no currency is read in `defaultCurrency` — the
+ * book's own — because the quote form starts from it; there is no dollar default.
+ */
+export function vendorQuotesFromItem(item: Pick<InventoryItem, 'metadata'>, defaultCurrency: string): VendorQuoteEntry[] {
   const raw = item.metadata?.vendorQuotes;
   if (!Array.isArray(raw)) return [];
   return raw
@@ -51,7 +55,7 @@ export function vendorQuotesFromItem(item: Pick<InventoryItem, 'metadata'>): Ven
       vendorId: String(q.vendorId || ''),
       vendorName: String(q.vendorName || '').trim(),
       unitPriceCents: Math.round(Number(q.unitPriceCents) || 0),
-      currency: String(q.currency || 'USD').trim().toUpperCase(),
+      currency: String(q.currency || defaultCurrency).trim().toUpperCase(),
       minOrderQty: Math.max(1, Number(q.minOrderQty) || 1),
       ...(Number.isFinite(Number(q.leadDays)) && Number(q.leadDays) >= 0 ? { leadDays: Math.round(Number(q.leadDays)) } : {}),
       ...(typeof q.validUntil === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(q.validUntil) ? { validUntil: q.validUntil } : {}),
@@ -95,7 +99,7 @@ function latestBillCostIndex(bills: Bill[], defaultCurrency: string): Map<string
   for (const bill of bills || []) {
     if (UNISSUED_BILL.has(String(bill.status))) continue;
     const day = String(bill.date || bill.issueDate || '').slice(0, 10);
-    const ccy = String(bill.currency || defaultCurrency || 'USD').toUpperCase();
+    const ccy = String(bill.currency || defaultCurrency).toUpperCase();
     for (const split of bill.splits || []) {
       const qty = Number(split.quantity) || 0;
       const amt = Math.round(Number(split.amountCents) || 0);
@@ -119,14 +123,15 @@ export function compareVendorQuotes(input: {
   items: InventoryItem[];
   bills: Bill[];
   asOfDate: string;
-  defaultCurrency?: string;
+  /** the book's currency: a bill or quote that names no currency is read in it */
+  defaultCurrency: string;
 }): ComparedVendorQuote[] {
-  const { items, bills, asOfDate, defaultCurrency = 'USD' } = input;
+  const { items, bills, asOfDate, defaultCurrency } = input;
   const billCosts = latestBillCostIndex(bills, defaultCurrency);
   const rawRows: ComparedVendorQuote[] = [];
 
   for (const item of items || []) {
-    for (const q of vendorQuotesFromItem(item)) {
+    for (const q of vendorQuotesFromItem(item, defaultCurrency)) {
       const expired = Boolean(q.validUntil && q.validUntil < asOfDate);
       rawRows.push({
         ...q,

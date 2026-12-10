@@ -75,13 +75,20 @@ async function chooseAccounts(t: Tx, db: Firestore, workspaceId: string, ids: Ac
  * estimated payroll for the workspace, and only for a year whose federal tables are verified. Without
  * that, payroll goes into the books through the provider import (independently calculated figures).
  */
+/**
+ * The currency a posted pay run is kept in. Not a default: refuseEstimatedPosting refuses any book
+ * that is not kept in dollars, because the federal tables are, so reaching a posting means dollars.
+ */
+const PAY_RUN_CURRENCY = 'USD'; // currency-fixed: US federal payroll tables are computed in dollars
+
 export const PAYROLL_POSTING_OFF = 'Pay runs here are estimates (flat state and local rates), so posting them is off. An owner can turn on posting estimated payroll after checking the figures, or import the pay run from your payroll provider';
 function refuseEstimatedPosting(workspace: DocumentData, date: string) {
   if (workspace.payrollPosting !== true) throw new PayRunError(409, PAYROLL_POSTING_OFF);
   // review #1062: the tables, wage bases and caps are US dollars; amounts in another currency's minor units
   // would be taxed as if they were cents
-  const currency = String(workspace.currency || 'USD').toUpperCase();
-  if (currency !== 'USD') throw new PayRunError(409, `Pay runs are worked out with US federal tables in dollars; these books are kept in ${currency}. Import pay runs from your payroll provider instead`);
+  // a workspace that never set its currency cannot be shown to keep dollars, so it is refused too
+  const currency = String(workspace.currency || '').toUpperCase();
+  if (currency !== 'USD') throw new PayRunError(409, `Pay runs are worked out with US federal tables in dollars; these books are kept in ${currency || 'no currency yet'}. Import pay runs from your payroll provider instead`);
   const year = Number(date.slice(0, 4));
   if (!isVerifiedPayrollYear(year)) throw new PayRunError(409, `There are no verified federal payroll tables for ${year} (only ${VERIFIED_PAYROLL_YEARS.join(' and ')}); import this pay run from your payroll provider`);
 }
@@ -106,7 +113,7 @@ async function postRun(t: Tx, db: Firestore, workspace: DocumentData, input: {
 }) {
   const { totals, schedule } = input;
   const lines = payRunLines(totals, input.chosen);
-  const currency = String(workspace.currency || 'USD');
+  const currency = PAY_RUN_CURRENCY;
   const description = `Payroll ${input.date}${schedule === 'all' ? '' : ` (${schedule.toLowerCase()})`}: ${totals.employees.length} ${totals.employees.length === 1 ? 'person' : 'people'}`;
   let ledgerTx;
   try {
@@ -277,7 +284,7 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput, options?
         ...runAmounts(totals),
       });
       markTime(t, db, totals.employees, runRef.id);
-      const currency = String(workspace.currency || 'USD');
+      const currency = PAY_RUN_CURRENCY;
       await writeServerAuditLog({
         workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'PAY_RUN_SUBMITTED', entityType: 'payRuns', entityId: runRef.id,
         details: { description: `Sent the pay run of ${input.date} for approval: ${totals.employees.length} ${totals.employees.length === 1 ? 'person' : 'people'}, cost ${formatCurrency(totals.costCents, currency)}` },
@@ -333,7 +340,7 @@ export async function approvePayRun(db: Firestore, input: Actor & { payRunId: st
       runFields: { uid: run.uid, createdAt: run.createdAt || now, submittedByEmail: run.submittedByEmail || '', accountIds: run.accountIds, approvedBy: input.uid, approvedByEmail: input.email || '', approvedAt: now },
       action: 'PAY_RUN_APPROVED', describe: `; prepared by ${run.submittedByEmail || 'a teammate'}`,
     });
-    return { ...posted, submitter: run.uid, date: run.date, costCents: totals.costCents, currency: String(workspace.currency || 'USD') };
+    return { ...posted, submitter: run.uid, date: run.date, costCents: totals.costCents, currency: PAY_RUN_CURRENCY };
   });
   const sendNotification = () => notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'approved', date: result.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid, submitter: result.submitter });
   if (options?.afterCommit) options.afterCommit(sendNotification);
@@ -345,7 +352,7 @@ export async function approvePayRun(db: Firestore, input: Actor & { payRunId: st
 export async function rejectPayRun(db: Firestore, input: Actor & { payRunId: string; note?: string }, options?: PayRunTxOptions) {
   const note = String(input.note || '').trim().slice(0, 500);
   const result = await runPayRunTx(db, options?.tx, async t => {
-    const { workspace, runRef, run } = await waitingRun(t, db, input);
+    const { runRef, run } = await waitingRun(t, db, input);
     const now = new Date().toISOString();
     t.update(runRef, { status: 'rejected', rejectedBy: input.uid, rejectedByEmail: input.email || '', rejectedAt: now, rejectionNote: note });
     markTime(t, db, run.employees || [], null);
@@ -354,7 +361,7 @@ export async function rejectPayRun(db: Firestore, input: Actor & { payRunId: str
       details: { description: `Sent back the pay run of ${run.date} prepared by ${run.submittedByEmail || 'a teammate'}${note ? `: ${note}` : ''}` },
     }, { db, tx: t });
     const totals = totalsOfLines(run.employees || []);
-    return { submitter: run.uid, date: run.date, costCents: totals.costCents, currency: String(workspace.currency || 'USD') };
+    return { submitter: run.uid, date: run.date, costCents: totals.costCents, currency: PAY_RUN_CURRENCY };
   });
   const sendNotification = () => notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: input.payRunId, event: 'rejected', note, actorUid: input.uid, ...result });
   if (options?.afterCommit) options.afterCommit(sendNotification);

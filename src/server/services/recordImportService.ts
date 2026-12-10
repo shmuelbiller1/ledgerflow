@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { ledgerCreate } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import type { DocumentData, Firestore, QueryDocumentSnapshot, Transaction } from '../db/firestore';
@@ -27,6 +28,13 @@ import {
  * CR Opening Balance Equity), so stock and the books agree. Every record carries the import's
  * batch id, so the import can be undone (records nothing uses yet are removed).
  */
+
+/** The books' currency, or a refusal: an import posts entries into them, so there is no dollar default. */
+function bookCurrency(workspace: Record<string, unknown> | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new ImportError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 export class ImportError extends Error {
   constructor(readonly status: number, message: string, readonly issues: ImportIssue[] = []) {
@@ -265,7 +273,7 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
         date: input.openingDate,
         description,
         totalAmountCents: stockCents,
-        currency: workspace.currency || 'USD',
+        currency: bookCurrency(workspace),
         exchangeRate: 1,
         status: 'completed',
         type: 'actual',
@@ -486,7 +494,7 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
           date: opening.get('date'),
           description,
           totalAmountCents: cents,
-          currency: opening.get('currency') || workspace.currency || 'USD',
+          currency: bookCurrency({ ...workspace, currency: String(opening.get('currency') || workspace.currency || '') }),
           exchangeRate: 1,
           status: 'completed',
           type: 'actual',

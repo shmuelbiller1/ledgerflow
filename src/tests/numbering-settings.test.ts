@@ -38,7 +38,7 @@ describe('Numbering settings (database)', { skip: !url && 'LF_TEST_DATABASE_URL 
     const { numberingRouter } = await import('../server/routes/numberingRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner', name: 'Numbers', members: ['owner', 'book'], roles: { book: 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner', name: 'Numbers', members: ['owner', 'book'], roles: { book: 'bookkeeper' } });
     for (const [i, number] of ['INV-2026-0001', 'INV-2026-0002', 'INV-2026-0009'].entries()) {
       await db.collection('invoices').doc(`${ws}_i${i}`).set({ workspaceId: ws, number, amountCents: 100 });
     }

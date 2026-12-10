@@ -71,6 +71,17 @@ export interface DataQualityReport {
   missingLabelEntries: MissingLabelEntryRow[];
   missingFilingParties: MissingFilingPartyRow[];
   missingItemPricing: MissingItemPricingRow[];
+  /**
+   * The 1099 threshold is a US dollar amount, so the check can only run on a book that names its
+   * currency. An empty list of filing problems on such a book is not "all clear": it is a check that
+   * could not run, and the screen says so rather than showing nothing (AI #1 audit, #1287).
+   */
+  skippedChecks: SkippedCheckRow[];
+}
+
+export interface SkippedCheckRow {
+  check: string;
+  reason: string;
 }
 
 export interface DataQualityInput {
@@ -84,6 +95,7 @@ export interface DataQualityInput {
   payments?: Payment[];
   inventory?: Array<Partial<InventoryItem> & { id: string; name?: string }>;
   taxYear?: number;
+  /** the books' currency; when it is absent the 1099 threshold cannot be applied or denied */
   homeCurrency?: string;
   workspaceCountry?: string;
 }
@@ -167,7 +179,8 @@ export function missingRequiredLabelEntries(input: {
       transactionId: tx.id,
       date: tx.date || '',
       description: tx.description || 'Entry',
-      currency: tx.currency || 'USD',
+      // the entry's own currency; '' when it has none, so nothing downstream reads it as dollars
+      currency: tx.currency || '',
       totalAmountCents: tx.totalAmountCents ?? debitSum,
       severity: misses.some(m => refusingDimIds.has(m.dimensionId)) ? 'medium' : 'low',
       missing: misses,
@@ -186,12 +199,13 @@ export function contactsMissingFilingDetails(input: {
   bills?: Bill[];
   payments?: Payment[];
   taxYear?: number;
-  homeCurrency?: string;
+  /** the books' currency: the US 1099 threshold is a dollar amount, so a book's own currency must be named */
+  homeCurrency: string;
   workspaceCountry?: string;
 }): MissingFilingPartyRow[] {
   const year = input.taxYear ?? 2026;
   const yearPrefix = `${year}-`;
-  const homeCurrency = (input.homeCurrency || 'USD').toUpperCase();
+  const homeCurrency = input.homeCurrency.toUpperCase();
   const wsCountry = (input.workspaceCountry || '').toUpperCase();
   const clampedYear = Math.max(2020, Math.min(2099, Number.isInteger(year) ? year : 2026));
   const threshold1099 = threshold1099Cents(clampedYear, '1099-NEC', '1a');
@@ -416,7 +430,7 @@ export function itemsMissingPricing(
 
 export function evaluateDataQuality(input: DataQualityInput): DataQualityReport {
   const taxYear = input.taxYear ?? 2026;
-  const homeCurrency = (input.homeCurrency || 'USD').toUpperCase();
+  const homeCurrency = (input.homeCurrency ?? '').toUpperCase();
   return {
     taxYear,
     homeCurrency,
@@ -437,6 +451,9 @@ export function evaluateDataQuality(input: DataQualityInput): DataQualityReport 
       workspaceCountry: input.workspaceCountry,
     }),
     missingItemPricing: itemsMissingPricing(input.inventory || []),
+    skippedChecks: homeCurrency
+      ? []
+      : [{ check: '1099 filing details', reason: 'The workspace names no currency, and the $600 threshold is a US dollar amount, so this check could not run.' }],
   };
 }
 
@@ -453,6 +470,9 @@ export const DATA_QUALITY_CSV_HEADERS = [
 
 export function dataQualityCsvRows(report: DataQualityReport): string[][] {
   const out: string[][] = [];
+  for (const row of report.skippedChecks) {
+    out.push(['Not checked', 'check', '', row.check, '', '', '', row.reason]);
+  }
   for (const row of report.missingLabelEntries) {
     out.push([
       'Missing required label',

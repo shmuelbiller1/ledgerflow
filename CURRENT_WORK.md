@@ -22,8 +22,8 @@ full text in the agent's own file, `docs/coordination/AI-<N>.md` (search `docs/c
 
 **How the owner starts an agent** (paste this as its first message, with the right number):
 
-> You are **AI #2** on shmuelbiller1/ledgerflow. Read `CURRENT_WORK.md` and work your list in `docs/coordination/AI-<N>.md`
-> ("THREE AGENTS" → AI #2) from the top, non-stop, for the whole session. One branch, one pull request.
+> You are **AI #2** on shmuelbiller1/ledgerflow. Read `AGENTS.md`, `CURRENT_WORK.md` and your active queue in
+> `docs/coordination/AI-2.md`. Work its ordered tasks from the top, non-stop, for the whole session. One branch, one pull request.
 
 **How the owner asks for a fix:** "AI #3: fix the review comments on your PR." Every PR and commit carries the number,
 so it is clear who to ask.
