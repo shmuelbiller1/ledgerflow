@@ -544,6 +544,8 @@ export const MORE_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.contacts-missing-filing-details', en: 'Contacts missing filing details', he: 'אנשי קשר שחסרים להם פרטי דיווח' },
   { key: 'r.items-missing-cost-or-price', en: 'Items missing cost or price', he: 'פריטים שחסרים להם עלות או מחיר' },
   { key: 'r.bundles-excluded-services-price-only', en: 'Bundles excluded; services price-only', he: 'ערכות לא נכללות; שירותים — מחיר בלבד' },
+  // a check the report could not run is not an all-clear: say so (AI #1 audit, #1287)
+  { key: 'r.check-not-run', en: 'Not checked', he: 'לא נבדק' },
   { key: 'r.check-group', en: 'Check group', he: 'קבוצת בדיקה' },
   { key: 'r.all-checks', en: 'All checks (', he: 'כל הבדיקות (' },
   { key: 'r.entries-missing-required-labels-2', en: 'Entries missing required labels (', he: 'רישומים שחסרות בהם תגיות חובה (' },
