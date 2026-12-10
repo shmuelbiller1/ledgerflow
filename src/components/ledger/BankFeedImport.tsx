@@ -175,7 +175,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
         }
 
         // Step A.5 (EG-9): the bank rules, the same pure function the server runs on every imported line
-        const ruled = suggestFromRules(activeRules, { description: t.description, amountCents: t.amountCents, date: t.date }, { accounts });
+        const ruled = suggestFromRules(activeRules, { description: t.description, amountCents: t.amountCents, date: t.date }, { accounts, nodes: dimensionNodes });
         const ruledAcct = ruled?.accountId ? accounts.find(a => a.id === ruled.accountId) : undefined;
         if (ruled && ruledAcct) {
           resolvedBatch.push({ ...t, accountId: ruledAcct.id, category: ruledAcct.name, confidence: 1, matchSource: `Rule: ${ruled.ruleIds[0]}`, dimensions: Object.keys(ruled.dimensions).length ? ruled.dimensions : undefined });

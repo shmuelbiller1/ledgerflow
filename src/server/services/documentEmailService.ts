@@ -541,12 +541,20 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     // the statement is worked out in the book's currency (#805), so its balance is shown in that currency
     const currency = String(statement.statement.currency || workspace.currency || 'USD');
     if (statement.endingBalanceCents <= 0) { result.skipped.push({ id, name, reason: 'nothing is open' }); continue; }
+    // #1293 audit B1: an entity statement leaves out payments and credits that belong to no entity or another one, so
+    // its balance can ask for money the customer already paid. Send it only when the whole account owes at least that.
+    if (statement.entity && statement.entity.accountBalanceCents < statement.endingBalanceCents) {
+      result.skipped.push({ id, name, reason: `the whole account owes ${formatCurrency(statement.entity.accountBalanceCents, currency)}, less than this entity statement's ${formatCurrency(statement.endingBalanceCents, currency)}` });
+      continue;
+    }
     if (!isEmailShape(to)) { result.skipped.push({ id, name, reason: 'no email address' }); continue; }
     if (await isSuppressed(db, to)) { result.skipped.push({ id, name, reason: `${to} bounced or reported spam` }); continue; }
     const balance = formatCurrency(statement.endingBalanceCents, currency);
     const message = renderEmail(template, { company: String(workspace.name || ''), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number });
     const paper = againstPreference(statement.contact);
-    const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}) };
+    const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}),
+      // #1293 audit S2: which statement was sent, so an entity statement and a whole-account one can be told apart
+      period: { startDate: statement.scope.startDate, endDate: statement.scope.endDate }, ...(statement.entity ? { entity: statement.entity.label } : {}) };
     try {
       const pdf = await generateDocumentPdf('statement', statement.pdf, workspace, { language: documentLanguage(labelBranding(statement.pdf, workspace), statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) });
       const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments: [{ filename: `statement_${name.replace(/[^\w.-]+/g, '_')}.pdf`, content: pdf, contentType: 'application/pdf' }] });

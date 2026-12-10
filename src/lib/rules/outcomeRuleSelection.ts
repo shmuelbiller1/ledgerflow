@@ -30,7 +30,7 @@ const HOLIDAY_BY_ID = new Map<string, SalesTaxHolidayRow>(
 );
 
 function isFiniteNum(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
+  return Number.isFinite(value);
 }
 
 export function resolveLineUnitPriceUsdCents(
@@ -80,11 +80,10 @@ export function resolveInvoiceDestination(
   const custPlace = (customer?.metadata as { taxPlace?: TaxPlace | null } | undefined)?.taxPlace;
   const place = [inv.metadata?.taxPlace, inv.shippingAddress, custPlace].find(hasRecordedPlaceFields);
   const explicitDestCountry = String(place?.country || '').trim().toUpperCase();
-  const hasSubnationalPlace = Boolean(
-    place && (placeState(place) || String(place.county || '').trim() || String(place.city || '').trim() || String(place.district || '').trim()),
-  );
   const fallbackPartyCountry = String(custPlace?.country || customer?.country || '').trim().toUpperCase();
-  const effectiveDestCountry = explicitDestCountry || (hasSubnationalPlace ? '' : fallbackPartyCountry);
+  // a place with no country has a state, county, city or district (hasRecordedPlaceFields): somewhere inside a
+  // country it does not name, so the party's country is not taken as the destination
+  const effectiveDestCountry = explicitDestCountry || (place ? '' : fallbackPartyCountry);
   const buyerCountry = explicitDestCountry || fallbackPartyCountry;
   return { place, buyerCountry, effectiveDestCountry };
 }

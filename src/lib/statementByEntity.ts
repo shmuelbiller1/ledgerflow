@@ -1,3 +1,5 @@
+import { convertMinorUnits } from './currencyMinorUnits';
+
 /**
  * A-72: a customer's or vendor's statement scoped to one entity label (the workspace's World /
  * Entity dimension — "World A", "Entity B", …).
@@ -135,7 +137,9 @@ export function statementEntityDimension(workspace: { dimensions?: unknown } | n
  */
 export function statementEntityChoices(documents: unknown[], entityDimensionId = 'world'): string[] {
   const labels = entityOptions(documents, entityDimensionId);
-  const hasUnlabelled = documents.some(doc => entityLabelsOf(doc, entityDimensionId).length === 0);
+  // a credit with no labels of its own belongs to the document it credits, so it does not make an
+  // unlabelled statement appear (#1293 audit, nit 1); one crediting nothing does
+  const hasUnlabelled = documents.some(doc => entityLabelsOf(doc, entityDimensionId).length === 0 && !creditSourceDocumentId(doc));
   return [...labels, ...(hasUnlabelled ? [UNLABELLED_ENTITY] : [])];
 }
 
@@ -170,7 +174,7 @@ export interface ScopedStatementDocuments<I, B, P, C> {
   allocatedElsewhereCents: number;
   /** the part of it applied to no document at all — money with no entity yet */
   unappliedCents: number;
-  /** documents whose lines name more than one entity; they are in no by-entity statement */
+  /** documents whose lines name more than one entity, and credits of such documents; they are in no by-entity statement */
   mixedLabelDocuments: number;
   /** true when the statement is the whole account and nothing was left out */
   wholeAccount: boolean;
@@ -211,11 +215,28 @@ function allocationsOf(payment: unknown): PaymentAllocationLike[] {
  * documents and `allocations` keeps only those, so the same `computeStatement` reads it correctly
  * and the stored record is untouched.
  */
+/** A payment's amount in the books' currency at the payment's own rate; unchanged when either currency is unknown. */
+function inHomeCurrency(payment: unknown, cents: number, homeCurrency: string | undefined): number {
+  const home = homeCurrency ? homeCurrency.toUpperCase() : undefined;
+  const currencyRaw = propertyOf(payment, 'currency');
+  const from = typeof currencyRaw === 'string' && currencyRaw ? currencyRaw.toUpperCase() : undefined;
+  if (!cents || !home || !from || from === home) return cents;
+  const rate = propertyOf(payment, 'exchangeRate');
+  return convertMinorUnits(cents, typeof rate === 'number' && rate > 0 ? rate : 1, from, home);
+}
+
 export function scopeStatementDocuments<I, B, P, C>(
   documents: { invoices: I[]; bills: B[]; payments: P[]; credits: C[] },
   entity: string,
   entityDimensionId = 'world',
-  options: { creditSourceId?: (credit: C) => string | undefined } = {},
+  options: {
+    creditSourceId?: (credit: C) => string | undefined;
+    /**
+     * #1293 audit S1: the books' currency. The amounts a statement leaves out are reported in it, each payment's at
+     * its own rate (the conversion computeStatement uses), never a yen and a dollar amount added as if one currency.
+     */
+    homeCurrency?: string;
+  } = {},
 ): ScopedStatementDocuments<I, B, P, C> {
   const { invoices, bills, payments, credits } = documents;
   if (!entity) {
@@ -229,8 +250,18 @@ export function scopeStatementDocuments<I, B, P, C>(
   const scopedInvoices = invoices.filter(doc => matchesEntity(doc, entity, entityDimensionId));
   const scopedBills = bills.filter(doc => matchesEntity(doc, entity, entityDimensionId));
   let mixedLabelDocuments = 0;
+  const mixedIds = new Set<string>();
   for (const doc of [...invoices, ...bills, ...credits]) {
-    if (hasMixedEntityLabels(doc, entityDimensionId)) mixedLabelDocuments += 1;
+    if (!hasMixedEntityLabels(doc, entityDimensionId)) continue;
+    mixedLabelDocuments += 1;
+    if (idOf(doc)) mixedIds.add(idOf(doc));
+  }
+  // a credit with no labels of its own on a split document follows it out of every entity, and is counted with it
+  // (#1293 audit, nit 2) so the "in no by-entity statement" number includes it
+  for (const credit of credits) {
+    if (entityLabelsOf(credit, entityDimensionId).length > 0) continue;
+    const source = options.creditSourceId?.(credit);
+    if (source && mixedIds.has(source)) mixedLabelDocuments += 1;
   }
 
   const documentIds = new Set<string>();
@@ -266,8 +297,8 @@ export function scopeStatementDocuments<I, B, P, C>(
       const amount = Math.abs(typeof amountRaw === 'number' && Number.isFinite(amountRaw) ? amountRaw : 0);
       const applied = all.reduce((sum, a) => sum + Math.abs(a.amountCents), 0);
       const inScopeCents = inScope.reduce((sum, a) => sum + Math.abs(a.amountCents), 0);
-      const elsewhere = applied - inScopeCents;
-      const unapplied = Math.max(0, amount - applied);
+      const elsewhere = inHomeCurrency(payment, applied - inScopeCents, options.homeCurrency);
+      const unapplied = inHomeCurrency(payment, Math.max(0, amount - applied), options.homeCurrency);
       if (elsewhere > 0 || unapplied > 0) {
         paymentsWithoutScope += 1;
         allocatedElsewhereCents += elsewhere;

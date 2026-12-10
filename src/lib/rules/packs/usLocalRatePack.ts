@@ -22,7 +22,7 @@
 import type { StateLocalRateRow } from '../../tax/stateLocalRateImporters';
 import type { Rule } from '../rules';
 import { usSalesTaxPack } from './usSalesTaxPack';
-import { rateRule, slug, type RateEffect, type TaxRulePack, type UnmappedRow } from './shared';
+import { percentInWords, rateRule, slug, type RateEffect, type TaxRulePack, type UnmappedRow } from './shared';
 
 /** The fact attributes a local rate row can be keyed by. */
 export type LocalKeyAttribute = 'county' | 'city' | 'district';
@@ -142,7 +142,7 @@ export function usLocalRatePack(rows: readonly StateLocalRateRow[]): TaxRulePack
     ).map(other => other.id);
     rules.push(rateRule<LocalRateEffect>({
       id,
-      name: `${row.jurisdiction} ${combined ? 'combined' : 'component'} local sales tax ${(row.rate * 100).toFixed(3).replace(/\.?(?<!0)0+$/, '')}%`,
+      name: `${row.jurisdiction} ${combined ? 'combined' : 'component'} local sales tax ${percentInWords(row.rate)}`,
       when: [
         { attribute: 'country', op: 'in', values: ['US'] },
         { attribute: 'state', op: 'in', values: [row.state] },

@@ -96,9 +96,8 @@ export interface PackProblem {
  * one linter instead of three; this function adds what only the whole set can see — a duplicate id
  * across packs, a target no pack defines, and two rules of one pack overlapping with different rates.
  */
-export function taxRulePackProblems(): PackProblem[] {
+export function taxRulePackProblems(packs: readonly TaxRulePack[] = taxRulePacks()): PackProblem[] {
   const problems: PackProblem[] = [];
-  const packs = taxRulePacks();
   // a target may name a rule in another pack (an exemption switches off a state's own rate rule)
   const allIds = new Set(packs.flatMap(p => p.rules.map(r => r.id)));
   const seen = new Set<string>();
@@ -124,18 +123,16 @@ function overlaps(pack: TaxRulePack): PackProblem[] {
   const problems: PackProblem[] = [];
   // the same tax (same effect name) on the same facts twice with different rates is a conflict;
   // two different taxes that accumulate (Canada's GST and PST) are exactly what the graph is for
-  const keyOf = (rule: Rule<TaxEffect>) => rule.effect.kind === 'rate'
-    ? `${rule.scope}|${rule.effect.name}|${rule.when.map(c => `${c.attribute}:${(c.values || []).join(',')}`).join('&')}`
-    : `${rule.scope}|${rule.id}`;
-  for (const rule of pack.rules) {
-    if (rule.combine !== 'accumulate' || rule.effect.kind !== 'rate') continue;
-    for (const other of pack.rules) {
-      if (other === rule || other.combine !== 'accumulate' || other.effect.kind !== 'rate') continue;
-      if (keyOf(other) !== keyOf(rule)) continue;
-      const startsBeforeOtherEnds = !rule.validTo || !other.validFrom || rule.validTo >= other.validFrom;
-      const endsAfterOtherStarts = !other.validTo || rule.validFrom <= other.validTo;
-      if (startsBeforeOtherEnds && endsAfterOtherStarts && rule.effect.rate !== other.effect.rate) {
-        problems.push({ pack: pack.id, rule: rule.id, problem: `overlaps ${other.id} with a different rate` });
+  const rates = pack.rules.flatMap(rule => (rule.combine === 'accumulate' && rule.effect.kind === 'rate'
+    ? [{ rule, rate: rule.effect.rate, key: `${rule.scope}|${rule.effect.name}|${rule.when.map(c => `${c.attribute}:${(c.values || []).join(',')}`).join('&')}` }]
+    : []));
+  for (const { rule, rate, key } of rates) {
+    for (const other of rates) {
+      if (other.rule === rule || other.key !== key) continue;
+      const startsBeforeOtherEnds = !rule.validTo || !other.rule.validFrom || rule.validTo >= other.rule.validFrom;
+      const endsAfterOtherStarts = !other.rule.validTo || rule.validFrom <= other.rule.validTo;
+      if (startsBeforeOtherEnds && endsAfterOtherStarts && rate !== other.rate) {
+        problems.push({ pack: pack.id, rule: rule.id, problem: `overlaps ${other.rule.id} with a different rate` });
       }
     }
   }
