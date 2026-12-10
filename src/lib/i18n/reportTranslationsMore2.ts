@@ -382,7 +382,7 @@ export const EVEN_MORE_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.31-dec', en: '31 Dec', he: '31 בדצמבר' },
   { key: 'r.and-on-each-date-a-fact-starts-or-ends', en: 'and on each date in the year a fact starts or ends', he: 'ובכל תאריך בשנה שבו עובדה מתחילה או מסתיימת' },
   { key: 'r.combine-labels', en: 'Combine labels into one entity (one value from each)', he: 'צירוף תגיות לישות אחת (ערך אחד מכל תגית)' },
-  { key: 'r.any-value', en: '(not part of it)', he: '(לא חלק ממנה)' },
+  { key: 'r.not-part-of-it', en: '(not part of it)', he: '(לא חלק ממנה)' },
   { key: 'r.add-combination', en: 'Add combination', he: 'הוספת צירוף' },
   { key: 'r.combinations', en: 'Combinations', he: 'צירופים' },
   { key: 'r.remove-combination', en: 'Remove combination', he: 'הסרת הצירוף' },

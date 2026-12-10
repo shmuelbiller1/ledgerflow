@@ -2,7 +2,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import EntityFilingsCalendarView from '../components/reporting/EntityFilingsCalendarView';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -115,4 +115,37 @@ test('ARCH-3: each due filing lists the dates in the year it applied on', () => 
   assert.ok(row);
   assert.equal(row[row.length - 1], `${year}-07-01, ${year}-12-31`);
   assert.match(document.body.textContent || '', /and on each date in the year a fact starts or ends/);
+});
+
+test('ARCH-3: a combination whose parts give conflicting treatments owes nothing until a person resolves it', () => {
+  workspaceWith(
+    { books: { place: { country: 'US', state: 'TX' } } },
+    { labels: {
+      'entity:llc': [{ attribute: 'taxTreatment', value: 'partnership', evidence: { kind: 'declared' } }],
+      'world:tx': [{ attribute: 'taxTreatment', value: 'c_corporation', evidence: { kind: 'declared' } }],
+    } },
+  );
+  render(<EntityFilingsCalendarView/>);
+  fireEvent.change(screen.getByLabelText('world'), { target: { value: 'tx' } });
+  fireEvent.change(screen.getByLabelText('entity'), { target: { value: 'llc' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add combination' }));
+  const combined = dueRows().filter(cells => cells[0] === 'entity:llc+world:tx');
+  assert.deepEqual(combined, [], 'nothing is due for the combination while its facts conflict');
+  assert.match(document.body.textContent || '', /entity:llc\+world:tx: Form \d+[A-Z-]* — conflict taxTreatment/);
+});
+
+test('ARCH-3: a combination whose label value is removed is dropped, not evaluated on the books alone', () => {
+  workspaceWith(
+    { books: { place: { country: 'US', state: 'TX' } } },
+    { labels: { 'entity:llc': [{ attribute: 'taxTreatment', value: 'partnership', evidence: { kind: 'declared' } }] } },
+  );
+  useLedgerStore.setState({ dimensionNodes: [{ id: 'tx', dimensionId: 'world', description: 'Texas' }] } as never);
+  render(<EntityFilingsCalendarView/>);
+  fireEvent.change(screen.getByLabelText('world'), { target: { value: 'tx' } });
+  fireEvent.change(screen.getByLabelText('entity'), { target: { value: 'llc' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add combination' }));
+  assert.ok(screen.getByRole('button', { name: 'Remove combination entity:llc+world:tx' }));
+  act(() => useLedgerStore.setState({ dimensionNodes: [] } as never));
+  assert.equal(screen.queryByRole('button', { name: 'Remove combination entity:llc+world:tx' }), null);
+  assert.equal(dueRows().some(cells => cells[0] === 'entity:llc+world:tx'), false);
 });

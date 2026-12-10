@@ -63,14 +63,17 @@ export default function EntityFilingsCalendarView() {
   }, [single, dimensionNodes]);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [combinations, setCombinations] = useState<string[]>([]);
-  const pickedKey = labelValues.filter(([label]) => picked[label]).map(([label]) => `${label}:${picked[label]}`).join('+');
+  // only values still offered count: a value removed since it was picked is not part of the combination
+  const pickedKey = labelValues.filter(([label, values]) => values.some(v => v.value === picked[label])).map(([label]) => `${label}:${picked[label]}`).join('+');
   const pickedParts = pickedKey ? pickedKey.split('+').length : 0;
   const addCombination = () => {
     if (pickedParts < 2 || combinations.includes(pickedKey)) return;
     setCombinations(list => [...list, pickedKey]);
     setPicked({});
   };
-  const entities = useMemo(() => [...single, ...combinations.filter(c => !single.includes(c))], [single, combinations]);
+  // a combination whose label value was removed since is dropped, never evaluated on what is left of it
+  const live = useMemo(() => combinations.filter(c => !single.includes(c) && c.split('+').every(part => single.includes(part))), [combinations, single]);
+  const entities = useMemo(() => [...single, ...live], [single, live]);
 
   // We call entityFilings with entities list (without 'books' — it adds it).
   // Reading the profiles is part of the calculation: one unreadable profile must not blank the
@@ -116,14 +119,14 @@ export default function EntityFilingsCalendarView() {
         <legend className="text-sm">{reportText('r.combine-labels', 'Combine labels into one entity (one value from each)')}</legend>
         {labelValues.map(([label, values]) => <label key={label} className="block text-sm"><bdi>{label}</bdi>
           <select className={field + ' mt-1 block'} value={picked[label] || ''} onChange={e => setPicked(p => ({ ...p, [label]: e.target.value }))}>
-            <option value="">{reportText('r.any-value', '(not part of it)')}</option>
+            <option value="">{reportText('r.not-part-of-it', '(not part of it)')}</option>
             {values.map(v => <option key={v.value} value={v.value}>{v.text}</option>)}
           </select>
         </label>)}
         <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={addCombination} disabled={pickedParts < 2 || combinations.includes(pickedKey)}>{reportText('r.add-combination', 'Add combination')}</button>
       </fieldset>}
-      {combinations.length > 0 && <ul aria-label={reportText('r.combinations', 'Combinations')} className="flex flex-wrap gap-2 text-sm">
-        {combinations.map(c => <li key={c} className="inline-flex items-center gap-1 rounded border border-[var(--line)] ps-2">
+      {live.length > 0 && <ul aria-label={reportText('r.combinations', 'Combinations')} className="flex flex-wrap gap-2 text-sm">
+        {live.map(c => <li key={c} className="inline-flex items-center gap-1 rounded border border-[var(--line)] ps-2">
           <bdi>{c}</bdi>
           <button type="button" className="min-h-11 min-w-11" aria-label={`${reportText('r.remove-combination', 'Remove combination')} ${c}`} onClick={() => setCombinations(list => list.filter(x => x !== c))}>×</button>
         </li>)}
