@@ -134,6 +134,8 @@ describe('C-78: one entity, one statement, in every output', () => {
     assert.deepEqual(a.entity, {
       label: 'World A', name: 'World A Trading Ltd', dimensionId: 'world',
       paymentsWithoutScope: 1, paymentsWithoutScopeCents: 4_000, allocatedElsewhereCents: 4_000, unappliedCents: 0, mixedLabelDocuments: 1,
+      // #1293 audit B1: what the whole account owes, since World A leaves out PAY-1's 40.00 applied to World B
+      accountBalanceCents: 32_000, leavesOutPayments: true,
     });
     assert.equal((await close('World B')).endingBalanceCents, 16_000);
     const unlabelled = await close(UNLABELLED_ENTITY);
@@ -169,11 +171,41 @@ describe('C-78: one entity, one statement, in every output', () => {
     for (const ref of ['INV-B1', 'INV-U', 'INV-M']) assert.ok(!text.includes(ref), `${ref} is not World A's`);
     // the unlabelled documents' statement says so, in both languages
     const unlabelled = (await loadStatement(fakeDb(), WS, ACME, { ...PERIOD, entity: UNLABELLED_ENTITY }, 'customer'))!;
-    assert.deepEqual(layoutDocumentPdf('statement', unlabelled.pdf, WORKSPACE as PdfWorkspace).meta.at(-1), ['Entity', 'No entity label']);
-    assert.deepEqual(layoutDocumentPdf('statement', unlabelled.pdf, WORKSPACE as PdfWorkspace, { language: 'he' }).meta.at(-1), ['ישות', 'ללא תווית ישות']);
+    assert.deepEqual(layoutDocumentPdf('statement', unlabelled.pdf, WORKSPACE as PdfWorkspace).meta.find(([label]) => label === 'Entity'), ['Entity', 'No entity label']);
+    assert.deepEqual(layoutDocumentPdf('statement', unlabelled.pdf, WORKSPACE as PdfWorkspace, { language: 'he' }).meta.find(([label]) => label === 'ישות'), ['ישות', 'ללא תווית ישות']);
+    // #1293 audit B1: World A leaves out PAY-1's 40.00 applied to World B, so the whole account's 320.00 is printed beside it
+    assert.deepEqual(layout.meta.at(-1), ['Whole account balance (all entities, all payments)', 'USD 320.00']);
     // the whole account prints no entity line, exactly as before
     const whole = (await loadStatement(fakeDb(), WS, ACME, PERIOD, 'customer'))!;
     assert.ok(!layoutDocumentPdf('statement', whole.pdf, WORKSPACE as PdfWorkspace).meta.some(([label]) => label === 'Entity'));
+    assert.ok(!layoutDocumentPdf('statement', whole.pdf, WORKSPACE as PdfWorkspace).meta.some(([label]) => label.startsWith('Whole account')));
+  });
+
+  test('#1293 audit B1: an entity statement never asks for money the customer already paid', async () => {
+    // 2 Apr: Paidup pays 1,000.00 and nothing is applied; 5 Apr: World A invoices 1,000.00. The whole account owes 0.
+    const db = fakeDb({ c78_paid: { workspaceId: WS, name: 'Paidup', email: 'ap@paidup.test' } });
+    db.tables.invoices['INV-P'] = { ...makeInvoice({ id: 'INV-P', number: 'INV-P', customerId: 'c78_paid', customerName: 'Paidup', workspaceId: WS, status: 'sent', date: '2026-04-05',
+      amountCents: 100_000, items: [item(100_000, 'World A')] as unknown as Invoice['items'] }) };
+    db.tables.payments['PAY-P'] = { ...makePayment({ id: 'PAY-P', reference: 'PAY-P', contactId: 'c78_paid', workspaceId: WS, direction: 'received', status: 'posted', date: '2026-04-02',
+      amountCents: 100_000, allocations: [], unappliedCents: 100_000 }) };
+    const loaded = (await loadStatement(db, WS, 'c78_paid', { ...PERIOD, entity: 'World A' }, 'customer'))!;
+    assert.equal(loaded.endingBalanceCents, 100_000, 'World A on its own still shows its invoice');
+    assert.equal(loaded.entity?.accountBalanceCents, 0);
+    assert.equal(loaded.entity?.leavesOutPayments, true);
+    // the PDF says what the whole account owes, in English and Hebrew
+    assert.deepEqual(layoutDocumentPdf('statement', loaded.pdf, WORKSPACE as PdfWorkspace).meta.at(-1), ['Whole account balance (all entities, all payments)', 'USD 0.00']);
+    assert.deepEqual(layoutDocumentPdf('statement', loaded.pdf, WORKSPACE as PdfWorkspace, { language: 'he' }).meta.at(-1), ['יתרת החשבון כולו (כל הישויות וכל התשלומים)', 'USD 0.00']);
+    // and e-mailing World A's statements does not send it
+    const sent: unknown[] = [];
+    setMailTransportForTests(async message => { sent.push(message); return { delivered: true, provider: 'test', messageId: `m${sent.length}` }; });
+    const result = await emailStatements(db, { workspaceId: WS, uid: 'system', system: true, customerIds: ['c78_paid', ACME], ...PERIOD, entity: 'World A' });
+    assert.deepEqual(result.skipped, [{ id: 'c78_paid', name: 'Paidup', reason: 'payments not applied to this entity: the whole account owes less than this statement' }]);
+    assert.deepEqual(result.sent.map(s => s.id), [ACME], 'Acme owes 320.00 in all, more than World A\'s 60.00, so it still goes');
+    assert.equal(sent.length, 1);
+    // #1293 audit S2: the log says which statement went out
+    const logged = Object.values(db.tables.emailEvents).find(e => e.customerId === ACME && e.event === 'sent');
+    assert.equal(logged?.entity, 'World A');
+    assert.deepEqual(logged?.period, PERIOD);
   });
 
   test('the e-mail: World A\'s PDF goes out with balance 60.00; a customer without World A is skipped, not sent an empty statement', async () => {

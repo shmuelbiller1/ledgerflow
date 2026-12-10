@@ -36,6 +36,14 @@ export interface StatementEntitySummary {
   allocatedElsewhereCents: number;
   unappliedCents: number;
   mixedLabelDocuments: number;
+  /**
+   * #1293 audit B1: the whole account's ending balance for the same period, in the statement's currency. An entity
+   * statement leaves out payments not applied to the entity's documents, so its balance can be above what the
+   * customer owes in all: the PDF prints this beside it and e-mailing refuses to send such a statement.
+   */
+  accountBalanceCents: number;
+  /** some payment, or part of one, is not on this entity's statement (applied elsewhere or to nothing) */
+  leavesOutPayments: boolean;
 }
 
 export interface StatementPeriod { startDate?: unknown; endDate?: unknown; /** C-78: one entity label; left out = the whole account */ entity?: unknown }
@@ -118,6 +126,8 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
       allocatedElsewhereCents: scoped.allocatedElsewhereCents,
       unappliedCents: scoped.unappliedCents,
       mixedLabelDocuments: scoped.mixedLabelDocuments,
+      accountBalanceCents: computeStatement(contact, invoices, bills, payments, scope.startDate, scope.endDate, contactType, credits, typeof workspace.currency === 'string' ? workspace.currency : 'USD').endingBalanceCents,
+      leavesOutPayments: scoped.paymentsWithoutScope > 0 || scoped.allocatedElsewhereCents > 0 || scoped.unappliedCents > 0,
     };
   }
   const stmt = computeStatement(contact, documents.invoices, documents.bills, documents.payments, scope.startDate, scope.endDate, contactType, documents.credits, typeof workspace.currency === 'string' ? workspace.currency : 'USD');
@@ -132,7 +142,7 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
       number: `STMT-${contactId.substring(0, 6).toUpperCase()}`,
       // C-78: the entity's label picks its branding (AUP-01 labelBranding) and its name is printed with the period
       ...(entity ? {
-        entity: { name: entity.name },
+        entity: { name: entity.name, ...(entity.leavesOutPayments ? { accountBalanceCents: entity.accountBalanceCents } : {}) },
         ...(entity.name ? { dimensions: { [dimensionId]: entity.label } } : {}),
       } : {}),
       // the statement is as of the end of its period
