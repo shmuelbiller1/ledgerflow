@@ -158,7 +158,7 @@ test('a request that never reached the server says so, rather than blaming a cod
       assert.equal(result.current.saving, false, 'saving indicator is released so the button is never stuck');
       assert.equal(result.current.refusal?.code, 'REQUEST_TIMEOUT');
       assert.match(result.current.refusal?.message || '', /took too long/i);
-      assert.match(result.current.refusal?.next || '', /duplicated/i);
+      assert.match(result.current.refusal?.next || '', /same details will not save it twice/i);
 
       const prevLang = useUIStore.getState().language;
       useUIStore.setState({ language: 'he' });
@@ -166,7 +166,7 @@ test('a request that never reached the server says so, rather than blaming a cod
         await act(async () => {
           await result.current.run({ customer: { name: 'Stalled Co HE' } });
         });
-        assert.match(result.current.refusal?.next || '', /הפעולה לא תישמר פעמיים/);
+        assert.match(result.current.refusal?.next || '', /לא תשמור פעמיים/);
       } finally {
         useUIStore.setState({ language: prevLang });
       }
@@ -195,5 +195,73 @@ test('a request that never reached the server says so, rather than blaming a cod
     });
     assert.equal(fiveHundred.current.saving, false);
     assert.equal(fiveHundred.current.refusal?.message, 'Database connection reset (Reference req-cmd-500-99)');
+  });
+});
+
+describe('#1316 H3: a retry after no answer re-sends the same idempotency key', () => {
+  test.beforeEach(() => signedInAsOwner());
+  const keyOf = (init: RequestInit) => (init.headers as Record<string, string>)['Idempotency-Key'];
+
+  test('a timed-out press, then the same input again, sends the same key; other input or a new press after an answer gets a new one', async () => {
+    const keys: string[] = [];
+    let hang = true;
+    globalThis.fetch = ((_url: string, init?: RequestInit) => {
+      keys.push(keyOf(init!));
+      if (!hang) return Promise.resolve({ ok: true, status: 200, text: async () => '{}', json: async () => ({ status: 'success', data: {} }) } as unknown as Response);
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal!.reason), { once: true });
+      });
+    }) as typeof fetch;
+    const keepAlive = setInterval(() => {}, 200);
+    try {
+      const { result } = renderHook(() => useCommand('payment.receive', { timeoutMs: 25 }));
+      await act(async () => { await result.current.run({ payment: { amountCents: 1000 } }); });
+      assert.equal(result.current.refusal?.code, 'REQUEST_TIMEOUT');
+      await act(async () => { await result.current.run({ payment: { amountCents: 1000 } }); });
+      assert.equal(keys[1], keys[0], 'the retry of an unanswered press is the same operation');
+      await act(async () => { await result.current.run({ payment: { amountCents: 2000 } }); });
+      assert.notEqual(keys[2], keys[1], 'changed input is a new intent');
+      hang = false;
+      await act(async () => { await result.current.run({ payment: { amountCents: 2000 } }); });
+      assert.equal(keys[3], keys[2], 'still unanswered before this press, so the same key again');
+      await act(async () => { await result.current.run({ payment: { amountCents: 2000 } }); });
+      assert.notEqual(keys[4], keys[3], 'after an answer, the next press is a new intent');
+    } finally {
+      clearInterval(keepAlive);
+    }
+  });
+
+  test('a dropped connection keeps the key for the same input too; a refusal from the server does not', async () => {
+    const keys: string[] = [];
+    let mode: 'drop' | 'refuse' = 'drop';
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      keys.push(keyOf(init));
+      if (mode === 'drop') throw new TypeError('Failed to fetch');
+      return { ok: false, status: 400, text: async () => '{}', json: async () => ({ code: 'INVALID_INPUT', error: 'no' }) } as unknown as Response;
+    }) as unknown as typeof fetch;
+    const { result } = renderHook(() => useCommand('customer.create'));
+    await act(async () => { await result.current.run({ customer: { name: 'Acme' } }); });
+    assert.match(result.current.refusal?.next || '', /same details will not save it twice/);
+    mode = 'refuse';
+    await act(async () => { await result.current.run({ customer: { name: 'Acme' } }); });
+    assert.equal(keys[1], keys[0]);
+    await act(async () => { await result.current.run({ customer: { name: 'Acme' } }); });
+    assert.notEqual(keys[2], keys[1], 'the server answered (a refusal), so the next press is new');
+  });
+
+  test('a 2xx whose body stops mid-read keeps the key: the command ran, so the same press again must replay, not write twice', async () => {
+    const keys: string[] = [];
+    let cut = true;
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      keys.push(keyOf(init));
+      if (cut) return { ok: true, status: 200, headers: new Headers(), text: () => Promise.reject(new TypeError('network error')) } as unknown as Response;
+      return { ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify({ status: 'success', data: {} }) } as unknown as Response;
+    }) as unknown as typeof fetch;
+    const { result } = renderHook(() => useCommand('customer.create'));
+    await act(async () => { await result.current.run({ customer: { name: 'Acme' } }); });
+    assert.ok(result.current.refusal, 'the cut-off answer is reported');
+    cut = false;
+    await act(async () => { await result.current.run({ customer: { name: 'Acme' } }); });
+    assert.equal(keys[1], keys[0]);
   });
 });

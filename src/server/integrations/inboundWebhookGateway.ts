@@ -297,19 +297,25 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
   if (!processor) return { httpStatus: 503, body: { error: 'Inbound webhook processor unavailable for provider; safe to retry' } };
 
   const payloadHash = crypto.createHash('sha256').update(input.rawBody).digest('hex');
-  const hdrId = input.headers['x-shopify-webhook-id'] ?? input.headers['x-webhook-id'] ?? input.headers['x-event-id'];
-  const pId = typeof payload.id === 'string' ? payload.id.trim() : typeof payload.id === 'number' && providerRaw !== 'shopify' ? String(payload.id) : '';
-  const externalEventId =
-    (typeof hdrId === 'string' && hdrId.trim()) ||
-    (providerRaw !== 'shopify' && pId) ||
-    (typeof payload.eventId === 'string' && payload.eventId.trim()) ||
-    `sha256_${payloadHash}`;
+  // #1316 L2: the dedupe key comes only from what the signature covers. Every scheme above signs the body (and the
+  // timestamp), never `x-shopify-webhook-id` / `x-webhook-id` / `x-event-id`, so a captured, validly signed body
+  // replayed with a fresh header id used to get a new inbox row and run again. Now: the body's own event id when it has
+  // one (not for Shopify, whose `id` is the order or product, not the delivery), otherwise the hash of the signed body,
+  // so the same body is the same event whatever the headers say. Shopify sends one order body under several topics
+  // (orders/paid, orders/updated), so its key also carries the topic: a replay can at most reach each topic once.
   const topic = input.headers['x-shopify-topic'];
   const eventType =
     (providerRaw === 'shopify' && typeof topic === 'string' && topic.trim()) ||
     (typeof payload.type === 'string' && payload.type.trim()) ||
     (typeof payload.event === 'string' && payload.event.trim()) ||
     'webhook.received';
+  const pId = typeof payload.id === 'string' ? payload.id.trim() : typeof payload.id === 'number' ? String(payload.id) : '';
+  const externalEventId =
+    (providerRaw !== 'shopify' && pId) ||
+    (typeof payload.eventId === 'string' && payload.eventId.trim()) ||
+    (providerRaw === 'shopify'
+      ? `sha256_${crypto.createHash('sha256').update(`${eventType}\n`).update(input.rawBody).digest('hex')}`
+      : `sha256_${payloadHash}`);
 
   const inboxId = integrationInboxEventDocId({
     workspaceId: connection.workspaceId,

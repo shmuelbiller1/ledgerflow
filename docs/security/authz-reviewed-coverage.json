@@ -23285,7 +23285,7 @@
     },
     {
       "id": "express-route:src/server/routes/logsUploadRoutes.ts:app.post \"/api/upload-bank-csv\"#1",
-      "fingerprint": "3f8db08432bc9ec66678d6b7c16ae29163aa5a7760aa272ccfa277d32ff21b01",
+      "fingerprint": "5b77fc7940ebb579585b43dc4b650d231f9c2069431b2c974eaa8596d8ff86fe",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -23302,10 +23302,11 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts",
+        "src/tests/aup30-bank-csv-fail-closed.test.ts"
       ],
-      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution. Re-reviewed for #1328 (#1316 M2): only the dateOrder=auto branch changed (a DATE_ORDER_AMBIGUOUS code on its 422, month-first evidence); it runs after authenticate and assertWorkspaceAccess, which are unchanged.",
+      "reviewedAtRevision": "1f16c4fb05f7d59add54abe3af37499f28637c2a"
     },
     {
       "id": "express-route:src/server/routes/mathRoutes.ts:mathRouter.post \"/amortization\"#1",
