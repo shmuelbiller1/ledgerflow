@@ -166,7 +166,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
     setError('');
     let receiptDocId = receiptDocumentId.current || '';
     try {
-      const uuid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const uuid = () => globalThis.crypto.randomUUID();
       const identity = billSaveIdentity.current || {
         id: uuid(),
         operationId: uuid().replaceAll('-', ''),
