@@ -173,6 +173,7 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
       return { collectionName, rows };
     }));
     const source = (collectionName: string) => sourceRecords.find(item => item.collectionName === collectionName)?.rows || [];
+    const serviceProjection = await loadReceiptFollowUp(db, workspaceId);
     const attachmentProjection = await db.readRows<{
       id: string; linkedId: string | null; fileName: string | null; createdAt: string | null;
     }>(`select id, data->>'linkedId' as "linkedId", data->>'name' as "fileName", data->>'createdAt' as "createdAt"
@@ -203,7 +204,7 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
       billId: chain.billId, moneyStatus: chain.money.status, settlements: chain.money.settlements,
       paymentIds: chain.money.paymentIds, bankStatus: chain.bank.status,
     }));
-    assert.equal(body.data?.rows.length, 1, JSON.stringify({ body, sources, attachmentProjection, chains }));
+    assert.equal(body.data?.rows.length, 1, JSON.stringify({ body, serviceProjection, sources, attachmentProjection, chains }));
     assert.equal(body.data?.rows[0].attachmentId, `${workspaceId}_receipt`);
     assert.equal(body.data?.rows[0].bankStatus, 'unmatched');
     assert.equal(body.data?.rows[0].amountCents, 100_000);
