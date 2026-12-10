@@ -229,6 +229,14 @@ describe('SEC-13(g): workspace, sandbox, command, Plaid, numbering, contact-merg
       headers: { Authorization: `Bearer ${userToken}` },
     });
     assert.equal(unknownCmd.status, 404);
+
+    // SEC-13(n) / #375: naming two different workspaces (URL param vs JSON body) is refused with 400
+    const spoofedWsPut = await fetch(`${baseUrl}/api/v1/workspaces/ws_a/entity-profiles`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${userToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workspaceId: 'ws_b', profiles: { books: { legalName: 'Spoofed' } } }),
+    });
+    assert.equal(spoofedWsPut.status, 400);
   });
 });
 
@@ -271,9 +279,14 @@ describe(
       const scheduleRes = await ctx.call('GET', '/api/v1/schedule', ctx.tokens.viewerA);
       assert.equal(scheduleRes.status, 200);
 
-      // SEC-13(n): positive accountant save, optimistic revision conflict (409), and URL-param workspaceId precedence
+      // SEC-13(n): mismatched body workspaceId refusal (400), positive accountant/owner saves, and 409 stale revision conflict
+      const spoofedSave = await ctx.call('PUT', `/api/v1/workspaces/${ctx.wsA}/entity-profiles`, ctx.tokens.accountantA, {
+        workspaceId: ctx.wsB,
+        profiles: { books: { legalName: 'Spoofed Foreign Entity Ltd' } },
+      });
+      assert.equal(spoofedSave.status, 400);
+
       const save1 = await ctx.call('PUT', `/api/v1/workspaces/${ctx.wsA}/entity-profiles`, ctx.tokens.accountantA, {
-        workspaceId: ctx.wsB, // spoofed body workspaceId must be overridden by req.params.workspaceId
         profiles: { books: { legalName: 'Alpha Legal Entity Ltd' } },
       });
       assert.equal(save1.status, 200);

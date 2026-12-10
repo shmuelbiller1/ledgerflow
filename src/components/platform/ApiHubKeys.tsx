@@ -16,13 +16,17 @@ import { AVAILABLE_SCOPES } from './ApiHubShared';
 import type { useApiHubModel } from './useApiHubModel';
 import { inBackground } from '../../lib/inBackground';
 import { BRAND_NAME } from '../../config/brand';
+
+const serializeScopes = (scopes: readonly string[]) =>
+  [...scopes].sort((a, b) => a.localeCompare(b)).join(',');
+
 export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel> }) {
  const { formId, currentWorkspace, nowMs, apiKey, isRegenerating, isCopied, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, generateNewKey, revokeKey, renameKey, copyKey, keysError, loadWorkspaceKeys } = model;
  const [openedSnapshot, setOpenedSnapshot] = useState(() => ({
    name: newKeyName,
    expiration,
    perMinute,
-   scopesKey: [...selectedScopes].sort().join(','),
+   scopesKey: serializeScopes(selectedScopes),
  }));
  const [wasOpen, setWasOpen] = useState(false);
  if (showCreateModal && !wasOpen) {
@@ -31,7 +35,7 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
      name: newKeyName,
      expiration,
      perMinute,
-     scopesKey: [...selectedScopes].sort().join(','),
+     scopesKey: serializeScopes(selectedScopes),
    });
  } else if (!showCreateModal && wasOpen) {
    setWasOpen(false);
@@ -40,7 +44,7 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
    newKeyName !== openedSnapshot.name ||
    expiration !== openedSnapshot.expiration ||
    perMinute !== openedSnapshot.perMinute ||
-   [...selectedScopes].sort().join(',') !== openedSnapshot.scopesKey
+   serializeScopes(selectedScopes) !== openedSnapshot.scopesKey
  );
  const closeCreateModal = useGuardedClose(createKeyDirty, 'API key', () => setShowCreateModal(false), showCreateModal);
  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(closeCreateModal, showCreateModal);
