@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { runCommand } from '../../lib/runCommand';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -23,7 +24,7 @@ import { isPostable, calculateTransactionImpact, lineAmount, isRevenueAccount, i
 import { useServerActivity } from '../../hooks/useServerActivity';
 import { countActivity, sumActivity } from '../../lib/periodActivity';
 
-export default function FiscalPeriodManager() {
+function FiscalPeriodManager() {
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspaces = useAuthStore(s => s.workspaces);
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
@@ -300,4 +301,8 @@ export default function FiscalPeriodManager() {
       </div>
     </div>
   );
+}
+
+export default function FiscalPeriodManagerScreen() {
+  return <LinkedRecordBoundary types={['period']}><FiscalPeriodManager /></LinkedRecordBoundary>;
 }

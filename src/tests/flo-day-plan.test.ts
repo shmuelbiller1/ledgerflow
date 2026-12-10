@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Firestore } from '../server/db/firestore';
 import { planMyDay } from '../server/services/floDayPlan';
+import { recordLinksFromTool } from '../lib/assistantRecordLinks';
 
 type Where = [string, string, unknown];
 const reads: Array<{ name: string; filters: Where[] }> = [];
@@ -52,6 +53,9 @@ test('Flo day plan (#1067): overdue invoices, bills due this week, drafts and un
   assert.deepEqual(plan.draftInvoices.items.map(i => i.number), ['INV-5']);
   assert.deepEqual(plan.unmatchedBankLines!.items.map(l => [l.name, l.amountCents]), [['CARD 1234', -4500]]);
   assert.ok(!JSON.stringify(plan).includes('NOT-MINE'), 'another workspace never shows');
+  assert.deepEqual(recordLinksFromTool('plan_my_day', plan).map(link => link.id), ['i2', 'i1', 'i5', 'b1']);
+  assert.ok(!recordLinksFromTool('plan_my_day', plan).some(link => link.id === 'l1'));
+
 });
 
 test('day plan totals stay per currency and each item carries its currency (Codex #1075)', async () => {

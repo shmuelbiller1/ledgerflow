@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { AssetInlineDetails } from './AssetInlineDetails';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -432,4 +433,6 @@ columns={[
   );
 };
 
-export default FixedAssetsView;
+export default function FixedAssetsViewScreen() {
+  return <LinkedRecordBoundary types={['asset']}><FixedAssetsView /></LinkedRecordBoundary>;
+}

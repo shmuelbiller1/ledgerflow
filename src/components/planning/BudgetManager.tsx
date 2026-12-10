@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { RecordInlineField } from '../ui/RecordInlineField';
 import { useDialog } from '../../hooks/useDialog';
 import { isPostable, lineAmount } from '../../lib/txFilters';
@@ -44,7 +45,7 @@ import { BUDGETS_TEXT } from '../../lib/i18n/screens/budgetsText';
 
 
 
-export default function BudgetManager() {
+function BudgetManager() {
   const formId = useId();
   const budgetText = useScreenText(BUDGETS_TEXT);
   const periodLabel = (period: string) => ({
@@ -470,4 +471,8 @@ export default function BudgetManager() {
       </AnimatePresence>
     </div>
   );
+}
+
+export default function BudgetManagerScreen() {
+  return <LinkedRecordBoundary types={['budget']}><BudgetManager /></LinkedRecordBoundary>;
 }

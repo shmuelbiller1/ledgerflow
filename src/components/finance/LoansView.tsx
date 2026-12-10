@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 /**
  * Loans (A-2, K-30, AI #3): a loan the workspace owes, its schedule, and the two things it posts.
  *
@@ -128,7 +129,7 @@ function loanSummary(loan: Loan, outstandingCents: number, money: (cents: number
   return `${money(loan.principalCents)} from ${loan.lender} at ${formatLoanRate(loan.annualRate)}, ${term}. ${money(outstandingCents)} still owed.`;
 }
 
-export default function LoansView() {
+function LoansView() {
   const reportText = useReportText();
   const { loading } = useLedgerCollections('loans');
   const dataHealth = useScreenDataHealth(['loans']);
@@ -563,4 +564,8 @@ export default function LoansView() {
       </div>
     </div>
   );
+}
+
+export default function LoansViewScreen() {
+  return <LinkedRecordBoundary types={['loan']}><LoansView /></LinkedRecordBoundary>;
 }

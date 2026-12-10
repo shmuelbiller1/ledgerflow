@@ -8898,16 +8898,19 @@
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:endGuestDatabase#1",
-      "fingerprint": "f7a17bd0ad9ea33f78810396848e5349bc2949fbd83daa0868f22735bea2b10a",
+      "fingerprint": "7f5e24e4f1d3e7be314b4a8e988d64d64e82f3019e92ec3e6080031cf7953f0f",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
-        "src/tests/security-browser-client.test.ts"
+        "src/tests/security-browser-client.test.ts",
+        "src/tests/guest-company-session.test.tsx",
+        "src/tests/flo11-inventory-session.test.tsx",
+        "src/tests/flo11-project-direct-lookup.test.tsx"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper endGuestDatabase (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "f7a17bd0ad9ea33f78810396848e5349bc2949fbd83daa0868f22735bea2b10a",
+      "assertions": "SEC-13(k): browser-local guest store helper endGuestDatabase (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. AI #6 lifecycle follow-up: start creates a distinct local session and notifies subscribers; end clears the session, tables, listeners and tab storage. The observer isolation test verifies a throwing subscriber cannot interrupt exit; UI tests verify a replacement session discards stale editor and record state. Independent review requested.",
+      "reviewedAtRevision": "43bf8b90276003f9e228578ad65cc5f2b9f38d31",
+      "reviewedFingerprint": "7f5e24e4f1d3e7be314b4a8e988d64d64e82f3019e92ec3e6080031cf7953f0f",
       "reviewedPolicy": "browser-rls"
     },
     {
@@ -9024,16 +9027,19 @@
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:startGuestDatabase#1",
-      "fingerprint": "56508a8753b851a0a73bb9927642347f4bbbf70cb10667ee426d49f623ecd205",
+      "fingerprint": "3a170219ab3637e3f2bab7766492369c33d4f76d2746c3f575c8ae227bd8e1a0",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
-        "src/tests/security-browser-client.test.ts"
+        "src/tests/security-browser-client.test.ts",
+        "src/tests/guest-company-session.test.tsx",
+        "src/tests/flo11-inventory-session.test.tsx",
+        "src/tests/flo11-project-direct-lookup.test.tsx"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper startGuestDatabase (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "56508a8753b851a0a73bb9927642347f4bbbf70cb10667ee426d49f623ecd205",
+      "assertions": "SEC-13(k): browser-local guest store helper startGuestDatabase (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. AI #6 lifecycle follow-up: start creates a distinct local session and notifies subscribers; end clears the session, tables, listeners and tab storage. The observer isolation test verifies a throwing subscriber cannot interrupt exit; UI tests verify a replacement session discards stale editor and record state. Independent review requested.",
+      "reviewedAtRevision": "43bf8b90276003f9e228578ad65cc5f2b9f38d31",
+      "reviewedFingerprint": "3a170219ab3637e3f2bab7766492369c33d4f76d2746c3f575c8ae227bd8e1a0",
       "reviewedPolicy": "browser-rls"
     },
     {

@@ -1,10 +1,11 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import React from 'react';
 import { useReconciliationModel } from './useReconciliationModel';
 import { ReconciliationView } from './ReconciliationView';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 
-export default function Reconciliation() {
+function Reconciliation() {
   const model = useReconciliationModel();
   // A-235: matching reads entries, accounts and the bank feed (not saved reconciliations). When one of
   // them did not arrive, say so above the screen instead of showing an empty match list.
@@ -21,4 +22,8 @@ export default function Reconciliation() {
       <ReconciliationView {...model} />
     </div>
   );
+}
+
+export default function ReconciliationScreen() {
+  return <LinkedRecordBoundary types={['reconciliation']}><Reconciliation /></LinkedRecordBoundary>;
 }
