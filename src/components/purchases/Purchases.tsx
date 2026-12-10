@@ -60,6 +60,7 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import { useUIStore } from '../../stores/useUIStore';
 import { inBackground } from '../../lib/inBackground';
+import { ReceiptFollowUpInbox } from './ReceiptFollowUpInbox';
 
 const NO_VENDORS: Vendor[] = [];
 const NO_BILLS: Bill[] = [];
@@ -531,6 +532,7 @@ export default function Purchases() {
         title={purchasesText('page.title', 'Purchases & AP')}
         description={purchasesText('page.description', 'Bills from vendors, the vendors themselves and what you owe them.')}
       >
+        {activeSubTab === 'bills' && <ReceiptFollowUpInbox />}
         {activeSubTab === 'bills' && canEditContacts && (
           <button
             type="button"

@@ -3,12 +3,6 @@ import fs from 'fs';
 import path from 'path';
 import { screenBudgets, type ScreenBudget } from '../scripts/screen-speed.mjs';
 
-declare global {
-  interface Window {
-    __f6SlowScreenMs?: Promise<number>;
-  }
-}
-
 const budgets = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'perf/budgets.json'), 'utf8'));
 const SCREENS: ScreenBudget[] = screenBudgets(budgets);
 // Hard regression multiplier over perf/budgets.json firstRenderMs (catches runaway O(N^2) / synchronous stalls while tolerating shared CI CPU jitter)
@@ -28,7 +22,7 @@ test('F-6: slow-screen finder measures first-render timing across all 20 registe
   test.setTimeout(240_000);
   expect(SCREENS.length).toBe(20);
 
-  // Warm lazy chunks once on a throwaway context so measurements reflect execution + paint rather than cold disk/network compile
+  // Warm all lazy chunks in the same browser context so measured fresh pages reuse its cache.
   const warmContext = await browser.newContext();
   const warmPage = await warmContext.newPage();
   await prepareContextPage(warmPage);
@@ -39,8 +33,8 @@ test('F-6: slow-screen finder measures first-render timing across all 20 registe
       : warmPage.locator('#main-content').getByRole('heading', { level: 1 }).first();
     await expect(heading).toBeVisible({ timeout: 30_000 });
   }
-  await warmContext.close();
-
+  const pageErrors: string[] = [];
+  warmPage.on('pageerror', (err) => pageErrors.push(err.message));
   const results: Array<{
     name: string;
     tab: string;
@@ -50,48 +44,46 @@ test('F-6: slow-screen finder measures first-render timing across all 20 registe
   }> = [];
 
   for (const screen of SCREENS) {
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    const pageErrors: string[] = [];
-    page.on('pageerror', (err) => pageErrors.push(err.message));
-    await prepareContextPage(page);
+    // Reset to a different, already-warmed screen so this measures the target screen's render,
+    // not cold Vite startup or network/chunk compilation.
+    const resetScreen = SCREENS.find(candidate => candidate.tab !== screen.tab)!;
+    await warmPage.evaluate(tab => { window.location.hash = `#${tab}`; }, resetScreen.tab);
+    const resetHeading = resetScreen.heading
+      ? warmPage.getByRole('heading', { level: 1, name: resetScreen.heading, exact: true })
+      : warmPage.locator('#main-content').getByRole('heading', { level: 1 }).first();
+    await expect(resetHeading).toBeVisible({ timeout: 30_000 });
 
-    await page.addInitScript((expectedHeading: string | null) => {
-      window.__f6SlowScreenMs = new Promise<number>((resolve) => {
-        const matches = () => {
-          const scope = expectedHeading ? document : document.getElementById('main-content');
-          if (!scope) return false;
-          for (const h of scope.querySelectorAll('h1')) {
-            if (!expectedHeading || (h.textContent || '').trim() === expectedHeading) {
-              const r = h.getBoundingClientRect();
-              if (r.width > 0 && r.height > 0) return true;
-            }
+    const measuredMs = await warmPage.evaluate(({ tab, expectedHeading }) => new Promise<number>((resolve) => {
+      const matches = () => {
+        const scope = expectedHeading ? document : document.getElementById('main-content');
+        if (!scope) return false;
+        for (const h of scope.querySelectorAll('h1')) {
+          if (!expectedHeading || (h.textContent || '').trim() === expectedHeading) {
+            const rect = h.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) return true;
           }
-          return false;
-        };
-        const finish = () => requestAnimationFrame(() => resolve(Math.round(performance.now())));
-        if (matches()) {
-          finish();
-          return;
         }
-        const observer = new MutationObserver(() => {
-          if (matches()) {
-            observer.disconnect();
-            finish();
-          }
-        });
-        observer.observe(document, { childList: true, subtree: true, attributes: true });
-      });
-    }, screen.heading);
+        return false;
+      };
+      const startedAt = performance.now();
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        observer.disconnect();
+        requestAnimationFrame(() => resolve(Math.round(performance.now() - startedAt)));
+      };
+      const observer = new MutationObserver(() => { if (matches()) finish(); });
+      observer.observe(document, { childList: true, subtree: true, attributes: true });
+      window.location.hash = `#${tab}`;
+      if (matches()) finish();
+    }), { tab: screen.tab, expectedHeading: screen.heading });
 
-    await page.goto(`/#${screen.tab}`);
     const heading = screen.heading
-      ? page.getByRole('heading', { level: 1, name: screen.heading, exact: true })
-      : page.locator('#main-content').getByRole('heading', { level: 1 }).first();
+      ? warmPage.getByRole('heading', { level: 1, name: screen.heading, exact: true })
+      : warmPage.locator('#main-content').getByRole('heading', { level: 1 }).first();
     await expect(heading).toBeVisible({ timeout: 30_000 });
-    const measuredMs = await page.evaluate(() => window.__f6SlowScreenMs!);
     expect(pageErrors, `${screen.name} page errors`).toEqual([]);
-    await context.close();
 
     results.push({
       name: screen.name,
@@ -101,6 +93,7 @@ test('F-6: slow-screen finder measures first-render timing across all 20 registe
       measuredMs,
     });
   }
+  await warmContext.close();
 
   const ranked = [...results].sort((a, b) => b.measuredMs - a.measuredMs);
   await testInfo.attach('slow-screen-finder-report.json', {

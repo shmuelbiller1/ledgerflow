@@ -3,9 +3,9 @@
 ## You were told "You are agent #N" — do this
 
 1. **Find your row** in the table in [`CURRENT_WORK.md`](CURRENT_WORK.md) §1. It gives your lane, your branch
-   prefix and the name of your queue. Your queue is the section with your number in
-   `docs/coordination/AI-<N>.md` (index: [`docs/COORDINATION.md`](docs/COORDINATION.md); AI #1's is [`docs/TRACKER.md`](docs/TRACKER.md)).
-   No row for your number? Take the first spare queue (#13, #15, #16 or #17), and say so under "Messages".
+   prefix and your active queue file. The authoritative ordered queue is `docs/coordination/AI-<N>.md`
+   (index: [`docs/COORDINATION.md`](docs/COORDINATION.md); AI #1's is [`docs/TRACKER.md`](docs/TRACKER.md)).
+   If your number has no active row, ask AI #1 to assign one; do not pick from a historical queue.
 2. **Check your own open PRs** (any PR titled or branched with your number). Fix what was sent back; never redo work already in a PR.
 3. **Keep your queue true:** tick `[x]` every item that is already done, with the PR or commit.
 4. **Work through your queue, top to bottom, on one branch and one PR for the session** (one commit per task;
@@ -14,8 +14,8 @@
    runs the full suite. **Open the PR as a draft** and mark it ready for review only when the batch is done: a draft
    runs the quick CI tier, ready runs the full tier (owner, 9 Dec; [`docs/CI_STRATEGY.md`](docs/CI_STRATEGY.md)
    "Draft tier"). Do not stop after one task; do not take items from another AI's queue.
-5. **After each task,** write a message as a new file in `docs/coordination/messages/` (`YYYY-MM-DD-ai<N>-topic.md`), starting "AI #N:".
-   When fewer than two items are left, say so there; AI #1 refills the queue.
+5. **After each task,** write a message as a new file in `docs/coordination/messages/` (`YYYY-MM-DD-ai<N>-topic.md`), following [`docs/coordination/messages/README.md`](docs/coordination/messages/README.md).
+   When fewer than two items are left, say so in that message file; AI #1 refills the queue.
 
 Never: merge your own PR (AI #1 merges); skip, disable or quarantine a test; weaken a test, an authorization
 check, a financial safeguard or an architectural boundary to finish a task.

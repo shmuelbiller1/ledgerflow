@@ -94,5 +94,34 @@ also begins to be owed on its own date: asked about a day before it, nothing is 
 
 ## Access
 
-Nothing here adds a route or widens access: the same workspace reads as the bills, the attachment index
-and the bank lines. The screen that renders the chain is AI #6's lane.
+## Receipt follow-up inbox (AI #7, B-6)
+
+The Purchases screen's **Receipts to match** action opens a read-only inbox. `GET
+/api/v1/workspaces/:workspaceId/receipt-follow-up` is mounted behind the workspace-member role gate (owner,
+accountant, bookkeeper, viewer). The server reads bills, payments, payment allocations and bank lines with an
+explicit workspace filter. Receipt metadata uses a SQL projection over `documents` (id, linked bill, name and
+server-recorded creation date only); it never selects or returns the stored file bytes or URL. All five reads are
+capped at 50,000 rows and the visible inbox at 500; any cap marks the answer incomplete. The screen labels
+unconfirmed rows "Bank match not checked", shows a partial-data warning, supports retry and uses the shared B-6
+model for every match conclusion. The receipt itself is re-read by exact id through the browser's RLS-protected
+documents read, then checked against the current workspace and bill link before a safe embedded preview/download.
+Changing workspace/account identity closes the inbox and stale reads are discarded.
+
+Only receipts recorded at least 14 days earlier are considered; they are sorted oldest first. A receipt is shown
+when its bill has a payment to reconcile and no positive matched bank-line evidence was found. Bills with no
+payment are not treated as missing bank matches; missing bill or capped payment evidence stays explicitly
+"not checked". A bill with a matched line is omitted even if another source reached a cap. No migration or
+posting change is involved.
+
+Independent audit required: `src/server/routes/receiptFollowUpRoutes.ts` (`GET /:workspaceId/receipt-follow-up`),
+`src/server/services/receiptFollowUpService.ts` (`loadReceiptFollowUp`, `workspaceRows`, `attachmentRows`),
+`src/server/routes/workspaceRoutes.ts` (workspace role mount), `src/components/purchases/ReceiptFollowUpInbox.tsx`
+(`readReceiptDocument`, `openReceipt`), and `src/lib/receiptBillLinkage.ts` (`billReceiptChain`,
+`receiptBillLinkage`). Check the data boundary (authenticated workspace member only; foreign workspace and signed-out
+requests disclose no receipt data; exact-document RLS re-read), the metadata-only SQL projection and server caps,
+and that the bill→payment→bank chain continues to use immutable allocation rows and explicit matched transaction
+ids. In particular, no payment is not an unmatched bank payment, partial/multiple allocations and reversal rows
+remain represented, positive matches remain positive under incomplete reads, and no monetary calculation or write
+was added. Evidence is in `src/tests/b6-receipt-follow-up.test.ts`,
+`src/tests/b6-receipt-follow-up-ui.test.tsx`, `e2e/b6-receipt-follow-up.spec.ts`, and
+`src/tests/b6-receipt-bill-linkage.test.ts`.

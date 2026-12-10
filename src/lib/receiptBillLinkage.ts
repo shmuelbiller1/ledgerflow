@@ -145,8 +145,8 @@ export function receiptsOf(billId: string, receipts: readonly ReceiptLinkRow[]):
  * the same question of the same rows, so it reads them through here rather than keeping a second copy of the
  * "only `linkedCollection: 'bills'` counts" rule.
  */
-export function receiptsByBill(receipts: readonly ReceiptLinkRow[]): Map<string, ReceiptLinkRow[]> {
-  const grouped = new Map<string, ReceiptLinkRow[]>();
+export function receiptsByBill<T extends ReceiptLinkRow>(receipts: readonly T[]): Map<string, T[]> {
+  const grouped = new Map<string, T[]>();
   for (const link of receipts) {
     if (link.linkedCollection !== 'bills' || !link.linkedId) continue;
     const list = grouped.get(link.linkedId);
@@ -251,7 +251,7 @@ export function billReceiptChain(bill: Bill, input: Omit<LinkageInput, 'bills'>)
   // every settling payment's posting must be resolvable before a bank line can be called unmatched; a bill
   // settled by its own posting is off the bank hop entirely (no payment posting exists to match), and a bill
   // nothing has settled yet has no money to look for on the statement at all
-  const bankComplete = payable && input.complete.allocations && input.complete.bankLines
+  const bankComplete = payable && paymentIds.length > 0 && input.complete.allocations && input.complete.bankLines
     && transactionIds.length === paymentIds.length;
   const bank: ReceiptChain['bank'] = matched.length
     ? { status: 'matched', lineIds: matched.map(line => line.id).sort(byCodeUnit), transactionIds }
@@ -275,7 +275,50 @@ export function billReceiptChain(bill: Bill, input: Omit<LinkageInput, 'bills'>)
 /** The chain for every bill in view. Only rows whose `kind` is a bill are read as bills. */
 export function receiptBillLinkage(input: LinkageInput): LinkageReport {
   const bills = input.bills.filter(bill => String((bill as { kind?: unknown }).kind ?? 'bill') === 'bill');
-  const chains = bills.map(bill => billReceiptChain(bill, input));
+  const receiptsByBillId = receiptsByBill(input.receipts);
+  const allocationsByBillId = new Map<string, AllocationRow[]>();
+  for (const row of input.allocations) {
+    const billId = String(row.documentId ?? '');
+    if (!billId) continue;
+    const rows = allocationsByBillId.get(billId);
+    if (rows) rows.push(row);
+    else allocationsByBillId.set(billId, [row]);
+  }
+  const paymentRowsById = new Map<string, Array<{ index: number; row: PaymentRow }>>();
+  input.payments.forEach((row, index) => {
+    const rows = paymentRowsById.get(row.id);
+    const entry = { index, row };
+    if (rows) rows.push(entry);
+    else paymentRowsById.set(row.id, [entry]);
+  });
+  const bankLinesByTransactionId = new Map<string, BankLineRow[]>();
+  for (const line of input.bankLines) {
+    if (line.status !== 'matched' || typeof line.matchedTransactionId !== 'string') continue;
+    const lines = bankLinesByTransactionId.get(line.matchedTransactionId);
+    if (lines) lines.push(line);
+    else bankLinesByTransactionId.set(line.matchedTransactionId, [line]);
+  }
+
+  const chains = bills.map(bill => {
+    const allocations = allocationsByBillId.get(bill.id) || [];
+    const settlements = settlementsAsOf(bill, allocations, input.asOf);
+    const paymentIds = new Set(settlements.flatMap(row => row.paymentId ? [row.paymentId] : []));
+    const payments = [...paymentIds].flatMap(id => paymentRowsById.get(id) || [])
+      .sort((a, b) => a.index - b.index)
+      .map(entry => entry.row);
+    const transactionIds = new Set(payments.flatMap(payment => {
+      const id = ledgerTransactionOf(payment, settlements);
+      return id ? [id] : [];
+    }));
+    const bankLines = [...transactionIds].flatMap(id => bankLinesByTransactionId.get(id) || []);
+    return billReceiptChain(bill, {
+      ...input,
+      receipts: receiptsByBillId.get(bill.id) || [],
+      allocations,
+      payments,
+      bankLines,
+    });
+  });
   const count = (predicate: (chain: ReceiptChain) => boolean) => chains.filter(predicate).length;
   return {
     chains,
@@ -288,8 +331,8 @@ export function receiptBillLinkage(input: LinkageInput): LinkageReport {
       receiptsMissing: count(chain => chain.money.status !== 'not-payable' && chain.receipt.status === 'missing'),
       receiptsNotChecked: count(chain => chain.money.status !== 'not-payable' && chain.receipt.status === 'not-checked'),
       // the money totals count what is owed, so the bank totals do too: a non-payable bill is in neither
-      bankUnmatched: count(chain => chain.money.status !== 'not-payable' && chain.bank.status === 'unmatched'),
-      bankNotChecked: count(chain => chain.money.status !== 'not-payable' && chain.bank.status === 'not-checked'),
+      bankUnmatched: count(chain => chain.money.paymentIds.length > 0 && chain.bank.status === 'unmatched'),
+      bankNotChecked: count(chain => chain.money.paymentIds.length > 0 && chain.bank.status === 'not-checked'),
     },
   };
 }
