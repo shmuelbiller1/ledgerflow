@@ -49,6 +49,7 @@ import { createOperationalReportRouter } from '../server/routes/operationalRepor
 import { createRegisteredReportRouter } from '../server/routes/registeredReportRoutes';
 import { reportScheduleRouter } from '../server/routes/reportScheduleRoutes';
 import { returnAuthorizationRouter } from '../server/routes/returnAuthorizationRoutes';
+import { receiptFollowUpRouter } from '../server/routes/receiptFollowUpRoutes';
 import {
   allocationRuleRouter,
   approvalDelegateRouter,
@@ -150,8 +151,9 @@ const SLICE_D_JSON_ROUTES: readonly Sec13RouteSpec[] = [
   { label: 'twoStepPolicyRouter PUT /two-step', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/security/two-step`, body: () => ({ required: false }), refusedRole: 'accountant' },
   { label: 'twoStepPolicyRouter PUT /two-person', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/security/two-person`, body: () => ({ on: false }), refusedRole: 'accountant' },
 
-  // attachmentRoutes.ts (1), budgetControlRoutes.ts (1), incomingEventRoutes.ts (1)
+  // attachmentRoutes.ts (1), receiptFollowUpRoutes.ts (1), budgetControlRoutes.ts (1), incomingEventRoutes.ts (1)
   { label: 'attachmentRouter DELETE /:attachmentId', method: 'DELETE', path: (ws) => `/api/v1/workspaces/${ws}/attachments/att_missing`, refusedRole: null },
+  { label: 'receiptFollowUpRouter GET /', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/receipt-follow-up`, refusedRole: null },
   { label: 'budgetControlRouter PUT /', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/budget-control`, body: () => ({ budgetControl: 'warn' }), refusedRole: 'accountant' },
   { label: 'incomingEventRouter GET /', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/incoming-events`, refusedRole: 'bookkeeper' },
 
@@ -209,6 +211,7 @@ describe('SEC-13(d) Workspace, report & upload routes — signed-out HTTP gate',
     wsRouter.use('/:workspaceId/tags', tagRouter);
     wsRouter.use('/:workspaceId/security', twoStepPolicyRouter);
     wsRouter.use('/:workspaceId/attachments', attachmentRouter);
+    wsRouter.use('/:workspaceId/receipt-follow-up', receiptFollowUpRouter);
     wsRouter.use('/:workspaceId/budget-control', budgetControlRouter);
     wsRouter.use('/:workspaceId/incoming-events', incomingEventRouter);
 
@@ -244,8 +247,8 @@ describe('SEC-13(d) Workspace, report & upload routes — signed-out HTTP gate',
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
-  test('all 66 slice-(d) routes (65 JSON/GET + multipart /api/upload-bank-csv) refuse signed-out callers with 401', async () => {
-    assert.equal(SLICE_D_JSON_ROUTES.length, 65);
+  test('all 67 slice-(d) routes (66 JSON/GET + multipart /api/upload-bank-csv) refuse signed-out callers with 401', async () => {
+    assert.equal(SLICE_D_JSON_ROUTES.length, 66);
     await verifyUnauthenticatedGate(baseUrl, SLICE_D_JSON_ROUTES);
 
     // 66th route: multipart POST /api/upload-bank-csv
@@ -291,7 +294,7 @@ describe(
       }
     });
 
-    test('all 66 slice-(d) routes refuse cross-workspace callers and enforce role gates', async () => {
+    test('all 67 slice-(d) routes refuse cross-workspace callers and enforce role gates', async () => {
       await verifyCrossWorkspaceAndRoleGates(ctx, SLICE_D_JSON_ROUTES);
 
       // 66th route: multipart POST /api/upload-bank-csv refuses cross-workspace upload
