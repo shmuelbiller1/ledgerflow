@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { AlertTriangle, Clock3, ExternalLink, FileText, Inbox, RotateCw, Search, X } from 'lucide-react';
+import { AlertTriangle, Clock3, Download, ExternalLink, FileText, Inbox, RotateCw, Search, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { getDoc, doc } from '../../lib/db/firestore';
@@ -10,6 +10,7 @@ import type { Attachment } from '../../lib/attachments';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import { formatCurrency } from '../../lib/utils';
 import { receiptDocumentMatches, type ReceiptFollowUpResult, type ReceiptFollowUpRow } from '../../lib/receiptFollowUp';
+import { buildReceiptFollowUpCsv, receiptFollowUpCsvFilename } from '../../lib/receiptFollowUpCsv';
 import { LoadingState } from '../ui/LoadingState';
 
 type LoadState = 'loading' | 'ready' | 'failed';
@@ -133,6 +134,19 @@ function ReceiptFollowUpDialog({
   }, [workspaceId, uid, retry]);
 
 
+  const exportVisibleRows = () => {
+    if (!result || visibleRows.length === 0) return;
+    const blob = new Blob([buildReceiptFollowUpCsv(visibleRows)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = receiptFollowUpCsvFilename(result.asOf);
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
   const openReceipt = async (row: ReceiptFollowUpRow) => {
     if (openingId) return;
     setOpeningId(row.attachmentId);
@@ -169,6 +183,11 @@ function ReceiptFollowUpDialog({
             <p className="mt-1 text-sm text-[var(--muted)]">Receipts at least 14 days old with a bill payment that has no confirmed bank-line match, oldest first.</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            {state === 'ready' && <button type="button" onClick={exportVisibleRows} disabled={visibleRows.length === 0}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold hover:bg-[var(--elevated)] disabled:opacity-50"
+              aria-label="Export visible receipts as CSV">
+              <Download size={15} aria-hidden="true" /> Export CSV
+            </button>}
             {state === 'ready' && <button type="button" onClick={() => { setError(''); setState('loading'); setRetry(value => value + 1); }}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold hover:bg-[var(--elevated)]" aria-label="Refresh receipt follow-up">
               <RotateCw size={15} aria-hidden="true" /> Refresh

@@ -5,6 +5,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ReceiptFollowUpInbox } from '../components/purchases/ReceiptFollowUpInbox';
 import { receiptDocumentMatches } from '../lib/receiptFollowUp';
+import { buildReceiptFollowUpCsv, receiptFollowUpCsvFilename } from '../lib/receiptFollowUpCsv';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -35,6 +36,22 @@ const response = (over: Partial<ReceiptFollowUpResult> = {}) => ({
     asOf: '2026-12-09T09:00:00.000Z',
     ...over,
   },
+});
+
+test('CSV export quotes metadata, neutralizes spreadsheet formulas, and includes no file URL', () => {
+  const row: ReceiptFollowUpResult['rows'][number] = {
+    attachmentId: 'receipt-1', billId: 'bill-1', billNumber: 'B-1', vendorName: 'Paper Co',
+    receiptName: '=HYPERLINK("https://example.test")', receivedAt: '2026-11-01T09:00:00.000Z', ageDays: 38,
+    amountCents: 100_000, currency: 'USD', bankStatus: 'unmatched',
+  };
+  const csv = buildReceiptFollowUpCsv([row]);
+  assert.ok(csv.startsWith('"Receipt","Vendor","Bill"'));
+  assert.ok(csv.includes('"\'=HYPERLINK(""https://example.test"")"'), 'formula-like metadata is prefixed before CSV quoting');
+  assert.ok(csv.includes('"Paper Co"'));
+  assert.ok(csv.includes('"No bank line matched"'));
+  assert.equal(csv.includes('fileUrl'), false);
+  assert.equal(receiptFollowUpCsvFilename('2026-12-09T12:00:00Z'), 'receipt-follow-up-2026-12-09.csv');
+  assert.equal(receiptFollowUpCsvFilename('invalid'), 'receipt-follow-up-export.csv');
 });
 
 test('the file pointer must still match the current workspace and exact bill before preview', () => {
