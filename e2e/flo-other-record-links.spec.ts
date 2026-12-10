@@ -67,3 +67,26 @@ test('desktop payment: retry, explicit JPY figure and back to list', async ({ pa
   expect(errors).toEqual([]);
   expect(requests).toEqual([]);
 });
+
+test('phone recent records show a scoped name without loading a whole collection', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const workspaceId = 'flo-recent-phone';
+  const { errors, requests } = await mountJourney(page, { workspaceId, role: 'viewer', ledger: {}, mounts: [
+    { module: '/src/components/layout/CommandPalette.tsx', props: { isOpen: true } },
+  ] });
+  const reads: string[] = [];
+  await page.route('**/rest/v1/payments**', route => {
+    reads.push(route.request().url());
+    return route.fulfill({ json: new URL(route.request().url()).searchParams.has('id')
+      ? [{ id: 'p1', data: { workspaceId, number: 'PAY-27' } }] : [] });
+  });
+  await page.evaluate(async () => {
+    const { useRecentRecordsStore } = await import('/src/stores/useRecentRecordsStore.ts');
+    useRecentRecordsStore.setState({ records: [{ type: 'payment', id: 'p1' }] });
+  });
+  await expect(page.getByRole('button', { name: /Payment PAY-27/ })).toBeVisible();
+  expect(reads.length).toBeGreaterThan(0);
+  expect(reads.every(url => new URL(url).searchParams.has('id'))).toBe(true);
+  expect(errors).toEqual([]);
+  expect(requests).toEqual([]);
+});
