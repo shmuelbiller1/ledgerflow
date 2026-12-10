@@ -1,5 +1,6 @@
-import { AutoRule, ChartAccount, Transaction, TransactionLine } from '../types';
+import { AutoRule, ChartAccount, DimensionNode, Transaction, TransactionLine } from '../types';
 import { lineLabel } from './canonicalLineDimensions';
+import { lineLabelIsOneOf, withLineLabel } from './dimensionUtils';
 import { resolveAccountRole } from './accountUtils';
 import { isCashAccount, isPostable, isTransactionInDateRange } from './txFilters';
 
@@ -113,7 +114,8 @@ export function evaluateRuleCondition(rule: AutoRule, tx: Transaction): boolean 
   return true;
 }
 
-export interface RuleActionContext { workspaceId: string; accounts: ChartAccount[]; currency?: string }
+/** `nodes`: the workspace's label values, so a rule's class/location/project name is stored as its node (ARCH-2). */
+export interface RuleActionContext { workspaceId: string; accounts: ChartAccount[]; currency?: string; nodes?: readonly DimensionNode[] }
 export interface RuleRecategorization { id: string; bankAccountId: string; toAccountId: string; expectedUpdatedAt?: string }
 export interface RuleActionResult { modifiedTx: Transaction; changes: string[]; recategorization?: RuleRecategorization; error?: string }
 
@@ -184,6 +186,7 @@ export function applyRuleAction(rule: AutoRule, tx: Transaction, context?: RuleA
   const act = rule.action;
   if (!act) return { modifiedTx: tx, changes };
 
+  const labelsSet = new Set<'project' | 'class' | 'location'>();
   const updatedLines: TransactionLine[] = (tx.lines || []).map(line => {
     const newLine: TransactionLine = { ...line };
 
@@ -195,16 +198,17 @@ export function applyRuleAction(rule: AutoRule, tx: Transaction, context?: RuleA
       newLine.accountId = act.targetNodeId;
     }
 
-    if (act.targetProject && line.project !== act.targetProject) {
-      newLine.project = act.targetProject;
-    }
-
-    if (act.targetClass && line.class !== act.targetClass) {
-      newLine.class = act.targetClass;
-    }
-
-    if (act.targetLocation && line.location !== act.targetLocation) {
-      newLine.location = act.targetLocation;
+    // ARCH-2: a label is compared by name and set through the line's map. Set on the old field alone, the ledger door
+    // put the map's value back (the rule changed nothing); compared with the old field, which holds the node id since
+    // step 1, a line already labelled looked different and was rewritten on every run.
+    const labels: Array<['project' | 'class' | 'location', string | undefined]> = [
+      ['project', act.targetProject], ['class', act.targetClass], ['location', act.targetLocation],
+    ];
+    for (const [id, target] of labels) {
+      const name = target?.trim();
+      if (!name || lineLabelIsOneOf(newLine, id, [name], context?.nodes)) continue;
+      Object.assign(newLine, withLineLabel(newLine, id, name, context?.nodes));
+      labelsSet.add(id);
     }
 
     if (act.targetDimensions) {
@@ -246,6 +250,10 @@ export function applyRuleAction(rule: AutoRule, tx: Transaction, context?: RuleA
     modifiedTx.projectId = act.targetProject;
     changes.push(`Set project to "${act.targetProject}"`);
   }
+
+  if (labelsSet.has('project') && !changes.some(c => c.startsWith('Set project to'))) changes.push(`Set project to "${act.targetProject!.trim()}"`);
+  if (labelsSet.has('class')) changes.push(`Set class to "${act.targetClass!.trim()}"`);
+  if (labelsSet.has('location')) changes.push(`Set location to "${act.targetLocation!.trim()}"`);
 
   if (act.descriptionPrefix && !modifiedTx.description.startsWith(act.descriptionPrefix)) {
     modifiedTx.description = `${act.descriptionPrefix}${modifiedTx.description}`;
