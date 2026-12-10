@@ -43,7 +43,7 @@ describe('Applying a template', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Tpl', members: ['owner-1', 'book-1'], roles: { 'book-1': 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Tpl', members: ['owner-1', 'book-1'], roles: { 'book-1': 'bookkeeper' } });
     await db.collection('chartAccounts').doc(`${ws}_old`).set({ workspaceId: ws, name: 'Old account', type: 'asset' });
     const app = express();
     app.use(express.json());

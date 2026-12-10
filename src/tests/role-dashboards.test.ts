@@ -24,7 +24,7 @@ describe('Per-role dashboards (database)', { skip: !process.env.LF_TEST_DATABASE
     const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Dash', members: ['owner-1', 'acct-1'], roles: { 'acct-1': 'accountant' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Dash', members: ['owner-1', 'acct-1'], roles: { 'acct-1': 'accountant' } });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });

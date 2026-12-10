@@ -10,13 +10,14 @@ export interface DiscountMismatchRow {
 /** Current-price review only. Neither historical entitlement nor document-wide discount allocation. */
 export function discountMismatches(input: { invoices: Invoice[]; items: InventoryItem[]; lists: PriceList[]; workspaceId: string; currency: string; startDate: string; endDate: string }) {
   if (!validCustomReportPeriod(input)) throw new Error('Choose a valid report period.');
-  const problem = priceListsProblem(input.lists); if (problem) throw new Error(problem);
+  // A-48: the currency a list without one prices in is the book's, so the report says which it is
+  const problem = priceListsProblem(input.lists, input.currency); if (problem) throw new Error(problem);
   const items = new Map(input.items.filter(item => item.workspaceId === input.workspaceId).map(item => [item.id, item]));
   const rows: DiscountMismatchRow[] = []; let uncomparableLines = 0;
   for (const invoice of input.invoices) {
     const date = (invoice.date || '').slice(0,10);
     if (invoice.workspaceId !== input.workspaceId || !INVOICE_IS_ISSUED.has(invoice.status) || isOpeningBalanceDocument(invoice) || !date || date < input.startDate || date > input.endDate) continue;
-    const list = listForCustomer(input.lists, invoice.customerId), currency = invoice.currency || input.currency;
+    const list = listForCustomer(input.lists, invoice.customerId, invoice.currency || input.currency, input.currency), currency = invoice.currency || input.currency;
     (invoice.items || []).forEach((line, index) => {
       const item = line.itemId ? items.get(line.itemId) : undefined;
       if (!item || currency !== input.currency || !Number.isSafeInteger(item.unitPriceCents) || item.unitPriceCents < 0 || !Number.isSafeInteger(line.rateCents) || line.rateCents < 0) { uncomparableLines++; return; }

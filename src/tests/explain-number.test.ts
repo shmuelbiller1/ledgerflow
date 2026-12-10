@@ -133,7 +133,8 @@ describe('The route', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATA
     const { reportRouter } = await import('../server/routes/reportRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Explain', members: ['owner-1'] });
+    // every real workspace names its currency; the explanation states its total in it (CUR-1, #1081)
+    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Explain', currency: 'USD', members: ['owner-1'] });
     for (const acc of accounts) await db.collection('chartAccounts').doc(`${ws}_${acc.id}`).set({ ...acc, id: undefined, workspaceId: ws });
     // more entries than any browser list holds: the explanation reads them all
     for (let i = 0; i < 30; i++) {

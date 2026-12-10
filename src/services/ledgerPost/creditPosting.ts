@@ -2,9 +2,20 @@ import { roundCents } from '../../lib/cents';
 import { planReturnEntries, returnableLines, returnProblem } from '../../lib/salesReturns';
 import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { CreditNote, VendorCredit } from '../../types';
+import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';
 import { validStandardCost } from '../../lib/standardCostSettings';
 import type { EntityMutation, LedgerPostContext, PostableTransaction } from './postingCore';
+
+/**
+ * The book's currency for a credit note or vendor credit that names none of its own: the workspace's,
+ * or a refusal — a credit must never be posted as dollars because nobody set the book's currency.
+ */
+function creditBookCurrency(workspace: { currency?: string } | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new BookCurrencyMissingError();
+  return code;
+}
 
 /**
  * Post double-entry journal entries for a Customer Credit Note.
@@ -92,7 +103,7 @@ export async function postCreditNoteLedger(
     date: cnDate,
     description: `Credit Note ${creditNoteData.number || creditNoteId}: ${creditNoteData.customerName || 'Customer'}`,
     totalAmountCents: amount,
-    currency: creditNoteData.currency || 'USD',
+    currency: creditNoteData.currency || creditBookCurrency(currentWs),
     exchangeRate: creditNoteData.exchangeRate || 1,
     status: 'completed',
     type: 'actual',
@@ -161,7 +172,7 @@ export async function postCreditNoteLedger(
     if (!inventoryAccount || !cogsAccount) throw new Error('Returned goods need an Inventory account and a Cost of Goods Sold account in the chart of accounts.');
     txsToPost.push(...planReturnEntries({
       creditNote: { id: creditNoteId, number: creditNoteData.number, invoiceId: creditNoteData.invoiceId, date: cnDate, returnedGoods: goods, customerId: creditNoteData.customerId },
-      lines, uid, workspaceId, baseCurrency: currentWs?.currency || 'USD', inventoryAccount, cogsAccount,
+      lines, uid, workspaceId, baseCurrency: creditBookCurrency(currentWs), inventoryAccount, cogsAccount,
     }) as PostableTransaction[]);
   }
 
@@ -277,7 +288,7 @@ export async function postVendorCreditLedger(
     date: vcDate,
     description: `Vendor Credit ${vendorCreditData.number || vendorCreditId}: ${vendorCreditData.vendorName || 'Vendor'}`,
     totalAmountCents: amount,
-    currency: vendorCreditData.currency || 'USD',
+    currency: vendorCreditData.currency || creditBookCurrency(currentWs),
     exchangeRate: vendorCreditData.exchangeRate || 1,
     status: 'completed',
     type: 'actual',

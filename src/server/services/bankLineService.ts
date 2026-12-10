@@ -1,3 +1,4 @@
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
 import type { DocumentData, Firestore } from '../db/firestore';
@@ -17,6 +18,13 @@ type PaymentRecord = DocumentData;
  *   supplies, part fuel (Y-09).
  * Bank lines hold the amount as seen by the bank: positive = money in, negative = money out.
  */
+
+/** The books' currency, or a refusal: a bank line's entry is kept in it, so there is no dollar default. */
+function bookCurrency(workspace: DocumentData | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new BankLineError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 export class BankLineError extends Error {
   constructor(readonly status: number, message: string) {
@@ -39,7 +47,7 @@ async function readPendingLine(db: Firestore, t: FirebaseTx, workspaceId: string
   // it here would book them as the books' own money, so it waits for a conversion
   const lineCurrency = String(line.currency || '').toUpperCase();
   if (lineCurrency) {
-    const home = String((await t.get(db.collection('workspaces').doc(workspaceId))).data()?.currency || 'USD').toUpperCase();
+    const home = bookCurrency((await t.get(db.collection('workspaces').doc(workspaceId))).data());
     if (lineCurrency !== home) throw new BankLineError(409, `This bank line is in ${lineCurrency}, not ${home}; it can't be booked until it is converted`);
   }
   return { ref, line, amountCents };
@@ -167,7 +175,7 @@ export async function splitBankLineInTransaction(
       date: String(line.date).slice(0, 10),
       description,
       totalAmountCents: Math.abs(amountCents),
-      currency: workspace.currency || 'USD',
+      currency: bookCurrency(workspace),
       exchangeRate: 1,
       status: 'completed',
       type: 'actual',

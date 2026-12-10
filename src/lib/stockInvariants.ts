@@ -57,8 +57,11 @@ export interface StockClosing {
 
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
 const day = (d: unknown) => String(d || '').slice(0, 10);
-/** money in the workspace currency's own minor units (JPY 0, KWD 3), with the shared formatter */
-const money = (cents: number, currency?: string) => formatCurrency(cents, currency || 'USD');
+/**
+ * Money in the workspace currency's own minor units (JPY 0, KWD 3), with the shared formatter. The
+ * currency is required: a stock figure has no unit without it, and dollars would be a guess (#1081).
+ */
+const money = (cents: number, currency: string) => formatCurrency(cents, currency);
 
 /** FNV-1a, 64 bits, as hex: the same in the browser and on the server, over a list kept in order. */
 export function fnv64(text: string): string {
@@ -186,7 +189,7 @@ export interface BooksCheck {
  * Check (a). `inventoryBalanceCents` is the Inventory balance from balancesAsOf when the caller has it; without it the
  * balance is summed from `entries` (and the accounts' opening balances). The split by item reads `entries`.
  */
-export function checkStockAgainstBooks(input: { asOf: string; moves: StockMove[]; entries: Transaction[]; accounts: ChartAccount[]; inventoryBalanceCents?: number; currency?: string }): BooksCheck {
+export function checkStockAgainstBooks(input: { asOf: string; moves: StockMove[]; entries: Transaction[]; accounts: ChartAccount[]; inventoryBalanceCents?: number; currency: string }): BooksCheck {
   const fmt = (cents: number) => money(cents, input.currency);
   const inventory = new Set(input.accounts.filter(a => resolveAccountRole(a) === 'inventory').map(a => a.id));
   const covered = movesUpTo(input.moves, input.asOf);

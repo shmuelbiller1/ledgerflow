@@ -64,7 +64,7 @@ describe('Client queries (database)', { skip: !url && 'LF_TEST_DATABASE_URL not 
       members: ['owner-1', 'acct-1', 'book-1', 'book-2', 'view-1'],
       roles: { 'acct-1': 'accountant', 'book-1': 'bookkeeper', 'book-2': 'bookkeeper', 'view-1': 'viewer' },
     });
-    await db.collection('workspaces').doc(other).set({ uid: 'owner-2', name: 'Other', members: ['owner-2'] });
+    await db.collection('workspaces').doc(other).set({ currency: 'USD', uid: 'owner-2', name: 'Other', members: ['owner-2'] });
     await db.collection('chartAccounts').doc(id('cash')).set({ id: id('cash'), workspaceId: ws, name: 'Bank', code: '1010', type: 'asset' });
     await db.collection('chartAccounts').doc(id('exp')).set({ id: id('exp'), workspaceId: ws, name: 'Supplies', code: '5010', type: 'expense' });
     await db.collection('chartAccounts').doc(`${other}_cash`).set({ id: `${other}_cash`, workspaceId: other, name: 'Bank', code: '1010', type: 'asset' });

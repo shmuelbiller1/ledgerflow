@@ -22,6 +22,7 @@
  */
 import type { Bill, ChartAccount, CreditNote, Customer, InventoryItem, Invoice, Transaction, Vendor, DimensionNode } from '../../types';
 import type { Firestore } from '../db/firestore';
+import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { customerGrossProfit } from '../../lib/customerGrossProfit';
 import { customerLifetimeValue, type CustomerLifetimeValueReport } from '../../lib/customerLifetimeValue';
 import { grossMarginByItemGroup, monthsBetween } from '../../lib/grossMarginByGroup';
@@ -167,7 +168,8 @@ async function invoiceSalesInputs(db: Firestore, workspaceId: string, from: stri
   for (const ids of chunks(cogs.map(t => t.id))) {
     reversals.push(...(await tx().where('metadata.reversesTxId', 'in', ids).get()).docs.map(entryOf));
   }
-  const baseCurrency = String((workspaceSnap.data() as { currency?: unknown } | undefined)?.currency || 'USD');
+  // CUR-1b: the amounts are the books' own; without a currency there is nothing to name them in
+  const baseCurrency = bookCurrency(workspaceSnap.data() as { currency?: unknown } | undefined);
   return { accounts, items, invoices, transactions: [...cogs, ...reversals], baseCurrency };
 }
 
@@ -297,7 +299,7 @@ export async function purchaseTrendsOver(db: Firestore, workspaceId: string, fro
   ]);
   const vendors = vendorsSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Vendor);
   const bills = billsSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Bill);
-  return { rows: purchaseTrendsByVendor(vendors, bills, to, String((workspaceSnap.data() as { currency?: unknown } | undefined)?.currency || 'USD')), billsRead: bills.length };
+  return { rows: purchaseTrendsByVendor(vendors, bills, to, bookCurrency(workspaceSnap.data() as { currency?: unknown } | undefined)), billsRead: bills.length };
 }
 
 /**
@@ -351,11 +353,19 @@ export async function chartExplorationOver(db: Firestore, workspaceId: string, f
     db.collection('workspaces').doc(workspaceId).get(),
   ]);
   const invoices = invoicesSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Invoice);
-  const baseCurrency = String((workspaceSnap.data() as { currency?: unknown } | undefined)?.currency || 'USD');
+  // CUR-1b: the amounts are the books' own; without a currency there is nothing to name them in
+  const baseCurrency = bookCurrency(workspaceSnap.data() as { currency?: unknown } | undefined);
   return { leaves: expenseChartLeaves(accounts, entries as unknown as Transaction[], from, to), points: invoicePaymentPoints(invoices, baseCurrency), entriesRead: entries.length, invoicesRead: invoices.length };
 }
 
 /** L-123 step 4q: the first day "all recorded history" stands for when Customer lifetime value has no start date. */
+/** The workspace's currency, or a refusal: a money report cannot be built without one. */
+function bookCurrency(workspace: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new BookCurrencyMissingError();
+  return code;
+}
+
 export const ALL_HISTORY_FROM = '0001-01-01';
 
 /**

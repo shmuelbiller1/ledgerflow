@@ -6,6 +6,7 @@
  */
 import crypto from 'crypto';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { buildTaxReturn } from '../../lib/taxReturnDocs';
 import type { TaxableDocument } from '../../lib/taxReturnDocs';
 import { writeServerAuditLog } from './auditLogService';
@@ -14,6 +15,13 @@ import { belongsTo } from '../../lib/tax/ilVatReturn';
 import { placeState, registrationKey, type TaxProfiles } from '../../lib/tax/profile';
 import { usSalesTaxReturn, usSalesTaxReturnBoxes, type UsSalesDocument } from '../../lib/tax/usSalesTaxReturn';
 import { prepareUsSalesTaxReturn } from '../../lib/tax/returnsByRegistration';
+
+/** The books' currency, or a refusal: a tax return's boxes are amounts in it, so there is no dollar default. */
+function bookCurrencyOf(workspace: DocumentData | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new TaxReturnError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 export class TaxReturnError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -32,7 +40,9 @@ async function load(db: Firestore, table: string, workspaceId: string): Promise<
  */
 export async function computeWorkspaceTaxReturn(db: Firestore, workspaceId: string, startDate: string, endDate: string, scope?: { registration: string; profiles: TaxProfiles; order: string[] }, baseCurrency?: string) {
   if (!YMD.test(startDate) || !YMD.test(endDate) || startDate > endDate) throw new TaxReturnError(400, 'Choose a valid period');
-  const resolvedBase = baseCurrency || String((await db.collection('workspaces').doc(workspaceId).get()).data()?.currency || 'USD');
+  // the return's figures are the books' own: with neither the caller's currency nor the workspace's,
+  // there is nothing to file them in
+  const resolvedBase = baseCurrency || bookCurrencyOf((await db.collection('workspaces').doc(workspaceId).get()).data());
   const [invoices, bills, creditNotes, vendorCredits] = (await Promise.all(
     ['invoices', 'bills', 'creditNotes', 'vendorCredits'].map(t => load(db, t, workspaceId))))
     .map(docs => scope ? docs.filter(d => belongsTo(d, scope.profiles, scope.order, scope.registration)) : docs);
@@ -162,7 +172,7 @@ export async function prepareTaxReturnFiling(db: Firestore, input: TaxReturnFili
       input.startDate,
       input.endDate,
       input.registration ? { registration: input.registration, profiles: profiles || {}, order: [worldId] } : undefined,
-      typeof workspace.currency === 'string' && workspace.currency ? workspace.currency : 'USD',
+      bookCurrencyOf(workspace),
     );
   }
   return { input, workspace, isSalesTaxReg, stateReturn, computed };
@@ -193,7 +203,7 @@ export async function commitPreparedTaxReturnFiling(db: Firestore, prepared: Pre
       workspaceId: input.workspaceId,
       startDate: input.startDate,
       endDate: input.endDate,
-      currency: String(workspace.currency || 'USD'),
+      currency: bookCurrencyOf(workspace),
       boxes: computed.boxes,
       sales: computed.sales,
       purchases: computed.purchases,

@@ -31,7 +31,7 @@ const stripeNow = new Map<string, Record<string, unknown>>();
 before(async () => {
   if (!dbUrl) return;
   h = await startBillingWebhookServer(dbUrl, uid);
-  await h.db.collection('workspaces').doc(ws).set({
+  await h.db.collection('workspaces').doc(ws).set({ currency: 'USD',
     uid, name: 'Isolated subscription probe', members: [uid], roles: { [uid]: 'owner' },
     plan: 'pro', billingCycle: 'monthly', stripeSubscriptionId: sub, stripeCustomerId: customer, computeCreditBalance: 1_000_000,
   });

@@ -14,6 +14,15 @@ import { writeServerAuditLog } from './auditLogService';
  * once: to change them, reverse the entry in the ledger and enter them again.
  */
 
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
+function bookCurrency(workspace: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new SetupError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
+
 export class SetupError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);
@@ -100,7 +109,7 @@ export async function recordOpeningBalancesInTransaction(
     try {
       prepared = await TransactionValidator.validateAndPrepare({
         id: db.collection('transactions').doc().id, workspaceId: input.workspaceId, uid: input.uid,
-        date: input.date, description: 'Opening balances', currency: workspace.currency || 'USD', exchangeRate: 1,
+        date: input.date, description: 'Opening balances', currency: bookCurrency(workspace), exchangeRate: 1,
         status: 'completed', type: 'actual', lines: entry.lines, metadata: { type: OPENING_BALANCE_TYPE },
       }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
     } catch (err) {
