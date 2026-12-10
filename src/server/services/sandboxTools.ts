@@ -46,8 +46,22 @@ const LIVE_TYPE_FIELDS: Readonly<Record<string, readonly string[]>> = {
   purchaseOrders: ['poNumber'], fixedAssets: ['assetTag'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
 };
 const liveFields = (collection: string) => new Set([...LIVE_RECORD_FIELDS, ...(LIVE_TYPE_FIELDS[collection] ?? [])]);
-const LIVE_SENSITIVE_KEY = /^(?:bankdetails|bankrouting|bankaccount|bankaccountnumber|routingcode|routingnumber|accountnumber|iban|swift|swiftcode|bic|taxid|taxnumber|vatnumber|ein|businessnumber|contacttaxid|salarycents|hourlyratecents|pretaxdeductionscents|deductions)$/i;
+// #1029 / #1319 Phase 4: pay, direct deposit, banking, tax and personal identity keys (compared with case and
+// separators removed). Withholding facts (filing status, allowances, local tax code) and national identity
+// numbers are personal data the books do not need the model to see.
+const LIVE_SENSITIVE_KEY = new RegExp('^(?:' + [
+  'bankdetails', 'bankrouting', 'bankaccount', 'bankaccountnumber', 'routingcode', 'routingnumber', 'accountnumber', 'accountholder',
+  'accountholdername', 'sortcode', 'iban', 'swift', 'swiftcode', 'bic',
+  'taxid', 'taxnumber', 'vatnumber', 'ein', 'tin', 'businessnumber', 'contacttaxid',
+  'salarycents', 'hourlyratecents', 'pretaxdeductionscents', 'deductions', 'filingstatus', 'allowances', 'localtaxcode',
+  'ssn', 'socialsecuritynumber', 'sin', 'nationalid', 'nationalidnumber', 'idnumber', 'passport', 'passportnumber',
+  'dateofbirth', 'birthdate', 'dob',
+].join('|') + ')$', 'i');
 const isLiveSensitive = (key: string) => HIDDEN_KEY.test(key) || LIVE_SENSITIVE_KEY.test(key.replace(/[^a-z0-9]/gi, ''));
+/** True when a read tool never returns this key (credentials and links, or the sensitive keys above). */
+export const isSensitiveKey = isLiveSensitive;
+/** A dotted field path is unreadable when any of its segments is: filters and sort orders on it would leak it. */
+const isSensitivePath = (path: string) => path.split('.').some(isLiveSensitive);
 
 /** Extra best-effort protection for report responses; arbitrary user-authored text is not classified. */
 export function redactLiveReport(value: unknown): unknown {
@@ -92,7 +106,9 @@ export function redact<T>(value: T): T {
 
 const collectionSchema = z.enum(READ_COLLECTIONS);
 const fieldName = trimmedNonempty.max(120).regex(/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/, 'Not a field name')
-  .refine(f => !HIDDEN_KEY.test(f), 'That field is not readable');
+  // #1029: a field the result strips cannot be filtered, sorted or selected either — `where salaryCents > n`
+  // with `count` would otherwise read a hidden value back one comparison at a time.
+  .refine(f => !isSensitivePath(f), 'That field is not readable');
 const scalar = z.union([z.string().max(1000), z.number().finite(), z.boolean(), z.null()]);
 const whereSchema = z.object({
   field: fieldName,

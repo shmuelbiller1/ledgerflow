@@ -1,0 +1,56 @@
+/**
+ * #1319 Phase 1A / Phase 3: the intercompany and addability guides name real files and real functions. If one of
+ * them moves or is renamed, this fails so the guide is updated in the same change instead of quietly going stale.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = process.cwd();
+const GUIDES = ['docs/EXTENDING_TAX_BANKS_INTEGRATIONS.md', 'docs/MULTI_ENTITY_INTERCOMPANY.md'];
+
+function backticked(text: string): string[] {
+  return Array.from(text.matchAll(/`([^`\n]+)`/g), m => m[1]);
+}
+
+for (const guide of GUIDES) {
+  test(`${guide}: every src/ or docs/ path it names exists`, () => {
+    const text = fs.readFileSync(path.join(root, guide), 'utf8');
+    const paths = backticked(text)
+      .map(s => s.split(/\s|\(/)[0])
+      .filter(s => /^(src|docs)\//.test(s) && !s.includes('<'));
+    assert.ok(paths.length >= 5, `${guide} names files`);
+    for (const p of paths) assert.ok(fs.existsSync(path.join(root, p)), `${guide} names ${p}, which does not exist`);
+  });
+}
+
+test('the extension points the addability guide names are still exported where it says', () => {
+  const exportsOf = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+  const expectations: Array<[string, string[]]> = [
+    ['src/server/integrations/syncEngine.ts', ['registerIntegrationSyncAdapter', 'IntegrationSyncAdapter', 'sweepScheduledIntegrationSyncs', 'retryQuarantinedSyncException']],
+    ['src/server/integrations/inboundWebhookGateway.ts', ['registerInboundWebhookProcessor', 'verifyInboundWebhookSignature']],
+    ['src/server/integrations/commandIngestion.ts', ['ingestExternalRecordViaCommand', 'classifyRefusalReasonCode']],
+    ['src/server/integrations/connectionVault.ts', ['INTEGRATION_PROVIDERS', 'upsertIntegrationConnection', 'getIntegrationCredentials', 'rotateIntegrationCredentials']],
+    ['src/lib/bankCsvRows.ts', ['mapBankCsvRows', 'bankCsvAmountMinor', 'bankCsvDecimalStyle', 'bankCsvDate', 'assertReadableText']],
+    ['src/lib/rules/packs/index.ts', ['taxRulePacks', 'taxRulePackProblems']],
+    ['src/lib/tax/capability.ts', ['TAX_CAPABILITY_TABLE']],
+    ['src/server/routes/logsUploadRoutes.ts', ['detectDateOrder']],
+  ];
+  for (const [file, names] of expectations) {
+    const source = exportsOf(file);
+    for (const name of names) {
+      assert.match(source, new RegExp(`export\\s+(?:async\\s+)?(?:function|const|interface|type)\\s+${name}\\b`), `${file} no longer exports ${name}`);
+    }
+  }
+});
+
+test('the intercompany guide matches the command: a cross-currency transfer needs the arriving amount', () => {
+  const command = fs.readFileSync(path.join(root, 'src/server/commands/journalIntercompany.ts'), 'utf8');
+  assert.match(command, /targetAmountCents: integer\.optional\(\)/, 'targetAmountCents is optional in the input');
+  assert.match(command, /say how much arrives in \$\{targetCurrency\} \(targetAmountCents\)\.`, 400\)/, 'the 400 names the field');
+  assert.match(command, /has no currency set[^`]*`, 409\)/, 'a book without a currency is refused with 409');
+  assert.match(command, /postingLock\(entry\.date, workspace, ctx\.actor\)/, 'both sides are checked against their own lock');
+  const screen = fs.readFileSync(path.join(root, 'src/components/finance/IntercompanyManager.tsx'), 'utf8');
+  assert.match(screen, /targetAmountCents: target\.cents/, 'the screen sends the arriving amount');
+});
