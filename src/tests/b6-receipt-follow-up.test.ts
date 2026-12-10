@@ -147,7 +147,7 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
       await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [workspaceId]);
     }
     await db.collection('workspaces').doc(foreignWorkspaceId).delete();
-    await db.pool.query('delete from public.users where id = any($1::uuid[])', [[viewerUid, strangerUid]]);
+    await db.pool.query('delete from public.users where id = any($1::text[])', [[viewerUid, strangerUid]]);
     await db.pool.query('delete from auth.users where id = any($1::uuid[])', [[viewerUid, strangerUid]]);
     await context.stop();
   });
@@ -164,7 +164,7 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
     const body = await response.json() as { status: string; data?: ReceiptFollowUpResultLike };
     assert.equal(response.status, 200, JSON.stringify(body));
     assert.equal(body.status, 'success');
-    assert.equal(body.data?.rows.length, 1);
+    assert.equal(body.data?.rows.length, 1, JSON.stringify(body));
     assert.equal(body.data?.rows[0].attachmentId, `${workspaceId}_receipt`);
     assert.equal(body.data?.rows[0].bankStatus, 'unmatched');
     assert.equal(body.data?.rows[0].amountCents, 100_000);

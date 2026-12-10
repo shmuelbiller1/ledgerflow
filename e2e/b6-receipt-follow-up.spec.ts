@@ -3,13 +3,14 @@ import { openFixture, seedAndRender, stubApi, type MountOptions } from './helper
 
 test('B-6: phone-sized receipt follow-up lists an old unmatched receipt and opens its file', async ({ page }) => {
   // The isolated Vite fixture compiles the full inbox and its guarded document-reader dependencies on first use.
-  test.setTimeout(120_000);
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const fixture = 'fixture-b6-receipt-follow-up';
   const options: MountOptions = {
     title: 'B-6 Receipt follow-up',
     screen: '/src/components/purchases/ReceiptFollowUpInbox.tsx',
+    screenExport: 'ReceiptFollowUpInbox',
     workspace: { id: 'b6-browser', name: 'Browser books', currency: 'USD' },
     collections: {},
     loaded: {},
