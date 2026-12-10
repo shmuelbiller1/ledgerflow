@@ -2,7 +2,9 @@
  * D-36 (rest): the other 82 files of src/lib/tax and src/lib/rules, in eight groups so each weekly Stryker job
  * (stryker.tax-d36.config.mjs, LF_TAX_MUTATION_SET=<group>) stays well inside its hour. `mutate` is the group's files;
  * `tests` are the suites that import them directly, plus the hand-worked tax-mutation-gold-d36-<group> suite. A
- * group's `break` may only go up.
+ * group's `break` may only go up. The mutants a group leaves on purpose (they change nothing that can be seen) are
+ * named, with the reason, at the top of the gold suite that covers the file: for intl, see intl-tables,
+ * intl-returns-edges and intl-eu.
  */
 
 /** One path per line (a list, not a sentence). */
@@ -260,5 +262,8 @@ export const taxMutationGroups = {
       src/tests/tax-table-prints.test.ts
       src/tests/tax-mutation-gold-d36-intl-capability.test.ts
       src/tests/tax-mutation-gold-d36-intl-profile.test.ts
+      src/tests/tax-mutation-gold-d36-intl-tables.test.ts
+      src/tests/tax-mutation-gold-d36-intl-eu.test.ts
+      src/tests/tax-mutation-gold-d36-intl-returns-edges.test.ts
     `),
 };

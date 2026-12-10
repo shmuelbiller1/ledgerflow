@@ -169,3 +169,40 @@ test('D-36 intl: each reason profiles are refused, word for word, and the edges 
   assert.equal(taxProfilesProblem({ labels: { 'd:1': { basis: 'x' } } }), 'The profile of d:1: the basis is accrual or cash');
   assert.equal(taxProfilesProblem({ books: { basis: 'x' }, labels: { 'd:1': { basis: 'y' } } }), `${B}: the basis is accrual or cash`);
 });
+
+test('D-36 intl: the edges of the profile chain — a dimension with no profile is passed over, countries compared trimmed', () => {
+  const books = { name: 'Books', place: { country: 'US', state: 'CA', city: 'LA', district: 'D1', county: '', postalCode: '90001' }, advanceTaxRatePercent: 5 };
+  const p: TaxProfiles = {
+    books,
+    labels: {
+      'b:y': { place: { country: ' us ', state: 'TX' }, advanceTaxRatePercent: 3 },
+      'c:us': { name: 'US parent', place: { country: 'US' } },
+      // places that name no country (a stored profile can lack it)
+      'c:us/tx': { place: { state: 'TX' } as never },
+      'd:ca': { place: { state: 'CA' } as never },
+    },
+  };
+  // a has a value but no profile, so b is used; " us " is the books' country; the books' CA locality is not taken,
+  // their empty county stays empty, and their 5% rate does not replace the label's 3%
+  assert.deepEqual(resolveSellerProfile(p, { a: 'x', b: 'y' }, ['a', 'b']), {
+    from: ['b:y', 'books'], name: 'Books', advanceTaxRatePercent: 3, place: { country: ' us ', state: 'TX', county: '' },
+  });
+  // c:us/tx names no country: it inherits the US from its parent, so books in Israel are in another country
+  const il = { ...p, books: { name: 'IL Books', place: { country: 'IL' }, advanceTaxRatePercent: 5 } };
+  assert.deepEqual(resolveSellerProfile(il, { c: 'us/tx' }, ['c']), {
+    from: ['c:us/tx', 'c:us', 'books'], name: 'US parent', place: { country: 'US', state: 'TX' }, otherCountry: ['books'],
+  });
+  // the same state: the books' locality is inherited
+  assert.deepEqual(resolveSellerProfile(p, { d: 'ca' }, ['d']), {
+    from: ['d:ca', 'books'], name: 'Books', advanceTaxRatePercent: 5, place: { ...books.place, state: 'CA' },
+  });
+  // books naming no country are not "another country"
+  const noCountry = { ...p, books: { name: 'B', advanceTaxRatePercent: 5, place: { state: 'TX' } as never } };
+  assert.deepEqual(resolveSellerProfile(noCountry, { c: 'us' }, ['c']), { from: ['c:us', 'books'], name: 'US parent', advanceTaxRatePercent: 5, place: { country: 'US', state: 'TX' } });
+});
+
+test('D-36 intl: the profile checks reach every label, and bimonthly is a frequency', () => {
+  assert.equal(taxProfilesProblem({ books: { advanceTaxFrequency: 'bimonthly' } }), null);
+  assert.equal(taxProfilesProblem({ books: { name: 'B' }, labels: { 'a:1': { name: '' } } }), 'The profile of a:1: the name is 1 to 120 characters');
+  assert.equal(taxProfilesProblem({ labels: { 'a:1': { name: 'ok' }, 'a:2': { basis: 'x' } } }), 'The profile of a:2: the basis is accrual or cash');
+});
