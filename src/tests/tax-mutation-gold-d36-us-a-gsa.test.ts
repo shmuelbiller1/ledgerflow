@@ -4,9 +4,10 @@
  * a fiscal-year column or the person's choice, and the A-76 rows and CSV it writes. Amounts are worked by hand:
  * Houston's M&IE $80 a day is 8,000 cents, and the first and last day of travel at 75% are $60.00.
  *
- * Mutants left on purpose in this group's Stryker run: the two size limits' `>` → `>=`. They are killed by
- * gsa-per-diem-limits.test.ts in the ordinary unit run. That test reads a file of exactly 12,000,000 characters and
- * one of exactly 50,000 rows, which takes about 2 s. Stryker's runner runs every test of the group for every mutant,
+ * Mutants left on purpose in this group's Stryker run: the two size limits' `>` → `>=`. No mutation run covers them.
+ * gsa-per-diem-limits.test.ts checks the unmutated source at both limits in the ordinary unit run, so it would fail if
+ * either mutation were applied. It reads a file of exactly 12,000,000 characters and one of 50,001 parsed rows
+ * (1 header and 50,000 data rows), which takes about 2 s. Stryker's runner runs every test of the group for every mutant,
  * so here it doubled the job to past its hour.
  */
 import test from 'node:test';

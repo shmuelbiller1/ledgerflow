@@ -265,8 +265,8 @@ export function rateRule<E extends TaxEffect = RateEffect>(input: {
   };
 }
 
-/** A stable rule id piece: dates and codes only, so `targets` can name rules before they are built. */
 /** A rate as a rule name shows it: 0.05 → "5%", 0.09975 → "9.975%", 0.1 → "10%", 0.095 → "9.5%" (at most three decimals, no trailing zeros). */
 export const percentInWords = (rate: number) => `${(rate * 100).toFixed(3).replace(/\.?(?<!0)0+$/, '')}%`;
 
+/** A stable rule id piece: dates and codes only, so `targets` can name rules before they are built. */
 export const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

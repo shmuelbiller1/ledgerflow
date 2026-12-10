@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useUnsavedChangesGuard } from '../../hooks/useDialog';
 import { sendFeedback, FEEDBACK_APP_VERSION, FEEDBACK_KINDS, feedbackReference, feedbackScreenshotProblem, feedbackSubject, type FeedbackKind } from '../../lib/feedbackTicket';
 import { attachFiles, readAsDataUrl } from '../../services/attachmentActions';
 import { MAX_ATTACHMENT_BYTES, formatBytes } from '../../lib/attachments';
@@ -40,6 +40,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
   }, [screenshot]);
   const inputId = useId();
   const close = () => { if (!pending.current) setOpen(false); };
+  useUnsavedChangesGuard(Boolean(body.trim() || screenshot));
   const { dialogProps, titleId } = useDialog(close, open);
   const sub = screen === 'reports' ? reportTab : screen === 'settings' ? settingsTab : undefined;
   const path = sub ? `${screen}/${sub}` : screen;

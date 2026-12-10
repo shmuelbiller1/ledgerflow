@@ -321,7 +321,13 @@ describe('Account/type settings controls', () => {
     assert.match(screen.getByRole('alert').textContent!, /separate rule/);
     assert.equal((screen.getByLabelText('Add Tags (comma-separated)') as HTMLInputElement).value, 'cloud');
     assert.equal(calls.length, 0);
-    fireEvent.click(screen.getByRole('button', { name: 'Close rule editor' }));
+    const prevConfirm = window.confirm;
+    window.confirm = () => true;
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Close rule editor' }));
+    } finally {
+      window.confirm = prevConfirm;
+    }
     act(() => { useLedgerStore.setState({ transactions: [transaction({ taxAmountCents: 10 })] }); });
     fireEvent.click(screen.getByRole('button', { name: 'Test Against Ledger' }));
     assert.match(screen.getByRole('alert').textContent!, /without tax or splits/);

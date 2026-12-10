@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { resolveAccountRole } from '../../lib/accountUtils';
@@ -37,14 +37,18 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const accounts = useLedgerStore(s => s.accounts);
   const bankAccounts = useMemo(() => (accounts || []).filter(a => !a.isArchived && resolveAccountRole(a) === 'cash'), [accounts]);
-  const today = getLocalDateISO();
-  const [dueBy, setDueBy] = useState(addDays(today, 7));
+  const [today] = useState(getLocalDateISO);
+  const initialDueBy = addDays(today, 7);
+  const defaultCashAccountId = bankAccounts[0]?.id || '';
+  const [dueBy, setDueBy] = useState(initialDueBy);
   const [payDate, setPayDate] = useState(today);
-  const [cashAccountId, setCashAccountId] = useState(bankAccounts[0]?.id || '');
+  const [cashAccountId, setCashAccountId] = useState(defaultCashAccountId);
   const [left, setLeft] = useState<Set<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
   const operationIds = useRef(new Map<string, string>());
-  const { dialogProps, titleId } = useDialog(onClose, true);
+  const dirty = dueBy !== initialDueBy || payDate !== today || cashAccountId !== defaultCashAccountId || left.size > 0;
+  const requestClose = useGuardedClose(dirty, 'payment run', onClose, true);
+  const { dialogProps, titleId } = useDialog(requestClose, true);
 
   const due = useMemo(() => billsDueBy(bills, dueBy), [bills, dueBy]);
   const chosen = due.filter(b => !left.has(b.id));
@@ -156,7 +160,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Payment run</h2>
-          <button type="button" onClick={onClose} aria-label="Close payment run" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} aria-label="Close payment run" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
