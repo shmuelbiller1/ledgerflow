@@ -1,4 +1,4 @@
-import { screenTextPart } from '../screenText';
+import { screenTextPart } from '../screenTextPart';
 
 /** G-6: the Help & Guide screen (its frame; the guide articles keep their own EN/HE text). */
 export const HELP_VIEW_TEXT = screenTextPart('help', [

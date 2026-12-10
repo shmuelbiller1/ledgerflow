@@ -1,4 +1,4 @@
-import { screenTextPart } from '../screenText';
+import { screenTextPart } from '../screenTextPart';
 
 /** G-6: the Support screen. */
 export const SUPPORT_VIEW_TEXT = screenTextPart('support', [

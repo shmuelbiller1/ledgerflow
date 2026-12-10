@@ -1,4 +1,4 @@
-import { screenTextPart } from '../screenText';
+import { screenTextPart } from '../screenTextPart';
 
 /** G-6: the Settings screen (its frame; each section keeps its own words). */
 export const SETTINGS_TEXT = screenTextPart('settings', [

@@ -23,6 +23,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { byCodeUnit, type CompactScreenTextReport } from '../src/lib/i18n/screenTextCoverage';
+import { SCREEN_TEXT_PARTS } from '../src/lib/i18n/screens';
+import type { ScreenTextPart } from '../src/lib/i18n/screenTextPart';
+import type { ScreenTextPartsFile } from '../src/lib/i18n/baseScreenTranslations';
 
 export interface ScreenTextFinding {
   /** repository path, forward slashes */
@@ -226,4 +229,12 @@ export function compactScreenTextReport(root: string): CompactScreenTextReport {
     return { screenId, entry: rel(root, entry), files: fileIds, inline };
   });
   return { version: 1, files, findings, screens };
+}
+
+/**
+ * G-6 round 2: the contents of `screen-text-parts.json` — every per-screen EN/HE module's rows, which the
+ * Accessibility & language panel fetches instead of importing the modules (vite.config.ts writes it).
+ */
+export function screenTextPartsFile(list: readonly ScreenTextPart[] = SCREEN_TEXT_PARTS): ScreenTextPartsFile {
+  return { version: 1, parts: list.map(part => ({ screenId: part.screenId, strings: part.strings })) };
 }

@@ -1,4 +1,4 @@
-import { screenTextPart } from '../screenText';
+import { screenTextPart } from '../screenTextPart';
 
 /** G-6: the Dashboard (Overview) screen. */
 export const DASHBOARD_TEXT = screenTextPart('overview', [
