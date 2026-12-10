@@ -173,6 +173,15 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
       return { collectionName, rows };
     }));
     const source = (collectionName: string) => sourceRecords.find(item => item.collectionName === collectionName)?.rows || [];
+    const attachmentProjection = await db.readRows<{
+      id: string; linkedId: string | null; fileName: string | null; createdAt: string | null;
+    }>(`select id, data->>'linkedId' as "linkedId", data->>'name' as "fileName", data->>'createdAt' as "createdAt"
+         from ${db.tableSource('documents')}
+        where workspace_id = $1
+          and data->>'linkedCollection' = 'bills'
+          and nullif(data->>'fileUrl', '') is not null
+        order by (data->>'createdAt') asc nulls first, id asc
+        limit $2`, [workspaceId, RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1]);
     const linkage = receiptBillLinkage({
       bills: source('bills') as never,
       receipts: source('documents') as never,
@@ -194,7 +203,7 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
       billId: chain.billId, moneyStatus: chain.money.status, settlements: chain.money.settlements,
       paymentIds: chain.money.paymentIds, bankStatus: chain.bank.status,
     }));
-    assert.equal(body.data?.rows.length, 1, JSON.stringify({ body, sources, chains }));
+    assert.equal(body.data?.rows.length, 1, JSON.stringify({ body, sources, attachmentProjection, chains }));
     assert.equal(body.data?.rows[0].attachmentId, `${workspaceId}_receipt`);
     assert.equal(body.data?.rows[0].bankStatus, 'unmatched');
     assert.equal(body.data?.rows[0].amountCents, 100_000);
