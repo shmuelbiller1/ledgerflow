@@ -134,7 +134,7 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
     });
   });
 
-  it('settles a deliberately blocked successful delivery before taking a refusal baseline', { timeout: 15000 }, async () => {
+  it('settles a deliberately blocked successful delivery before taking a refusal baseline', { timeout: 15000 }, async t => {
     const ctx = getCtx();
     const { createApp } = await import('../../server');
     let release!: () => void;
@@ -152,7 +152,17 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
           workspaceId: ctx.wsA, input: { id: id('inv-a'), data: { dueDate: '2026-12-19' } },
         });
         assert.equal(permitted.status, 200, permitted.text);
-        await entered;
+        let onAbort!: () => void;
+        const cancelled = new Promise<never>((_resolve, reject) => {
+          onAbort = () => reject(t.signal.reason ?? new Error('Delivery wait cancelled'));
+          t.signal.addEventListener('abort', onAbort, { once: true });
+          if (t.signal.aborted) onAbort();
+        });
+        try {
+          await Promise.race([entered, cancelled]);
+        } finally {
+          t.signal.removeEventListener('abort', onAbort);
+        }
         const pending = (await ctx.db.collection('outboxEvents').where('workspaceId', '==', ctx.wsA).get()).docs;
         assert.ok(pending.some(row => row.data()?.status === 'processing'), 'HTTP success must leave the gated real delivery in flight');
         const drained = flushScheduledOutboxDrains();
@@ -201,7 +211,9 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
               assert.deepEqual(await snapshot(), before, `${collection}/${action}: all writes roll back`);
             }
           }
-          const data = { [field]: id(`${parent}-a`), dueDate: '2026-12-20' };
+          const date = legacy ? '2026-11-12' : '2026-11-11';
+          assert.notEqual((await ctx.db.collection(collection).doc(id(key)).get()).data()?.date, date);
+          const data = { [field]: id(`${parent}-a`), date };
           const permitted = legacy
             ? await request(base, 'POST', `/api/v1/documents/${collection}/${id(key)}/post`, ctx.tokens.ownerA, { workspaceId: ctx.wsA, action: 'update', data })
             : await request(base, 'POST', '/api/v1/commands/document.post', fullKey, { workspaceId: ctx.wsA, input: { collection, docId: id(key), action: 'update', data } });
@@ -210,7 +222,9 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
           // this successful control before the next family's refusal baseline;
           // never exclude delivery fields or tolerate changes after a refusal.
           await flushScheduledOutboxDrains();
-          assert.equal((await ctx.db.collection(collection).doc(id(key)).get()).data()?.[field], id(`${parent}-a`));
+          const persisted = (await ctx.db.collection(collection).doc(id(key)).get()).data();
+          assert.equal(persisted?.[field], id(`${parent}-a`));
+          assert.equal(persisted?.date, date, `${collection}: ${legacy ? 'legacy' : 'command'} patch must persist`);
         }
       });
     }
@@ -235,12 +249,24 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
     }
   });
 
-  it('refuses every foreign command for a fully scoped workspace key without business side effects', async () => {
+  function assertWorkspaceScopeDenial(response: { status: number; json: unknown; text: string }) {
+    assert.equal(response.status, 403, response.text);
+    assert.match(String((response.json as { message?: unknown }).message), /^Forbidden: This action requires 'write:workspaces' scope permission\./);
+  }
+
+  it('checks key ownership where supported and explicitly identifies person-only workspace scope denials', async () => {
     const ctx = getCtx();
     for (const [name, input] of attemptsFor('b')) {
       const before = await snapshot();
       const response = await command(ctx, name, input, fullKey);
-      assert.ok([403, 404].includes(response.status) || (name === 'document.save' && response.status === 409 && (response.json as { code?: string }).code === 'LINK_TARGET_NOT_FOUND'), `${name}: ${response.status}: ${response.text}`);
+      if (['tasks.status', 'query.reply', 'document.remove'].includes(name)) {
+        // No issued API key has write:workspaces. This is scope evidence,
+        // not proof that its handler inspected the foreign target.
+        assertWorkspaceScopeDenial(response);
+      } else {
+        assert.doesNotMatch(response.text, /scope permission/);
+        assert.ok([403, 404].includes(response.status) || (name === 'document.save' && response.status === 409 && (response.json as { code?: string }).code === 'LINK_TARGET_NOT_FOUND'), `${name}: ${response.status}: ${response.text}`);
+      }
       assert.deepEqual(await snapshot(), before, name);
     }
   });
@@ -287,7 +313,12 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
         for (const [label, token] of [['owner', ctx.tokens.ownerA], ['full key', fullKey]] as const) {
           const before = await snapshot();
           const response = await request(base, method, path, token, body);
-          assert.ok([403, 404].includes(response.status), `${label} ${method} ${path}: ${response.status} ${response.text}`);
+          if (label === 'full key' && path.startsWith('/api/v1/workspaces/')) {
+            assertWorkspaceScopeDenial(response);
+          } else {
+            assert.doesNotMatch(response.text, /scope permission/);
+            assert.ok([403, 404].includes(response.status), `${label} ${method} ${path}: ${response.status} ${response.text}`);
+          }
           assert.deepEqual(await snapshot(), before, `${label} ${method} ${path}`);
         }
       }
@@ -512,6 +543,7 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
       }
       assert.equal(byAccount.get(id('cash-a')), 0, 'receipt and void net cash to zero');
       assert.equal(byAccount.get(id('ar-a')), 0, 'receipt and void net their AR movement to zero');
+      for (const [accountId, total] of byAccount) assert.equal(total, 0, `${accountId}: void must leave no residual movement`);
     });
   });
 

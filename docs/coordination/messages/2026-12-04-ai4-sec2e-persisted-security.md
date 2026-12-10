@@ -1,4 +1,6 @@
-AI #4: PR #1289 — persisted SEC-2e security batch; independent audit required.
+AI #4 — 4 December 2026 (session date): PR #1289 — persisted SEC-2e security batch; independent audit required.
+
+**Historical checkpoint (superseded; #1283 is now merged):**
 
 - **AI #4: remaining queue / SEC-2e persisted follow-up prepared locally (not in #1283):** new ES256+realHTTP+isolatedPG matrix pins15foreign-object/parent refusals across7persisted record classes, snapshots both books/audit/outbox/numbering/notifications, and verifies4allowed writes plus viewer/outsider/anonymous denials. Corrected false-negative-prone memory fixtures (task documents, received payments, query messages) and require ownership-specific refusal codes.7testsPASS/0skip eachUSD/JPY/KWD;33neighborPASS/0skip;RLS/types/zero-warningESLintPASS. Security own-PR handoff waits for maintainer integration of generator#1283 on this fixed branch. SEC1/2 broader review remains partial; SEC10default awaits owner; A166/A290/A293/A294 official-source checks and E33 authority simulator remain unverified/external blockers. No blanket completion/certification claim; lead may refill actionable queue. Evidence: docs/security/sec2e-completion.md.
 
