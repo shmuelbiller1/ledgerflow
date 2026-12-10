@@ -6,12 +6,12 @@ import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { db } from '../../../firebase';
 import { doc, getDoc } from '../../../lib/db/firestore';
 import {
-  entityProfilesProblem, TAX_ID_KINDS, TAX_ID_KIND_LABELS,
+  entityProfilesProblem, entityProfilesRevision, MAX_TOTAL_LOGO_BYTES, TAX_ID_KINDS, TAX_ID_KIND_LABELS,
   type EntityProfile, type EntityProfiles, type EntityTaxId, type TaxIdKind,
 } from '../../../lib/entityProfiles';
 import { MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
 import { useUIStore } from '../../../stores/useUIStore';
-import { runCommand } from '../../../lib/runCommand';
+import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 
@@ -27,7 +27,7 @@ const TEXT = {
   logo: ['Logo', 'לוגו'],
   notSet: ['Not set', 'לא הוגדר'],
   edit: ['Edit this profile', 'ערוך פרופיל זה'],
-  formHint: ['Leave a field empty to clear it. A tax id needs the issuing country as two uppercase letters (e.g. IL, US). The logo is a PNG or JPEG image up to 200 KB.', 'השאירו שדה ריק כדי למחוק אותו. מספר מס דורש את המדינה המנפקת בשתי אותיות גדולות (למשל IL, US). הלוגו הוא PNG או JPEG עד 200KB.'],
+  formHint: [`Leave a field empty to clear it. A tax id needs the issuing country as two uppercase letters (e.g. IL, US). The logo is a PNG or JPEG image up to 200 KB, and all logos of the workspace together up to ${MAX_TOTAL_LOGO_BYTES / 1024} KB.`, `השאירו שדה ריק כדי למחוק אותו. מספר מס דורש את המדינה המנפקת בשתי אותיות גדולות (למשל IL, US). הלוגו הוא PNG או JPEG עד 200KB, וכל הלוגואים של סביבת העבודה יחד עד ${MAX_TOTAL_LOGO_BYTES / 1024}KB.`],
   legalNameLabel: ['Legal name', 'שם משפטי'],
   legalNameHint: ['Acme Ltd', 'חברה בע"מ'],
   country: ['Country', 'מדינה'],
@@ -148,6 +148,9 @@ function ScopedEntityProfiles() {
     const next: EntityProfiles = submitted.target === 'books'
       ? { ...latest, books: submitted.draft }
       : { ...latest, labels: { ...latest.labels, [submitted.target]: submitted.draft } };
+    // the whole set is checked too: all logos together have a cap that one profile alone cannot see
+    const setProblem = entityProfilesProblem(next);
+    if (setProblem) throw new Error(setProblem);
     if (!current()) return false;
     const active = useAuthStore.getState(), activeWorkspace = active.getCurrentWorkspace();
     const activeRole = activeWorkspace?.uid === uid ? 'owner' : activeWorkspace?.roles?.[uid];
@@ -158,12 +161,13 @@ function ScopedEntityProfiles() {
     const again = useAuthStore.getState(), againWorkspace = again.getCurrentWorkspace();
     const againRole = againWorkspace?.uid === uid ? 'owner' : againWorkspace?.roles?.[uid];
     if (again.isGuest || (againRole !== 'owner' && againRole !== 'accountant')) throw new Error(copy.permissionsChanged);
+    // the revision read above: the server refuses (409) when anyone saved the profiles in between, so no edit is lost
     const result = await runCommand<{ status?: string; profiles?: EntityProfiles }>({
       path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/entity-profiles`,
       method: 'PUT',
-      body: { profiles: next },
+      body: { profiles: next, revision: entityProfilesRevision(latest) },
       token,
-    });
+    }).catch((reason: unknown) => { throw reason instanceof ServerCommandError && reason.status === 409 ? new Error(copy.conflict) : reason; });
     if (!current()) return false;
     if (result.status !== 'success' || entityProfilesProblem(result.profiles)) throw new Error(copy.serverUnreadable);
     const auth = useAuthStore.getState();

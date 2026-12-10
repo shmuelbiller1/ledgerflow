@@ -2,7 +2,7 @@ import { useDialog } from '../../hooks/useDialog';
 import React, { useEffect, useState } from 'react';
 import { X, Download, ExternalLink, Loader2, AlertCircle, FileText } from 'lucide-react';
 import { toast } from 'sonner';
-import { downloadDocumentPdf, fetchDocumentPdfPreview, type PdfDocumentKind } from '../../services/documentDownloads';
+import { downloadDocumentPdf, fetchDocumentPdfPreview, type PdfDocumentKind, type StatementPdfScope } from '../../services/documentDownloads';
 
 export type { PdfDocumentKind };
 
@@ -14,8 +14,8 @@ export interface PdfPreviewModalProps {
   documentId: string;
   workspaceId: string;
   filename?: string;
-  /** statement only: the period shown on screen (ISS-141) */
-  period?: { startDate?: string; endDate?: string };
+  /** statement only: the period shown on screen (ISS-141) and, for C-78, the entity chosen there */
+  period?: StatementPdfScope;
 }
 
 export default function PdfPreviewModal({
@@ -36,6 +36,7 @@ export default function PdfPreviewModal({
 
   const periodStartDate = period?.startDate;
   const periodEndDate = period?.endDate;
+  const periodEntity = period?.entity;
 
   useEffect(() => {
     let isMounted = true;
@@ -51,7 +52,7 @@ export default function PdfPreviewModal({
       setError(null);
       setPreviewOnly(false);
       try {
-        const { blob, previewOnly: serverHonoredPreview } = await fetchDocumentPdfPreview(documentType, documentId, workspaceId, { startDate: periodStartDate, endDate: periodEndDate });
+        const { blob, previewOnly: serverHonoredPreview } = await fetchDocumentPdfPreview(documentType, documentId, workspaceId, { startDate: periodStartDate, endDate: periodEndDate, entity: periodEntity });
         if (!isMounted) return;
         setPreviewOnly(serverHonoredPreview);
         setBlobUrl(URL.createObjectURL(blob));
@@ -64,7 +65,7 @@ export default function PdfPreviewModal({
     });
 
     return () => { isMounted = false; };
-  }, [isOpen, documentType, documentId, workspaceId, periodStartDate, periodEndDate]);
+  }, [isOpen, documentType, documentId, workspaceId, periodStartDate, periodEndDate, periodEntity]);
 
   // Revoke the previous URL whenever the preview changes or unmounts, without retriggering the fetch.
   useEffect(() => () => {
