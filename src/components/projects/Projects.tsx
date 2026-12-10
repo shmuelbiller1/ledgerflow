@@ -1,6 +1,6 @@
 import { workspaceActor } from '../../lib/guestActor';
 import { deleteProjectWithUndo } from '../../lib/projectUndo';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useState, useMemo, useId } from 'react';
 import { Project, Transaction } from '../../types';
 
@@ -67,9 +67,7 @@ function useProjectsModel() {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeSubTab, setActiveSubTab] = useState<'pipeline' | 'list' | 'profitability'>('pipeline');
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
-  const { dialogProps: overlay1DialogProps, titleId: overlay1TitleId } = useDialog(() => setIsNewProjectModalOpen(false), isNewProjectModalOpen);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
-  const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(() => setEditingProject(null), !!editingProject);
   const [_saving, setSaving] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
@@ -81,6 +79,48 @@ function useProjectsModel() {
     budgetCents: 0
   });
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const newProjectDirty = Boolean(
+    (newProject.name || '').trim() ||
+    (newProject.description || '').trim() ||
+    (newProject.type && newProject.type !== 'general') ||
+    (newProject.budgetCents || 0) !== 0 ||
+    selectedTemplateId,
+  );
+  const closeNewProjectModal = useGuardedClose(
+    newProjectDirty,
+    'project',
+    () => {
+      setIsNewProjectModalOpen(false);
+      setSelectedTemplateId('');
+      setNewProject({
+        name: '',
+        description: '',
+        type: 'general',
+        status: 'active',
+        budgetCents: 0,
+      });
+    },
+    isNewProjectModalOpen,
+  );
+  const { dialogProps: overlay1DialogProps, titleId: overlay1TitleId } = useDialog(closeNewProjectModal, isNewProjectModalOpen);
+
+  const baseEditingProject = projects.find(p => p.id === editingProject?.id);
+  const editProjectDirty = Boolean(
+    editingProject && baseEditingProject && (
+      editingProject.name !== baseEditingProject.name ||
+      editingProject.status !== baseEditingProject.status ||
+      editingProject.type !== baseEditingProject.type ||
+      (editingProject.budgetCents || 0) !== (baseEditingProject.budgetCents || 0) ||
+      (editingProject.description || '') !== (baseEditingProject.description || '')
+    ),
+  );
+  const closeEditProjectModal = useGuardedClose(
+    editProjectDirty,
+    'project',
+    () => setEditingProject(null),
+    Boolean(editingProject),
+  );
+  const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(closeEditProjectModal, !!editingProject);
   const projectTemplates = useMemo(() => allProjectTemplates(projects), [projects]);
 
   const handleApplyTemplate = (tplId: string) => {
@@ -248,7 +288,7 @@ function useProjectsModel() {
     return vendors.filter(v => vendorIds.has(v.id));
   }, [selectedProjectId, projects, transactions, bills, vendors]);
 
-  return { withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, selectedProject, projectVendors };
+  return { withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, selectedProject, projectVendors };
 }
 
 export type ProjectsModel = NonNullable<ReturnType<typeof useProjectsModel>>;

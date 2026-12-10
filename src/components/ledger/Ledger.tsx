@@ -2,7 +2,7 @@ import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/r
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useNewRecord } from '../../hooks/useNewRecord';
 import { useRecordFocus } from '../../hooks/useRecordFocus';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useId, useState, useMemo } from 'react';
 import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
 import { motion, AnimatePresence } from 'motion/react';
@@ -169,11 +169,10 @@ const Ledger = React.memo(() => {
     setActiveSubTab('journal'); setDuplicateOf(null); setActiveModal('journal');
   });
   const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(() => setActiveModal(null), activeModal === 'period');
-  const { dialogProps: overlay1DialogProps, titleId: overlay1TitleId } = useDialog(() => setActiveModal(null), activeModal === 'account');
   const [searchTerm, setSearchTerm] = useState('');
   useRecordFocus('account', { ready: false, onFocus: () => { setActiveSubTab('coa'); setSearchTerm(''); } });
-  
-  const [newAccount, setNewAccount] = useState({
+  const [defaultAccountDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  const [newAccount, setNewAccount] = useState(() => ({
     code: '',
     name: '',
     type: 'asset' as ChartAccount['type'],
@@ -181,8 +180,37 @@ const Ledger = React.memo(() => {
     description: '',
     parentId: '',
     openingBalanceCents: 0,
-    asOfDate: format(new Date(), 'yyyy-MM-dd')
-  });
+    asOfDate: defaultAccountDate,
+  }));
+  const accountDirty = Boolean(
+    newAccount.code.trim() ||
+    newAccount.name.trim() ||
+    newAccount.type !== 'asset' ||
+    newAccount.category.trim() ||
+    newAccount.description.trim() ||
+    newAccount.parentId.trim() ||
+    newAccount.openingBalanceCents !== 0 ||
+    newAccount.asOfDate !== defaultAccountDate,
+  );
+  const closeAccountModal = useGuardedClose(
+    accountDirty,
+    'account',
+    () => {
+      setActiveModal(null);
+      setNewAccount({
+        code: '',
+        name: '',
+        type: 'asset',
+        category: '',
+        description: '',
+        parentId: '',
+        openingBalanceCents: 0,
+        asOfDate: defaultAccountDate,
+      });
+    },
+    activeModal === 'account',
+  );
+  const { dialogProps: overlay1DialogProps, titleId: overlay1TitleId } = useDialog(closeAccountModal, activeModal === 'account');
 
   const handleAddAccount = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -487,11 +515,11 @@ const Ledger = React.memo(() => {
       {/* Add Account Modal */}
       <AnimatePresence>
         {activeModal === 'account' && (
-          <ModalShell dialogProps={overlay1DialogProps} onClose={() => setActiveModal(null)}
+          <ModalShell dialogProps={overlay1DialogProps} onClose={closeAccountModal}
             panelClassName="w-full max-w-lg bg-[var(--ink)] rounded-[40px] shadow-2xl border border-[var(--line)] overflow-hidden p-4 md:p-10">
               <div className="flex items-center justify-between mb-8">
                 <h2 id={overlay1TitleId} className="text-3xl font-black text-[var(--text)] tracking-tight uppercase italic">Add New Account</h2>
-                <button aria-label="Close add account" onClick={() => setActiveModal(null)} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
+                <button aria-label="Close add account" onClick={closeAccountModal} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
                   <Plus aria-hidden="true" className="rotate-45 text-[var(--muted)]" size={24} />
                 </button>
               </div>
@@ -619,7 +647,7 @@ const Ledger = React.memo(() => {
                 <div className="pt-4 flex gap-4">
                   <button 
                     type="button"
-                    onClick={() => setActiveModal(null)}
+                    onClick={closeAccountModal}
                     className="flex-1 py-4 bg-[var(--ink)] text-[var(--muted)] rounded-[32px] font-black hover:text-[var(--text)] transition-all uppercase tracking-widest text-xs"
                   >
                     Cancel

@@ -5,7 +5,7 @@
  */
 import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { allowanceProblem, ptoBalance, timeOffProblem, type TimeOff } from '../../lib/ptoAccrual';
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
@@ -32,23 +32,34 @@ function keyed(list: TimeOff[]) {
 
 export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; runs: PayRun[]; canWrite: boolean }) {
   const [open, setOpen] = useState(false);
-  const { dialogProps, titleId } = useDialog(() => setOpen(false), open);
   const [perYear, setPerYear] = useState('');
   const [opening, setOpening] = useState('');
   const [day, setDay] = useState('');
+  const [baseDay, setBaseDay] = useState('');
   const [taken, setTaken] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const timeOffDirty = canWrite && (
+    perYear !== String(employee.ptoHoursPerYear || 0) ||
+    opening !== String(employee.ptoOpeningHours || 0) ||
+    Boolean(taken.trim()) ||
+    Boolean(note.trim()) ||
+    (Boolean(baseDay) && day !== baseDay)
+  );
+  const closeDialog = useGuardedClose(timeOffDirty, 'time off', () => setOpen(false), open);
+  const { dialogProps, titleId } = useDialog(closeDialog, open);
 
   if (employee.workerType === 'contractor') return <span className="text-[var(--muted)]">none (contractor)</span>;
   const pto = ptoBalance(employee, runs);
   const hasPto = Boolean(employee.ptoHoursPerYear || employee.ptoOpeningHours || (employee.ptoTaken || []).length);
 
   const start = () => {
+    const today = getLocalDateISO();
     setPerYear(String(employee.ptoHoursPerYear || 0));
     setOpening(String(employee.ptoOpeningHours || 0));
-    setDay(getLocalDateISO());
+    setDay(today);
+    setBaseDay(today);
     setTaken('');
     setNote('');
     setError('');
@@ -101,7 +112,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left">
             <div className="flex items-start justify-between gap-3">
               <h2 id={titleId} className="text-base font-bold text-[var(--text)]">Time off: {employee.name}</h2>
-              <button type="button" onClick={() => setOpen(false)} className="text-[var(--muted)] hover:text-[var(--text)]">Close</button>
+              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">Close</button>
             </div>
             <p role="status" className="text-sm text-[var(--text)]">
               {pto.balanceHours} hours available (worth {formatCurrency(pto.valueCents)}): {employee.ptoOpeningHours || 0} brought in + {pto.earnedHours} earned by {pto.runs} pay run{pto.runs === 1 ? '' : 's'} − {pto.takenHours} taken.
