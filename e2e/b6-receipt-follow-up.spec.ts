@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 import { openFixture, seedAndRender, stubApi, type MountOptions } from './helpers/browserMount';
 
 test('B-6: phone-sized receipt follow-up lists an old unmatched receipt and opens its file', async ({ page }) => {
+  // The isolated Vite fixture compiles the full inbox and its guarded document-reader dependencies on first use.
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const fixture = 'fixture-b6-receipt-follow-up';
@@ -41,7 +43,7 @@ test('B-6: phone-sized receipt follow-up lists an old unmatched receipt and open
     },
   }));
 
-  await page.getByRole('button', { name: 'Open receipt follow-up inbox' }).click();
+  await page.getByRole('button', { name: 'Receipts to match' }).click();
   const inbox = page.getByRole('dialog', { name: 'Receipt follow-up' });
   await expect(inbox.getByText('paper-receipt.pdf')).toBeVisible();
   await expect(inbox.getByText('No bank line matched')).toBeVisible();

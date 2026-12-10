@@ -8,6 +8,7 @@ import { startOwnerApp, signTestJwt } from './helpers/liveApiServer';
 function fakeDb(rowsByCollection: Record<string, Array<{ id: string; data: Record<string, unknown> }>>, attachments: unknown[], truncatedCollections: string[] = []) {
   const calls: Array<{ collection: string; workspaceId?: string; limit?: number }> = [];
   const db = {
+    tableSource(collectionName: string) { return `public.${collectionName}`; },
     collection(collectionName: string) {
       const call: { collection: string; workspaceId?: string; limit?: number } = { collection: collectionName };
       calls.push(call);
@@ -61,14 +62,18 @@ test('B-6 receipt follow-up selects only aged unmatched bill receipts and sorts 
     attachment('file-new', 'bill-old', '2026-12-01T12:00:00.000Z'),
     attachment('file-young', 'bill-old', '2026-11-27T12:00:00.000Z'),
     attachment('file-old', 'bill-old', '2026-11-15T12:00:00.000Z', 'Old invoice receipt.pdf'),
+    attachment('file-exact-cutoff', 'bill-old', '2026-11-25T12:00:00.000Z'),
+    attachment('file-one-ms-younger', 'bill-old', '2026-11-25T12:00:00.001Z'),
     attachment('file-confirmed', 'bill-matched', '2026-11-01T12:00:00.000Z'),
     attachment('file-no-payment', 'bill-unpaid', '2026-10-01T12:00:00.000Z'),
   ]);
   const result = await loadReceiptFollowUp(data.db, 'book-A', fixedNow);
   assert.deepEqual(result.rows.map(row => [row.attachmentId, row.billId, row.bankStatus]), [
     ['file-old', 'bill-old', 'unmatched'],
-  ]);
+    ['file-exact-cutoff', 'bill-old', 'unmatched'],
+  ], 'the 14-day boundary is inclusive, but a receipt even 1 ms younger is excluded');
   assert.equal(result.rows[0].ageDays, 24);
+  assert.equal(result.rows[1].ageDays, 14);
   assert.equal(result.rows[0].billNumber, 'V-1');
   assert.equal(result.rows[0].amountCents, 100_000);
   assert.equal(result.truncated, false);
@@ -93,8 +98,8 @@ test('B-6 receipt follow-up never labels an absent bill as confirmed unmatched',
 describe('B-6 receipt follow-up (real database and authenticated API)', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
   const workspaceId = `b6_followup_${crypto.randomBytes(5).toString('hex')}`;
   const foreignWorkspaceId = `b6_foreign_${crypto.randomBytes(5).toString('hex')}`;
-  const viewerUid = `b6_viewer_${crypto.randomBytes(5).toString('hex')}`;
-  const strangerUid = `b6_stranger_${crypto.randomBytes(5).toString('hex')}`;
+  const viewerUid = crypto.randomUUID();
+  const strangerUid = crypto.randomUUID();
   let context: Awaited<ReturnType<typeof startOwnerApp>>;
   let db: Firestore;
   let viewerToken = '';

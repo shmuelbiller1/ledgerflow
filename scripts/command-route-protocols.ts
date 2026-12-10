@@ -42,5 +42,7 @@ export const COMMAND_ROUTE_PROTOCOLS: readonly CommandRouteProtocol[] = [
     why: 'Anonymous user-agent reports update bounded in-memory measurement counters and always acknowledge with 204. They do not open a workspace or persist to its books.', tests: ['csp-report-only.test.ts'] },
   { file: 'src/server/routes/cspReportRoutes.ts', method: 'delete', route: '${CSP_REPORT_PATH}/summary', expression: true,
     why: 'Only a signed-in platform admin can reset the process-local CSP measurement. Repeated resets are harmless; there are no workspace or database records to audit.', tests: ['csp-report-only.test.ts', 'cmd1-protocol-boundaries.test.ts'] },
+  { file: 'src/server/routes/vendorUploadRoutes.ts', method: 'post', route: 'VENDOR_UPLOAD_PATH', expression: true,
+    why: 'G-17: a vendor, not a workspace member, sends a bill through a scoped link without signing in; there is no actor a command could run as. It only stages one inbox document and one pending upload row (same file returns the same reference); staff decide with the vendorupload commands.', tests: ['g17-vendor-upload-route.test.ts'] },
   post('telemetry', '/api/v1/telemetry/errors', 'Accepts optionally authenticated, bounded error telemetry and scrubs PII. A validated workspace is only an attribution label; retries can update the same trace ID, never book data.', 'cmd1-protocol-boundaries.test.ts', 'log-redaction.test.ts'),
 ];

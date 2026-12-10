@@ -638,6 +638,8 @@ export const SETTINGS_TABS_REGISTRY = withScreenHelp([
   { id: 'tax-profiles', label: { en: 'Tax profiles', he: 'פרופילי מס' }, componentName: 'TaxProfilesSettingsView', icon: Receipt },
   // C-56: the facts of the books and of label values, declared or verified with evidence (PLAN §10)
   { id: 'facts', label: { en: 'Facts', he: 'עובדות' }, componentName: 'FactsSettingsView', icon: ClipboardCheck },
+  // C-99: an entity's profile — legal name, tax ids, registered address, logo — per entity (PLAN §10)
+  { id: 'entity-profiles', label: { en: 'Entity profiles', he: 'פרופילי ישויות' }, componentName: 'EntityProfileSettingsView', icon: BookOpen },
   { id: 'appearance', label: { en: 'Appearance & Display', he: 'מראה ותצוגה' }, componentName: 'AppearanceSettingsView', icon: Sliders },
   { id: 'team', label: { en: 'Team & Invites', he: 'צוות והרשאות' }, componentName: 'TeamView', icon: Users },
   { id: 'billing', label: { en: 'Billing & Plan', he: 'תוכניות וחיוב' }, componentName: 'BillingView', icon: CreditCard },
@@ -678,6 +680,7 @@ export const SETTINGS_COMPONENTS: Record<string, ElementType> = {
   'TemplatesView': lazy(() => import('../components/platform/settings/BlueprintSettings')),
   'TaxProfilesSettingsView': lazy(() => import('../components/platform/settings/TaxProfilesSettings')),
   'FactsSettingsView': lazy(() => import('../components/platform/settings/FactsSettings')),
+  'EntityProfileSettingsView': lazy(() => import('../components/platform/settings/EntityProfileSettings')),
   'SecurityView': lazy(() => import('../components/platform/settings/SecuritySettings')),
   'AISettingsView': lazy(() => import('../components/platform/settings/AISettings')),
   'DeveloperView': lazy(() => import('../components/platform/settings/DeveloperSettings')),

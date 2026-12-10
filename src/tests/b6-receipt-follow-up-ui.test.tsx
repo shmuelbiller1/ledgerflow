@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ReceiptFollowUpInbox } from '../components/purchases/ReceiptFollowUpInbox';
+import { receiptDocumentMatches } from '../lib/receiptFollowUp';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -36,6 +37,20 @@ const response = (over: Partial<ReceiptFollowUpResult> = {}) => ({
   },
 });
 
+test('the file pointer must still match the current workspace and exact bill before preview', () => {
+  const row: ReceiptFollowUpResult['rows'][number] = {
+    attachmentId: 'receipt-old', billId: 'bill-1', billNumber: 'V-1', vendorName: 'Paper Co', receiptName: 'receipt-old.pdf',
+    receivedAt: '2026-11-01T09:00:00.000Z', ageDays: 38, amountCents: 100_000, currency: 'USD', bankStatus: 'unmatched',
+  };
+  const document = { workspaceId: 'component-workspace', linkedCollection: 'bills', linkedId: 'bill-1', fileUrl: 'data:application/pdf;base64,JVBERi0=' };
+  assert.equal(receiptDocumentMatches(document, 'component-workspace', row), true);
+  assert.equal(receiptDocumentMatches({ ...document, workspaceId: 'another-workspace' }, 'component-workspace', row), false);
+  assert.equal(receiptDocumentMatches({ ...document, linkedId: 'bill-2' }, 'component-workspace', row), false);
+  assert.equal(receiptDocumentMatches({ ...document, linkedCollection: 'invoices' }, 'component-workspace', row), false);
+  assert.equal(receiptDocumentMatches({ ...document, fileUrl: '' }, 'component-workspace', row), false);
+  assert.equal(receiptDocumentMatches(null, 'component-workspace', row), false);
+});
+
 test('Purchases exposes a viewer-readable receipt inbox, oldest first, with honest incomplete status', async () => {
   setComponentWorkspace('viewer');
   const calls = stubFetchWithBodies(200, response());
@@ -45,7 +60,7 @@ test('Purchases exposes a viewer-readable receipt inbox, oldest first, with hone
     linkedCollection: 'bills', linkedId: row.billId,
   } as Attachment)} />);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Open receipt follow-up inbox' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Receipts to match' }));
   await waitFor(() => assert.ok(screen.getByText('receipt-old.pdf')));
   assert.equal(calls[0].url, '/api/v1/workspaces/component-workspace/receipt-follow-up');
   assert.ok(screen.getByText('No bank line matched'));
@@ -68,7 +83,7 @@ test('refresh replaces the snapshot so a newly matched receipt drops out of the 
     return new Response(JSON.stringify(body), { status: 200 });
   }) as typeof fetch;
   render(<ReceiptFollowUpInbox />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open receipt follow-up inbox' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Receipts to match' }));
   await waitFor(() => assert.ok(screen.getByText('receipt-old.pdf')));
   assert.ok(screen.getByText(/Checked/));
   fireEvent.click(screen.getByRole('button', { name: 'Refresh receipt follow-up' }));
@@ -86,7 +101,7 @@ test('a capped read and fetch failure are explicit, and retry recovers without c
     return new Response(JSON.stringify(response({ truncated: true, complete: { receipts: false, bills: true, allocations: true, payments: true, bankLines: true } })), { status: 200 });
   }) as typeof fetch;
   render(<ReceiptFollowUpInbox />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open receipt follow-up inbox' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Receipts to match' }));
   await waitFor(() => assert.ok(screen.getByText(/Couldn't load receipt follow-up/)));
   assert.ok(screen.getByText(/temporarily unavailable/));
   fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
@@ -100,7 +115,7 @@ test('changing workspace closes the inbox and discards the previous workspace re
   let finishOldRequest: ((response: Response) => void) | undefined;
   globalThis.fetch = (() => new Promise<Response>(resolve => { finishOldRequest = resolve; })) as typeof fetch;
   render(<ReceiptFollowUpInbox />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open receipt follow-up inbox' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Receipts to match' }));
   await waitFor(() => assert.ok(finishOldRequest));
   const current = useAuthStore.getState().workspaces[0];
   act(() => useAuthStore.setState({ currentWorkspaceId: 'other-workspace', workspaces: [{ ...current, id: 'other-workspace' }] }));

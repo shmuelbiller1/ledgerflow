@@ -321,6 +321,18 @@ describe('C-40: Israel VAT Report View (IsraelVatReportView)', () => {
     }
   });
 
+  test('C-55: printed alone, the return carries its capability line inside the printed sheet; embedded, the shell badge does', () => {
+    render(<IsraelVatReportView startDate="2026-09-01" endDate="2026-09-30" />);
+    const line = screen.getByTestId('tax-capability-print');
+    assert.ok(document.getElementById('israel-vat-return')!.contains(line), 'inside the element that is printed');
+    assert.match(line.className, /\bhidden\b/, 'hidden on screen');
+    assert.match(line.className, /print:block/, 'shown on paper');
+    assert.match(line.textContent || '', /^Calculation only — /);
+    cleanup();
+    render(<IsraelVatReportView startDate="2026-09-01" endDate="2026-09-30" embedded />);
+    assert.equal(screen.queryByTestId('tax-capability-print'), null, 'embedded, the whole page prints with the Reports badge');
+  });
+
   test('exports only a complete, loaded report with a CSV filename', async () => {
     const report = csvReport;
     const props = csvPanelProps();

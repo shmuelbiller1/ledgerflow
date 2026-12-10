@@ -37,7 +37,7 @@ async function attachmentRows(db: Firestore, workspaceId: string): Promise<{ row
   // workflow needs only their identity, link, name and server-recorded creation date.
   const rows = await db.readRows<AttachmentMetadataRow>(
     `select id, data->>'linkedId' as "linkedId", data->>'name' as "fileName", data->>'createdAt' as "createdAt"
-       from public.documents
+       from ${db.tableSource('documents')}
       where workspace_id = $1
         and data->>'linkedCollection' = 'bills'
         and nullif(data->>'fileUrl', '') is not null

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import type { ChartAccount, InventoryItem } from '../../types';
 import { formatCurrency, formatDecimal, getLocalDateISO } from '../../lib/utils';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
@@ -30,14 +30,24 @@ const newRequestId = () => `reval-${Date.now().toString(36)}-${Math.random().toS
 export default function StockRevalueDialog({ item, workspaceId, accounts, currency, onClose }: StockRevalueDialogProps) {
   const inventoryChoices = useMemo(() => inventoryAccountsOf(accounts), [accounts]);
   const offsetChoices = useMemo(() => offsetAccountChoices(accounts), [accounts]);
-  const [cost, setCost] = useState(formatDecimal(item.unitCostCents || 0, currency || 'USD'));
-  const [inventoryAccountId, setInventoryAccountId] = useState(inventoryChoices[0]?.id || '');
-  const [offsetAccountId, setOffsetAccountId] = useState(defaultOffsetAccount(accounts, 'adjustment')?.id || '');
-  const [date, setDate] = useState(getLocalDateISO());
+  const initialCost = formatDecimal(item.unitCostCents || 0, currency || 'USD');
+  const initialInvId = inventoryChoices[0]?.id || '';
+  const initialOffsetId = defaultOffsetAccount(accounts, 'adjustment')?.id || '';
+  const [initialDate] = useState(getLocalDateISO);
+  const [cost, setCost] = useState(initialCost);
+  const [inventoryAccountId, setInventoryAccountId] = useState(initialInvId);
+  const [offsetAccountId, setOffsetAccountId] = useState(initialOffsetId);
+  const [date, setDate] = useState(initialDate);
   const [note, setNote] = useState('');
   const [requestId] = useState(newRequestId);
   const [saving, setSaving] = useState(false);
-  const { dialogProps, titleId } = useDialog(onClose, true);
+  const dirty = cost !== initialCost
+    || inventoryAccountId !== initialInvId
+    || offsetAccountId !== initialOffsetId
+    || date !== initialDate
+    || Boolean(note.trim());
+  const guardedClose = useGuardedClose(dirty && !saving, 'stock revaluation', onClose);
+  const { dialogProps, titleId } = useDialog(guardedClose, true);
 
   const quantity = item.quantityAtHand || 0;
   const newCostCents = cost.trim() === '' ? Number.NaN : TruthEngine.parseAmountToCents(cost, currency || 'USD');
@@ -72,7 +82,7 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Revalue stock</h2>
             <p className="text-xs text-[var(--muted)]">{item.name}{item.sku ? ` (${item.sku})` : ''} · {quantity} on hand at {formatCurrency(item.unitCostCents || 0, currency)}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close revalue stock" className="min-h-11 min-w-11 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={guardedClose} aria-label="Close revalue stock" className="min-h-11 min-w-11 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -94,7 +104,7 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
           <p className="text-xs text-[var(--muted)]">Sales already posted keep the cost they were posted at. To undo, revalue back to the earlier cost.</p>
           {problem && cost !== '' && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={onClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
+            <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
             <button type="submit" disabled={saving || !!problem} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-emerald-700 text-white disabled:opacity-50">
               {saving ? 'Saving…' : 'Save revaluation'}
             </button>

@@ -1,7 +1,8 @@
 import PDFDocument from 'pdfkit';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
-import { drawLine } from './pdfText';
 import { fonts } from './pdfService';
+import { FRAME_INK, drawReportFooters, drawReportHeader, frameText } from './pdfFrame';
+import { taxCapabilityPdfLine } from '../../lib/tax/capability';
 import { yearToDate, type PayRunEmployeeLine } from '../../lib/payRunPosting';
 
 import { BRAND_NAME } from '../../config/brand';
@@ -19,7 +20,12 @@ export interface PayslipLayout {
   rows: Array<{ label: string; amount: string; strong?: boolean }>;
   ytd: Array<{ label: string; amount: string }>;
   note: string;
+  /** C-55: the honest level of its tax figures (src/lib/tax/capability.ts), printed in the footer of every page */
+  capability: string;
 }
+
+/** US Letter, as payslips have always printed, with their 54 pt margin. */
+const PAYSLIP_PAGE = { width: 612, height: 792, margin: 54 };
 
 const money = (cents: number, currency: string) => {
   const digits = currencyDigits(currency);
@@ -67,37 +73,34 @@ export function layoutPayslip(
       { label: 'Net pay', amount: m(total.netCents) },
     ] : [],
     note: `Tax amounts are estimates worked out by ${BRAND_NAME}; check them against the tax tables before filing.`,
+    capability: taxCapabilityPdfLine('payslip'),
   };
 }
 
 export async function generatePayslipPdf(layout: PayslipLayout): Promise<Buffer> {
   const files = fonts();
-  const pdf = new PDFDocument({ size: 'LETTER', margin: 54, font: files?.body || 'Helvetica', info: { Title: `Payslip ${layout.employee} ${layout.payDate}`, Author: layout.company } });
+  // C-88: the shared report frame (pdfFrame.ts) needs the pages kept, so "Page x of y" is known on each
+  const pdf = new PDFDocument({ size: 'LETTER', margin: 54, bufferPages: true, font: files?.body || 'Helvetica', info: { Title: `Payslip ${layout.employee} ${layout.payDate}`, Author: layout.company } });
   if (files) { pdf.registerFont('body', files.body); pdf.registerFont('bold', files.bold); }
   const body = files ? 'body' : 'Helvetica';
   const bold = files ? 'bold' : 'Helvetica-Bold';
   const latin = (s: string) => (files ? s : s.replace(/[^\x20-\xFF]/g, '?'));
-  const text = (s: string, x: number, y: number, width: number, align: 'left' | 'right' = 'left') => drawLine(pdf, latin(s), x, y, width, align);
+  const frameFonts = { body, bold, latin };
+  const page = PAYSLIP_PAGE;
+  const text = frameText(pdf, page, frameFonts);
   const done = new Promise<Buffer>((resolve, reject) => {
     const chunks: Buffer[] = [];
     pdf.on('data', (c: Buffer) => chunks.push(c));
     pdf.on('end', () => resolve(Buffer.concat(chunks)));
     pdf.on('error', reject);
   });
-  const left = 54;
-  const right = 612 - 54;
-  let y = 54;
-  pdf.font(bold).fontSize(16).fillColor('#111827');
-  text(layout.company, left, y, 340);
-  pdf.font(body).fontSize(11);
-  text('Payslip', 400, y + 2, right - 400, 'right');
-  y += 34;
-  pdf.fontSize(10).fillColor('#374151');
-  text(`Employee: ${layout.employee}`, left, y, 340);
-  text(`Pay date: ${layout.payDate}`, 360, y, right - 360, 'right');
-  y += 28;
-  pdf.moveTo(left, y).lineTo(right, y).lineWidth(0.5).strokeColor('#D1D5DB').stroke();
-  y += 12;
+  const left = page.margin;
+  const right = page.width - page.margin;
+  // C-88: the same header as every report PDF — the company on the left, "Payslip" and its details on the right
+  let y = drawReportHeader(pdf, page, frameFonts, {
+    company: layout.company, title: 'Payslip', meta: [['Employee', layout.employee], ['Pay date', layout.payDate]],
+    color: FRAME_INK, style: 'minimal',
+  });
   for (const row of layout.rows) {
     pdf.font(row.strong ? bold : body).fontSize(10).fillColor('#111827');
     text(row.label, left, y, 340);
@@ -119,6 +122,8 @@ export async function generatePayslipPdf(layout: PayslipLayout): Promise<Buffer>
   y += 18;
   pdf.fontSize(8).fillColor('#6B7280');
   text(layout.note, left, y, right - left);
+  // C-88's footer on every page; C-55: the payslip's tax figures are a calculation, and it says so on each page
+  drawReportFooters(pdf, page, frameFonts, { capability: layout.capability, page: (n, of) => `Page ${n} of ${of}` });
   pdf.end();
   return done;
 }

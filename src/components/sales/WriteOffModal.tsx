@@ -1,4 +1,4 @@
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useState } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -25,11 +25,14 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
   const expenseAccounts = accounts.filter(a => resolveAccountRole(a) === 'expense' && !a.isArchived);
   const defaultBadDebt = expenseAccounts.find(a => /bad debt|uncollectible|doubtful/i.test(a.name));
 
-  const [badDebtAccountId, setBadDebtAccountId] = useState<string>(defaultBadDebt?.id || '');
+  const initialAccountId = defaultBadDebt?.id || '';
+  const [badDebtAccountId, setBadDebtAccountId] = useState<string>(initialAccountId);
   const [reason, setReason] = useState('Uncollectible bad debt');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { dialogProps, titleId } = useDialog(onClose, isOpen && !!invoice);
+  const dirty = badDebtAccountId !== initialAccountId || reason !== 'Uncollectible bad debt';
+  const guardedClose = useGuardedClose(dirty && !isSubmitting, 'write-off', onClose, isOpen && !!invoice);
+  const { dialogProps, titleId } = useDialog(guardedClose, isOpen && !!invoice);
   if (!isOpen || !invoice) return null;
 
   const remainingCents = calculateAmountDue(invoice);
@@ -74,7 +77,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-[var(--muted)] hover:text-slate-600 p-1 rounded-lg">
+          <button type="button" onClick={guardedClose} aria-label="Close" className="text-[var(--muted)] hover:text-slate-600 p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -133,7 +136,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={guardedClose}
               className="px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
             >
               Cancel

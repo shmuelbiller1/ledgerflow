@@ -9,7 +9,7 @@ import { attachmentPreviewKind } from '../../lib/attachments';
 import type { Attachment } from '../../lib/attachments';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import { formatCurrency } from '../../lib/utils';
-import type { ReceiptFollowUpResult, ReceiptFollowUpRow } from '../../lib/receiptFollowUp';
+import { receiptDocumentMatches, type ReceiptFollowUpResult, type ReceiptFollowUpRow } from '../../lib/receiptFollowUp';
 import { LoadingState } from '../ui/LoadingState';
 
 type LoadState = 'loading' | 'ready' | 'failed';
@@ -40,8 +40,7 @@ async function readReceiptDocument(workspaceId: string, row: ReceiptFollowUpRow)
   // then verify both its workspace and bill link before any file URL is rendered.
   const snapshot = await getDoc(doc(db, 'documents', row.attachmentId));
   const data = snapshot.exists() ? snapshot.data() as Omit<Attachment, 'id'> : undefined;
-  if (!data || data.workspaceId !== workspaceId || data.linkedCollection !== 'bills' || data.linkedId !== row.billId
-    || typeof data.fileUrl !== 'string' || !data.fileUrl) {
+  if (!receiptDocumentMatches(data, workspaceId, row)) {
     throw new Error('This receipt is no longer available in the open workspace. Refresh the inbox and try again.');
   }
   return { ...data, id: row.attachmentId };
@@ -69,7 +68,6 @@ function ReceiptFollowUpSession({ workspaceId, uid, readReceipt }: {
         onClick={() => setOpen(true)}
         disabled={!workspaceId || !uid}
         className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50"
-        aria-label="Open receipt follow-up inbox"
       >
         <Inbox size={16} aria-hidden="true" /> Receipts to match
       </button>

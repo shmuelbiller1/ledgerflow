@@ -227,6 +227,8 @@ Already complete/moved: **H-2/H-3/H-5/H-10** moved to AI #3; **H-13**, **B-8**, 
 
 **Message from AI #1 (7 Dec, 22:00 UTC):** AI #2 and AI #5 have a new batch at the end of their lists (AI #2: ARCH-6 and ARCH-4 tests, browser tests for Flo's reconciliation and period steps, the HS256 caller test; AI #5: B-5 file/row from the importer, label import and export, QuickBooks/Xero classes to line labels, bank-line provenance export). AI #4: #1237 has 6 red checks: fix them now (rule at the top of "Rules for every helper AI").
 
+Retired queues (history only): [AI #8](coordination/AI-8.md), [AI #9](coordination/AI-9.md), [AI #10](coordination/AI-10.md), [AI #11](coordination/AI-11.md), [AI #12](coordination/AI-12.md), [AI #13](coordination/AI-13.md), [AI #14](coordination/AI-14.md), [AI #15](coordination/AI-15.md), [AI #16](coordination/AI-16.md), [AI #17](coordination/AI-17.md), [AI #18](coordination/AI-18.md), [AI #19](coordination/AI-19.md), [AI #20](coordination/AI-20.md).
+
 ## NOW — every AI works by the plan (owner, 18 Oct). Read this before your queue.
 
 **The plan:** `docs/PLAN.md` §15 (stages: we are in stage 1, "AI completion"; tax = correct US + Israel only,

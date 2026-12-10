@@ -11,6 +11,8 @@ export interface ReceiptFollowUpRow {
   bankStatus: 'unmatched' | 'not-checked';
 }
 
+import type { Attachment } from './attachments';
+
 export interface ReceiptFollowUpResult {
   rows: ReceiptFollowUpRow[];
   complete: {
@@ -23,4 +25,15 @@ export interface ReceiptFollowUpResult {
   truncated: boolean;
   cutoffAt: string;
   asOf: string;
+}
+
+/** A server-list row is only a pointer; only render the file after the RLS read matches this exact bill and book. */
+export function receiptDocumentMatches(data: unknown, workspaceId: string, row: ReceiptFollowUpRow): boolean {
+  if (!data || typeof data !== 'object') return false;
+  const document = data as Partial<Attachment>;
+  return document.workspaceId === workspaceId
+    && document.linkedCollection === 'bills'
+    && document.linkedId === row.billId
+    && typeof document.fileUrl === 'string'
+    && document.fileUrl.length > 0;
 }

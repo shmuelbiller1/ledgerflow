@@ -8,8 +8,30 @@
  *     computeStatement whichever way they were read, in one fixed order (same-day rows too, so every running
  *     balance agrees);
  *   - the opening balance: everything before the start, always shown as the first row.
+ *
+ * C-78: a statement can also be scoped to one entity label (src/lib/statementByEntity.ts): the label value of the
+ * workspace's World / Entity dimension, or `UNLABELLED_ENTITY` for the documents that carry none. Left out, the
+ * statement is the whole account — the same figures as before the option existed.
  */
-export interface StatementScope { startDate: string; endDate: string }
+export interface StatementScope { startDate: string; endDate: string; /** C-78: one entity label; absent = the whole account */ entity?: string }
+
+/** The longest entity label a statement accepts (a label value is a short node id such as `World A` or `A/C1`). */
+export const MAX_STATEMENT_ENTITY_LENGTH = 200;
+
+/**
+ * C-78: the entity asked for (a query string, a request body, the screen's picker): undefined for the whole account,
+ * the trimmed label, or an error for anything that is not one short line of text — a repeated query parameter
+ * (Express hands it over as a list) is refused, never read as "the whole account".
+ */
+export function resolveStatementEntity(value: unknown): { entity?: string } | { error: string } {
+  if (value === undefined || value === null || value === '') return {};
+  if (typeof value !== 'string') return { error: 'The statement entity is one label' };
+  const entity = value.trim();
+  if (!entity) return {};
+  const control = [...entity].some(ch => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127);
+  if (entity.length > MAX_STATEMENT_ENTITY_LENGTH || control) return { error: 'The statement entity is one label' };
+  return { entity };
+}
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const realDay = (s: string) => DAY.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
