@@ -71,13 +71,13 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/components/legal/LegalModal.tsx': 'read-only legal terms / privacy viewer',
   'src/components/migration/QBOMigrationWizard.tsx': 'multi-step external QBO file import wizard',
   'src/components/onboarding/tour/ProductTour.tsx': 'read-only guided product tour popover',
-  'src/components/planning/BudgetManager.tsx': 'deferred while AI #3 active PR #1315 edits BudgetManager.tsx',
   'src/components/platform/SystemArchitecture.tsx': 'read-only architecture diagram modal',
   'src/components/platform/SystemCommandCenter.tsx': 'read-only / operational command center modal',
   'src/components/platform/ToolSandbox.tsx': 'interactive developer tool sandbox runner',
   'src/components/platform/settings/BackupExportSettings.tsx': 'backup download / confirmation dialog',
   'src/components/platform/settings/WorkspaceExportDialog.tsx': 'read-only export format downloader',
   'src/components/platform/useApiHubModel.ts': 'model hook superseded by guarded useDialog in ApiHubKeys.tsx',
+  'src/components/purchases/ReceiptFollowUpInbox.tsx': 'read-only receipt-to-bill follow-up inbox & CSV export dialog',
   'src/components/purchases/VendorTaxRecordsButton.tsx': 'tax record list / upload drawer',
   'src/components/reporting/PartyAgingReportView.tsx': 'read-only statement preview / print dialog',
   'src/components/reporting/reportPack/ReportPackDialog.tsx': 'report pack export configuration downloader',
@@ -150,7 +150,7 @@ test('every useDialog( caller in src/components either wires useGuardedClose/use
     }
   }
 
-  assert.ok(guardedCount >= 56, `expected >= 56 guarded useDialog callers, found ${guardedCount}`);
+  assert.ok(guardedCount >= 57, `expected >= 57 guarded useDialog callers, found ${guardedCount}`);
   assert.deepEqual(
     unclassified,
     [],

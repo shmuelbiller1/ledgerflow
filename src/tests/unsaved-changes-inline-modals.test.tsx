@@ -15,6 +15,7 @@ import ReceiptEmailInboxModal from '../components/purchases/ReceiptEmailInboxMod
 import { ApiHubKeys } from '../components/platform/ApiHubKeys';
 import { DeductionsCell } from '../components/hr/DeductionsCell';
 import { ConstructionActions } from '../components/assets/ConstructionActions';
+import BudgetManagerScreen from '../components/planning/BudgetManager';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Employee, FixedAsset, Transaction, Workspace } from '../types';
@@ -81,6 +82,8 @@ describe('F-9 batch 4: unsaved-changes guards on inline & standalone modals', ()
       accounts,
       vendors: [],
       employees: [employeeFixture],
+      budgets: [],
+      transactions: [],
       projects: [],
       assets: [],
       dimensionNodes: [],
@@ -277,5 +280,22 @@ describe('F-9 batch 4: unsaved-changes guards on inline & standalone modals', ()
     confirmResult = true;
     fireEvent.keyDown(document, { key: 'Escape' });
     assert.equal(screen.queryByLabelText('Asset account it belongs in'), null);
+  });
+
+  test('BudgetManager guards unsaved budget objective drafts on Escape and Abort', () => {
+    render(<BudgetManagerScreen />);
+    fireEvent.click(screen.getAllByRole('button', { name: /define target/i })[0]);
+
+    const accountInput = screen.getByPlaceholderText(/select protocol node/i);
+    fireEvent.change(accountInput, { target: { value: 'Office Supplies' } });
+
+    confirmResult = false;
+    fireEvent.keyDown(document, { key: 'Escape' });
+    assert.ok(screen.getByPlaceholderText(/select protocol node/i));
+    assert.match(confirmCalls.at(-1) ?? '', /Discard your changes to this budget\?/);
+
+    confirmResult = true;
+    fireEvent.click(screen.getByRole('button', { name: /abort/i }));
+    assert.equal(confirmCalls.length >= 2, true);
   });
 });
