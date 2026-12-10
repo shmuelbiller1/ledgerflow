@@ -170,7 +170,7 @@ export function assistantToolsFor(commands: readonly AnyCommandDefinition[], que
     .sort((a, b) => rank(a.name) - rank(b.name) || byCodeUnit(a.name, b.name)));
   const reads = readToolsFor(question);
   // Offer batching only for an explicit multi-action request, not vague or read-only questions.
-  const batch = commands.length > 0 && areas.length > 0 && /\b(?:all|each|every|batch|bulk|multiple|several)\b|\b(?:two|three|four|five|\d+)\s+(?:customers|vendors|invoices|bills|payments|entries|transactions|bank lines|tasks|steps)\b|(?:כולם|כולן|כל)/i.test(question)
+  const batch = commands.length > 0 && areas.length > 0 && /\b(?:all|each|every|batch|bulk|multiple|several)\b|\b(?:two|three|four|five|\d+)\s+(?:(?:reminder\s+)?tasks|customers|vendors|invoices|bills|payments|entries|transactions|bank lines|steps)\b|(?:כולם|כולן|כל)/i.test(question)
     ? [proposeBatchTool] : [];
   return [{ functionDeclarations: [
     ...reads,
