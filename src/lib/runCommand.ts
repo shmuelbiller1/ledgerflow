@@ -114,7 +114,7 @@ function hasIdempotencyHeader(headers?: Record<string, string>): boolean {
   if (!headers) return false;
   return Object.keys(headers).some(key => {
     const lower = key.toLowerCase();
-    return (lower === 'idempotency-key' || lower === 'x-operation-id') && Boolean(headers[key]?.trim());
+    return (lower === 'idempotency-key' || lower === 'x-operation-id') && headers[key].trim().length > 0;
   });
 }
 
@@ -131,11 +131,10 @@ async function withCommandDeadline<R>(
   defaultTimeoutMs: number,
   execute: (withSignal: Omit<CommandRequest<unknown>, 'parse'>) => Promise<R>,
 ): Promise<R> {
-  if (request.timeoutMs === 0 || (request.signal && request.timeoutMs === undefined)) {
+  if ((request.timeoutMs !== undefined && request.timeoutMs <= 0) || (request.signal !== undefined && request.timeoutMs === undefined)) {
     return execute(request);
   }
   const ms = request.timeoutMs ?? defaultTimeoutMs;
-  if (!(ms > 0)) return execute(request);
   const deadline = AbortSignal.timeout(ms);
   const signal = request.signal ? AbortSignal.any([request.signal, deadline]) : deadline;
   try {

@@ -7,7 +7,7 @@ import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { EmployeeInlineDetails } from './EmployeeInlineDetails';
 import { AddEmployeeModal, ExecutePayRunModal } from './PayrollModals';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { ChartAccount, Employee, PayRun } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -54,9 +54,7 @@ const PayrollViewContent: React.FC = () => {
   const listText = useListText();
   const [activeTab, setActiveTab] = useState<'runs' | 'employees'>('runs');
   const [isAddingEmployee, setIsAddingEmployee] = useState(false);
-  const { dialogProps: overlay1DialogProps, titleId: overlay1TitleId } = useDialog(() => { if (!employeeSaving) setIsAddingEmployee(false); }, isAddingEmployee);
   const [isGeneratingRun, setIsGeneratingRun] = useState(false);
-  const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(() => setIsGeneratingRun(false), isGeneratingRun);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const { setSafeTimeout } = useTimeout();
 
@@ -85,6 +83,44 @@ const PayrollViewContent: React.FC = () => {
   const [empLocalTax, setEmpLocalTax] = useState(''); // PY-01: a city's income tax applies only by residency or work location
   const localTaxCity = REGIONAL_TAX_LOOKUPS[empState]?.cityCode ? REGIONAL_TAX_LOOKUPS[empState] : undefined;
 
+  const resetEmployeeDraft = () => {
+    employeeDraftIdentity.current = null;
+    setEmpName('');
+    setEmpEmail('');
+    setEmpRole('');
+    setEmpSalary('');
+    setEmpFrequency('Monthly');
+    setEmpStatus('Single');
+    setEmpWorkerType('employee');
+    setEmpState('CA');
+    setEmpLocalTax('');
+    setEmployeeError('');
+  };
+
+  const employeeDirty =
+    isAddingEmployee &&
+    (empName.trim() !== '' ||
+      empEmail.trim() !== '' ||
+      empRole.trim() !== '' ||
+      empSalary.trim() !== '' ||
+      empFrequency !== 'Monthly' ||
+      empStatus !== 'Single' ||
+      empWorkerType !== 'employee' ||
+      empState !== 'CA' ||
+      empLocalTax !== '');
+
+  const closeEmployeeModal = useGuardedClose(
+    employeeDirty,
+    'employee',
+    () => {
+      if (employeeSaving) return;
+      resetEmployeeDraft();
+      setIsAddingEmployee(false);
+    },
+    isAddingEmployee,
+  );
+  const { dialogProps: overlay1DialogProps, titleId: overlay1TitleId } = useDialog(closeEmployeeModal, isAddingEmployee);
+
   // Pay run generation form
   const [runPayDate, setRunPayDate] = useState(getLocalDateISO());
   const [selectedBankAccountId, setSelectedBankAccountId] = useState<string>('');
@@ -96,6 +132,14 @@ const PayrollViewContent: React.FC = () => {
   const [posting, setPosting] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [postError, setPostError] = useState('');
+  const [runBaseline, setRunBaseline] = useState(() => ({
+    runPayDate: getLocalDateISO(),
+    runSchedule: 'all' as 'all' | Employee['payFrequency'],
+    selectedBankAccountId: '',
+    wagesAccountId: '',
+    taxExpenseAccountId: '',
+    liabilitiesAccountId: '',
+  }));
   // U-03: what this year's posted pay runs paid each employee
   const thisYear = getLocalDateISO().slice(0, 4);
   const ytd = useMemo(() => yearToDate(payRuns as Parameters<typeof yearToDate>[0], thisYear), [payRuns, thisYear]);
@@ -108,13 +152,44 @@ const PayrollViewContent: React.FC = () => {
   const openRun = () => {
     // suggested by name; every one can be changed, none is invented
     const named = (list: ChartAccount[], pattern: RegExp) => list.find(a => pattern.test(a.name))?.id || '';
-    setSelectedBankAccountId(id => id || bankAccounts[0]?.id || '');
-    setWagesAccountId(id => id || named(expenseAccounts, /wage|salar|payroll(?!.*tax)/i));
-    setTaxExpenseAccountId(id => id || named(expenseAccounts, /payroll tax|employer tax/i) || named(expenseAccounts, /wage|salar|payroll/i));
-    setLiabilitiesAccountId(id => id || named(liabilityAccounts, /payroll|wage|withhold|tax payable/i));
+    const nextBank = selectedBankAccountId || bankAccounts[0]?.id || '';
+    const nextWages = wagesAccountId || named(expenseAccounts, /wage|salar|payroll(?!.*tax)/i);
+    const nextTaxExpense = taxExpenseAccountId || named(expenseAccounts, /payroll tax|employer tax/i) || named(expenseAccounts, /wage|salar|payroll/i);
+    const nextLiabilities = liabilitiesAccountId || named(liabilityAccounts, /payroll|wage|withhold|tax payable/i);
+    setSelectedBankAccountId(nextBank);
+    setWagesAccountId(nextWages);
+    setTaxExpenseAccountId(nextTaxExpense);
+    setLiabilitiesAccountId(nextLiabilities);
+    setRunBaseline({
+      runPayDate,
+      runSchedule,
+      selectedBankAccountId: nextBank,
+      wagesAccountId: nextWages,
+      taxExpenseAccountId: nextTaxExpense,
+      liabilitiesAccountId: nextLiabilities,
+    });
     setPostError('');
     setIsGeneratingRun(true);
   };
+
+  const runDirty =
+    isGeneratingRun &&
+    (runPayDate !== runBaseline.runPayDate ||
+      runSchedule !== runBaseline.runSchedule ||
+      selectedBankAccountId !== runBaseline.selectedBankAccountId ||
+      wagesAccountId !== runBaseline.wagesAccountId ||
+      taxExpenseAccountId !== runBaseline.taxExpenseAccountId ||
+      liabilitiesAccountId !== runBaseline.liabilitiesAccountId);
+
+  const closePayRunModal = useGuardedClose(
+    runDirty,
+    'pay run',
+    () => {
+      if (!posting) setIsGeneratingRun(false);
+    },
+    isGeneratingRun,
+  );
+  const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(closePayRunModal, isGeneratingRun);
 
   // U-11: approved time not paid yet, for hourly employees (read when there are any)
   const anyHourly = employees.some(isHourly);
@@ -532,7 +607,7 @@ const PayrollViewContent: React.FC = () => {
           empLocalTax={empLocalTax}
           setEmpLocalTax={setEmpLocalTax}
           employeeError={employeeError}
-          onClose={() => setIsAddingEmployee(false)}
+          onClose={closeEmployeeModal}
           onSave={handleSaveEmployee}
         />
       )}
@@ -564,7 +639,7 @@ const PayrollViewContent: React.FC = () => {
           posting={posting}
           canRunPayroll={canRunPayroll}
           needsApproval={needsApproval}
-          onClose={() => setIsGeneratingRun(false)}
+          onClose={closePayRunModal}
           onSubmit={() => void handlePostPayRunToLedger()}
         />
       )}

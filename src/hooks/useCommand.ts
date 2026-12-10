@@ -134,7 +134,7 @@ export function useCommand<T = Record<string, unknown>>(
         method: 'POST',
         headers: { 'Idempotency-Key': crypto.randomUUID().replaceAll('-', '') },
         body: workspaceId ? { workspaceId, input } : { input },
-        ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+        timeoutMs,
       });
       setResult(answer);
       return answer;

@@ -28,9 +28,9 @@ function baselinePolicyFormState(tenant: NonNullable<SystemCommandCenterModel['e
 }
 
 export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterModel }) {
- const { overlay1DialogProps, overlay1TitleId, formId, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, formState, setFormState, handleSaveWorkspaceLimits } = model;
- const policyDirty = Boolean(editingWorkspace) && JSON.stringify(formState) !== JSON.stringify(baselinePolicyFormState(editingWorkspace));
- const requestClose = useGuardedClose(policyDirty, 'workspace policy', () => setEditingWorkspace(null), Boolean(editingWorkspace));
+  const { overlay1DialogProps, overlay1TitleId, formId, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, formState, setFormState, handleSaveWorkspaceLimits } = model;
+  const policyDirty = editingWorkspace ? JSON.stringify(formState) !== JSON.stringify(baselinePolicyFormState(editingWorkspace)) : false;
+  const requestClose = useGuardedClose(policyDirty, 'workspace policy', () => setEditingWorkspace(null), Boolean(editingWorkspace));
  const { dialogProps: guardedDialogProps } = useDialog(requestClose, Boolean(editingWorkspace));
  return (<AnimatePresence>
             {editingWorkspace && (

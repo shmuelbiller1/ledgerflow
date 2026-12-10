@@ -11,6 +11,7 @@ import { act } from 'react';
 import { useCommand } from '../hooks/useCommand';
 import { COMMAND_MANIFEST } from '../lib/commands.generated';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useUIStore } from '../stores/useUIStore';
 
 /**
  * A workspace this person owns, which is what every real screen has behind it: `useCurrentRole` reads
@@ -158,9 +159,31 @@ test('a request that never reached the server says so, rather than blaming a cod
       assert.equal(result.current.refusal?.code, 'REQUEST_TIMEOUT');
       assert.match(result.current.refusal?.message || '', /took too long/i);
       assert.match(result.current.refusal?.next || '', /duplicated/i);
+
+      const prevLang = useUIStore.getState().language;
+      useUIStore.setState({ language: 'he' });
+      try {
+        await act(async () => {
+          await result.current.run({ customer: { name: 'Stalled Co HE' } });
+        });
+        assert.match(result.current.refusal?.next || '', /הפעולה לא תישמר פעמיים/);
+      } finally {
+        useUIStore.setState({ language: prevLang });
+      }
     } finally {
       clearInterval(keepAlive);
     }
+
+    globalThis.fetch = (async () => new Response(
+      JSON.stringify({ status: 'error', code: 'UNMAPPED_CUSTOM_CODE', message: 'Custom domain error' }),
+      { status: 422 },
+    )) as typeof fetch;
+    const { result: unmapped } = renderHook(() => useCommand('customer.create'));
+    await act(async () => {
+      await unmapped.current.run({ customer: { name: 'Acme' } });
+    });
+    assert.equal(unmapped.current.refusal?.code, 'UNMAPPED_CUSTOM_CODE');
+    assert.equal(unmapped.current.refusal?.next, undefined);
 
     globalThis.fetch = (async () => new Response(
       JSON.stringify({ status: 'error', message: 'Database connection reset', requestId: 'req-cmd-500-99' }),

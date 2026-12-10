@@ -47,8 +47,8 @@ const fixedAsset: FixedAsset = {
   purchaseDate: '2025-01-01',
   purchasePriceCents: 240_000,
   salvageValueCents: 0,
-  usefulLifeMonths: 48,
-  depreciationMethod: 'straight_line',
+  usefulLifeYears: 4,
+  depreciationMethod: 'straight-line',
   accumulatedDepreciationCents: 60_000,
   assetAccountId: 'equip',
   accumulatedAccountId: 'accum',
@@ -63,7 +63,6 @@ const keepCustomer: Customer = {
   workspaceId: 'w1',
   name: 'Norden GmbH',
   email: 'ap@norden.example',
-  createdAt: '2026-01-01',
 };
 
 const dupCustomer: Customer = {
@@ -72,7 +71,6 @@ const dupCustomer: Customer = {
   workspaceId: 'w1',
   name: 'Norden GmbH Berlin',
   email: 'ap@norden.example',
-  createdAt: '2026-01-02',
 };
 
 const vendorOne: Vendor = {
@@ -80,8 +78,8 @@ const vendorOne: Vendor = {
   uid: 'u1',
   workspaceId: 'w1',
   name: 'Nordic Parts AB',
+  category: 'Parts',
   email: 'billing@nordic.example',
-  createdAt: '2026-01-01',
 };
 
 const openBill: Bill = {
@@ -90,15 +88,15 @@ const openBill: Bill = {
   workspaceId: 'w1',
   vendorId: 'vend-1',
   vendorName: 'Nordic Parts AB',
-  number: 'BILL-01',
+  billNumber: 'BILL-01',
   date: '2026-03-01',
   dueDate: '2026-03-05',
   amountCents: 45_000,
   amountPaidCents: 0,
   currency: EUR,
-  status: 'open',
+  status: 'unpaid',
   createdAt: '2026-03-01',
-};
+} as Bill;
 
 const estimateDoc: Estimate = {
   id: 'est-1',
@@ -109,10 +107,9 @@ const estimateDoc: Estimate = {
   number: 'EST-10',
   date: '2026-03-01',
   amountCents: 80_000,
-  currency: EUR,
   status: 'accepted',
   createdAt: '2026-03-01',
-};
+} as Estimate;
 
 const sentInvoice = makeInvoice({
   id: 'inv-mail-1',
@@ -349,7 +346,7 @@ const DIALOG_CASES: DialogCase[] = [
     mount: onClose => (
       <BulkPaymentDialog
         side="bill"
-        documents={[{ id: 'bill-1', number: 'BILL-01', partyId: 'vend-1', partyName: 'Nordic Parts AB', amountCents: 45_000, amountPaidCents: 0, currency: EUR, status: 'open' }]}
+        documents={[{ id: 'bill-1', billNumber: 'BILL-01', vendorId: 'vend-1', vendorName: 'Nordic Parts AB', amountCents: 45_000, amountPaidCents: 0, currency: EUR, status: 'unpaid' }]}
         onClose={onClose}
         onDone={() => {}}
       />
@@ -397,7 +394,7 @@ describe('F-9 batch 3: unsaved-changes guard across all remaining standalone wri
       id: 'w1',
       name: 'Norden GmbH',
       uid: 'u1',
-      members: ['u1'],
+      businessType: 'custom',
       roles: { u1: 'owner' },
       currency: EUR,
       createdAt: '2026-01-01',

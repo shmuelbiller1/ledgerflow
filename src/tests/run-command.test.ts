@@ -443,36 +443,43 @@ describe('runCommand is the one place a screen calls its server', () => {
       assert.match(commandErrorMessage(getErr, 'en'), /took too long.*try again/i);
       assert.match(commandErrorMessage(getErr, 'he'), /השרת לא ענה בזמן.*נסו שוב/);
 
-      // 2. Idempotent POST (x-operation-id / Idempotency-Key) -> REQUEST_TIMEOUT
-      let idemErr: unknown;
-      try {
-        await runCommand({
-          path: '/api/v1/transactions',
-          method: 'POST',
-          body: {},
-          token: 't',
-          headers: { 'x-operation-id': 'op-123' },
-          timeoutMs: 25,
-        });
-      } catch (err) {
-        idemErr = err;
+      // 2. Idempotent POST (x-operation-id AND mixed Idempotency-Key) -> REQUEST_TIMEOUT
+      for (const headers of [
+        { 'x-operation-id': 'op-123' },
+        { 'X-Trace': 'trace-1', 'Idempotency-Key': 'ik-456' },
+      ] as Array<Record<string, string>>) {
+        let idemErr: unknown;
+        try {
+          await runCommand({
+            path: '/api/v1/transactions',
+            method: 'POST',
+            body: {},
+            token: 't',
+            headers,
+            timeoutMs: 25,
+          });
+        } catch (err) {
+          idemErr = err;
+        }
+        assert.ok(idemErr instanceof ServerCommandError);
+        assert.deepEqual(idemErr.body, { code: 'REQUEST_TIMEOUT' });
       }
-      assert.ok(idemErr instanceof ServerCommandError);
-      assert.deepEqual(idemErr.body, { code: 'REQUEST_TIMEOUT' });
 
-      // 3. Non-idempotent POST -> REQUEST_TIMEOUT_CHECK_FIRST (warns to reload & check before retrying)
-      let unsafeWriteErr: unknown;
-      try {
-        await runWrite({ path: '/api/v1/legacy-write', method: 'POST', body: {}, token: 't', timeoutMs: 25 });
-      } catch (err) {
-        unsafeWriteErr = err;
+      // 3. Non-idempotent POST (no headers, unrelated header, or blank Idempotency-Key) -> REQUEST_TIMEOUT_CHECK_FIRST
+      for (const headers of [undefined, { 'X-Trace': 'trace-only' }, { 'Idempotency-Key': '   ' }] as Array<Record<string, string> | undefined>) {
+        let unsafeWriteErr: unknown;
+        try {
+          await runWrite({ path: '/api/v1/legacy-write', method: 'POST', body: {}, token: 't', headers, timeoutMs: 25 });
+        } catch (err) {
+          unsafeWriteErr = err;
+        }
+        assert.ok(unsafeWriteErr instanceof ServerCommandError);
+        assert.equal(unsafeWriteErr.status, 408);
+        assert.equal(unsafeWriteErr.accepted, false);
+        assert.deepEqual(unsafeWriteErr.body, { code: 'REQUEST_TIMEOUT_CHECK_FIRST' });
+        assert.match(commandErrorMessage(unsafeWriteErr, 'en'), /Reload and check whether your change was saved/i);
+        assert.match(commandErrorMessage(unsafeWriteErr, 'he'), /רעננו ובדקו אם השינוי נשמר/);
       }
-      assert.ok(unsafeWriteErr instanceof ServerCommandError);
-      assert.equal(unsafeWriteErr.status, 408);
-      assert.equal(unsafeWriteErr.accepted, false);
-      assert.deepEqual(unsafeWriteErr.body, { code: 'REQUEST_TIMEOUT_CHECK_FIRST' });
-      assert.match(commandErrorMessage(unsafeWriteErr, 'en'), /Reload and check whether your change was saved/i);
-      assert.match(commandErrorMessage(unsafeWriteErr, 'he'), /רעננו ובדקו אם השינוי נשמר/);
 
       // 4. Binary blob download timeout -> REQUEST_TIMEOUT
       let blobErr: unknown;
@@ -484,7 +491,13 @@ describe('runCommand is the one place a screen calls its server', () => {
       assert.ok(blobErr instanceof ServerCommandError);
       assert.deepEqual(blobErr.body, { code: 'REQUEST_TIMEOUT' });
 
-      // 5. Caller's own AbortController aborts first -> preserves caller abort (not converted to 408)
+      // 5. Caller's own AbortController + explicit timeoutMs: deadline firing converts to 408; caller abort preserves caller error
+      const idleCaller = new AbortController();
+      await assert.rejects(
+        () => runCommand({ path: '/api/v1/reports', token: 't', signal: idleCaller.signal, timeoutMs: 25 }),
+        (err: unknown) => err instanceof ServerCommandError && err.status === 408,
+      );
+
       const callerAbort = new AbortController();
       setTimeout(() => callerAbort.abort(new Error('unmounted')), 10);
       await assert.rejects(
@@ -495,9 +508,13 @@ describe('runCommand is the one place a screen calls its server', () => {
       clearInterval(keepAlive);
     }
 
-    // 6. timeoutMs: 0 leaves init.signal undefined when no caller signal was supplied
+    // 6. timeoutMs <= 0 leaves init.signal undefined when no caller signal was supplied, and raw 408 without timeout code keeps server message
     answer(200, { ok: true });
     await runCommand({ path: '/api/v1/no-deadline', token: 't', timeoutMs: 0 });
     assert.equal(calls.at(-1)?.init.signal, undefined);
+    answer(200, { ok: true });
+    await runCommand({ path: '/api/v1/no-deadline-neg', token: 't', timeoutMs: -1 });
+    assert.equal(calls.at(-1)?.init.signal, undefined);
+    assert.equal(commandErrorMessage(new ServerCommandError(408, 'Upstream proxy timed out', undefined, false), 'en'), 'Upstream proxy timed out');
   });
 });
