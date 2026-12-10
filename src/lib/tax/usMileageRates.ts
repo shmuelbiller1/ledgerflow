@@ -83,7 +83,11 @@ export const US_MILEAGE_RATES: UsMileageRateRow[] = [
 ];
 
 export function mileageRateOn(date: string): UsMileageRateRow | undefined {
-  return US_MILEAGE_RATES.find(r => r.validFrom <= date && (!r.validTo || date <= r.validTo));
+  return rateIn(US_MILEAGE_RATES, date);
+}
+
+function rateIn(rows: readonly UsMileageRateRow[], date: string): UsMileageRateRow | undefined {
+  return rows.find(r => r.validFrom <= date && (!r.validTo || date <= r.validTo));
 }
 
 export function mileageRateForYear(year: number): UsMileageRateRow | undefined {
@@ -101,10 +105,11 @@ export function formatMileageRateUsd(row: Pick<UsMileageRateRow, 'rateThousandth
   return `$${wholeDollars}.${fraction}/mi`;
 }
 
-/** Structural problems in this table (a bug in this file, not a tax opinion). */
-export function usMileageRateProblems(): string[] {
+/** Structural problems in this table (a bug in this file, not a tax opinion). `rows` is only ever another table in a test. */
+export function usMileageRateProblems(rows: readonly UsMileageRateRow[] = US_MILEAGE_RATES): string[] {
   const problems: string[] = [];
-  for (const row of US_MILEAGE_RATES) {
+  const cents = (date: string) => rateIn(rows, date)?.rateCentsPerMile;
+  for (const row of rows) {
     if (!/^https:\/\//.test(row.source.url)) problems.push(`${row.validFrom}: source must be https`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(row.validFrom)) problems.push(`${row.validFrom}: validFrom is not a date`);
     if (row.validTo && !/^\d{4}-\d{2}-\d{2}$/.test(row.validTo)) problems.push(`${row.validFrom}: validTo is not a date`);
@@ -112,10 +117,10 @@ export function usMileageRateProblems(): string[] {
     if (!Number.isSafeInteger(row.rateCentsPerMile) || row.rateCentsPerMile <= 0) problems.push(`${row.validFrom}: rate is not positive integer cents`);
     if (row.rateThousandths !== Math.round(row.rateCentsPerMile / 10)) problems.push(`${row.validFrom}: rateThousandths must be rateCentsPerMile/10`);
   }
-  if (!mileageRateOn('2023-06-15') || mileageRateOn('2023-06-15')!.rateCentsPerMile !== 6550) problems.push('2023 must be 65.5¢');
-  if (!mileageRateOn('2024-06-15') || mileageRateOn('2024-06-15')!.rateCentsPerMile !== 6700) problems.push('2024 must be 67¢');
-  if (!mileageRateOn('2025-06-15') || mileageRateOn('2025-06-15')!.rateCentsPerMile !== 7000) problems.push('2025 must be 70¢');
-  if (!mileageRateOn('2022-03-01') || mileageRateOn('2022-03-01')!.rateCentsPerMile !== 5850) problems.push('2022 H1 must be 58.5¢');
-  if (!mileageRateOn('2022-09-01') || mileageRateOn('2022-09-01')!.rateCentsPerMile !== 6250) problems.push('2022 H2 must be 62.5¢');
+  if (cents('2023-06-15') !== 6550) problems.push('2023 must be 65.5¢');
+  if (cents('2024-06-15') !== 6700) problems.push('2024 must be 67¢');
+  if (cents('2025-06-15') !== 7000) problems.push('2025 must be 70¢');
+  if (cents('2022-03-01') !== 5850) problems.push('2022 H1 must be 58.5¢');
+  if (cents('2022-09-01') !== 6250) problems.push('2022 H2 must be 62.5¢');
   return problems;
 }

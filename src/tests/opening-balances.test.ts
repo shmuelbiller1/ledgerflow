@@ -121,7 +121,7 @@ describe('Opening balances in the database', { skip: !url && 'LF_TEST_DATABASE_U
 
   test('"start from zero" marks setup done for owners and accountants only', async () => {
     const other = `${ws}_b`;
-    await db.collection('workspaces').doc(other).set({ uid: 'owner-1', name: 'B', members: ['owner-1', 'view-1'], roles: { 'view-1': 'viewer' } });
+    await db.collection('workspaces').doc(other).set({ currency: 'USD', uid: 'owner-1', name: 'B', members: ['owner-1', 'view-1'], roles: { 'view-1': 'viewer' } });
     await assert.rejects(svc.completeSetup(db, { workspaceId: other, uid: 'view-1' }), /owners and accountants/);
     await svc.completeSetup(db, { workspaceId: other, uid: 'owner-1' });
     assert.ok((await db.collection('workspaces').doc(other).get()).data()!.setupCompletedAt);

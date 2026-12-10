@@ -39,6 +39,16 @@ export interface ThresholdAssessment {
   progressPercent: number | null;
   remainingCents: number | null;
   result: 'below' | 'at' | 'over' | 'currency-mismatch';
+  /**
+   * ARCH-3: posted sales in the period, with this activity, made on days when the entity's facts (country, …) did not
+   * meet the rule — for example before its country fact started. They are not in `salesCents`; shown, never dropped.
+   */
+  notCountedCents: number;
+  /**
+   * ARCH-3: posted sales in the period, with this activity, made on days when the entity's facts for the rule were in
+   * conflict or only declared where verification is needed (the rule was undecided or blocked then). Not in `salesCents`.
+   */
+  undecidedCents: number;
 }
 
 export interface RegistrationThresholdWatch {
@@ -55,6 +65,8 @@ export interface RegistrationThresholdWatchInput {
   accounts: readonly ChartAccount[];
   transactions: readonly Transaction[];
   profiles?: TaxProfiles | null;
+  /** ARCH-3: the facts kept in Settings → Facts (`workspaces.factSources`), read with the tax profiles */
+  facts?: FactSources | null;
   dimensionNodes?: readonly DimensionNode[];
   entityDimensionId?: string;
   activityDimensionId?: string;
@@ -214,18 +226,18 @@ function isReversalOrReversed(tx: Transaction, reversed: ReadonlySet<string>): b
   return Boolean(tx.type === 'reversal' || tx.metadata?.isReversal || tx.reversalEventId || tx.metadata?.reversesTxId || reversed.has(tx.id));
 }
 
-function makeFacts(profiles: TaxProfiles | null | undefined, activityDimensionId: string, activityValue: string): FactSources {
-  const sources = factSources(profiles);
+function makeFacts(profiles: TaxProfiles | null | undefined, facts: FactSources | null | undefined, activityDimensionId: string, activityValue: string): FactSources {
+  const sources = factSources(profiles, facts);
   const key = `${activityDimensionId}:${activityValue}`;
   const activityFact: Fact = { attribute: 'activity', value: activityValue, evidence: { kind: 'declared' } };
   sources.labels = { ...(sources.labels || {}), [key]: [activityFact, ...((sources.labels || {})[key] || [])] };
   return sources;
 }
 
-function candidatesForEntityDimension(profiles: TaxProfiles | null | undefined, dimensionId: string, nodes: readonly DimensionNode[]): Set<string> {
+function candidatesForEntityDimension(profiles: TaxProfiles | null | undefined, facts: FactSources | null | undefined, dimensionId: string, nodes: readonly DimensionNode[]): Set<string> {
   const values = new Set<string>();
   const prefix = `${dimensionId}:`;
-  for (const key of Object.keys(profiles?.labels || {})) {
+  for (const key of [...Object.keys(profiles?.labels || {}), ...Object.keys(facts?.labels || {})]) {
     if (key.startsWith(prefix)) values.add(stableDimensionValue(key.slice(prefix.length), dimensionId, nodes));
   }
   return values;
@@ -256,7 +268,7 @@ export function registrationThresholdWatch(input: RegistrationThresholdWatchInpu
   const accountById = new Map(accounts.map(account => [account.id, account]));
   const reversed = new Set(transactions.map(tx => tx.metadata?.reversesTxId).filter((id): id is string => typeof id === 'string' && id.length > 0));
   const sales: PostedSale[] = [];
-  const entities = candidatesForEntityDimension(profiles, entityDimensionId, nodes);
+  const entities = candidatesForEntityDimension(profiles, input.facts, entityDimensionId, nodes);
   const unclassifiedLines = new Set<string>();
   const invalidSplitLines = new Set<string>();
   const entityHasSales = new Set<string>();
@@ -301,7 +313,7 @@ export function registrationThresholdWatch(input: RegistrationThresholdWatchInpu
   // Include the book-level profile even without an entity dimension when revenue has no entity label.
   if (profiles?.books && !entityDimensionId && sales.length > 0) entities.add(BOOKS_ENTITY);
   const entityIds = new Set([...entities, ...entityHasSales]);
-  const baseSources = factSources(profiles);
+  const baseSources = factSources(profiles, input.facts);
   const order = [...new Set([entityDimensionId, activityDimensionId].filter(Boolean))];
   const entityNames = new Map([...entityIds].map(id => [id, entityLabel(id, entityDimensionId, nodes, profiles)]));
   const entitiesMissingCountry: string[] = [];
@@ -317,18 +329,40 @@ export function registrationThresholdWatch(input: RegistrationThresholdWatchInpu
   const activityPairs = new Map<string, { entityId: string; activityValue: string }>();
   for (const sale of sales) activityPairs.set(JSON.stringify([sale.entityId, sale.activityValue]), { entityId: sale.entityId, activityValue: sale.activityValue });
   for (const { entityId, activityValue } of activityPairs.values()) {
-    const sources = makeFacts(profiles, activityDimensionId, activityValue);
+    const sources = makeFacts(profiles, input.facts, activityDimensionId, activityValue);
     const entityDimensions = entityId === BOOKS_ENTITY || !entityDimensionId ? {} : { [entityDimensionId]: entityId };
     const dimensions = { ...entityDimensions, ...(activityDimensionId ? { [activityDimensionId]: activityValue } : {}) };
     const composed = composeFacts(sources, dimensions, order, asOf);
     const outcome = evaluateRules(RULES, composed, { date: asOf, scope: 'entity-period' });
     const groupSales = sales.filter(sale => sale.entityId === entityId && sale.activityValue === activityValue);
-    for (const { rule } of outcome.applied) {
+    const asOfRules = outcome.applied.map(({ rule }) => rule);
+    // ARCH-3: the rules in force on the as-of date are the test (a past sale is measured against today's threshold),
+    // but a sale counts toward one only if the entity's facts met it on the sale's own date. One evaluation per date.
+    const stateOn = new Map<string, Map<string, 'met' | 'undecided'>>();
+    const rulesOn = (date: string): Map<string, 'met' | 'undecided'> => {
+      let state = stateOn.get(date);
+      if (!state) {
+        const then = evaluateRules(asOfRules, composeFacts(sources, dimensions, order, date), { date: asOf, scope: 'entity-period' });
+        state = new Map<string, 'met' | 'undecided'>();
+        for (const { rule } of [...then.undecided, ...then.blocked]) state.set(rule.id, 'undecided');
+        for (const { rule } of then.applied) state.set(rule.id, 'met');
+        stateOn.set(date, state);
+      }
+      return state;
+    };
+    for (const rule of asOfRules) {
       if (rule.effect.kind !== 'registration-threshold') continue;
       for (const window of windowsFor(rule.effect, asOf)) {
-        const salesCents = groupSales
-          .filter(sale => sale.date >= window.start && sale.date <= window.end)
-          .reduce((sum, sale) => sum + sale.salesCents, 0);
+        let salesCents = 0;
+        let notCountedCents = 0;
+        let undecidedCents = 0;
+        for (const sale of groupSales) {
+          if (sale.date < window.start || sale.date > window.end) continue;
+          const state = rulesOn(sale.date).get(rule.id);
+          if (state === 'met') salesCents += sale.salesCents;
+          else if (state === 'undecided') undecidedCents += sale.salesCents;
+          else notCountedCents += sale.salesCents;
+        }
         const baseCurrency = input.baseCurrency?.toUpperCase();
         const comparable = Boolean(baseCurrency && baseCurrency === rule.effect.currency);
         const progressPercent = comparable ? salesCents / rule.effect.thresholdCents * 100 : null;
@@ -352,6 +386,8 @@ export function registrationThresholdWatch(input: RegistrationThresholdWatchInpu
           progressPercent,
           remainingCents,
           result,
+          notCountedCents,
+          undecidedCents,
         });
       }
     }

@@ -9,6 +9,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { usSalesTaxReturn, type UsSalesDocument } from '../lib/tax/usSalesTaxReturn';
+import { computeSalesTaxByPlace } from '../lib/tax/salesTaxByPlace';
+import { documentEntityLabels } from '../lib/tax/ilVatReturn';
 import { usQuarterJourney } from '../lib/usQuarterJourney';
 import type { TaxProfiles } from '../lib/tax/profile';
 
@@ -162,4 +164,59 @@ test('#644 review: the certificate check counts exactly the zero-tax sales the s
   // a sale whose saved tax place is Texas counts, though the customer's place today has no state
   const nostate = [...customers, { id: 'moved', metadata: { taxPlace: { country: 'US' } } }];
   assert.equal(certs(nostate, [exempt('e3', 'moved', { metadata: { taxPlace: { country: 'US', state: 'TX' } } } as Partial<UsSalesDocument>)]).status, 'attention');
+});
+
+test('D-36: a credit note saved with empty labels follows its invoice\'s seller into the Texas return', () => {
+  // i1 1,000.00 + 82.50; c1 100.00 + 8.25 with `dimensions: {}` and no lines → 82.50 − 8.25 = 74.25 collected
+  const r = usSalesTaxReturn({
+    registration: 'sales_tax:US-TX:3200', profiles, order: ['world'], customers, startDate: '2026-07-01', endDate: '2026-09-30',
+    invoices: [doc('i1', 'austin', 108250, 8250, [])],
+    creditNotes: [doc('c1', 'austin', 10825, 825, [], { dimensions: {}, invoiceId: 'i1' }), doc('c2', 'austin', 1000, 0, [], { dimensions: {} })],
+  });
+  // c2 names no invoice: empty labels leave it on the Israeli books, so it is not in this return
+  assert.deepEqual([r.taxCollectedCents, r.grossSalesCents, r.documentCount], [7425, 90000, 2]);
+});
+
+// AI #1's #1294 audit: the place report and the permit return must attribute an
+// unlabelled credit to the same seller, including when an empty object was saved.
+// FX = 1 USD per major unit. JPY 10,000 − 2,500 = USD 7,500 net;
+// KWD 100.000 − 25.000 = USD 75 net. Tax is 8% in these saved figures.
+for (const [currency, invoiceNet, invoiceTax, creditNet, creditTax, expectedNet, expectedTax] of [
+  ['USD', 10000, 800, 2500, 200, 7500, 600],
+  ['JPY', 10000, 800, 2500, 200, 750000, 60000],
+  ['KWD', 100000, 8000, 25000, 2000, 7500, 600],
+] as const) {
+  test(`#1294: empty credit labels inherit invoice seller in both reports (${currency})`, () => {
+    const invoice: UsSalesDocument = {
+      id: 'invoice', date: '2026-08-10', status: 'sent', taxVersion: 2,
+      amountCents: invoiceNet + invoiceTax, taxAmountCents: invoiceTax,
+      currency, exchangeRate: 1, dimensions: tx, taxTreatment: 'standard',
+    };
+    for (const labels of [{ dimensions: undefined }, { dimensions: {} }, { items: [{ dimensions: {} }], dimensions: {} }, { splits: [{ dimensions: {} }], dimensions: {} }]) {
+      const credit: UsSalesDocument = {
+        ...invoice, id: 'credit', invoiceId: 'invoice', status: 'applied',
+        amountCents: creditNet + creditTax, taxAmountCents: creditTax,
+        ...labels,
+      };
+      const input = {
+        profiles, order: ['world'], customers: [], startDate: '2026-07-01', endDate: '2026-09-30',
+        invoices: [invoice], creditNotes: [credit],
+      };
+      const permit = usSalesTaxReturn({ ...input, registration: 'sales_tax:US-TX:3200' });
+      const places = computeSalesTaxByPlace({ ...input, baseCurrency: 'USD' });
+      assert.deepEqual(places.rows.map(r => [r.country, r.state, r.grossSalesCents, r.taxCollectedCents, r.documentCount]),
+        [['US', 'TX', expectedNet, expectedTax, 2]]);
+      assert.deepEqual([permit.grossSalesCents, permit.taxableSalesCents, permit.taxCollectedCents, permit.documentCount],
+        [expectedNet, expectedNet, expectedTax, 2]);
+      assert.deepEqual(places.unplaced, { documentCount: 0, netCents: 0, taxCents: 0 });
+    }
+  });
+}
+
+test('#1294: entity-label precedence treats all empty sources as absent without discarding explicit labels', () => {
+  assert.equal(documentEntityLabels({ dimensions: {}, items: [{ dimensions: {} }], splits: [{ dimensions: {} }], sellerLabels: {} }), undefined);
+  assert.deepEqual(documentEntityLabels({ items: [{ dimensions: {} }], dimensions: tx }), tx);
+  assert.deepEqual(documentEntityLabels({ splits: [{ dimensions: tx }], dimensions: { world: 'il' } }), tx);
+  assert.deepEqual(documentEntityLabels({ items: [{ dimensions: tx }], dimensions: { world: 'il' } }), tx);
+  assert.deepEqual(documentEntityLabels({ sellerLabels: tx, items: [{ dimensions: { world: 'il' } }] }), tx);
 });

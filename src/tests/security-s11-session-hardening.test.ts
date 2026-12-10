@@ -51,7 +51,7 @@ describe('S-11: session hardening & API-key auth-route boundary', { skip: !hasDb
     );
 
     const now = new Date().toISOString();
-    await db.collection('workspaces').doc(wsId).set({
+    await db.collection('workspaces').doc(wsId).set({ currency: 'USD',
       id: wsId,
       name: 'S11 Workspace',
       uid: ownerUid,

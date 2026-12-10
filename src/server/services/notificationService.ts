@@ -1,3 +1,4 @@
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { previewEffect } from './sandboxEffects';
 /**
  * Creates in-app notifications: one row per person in `notifications`, only for members whose
@@ -92,7 +93,8 @@ export async function notify(db: Firestore, input: NotifyInput): Promise<number>
 /** S-04: a customer payment was recorded (by a person, a bank line or an online payment). */
 export async function notifyPaymentReceived(db: Firestore, payment: DocumentData, actorUid?: string) {
   if (payment.direction !== 'received' || !payment.workspaceId) return 0;
-  const amount = formatCurrency(Number(payment.amountCents) || 0, String(payment.currency || 'USD'));
+  // a payment always records its currency (the posting door refuses one that does not): no dollar guess
+  const amount = formatCurrency(Number(payment.amountCents) || 0, String(payment.currency || ''));
   const who = String(payment.contactName || payment.entityName || '').trim();
   return notify(db, {
     workspaceId: String(payment.workspaceId),
@@ -130,7 +132,9 @@ export async function notifyNewlyOverdue(db: Firestore, now = new Date()): Promi
     const localToday = formatTzDate(now, typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     const daysLate = dayNumber(localToday) - dayNumber(due);
     if (daysLate < 1 || daysLate > OVERDUE_WINDOW_DAYS) continue;
-    const currency = String(inv.currency || workspace.currency || 'USD');
+    // the invoice's own currency, else the book's; a workspace with neither has no amount to quote
+    const currency = String(inv.currency || bookCurrencyFrom(workspace) || '');
+    if (!currency) continue;
     const number = String(inv.number || doc.id);
     sent += await notify(db, {
       workspaceId: wsId,

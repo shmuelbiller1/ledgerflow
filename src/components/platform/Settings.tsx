@@ -7,6 +7,8 @@ import { useUIStore } from '../../stores/useUIStore';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
+import { useScreenText } from '../../lib/i18n/screenText';
+import { SETTINGS_TEXT } from '../../lib/i18n/screens/settingsText';
 
 const SETTINGS_GROUPS = [
   { name: 'Workspace', ids: ['appearance', 'team', 'security', 'billing', 'modules', 'groups', 'shortcuts'] },
@@ -21,12 +23,20 @@ export default function Settings() {
   // A-235: several settings (defaults, numbering, tax profiles) read the chart of accounts
   const dataHealth = useScreenDataHealth(['accounts']);
   const language = useUIStore(state => state.language);
+  const settingsText = useScreenText(SETTINGS_TEXT);
+  const groupTitles: Record<string, string> = {
+    Workspace: settingsText('settings.group.workspace', 'Workspace'),
+    Accounting: settingsText('settings.group.accounting', 'Accounting'),
+    'Documents & sales': settingsText('settings.group.documents', 'Documents & sales'),
+    Automation: settingsText('settings.group.automation', 'Automation'),
+    'Data & developer': settingsText('settings.group.data', 'Data & developer'),
+  };
   const activeSubTab = useUIStore(state => state.activeSettingsTab || 'appearance');
   const setActiveSubTab = useUIStore(state => state.setActiveSettingsTab);
 
   const activeTabDef = SETTINGS_TABS_REGISTRY.find(t => t.id === activeSubTab);
   const ActiveComponent = activeTabDef ? SETTINGS_COMPONENTS[activeTabDef.componentName] : null;
-  const activeTabLabel = activeTabDef ? (activeTabDef.label[language] || activeTabDef.label.en) : 'Settings';
+  const activeTabLabel = activeTabDef ? (activeTabDef.label[language] || activeTabDef.label.en) : settingsText('settings.title', 'Settings');
 
   // A section chosen from the shortcut grid is scrolled to and focused, so the buttons are not a
   // no-op when the panel is below the fold (#274). Opening Settings, restoring a saved section or
@@ -50,27 +60,27 @@ export default function Settings() {
   }, [revealRequest]);
 
   const term = search.trim().toLocaleLowerCase();
-  const groups = SETTINGS_GROUPS.map(group => ({ ...group, tabs: SETTINGS_TABS_REGISTRY.filter(tab => group.ids.includes(tab.id) && (!term || `${group.name} ${tab.label.en} ${tab.label[language]} ${tab.id}`.toLocaleLowerCase().includes(term))) }));
+  const groups = SETTINGS_GROUPS.map(group => ({ ...group, title: groupTitles[group.name] ?? group.name, tabs: SETTINGS_TABS_REGISTRY.filter(tab => group.ids.includes(tab.id) && (!term || `${group.name} ${groupTitles[group.name] ?? ''} ${tab.label.en} ${tab.label[language]} ${tab.id}`.toLocaleLowerCase().includes(term))) }));
   const matchCount = groups.reduce((count, group) => count + group.tabs.length, 0);
 
   return (
     <div className="sentence-case-controls w-full max-w-6xl mx-auto space-y-6 p-4 md:p-6 text-[var(--text)]">
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Settings</h1>
-          <p className="text-sm text-[var(--muted)]">Manage your workspace, appearance, backups and integrations.</p>
+          <h1 className="text-2xl font-bold">{settingsText('settings.title', 'Settings')}</h1>
+          <p className="text-sm text-[var(--muted)]">{settingsText('settings.description', 'Manage your workspace, appearance, backups and integrations.')}</p>
         </div>
         <div className="w-full md:w-72 shrink-0">
-          <label htmlFor="settings-search" className="block text-sm font-medium mb-1">Search settings</label>
-          <input id="settings-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Find a setting" className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3" />
+          <label htmlFor="settings-search" className="block text-sm font-medium mb-1">{settingsText('settings.searchLabel', 'Search settings')}</label>
+          <input id="settings-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={settingsText('settings.searchPlaceholder', 'Find a setting')} className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3" />
         </div>
       </header>
-      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="settings that read your books" />
-      <nav aria-label="Settings sections" className="space-y-3">
-        {term && <p role="status" className="text-sm text-[var(--muted)]">{matchCount ? `${matchCount} settings found` : 'No settings match your search.'} Your current page stays open.</p>}
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={settingsText('settings.whatBooks', 'settings that read your books')} />
+      <nav aria-label={settingsText('settings.sections', 'Settings sections')} className="space-y-3">
+        {term && <p role="status" className="text-sm text-[var(--muted)]">{matchCount ? settingsText('settings.found', '{count} settings found', { count: matchCount }) : settingsText('settings.noMatch', 'No settings match your search.')} {settingsText('settings.pageStays', 'Your current page stays open.')}</p>}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {groups.filter(group => group.tabs.length).map(group => <section key={group.name} aria-label={group.name} className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3">
-            <h2 className="text-sm font-semibold mb-2">{group.name}</h2>
+          {groups.filter(group => group.tabs.length).map(group => <section key={group.name} aria-label={group.title} className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3">
+            <h2 className="text-sm font-semibold mb-2">{group.title}</h2>
             <div className="flex flex-wrap gap-1">
               {group.tabs.map(tab => <button type="button" key={tab.id} aria-current={activeSubTab === tab.id ? 'page' : undefined} onClick={() => chooseSection(tab.id)} className={cn('min-h-11 max-w-full inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-start', activeSubTab === tab.id ? 'bg-[var(--brass-soft)] text-[var(--text)] ring-1 ring-[var(--brass-line)] font-semibold' : 'text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]')}>
                 <tab.icon size={16} aria-hidden="true" className="shrink-0" />
@@ -79,7 +89,7 @@ export default function Settings() {
             </div>
           </section>)}
         </div>
-        {term && <button type="button" onClick={() => setSearch('')} className="min-h-11 px-3 underline">Clear search</button>}
+        {term && <button type="button" onClick={() => setSearch('')} className="min-h-11 px-3 underline">{settingsText('settings.clearSearch', 'Clear search')}</button>}
       </nav>
 
       <div className="grid grid-cols-1 gap-6">
@@ -87,7 +97,7 @@ export default function Settings() {
           ref={panelRef}
           id="settings-panel"
           role="region"
-          aria-label={`${activeTabLabel} settings`}
+          aria-label={settingsText('settings.sectionRegion', '{section} settings', { section: activeTabLabel })}
           tabIndex={-1}
           className="space-y-6 scroll-mt-24 outline-none"
         >
@@ -101,7 +111,7 @@ export default function Settings() {
               className="space-y-10"
             >
               {ActiveComponent && (
-                <Suspense fallback={<ReportSkeleton rows={10} label="Loading settings…" />}>
+                <Suspense fallback={<ReportSkeleton rows={10} label={settingsText('settings.loading', 'Loading settings…')} />}>
                   <ViewErrorBoundary viewName={(activeTabDef as typeof activeTabDef & { name?: string })?.label?.en || activeSubTab}>
                     <ActiveComponent />
                   </ViewErrorBoundary>

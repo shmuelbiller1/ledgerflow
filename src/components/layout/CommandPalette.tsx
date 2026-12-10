@@ -3,6 +3,7 @@ import { normalizeSearchText } from '../../lib/textNormalization';
 import type { RecordRef } from '../../lib/recordLinks';
 import { useRecentRecordsStore } from '../../stores/useRecentRecordsStore';
 import { recentRecordLabel } from '../../lib/recentRecordLabel';
+import { RecentRecordName } from './RecentRecordName';
 interface PaletteResult { record?: RecordRef; id: string; type: string; label: string; category: string; actionId?: string; payload?: unknown; icon?: React.ReactNode }
 import React, { useEffect, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -30,6 +31,7 @@ import { inBackground } from '../../lib/inBackground';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
+import { lineLabelText } from '../../lib/dimensionUtils';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -55,7 +57,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     bills: state.bills,
     recurring: state.recurring,
     inventory: state.inventory,
-    bankLines: state.bankLines
+    bankLines: state.bankLines,
   })));
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors', 'recurring', 'inventory', 'bankLines');
   const recentRecords = useRecentRecordsStore(state => state.records);
@@ -239,7 +241,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         for (const line of t.lines) {
           const accName = resolveAccountName(accounts, line.accountId, line.accountName);
           const lineHasMatchedDim = line.dimensions && matchedDimensionNodes.length > 0 && Object.values(line.dimensions).some(val => matchedDimensionNodes.includes(val as string));
-          if (match(line.description) || match(accName) || matchArray(line.tags) || match(line.project) || match(line.class) || match(line.location) || lineHasMatchedDim) {
+          if (match(line.description) || match(accName) || matchArray(line.tags) || match(lineLabelText(line, 'project', dimensionNodes)) || match(lineLabelText(line, 'class', dimensionNodes)) || match(lineLabelText(line, 'location', dimensionNodes)) || lineHasMatchedDim) {
             const amount = lineAmount(line, t);
             results.push({
               id: `tx-line-${t.id}-${line.accountId}`,
@@ -438,7 +440,7 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
       id: `workspace-${w.id}`, type: 'workspace', label: `Switch to ${w.name}`, category: 'Workspaces', payload: w.id, icon: <ArrowRight aria-hidden="true" size={16} />,
     }))), [query, workspaces, switcherUid, currentWorkspaceId]);
 
-  const combinedResults = [...recentResults, ...workspaceResults, ...pageResults, ...dataResults, ...filteredCommands];
+  const combinedResults: PaletteResult[] = [...recentResults, ...workspaceResults, ...pageResults, ...dataResults, ...filteredCommands];
   const groupedResults = groupPaletteResults(combinedResults);
 
   const handleSelect = async (item: PaletteResult) => {
@@ -579,7 +581,7 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                           {item.icon}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-base font-semibold text-gray-900 truncate">{item.label}</p>
+                          <p className="text-base font-semibold text-gray-900 truncate">{item.type === 'recent' && item.record ? <RecentRecordName record={item.record} fallback={item.label} /> : item.label}</p>
                           <p className="text-xs font-medium text-gray-500 truncate">{item.category}</p>
                         </div>
                       </div>

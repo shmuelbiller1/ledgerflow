@@ -24,6 +24,9 @@ export function sandboxRequestForGeminiCall(sandboxId: string, call: FunctionCal
   const { name, args = {} } = call;
   if (!name || !/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(name)) throw new Error('Invalid assistant function name');
   const base = `/api/v1/sandboxes/${encodeURIComponent(sandboxId)}`;
+  if (name === 'propose_batch') {
+    return { method: 'POST', path: `${base}/steps/batch`, body: args } as const;
+  }
   if (name.startsWith('propose_')) {
     const parts = /^propose_([a-z][a-z0-9]*)_([a-z][a-z0-9]*)$/.exec(name);
     if (!parts) throw new Error('Invalid proposal function name');

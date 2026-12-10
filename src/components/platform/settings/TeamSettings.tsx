@@ -1,4 +1,4 @@
-import { useDialog } from '../../../hooks/useDialog';
+import { useDialog, useUnsavedChangesGuard } from '../../../hooks/useDialog';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Users, UserPlus, Trash2, ShieldCheck, Check, RefreshCw, Copy, Shield, Activity, Clock, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -35,6 +35,7 @@ function ScopedTeamSettings() {
   
   const [selectedRole, setSelectedRole] = useState<WorkspaceRole>('viewer');
   const [inviteEmail, setInviteEmail] = useState('');
+  useUnsavedChangesGuard(inviteEmail.trim() !== '');
   const [inviteError, setInviteError] = useState('');
   const [inviting, setInviting] = useState(false);
   const role = useCurrentRole();

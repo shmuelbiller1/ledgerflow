@@ -36,12 +36,12 @@ test('EU-C4: a receipt needs a vendor, a date and its photo; the amount may be 0
 });
 
 test('EU-C4: typed amounts in either decimal mark', () => {
-  assert.equal(parseReceiptAmount('42.50'), 4_250);
-  assert.equal(parseReceiptAmount('42,5'), 4_250);
-  assert.equal(parseReceiptAmount('7'), 700);
-  assert.equal(parseReceiptAmount(''), 0);
-  assert.equal(parseReceiptAmount('12.345'), null);
-  assert.equal(parseReceiptAmount('abc'), null);
+  assert.equal(parseReceiptAmount('42.50', 'USD'), 4_250);
+  assert.equal(parseReceiptAmount('42,5', 'USD'), 4_250);
+  assert.equal(parseReceiptAmount('7', 'USD'), 700);
+  assert.equal(parseReceiptAmount('', 'USD'), 0);
+  assert.equal(parseReceiptAmount('12.345', 'USD'), null);
+  assert.equal(parseReceiptAmount('abc', 'USD'), null);
 });
 
 test('EU-C4: amounts use the currency\'s own decimals', () => {

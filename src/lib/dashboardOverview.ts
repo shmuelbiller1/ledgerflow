@@ -52,7 +52,7 @@ export function withServerBalances(loaded: ReturnType<typeof dashboardComparison
   };
 }
 /** Current unpaid amounts aged at the selected date, not historical payment reconstruction. */
-export function dashboardAging(parties: Array<{ id: string; name: string }>, documents: Array<Invoice | Bill>, side: 'customer' | 'vendor', endDate: string, baseCurrency: string = 'USD') {
+export function dashboardAging(parties: Array<{ id: string; name: string }>, documents: Array<Invoice | Bill>, side: 'customer' | 'vendor', endDate: string, baseCurrency: string) {
   const included = documents.filter(doc => !doc.date || doc.date.slice(0, 10) <= endDate);
   const names = new Map(parties.map(party => [party.id, party]));
   for (const doc of included) {
@@ -74,7 +74,7 @@ export interface BillsDueSummary {
 /** Bills that are not owed: settled, voided, refused, or never approved. */
 const NOT_PAYABLE = new Set(['paid', 'void', 'cancelled', 'rejected', 'draft']);
 
-export function billsDueThisWeek(bills: readonly Bill[], asOfDate: string, fallbackCurrency = 'USD'): BillsDueSummary {
+export function billsDueThisWeek(bills: readonly Bill[], asOfDate: string, fallbackCurrency: string): BillsDueSummary {
   const start = asOfDate.slice(0, 10);
   const end = addDaysYMD(start, 7);
   const matching: BillsDueSummary['bills'] = [];

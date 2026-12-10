@@ -30,7 +30,7 @@ describe('notification.read through the command route', { skip: !url && 'LF_TEST
   before(async () => {
     process.env.DATABASE_URL = url;
     db = (await import('../server/db/firestore')).getDb() as unknown as typeof db;
-    await db.collection('workspaces').doc(ws).set({ id: ws, uid: ME, name: 'NR', members: [ME, OTHER], roles: { [ME]: 'owner', [OTHER]: 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', id: ws, uid: ME, name: 'NR', members: [ME, OTHER], roles: { [ME]: 'owner', [OTHER]: 'bookkeeper' } });
     const createdAt = new Date().toISOString();
     for (const [id, uid] of [[ids[0], ME], [ids[1], ME], [ids[2], OTHER]] as const) {
       await db.collection('notifications').doc(id).set({ workspaceId: ws, uid, kind: 'payment_received', title: 't', message: 'm', read: false, createdAt, eventKey: id });

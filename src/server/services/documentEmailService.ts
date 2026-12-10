@@ -33,6 +33,27 @@ import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
 
 /**
+ * The book's currency, or '' when the workspace never set one. An email states an amount, so a
+ * document that names no currency of its own must be shown in the book's; there is no dollar
+ * default (#1081: a $ sign on a shekel book's invoice is a lie the customer acts on).
+ */
+function bookCurrencyOf(workspace: DocumentData): string {
+  return typeof workspace.currency === 'string' ? workspace.currency : '';
+}
+
+/**
+ * The currency an emailed document's amounts are shown in: the document's own, else the book's. A mail
+ * that states an amount cannot be sent without one — `formatCurrency('')` still prints a dollar sign,
+ * which would be a lie on a book in any other money (AI #1 audit, #1287).
+ */
+function emailCurrency(documentCurrency: unknown, workspace: DocumentData): string {
+  const own = typeof documentCurrency === 'string' ? documentCurrency.trim().toUpperCase() : '';
+  const code = /^[A-Z]{3}$/.test(own) ? own : bookCurrencyOf(workspace);
+  if (!code) throw new EmailSendError(409, 'Set the workspace currency before this document is emailed: its amounts are kept in it');
+  return code;
+}
+
+/**
  * Emailing an invoice or a payment reminder to the customer (S-01, BE-01, BL-03, BL-05, K-08).
  * - owner/accountant/bookkeeper; the invoice must be issued (a draft isn't in the books yet);
  * - addresses that bounced or complained are skipped (suppression list, BL-03);
@@ -108,7 +129,9 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
 
   // BE-04: over the approval limit, a person who cannot sign gets refused; a person who can signs.
   const settings = workspace.invoiceApproval;
-  const baseCurrency = String(workspace.currency || 'USD');
+  const baseCurrency = bookCurrencyOf(workspace);
+  // the limit is in the book's money: without one, the comparison cannot be made here
+  if (!baseCurrency) throw new EmailSendError(409, 'Set the workspace currency before this invoice is emailed (the approval limit is kept in it)');
   const held = holdsSending(invoice, settings, baseCurrency);
   const approver = isApproverRole(workspaceRole(workspace, input.uid));
   if (held && !input.system) {
@@ -129,7 +152,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   let token = typeof invoice.paymentToken === 'string' ? invoice.paymentToken : '';
   if (!token) token = `pay_${crypto.randomBytes(32).toString('hex')}`;
 
-  const currency = String(invoice.currency || workspace.currency || 'USD');
+  const currency = emailCurrency(invoice.currency, workspace);
   const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
   const due = typeof invoice.dueDate === 'string' ? invoice.dueDate.slice(0, 10) : '';
   const outstandingCents = calculateAmountDue(invoice);
@@ -384,7 +407,7 @@ async function sendReceipt(
       return 'already sent';
     }
   }
-  const currency = String(invoice.currency || workspace.currency || 'USD');
+  const currency = emailCurrency(invoice.currency, workspace);
   const values: TemplateValues = {
     company: String(workspace.name || ''),
     customer: String(invoice.customerName || customer?.name || ''),
@@ -539,14 +562,22 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     const name = String(statement.contact.name || id);
     const to = String(statement.contact.email || '').trim().toLowerCase();
     // the statement is worked out in the book's currency (#805), so its balance is shown in that currency
-    const currency = String(statement.statement.currency || workspace.currency || 'USD');
+    const currency = emailCurrency(statement.statement.currency, workspace);
     if (statement.endingBalanceCents <= 0) { result.skipped.push({ id, name, reason: 'nothing is open' }); continue; }
+    // #1293 audit B1: an entity statement leaves out payments and credits that belong to no entity or another one, so
+    // its balance can ask for money the customer already paid. Send it only when the whole account owes at least that.
+    if (statement.entity && statement.entity.accountBalanceCents < statement.endingBalanceCents) {
+      result.skipped.push({ id, name, reason: `the whole account owes ${formatCurrency(statement.entity.accountBalanceCents, currency)}, less than this entity statement's ${formatCurrency(statement.endingBalanceCents, currency)}` });
+      continue;
+    }
     if (!isEmailShape(to)) { result.skipped.push({ id, name, reason: 'no email address' }); continue; }
     if (await isSuppressed(db, to)) { result.skipped.push({ id, name, reason: `${to} bounced or reported spam` }); continue; }
     const balance = formatCurrency(statement.endingBalanceCents, currency);
     const message = renderEmail(template, { company: String(workspace.name || ''), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number });
     const paper = againstPreference(statement.contact);
-    const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}) };
+    const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}),
+      // #1293 audit S2: which statement was sent, so an entity statement and a whole-account one can be told apart
+      period: { startDate: statement.scope.startDate, endDate: statement.scope.endDate }, ...(statement.entity ? { entity: statement.entity.label } : {}) };
     try {
       const pdf = await generateDocumentPdf('statement', statement.pdf, workspace, { language: documentLanguage(labelBranding(statement.pdf, workspace), statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) });
       const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments: [{ filename: `statement_${name.replace(/[^\w.-]+/g, '_')}.pdf`, content: pdf, contentType: 'application/pdf' }] });
@@ -591,9 +622,9 @@ export async function emailRemittance(db: Firestore, payment: DocumentData): Pro
   const labels: string[] = [];
   for (const a of allocations.filter(x => x.documentType === 'bill')) {
     const bill = (await db.collection('bills').doc(a.documentId).get()).data();
-    labels.push(`${bill?.number || 'bill'} (${formatCurrency(a.amountCents, String(bill?.currency || workspace.currency || 'USD'))})`);
+    labels.push(`${bill?.number || 'bill'} (${formatCurrency(a.amountCents, String(bill?.currency || bookCurrencyOf(workspace) || payment.currency || ''))})`);
   }
-  const currency = String(payment.currency || workspace.currency || 'USD');
+  const currency = emailCurrency(payment.currency, workspace);
   const values: TemplateValues = {
     company: String(workspace.name || ''),
     vendor: String(vendor.name || payment.contactName || ''),

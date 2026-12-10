@@ -1,4 +1,4 @@
-import { useDialog } from '../../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../../hooks/useDialog';
 import React, { useState, useMemo, useId } from 'react';
 import { AutoRule, Transaction } from '../../../types';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
@@ -43,7 +43,6 @@ function useRulesSettingsModel() {
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreatingRule, setIsCreatingRule] = useState(false);
-  const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(() => setIsCreatingRule(false), isCreatingRule);
   const [editingRule, setEditingRule] = useState<AutoRule | null>(null);
 
   // AI Rule Builder State
@@ -76,7 +75,8 @@ function useRulesSettingsModel() {
   const accounts = useLedgerStore(s => s.accounts);
   const chartAccounts = useMemo(() => accounts.filter(account => account.workspaceId === workspaceId && !account.isArchived && !account.archived), [accounts, workspaceId]);
   const bankAccounts = useMemo(() => chartAccounts.filter(isCashAccount), [chartAccounts]);
-  const ruleContext = { workspaceId: workspaceId || '', accounts: chartAccounts, currency: currentWorkspace?.currency };
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const ruleContext = { workspaceId: workspaceId || '', accounts: chartAccounts, currency: currentWorkspace?.currency, nodes: dimensionNodes };
   const [formTargetCategory, setFormTargetCategory] = useState('');
   const [formTargetClass, setFormTargetClass] = useState('');
   const [formTargetLocation, setFormTargetLocation] = useState('');
@@ -85,6 +85,30 @@ function useRulesSettingsModel() {
   const [formFlagForReview, setFormFlagForReview] = useState(false);
   const [formStopOnMatch, setFormStopOnMatch] = useState(false);
   const [singleRuleTestResult, setSingleRuleTestResult] = useState<Transaction[] | null>(null);
+  const [ruleBaseline, setRuleBaseline] = useState('');
+
+  const currentRuleSnapshot = JSON.stringify({
+    formName,
+    formGroup,
+    formPriority,
+    formDescContains,
+    formVendor,
+    formCategory,
+    formAmountThreshold,
+    formTargetAccountId,
+    formBankAccountId,
+    formTransactionKind,
+    formTargetCategory,
+    formTargetClass,
+    formTargetLocation,
+    formAddTags,
+    formDescPrefix,
+    formFlagForReview,
+    formStopOnMatch,
+  });
+  const ruleDirty = isCreatingRule && ruleBaseline !== '' && currentRuleSnapshot !== ruleBaseline;
+  const closeRuleModal = useGuardedClose(ruleDirty, 'rule', () => setIsCreatingRule(false), isCreatingRule);
+  const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(closeRuleModal, isCreatingRule);
 
   const disabledGroups = useMemo(() => disabledRuleGroups(autoRules), [autoRules]);
   const [groupError, setGroupError] = useState<string | null>(null);
@@ -153,11 +177,12 @@ function useRulesSettingsModel() {
 
   const openCreateModal = () => {
     if (!canEditRules) return;
+    const nextPriority = String(autoRules.length * 10 + 10);
     setFormError(null); setDraftActionPreview(null);
     setEditingRule(null);
     setFormName('');
     setFormGroup('General');
-    setFormPriority(String(autoRules.length * 10 + 10));
+    setFormPriority(nextPriority);
     setFormDescContains('');
     setFormVendor('');
     setFormCategory('');
@@ -171,31 +196,86 @@ function useRulesSettingsModel() {
     setFormFlagForReview(false);
     setFormStopOnMatch(false);
     setSingleRuleTestResult(null);
+    setRuleBaseline(JSON.stringify({
+      formName: '',
+      formGroup: 'General',
+      formPriority: nextPriority,
+      formDescContains: '',
+      formVendor: '',
+      formCategory: '',
+      formAmountThreshold: '',
+      formTargetAccountId: '',
+      formBankAccountId: '',
+      formTransactionKind: '',
+      formTargetCategory: '',
+      formTargetClass: '',
+      formTargetLocation: '',
+      formAddTags: '',
+      formDescPrefix: '',
+      formFlagForReview: false,
+      formStopOnMatch: false,
+    }));
     setIsCreatingRule(true);
   };
 
   const openEditModal = (rule: AutoRule) => {
     if (!canEditRules) return;
+    const nextName = rule.name || '';
+    const nextGroup = rule.groupName || 'General';
+    const nextPriority = String(rule.priority ?? 100);
+    const nextDesc = rule.condition.descriptionContains || '';
+    const nextVendor = rule.condition.vendor || '';
+    const nextCategory = rule.condition.category || '';
+    const nextThreshold = rule.condition.amountThreshold ? String(rule.condition.amountThreshold) : '';
+    const nextTargetAcc = rule.action.targetAccountId || '';
+    const nextBankAcc = rule.action.bankAccountId || '';
+    const nextKind = rule.action.targetTransactionKind || '';
+    const nextTargetCat = rule.action.targetCategory || '';
+    const nextTargetClass = rule.action.targetClass || '';
+    const nextTargetLoc = rule.action.targetLocation || '';
+    const nextTags = rule.action.addTags?.join(', ') || rule.action.targetTags?.join(', ') || '';
+    const nextPrefix = rule.action.descriptionPrefix || '';
+    const nextFlag = rule.action.flagForReview || false;
+    const nextStop = rule.stopProcessingOnMatch || false;
     setFormError(null); setDraftActionPreview(null);
     setEditingRule(rule);
-    setFormName(rule.name || '');
-    setFormGroup(rule.groupName || 'General');
-    setFormPriority(String(rule.priority ?? 100));
-    setFormDescContains(rule.condition.descriptionContains || '');
-    setFormVendor(rule.condition.vendor || '');
-    setFormCategory(rule.condition.category || '');
-    setFormAmountThreshold(rule.condition.amountThreshold ? String(rule.condition.amountThreshold) : '');
-    setFormTargetAccountId(rule.action.targetAccountId || '');
-    setFormBankAccountId(rule.action.bankAccountId || '');
-    setFormTransactionKind(rule.action.targetTransactionKind || '');
-    setFormTargetCategory(rule.action.targetCategory || '');
-    setFormTargetClass(rule.action.targetClass || '');
-    setFormTargetLocation(rule.action.targetLocation || '');
-    setFormAddTags(rule.action.addTags?.join(', ') || rule.action.targetTags?.join(', ') || '');
-    setFormDescPrefix(rule.action.descriptionPrefix || '');
-    setFormFlagForReview(rule.action.flagForReview || false);
-    setFormStopOnMatch(rule.stopProcessingOnMatch || false);
+    setFormName(nextName);
+    setFormGroup(nextGroup);
+    setFormPriority(nextPriority);
+    setFormDescContains(nextDesc);
+    setFormVendor(nextVendor);
+    setFormCategory(nextCategory);
+    setFormAmountThreshold(nextThreshold);
+    setFormTargetAccountId(nextTargetAcc);
+    setFormBankAccountId(nextBankAcc);
+    setFormTransactionKind(nextKind);
+    setFormTargetCategory(nextTargetCat);
+    setFormTargetClass(nextTargetClass);
+    setFormTargetLocation(nextTargetLoc);
+    setFormAddTags(nextTags);
+    setFormDescPrefix(nextPrefix);
+    setFormFlagForReview(nextFlag);
+    setFormStopOnMatch(nextStop);
     setSingleRuleTestResult(null);
+    setRuleBaseline(JSON.stringify({
+      formName: nextName,
+      formGroup: nextGroup,
+      formPriority: nextPriority,
+      formDescContains: nextDesc,
+      formVendor: nextVendor,
+      formCategory: nextCategory,
+      formAmountThreshold: nextThreshold,
+      formTargetAccountId: nextTargetAcc,
+      formBankAccountId: nextBankAcc,
+      formTransactionKind: nextKind,
+      formTargetCategory: nextTargetCat,
+      formTargetClass: nextTargetClass,
+      formTargetLocation: nextTargetLoc,
+      formAddTags: nextTags,
+      formDescPrefix: nextPrefix,
+      formFlagForReview: nextFlag,
+      formStopOnMatch: nextStop,
+    }));
     setIsCreatingRule(true);
   };
 
@@ -355,7 +435,7 @@ function useRulesSettingsModel() {
     }
   };
 
-  return { formError, draftActionPreview, formTargetAccountId, setFormTargetAccountId, formBankAccountId, setFormBankAccountId, formTransactionKind, setFormTransactionKind, chartAccounts, bankAccounts, applyError, canEditRules, disabledGroups, groupError, handleToggleGroup, handleRenameGroup, setRulePriority, setRuleText, ruleNames, matchTexts, isUpdatingGroup, formPriority, setFormPriority, withOccurrenceKeys, formId, currentRole, canBuildRules, autoRules, selectedGroup, setSelectedGroup, searchQuery, setSearchQuery, isCreatingRule, setIsCreatingRule, overlay2DialogProps, overlay2TitleId, editingRule, aiSentence, setAiSentence, isGeneratingAiRule, aiError, aiPreview, setAiPreview, dryRunResult, isTestingRule, setIsTestingRule, overlay1DialogProps, overlay1TitleId, isApplyingExisting, applySuccessMessage, setApplySuccessMessage, formName, setFormName, formGroup, setFormGroup, formDescContains, setFormDescContains, formVendor, setFormVendor, formCategory, setFormCategory, formAmountThreshold, setFormAmountThreshold, formTargetCategory, setFormTargetCategory, formTargetClass, setFormTargetClass, formTargetLocation, setFormTargetLocation, formAddTags, setFormAddTags, formFlagForReview, setFormFlagForReview, formStopOnMatch, setFormStopOnMatch, singleRuleTestResult, groups, filteredRules, handleToggleActive, handleDeleteRule, handleDuplicateRule, openCreateModal, openEditModal, handleSaveRule, handleTestSingleRule, handleGenerateAiRule, handleSaveAiRule, handleRunDryRun, handleApplyToExisting };
+  return { formError, draftActionPreview, formTargetAccountId, setFormTargetAccountId, formBankAccountId, setFormBankAccountId, formTransactionKind, setFormTransactionKind, chartAccounts, bankAccounts, applyError, canEditRules, disabledGroups, groupError, handleToggleGroup, handleRenameGroup, setRulePriority, setRuleText, ruleNames, matchTexts, isUpdatingGroup, formPriority, setFormPriority, withOccurrenceKeys, formId, currentRole, canBuildRules, autoRules, selectedGroup, setSelectedGroup, searchQuery, setSearchQuery, isCreatingRule, setIsCreatingRule, closeRuleModal, overlay2DialogProps, overlay2TitleId, editingRule, aiSentence, setAiSentence, isGeneratingAiRule, aiError, aiPreview, setAiPreview, dryRunResult, isTestingRule, setIsTestingRule, overlay1DialogProps, overlay1TitleId, isApplyingExisting, applySuccessMessage, setApplySuccessMessage, formName, setFormName, formGroup, setFormGroup, formDescContains, setFormDescContains, formVendor, setFormVendor, formCategory, setFormCategory, formAmountThreshold, setFormAmountThreshold, formTargetCategory, setFormTargetCategory, formTargetClass, setFormTargetClass, formTargetLocation, setFormTargetLocation, formAddTags, setFormAddTags, formFlagForReview, setFormFlagForReview, formStopOnMatch, setFormStopOnMatch, singleRuleTestResult, groups, filteredRules, handleToggleActive, handleDeleteRule, handleDuplicateRule, openCreateModal, openEditModal, handleSaveRule, handleTestSingleRule, handleGenerateAiRule, handleSaveAiRule, handleRunDryRun, handleApplyToExisting };
 }
 
 export type RulesSettingsModel = NonNullable<ReturnType<typeof useRulesSettingsModel>>;

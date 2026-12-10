@@ -11,6 +11,7 @@ import { act } from 'react';
 import { useCommand } from '../hooks/useCommand';
 import { COMMAND_MANIFEST } from '../lib/commands.generated';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useUIStore } from '../stores/useUIStore';
 
 /**
  * A workspace this person owns, which is what every real screen has behind it: `useCurrentRole` reads
@@ -140,5 +141,59 @@ test('a request that never reached the server says so, rather than blaming a cod
 
   test('an unknown command name fails loudly instead of requesting a made-up address', () => {
     assert.throws(() => renderHook(() => useCommand('invented.command')), /not a registered command/);
+  });
+
+  test('a hung command socket clears saving at timeoutMs and explains safe idempotent retry, and a 500 includes its Reference id', async () => {
+    globalThis.fetch = ((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal!.reason), { once: true });
+    })) as typeof fetch;
+    const keepAlive = setInterval(() => {}, 200);
+    try {
+      const { result } = renderHook(() => useCommand('customer.create', { timeoutMs: 25 }));
+      let out: Record<string, unknown> | null = { unexpected: true };
+      await act(async () => {
+        out = await result.current.run({ customer: { name: 'Stalled Co' } });
+      });
+      assert.equal(out, null);
+      assert.equal(result.current.saving, false, 'saving indicator is released so the button is never stuck');
+      assert.equal(result.current.refusal?.code, 'REQUEST_TIMEOUT');
+      assert.match(result.current.refusal?.message || '', /took too long/i);
+      assert.match(result.current.refusal?.next || '', /duplicated/i);
+
+      const prevLang = useUIStore.getState().language;
+      useUIStore.setState({ language: 'he' });
+      try {
+        await act(async () => {
+          await result.current.run({ customer: { name: 'Stalled Co HE' } });
+        });
+        assert.match(result.current.refusal?.next || '', /הפעולה לא תישמר פעמיים/);
+      } finally {
+        useUIStore.setState({ language: prevLang });
+      }
+    } finally {
+      clearInterval(keepAlive);
+    }
+
+    globalThis.fetch = (async () => new Response(
+      JSON.stringify({ status: 'error', code: 'UNMAPPED_CUSTOM_CODE', message: 'Custom domain error' }),
+      { status: 422 },
+    )) as typeof fetch;
+    const { result: unmapped } = renderHook(() => useCommand('customer.create'));
+    await act(async () => {
+      await unmapped.current.run({ customer: { name: 'Acme' } });
+    });
+    assert.equal(unmapped.current.refusal?.code, 'UNMAPPED_CUSTOM_CODE');
+    assert.equal(unmapped.current.refusal?.next, undefined);
+
+    globalThis.fetch = (async () => new Response(
+      JSON.stringify({ status: 'error', message: 'Database connection reset', requestId: 'req-cmd-500-99' }),
+      { status: 500 },
+    )) as typeof fetch;
+    const { result: fiveHundred } = renderHook(() => useCommand('customer.create'));
+    await act(async () => {
+      await fiveHundred.current.run({ customer: { name: 'Acme' } });
+    });
+    assert.equal(fiveHundred.current.saving, false);
+    assert.equal(fiveHundred.current.refusal?.message, 'Database connection reset (Reference req-cmd-500-99)');
   });
 });

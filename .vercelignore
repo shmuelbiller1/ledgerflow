@@ -52,6 +52,8 @@ work/
 !/scripts/generate-supabase-config.mjs
 !/scripts/generate-commands.ts
 !/scripts/command-fragment-ids.json
+# G-22: vite.config.ts writes the per-screen untranslated-text list with it at build time
+!/scripts/screen-text-coverage.ts
 
 # Root documentation, AI instructions, linter/test configs, and quality-ratchet baselines
 **/AGENTS.md

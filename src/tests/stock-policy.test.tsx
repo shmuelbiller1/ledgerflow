@@ -58,7 +58,7 @@ describe('Against the database', { skip: !url && 'LF_TEST_DATABASE_URL not set' 
     const { inventoryRouter } = await import('../server/routes/inventoryRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Chairs', members: ['owner-1', 'acct-1'], roles: { 'acct-1': 'accountant' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Chairs', members: ['owner-1', 'acct-1'], roles: { 'acct-1': 'accountant' } });
     await db.collection('chartAccounts').doc(`${ws}_inv`).set({ workspaceId: ws, name: 'Inventory', type: 'asset', category: 'Inventory', code: '1200' });
     await db.collection('chartAccounts').doc(`${ws}_cogs`).set({ workspaceId: ws, name: 'COGS', type: 'expense', category: 'COGS', code: '5000' });
     await db.collection('inventory').doc(item).set({ workspaceId: ws, name: 'Chair', sku: 'CH-1', unitCostCents: 400, unitPriceCents: 9000, quantityAtHand: 10 });

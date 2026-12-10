@@ -1,3 +1,5 @@
+import { notifyGuestReady, notifyGuestSession } from '../guestSessionLifecycle';
+
 /** Browser-only demo transport. No auth tokens, Supabase clients or server imports. */
 export const SAMPLE_WORKSPACE_ID = 'guest';
 export const SAMPLE_UID = 'owner-sample';
@@ -13,12 +15,17 @@ const listeners = new Set<() => void>();
 export const guestSession = () => session;
 export const guestReady = () => session !== null && tables !== null;
 export function startGuestDatabase(): void {
-  if (!session) session = {};
+  if (!session) {
+    session = {};
+    notifyGuestSession(true);
+  }
 }
 export function endGuestDatabase(): void {
+  const hadSession = session !== null;
   session = null;
   tables = null;
   listeners.clear();
+  if (hadSession) notifyGuestSession(false);
   try {
     if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(STORAGE_KEY);
   } catch { /* Blocked storage must not prevent exit or sign-in. */ }
@@ -46,6 +53,7 @@ export function initializeGuestDatabase(seed: GuestTables): void {
     }
   } catch { /* A broken or outdated sample starts fresh, never falls through to a server. */ }
   tables = structuredClone(restored ?? seed);
+  notifyGuestReady();
   listeners.forEach(listener => listener());
 }
 

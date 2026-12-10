@@ -65,8 +65,8 @@ describe('Plaid bank connections', { skip: !url && 'LF_TEST_DATABASE_URL not set
         return { data: { transactions: [{ account_id: 'plaid-chk', transaction_id: `tx-${access_token}`, date: '2026-11-01', amount: 10, pending: false }] } };
       }) as never,
     });
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Mine', members: ['owner-1', 'view-1', 'book-1'], roles: { 'view-1': 'viewer', 'book-1': 'bookkeeper' } });
-    await db.collection('workspaces').doc(other).set({ uid: 'owner-2', name: 'Theirs', members: ['owner-2'] });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Mine', members: ['owner-1', 'view-1', 'book-1'], roles: { 'view-1': 'viewer', 'book-1': 'bookkeeper' } });
+    await db.collection('workspaces').doc(other).set({ currency: 'USD', uid: 'owner-2', name: 'Theirs', members: ['owner-2'] });
 
     const app = express();
     app.use(express.json());

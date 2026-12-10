@@ -1,5 +1,6 @@
 import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { RETAINAGE_RECEIVABLE_KEYS, isRetainageReceivableAccount } from '../../lib/retainageAccount';
+import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
@@ -14,6 +15,16 @@ import { goodsLeaveWith } from '../../lib/deliveries';
 import { getAccounts, getDimensionNodes, getTransactions, getWorkspaces, loadInventory, inBaseCurrency, verifyLockDate, findAccount, resolveAccount, lineAccounts, postTxsServerApi, postingToday, documentMinorRate, taxLineStamp, liveDocumentPostings, reversalEntries } from './postingCore';
 import type { EntityMutation, LedgerPostContext } from './postingCore';
 import { isOpeningBalanceEquity } from '../../lib/openingBalances';
+
+/**
+ * The book's currency for a document that names none of its own: the workspace's, or a refusal. A
+ * document is never posted into dollars because nobody set the book's currency (CUR-1, #1081).
+ */
+function documentBookCurrency(workspace: { currency?: string } | undefined, documentCurrency?: string): string {
+  const code = bookCurrencyFrom({ currency: documentCurrency || workspace?.currency });
+  if (!code) throw new BookCurrencyMissingError();
+  return code;
+}
 
 /**
  * Post standard double-entry journal entries for an invoice.
@@ -153,7 +164,7 @@ export async function postInvoiceLedger(
     date: invoiceDate,
     description: `Invoice ${invoiceNum} - ${customer}`,
     totalAmountCents: amount,
-    currency: invoiceData.currency || 'USD',
+    currency: documentBookCurrency(currentWs, invoiceData.currency),
     exchangeRate: invoiceData.exchangeRate || 1,
     status: 'completed',
     type: 'actual',
@@ -185,7 +196,7 @@ export async function postInvoiceLedger(
       date: invoiceDate,
       description,
       totalAmountCents: depositAmount,
-      currency: invoiceData.currency || 'USD',
+      currency: documentBookCurrency(currentWs, invoiceData.currency),
       exchangeRate: invoiceData.exchangeRate || 1,
       status: 'completed',
       type: 'actual',
@@ -226,10 +237,9 @@ export async function postInvoiceLedger(
   const loadedInventory = shipsGoods ? await loadInventory(invoiceData, context) : [];
   const dimensionNodes = getDimensionNodes(context);
   const cogsAccount = findAccount(accounts, mappings, ['cogs', 'cost of goods sold', 'direct costs'], a => resolveAccountRole(a) === 'cogs');
-  const wsCurrency = currentWs?.currency || 'USD';
   const cogs = !shipsGoods ? { entries: [], pendingReason: undefined } : planInvoiceCogs({
     invoiceId, invoice: invoiceData, date: invoiceDate, uid, workspaceId,
-    baseCurrency: wsCurrency,
+    baseCurrency: documentBookCurrency(currentWs),
     inventoryAccount: findAccount(accounts, mappings, ['inventory', 'stock', 'inventory asset'], a => resolveAccountRole(a) === 'inventory'),
     cogsAccount,
     items: loadedInventory,
@@ -247,7 +257,7 @@ export async function postInvoiceLedger(
       date: invoiceDate,
       uid,
       workspaceId,
-      baseCurrency: wsCurrency,
+      baseCurrency: documentBookCurrency(currentWs),
       cogsAccount: cogsAccount ? { id: cogsAccount.id, name: cogsAccount.name } : null,
       accruedAccount: { id: accruedAccount.id, name: accruedAccount.name },
       items: loadedInventory,
@@ -280,7 +290,7 @@ export async function postInvoiceLedger(
         date: paymentDate,
         description: `Payment Received for Invoice ${invoiceNum} - ${customer}`,
         totalAmountCents: paidAmtCents,
-        currency: invoiceData.currency || 'USD',
+        currency: documentBookCurrency(currentWs, invoiceData.currency),
         exchangeRate: invoiceData.exchangeRate || 1,
         status: 'completed',
         type: 'actual',

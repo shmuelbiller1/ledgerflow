@@ -23,7 +23,7 @@ describe('links from record tools', () => {
     assert.deepEqual(parseRecordHash(answerLinkHash(links[0])), { tab: 'sales', record: { type: 'invoice', id: 'inv_9' } });
   });
 
-  test('search results link supported records but not payments', () => {
+  test('search results link supported records, including payments', () => {
     const links = recordLinksFromTool('search_records', { matches: [
       { collection: 'customers', id: 'c1', record: { id: 'c1', name: 'Acme' } },
       { collection: 'bills', id: 'b1', record: { id: 'b1', vendorName: 'Landlord' } },
@@ -31,12 +31,12 @@ describe('links from record tools', () => {
       { collection: 'chartAccounts', id: 'a1', record: { id: 'a1', name: 'Rent' } },
       { collection: 'inventory', id: 'i1', record: { id: 'i1', name: 'Chair' } },
     ] });
-    assert.deepEqual(links, [{ type: 'customer', id: 'c1', label: 'Acme', collection: 'customers' }, { type: 'bill', id: 'b1', label: 'Landlord', collection: 'bills' }, { type: 'account', id: 'a1', label: 'Rent', collection: 'chartAccounts' }, { type: 'item', id: 'i1', label: 'Chair', collection: 'inventory' }]);
-    assert.deepEqual(publicAnswerLinks(links), [{ type: 'customer', id: 'c1', label: 'Acme' }, { type: 'bill', id: 'b1', label: 'Landlord' }, { type: 'account', id: 'a1', label: 'Rent' }, { type: 'item', id: 'i1', label: 'Chair' }], 'the reply carries no collection or version');
+    assert.deepEqual(links, [{ type: 'customer', id: 'c1', label: 'Acme', collection: 'customers' }, { type: 'bill', id: 'b1', label: 'Landlord', collection: 'bills' }, { type: 'payment', id: 'p1', label: 'p1', collection: 'payments' }, { type: 'account', id: 'a1', label: 'Rent', collection: 'chartAccounts' }, { type: 'item', id: 'i1', label: 'Chair', collection: 'inventory' }]);
+    assert.deepEqual(publicAnswerLinks(links), [{ type: 'customer', id: 'c1', label: 'Acme' }, { type: 'bill', id: 'b1', label: 'Landlord' }, { type: 'payment', id: 'p1', label: 'p1' }, { type: 'account', id: 'a1', label: 'Rent' }, { type: 'item', id: 'i1', label: 'Chair' }], 'the reply carries no collection or version');
   });
 
-  test('accounts, items and recurring schedules have safe links to their own screens', () => {
-    for (const [collection, type, tab] of [['chartAccounts', 'account', 'ledger'], ['inventory', 'item', 'inventory'], ['recurring', 'recurring', 'recurring']] as const) {
+  test('accounts, items, projects and recurring schedules have safe links to their own screens', () => {
+    for (const [collection, type, tab] of [['chartAccounts', 'account', 'ledger'], ['inventory', 'item', 'inventory'], ['recurring', 'recurring', 'recurring'], ['projects', 'project', 'projects']] as const) {
       const [found] = recordLinksFromTool('get_record', { collection, record: { id: 'record /1', name: 'Example' } });
       assert.deepEqual(parseRecordHash(answerLinkHash(found)), { tab, record: { type, id: 'record /1' } });
       assert.deepEqual(safeAnswerLinks([{ type, id: 'new', label: 'invalid' }]), []);
@@ -51,7 +51,7 @@ describe('links from record tools', () => {
       { type: 'invoice', id: 'inv_1', label: 'INV-1', collection: 'invoices' },
       { type: 'invoice', id: 'inv_2', label: 'INV-2', collection: 'invoices' },
     ]);
-    assert.deepEqual(recordLinksFromTool('list_records', { collection: 'payments', records: [{ id: 'p1' }] }), []);
+    assert.deepEqual(recordLinksFromTool('list_records', { collection: 'payments', records: [{ id: 'p1' }] }), [{ type: 'payment', id: 'p1', label: 'p1', collection: 'payments' }]);
     assert.deepEqual(recordLinksFromTool('list_records', { collection: 'invoices', records: 'invalid' }), []);
   });
 
@@ -142,7 +142,7 @@ describe('against the database: another workspace\'s record is never found, so n
         assert.deepEqual(recordLinksFromTool('search_records', parties).map(l => l.id), [`${mine}_${collection}`]);
       }
 
-      for (const collection of ['chartAccounts', 'inventory', 'recurring']) {
+      for (const collection of ['chartAccounts', 'inventory', 'recurring', 'projects']) {
         await db.collection(collection).doc(`${mine}_${collection}`).set({ workspaceId: mine, name: 'Shared example' });
         await db.collection(collection).doc(`${theirs}_${collection}`).set({ workspaceId: theirs, name: 'Shared example' });
         const { getRecord, listRecords } = await import('../server/services/sandboxTools');
@@ -191,8 +191,36 @@ describe('against the database: another workspace\'s record is never found, so n
       await db.pool.query(`delete from public."invoices" where workspace_id = any($1)`, [[mine, theirs]]);
       await db.pool.query(`delete from public."customers" where workspace_id = any($1)`, [[mine, theirs]]);
       await db.pool.query(`delete from public."vendors" where workspace_id = any($1)`, [[mine, theirs]]);
-      for (const table of ['chartAccounts', 'inventory', 'recurring']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1)`, [[mine, theirs]]);
+      for (const table of ['chartAccounts', 'inventory', 'recurring', 'projects']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1)`, [[mine, theirs]]);
       await db.terminate();
     }
   });
+});
+
+
+test('day plan links only scoped returned invoice and bill items, not bank lines or model text', () => {
+  const links = recordLinksFromTool('plan_my_day', {
+    overdueInvoices: { count: 50, oldest: [{ id: 'inv1', number: 'INV-7' }, { id: 'new', number: 'reserved' }] },
+    draftInvoices: { items: [{ id: 'inv2', number: 'INV-8' }] },
+    billsDueSoon: { next: [{ id: 'bill1', number: 'BILL-9' }] },
+    unmatchedBankLines: { items: [{ id: 'bank1', name: 'private bank line' }] },
+    arbitrary: { items: [{ id: 'inv3', number: 'made up' }] },
+  });
+  assert.deepEqual(links.map(({ type, id, label }) => ({ type, id, label })), [
+    { type: 'invoice', id: 'inv1', label: 'INV-7' },
+    { type: 'invoice', id: 'inv2', label: 'INV-8' },
+    { type: 'bill', id: 'bill1', label: 'BILL-9' },
+  ]);
+  assert.deepEqual(recordLinksFromTool('plan_my_day', { overdueInvoices: 'invalid', billsDueSoon: { next: null } }), []);
+});
+
+
+test('day plan draft links still require identical live documents', async () => {
+  const { sameInLiveBooks } = await import('../server/services/assistantTurnHandler');
+  const links = recordLinksFromTool('plan_my_day', { overdueInvoices: { oldest: [{ id: 'a', number: 'INV-A' }, { id: 'b', number: 'INV-B' }] } });
+  const live = { a: { workspaceId: 'w', amountCents: 10 }, b: { workspaceId: 'w', amountCents: 20 } };
+  const draft = { a: live.a, b: { ...live.b, amountCents: 30 } };
+  const db = (rows: Record<string, unknown>) => ({ collection: () => ({ doc: (id: string) => ({ get: async () => ({ data: () => rows[id] }) }) }) }) as never;
+  assert.deepEqual((await sameInLiveBooks(db(live), db(draft), 'w', links)).map(link => link.id), ['a']);
+  assert.deepEqual(await sameInLiveBooks(db(live), db(draft), 'other', links), []);
 });

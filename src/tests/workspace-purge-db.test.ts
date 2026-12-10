@@ -40,8 +40,8 @@ describe('Workspace purge (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
     // Serialize against live `/api/cron/daily` tests so global retention/purge sweeps do not race pending_deletion fixtures
     cronLockClient = await db.pool.connect();
     await cronLockClient.query('SELECT pg_advisory_lock(913013013)');
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Gone', status: 'pending_deletion', scheduledPurgeAt: '2026-01-01T00:00:00.000Z' });
-    await db.collection('workspaces').doc(other).set({ uid: 'owner-2', name: 'Kept' });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Gone', status: 'pending_deletion', scheduledPurgeAt: '2026-01-01T00:00:00.000Z' });
+    await db.collection('workspaces').doc(other).set({ currency: 'USD', uid: 'owner-2', name: 'Kept' });
     for (const t of tables) {
       await db.collection(t).doc(`${ws}_${t}`).set(t === 'transactions'
         ? { workspaceId: ws, status: 'draft', lines: [], note: 'purge me' }

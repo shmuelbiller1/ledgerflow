@@ -110,8 +110,8 @@ describe('Posting endpoint: cost of goods sold moves stock', { skip: !url && 'LF
     const { transactionRouter } = await import('../server/routes/transactionRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Shop', members: ['owner-1', 'book-1', 'view-1'], roles: { 'book-1': 'bookkeeper', 'view-1': 'viewer' } });
-    await db.collection('workspaces').doc(other).set({ uid: 'owner-2', name: 'Other', members: ['owner-2'] });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Shop', members: ['owner-1', 'book-1', 'view-1'], roles: { 'book-1': 'bookkeeper', 'view-1': 'viewer' } });
+    await db.collection('workspaces').doc(other).set({ currency: 'USD', uid: 'owner-2', name: 'Other', members: ['owner-2'] });
     await db.collection('chartAccounts').doc(`${ws}_inv`).set({ workspaceId: ws, name: 'Inventory', type: 'asset', category: 'Inventory', code: '1200' });
     await db.collection('chartAccounts').doc(`${ws}_cogs`).set({ workspaceId: ws, name: 'COGS', type: 'expense', category: 'COGS', code: '5000' });
     await db.collection('inventory').doc(item).set({ workspaceId: ws, name: 'Widget', sku: 'W-1', unitCostCents: 400, unitPriceCents: 1250, quantityAtHand: 10 });

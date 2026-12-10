@@ -25,6 +25,8 @@ import FirstWeekChecklist from './dashboard/FirstWeekChecklist';
 import { useShallow } from 'zustand/react/shallow';
 import SinceLastVisitCard from './SinceLastVisitCard';
 import WhatsNewPanel from './support/WhatsNewPanel';
+import { useScreenText } from '../lib/i18n/screenText';
+import { DASHBOARD_TEXT } from '../lib/i18n/screens/dashboardText';
 
 const DASHBOARD_COLLECTIONS = ['accounts', 'transactions', 'invoices', 'bills', 'bankLines'] as const;
 
@@ -40,6 +42,7 @@ export default function Dashboard() {
   const setTemplateSelectorOpen = useUIStore(s => s.setTemplateSelectorOpen);
   const setActiveTab = useUIStore(s => s.setActiveTab);
   const role = useCurrentRole();
+  const dashText = useScreenText(DASHBOARD_TEXT);
   const [openingFor, setOpeningFor] = useState<string | null>(null);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspaces = useAuthStore(s => s.workspaces);
@@ -102,13 +105,13 @@ export default function Dashboard() {
   )) {
     return loadFailure && loadedWorkspaceId === currentWorkspaceId
       ? <div role="alert" className="p-8 text-center text-sm text-[var(--text)]">
-          <p>Could not load your books. Check your connection, then retry the failed collection.</p>
+          <p>{dashText('dashboard.loadFailed', 'Could not load your books. Check your connection, then retry the failed collection.')}</p>
           <button type="button" onClick={() => {
             if (transactionsFailure) retryCollection('transactions');
             if (accountsFailure) retryCollection('accounts');
-          }} className="mt-4 min-h-11 rounded-xl bg-[var(--text)] px-5 py-2 text-xs font-bold text-[var(--surface)]">Try again</button>
+          }} className="mt-4 min-h-11 rounded-xl bg-[var(--text)] px-5 py-2 text-xs font-bold text-[var(--surface)]">{dashText('dashboard.tryAgain', 'Try again')}</button>
         </div>
-      : <LoadingState what="your books" rows={12} />;
+      : <LoadingState what={dashText('dashboard.whatBooks', 'your books')} rows={12} />;
   }
 
   if ((needsSetup || setupStarted) && !setupClosed) {
@@ -125,14 +128,14 @@ export default function Dashboard() {
     <div className="w-full p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1360px] mx-auto text-[var(--text)]">
       {/* D-85: a short heading, then the numbers a shop owner opens the page for. */}
       <header className="pb-3 sm:pb-4 border-b border-[var(--line)]">
-        <PageHeader title="Dashboard" description="Cash, what customers owe you, what you owe, and profit for the selected period.">
+        <PageHeader title={dashText('dashboard.title', 'Dashboard')} description={dashText('dashboard.description', 'Cash, what customers owe you, what you owe, and profit for the selected period.')}>
           <button
             type="button"
             onClick={() => setQuickEntryOpen(true)}
             className="flex min-h-11 items-center gap-1.5 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--ink)] hover:opacity-95 transition-opacity"
           >
             <Plus size={15} aria-hidden="true" />
-            Add Entry
+            {dashText('dashboard.addEntry', 'Add Entry')}
           </button>
         </PageHeader>
       </header>
@@ -141,7 +144,7 @@ export default function Dashboard() {
         failedKeys={dataHealth.failedKeys}
         message={dataHealth.message}
         onRetry={dataHealth.retry}
-        what="your overview"
+        what={dashText('dashboard.whatOverview', 'your overview')}
       />
 
       {/* Q-4: what changed since the last release, once per person (signed-in only: a guest has no one to remember) */}
@@ -149,16 +152,16 @@ export default function Dashboard() {
 
       {!isGuest && (role === 'owner' || role === 'accountant') && !currentWorkspace?.openingBalanceDate && (
         <section className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-3" aria-labelledby="bring-in-numbers">
-          <h2 id="bring-in-numbers" className="font-semibold">Bring in last year's numbers</h2>
+          <h2 id="bring-in-numbers" className="font-semibold">{dashText('dashboard.opening.heading', 'Bring in last year\'s numbers')}</h2>
           {openingFor === currentWorkspaceId ? <OpeningBalancesSetup key={currentWorkspaceId} onClose={() => setOpeningFor(null)} /> : <>
-            <p className="text-sm text-[var(--muted)]">Moving from previous books? Add what you owned and owed on your start date. Skip this if you are starting fresh.</p>
-            <button type="button" className="btn-tonal" onClick={() => setOpeningFor(currentWorkspaceId)}>Add opening balances</button>
+            <p className="text-sm text-[var(--muted)]">{dashText('dashboard.opening.help', 'Moving from previous books? Add what you owned and owed on your start date. Skip this if you are starting fresh.')}</p>
+            <button type="button" className="btn-tonal" onClick={() => setOpeningFor(currentWorkspaceId)}>{dashText('dashboard.opening.action', 'Add opening balances')}</button>
           </>}
         </section>
       )}
 
       <details className="group border border-[var(--line)] rounded-xl px-4 bg-[var(--surface)] open:pb-4">
-        <summary className="min-h-11 flex items-center gap-2 cursor-pointer text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--brass)]">First-hour bookkeeping guide<span className="ms-auto text-xs font-normal text-[var(--muted)] group-open:hidden">Show</span><span className="ms-auto text-xs font-normal text-[var(--muted)] hidden group-open:inline">Hide</span></summary>
+        <summary className="min-h-11 flex items-center gap-2 cursor-pointer text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--brass)]">{dashText('dashboard.guide.title', 'First-hour bookkeeping guide')}<span className="ms-auto text-xs font-normal text-[var(--muted)] group-open:hidden">{dashText('dashboard.guide.show', 'Show')}</span><span className="ms-auto text-xs font-normal text-[var(--muted)] hidden group-open:inline">{dashText('dashboard.guide.hide', 'Hide')}</span></summary>
         <FirstHourGuide />
       </details>
       <FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} />
@@ -175,20 +178,20 @@ export default function Dashboard() {
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs uppercase tracking-wider bg-[var(--brass)] text-[var(--ink)] px-2 py-0.5 rounded-md font-bold">
-                  Setup {setupStepCount} of 3
+                  {dashText('dashboard.setup.step', 'Setup {done} of 3', { done: setupStepCount })}
                 </span>
-                <h2 className="text-sm font-semibold text-[var(--text)]">Finish setting up your books</h2>
+                <h2 className="text-sm font-semibold text-[var(--text)]">{dashText('dashboard.setup.heading', 'Finish setting up your books')}</h2>
               </div>
               <p className="text-xs text-[var(--muted)]">
-                Choose a chart of accounts, import your history and check the balances. This checklist does not verify their accuracy.
+                {dashText('dashboard.setup.help', 'Choose a chart of accounts, import your history and check the balances. This checklist does not verify their accuracy.')}
               </p>
             </div>
             <button
               type="button"
               onClick={dismissChecklist}
               className="text-[var(--muted)] hover:text-[var(--text)] min-h-11 min-w-11 flex items-center justify-center rounded-lg hover:bg-[var(--surface)] transition-colors"
-              title="Dismiss checklist"
-              aria-label="Dismiss checklist">
+              title={dashText('dashboard.setup.dismiss', 'Dismiss checklist')}
+              aria-label={dashText('dashboard.setup.dismiss', 'Dismiss checklist')}>
               <X size={16} aria-hidden="true" />
             </button>
           </div>
@@ -211,9 +214,9 @@ export default function Dashboard() {
                 {hasAccounts ? <CheckCircle2 size={16} aria-hidden="true" /> : <Layers size={16} aria-hidden="true" />}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[var(--text)] truncate">1. Chart of accounts</p>
+                <p className="text-xs font-semibold text-[var(--text)] truncate">{dashText('dashboard.setup.accounts', '1. Chart of accounts')}</p>
                 <p className="text-xs text-[var(--muted)] truncate">
-                  {hasAccounts ? `${accounts.length} accounts set up` : 'Choose a starting list'}
+                  {hasAccounts ? dashText('dashboard.setup.accountsDone', '{count} accounts set up', { count: accounts.length }) : dashText('dashboard.setup.accountsTodo', 'Choose a starting list')}
                 </p>
               </div>
             </button>
@@ -235,9 +238,9 @@ export default function Dashboard() {
                 {hasTransactions ? <CheckCircle2 size={16} aria-hidden="true" /> : <UploadCloud size={16} aria-hidden="true" />}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[var(--text)] truncate">2. Import your history</p>
+                <p className="text-xs font-semibold text-[var(--text)] truncate">{dashText('dashboard.setup.history', '2. Import your history')}</p>
                 <p className="text-xs text-[var(--muted)] truncate">
-                  {hasTransactions ? `${rawTransactions.length} entries recorded` : 'Connect a bank or import a CSV'}
+                  {hasTransactions ? dashText('dashboard.setup.historyDone', '{count} entries recorded', { count: rawTransactions.length }) : dashText('dashboard.setup.historyTodo', 'Connect a bank or import a CSV')}
                 </p>
               </div>
             </button>
@@ -259,9 +262,9 @@ export default function Dashboard() {
                 {hasTransactions ? <CheckCircle2 size={16} aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[var(--text)] truncate">3. Check the balances</p>
+                <p className="text-xs font-semibold text-[var(--text)] truncate">{dashText('dashboard.setup.check', '3. Check the balances')}</p>
                 <p className="text-xs text-[var(--muted)] truncate">
-                  {hasTransactions ? 'Reconcile and review the rules' : 'Record your first entry'}
+                  {hasTransactions ? dashText('dashboard.setup.checkDone', 'Reconcile and review the rules') : dashText('dashboard.setup.checkTodo', 'Record your first entry')}
                 </p>
               </div>
             </button>
@@ -273,7 +276,7 @@ export default function Dashboard() {
       <SavedViewsBar />
 
       </DashboardWidgets>
-      <details className="border border-[var(--line)] rounded-xl p-4"><summary className="min-h-11 flex items-center cursor-pointer font-semibold">Live tax and spending planning</summary><p className="text-sm text-[var(--muted)] mb-3">This planner uses current cash and future assumptions independently of the dashboard reporting dates.</p><TaxReserveWidget /></details>
+      <details className="border border-[var(--line)] rounded-xl p-4"><summary className="min-h-11 flex items-center cursor-pointer font-semibold">{dashText('dashboard.planner.title', 'Live tax and spending planning')}</summary><p className="text-sm text-[var(--muted)] mb-3">{dashText('dashboard.planner.help', 'This planner uses current cash and future assumptions independently of the dashboard reporting dates.')}</p><TaxReserveWidget /></details>
     </div>
   );
 }

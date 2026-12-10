@@ -20,6 +20,8 @@ import {
   learnCustomerPaymentProfiles,
 } from '../../lib/ownerAdvisor';
 import { planFor } from '../../lib/plans';
+import { useScreenText } from '../../lib/i18n/screenText';
+import { FORECAST_TEXT } from '../../lib/i18n/screens/forecastText';
 
 /** The first and last day of the month `date` falls in. */
 const monthRange = (date: string): [string, string] => {
@@ -29,6 +31,11 @@ const monthRange = (date: string): [string, string] => {
 
 export default function CashFlowPredictor() {
   const { loading: collectionsLoading } = useLedgerCollections('bills', 'invoices', 'payments');
+  const forecastText = useScreenText(FORECAST_TEXT);
+  const riskTitle = (level: string) => ({
+    low: forecastText('forecast.risk.low', 'low Risk Forecast'),
+    medium: forecastText('forecast.risk.medium', 'medium Risk Forecast'),
+  } as Record<string, string>)[level] ?? forecastText('forecast.risk.other', '{level} Risk Forecast', { level });
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
@@ -123,10 +130,10 @@ export default function CashFlowPredictor() {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-3 text-[var(--text)]">
             <TrendingUp className="w-6 h-6 text-emerald-500" />
-            Cash Forecasting
+            {forecastText('forecast.title', 'Cash Forecasting')}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
-            Predictive liquidity analysis using Holt-Winters Triple Exponential Smoothing.
+            {forecastText('forecast.subtitle', 'Predictive liquidity analysis using Holt-Winters Triple Exponential Smoothing.')}
           </p>
         </div>
       </div>
@@ -134,9 +141,9 @@ export default function CashFlowPredictor() {
       <div className="flex-1 overflow-auto p-8">
         <div className="flex flex-wrap p-1 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-sm hover:shadow-md transition-shadow duration-200 mb-6 w-max">
           {[
-            { id: 'forecast', label: 'Predictive Forecast (6-Mo)', icon: Activity },
-            { id: 'trends', label: 'Historical Trend', icon: BarChart },
-            { id: 'advisor', label: 'Owner Advisor (13-Wk & Hire)', icon: UserPlus },
+            { id: 'forecast', label: forecastText('forecast.tab.forecast', 'Predictive Forecast (6-Mo)'), icon: Activity },
+            { id: 'trends', label: forecastText('forecast.tab.trends', 'Historical Trend'), icon: BarChart },
+            { id: 'advisor', label: forecastText('forecast.tab.advisor', 'Owner Advisor (13-Wk & Hire)'), icon: UserPlus },
           ].map(tab => (
              <button
                 key={tab.id}
@@ -160,14 +167,14 @@ export default function CashFlowPredictor() {
               )}>
                 {forecastData.riskLevel === 'low' ? <CheckCircle2 className="text-emerald-500" /> : <ShieldAlert className="text-amber-500" />}
                 <div>
-                  <h2 className="font-bold text-slate-900 dark:text-slate-100 capitalize">{forecastData.riskLevel} Risk Forecast</h2>
+                  <h2 className="font-bold text-slate-900 dark:text-slate-100 capitalize">{riskTitle(forecastData.riskLevel)}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{forecastData.insights[0]}</p>
                 </div>
               </div>
               <div className="p-4 rounded-2xl border bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 flex items-start gap-4">
                 <Zap className="text-indigo-500" />
                 <div>
-                  <h2 className="font-bold text-slate-900 dark:text-slate-100">Strategic Recommendation</h2>
+                  <h2 className="font-bold text-slate-900 dark:text-slate-100">{forecastText('forecast.recommendation', 'Strategic Recommendation')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{forecastData.recommendations[0]}</p>
                 </div>
               </div>
@@ -177,14 +184,14 @@ export default function CashFlowPredictor() {
               <div className="p-4 border-b border-[var(--line)] bg-[var(--ink)] flex items-center justify-between">
                  <h2 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
                     <Zap className="w-4 h-4 text-emerald-500" />
-                    Liquidity Projections (Deterministic & Statistical)
+                    {forecastText('forecast.projections', 'Liquidity Projections (Deterministic & Statistical)')}
                  </h2>
               </div>
               <div className="grid grid-cols-12 p-4 bg-[var(--ink)] border-b border-[var(--line)] text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
-                <div className="col-span-3">Future Period</div>
-                <div className="col-span-3 text-right">Inflow</div>
-                <div className="col-span-3 text-right">Outflow</div>
-                <div className="col-span-3 text-right">Proj. Balance</div>
+                <div className="col-span-3">{forecastText('forecast.col.period', 'Future Period')}</div>
+                <div className="col-span-3 text-right">{forecastText('forecast.col.inflow', 'Inflow')}</div>
+                <div className="col-span-3 text-right">{forecastText('forecast.col.outflow', 'Outflow')}</div>
+                <div className="col-span-3 text-right">{forecastText('forecast.col.balance', 'Proj. Balance')}</div>
               </div>
               <div className="divide-y divide-slate-200">
                 {forecastData.projections.map((p) => (
@@ -237,54 +244,54 @@ export default function CashFlowPredictor() {
           <div className="space-y-6">
             {advisorLoadError ? (
               <div role="alert" className="p-4 rounded-2xl border border-rose-500/40 bg-rose-500/10 text-xs text-[var(--text)]">
-                Could not load the documents required for cash runway and hiring analysis: {advisorLoadError}
+                {forecastText('forecast.loadError', 'Could not load the documents required for cash runway and hiring analysis: {reason}', { reason: advisorLoadError })}
               </div>
             ) : (collectionsLoading || !balancesReady) ? (
-              <LoadingState what="invoices, bills, payments, and computed cash balances" />
+              <LoadingState what={forecastText('forecast.whatAdvisor', 'invoices, bills, payments, and computed cash balances')} />
             ) : (
               <>
                 {!hasAdvisorIncluded && (
                   <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 text-xs text-[var(--text)] flex items-center justify-between gap-4">
                     <span>
-                      <strong>Owner Advisor Preview:</strong> Included on Growth, Scale, and Firm plans (or via the $29/mo Owner Advisor add-on).
+                      <strong>{forecastText('forecast.preview', 'Owner Advisor Preview:')}</strong> {forecastText('forecast.previewPlans', 'Included on Growth, Scale, and Firm plans (or via the $29/mo Owner Advisor add-on).')}
                     </span>
                   </div>
                 )}
 
                 {cappedAdvisorSources.length > 0 && (
                   <div role="status" className="p-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-xs text-[var(--text)]">
-                    <strong>Incomplete local window:</strong> Browser cache is capped for {cappedAdvisorSources.join(', ')}. Runway and customer payment speed reflect the loaded window only.
+                    <strong>{forecastText('forecast.capped', 'Incomplete local window:')}</strong> {forecastText('forecast.cappedDetail', 'Browser cache is capped for {sources}. Runway and customer payment speed reflect the loaded window only.', { sources: cappedAdvisorSources.join(', ') })}
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="p-5 rounded-2xl bg-[var(--surface)] border border-[var(--line)]">
-                    <p className="text-xs font-bold uppercase text-[var(--muted)]">Starting Bank Cash</p>
+                    <p className="text-xs font-bold uppercase text-[var(--muted)]">{forecastText('forecast.startCash', 'Starting Bank Cash')}</p>
                     <p className="text-2xl font-black mt-1 text-[var(--text)] tabular-nums">{formatCurrency(thirteenWeek.startingGrossCashCents)}</p>
-                    <p className="text-xs text-[var(--muted)] mt-1">Computed ledger cash balance before tax set-aside</p>
+                    <p className="text-xs text-[var(--muted)] mt-1">{forecastText('forecast.startCashHelp', 'Computed ledger cash balance before tax set-aside')}</p>
                   </div>
                   <div className="p-5 rounded-2xl bg-[var(--surface)] border border-[var(--line)]">
-                    <p className="text-xs font-bold uppercase text-[var(--muted)]">13-Wk Lowest Spendable Cash</p>
+                    <p className="text-xs font-bold uppercase text-[var(--muted)]">{forecastText('forecast.lowest', '13-Wk Lowest Spendable Cash')}</p>
                     <p className={cn("text-2xl font-black mt-1 tabular-nums", thirteenWeek.lowestSpendableCashCents >= 0 ? "text-emerald-600" : "text-rose-600")}>
                       {formatCurrency(thirteenWeek.lowestSpendableCashCents)}
                     </p>
-                    <p className="text-xs text-[var(--muted)] mt-1">Week {thirteenWeek.lowestWeekNumber} ({thirteenWeek.lowestWeekStart}) after 20% tax reserve</p>
+                    <p className="text-xs text-[var(--muted)] mt-1">{forecastText('forecast.lowestWeek', 'Week {week} ({start}) after 20% tax reserve', { week: thirteenWeek.lowestWeekNumber, start: thirteenWeek.lowestWeekStart })}</p>
                   </div>
                   <div className="p-5 rounded-2xl bg-[var(--surface)] border border-[var(--line)]">
-                    <p className="text-xs font-bold uppercase text-[var(--muted)]">Learned Customer Speed</p>
-                    <p className="text-2xl font-black mt-1 text-[var(--text)]">{learnedCustomers.profiles.size} customers</p>
-                    <p className="text-xs text-[var(--muted)] mt-1">Forecasts actual collection dates instead of invoice due dates</p>
+                    <p className="text-xs font-bold uppercase text-[var(--muted)]">{forecastText('forecast.speed', 'Learned Customer Speed')}</p>
+                    <p className="text-2xl font-black mt-1 text-[var(--text)]">{forecastText('forecast.customers', '{count} customers', { count: learnedCustomers.profiles.size })}</p>
+                    <p className="text-xs text-[var(--muted)] mt-1">{forecastText('forecast.speedHelp', 'Forecasts actual collection dates instead of invoice due dates')}</p>
                   </div>
                 </div>
 
                 <div className="p-6 rounded-2xl bg-[var(--surface)] border border-[var(--line)] space-y-4">
                   <div>
-                    <h2 className="text-base font-black text-[var(--text)]">Can I Afford to Hire?</h2>
+                    <h2 className="text-base font-black text-[var(--text)]">{forecastText('forecast.hire', 'Can I Afford to Hire?')}</h2>
                     <p className="text-xs text-[var(--muted)] mt-0.5">{thirteenWeek.plainEnglishHeadline}</p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <label className="block text-xs font-bold text-[var(--muted)]">
-                      Annual Base Salary (USD)
+                      {forecastText('forecast.salary', 'Annual Base Salary (USD)')}
                       <input
                         type="number"
                         min={0}
@@ -295,7 +302,7 @@ export default function CashFlowPredictor() {
                       />
                     </label>
                     <label className="block text-xs font-bold text-[var(--muted)]">
-                      Planned Start Week (1–13)
+                      {forecastText('forecast.startWeek', 'Planned Start Week (1–13)')}
                       <input
                         type="number"
                         min={1}
@@ -308,7 +315,7 @@ export default function CashFlowPredictor() {
                   </div>
                   <div className="p-4 rounded-xl bg-[var(--ink)] border border-[var(--line)] space-y-1 text-sm">
                     <p className="font-bold text-[var(--text)]">
-                      Fully-loaded employer cost (+18% payroll taxes &amp; benefits): {formatCurrency(hireWhatIf.fullyLoadedMonthlyCostCents)}/mo
+                      {forecastText('forecast.loadedCost', 'Fully-loaded employer cost (+18% payroll taxes & benefits): {amount}/mo', { amount: formatCurrency(hireWhatIf.fullyLoadedMonthlyCostCents) })}
                     </p>
                     <p className="text-xs text-[var(--muted)]">{hireWhatIf.explanation}</p>
                   </div>

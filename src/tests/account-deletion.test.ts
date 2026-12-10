@@ -40,8 +40,8 @@ describe('Account deletion (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
     process.env.DATABASE_URL = url;
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(`solo_${s}`).set({ uid: me, name: 'Solo', members: [] });
-    await db.collection('workspaces').doc(`staff_${s}`).set({ uid: `boss_${s}`, name: 'Staff', members: [me], roles: { [me]: 'bookkeeper' } });
+    await db.collection('workspaces').doc(`solo_${s}`).set({ currency: 'USD', uid: me, name: 'Solo', members: [] });
+    await db.collection('workspaces').doc(`staff_${s}`).set({ currency: 'USD', uid: `boss_${s}`, name: 'Staff', members: [me], roles: { [me]: 'bookkeeper' } });
     await db.collection('users').doc(me).set({ uid: me, email: 'me@x.test' });
     await db.collection('notifications').doc(`n_${s}`).set({ workspaceId: `staff_${s}`, uid: me, title: 'Hi' });
   });
