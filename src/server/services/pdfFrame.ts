@@ -79,7 +79,12 @@ export function drawReportHeader(pdf: Doc, page: FramePage, fonts: FrameFonts, h
   const banded = header.style === 'bold';
   pdf.font(fonts.bold).fontSize(16);
   const nameLines = wrapText(pdf, fonts.latin(header.company), 260);
-  const headerBottom = Math.max(40 + (header.logo ? 68 : 0) + nameLines.length * 20 + companyLines.length * 12, 40 + 28 + header.meta.length * 13);
+  // S3 (AI #1 audit of #1293): each detail line is wrapped to the right-hand column, so a long "To:" line or legal
+  // name never runs left over the company name (nor, mirrored, right over it on a Hebrew page)
+  const metaWidth = RIGHT - 320;
+  pdf.font(fonts.body).fontSize(9);
+  const metaLines = header.meta.flatMap(([label, value]) => wrapText(pdf, fonts.latin(`${label}: ${value}`), metaWidth));
+  const headerBottom = Math.max(40 + (header.logo ? 68 : 0) + nameLines.length * 20 + companyLines.length * 12, 40 + 28 + metaLines.length * 13);
   if (banded) pdf.rect(0, 0, page.width, headerBottom + 10).fill(header.color);
   const onBand = (fallback: () => unknown) => (banded ? pdf.fillColor('#FFFFFF') : fallback());
   let left = 40;
@@ -96,7 +101,7 @@ export function drawReportHeader(pdf: Doc, page: FramePage, fonts: FrameFonts, h
   pdf.font(fonts.bold).fontSize(20); onBand(header.style === 'minimal' ? ink : brand);
   text(header.title, 320, right, RIGHT - 320, 'right'); right += 28;
   pdf.font(fonts.body).fontSize(9); onBand(ink);
-  for (const [label, value] of header.meta) { text(`${label}: ${value}`, 320, right, RIGHT - 320, 'right'); right += 13; }
+  for (const line of metaLines) { text(line, 320, right, metaWidth, 'right'); right += 13; }
 
   let y = Math.max(left, right) + 12;
   if (banded) y += 8;

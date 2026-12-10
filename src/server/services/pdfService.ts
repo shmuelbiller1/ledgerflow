@@ -61,8 +61,11 @@ export interface PdfDocument {
   depositCents?: number;
   /** AUD-01: the period a statement covers, printed with it */
   period?: { startDate: string; endDate: string };
-  /** C-78: a statement for one entity prints its name; no name = the documents that carry no entity label */
-  entity?: { name?: string };
+  /**
+   * C-78: a statement for one entity prints its name (no name = the documents that carry no entity label) and, B1,
+   * what it leaves out and the whole account's balance (statementService.ts)
+   */
+  entity?: { name?: string; allocatedElsewhereCents?: number; unappliedCents?: number; mixedLabelDocuments?: number; accountBalanceCents?: number };
   /** `saleReceipt` (K-03): an invoice paid on the spot, titled as a receipt */
   metadata?: { saleReceipt?: boolean; /** IL-6 */ ilAllocationNumber?: string };
   /** K-04: an estimate the customer accepted prints as a sales order, with their reference */
@@ -122,6 +125,8 @@ export interface PdfLayout {
   recipientAddressLines: string[];
   rows: Array<{ description: string; quantity: string; amount: string; balance?: string }>;
   summary: Array<{ label: string; value: string; strong?: boolean }>;
+  /** B1: a by-entity statement's "not in this statement" lines, full width under the totals */
+  entityNote?: string[];
   terms?: string;
   footer?: string;
   qrUrl?: string;
@@ -262,6 +267,17 @@ export function layoutDocumentPdf(
     summary.push({ label: words.amountDue, value: money(totalCents - depositCents), strong: true });
   }
 
+  // B1 (AI #1 audit of #1293): a by-entity statement says what it leaves out and what the whole account owes
+  const entityNote: string[] = [];
+  if (type === 'statement' && doc.entity) {
+    const cents = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+    const e = doc.entity;
+    if (cents(e.allocatedElsewhereCents) > 0) entityNote.push(words.entityElsewhere(money(cents(e.allocatedElsewhereCents))));
+    if (cents(e.unappliedCents) > 0) entityNote.push(words.entityUnapplied(money(cents(e.unappliedCents))));
+    if (cents(e.mixedLabelDocuments) > 0) entityNote.push(words.entityMixed(Math.trunc(cents(e.mixedLabelDocuments))));
+    if (typeof e.accountBalanceCents === 'number' && Number.isFinite(e.accountBalanceCents)) entityNote.push(words.accountBalance(money(e.accountBalanceCents)));
+  }
+
   // a sale receipt (K-03) is an invoice paid on the spot: titled as a receipt, nothing to pay
   const saleReceipt = type === 'invoice' && Boolean(doc.metadata?.saleReceipt);
   const qrWanted = type === 'invoice' && !saleReceipt && branding.showPaymentQr !== false && /^https?:\/\//.test(options.paymentUrl || '') && totalCents - depositCents > 0;
@@ -281,6 +297,7 @@ export function layoutDocumentPdf(
     recipientAddressLines: splitTrimmedLines(clean((doc as { recipientAddress?: unknown }).recipientAddress || options.recipientAddress, 300)).slice(0, 5),
     rows,
     summary,
+    ...(entityNote.length ? { entityNote } : {}),
     terms: clean(options.terms || (branding.terms as Partial<Record<PdfDocumentType, string>> | undefined)?.[type], 2000) || undefined,
     footer: clean(branding.footer, 300) || undefined,
     qrUrl: qrWanted ? options.paymentUrl : undefined,
@@ -438,6 +455,20 @@ export async function generateDocumentPdf(
     text(layout.words.scanToPay, PAGE.margin, blockTop + qrSize + 4, 160);
   }
   y = blockTop + blockHeight + 10;
+
+  // --- B1: what a by-entity statement leaves out, full width, before the terms
+  if (layout.entityNote?.length) {
+    pdf.font(body).fontSize(9);
+    const lines = layout.entityNote.flatMap(line => wrapText(pdf, latin(line), RIGHT - PAGE.margin));
+    if (y + 26 > bottom) newPage();
+    pdf.font(bold).fontSize(9); ink(); text(layout.words.entityNoteHeading, PAGE.margin, y, 260); y += 14;
+    pdf.font(body).fontSize(9); ink();
+    for (const line of lines) {
+      if (y + 12 > bottom) { newPage(); pdf.font(body).fontSize(9); ink(); }
+      text(line, PAGE.margin, y, RIGHT - PAGE.margin); y += 12;
+    }
+    y += 8;
+  }
 
   // --- terms
   if (layout.terms) {

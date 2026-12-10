@@ -1,7 +1,7 @@
 import PDFDocument from 'pdfkit';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { fonts } from './pdfService';
-import { FRAME_INK, drawReportFooters, drawReportHeader, frameText } from './pdfFrame';
+import { FRAME_FOOTER_SPACE, FRAME_INK, drawReportFooters, drawReportHeader, frameText } from './pdfFrame';
 import { taxCapabilityPdfLine } from '../../lib/tax/capability';
 import { yearToDate, type PayRunEmployeeLine } from '../../lib/payRunPosting';
 
@@ -101,7 +101,11 @@ export async function generatePayslipPdf(layout: PayslipLayout): Promise<Buffer>
     company: layout.company, title: 'Payslip', meta: [['Employee', layout.employee], ['Pay date', layout.payDate]],
     color: FRAME_INK, style: 'minimal',
   });
+  // nit 5 (AI #1 audit of #1293): rows stop above the footer, so a long payslip never overprints the C-55 line
+  const bottom = page.height - page.margin - FRAME_FOOTER_SPACE;
+  const room = (height: number) => { if (y + height > bottom) { pdf.addPage(); y = page.margin; } };
   for (const row of layout.rows) {
+    room(row.strong ? 22 : 16);
     pdf.font(row.strong ? bold : body).fontSize(10).fillColor('#111827');
     text(row.label, left, y, 340);
     text(row.amount, 360, y, right - 360, 'right');
@@ -109,18 +113,22 @@ export async function generatePayslipPdf(layout: PayslipLayout): Promise<Buffer>
   }
   if (layout.ytd.length) {
     y += 10;
+    room(34);
     pdf.font(bold).fontSize(10);
     text('Year to date', left, y, 340);
     y += 18;
     pdf.font(body).fontSize(10).fillColor('#374151');
     for (const row of layout.ytd) {
+      room(16);
+      pdf.font(body).fontSize(10).fillColor('#374151');
       text(row.label, left, y, 340);
       text(row.amount, 360, y, right - 360, 'right');
       y += 16;
     }
   }
   y += 18;
-  pdf.fontSize(8).fillColor('#6B7280');
+  room(12);
+  pdf.font(body).fontSize(8).fillColor('#6B7280');
   text(layout.note, left, y, right - left);
   // C-88's footer on every page; C-55: the payslip's tax figures are a calculation, and it says so on each page
   drawReportFooters(pdf, page, frameFonts, { capability: layout.capability, page: (n, of) => `Page ${n} of ${of}` });

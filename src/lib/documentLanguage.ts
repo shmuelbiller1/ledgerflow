@@ -50,6 +50,15 @@ export interface DocumentWords {
   /** C-78: a by-entity statement names its entity; the unlabelled documents' statement says so */
   entity: string;
   noEntityLabel: string;
+  /**
+   * B1 (AI #1 audit of #1293): what a by-entity statement leaves out, printed under it, and the whole account's
+   * balance, so an entity's balance is never read as what the customer owes. Amounts arrive already formatted.
+   */
+  entityNoteHeading: string;
+  entityElsewhere: (amount: string) => string;
+  entityUnapplied: (amount: string) => string;
+  entityMixed: (count: number) => string;
+  accountBalance: (amount: string) => string;
   /** J-16: the reading direction of the language; a statement in a right-to-left language is laid out mirrored */
   direction: 'ltr' | 'rtl';
   /** J-16: a statement row's kind ("Invoice", "Credit note (refunded)" …, computeStatement's words) in this language */
@@ -93,6 +102,11 @@ export const DOCUMENT_WORDS: Record<DocumentLanguage, DocumentWords> = {
     vatNumber: 'VAT No.',
     entity: 'Entity',
     noEntityLabel: 'No entity label',
+    entityNoteHeading: 'Not in this statement',
+    entityElsewhere: amount => `${amount} of payments was applied to other entities' documents.`,
+    entityUnapplied: amount => `${amount} was paid but not yet applied to any document. It lowers the account balance, not this entity's.`,
+    entityMixed: count => (count === 1 ? '1 document carries more than one entity and is in no entity\'s statement.' : `${count} documents carry more than one entity and are in no entity's statement.`),
+    accountBalance: amount => `Account balance, all entities, for this period: ${amount}`,
     direction: 'ltr',
     statementEntry: type => type,
   },
@@ -117,6 +131,11 @@ export const DOCUMENT_WORDS: Record<DocumentLanguage, DocumentWords> = {
     vatNumber: 'עוסק מורשה',
     entity: 'ישות',
     noEntityLabel: 'ללא תווית ישות',
+    entityNoteHeading: 'לא נכלל בדוח זה',
+    entityElsewhere: amount => `${amount} מהתשלומים הוקצו למסמכים של ישויות אחרות.`,
+    entityUnapplied: amount => `${amount} שולמו אך טרם הוקצו למסמך כלשהו. הסכום מקטין את יתרת החשבון, לא את יתרת הישות.`,
+    entityMixed: count => (count === 1 ? 'מסמך אחד נושא יותר מישות אחת ואינו בדוח של אף ישות.' : `${count} מסמכים נושאים יותר מישות אחת ואינם בדוח של אף ישות.`),
+    accountBalance: amount => `יתרת החשבון, כל הישויות, לתקופה זו: ${amount}`,
     direction: 'rtl',
     statementEntry: hebrewStatementEntry,
   },

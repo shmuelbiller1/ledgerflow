@@ -156,3 +156,55 @@ describe('C-88: the frame right to left (Hebrew)', () => {
     assert.ok(drawn.some(d => Math.abs(d.y - (fy - 12)) < 0.5 && d.word === 'בלבד'), 'the Hebrew capability line above them');
   });
 });
+
+describe('AI #1 audit of #1293: long header details and long payslips stay in their space', () => {
+  const page = { width: 595.28, height: 841.89, margin: 50 };
+  const longTo = 'Northern Galilee Regional Water and Infrastructure Cooperative Society, Building 4, Kiryat Shmona';
+
+  test('S3: a long detail line wraps inside the right-hand column instead of running over the company name', () => {
+    const pdf = new PDFDocument({ size: 'A4', margin: 50, bufferPages: true });
+    const fonts = { body: 'Helvetica', bold: 'Helvetica-Bold', latin: (s: string) => s };
+    const short = drawReportHeader(pdf, page, fonts, { company: 'Frame Books', title: 'Delivery note', meta: [['To', 'Acme']], color: '#111827' });
+    drawn = [];
+    pdf.addPage();
+    const long = drawReportHeader(pdf, page, fonts, { company: 'Frame Books', title: 'Delivery note', meta: [['To', longTo]], color: '#111827' });
+    pdf.end();
+    const details = drawn.filter(d => longTo.split(' ').includes(d.word) || d.word === 'To:');
+    assert.ok(details.length >= longTo.split(' ').length, 'every word of the line is printed');
+    for (const d of details) assert.ok(d.x >= 320 - 0.5, `"${d.word}" at x=${d.x.toFixed(1)} stays right of the company column`);
+    assert.ok(new Set(details.map(d => d.y)).size >= 2, 'the line is wrapped onto more than one line');
+    assert.ok(long > short, 'and the header grows to hold it');
+  });
+
+  test('S3, mirrored: on a Hebrew page the wrapped details stay left of the company column', () => {
+    const pdf = new PDFDocument({ size: 'A4', margin: 50, bufferPages: true });
+    const fontDir = path.join(process.cwd(), 'src/server/assets/fonts');
+    pdf.registerFont('body', path.join(fontDir, 'DejaVuSans.ttf'));
+    pdf.registerFont('bold', path.join(fontDir, 'DejaVuSans-Bold.ttf'));
+    const fonts = { body: 'body', bold: 'bold', latin: (s: string) => s };
+    const longHe = 'אגודה שיתופית אזורית למים ותשתיות של הגליל העליון, בניין ארבע, קריית שמונה, ליד הכיכר המרכזית';
+    drawReportHeader(pdf, page, fonts, { company: 'צפון בע״מ', title: DOCUMENT_WORDS.he.titles.statement, meta: [['אל', longHe]], color: '#111827', direction: 'rtl' });
+    pdf.end();
+    const words = new Set(longHe.split(' ').map(w => [...w].reverse().join('')).concat(longHe.split(' ')));
+    const details = drawn.filter(d => words.has(d.word));
+    assert.ok(details.length > 5, `the details are printed (${drawn.map(d => d.word).join(' | ')})`);
+    for (const d of details) assert.ok(d.x <= page.width - 320, `"${d.word}" at x=${d.x.toFixed(1)} stays in the left-hand column`);
+    assert.ok(new Set(details.map(d => d.y)).size >= 2, 'wrapped');
+  });
+
+  test('nit 5: a long payslip breaks pages above the footer, with the capability line on every page', async () => {
+    const line = { employeeId: 'ann', name: 'Ann Lee', grossCents: 500_000, deductionsCents: 0, withheldCents: 90_000, employerTaxCents: 0, netCents: 410_000,
+      taxes: { federalCents: 50_000, stateCents: 0, localCents: 0, socialSecurityCents: 31_000, medicareCents: 9_000 } };
+    const layout = layoutPayslip({ date: '2026-10-31' }, line, [{ date: '2026-10-31', status: 'processed', employees: [line] }], { name: 'Frame Books', currency: 'USD' });
+    const many = { ...layout, rows: Array.from({ length: 60 }, (_, i) => ({ label: `Deduction ${i + 1}`, amount: 'USD 1.00' })) };
+    const text = pdfText(await generatePayslipPdf(many));
+    assert.match(text, /Deduction 60/);
+    const fy = 792 - 54 + 10;
+    const pages = [...new Set(drawn.map(d => d.page))].sort((a, b) => a - b);
+    assert.ok(pages.length >= 2, 'more than one page');
+    for (const p of pages) {
+      assert.equal(lineAt(p, fy - 12)[0], 'Calculation', `page ${p + 1} carries the capability line`);
+      for (const d of drawn.filter(w => w.page === p && /^Deduction$/.test(w.word))) assert.ok(d.y <= 792 - 54 - FRAME_FOOTER_SPACE, `row at ${d.y} on page ${p + 1} stays above the footer`);
+    }
+  });
+});

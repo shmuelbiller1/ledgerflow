@@ -28,14 +28,21 @@ export interface LoadedStatement {
 export interface StatementEntitySummary {
   /** the label value asked for, or `UNLABELLED_ENTITY` */
   label: string;
-  /** the entity's legal name from its C-99 profile, else the label; absent for the unlabelled documents */
+  /** the entity's legal name from its C-99 profile, else the label's description, else the label; absent for the unlabelled documents */
   name?: string;
   dimensionId: string;
   paymentsWithoutScope: number;
+  /** the money left out, in the book's currency (each payment converted at its own rate, as computeStatement does) */
   paymentsWithoutScopeCents: number;
   allocatedElsewhereCents: number;
   unappliedCents: number;
   mixedLabelDocuments: number;
+  /**
+   * The whole account's balance for the same period (every entity, every payment). An entity's balance is not what
+   * the customer owes: they may have paid money not yet applied to any document, or owe nothing overall. The PDF prints
+   * this next to the entity's balance, and the e-mail run never asks for more than it (AI #1 audit of #1293, B1).
+   */
+  accountBalanceCents: number;
 }
 
 export interface StatementPeriod { startDate?: unknown; endDate?: unknown; /** C-78: one entity label; left out = the whole account */ entity?: unknown }
@@ -55,6 +62,16 @@ function entityLegalName(workspace: Record<string, unknown>, dimensionId: string
   const profiles = workspace.entityProfiles as { labels?: Record<string, { legalName?: unknown }> } | undefined;
   const legalName = profiles?.labels?.[`${dimensionId}:${label}`]?.legalName;
   return typeof legalName === 'string' && legalName.trim() ? legalName.trim().slice(0, 200) : undefined;
+}
+
+/**
+ * The label value's description ("123 Ocean Ave" for the code "P1"), so an entity with no profile is printed by what
+ * it means rather than its short code (AI #1 audit of #1293, nit 3).
+ */
+async function entityDescription(db: Firestore, workspaceId: string, dimensionId: string, label: string): Promise<string | undefined> {
+  const nodes = await db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).where('dimensionId', '==', dimensionId).get();
+  const node = nodes.docs.map(d => ({ id: d.id, ...d.data() }) as { id?: unknown; description?: unknown }).find(n => n.id === label);
+  return typeof node?.description === 'string' && node.description.trim() ? node.description.trim().slice(0, 200) : undefined;
 }
 
 /**
@@ -100,27 +117,33 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
   // JSON, the PDF and the e-mail show the screen's total. No amount is worked out here: a payment counts for the
   // part it was allocated to this entity's documents (a copy; the stored payment is untouched).
   const dimensionId = statementEntityDimension(workspace);
+  const homeCurrency = typeof workspace.currency === 'string' ? workspace.currency : 'USD';
   let documents = { invoices, bills, payments, credits };
   let entity: StatementEntitySummary | undefined;
   if (scope.entity) {
     if (!statementEntityChoices([...invoices, ...bills, ...credits], dimensionId).includes(scope.entity)) {
       throw new StatementEntityError("That entity is not on this contact's documents");
     }
-    const scoped = scopeStatementDocuments(documents, scope.entity, dimensionId, { creditSourceId: creditSourceDocumentId });
+    const scoped = scopeStatementDocuments(documents, scope.entity, dimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency });
     documents = { invoices: scoped.invoices, bills: scoped.bills, payments: scoped.payments, credits: scoped.credits };
     const unlabelled = scope.entity === UNLABELLED_ENTITY;
+    // the same computeStatement over every document: what the account as a whole owes for this period
+    const whole = computeStatement(contact, invoices, bills, payments, scope.startDate, scope.endDate, contactType, credits, homeCurrency);
+    const name = unlabelled ? undefined
+      : entityLegalName(workspace, dimensionId, scope.entity) || await entityDescription(db, workspaceId, dimensionId, scope.entity) || scope.entity;
     entity = {
       label: scope.entity,
-      ...(unlabelled ? {} : { name: entityLegalName(workspace, dimensionId, scope.entity) || scope.entity }),
+      ...(name ? { name } : {}),
       dimensionId,
       paymentsWithoutScope: scoped.paymentsWithoutScope,
       paymentsWithoutScopeCents: scoped.paymentsWithoutScopeCents,
       allocatedElsewhereCents: scoped.allocatedElsewhereCents,
       unappliedCents: scoped.unappliedCents,
       mixedLabelDocuments: scoped.mixedLabelDocuments,
+      accountBalanceCents: whole.endingBalanceCents,
     };
   }
-  const stmt = computeStatement(contact, documents.invoices, documents.bills, documents.payments, scope.startDate, scope.endDate, contactType, documents.credits, typeof workspace.currency === 'string' ? workspace.currency : 'USD');
+  const stmt = computeStatement(contact, documents.invoices, documents.bills, documents.payments, scope.startDate, scope.endDate, contactType, documents.credits, homeCurrency);
   return {
     contactType,
     contact,
@@ -131,8 +154,16 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
     pdf: {
       number: `STMT-${contactId.substring(0, 6).toUpperCase()}`,
       // C-78: the entity's label picks its branding (AUP-01 labelBranding) and its name is printed with the period
+      // B1 (AI #1 audit of #1293): the PDF also prints what this entity's statement leaves out and the whole account's
+      // balance, so the reader never takes the entity's balance for what they owe
       ...(entity ? {
-        entity: { name: entity.name },
+        entity: {
+          name: entity.name,
+          allocatedElsewhereCents: entity.allocatedElsewhereCents,
+          unappliedCents: entity.unappliedCents,
+          mixedLabelDocuments: entity.mixedLabelDocuments,
+          accountBalanceCents: entity.accountBalanceCents,
+        },
         ...(entity.name ? { dimensions: { [dimensionId]: entity.label } } : {}),
       } : {}),
       // the statement is as of the end of its period

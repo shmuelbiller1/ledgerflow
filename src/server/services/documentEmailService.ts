@@ -507,6 +507,18 @@ export interface StatementBatchResult {
 }
 
 /**
+ * B1 (AI #1 audit of #1293): why a by-entity statement must not be e-mailed as an amount due, or null when it may.
+ * The entity balance is shown on the PDF with what it leaves out; the e-mail's "amount due" must never ask the
+ * customer for money the account as a whole does not owe.
+ */
+export function entityStatementBlock(entityBalanceCents: number, entity: { unappliedCents: number; accountBalanceCents: number }): string | null {
+  if (entity.unappliedCents > 0) return 'paid money not yet applied to any document; send the whole-account statement or apply the payment first';
+  if (entity.accountBalanceCents <= 0) return 'the account as a whole owes nothing';
+  if (entityBalanceCents > entity.accountBalanceCents) return 'this entity\'s balance is more than the whole account owes; send the whole-account statement';
+  return null;
+}
+
+/**
  * Email statements (BE-07): each chosen customer (or every active customer) gets their statement
  * PDF with the "statement" email. Customers with nothing open, without an email address, archived
  * or bounced are skipped with the reason; one failure doesn't stop the rest. Writers only.
@@ -541,12 +553,23 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     // the statement is worked out in the book's currency (#805), so its balance is shown in that currency
     const currency = String(statement.statement.currency || workspace.currency || 'USD');
     if (statement.endingBalanceCents <= 0) { result.skipped.push({ id, name, reason: 'nothing is open' }); continue; }
+    // B1 (AI #1 audit of #1293): an entity's balance is not what the customer owes. Never e-mail it as "due" when they
+    // paid money not yet applied to any document, when the account as a whole owes nothing, or when it is more than
+    // the whole account's balance; the reason says to send the whole-account statement instead.
+    const entityBlock = statement.entity ? entityStatementBlock(statement.endingBalanceCents, statement.entity) : null;
+    if (entityBlock) { result.skipped.push({ id, name, reason: entityBlock }); continue; }
     if (!isEmailShape(to)) { result.skipped.push({ id, name, reason: 'no email address' }); continue; }
     if (await isSuppressed(db, to)) { result.skipped.push({ id, name, reason: `${to} bounced or reported spam` }); continue; }
     const balance = formatCurrency(statement.endingBalanceCents, currency);
     const message = renderEmail(template, { company: String(workspace.name || ''), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number });
     const paper = againstPreference(statement.contact);
-    const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}) };
+    // S2 (AI #1 audit of #1293): the log says which statement went — its period and, for one entity, which
+    const logBase = {
+      workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to,
+      sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}),
+      period: { startDate: statement.scope.startDate, endDate: statement.scope.endDate },
+      ...(statement.entity ? { entity: statement.entity.label } : {}),
+    };
     try {
       const pdf = await generateDocumentPdf('statement', statement.pdf, workspace, { language: documentLanguage(labelBranding(statement.pdf, workspace), statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) });
       const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments: [{ filename: `statement_${name.replace(/[^\w.-]+/g, '_')}.pdf`, content: pdf, contentType: 'application/pdf' }] });
