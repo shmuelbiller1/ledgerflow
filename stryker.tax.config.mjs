@@ -14,7 +14,7 @@ export default {
   tempDirName: 'work/stryker-tax-tmp',
   jsonReporter: { fileName: 'work/mutation-tax/mutation.json' },
   htmlReporter: { fileName: 'work/mutation-tax/index.html' },
-  ignorePatterns: [...base.ignorePatterns.filter(p => p !== '!scripts/test-money-mutation.mjs'), '!scripts/test-tax-mutation.mjs'],
+  ignorePatterns: [...base.ignorePatterns.filter(p => p !== '!scripts/test-money-mutation.mjs'), '!scripts/test-tax-mutation.mjs', '!scripts/tax-mutation-groups.mjs'],
   // 4 Dec 2026: 64.84% before tax-mutation-gold.test.ts, 94.32% after (515 killed, 31 survived). The survivors left are equivalent mutants
   // (a guard the caller already guarantees, an array that is overwritten, `<` vs `<=` on a 1e-6 tolerance).
   // 7 Dec 2026 (D-36 step 2): ilVat.ts 84.77% → 90.73% and ukVat.ts 87.41% → 97.78% with tax-mutation-gold-d36.test.ts;

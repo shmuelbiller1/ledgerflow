@@ -9,6 +9,12 @@ Bank statement files, CSV/QuickBooks imports, exports and document files. Not ho
 1. Imports, exports and documents: **J-3, J-13, J-15, J-16**.
 2. Statement imports and the rest of the old AI #4 list: **D-25, D-31, D-36, D-37, D-38, D-39, D-40, D-48, D-49, D-52,
    D-53, D-54, D-55, D-56, D-60, D-61, D-62, D-63, D-67, D-68, D-69, D-71, D-72, D-73**.
+   - [x] **D-36, the rest — done 10 Dec (AI #5, PR #1294, waiting for its independent audit):** Stryker now gates all
+     94 files of `src/lib/tax` and `src/lib/rules`. The 82 new files are in eight weekly groups
+     (`scripts/tax-mutation-groups.mjs`, `stryker.tax-d36.config.mjs`, the `stryker-tax-d36` job in `mutation.yml`),
+     each with `break: 90`. Every group is killed to 90 or more by hand-worked `tax-mutation-gold-d36-*` suites. The
+     mutants left on purpose are named, with the reason, at the top of each suite. Fixes found on the way: the Uniform
+     file's fields 1006/1009, the Canadian filing band check, and a US credit note with empty labels.
 3. If all of that is done: **Q-1 to Q-4**, then **P-1 to P-4**.
 
 4. **NEXT BATCH (AI #1, 7 Dec). Imports, exports and documents; never how money is posted.**

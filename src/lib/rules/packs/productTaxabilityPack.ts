@@ -4,9 +4,9 @@
  * default the state rule already says. Rows marked `unclear` are never turned into rules: they are
  * listed under `unmapped` so a person confirms them, which is what the table's own note says.
  */
-import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY } from '../../tax/usProductTaxability';
+import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY, type UsProductTaxabilityRow } from '../../tax/usProductTaxability';
 import { US_STATE_SALES_TAX_DATED } from '../../tax/usStateSalesTax';
-import { rateRule, where, slug, type TaxRulePack, type UnmappedRow } from './shared';
+import { percentInWords, rateRule, where, slug, type TaxRulePack, type UnmappedRow } from './shared';
 
 /** The state's sales-tax rule(s) in force on a date — the rules an exemption switches off. */
 export function stateSalesRuleIds(state: string, date: string): string[] {
@@ -25,11 +25,13 @@ export function overlappingStateSalesRuleIds(state: string, validFrom: string, v
     .map(r => `us-sales-${slug(r.state)}-${slug(r.validFrom)}`);
 }
 
-export function productTaxabilityPack(): TaxRulePack {
+/**
+ * UT-01: the dated history too, so a date the table answers (Illinois groceries at 1% in 2025) is priced by that row and
+ * never by the current one. `rows` is only ever another table in a test.
+ */
+export function productTaxabilityPack(rows: readonly UsProductTaxabilityRow[] = [...US_PRODUCT_TAXABILITY, ...US_PRODUCT_TAXABILITY_HISTORY]): TaxRulePack {
   const unmapped: UnmappedRow[] = [];
-  // UT-01: the dated history too, so a date the table answers (Illinois groceries at 1% in 2025) is priced
-  // by that row and never by the current one
-  const rules = [...US_PRODUCT_TAXABILITY, ...US_PRODUCT_TAXABILITY_HISTORY].flatMap(row => {
+  const rules = rows.flatMap(row => {
     if (row.treatment === 'taxable') return [];
     if (row.treatment === 'unclear') {
       unmapped.push({ row: `${row.state} ${row.category}`, reason: 'the state’s answer is not established in this table; confirm before relying on it' });
@@ -38,7 +40,7 @@ export function productTaxabilityPack(): TaxRulePack {
     const rate = row.treatment === 'exempt' ? 0 : row.rate ?? 0;
     return [rateRule({
       id: `us-cat-${slug(row.state)}-${slug(row.category)}-${slug(row.validFrom)}`,
-      name: `${row.state} ${row.category}: ${row.treatment === 'exempt' ? 'exempt' : `reduced ${(rate * 100).toFixed(3).replace(/\.?(?<!0)0+$/, '')}%`}`,
+      name: `${row.state} ${row.category}: ${row.treatment === 'exempt' ? 'exempt' : `reduced ${percentInWords(rate)}`}`,
       when: [where('country', ['US']), where('state', [row.state]), where('productCategory', [row.category])],
       effect: { kind: 'rate', level: 'state', name: `${row.state} ${row.category}`, rate },
       // an exemption switches the state's own rate rule off for that category (the graph's `exclude`); a reduced rate is
