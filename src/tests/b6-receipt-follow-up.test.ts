@@ -164,7 +164,21 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
     const body = await response.json() as { status: string; data?: ReceiptFollowUpResultLike };
     assert.equal(response.status, 200, JSON.stringify(body));
     assert.equal(body.status, 'success');
-    assert.equal(body.data?.rows.length, 1, JSON.stringify(body));
+    const sources = await Promise.all(['documents', 'bills', 'paymentAllocations', 'payments', 'bankLines'].map(async collectionName => {
+      const snapshot = await db.collection(collectionName).where('workspaceId', '==', workspaceId).get();
+      return {
+        collectionName,
+        rows: snapshot.docs.map(row => {
+          const data = row.data() as Record<string, unknown>;
+          return Object.fromEntries(['workspaceId', 'linkedCollection', 'linkedId', 'createdAt', 'fileUrl', 'status', 'kind',
+            'date', 'amountCents', 'documentId', 'documentType', 'sourceType', 'sourceId', 'paymentId', 'transactionId']
+            .filter(key => key !== 'fileUrl' || Boolean(data[key]))
+            .filter(key => data[key] !== undefined)
+            .map(key => [key, key === 'fileUrl' ? '[present]' : data[key]]));
+        }),
+      };
+    }));
+    assert.equal(body.data?.rows.length, 1, JSON.stringify({ body, sources }));
     assert.equal(body.data?.rows[0].attachmentId, `${workspaceId}_receipt`);
     assert.equal(body.data?.rows[0].bankStatus, 'unmatched');
     assert.equal(body.data?.rows[0].amountCents, 100_000);
