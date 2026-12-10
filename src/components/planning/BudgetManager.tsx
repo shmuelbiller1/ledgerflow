@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { RecordInlineField } from '../ui/RecordInlineField';
 import { useDialog } from '../../hooks/useDialog';
 import { isPostable, lineAmount } from '../../lib/txFilters';
@@ -42,7 +43,7 @@ import { percentWidthStyle } from '../../lib/percentBar';
 
 
 
-export default function BudgetManager() {
+function BudgetManager() {
   const formId = useId();
   const user = useAuthStore(workspaceActor);
   // the open workspace lives in the auth store (reading it from the ledger store always gave nothing)
@@ -462,4 +463,8 @@ export default function BudgetManager() {
       </AnimatePresence>
     </div>
   );
+}
+
+export default function BudgetManagerScreen() {
+  return <LinkedRecordBoundary types={['budget']}><BudgetManager /></LinkedRecordBoundary>;
 }
