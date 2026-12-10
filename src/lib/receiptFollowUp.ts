@@ -23,6 +23,8 @@ export interface ReceiptFollowUpResult {
     bankLines: boolean;
   };
   truncated: boolean;
+  /** True when more eligible rows existed than the response can safely return. */
+  rowLimitReached: boolean;
   cutoffAt: string;
   asOf: string;
 }

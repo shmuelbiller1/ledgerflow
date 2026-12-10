@@ -32,6 +32,7 @@ const response = (over: Partial<ReceiptFollowUpResult> = {}) => ({
     ],
     complete: { receipts: true, bills: true, allocations: true, payments: true, bankLines: true },
     truncated: false,
+    rowLimitReached: false,
     cutoffAt: '2026-11-25T09:00:00.000Z',
     asOf: '2026-12-09T09:00:00.000Z',
     ...over,
@@ -154,6 +155,19 @@ test('refresh replaces the snapshot so a newly matched receipt drops out of the 
   await waitFor(() => assert.ok(screen.getByText('No older receipts need bank matching.')));
   assert.equal(screen.queryByText('receipt-old.pdf'), null, 'a fresh read replaces old rows rather than preserving a stale match state');
   assert.equal(requests, 2);
+});
+
+test('the response row cap is explained separately from incomplete source reads', async () => {
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async () => new Response(JSON.stringify(response({
+    truncated: true,
+    rowLimitReached: true,
+  })), { status: 200 })) as typeof fetch;
+  render(<ReceiptFollowUpInbox />);
+  fireEvent.click(screen.getByRole('button', { name: 'Receipts to match' }));
+  await waitFor(() => assert.ok(screen.getByText(/display limit/)));
+  assert.ok(screen.getByText(/newer receipts may be omitted/));
+  assert.equal(screen.queryByText(/source reached its read limit/), null);
 });
 
 test('a capped read and fetch failure are explicit, and retry recovers without claiming an empty inbox', async () => {

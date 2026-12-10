@@ -24,7 +24,7 @@ function parseReceiptFollowUp(raw: unknown): ReceiptFollowUpResult {
   }
   const data = envelope.data as Partial<ReceiptFollowUpResult>;
   if (!Array.isArray(data.rows) || !data.complete || typeof data.truncated !== 'boolean'
-    || typeof data.cutoffAt !== 'string' || typeof data.asOf !== 'string') {
+    || typeof data.rowLimitReached !== 'boolean' || typeof data.cutoffAt !== 'string' || typeof data.asOf !== 'string') {
     throw new Error('The receipt follow-up answer was incomplete. Try again.');
   }
   return data as ReceiptFollowUpResult;
@@ -215,7 +215,11 @@ function ReceiptFollowUpDialog({
               {result.truncated && (
                 <div role="status" className="mb-4 flex gap-2 rounded-xl border border-amber-400/60 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
                   <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <p>Some records could not be checked because a source reached its read limit. Rows marked “Not checked” are not confirmed unmatched; the list may be incomplete.</p>
+                  <p>
+                    {result.rowLimitReached && <>The inbox reached its {result.rows.length}-row display limit, so newer receipts may be omitted. </>}
+                    {Object.values(result.complete).some(value => !value) && <>Some records could not be checked because a source reached its read limit. </>}
+                    Rows marked “Not checked” are not confirmed unmatched; the list may be incomplete.
+                  </p>
                 </div>
               )}
               {error && <p role="alert" className="mb-3 text-sm text-[var(--neg)]">{error}</p>}

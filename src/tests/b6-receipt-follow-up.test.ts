@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
 import crypto from 'node:crypto';
 import type { Firestore } from '../server/db/pgFirestore';
-import { loadReceiptFollowUp, RECEIPT_FOLLOW_UP_COLLECTION_CAP } from '../server/services/receiptFollowUpService';
+import { loadReceiptFollowUp, RECEIPT_FOLLOW_UP_COLLECTION_CAP, RECEIPT_FOLLOW_UP_ROW_CAP } from '../server/services/receiptFollowUpService';
 import { startOwnerApp, signTestJwt } from './helpers/liveApiServer';
 
 function fakeDb(rowsByCollection: Record<string, Array<{ id: string; data: Record<string, unknown> }>>, attachments: unknown[], truncatedCollections: string[] = []) {
@@ -87,6 +87,27 @@ test('B-6 receipt follow-up selects only aged unmatched bill receipts and sorts 
     ['payments', 'book-A', '__name__', RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1],
     ['bankLines', 'book-A', '__name__', RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1],
   ]);
+});
+
+test('B-6 receipt follow-up reports when the response row cap omits eligible receipts', async () => {
+  const receiptRows = Array.from({ length: RECEIPT_FOLLOW_UP_ROW_CAP + 1 }, (_, index) => {
+    const id = `receipt-${String(index).padStart(4, '0')}`;
+    return attachment(id, 'bill-old', '2026-11-01T12:00:00.000Z');
+  });
+  const data = fakeDb({
+    bills: [billRow('bill-old')],
+    paymentAllocations: [allocation('bill-old', 'pay-old')],
+    payments: [payment('pay-old')],
+    bankLines: [],
+  }, receiptRows);
+
+  const result = await loadReceiptFollowUp(data.db, 'book-A', fixedNow);
+  assert.equal(result.rows.length, RECEIPT_FOLLOW_UP_ROW_CAP);
+  assert.equal(result.rows[0].attachmentId, 'receipt-0000');
+  assert.equal(result.rows.at(-1)?.attachmentId, 'receipt-0499');
+  assert.equal(result.rowLimitReached, true);
+  assert.equal(result.truncated, true);
+  assert.ok(Object.values(result.complete).every(Boolean), 'source reads can be complete even when the response is capped');
 });
 
 test('B-6 receipt follow-up never labels an absent bill as confirmed unmatched', async () => {

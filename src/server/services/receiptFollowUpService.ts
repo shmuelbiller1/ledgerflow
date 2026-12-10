@@ -127,6 +127,7 @@ export async function loadReceiptFollowUp(
     rows: candidates.slice(0, RECEIPT_FOLLOW_UP_ROW_CAP),
     complete,
     truncated: Object.values(complete).some(value => !value) || candidates.length > RECEIPT_FOLLOW_UP_ROW_CAP,
+    rowLimitReached: candidates.length > RECEIPT_FOLLOW_UP_ROW_CAP,
     cutoffAt,
     asOf: nowIso,
   };
