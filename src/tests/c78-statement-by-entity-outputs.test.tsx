@@ -370,3 +370,56 @@ describe('C-78 routes on a real database: GET /reports/statement and GET /docume
     assert.equal((await get(`/api/v1/documents/statement/${rid('elsewhere')}/pdf?workspaceId=${ws}&entity=World%20A`)).status, 404);
   });
 });
+
+describe('the rest of the #1293 audit (AI #3): what an entity statement leaves out is said on paper; nits 1–3', () => {
+  test('the PDF says under the statement what it leaves out, in English and Hebrew; the whole account prints no such block', async () => {
+    // Acme's World A: PAY-1's 40.00 is applied to World B, and INV-M is split between the two
+    const acme = (await loadStatement(fakeDb(), WS, ACME, { ...PERIOD, entity: 'World A' }, 'customer'))!;
+    assert.deepEqual(layoutDocumentPdf('statement', acme.pdf, WORKSPACE as PdfWorkspace).entityNote, [
+      'USD 40.00 of payments was applied to other entities\' documents.',
+      '1 document carries more than one entity and is in no entity\'s statement.',
+    ]);
+    const he = layoutDocumentPdf('statement', acme.pdf, WORKSPACE as PdfWorkspace, { language: 'he' }).entityNote!;
+    assert.equal(he.length, 2);
+    assert.match(he[0], /USD 40\.00 מהתשלומים הוקצו/);
+    const text = pdfText(await generateDocumentPdf('statement', acme.pdf, WORKSPACE as PdfWorkspace, { language: 'en' }));
+    assert.match(text, /Not in this statement/);
+    assert.match(text, /applied to other entities' documents/);
+    // money paid and applied to nothing is named too (the whole account's 0.00 is in the details, from #1297)
+    const db = fakeDb({ c78_gamma: { workspaceId: WS, name: 'Gamma' } });
+    db.tables.invoices['INV-G'] = { ...makeInvoice({ id: 'INV-G', number: 'INV-G', customerId: 'c78_gamma', customerName: 'Gamma', workspaceId: WS, status: 'sent', date: '2026-04-05', amountCents: 100_000, items: [item(100_000, 'World A')] as unknown as Invoice['items'] }) };
+    db.tables.payments['PAY-G'] = { ...makePayment({ id: 'PAY-G', reference: 'PAY-G', contactId: 'c78_gamma', workspaceId: WS, direction: 'received', status: 'posted', date: '2026-04-02', amountCents: 100_000, allocations: [], unappliedCents: 100_000 }) };
+    const gamma = (await loadStatement(db, WS, 'c78_gamma', { ...PERIOD, entity: 'World A' }, 'customer'))!;
+    assert.deepEqual(layoutDocumentPdf('statement', gamma.pdf, WORKSPACE as PdfWorkspace).entityNote, [
+      'USD 1,000.00 was paid but not yet applied to any document. It lowers the whole account balance, not this entity\'s.',
+    ]);
+    const whole = (await loadStatement(fakeDb(), WS, ACME, PERIOD, 'customer'))!;
+    assert.equal(layoutDocumentPdf('statement', whole.pdf, WORKSPACE as PdfWorkspace).entityNote, undefined);
+  });
+
+  test('S1 end to end: the server statement reports a yen payment applied elsewhere in dollars', async () => {
+    const db = fakeDb();
+    // ¥100,000 at 0.0067 = $670.00, all of it applied to World B's invoice
+    db.tables.payments['PAY-Y'] = { ...makePayment({ id: 'PAY-Y', reference: 'PAY-Y', contactId: ACME, workspaceId: WS, direction: 'received', status: 'posted', date: '2026-04-21', amountCents: 100_000, allocations: [{ documentId: 'INV-B1', documentType: 'invoice', amountCents: 100_000 }], unappliedCents: 0 }), currency: 'JPY', exchangeRate: 0.0067 };
+    const a = (await loadStatement(db, WS, ACME, { ...PERIOD, entity: 'World A' }, 'customer'))!;
+    assert.equal(a.entity?.allocatedElsewhereCents, 4_000 + 67_000);
+  });
+
+  test('nits 1–3: credits follow their document; a credit on a split invoice is counted; an entity with no profile prints its description', async () => {
+    // nit 1: a credit with a source document does not make "(no entity label)" a choice; one crediting nothing does
+    const labelled = [{ items: [{ dimensions: { world: 'World A' } }] }];
+    assert.deepEqual(statementEntityChoices([...labelled, { invoiceId: 'INV-A1' }]), ['World A']);
+    assert.deepEqual(statementEntityChoices([...labelled, { id: 'CN-X' }]), ['World A', UNLABELLED_ENTITY]);
+    // nit 2: CN-M credits the split invoice INV-M: it is in no entity's statement and is counted with it
+    const db = fakeDb();
+    db.tables.creditNotes['CN-M'] = { ...makeCreditNote({ id: 'CN-M', number: 'CN-M', customerId: ACME, workspaceId: WS, invoiceId: 'INV-M', amountCents: 500, remainingCents: 0, date: '2026-04-26', status: 'applied' }) };
+    const a = (await loadStatement(db, WS, ACME, { ...PERIOD, entity: 'World A' }, 'customer'))!;
+    assert.equal(a.entity?.mixedLabelDocuments, 2);
+    assert.equal(a.endingBalanceCents, 6_000, 'and World A\'s balance is unchanged');
+    // nit 3: World B has no legal name; its label value's description is printed instead of the bare value
+    db.tables.dimensionNodes = { n1: { id: 'World B', dimensionId: 'world', workspaceId: WS, description: 'World B Holdings (Eilat)' }, n2: { id: 'World B', dimensionId: 'world', workspaceId: OTHER_WS, description: 'Not ours' } };
+    const b = (await loadStatement(db, WS, ACME, { ...PERIOD, entity: 'World B' }, 'customer'))!;
+    assert.equal(b.entity?.name, 'World B Holdings (Eilat)');
+    assert.deepEqual(layoutDocumentPdf('statement', b.pdf, WORKSPACE as PdfWorkspace).meta.find(([label]) => label === 'Entity'), ['Entity', 'World B Holdings (Eilat)']);
+  });
+});

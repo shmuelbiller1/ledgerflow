@@ -57,6 +57,16 @@ export class StatementScopeError extends Error {}
  */
 export class StatementEntityError extends StatementScopeError {}
 
+/**
+ * The label value's description ("123 Ocean Ave" for the code "P1"), so an entity with no profile is printed by what
+ * it means rather than its short code (#1293 audit, nit 3).
+ */
+async function entityDescription(db: Firestore, workspaceId: string, dimensionId: string, label: string): Promise<string | undefined> {
+  const nodes = await db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).where('dimensionId', '==', dimensionId).get();
+  const node = nodes.docs.map(d => ({ id: d.id, ...d.data() }) as { id?: unknown; description?: unknown }).find(n => n.id === label);
+  return typeof node?.description === 'string' && node.description.trim() ? node.description.trim().slice(0, 200) : undefined;
+}
+
 /** C-78: the legal name the entity's profile (C-99, `workspaces.entityProfiles`) gives the label, if any. */
 function entityLegalName(workspace: Record<string, unknown>, dimensionId: string, label: string): string | undefined {
   const profiles = workspace.entityProfiles as { labels?: Record<string, { legalName?: unknown }> } | undefined;
@@ -119,7 +129,7 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
     const unlabelled = scope.entity === UNLABELLED_ENTITY;
     entity = {
       label: scope.entity,
-      ...(unlabelled ? {} : { name: entityLegalName(workspace, dimensionId, scope.entity) || scope.entity }),
+      ...(unlabelled ? {} : { name: entityLegalName(workspace, dimensionId, scope.entity) || await entityDescription(db, workspaceId, dimensionId, scope.entity) || scope.entity }),
       dimensionId,
       paymentsWithoutScope: scoped.paymentsWithoutScope,
       paymentsWithoutScopeCents: scoped.paymentsWithoutScopeCents,
@@ -141,7 +151,11 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
       number: `STMT-${contactId.substring(0, 6).toUpperCase()}`,
       // C-78: the entity's label picks its branding (AUP-01 labelBranding) and its name is printed with the period
       ...(entity ? {
-        entity: { name: entity.name, ...(entity.accountBalanceCents !== stmt.endingBalanceCents ? { accountBalanceCents: entity.accountBalanceCents } : {}) },
+        entity: {
+          name: entity.name, ...(entity.accountBalanceCents !== stmt.endingBalanceCents ? { accountBalanceCents: entity.accountBalanceCents } : {}),
+          // what this statement leaves out, said under it (the screen's note, on paper)
+          allocatedElsewhereCents: entity.allocatedElsewhereCents, unappliedCents: entity.unappliedCents, mixedLabelDocuments: entity.mixedLabelDocuments,
+        },
         ...(entity.name ? { dimensions: { [dimensionId]: entity.label } } : {}),
       } : {}),
       // the statement is as of the end of its period
