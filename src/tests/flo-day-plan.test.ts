@@ -114,3 +114,48 @@ test('assistant day-plan routing only exposes bank lines to established ledger-w
     assert.ok(reads.some(read => read.name === 'bankLines'), uid);
   }
 });
+
+test('HTTP live assistant checks membership and filters day-plan bank lines before the provider sees them', async t => {
+  const { default: express } = await import('express');
+  const { createSandboxPersonRouter } = await import('../server/routes/sandboxRoutes');
+  const workspace: Record<string, unknown> = { uid: 'owner', members: ['owner', 'viewer', 'unknown'], roles: { viewer: 'viewer', unknown: 'unrecognized' }, currency: 'USD', bypassBilling: true };
+  const book = books({ bankLines: [{ id: 'bank1', workspaceId: 'w', description: 'PRIVATE LINE', amountCents: -123 }] });
+  const query = async () => ({ rows: [] });
+  const db = {
+    pool: { query, connect: async () => ({ query, release: () => {} }) },
+    tableSource: (table: string) => `"${table}"`,
+    collection: (name: string) => name === 'workspaces' ? { doc: (id: string) => ({ get: async () => ({ exists: id === 'w', data: () => id === 'w' ? workspace : undefined }) }) }
+      : name === 'billingLedgerTraces' ? { doc: () => ({ set: async () => {} }) } : book.collection(name),
+  } as unknown as Firestore;
+  let calls: Array<Record<string, unknown>> = [];
+  const app = express(); app.use(express.json());
+  app.use('/api/v1/workspaces/:workspaceId/sandboxes', (req, _res, next) => {
+    Object.assign(req, { user: { uid: req.header('x-test-uid'), aal: 'aal2' } }); next();
+  }, createSandboxPersonRouter(db, { turnRateLimit: (_req, _res, next) => next(), modelClient: () => ({ models: { generateContent: async request => {
+    calls.push(request);
+    return calls.length === 1 ? { functionCalls: [{ name: 'plan_my_day', args: {} }] } : { text: 'Your day is ready.' };
+  } } }) }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  const { port } = server.address() as import('node:net').AddressInfo;
+  const send = async (uid: string) => {
+    calls = [];
+    const res = await fetch(`http://127.0.0.1:${port}/api/v1/workspaces/w/sandboxes/assistant/turn`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': uid }, body: JSON.stringify({ question: 'What should I do today?' }),
+    });
+    const body = await res.json() as Record<string, unknown>;
+    return { status: res.status, body, providerInput: JSON.stringify(calls[1]?.contents ?? []) };
+  };
+  for (const uid of ['viewer', 'unknown']) {
+    const result = await send(uid);
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.doesNotMatch(result.providerInput, /PRIVATE LINE|bank1/);
+  }
+  const owner = await send('owner');
+  assert.equal(owner.status, 200, JSON.stringify(owner.body));
+  assert.match(owner.providerInput, /PRIVATE LINE/);
+  const outsider = await send('outsider');
+  assert.equal(outsider.status, 403);
+  assert.equal(calls.length, 0, 'non-member never reaches a provider');
+});
