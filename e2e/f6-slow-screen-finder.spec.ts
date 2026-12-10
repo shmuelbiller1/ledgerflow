@@ -28,7 +28,7 @@ test('F-6: slow-screen finder measures first-render timing across all 20 registe
   test.setTimeout(240_000);
   expect(SCREENS.length).toBe(20);
 
-  // Warm lazy chunks once on a throwaway context so measurements reflect execution + paint rather than cold disk/network compile
+  // Warm all lazy chunks in the same browser context so measured fresh pages reuse its cache.
   const warmContext = await browser.newContext();
   const warmPage = await warmContext.newPage();
   await prepareContextPage(warmPage);
@@ -39,7 +39,9 @@ test('F-6: slow-screen finder measures first-render timing across all 20 registe
       : warmPage.locator('#main-content').getByRole('heading', { level: 1 }).first();
     await expect(heading).toBeVisible({ timeout: 30_000 });
   }
-  await warmContext.close();
+  // Keep the context open so its HTTP/code caches warmed above are shared by the measured pages.
+  // Each measurement still gets a fresh page and a fresh app instance.
+  await warmPage.close();
 
   const results: Array<{
     name: string;
@@ -50,8 +52,7 @@ test('F-6: slow-screen finder measures first-render timing across all 20 registe
   }> = [];
 
   for (const screen of SCREENS) {
-    const context = await browser.newContext();
-    const page = await context.newPage();
+    const page = await warmContext.newPage();
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
     await prepareContextPage(page);
@@ -91,7 +92,7 @@ test('F-6: slow-screen finder measures first-render timing across all 20 registe
     await expect(heading).toBeVisible({ timeout: 30_000 });
     const measuredMs = await page.evaluate(() => window.__f6SlowScreenMs!);
     expect(pageErrors, `${screen.name} page errors`).toEqual([]);
-    await context.close();
+    await page.close();
 
     results.push({
       name: screen.name,
@@ -101,6 +102,7 @@ test('F-6: slow-screen finder measures first-render timing across all 20 registe
       measuredMs,
     });
   }
+  await warmContext.close();
 
   const ranked = [...results].sort((a, b) => b.measuredMs - a.measuredMs);
   await testInfo.attach('slow-screen-finder-report.json', {
