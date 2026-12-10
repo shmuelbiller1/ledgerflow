@@ -44,3 +44,11 @@ These retry/duplicate assertions use injected write stubs. They prove UI request
 - No server posting, schema, or migration code was changed. `#857` is closed; this path does not bypass the existing expense-claim submit/approval flow.
 
 **Queue disposition:** keep G-18/G-25 `[~]`. Scope is resolved by #894 and source-level behavior/retry coverage is present; still needed are an isolated real-DB round trip (draft + document row + link, with zero ledger transactions) and witnessed iOS/Android camera checks. G-18 stays unticked until those are evidenced.
+
+## Follow-up verification — 9 Dec 2026
+
+- The SonarCloud finding from PR #1323 (`Math.random()` fallback at `SnapReceiptDialog.tsx:169`) was fixed on the same branch with `globalThis.crypto.randomUUID()` and pushed as `5fb35271091ddc80f8c17a8ff3463e37c04ea6de`.
+- The focused receipt-dialog suite now passes **12/12** after `npm ci --ignore-scripts` restored dependencies.
+- PR #1323 CI run `48589352040` completed successfully, including SonarCloud Code Analysis, lint/typecheck/database rules, all four unit shards, the production build, and the coverage gate. The browser suite was skipped because this was classified as a unit-test-only change; it is not device evidence.
+- A Playwright attempt in the local environment still could not execute because the Chromium binary is absent. Its server also reported that no database was configured. The two active Supabase projects named Ledgerflow have no database branches; neither was used for test writes. A local PostgreSQL/docker service is also unavailable in this workspace.
+- No physical iOS or Android device was available to witness native-camera behavior. G-18/G-25 remains partial and is still the active AI #7 queue item; do not proceed to G-19/H-15 until the remaining acceptance evidence is supplied or an explicit scope decision is made.
