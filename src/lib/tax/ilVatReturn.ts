@@ -49,7 +49,8 @@ export function documentEntityLabels(doc: { dimensions?: Record<string, string>;
     // an empty label set is no label: the document's own labels then apply
     return labels && typeof labels === 'object' && Object.keys(labels).length > 0 ? labels as Record<string, string> : undefined;
   };
-  return firstLine(doc.items) || firstLine(doc.splits) || doc.dimensions;
+  const documentLabels = doc.dimensions && Object.keys(doc.dimensions).length > 0 ? doc.dimensions : undefined;
+  return firstLine(doc.items) || firstLine(doc.splits) || documentLabels;
 }
 
 /**
