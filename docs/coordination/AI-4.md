@@ -95,6 +95,6 @@ never invent an account or a rate, posting goes through the server.
 ## Current security follow-up
 
 - [x] Stable command-generator/deployment hardening — #1283 merged (separate from security).
-- [~] SEC-1/SEC-2 persisted HTTP/SQL matrix and foreign-party commit fix — #1289. Author checks: 12 live tests pass in USD/JPY/KWD; 300 SQL probes; exact receipt/application/void journals; 86 neighboring and 23 additional boundary tests pass. Independent audit and final-head full CI pending; broader SEC-1/2 review not certified.
+- [~] SEC-1/SEC-2 persisted HTTP/SQL matrix and foreign-party commit fix — #1289. Author checks: 13 live tests pass in USD/JPY/KWD; 300 SQL probes; exact receipt/application/void journals; 86 neighboring and 23 additional boundary tests pass. CI repair/self-audit: successful outbox deliveries drain before refusal baselines; gated real-subscriber regression added. Auckland security/outbox/sandbox 30/30 each USD/JPY/KWD, three 13/13 repeats and 51 neighbors pass. Independent audit and final-head full CI pending; broader SEC-1/2 review not certified.
 - [~] SEC-10: enforcement tests retained; owner default-on decision outstanding.
 - [~] A-166/A-290/A-293/A-294 and E-33: official-source/external simulator evidence outstanding; no fabricated acceptance.

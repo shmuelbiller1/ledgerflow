@@ -1,12 +1,13 @@
 /** SEC-2e follow-up: real HTTP, ES256 and PostgreSQL, not an executor mock. */
 import assert from 'node:assert/strict';
-import { before, it } from 'node:test';
+import { afterEach, before, it } from 'node:test';
 import { describePostgresEs256, type Es256LiveContext } from './helpers/es256LiveHarness';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 import { makeApiKey, request, withServer } from './helpers/secHarness';
 import { pdfGenerationLimiter } from '../server/middleware/rateLimiters';
 import { API_KEY_SCOPE_IDS } from '../lib/apiScopes';
 import { commandRegistry } from '../server/commands/defaultRegistry';
+import { domainEventBus, flushScheduledOutboxDrains } from '../server/events/outboxDispatcher';
 
 const tables = ['customers', 'vendors', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'payments', 'bankLines', 'transactions', 'documents', 'clientQueries'];
 
@@ -14,6 +15,10 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
   const id = (key: string) => `${getCtx().wsA}_${key}`;
   const command = (ctx: Es256LiveContext, name: string, input: Record<string, unknown>, token = ctx.tokens.ownerA, workspaceId = ctx.wsA) =>
     ctx.call('POST', `/api/v1/commands/${name}`, token, { workspaceId, input });
+
+  // Successful controls schedule real detached delivery. Finish it before the
+  // next test's strict snapshots and before the harness removes its workspace.
+  afterEach(flushScheduledOutboxDrains);
 
   let fullKey = '';
   let readKey = '';
@@ -129,6 +134,47 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
     });
   });
 
+  it('settles a deliberately blocked successful delivery before taking a refusal baseline', { timeout: 15000 }, async () => {
+    const ctx = getCtx();
+    const { createApp } = await import('../../server');
+    let release!: () => void;
+    let started!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const entered = new Promise<void>(resolve => { started = resolve; });
+    const unsubscribe = domainEventBus.subscribe('*', `sec2e-barrier-${ctx.wsA}`, async envelope => {
+      if (envelope.workspaceId !== ctx.wsA) return;
+      started();
+      await gate;
+    });
+    try {
+      await withServer(createApp, async base => {
+        const permitted = await request(base, 'POST', '/api/v1/commands/invoice.update', fullKey, {
+          workspaceId: ctx.wsA, input: { id: id('inv-a'), data: { dueDate: '2026-12-19' } },
+        });
+        assert.equal(permitted.status, 200, permitted.text);
+        await entered;
+        const pending = (await ctx.db.collection('outboxEvents').where('workspaceId', '==', ctx.wsA).get()).docs;
+        assert.ok(pending.some(row => row.data()?.status === 'processing'), 'HTTP success must leave the gated real delivery in flight');
+        const drained = flushScheduledOutboxDrains();
+        release();
+        await drained;
+        const delivered = (await ctx.db.collection('outboxEvents').where('workspaceId', '==', ctx.wsA).get()).docs;
+        assert.ok(delivered.length > 0);
+        assert.ok(delivered.every(row => row.data()?.status === 'delivered'), 'the real subscriber must complete, not be disabled');
+        const before = await snapshot();
+        const refused = await request(base, 'POST', '/api/v1/commands/invoice.update', fullKey, {
+          workspaceId: ctx.wsA, input: { id: id('inv-a'), data: { customerId: id('cust-b') } },
+        });
+        assert.equal(refused.status, 403, refused.text);
+        assert.deepEqual(await snapshot(), before, 'a refused command must still preserve every outbox field and all book effects');
+      });
+    } finally {
+      release();
+      await flushScheduledOutboxDrains();
+      unsubscribe();
+    }
+  });
+
   it('refuses foreign party substitution on all four document families through command and legacy saves, with permitted local controls', async () => {
     const ctx = getCtx();
     const { createApp } = await import('../../server');
@@ -160,6 +206,10 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
             ? await request(base, 'POST', `/api/v1/documents/${collection}/${id(key)}/post`, ctx.tokens.ownerA, { workspaceId: ctx.wsA, action: 'update', data })
             : await request(base, 'POST', '/api/v1/commands/document.post', fullKey, { workspaceId: ctx.wsA, input: { collection, docId: id(key), action: 'update', data } });
           assert.equal(permitted.status, 200, permitted.text);
+          // HTTP success intentionally does not await outbox delivery. Quiesce
+          // this successful control before the next family's refusal baseline;
+          // never exclude delivery fields or tolerate changes after a refusal.
+          await flushScheduledOutboxDrains();
           assert.equal((await ctx.db.collection(collection).doc(id(key)).get()).data()?.[field], id(`${parent}-a`));
         }
       });

@@ -133,3 +133,15 @@ Existing SEC-13l catalog tests cover effective local routine grants/search paths
 local plain PostgreSQL is not certification of hosted Supabase grants/deployment.
 SEC-1/2 remain partial. SEC-10 owner default-on, official tax-source checkpoints
 A-166/A-290/A-293/A-294 and E-33 external simulator acceptance remain blockers.
+
+## CI follow-up and author self-audit
+
+The Auckland full-tier run exposed a test-boundary race with detached outbox
+delivery from a preceding permitted control. The follow-up explicitly drains those
+successful deliveries before subsequent refusal baselines and after each test,
+without removing any snapshot fields or weakening no-write assertions. A gated
+real-subscriber regression raises the live suite to **13 tests**. Auckland combined
+security/outbox/sandbox checks pass **30/30 in each USD/JPY/KWD**, three additional
+live repeats pass **13/13**, and **51** neighboring checks pass. The separate KWD
+stock-sequence race is fixed by merged #1292. See the [root-cause and author audit](../coordination/messages/2026-12-04-ai4-1289-ci-self-audit.md).
+Independent review and final-head GitHub CI remain necessary.
