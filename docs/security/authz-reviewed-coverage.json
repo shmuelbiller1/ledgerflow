@@ -9925,7 +9925,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.remove#1",
-      "fingerprint": "5c3b9fa3542f06208034ef2e2cd6ca95b96cfeed367b3b92210976c3e3a6f842",
+      "fingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -9950,13 +9950,13 @@
         "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "assertions": "A owner deleting B document via legacy route, command and API key is refused; viewer deleting another member file is 403; owner deleting own file succeeds; B row intact by independent read.",
-      "reviewedAtRevision": "da3801a139385336e6645a1d4655aa9c6667b42b",
-      "reviewedFingerprint": "5c3b9fa3542f06208034ef2e2cd6ca95b96cfeed367b3b92210976c3e3a6f842",
+      "reviewedAtRevision": "5b349a2efce0680211fa6af3812356b8737bdfdb",
+      "reviewedFingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.save#1",
-      "fingerprint": "5c3b9fa3542f06208034ef2e2cd6ca95b96cfeed367b3b92210976c3e3a6f842",
+      "fingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -9982,8 +9982,8 @@
         "src/tests/security-sec2e-sec10-completion.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "a510a53209b17f7d973c6b6b4094dc72ef3ff3d5",
-      "reviewedFingerprint": "5c3b9fa3542f06208034ef2e2cd6ca95b96cfeed367b3b92210976c3e3a6f842",
+      "reviewedAtRevision": "5b349a2efce0680211fa6af3812356b8737bdfdb",
+      "reviewedFingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
       "reviewedPolicy": "command-workspace"
     },
     {

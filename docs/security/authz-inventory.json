@@ -17737,7 +17737,7 @@
       "operation": "document.remove",
       "source": "src/server/commands/attachments.ts",
       "line": 1,
-      "fingerprint": "5c3b9fa3542f06208034ef2e2cd6ca95b96cfeed367b3b92210976c3e3a6f842",
+      "fingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17781,7 +17781,7 @@
       "operation": "document.save",
       "source": "src/server/commands/attachments.ts",
       "line": 1,
-      "fingerprint": "5c3b9fa3542f06208034ef2e2cd6ca95b96cfeed367b3b92210976c3e3a6f842",
+      "fingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17811,6 +17811,7 @@
         "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
+        "src/tests/g17-vendor-upload-decisions.test.ts",
         "src/tests/security-sec13d-workspace-and-report-routes.test.ts",
         "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec2e-sec10-completion.test.ts"

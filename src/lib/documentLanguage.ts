@@ -52,6 +52,11 @@ export interface DocumentWords {
   noEntityLabel: string;
   /** #1293 audit B1: an entity statement that leaves out payments prints the whole account's balance */
   accountBalance: string;
+  /** what a by-entity statement leaves out, printed under it (the screen's note on paper); amounts arrive formatted */
+  entityNoteHeading: string;
+  entityElsewhere: (amount: string) => string;
+  entityUnapplied: (amount: string) => string;
+  entityMixed: (count: number) => string;
   /** J-16: the reading direction of the language; a statement in a right-to-left language is laid out mirrored */
   direction: 'ltr' | 'rtl';
   /** J-16: a statement row's kind ("Invoice", "Credit note (refunded)" …, computeStatement's words) in this language */
@@ -96,6 +101,10 @@ export const DOCUMENT_WORDS: Record<DocumentLanguage, DocumentWords> = {
     entity: 'Entity',
     noEntityLabel: 'No entity label',
     accountBalance: 'Whole account balance (all entities, all payments)',
+    entityNoteHeading: 'Not in this statement',
+    entityElsewhere: amount => `${amount} of payments was applied to other entities' documents.`,
+    entityUnapplied: amount => `${amount} was paid but not yet applied to any document. It lowers the whole account balance, not this entity's.`,
+    entityMixed: count => (count === 1 ? '1 document carries more than one entity and is in no entity\'s statement.' : `${count} documents carry more than one entity and are in no entity's statement.`),
     direction: 'ltr',
     statementEntry: type => type,
   },
@@ -121,6 +130,10 @@ export const DOCUMENT_WORDS: Record<DocumentLanguage, DocumentWords> = {
     entity: 'ישות',
     noEntityLabel: 'ללא תווית ישות',
     accountBalance: 'יתרת החשבון כולו (כל הישויות וכל התשלומים)',
+    entityNoteHeading: 'לא נכלל בדוח זה',
+    entityElsewhere: amount => `${amount} מהתשלומים הוקצו למסמכים של ישויות אחרות.`,
+    entityUnapplied: amount => `${amount} שולמו אך טרם הוקצו למסמך כלשהו. הסכום מקטין את יתרת החשבון כולו, לא את יתרת הישות.`,
+    entityMixed: count => (count === 1 ? 'מסמך אחד נושא יותר מישות אחת ואינו בדוח של אף ישות.' : `${count} מסמכים נושאים יותר מישות אחת ואינם בדוח של אף ישות.`),
     direction: 'rtl',
     statementEntry: hebrewStatementEntry,
   },

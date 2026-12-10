@@ -137,7 +137,9 @@ export function statementEntityDimension(workspace: { dimensions?: unknown } | n
  */
 export function statementEntityChoices(documents: unknown[], entityDimensionId = 'world'): string[] {
   const labels = entityOptions(documents, entityDimensionId);
-  const hasUnlabelled = documents.some(doc => entityLabelsOf(doc, entityDimensionId).length === 0);
+  // a credit with no labels of its own belongs to the document it credits, so it does not make an
+  // unlabelled statement appear (#1293 audit, nit 1); one crediting nothing does
+  const hasUnlabelled = documents.some(doc => entityLabelsOf(doc, entityDimensionId).length === 0 && !creditSourceDocumentId(doc));
   return [...labels, ...(hasUnlabelled ? [UNLABELLED_ENTITY] : [])];
 }
 
@@ -172,7 +174,7 @@ export interface ScopedStatementDocuments<I, B, P, C> {
   allocatedElsewhereCents: number;
   /** the part of it applied to no document at all — money with no entity yet */
   unappliedCents: number;
-  /** documents whose lines name more than one entity; they are in no by-entity statement */
+  /** documents whose lines name more than one entity, and credits of such documents; they are in no by-entity statement */
   mixedLabelDocuments: number;
   /** true when the statement is the whole account and nothing was left out */
   wholeAccount: boolean;
@@ -248,8 +250,18 @@ export function scopeStatementDocuments<I, B, P, C>(
   const scopedInvoices = invoices.filter(doc => matchesEntity(doc, entity, entityDimensionId));
   const scopedBills = bills.filter(doc => matchesEntity(doc, entity, entityDimensionId));
   let mixedLabelDocuments = 0;
+  const mixedIds = new Set<string>();
   for (const doc of [...invoices, ...bills, ...credits]) {
-    if (hasMixedEntityLabels(doc, entityDimensionId)) mixedLabelDocuments += 1;
+    if (!hasMixedEntityLabels(doc, entityDimensionId)) continue;
+    mixedLabelDocuments += 1;
+    if (idOf(doc)) mixedIds.add(idOf(doc));
+  }
+  // a credit with no labels of its own on a split document follows it out of every entity, and is counted with it
+  // (#1293 audit, nit 2) so the "in no by-entity statement" number includes it
+  for (const credit of credits) {
+    if (entityLabelsOf(credit, entityDimensionId).length > 0) continue;
+    const source = options.creditSourceId?.(credit);
+    if (source && mixedIds.has(source)) mixedLabelDocuments += 1;
   }
 
   const documentIds = new Set<string>();

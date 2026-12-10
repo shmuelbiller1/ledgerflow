@@ -281,3 +281,13 @@ test('#1293 audit S1: what a statement leaves out is in the books\' currency, ea
   // no books' currency given: amounts are as stored, as before
   assert.equal(scopeStatementDocuments({ invoices, bills: [], payments: [yen], credits: [] }, 'Entity A').allocatedElsewhereCents, 100_000);
 });
+
+test('#1300 audit: a three-decimal payment currency is scaled to the books\' two decimals', () => {
+  // USD books; 1.000 KWD (1,000 fils) at 3.25 = 3.25 dollars = 325 cents, not 3,250
+  const kwd = { id: 'PAY-KWD', contactId: 'C1', direction: 'received', status: 'posted', date: '2026-04-27', amountCents: 1_000,
+    currency: 'KWD', exchangeRate: 3.25, allocations: [{ documentId: 'INV-B', documentType: 'invoice', amountCents: 1_000 }] } as unknown as Payment;
+  assert.equal(scopeStatementDocuments({ invoices, bills: [], payments: [kwd], credits: [] }, 'Entity A', 'world', { homeCurrency: 'USD' }).allocatedElsewhereCents, 325);
+  // and dollars into KWD books: $3.25 at 0.3077 = 1.000 KWD (to the fils)
+  const usd = { ...kwd, id: 'PAY-USD', currency: 'USD', amountCents: 325, exchangeRate: 1 / 3.25, allocations: [{ documentId: 'INV-B', documentType: 'invoice', amountCents: 325 }] } as unknown as Payment;
+  assert.equal(scopeStatementDocuments({ invoices, bills: [], payments: [usd], credits: [] }, 'Entity A', 'world', { homeCurrency: 'KWD' }).allocatedElsewhereCents, 1_000);
+});

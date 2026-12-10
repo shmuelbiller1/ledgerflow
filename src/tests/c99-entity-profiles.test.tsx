@@ -186,3 +186,19 @@ test('AI #1 audit of #1277: the server refuses a save made from an old revision 
   await setEntityProfiles(db, { workspaceId: 'c99-cas', uid: 'owner-1', profiles: { labels: { 'world:A': { legalName: 'A Limited' }, 'world:B': { legalName: 'B Limited' } } }, revision: first.revision });
   assert.equal((mock.data.get('workspaces/c99-cas') as { entityProfiles: EntityProfiles }).entityProfiles.labels?.['world:A']?.legalName, 'A Limited');
 });
+
+test('AI #1 audit of #1293, nit 4: a key stored before keys had to be dimension:node never locks the workspace out', async () => {
+  // only new keys must have the shape; an old one kept as it is passes, in the browser's check and the server's
+  const legacy = { labels: { 'World A': { legalName: 'Old Ltd' }, 'world:World B': { legalName: 'B Ltd' } } };
+  assert.match(String(entityProfilesProblem(legacy)), /dimension:node/);
+  assert.equal(entityProfilesProblem(legacy, { storedKeys: ['World A'] }), null);
+  assert.match(String(entityProfilesProblem({ labels: { ...legacy.labels, 'New One': { legalName: 'X' } } }, { storedKeys: ['World A'] })), /dimension:node/, 'a new malformed key is still refused');
+  const mock = new MockTransactionalDb();
+  mock.data.set('workspaces/c99-legacy', { uid: 'owner-1', roles: {}, entityProfiles: { labels: { 'World A': { legalName: 'Old Ltd' } } } });
+  const saved = await setEntityProfiles(mock as unknown as Firestore, { workspaceId: 'c99-legacy', uid: 'owner-1', profiles: legacy });
+  assert.deepEqual(Object.keys(saved.profiles.labels || {}).sort((a, b) => a.localeCompare(b)), ['World A', 'world:World B']);
+  await assert.rejects(
+    setEntityProfiles(mock as unknown as Firestore, { workspaceId: 'c99-legacy', uid: 'owner-1', profiles: { labels: { ...legacy.labels, nocolon: { legalName: 'X' } } } }),
+    (error: unknown) => error instanceof EntityProfileError && error.status === 400,
+  );
+});
