@@ -2,6 +2,7 @@ import { RecordInlineField } from '../ui/RecordInlineField';
 import { ProjectInlineDetails } from './ProjectInlineDetails';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { isProjectLine } from '../../lib/projectLines';
 import React,
  { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -28,6 +29,7 @@ const STAGES: { id: PipelineStage; label: string; icon: React.ElementType; color
 
 export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPipelineProps) {
   const transactions = useLedgerStore(state => state.transactions || []);
+  const dimensionNodes = useLedgerStore(state => state.dimensionNodes);
   
   const [draggedProjectId, setDraggedProjectId] = useState<string | null>(null);
   const [dragOverStage, setDragOverStage] = useState<string | null>(null);
@@ -90,12 +92,12 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
     const stats: Record<string, { actualCents: number, budgetCents: number, incomeCents: number, expenseCents: number }> = {};
     
     projects.forEach(p => {
-      const projectTransactions = (transactions || []).filter(t => isPostable(t) && t.lines?.some(l => l.project === p.id));
+      const projectTransactions = (transactions || []).filter(t => isPostable(t) && t.lines?.some(l => isProjectLine(l, p, dimensionNodes || [])));
       let income = 0;
       let expense = 0;
 
       projectTransactions.forEach(t => {
-        t.lines?.filter(l => l.project === p.id).forEach(l => {
+        t.lines?.filter(l => isProjectLine(l, p, dimensionNodes || [])).forEach(l => {
           const accName = (l.accountName || '').toLowerCase();
           const amt = Math.abs(lineAmount(l, t));
           if (accName.includes('income') || accName.includes('revenue')) {
@@ -115,7 +117,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
     });
     
     return stats;
-  }, [projects, transactions]);
+  }, [projects, transactions, dimensionNodes]);
 
   return (
     <div className="flex gap-4 overflow-x-auto min-h-[700px] pb-8 custom-scrollbar pt-6" role="region" aria-label="Project pipeline stages" tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
