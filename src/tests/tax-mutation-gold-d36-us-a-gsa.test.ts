@@ -213,6 +213,8 @@ test('D-36 us-a GSA: a bad locality row is named; every problem is listed, the f
 
 test('D-36 us-a GSA: the size limits are stated before anything is read', () => {
   assert.equal(refusal('x'.repeat(12_000_001)), 'The file is over the 12 MB import limit. The GSA per diem rates workbook is well under 1 MB — the ZIP code file for developers is not read here.');
+  // exactly 12,000,000 characters is inside the limit: it is read (and refused only for having no header)
+  assert.match(refusal('x'.repeat(12_000_000)), /^No header row with State and Destination columns/);
   const rows = (n: number) => `State,City,County,FY26 MIE\n${'TX,Houston,Harris,80\n'.repeat(n)}`;
   assert.equal(refusal(rows(50_001)), 'The file has over 50,000 rows — the GSA per diem rates file lists a few hundred localities. The ZIP code file for developers is not read here.');
   const most = readGsaPerDiemCsv(rows(50_000));

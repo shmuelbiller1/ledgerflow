@@ -34,7 +34,7 @@ test('D-36 us-b: the nexus watch, state by state', () => {
       sale('CO-1', { amountCents: 10000000, date: '2025-05-01', metadata: { taxPlace: { country: 'us', state: 'CO' } }, shippingAddress: { state: 'WA' } }),
       sale('FL-1', { amountCents: 7999999, customerId: 'fl', items: [] }),
       sale('TX-1', { currency: 'JPY', exchangeRate: 0.0067, amountCents: 1500000, issueDate: '2026-06-30', date: undefined, shippingAddress: { country: 'US', state: 'TX' } }),
-      sale('MT-1', { amountCents: 500000, shippingAddress: { region: 'mt' } }),
+      sale('MT-1', { amountCents: 500000, shippingAddress: { region: 'mt' } as never }),
       sale('ABROAD', { amountCents: 100, shippingAddress: { country: 'CA', state: 'ON' } }),
       sale('ABROAD-2', { amountCents: 100, customerId: 'none', metadata: { taxPlace: { country: 'IL' } } }),
       sale('NO-STATE', { amountCents: 100, metadata: { taxPlace: { country: 'US' } }, shippingAddress: { state: 'TX' } }),

@@ -66,7 +66,7 @@ const rules = [
   "src/tests/audit-ut01-ut02-dated-use-tax.test.ts",
   "src/tests/audit-ar02-ar03-il-allocation.test.ts",
 ];
-// D-36 (rest): the six groups of stryker.tax-d36.config.mjs, each with its own suites (scripts/tax-mutation-groups.mjs).
+// D-36 (rest): the eight groups of stryker.tax-d36.config.mjs, each with its own suites (scripts/tax-mutation-groups.mjs).
 const requested = process.env.LF_TAX_MUTATION_SET || "returns";
 const group = taxMutationGroups[requested];
 if (!group && requested !== "rules" && requested !== "returns") throw new Error(`Unknown LF_TAX_MUTATION_SET "${requested}"`);

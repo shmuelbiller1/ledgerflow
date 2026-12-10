@@ -11,6 +11,8 @@ import { evaluateWorkspaceRuleOutcomes, type OutcomeViewerEntry } from '../lib/r
 import { isDomesticUsRule, resolveInvoiceDestination, selectBillLineRules, selectInvoiceLineRules } from '../lib/rules/outcomeRuleSelection';
 import type { TaxEffect } from '../lib/rules/packs';
 import type { Rule } from '../lib/rules/rules';
+import type { Fact } from '../lib/rules/facts';
+import type { TaxPlace, TaxProfile } from '../lib/tax/profile';
 
 const src = { authority: 'Test', url: 'https://example.test/' };
 type When = Rule<TaxEffect>['when'];
@@ -22,12 +24,44 @@ const ov = (id: string, scope: Rule<TaxEffect>['scope'], targets: string[], when
 const facts = (e: OutcomeViewerEntry) => Object.values(e.composed.facts).map(f => `${f!.attribute}=${f!.values.join(',')}<${f!.from.join(',')}>${f!.verified ? ' verified' : ''}`);
 const view = (e: OutcomeViewerEntry) => ({ id: e.id, label: e.label, facts: facts(e), conflicts: e.composed.conflicts.map(c => `${c.attribute}: ${c.candidates.map(x => `${x.value}<${x.from}>`).join(' ')}`), items: e.items.map(i => `${i.bucket}|${i.rule.id}|${i.reason}`) });
 
-const LABELS = {
+const LABELS: Record<string, TaxProfile> = {
   'branch:b1': { name: 'One', place: { country: 'US', state: 'TX' }, basis: 'cash' as const },
   'branch:b3': { name: 'Three', place: { country: 'US', state: 'TX' } },
   'region:r': { name: 'R', place: { country: 'US', state: 'CA' }, basis: 'accrual' as const },
-  'region:r2': { name: 'R2', place: { city: 'Austin' } },
+  'region:r2': { name: 'R2', place: { city: 'Austin' } as unknown as TaxPlace },
 };
+
+/** How the four LABELS read on their own when the books' profile names only the United States. */
+const LABEL_ENTRIES_UNDER_US_BOOKS = [
+  {
+    id: 'entity:branch:b1',
+    label: 'One',
+    facts: ['country=US<branch:b1>', 'state=TX<branch:b1>', 'accountingMethod=cash<branch:b1>'],
+    conflicts: [],
+    items: [],
+  },
+  {
+    id: 'entity:branch:b3',
+    label: 'Three',
+    facts: ['country=US<branch:b3>', 'state=TX<branch:b3>'],
+    conflicts: [],
+    items: [],
+  },
+  {
+    id: 'entity:region:r',
+    label: 'R',
+    facts: ['country=US<region:r>', 'state=CA<region:r>', 'accountingMethod=accrual<region:r>'],
+    conflicts: [],
+    items: [],
+  },
+  {
+    id: 'entity:region:r2',
+    label: 'R2',
+    facts: ['city=Austin<region:r2>', 'country=US<books>'],
+    conflicts: [],
+    items: [],
+  },
+];
 
 test('D-36 rules-tools: lines whose labels conflict — candidates merged across lines without repeats, attributes in name order', () => {
   const entries = evaluateWorkspaceRuleOutcomes({
@@ -112,34 +146,7 @@ test('D-36 rules-tools: an invoice\'s own place clears the labels\' state confli
   });
   assert.deepEqual(entries.map(view), [
     { id: 'entity:books', label: 'B', facts: ['country=US<books>'], conflicts: [], items: [] },
-    {
-      id: 'entity:branch:b1',
-      label: 'One',
-      facts: ['country=US<branch:b1>', 'state=TX<branch:b1>', 'accountingMethod=cash<branch:b1>'],
-      conflicts: [],
-      items: [],
-    },
-    {
-      id: 'entity:branch:b3',
-      label: 'Three',
-      facts: ['country=US<branch:b3>', 'state=TX<branch:b3>'],
-      conflicts: [],
-      items: [],
-    },
-    {
-      id: 'entity:region:r',
-      label: 'R',
-      facts: ['country=US<region:r>', 'state=CA<region:r>', 'accountingMethod=accrual<region:r>'],
-      conflicts: [],
-      items: [],
-    },
-    {
-      id: 'entity:region:r2',
-      label: 'R2',
-      facts: ['city=Austin<region:r2>', 'country=US<books>'],
-      conflicts: [],
-      items: [],
-    },
+    ...LABEL_ENTRIES_UNDER_US_BOOKS,
     {
       id: 'invoice:p1',
       label: 'p1',
@@ -182,7 +189,7 @@ test('D-36 rules-tools: an invoice\'s own place clears the labels\' state confli
 });
 
 test('D-36 rules-tools: entities in name order; the first dimension wins by default; no profile name falls back', () => {
-  const labels = { 'zeta:1': [{ attribute: 'activity', value: 'z' }], 'branch:b1': [{ attribute: 'state', value: 'TX' }], 'world:w': [{ attribute: 'state', value: 'CA' }] };
+  const labels: Record<string, Fact[]> = { 'zeta:1': [{ attribute: 'activity', value: 'z' }], 'branch:b1': [{ attribute: 'state', value: 'TX' }], 'world:w': [{ attribute: 'state', value: 'CA' }] };
   const a = evaluateWorkspaceRuleOutcomes({
     startDate: '2026-06-01', endDate: '2026-06-30',
     extraFacts: { books: [{ attribute: 'country', value: 'US' }], labels },
@@ -222,34 +229,7 @@ test('D-36 rules-tools: two rules displaced and two blocked in one entry, a rule
   });
   assert.deepEqual(entries.map(view), [
     { id: 'entity:books', label: 'B', facts: ['country=US<books>'], conflicts: [], items: [] },
-    {
-      id: 'entity:branch:b1',
-      label: 'One',
-      facts: ['country=US<branch:b1>', 'state=TX<branch:b1>', 'accountingMethod=cash<branch:b1>'],
-      conflicts: [],
-      items: [],
-    },
-    {
-      id: 'entity:branch:b3',
-      label: 'Three',
-      facts: ['country=US<branch:b3>', 'state=TX<branch:b3>'],
-      conflicts: [],
-      items: [],
-    },
-    {
-      id: 'entity:region:r',
-      label: 'R',
-      facts: ['country=US<region:r>', 'state=CA<region:r>', 'accountingMethod=accrual<region:r>'],
-      conflicts: [],
-      items: [],
-    },
-    {
-      id: 'entity:region:r2',
-      label: 'R2',
-      facts: ['city=Austin<region:r2>', 'country=US<books>'],
-      conflicts: [],
-      items: [],
-    },
+    ...LABEL_ENTRIES_UNDER_US_BOOKS,
     {
       id: 'invoice:x',
       label: 'x',
@@ -379,7 +359,7 @@ test('D-36 rules-tools: a domestic US rule names the United States alone, with "
   assert.equal(r([is('country', 'US', 'CA')]), false);
   assert.equal(r([is('country', 'CA')]), false);
   assert.equal(r([is('state', 'US')]), false);
-  assert.equal(r([{ attribute: 'country', op: 'not-in', values: ['US'] } as When[number]]), false);
+  assert.equal(r([{ attribute: 'country', op: 'not-in', values: ['US'] } as unknown as When[number]]), false);
   assert.equal(r([{ attribute: 'country', op: 'in' } as When[number]]), false);
   assert.equal(r([]), false);
 });

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import {
   parseColoradoLocalRates, parseRateFraction, parseStateLocalRateRows, type LocalRateState,
 } from '../lib/tax/stateLocalRateImporters';
+import { textTable } from './helpers/textTable';
 
 const FROM = '2026-10-01';
 const error = (fn: () => unknown) => {
@@ -126,17 +127,22 @@ test('D-36 us-a local rates: a row that cannot be read is an issue with its row 
   const wa = (cells: string[]) => parseStateLocalRateRows('WA', [['ZIP', 'Low', 'High', 'Location ID', 'Rate'], cells], FROM).issues[0]?.reason;
   const zip = 'Washington entry must include a five-digit ZIP (preserve leading zeroes).';
   const interval = 'Washington staging requires a complete, ordered ZIP+4 interval.';
-  assert.equal(wa(['9810', '0000', '9999', '1726', '.1']), zip);
-  assert.equal(wa(['981011', '0000', '9999', '1726', '.1']), zip);
-  assert.equal(wa(['x98101', '0000', '9999', '1726', '.1']), zip);
-  assert.equal(wa(['98101', '000', '9999', '1726', '.1']), interval);
-  assert.equal(wa(['98101', '00000', '9999', '1726', '.1']), interval);
-  assert.equal(wa(['98101', 'x0000', '9999', '1726', '.1']), interval);
-  assert.equal(wa(['98101', '0000', '999', '1726', '.1']), interval);
-  assert.equal(wa(['98101', '0000', '99999', '1726', '.1']), interval);
-  assert.equal(wa(['98101', '0000', '9999x', '1726', '.1']), interval);
-  assert.equal(wa(['98101', '5000', '4999', '1726', '.1']), interval);
-  assert.equal(wa(['98101', '5000', '5000', '1726', '.1']), undefined);
+  // ZIP, ZIP+4 low, ZIP+4 high, location ID, rate | the refusal (- = accepted)
+  const waCases = `
+    9810 0000 9999 1726 .1 | zip
+    981011 0000 9999 1726 .1 | zip
+    x98101 0000 9999 1726 .1 | zip
+    98101 000 9999 1726 .1 | interval
+    98101 00000 9999 1726 .1 | interval
+    98101 x0000 9999 1726 .1 | interval
+    98101 0000 999 1726 .1 | interval
+    98101 0000 99999 1726 .1 | interval
+    98101 0000 9999x 1726 .1 | interval
+    98101 5000 4999 1726 .1 | interval
+    98101 5000 5000 1726 .1 | -
+  `;
+  const reasons: Record<string, string | undefined> = { zip, interval, '-': undefined };
+  for (const [cells, reason] of textTable(waCases)) assert.equal(wa(cells.split(' ')), reasons[reason], cells);
   assert.equal(wa(['98101', '0000', '9999', '', '.1']), 'Missing Washington location code.');
   assert.equal(wa(['98101', '0000', '9999', '1726', '.21']), 'Rate exceeds the 0–20% staging validation range or has the wrong units.');
 });
@@ -182,23 +188,29 @@ test('D-36 us-a local rates: Washington ZIP+4 ranges that overlap (sharing an en
 });
 
 test('D-36 us-a local rates: a rate is read in the unit the publication states, never a guessed one', () => {
-  assert.equal(parseRateFraction(' .0825 ', 'decimal'), 0.0825);
-  assert.equal(parseRateFraction('8.25%', 'decimal'), 0.0825);
-  assert.equal(parseRateFraction(' 8.25 % ', 'percentage'), 0.0825);
-  assert.equal(parseRateFraction('8.25', 'percentage'), 0.0825);
-  assert.equal(parseRateFraction('5%', 'auto'), 0.05);
-  assert.equal(parseRateFraction('8¼', 'percentage'), 0.0825);
-  assert.equal(parseRateFraction('8 ½', 'percentage'), 0.085);
-  assert.equal(parseRateFraction('8  ¾%', 'decimal'), 0.0875);
-  assert.equal(parseRateFraction('8-1/4', 'percentage'), 0.0825);
-  assert.equal(parseRateFraction('8 3/4', 'percentage'), 0.0875);
-  assert.equal(parseRateFraction('8 - 1/8', 'percentage'), 0.08125);
-  assert.equal(parseRateFraction('12 1/2', 'percentage'), 0.125);
-  assert.equal(parseRateFraction('.5', 'percentage'), 0.005);
-  assert.equal(parseRateFraction('0', 'decimal'), 0);
-  assert.equal(parseRateFraction('20%', 'decimal'), 0.2);
-  assert.equal(parseRateFraction('7.9751234567', 'percentage'), 0.07975123);
-  assert.equal(parseRateFraction('1,5', 'percentage'), 0.15);
+  // the text as published (between the brackets) | the unit the publication states | the fraction read
+  const read = `
+    [ .0825 ] | decimal | 0.0825
+    [8.25%] | decimal | 0.0825
+    [ 8.25 % ] | percentage | 0.0825
+    [8.25] | percentage | 0.0825
+    [5%] | auto | 0.05
+    [8¼] | percentage | 0.0825
+    [8 ½] | percentage | 0.085
+    [8  ¾%] | decimal | 0.0875
+    [8-1/4] | percentage | 0.0825
+    [8 3/4] | percentage | 0.0875
+    [8 - 1/8] | percentage | 0.08125
+    [12 1/2] | percentage | 0.125
+    [.5] | percentage | 0.005
+    [0] | decimal | 0
+    [20%] | decimal | 0.2
+    [7.9751234567] | percentage | 0.07975123
+    [1,5] | percentage | 0.15
+  `;
+  for (const [raw, unit, fraction] of textTable(read)) {
+    assert.equal(parseRateFraction(raw.slice(1, -1), unit as 'decimal' | 'percentage' | 'auto'), Number(fraction), `${raw} (${unit})`);
+  }
   const notNumeric = 'Rate is not numeric or has an unsupported format.';
   for (const raw of ['abc', '1.', '-1', '8¼¼', 'x8', '8x', '8 1/4x', '½', '8 1/4/2', '']) assert.equal(error(() => parseRateFraction(raw, 'percentage')), notNumeric, raw);
   assert.equal(error(() => parseRateFraction('8 4/4', 'percentage')), 'Invalid fractional rate.');

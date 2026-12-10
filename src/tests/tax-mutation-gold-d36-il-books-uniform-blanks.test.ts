@@ -21,7 +21,8 @@ const clone = (): UniformFixtureInput => JSON.parse(JSON.stringify(UNIFORM_FIXTU
 const records = (text: string, code: string): string[] => text.split('\r\n').filter(line => line.startsWith(code));
 const sp = (n: number): string => ' '.repeat(n);
 const a000 = (out: ReturnType<typeof writeUniformFiles>) => out.iniText.split('\r\n')[0];
-const nothing = null as unknown as undefined;
+/** a null where the type says number or string: what a loose import can hand the writer */
+const nothing = null as unknown as never;
 
 test('D-36 il-books: the fixture writes with no problem (the base the cases below change)', () => {
   assert.deepEqual(writeUniformFiles(clone(), OPTIONS).problems, []);

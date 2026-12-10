@@ -8,7 +8,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 // @ts-expect-error -- a plain .mjs module shared with the Stryker config, no types
 import { taxMutationGroups } from '../../scripts/tax-mutation-groups.mjs';
+// @ts-expect-error -- a plain .mjs Stryker config, no types
 import tax from '../../stryker.tax.config.mjs';
+// @ts-expect-error -- a plain .mjs Stryker config, no types
 import taxRules from '../../stryker.tax-rules.config.mjs';
 
 interface Group { break: number; mutate: string[]; tests: string[] }

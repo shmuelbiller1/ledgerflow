@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { buildPcn874FixtureDraft, type Pcn874DraftRequest, type Pcn874FixtureDocument } from '../lib/tax/pcn874Draft';
 import { classifyIsraeliDocument, israeliDocumentTitle, type IsraeliDocumentEvidence } from '../lib/tax/israeliDocumentTypes';
 import { checkIsraeliIdentifier, israeliIdentifierWarning } from '../lib/tax/israeliIdentifiers';
+import { textTable } from './helpers/textTable';
 
 const doc = (fields: Partial<Pcn874FixtureDocument>): Pcn874FixtureDocument => ({
   entryType: 'S', category: 'taxable-sale', counterpartyId: '514000111', invoiceDate: '2025-03-05',
@@ -140,19 +141,25 @@ test('D-36 il-books: Israeli identifier check digits and every warning text', ()
   const empty = { state: 'empty', isValid: false, reason: null, masked: null };
   // 000000018: 1×2 + 8×1 = 10. 000000059: 5×2 = 10 → 1, + 9 = 10 (a 9 at weight 1 stays 9).
   // 123456782: 1+4+3+8+5+(12→3)+7+(16→7)+2 = 40. 510000003: 5+2+3 = 10.
-  assert.deepEqual(checkIsraeliIdentifier('000000018', 'identity'), valid('•••••0018'));
+  // the number typed | its kind | the answer | the masked number or the warning
+  const answers = textTable(`
+    000000018 | identity | valid | •••••0018
+    000000059 | identity | valid | •••••0059
+    123 456 782 | identity | valid | •••••6782
+    510000003 | company | valid | •••••0003
+    000000019 | identity | warning | checksum
+    510000004 | company | warning | checksum
+    123456782 | company | warning | company-prefix
+    51000003 | company | warning | length
+    0000000018 | identity | warning | length
+    - - | identity | warning | length
+    000 | identity | warning | zero-number
+    12a | identity | warning | not-digits
+  `);
+  for (const [typed, kind, answer, detail] of answers) {
+    assert.deepEqual(checkIsraeliIdentifier(typed, kind as 'identity' | 'company'), answer === 'valid' ? valid(detail) : warning(detail), typed);
+  }
   assert.deepEqual(checkIsraeliIdentifier(' 1-8 ', 'identity'), valid('•••••0018'));
-  assert.deepEqual(checkIsraeliIdentifier('000000059', 'identity'), valid('•••••0059'));
-  assert.deepEqual(checkIsraeliIdentifier('123 456 782', 'identity'), valid('•••••6782'));
-  assert.deepEqual(checkIsraeliIdentifier('510000003', 'company'), valid('•••••0003'));
-  assert.deepEqual(checkIsraeliIdentifier('000000019', 'identity'), warning('checksum'));
-  assert.deepEqual(checkIsraeliIdentifier('510000004', 'company'), warning('checksum'));
-  assert.deepEqual(checkIsraeliIdentifier('123456782', 'company'), warning('company-prefix'));
-  assert.deepEqual(checkIsraeliIdentifier('51000003', 'company'), warning('length'));
-  assert.deepEqual(checkIsraeliIdentifier('0000000018', 'identity'), warning('length'));
-  assert.deepEqual(checkIsraeliIdentifier('- -', 'identity'), warning('length'));
-  assert.deepEqual(checkIsraeliIdentifier('000', 'identity'), warning('zero-number'));
-  assert.deepEqual(checkIsraeliIdentifier('12a', 'identity'), warning('not-digits'));
   assert.deepEqual(checkIsraeliIdentifier(18, 'identity'), warning('not-digits'));
   assert.deepEqual(checkIsraeliIdentifier('', 'identity'), empty);
   assert.deepEqual(checkIsraeliIdentifier('   ', 'identity'), empty);

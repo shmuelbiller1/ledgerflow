@@ -18,6 +18,7 @@ import {
 import type { ComposedFacts } from '../lib/rules/facts';
 import type { TaxEffect } from '../lib/rules/packs';
 import type { Rule } from '../lib/rules/rules';
+import { textTable } from './helpers/textTable';
 
 const src = { authority: 'Test', url: 'https://example.test/' };
 type When = Rule<TaxEffect>['when'];
@@ -29,16 +30,23 @@ const levyUseTax = (id: string, state: string, r: number, extra: Partial<Rule<Ta
   ({ id, name: id, scope: 'line', when: [{ attribute: 'country', op: 'in', values: ['US'] }], combine: 'accumulate', effect: { kind: 'use-tax', state, stateName: state, rate: r, note: '' }, validFrom: '2020-01-01', source: src, status: 'calculation', ...extra }) as Rule<TaxEffect>;
 const inUs: When = [{ attribute: 'country', op: 'in', values: ['US'] }];
 
+// id | scope | attribute | value | rate: one "attribute in [value]" condition each (RULES[1..6] and RULES[8])
+const ONE_CONDITION_RULES = textTable(`
+  city-austin | line | city | Austin | 0.01
+  county-travis | line | county | Travis | 0.005
+  district-x | line | district | mta | 0.00375
+  svc | line | supplyKind | services | 0.02
+  cat-clothing | line | productCategory | clothing | 0.03
+  buyer-de | document | buyerCountry | DE | 0
+  mkt | document | channel | marketplace | 0
+`).map(([id, scope, attribute, value, r]) =>
+  rate(id, scope as Rule<TaxEffect>['scope'], [{ attribute, op: 'in', values: [value] }] as When, Number(r)));
+
 const RULES: Array<Rule<TaxEffect>> = [
   rate('us-tx', 'line', [...inUs, { attribute: 'state', op: 'in', values: ['TX'] }], 0.0625),
-  rate('city-austin', 'line', [{ attribute: 'city', op: 'in', values: ['Austin'] }], 0.01),
-  rate('county-travis', 'line', [{ attribute: 'county', op: 'in', values: ['Travis'] }], 0.005),
-  rate('district-x', 'line', [{ attribute: 'district', op: 'in', values: ['mta'] }], 0.00375),
-  rate('svc', 'line', [{ attribute: 'supplyKind', op: 'in', values: ['services'] }], 0.02),
-  rate('cat-clothing', 'line', [{ attribute: 'productCategory', op: 'in', values: ['clothing'] }], 0.03),
-  rate('buyer-de', 'document', [{ attribute: 'buyerCountry', op: 'in', values: ['DE'] }], 0),
+  ...ONE_CONDITION_RULES.slice(0, 6),
   rate('rc', 'document', [{ attribute: 'buyerVatStatus', op: 'in', values: ['valid'] }], 0, { requiresVerified: ['buyerVatStatus'] }),
-  rate('mkt', 'document', [{ attribute: 'channel', op: 'in', values: ['marketplace'] }], 0),
+  ...ONE_CONDITION_RULES.slice(6),
   rate('ent', 'entity-period', inUs, 0),
   hol('hol-tx', 'tx-back-to-school-2026', inUs),
 ];
@@ -51,6 +59,9 @@ const view = (e: OutcomeViewerEntry) => ({
   facts: Object.values(e.composed.facts).map(f => `${f!.attribute}=${f!.values.join(',')}<${f!.from.join(',')}>${f!.verified ? ' verified' : ''}`),
   conflicts: e.composed.conflicts,
 });
+/** An entity line where only the entity-period rule `ent` applies (country in US), with no conflicts. */
+const entityWithEnt = (id: string, label: string, date: string, facts: string[]) =>
+  ({ id, kind: 'entity', recordId: null, label, date, counts: [1, 0, 0, 0], items: ['applied|ent|country in US|ent (0%)'], facts, conflicts: [] });
 const items = (entries: OutcomeViewerEntry[]) => Object.fromEntries(entries.map(e => [e.id, e.items.map(i => `${i.bucket}|${i.rule.id}`)]));
 
 test('D-36 rules-tools: a Texas seller\'s August invoices — place, channel, supply kinds, holiday lines and an export', () => {
@@ -73,17 +84,7 @@ test('D-36 rules-tools: a Texas seller\'s August invoices — place, channel, su
     rules: RULES,
   });
   assert.deepEqual(entries.map(view), [
-    {
-      id: 'entity:books',
-      kind: 'entity',
-      recordId: null,
-      label: 'Austin Co',
-      date: '2026-08-31',
-      counts: [1, 0, 0, 0],
-      items: ['applied|ent|country in US|ent (0%)'],
-      facts: ['country=US<books>', 'state=TX<books>', 'city=Round Rock<books>'],
-      conflicts: [],
-    },
+    entityWithEnt('entity:books', 'Austin Co', '2026-08-31', ['country=US<books>', 'state=TX<books>', 'city=Round Rock<books>']),
     {
       id: 'invoice:i1',
       kind: 'invoice',
@@ -361,39 +362,9 @@ test('D-36 rules-tools: label entities, lines in other dimensions merged for dis
     rules: [...RULES, ov('ov-a', ['ov-b']), ov('ov-b', ['ov-a']), ov('ov-c', ['mkt'])],
   });
   assert.deepEqual(entries.map(view), [
-    {
-      id: 'entity:books',
-      kind: 'entity',
-      recordId: null,
-      label: 'Books',
-      date: '2026-06-30',
-      counts: [1, 0, 0, 0],
-      items: ['applied|ent|country in US|ent (0%)'],
-      facts: ['country=US<books>', 'state=TX<books>'],
-      conflicts: [],
-    },
-    {
-      id: 'entity:branch:b1',
-      kind: 'entity',
-      recordId: null,
-      label: 'Branch One',
-      date: '2026-06-30',
-      counts: [1, 0, 0, 0],
-      items: ['applied|ent|country in US|ent (0%)'],
-      facts: ['country=US<branch:b1>', 'state=TX<branch:b1>', 'city=Austin<branch:b1>'],
-      conflicts: [],
-    },
-    {
-      id: 'entity:branch:b2',
-      kind: 'entity',
-      recordId: null,
-      label: 'branch:b2',
-      date: '2026-06-30',
-      counts: [1, 0, 0, 0],
-      items: ['applied|ent|country in US|ent (0%)'],
-      facts: ['activity=retail<branch:b2> verified', 'country=US<books>', 'state=TX<books>'],
-      conflicts: [],
-    },
+    entityWithEnt('entity:books', 'Books', '2026-06-30', ['country=US<books>', 'state=TX<books>']),
+    entityWithEnt('entity:branch:b1', 'Branch One', '2026-06-30', ['country=US<branch:b1>', 'state=TX<branch:b1>', 'city=Austin<branch:b1>']),
+    entityWithEnt('entity:branch:b2', 'branch:b2', '2026-06-30', ['activity=retail<branch:b2> verified', 'country=US<books>', 'state=TX<books>']),
     {
       id: 'invoice:m',
       kind: 'invoice',
