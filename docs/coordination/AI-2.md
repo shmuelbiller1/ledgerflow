@@ -23,7 +23,7 @@ file at once. Tick your items here (`[x]` with the PR number, `[~]` with what is
    not readable from `document.cookie`, a cross-origin page cannot read the app's storage, and the referrer sent to another
    origin is the origin only. Then update `src/tests/security-browser-client.test.ts` (it pins the engine list) and set
    DEF-150 to PASS with the new spec as evidence; run `node scripts/evidence-assertions.mjs`.
-3. ✅ **Done (`#1033`, `#1125`, `#1169`, `#1212`, `#1240`, plus follow-up `TransferModal`, `CashMovementDialog`, `MakeDepositDialog`, and `OpeningDocumentsDialog` in `src/tests/unsaved-changes-guard.test.tsx`):** **F-22, F-26, F-29, F-9, F-13** (PR #1033 and #1125 did much of these: check first),
+3. ✅ **Done (`#1033`, `#1125`, `#1169`, `#1212`, `#1240`, `#1274`, and `#1290` — `serverKit.ts`/`commandExecutor.ts`/`runCommand.ts` F-22 server `requestId` + `unsaved-changes-dialogs-batch2.test.tsx` F-9 batch 2 across all remaining write dialogs):** **F-22, F-26, F-29, F-9, F-13** (PR #1033 and #1125 did much of these: check first),
    **F-2, J-14, G-15, A-150** (the first-hour journey, end to end).
 4. ✅ **Done (`#301`, `#1169`, `#1212`):** The rest of the stability list: **F-4, F-5, F-6, F-7, F-8, F-10, F-11, F-12, F-15, F-18, F-19, F-20, F-24, F-31, F-50, F-21**.
 5. ✅ **Done #1183 (AI #1): every unit script runs with `--test-timeout=300000`, guarded in `test-discovery-guard`; the next hang fails within 5 minutes naming its test — then fix that test.** **CI-HANG (AI #1, 5 Dec) — a unit shard sometimes hangs silently until the job's 30-minute cancel.** Seen twice on 5 Dec:

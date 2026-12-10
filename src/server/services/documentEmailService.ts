@@ -24,7 +24,7 @@ import { isMailConfigured, sendMail } from './mailer';
 import { notify } from './notificationService';
 import { contactAddress, generateDocumentPdf, labelBranding } from './pdfService';
 import { contactTerms, documentLanguage } from '../../lib/documentLanguage';
-import { loadStatement, StatementScopeError } from './statementService';
+import { loadStatement, StatementEntityError, StatementScopeError } from './statementService';
 import { isArchivedParty } from '../../lib/contacts';
 import { againstPreference, sendsByEmail } from '../../lib/delivery';
 import { approvalDecision, approvalStatus, holdsSending, isApproverRole } from '../../lib/invoiceApproval';
@@ -534,7 +534,7 @@ export interface StatementBatchResult {
  * PDF with the "statement" email. Customers with nothing open, without an email address, archived
  * or bounced are skipped with the reason; one failure doesn't stop the rest. Writers only.
  */
-export async function emailStatements(db: Firestore, input: { workspaceId: string; uid: string; customerIds?: string[]; system?: boolean; startDate?: string; endDate?: string }): Promise<StatementBatchResult> {
+export async function emailStatements(db: Firestore, input: { workspaceId: string; uid: string; customerIds?: string[]; system?: boolean; startDate?: string; endDate?: string; /** C-78: one entity label for every statement */ entity?: string }): Promise<StatementBatchResult> {
   guardEffect({ kind: 'email', action: 'statement' }, db);
   const workspace = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
   if (!workspace) throw new EmailSendError(404, 'Workspace not found');
@@ -550,10 +550,14 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
   const result: StatementBatchResult = { sent: [], skipped: [], failed: [] };
   const template = resolveTemplate('statement', workspace.emailTemplates as EmailTemplates | undefined);
   for (const id of ids) {
-    const statement = await loadStatement(db, input.workspaceId, id, { startDate: input.startDate, endDate: input.endDate }).catch(err => {
+    // C-78 (⚠️ AI #1 lane, strong review): with an entity, each customer's statement is that entity's, the same as
+    // the screen and the PDF; a customer none of whose documents carries it is skipped, not sent an empty statement
+    const statement = await loadStatement(db, input.workspaceId, id, { startDate: input.startDate, endDate: input.endDate, entity: input.entity }).catch(err => {
+      if (err instanceof StatementEntityError) return 'no-entity' as const;
       if (err instanceof StatementScopeError) throw new EmailSendError(400, err.message);
       throw err;
     });
+    if (statement === 'no-entity') { result.skipped.push({ id, name: id, reason: 'no documents for this entity' }); continue; }
     if (!statement || statement.contactType !== 'customer') { result.skipped.push({ id, name: id, reason: 'not a customer here' }); continue; }
     const name = String(statement.contact.name || id);
     const to = String(statement.contact.email || '').trim().toLowerCase();
@@ -567,7 +571,7 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     const paper = againstPreference(statement.contact);
     const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}) };
     try {
-      const pdf = await generateDocumentPdf('statement', statement.pdf, workspace, { language: documentLanguage(workspace.branding, statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) });
+      const pdf = await generateDocumentPdf('statement', statement.pdf, workspace, { language: documentLanguage(labelBranding(statement.pdf, workspace), statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) });
       const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments: [{ filename: `statement_${name.replace(/[^\w.-]+/g, '_')}.pdf`, content: pdf, contentType: 'application/pdf' }] });
       await logEmailEvent(db, { ...logBase, event: 'sent', provider: sent.provider, messageId: sent.messageId || null });
       result.sent.push({ id, name, to });

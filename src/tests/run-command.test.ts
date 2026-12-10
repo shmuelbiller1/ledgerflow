@@ -174,8 +174,18 @@ describe('runCommand is the one place a screen calls its server', () => {
     );
   });
 
-  test('a response with no readable headers still refuses, just without a request id', async () => {
-    answer(500, { message: 'boom' }); // this file's stub has no `headers`
+  test('a response with no readable headers falls back to body.requestId when present, or undefined otherwise', async () => {
+    answer(409, { status: 'error', message: 'Period locked', requestId: 'req-body-fallback-99' });
+    await assert.rejects(
+      () => runCommand({ path: '/api/v1/x', token: 't' }),
+      (error: unknown) => {
+        assert.ok(error instanceof ServerCommandError);
+        assert.equal(error.requestId, 'req-body-fallback-99');
+        return true;
+      },
+    );
+
+    answer(500, { message: 'boom' }); // neither headers nor body.requestId
     await assert.rejects(
       () => runCommand({ path: '/api/v1/x', token: 't' }),
       (error: unknown) => {
