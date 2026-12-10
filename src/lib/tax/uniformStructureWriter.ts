@@ -396,10 +396,13 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
   const software = options.software ?? {};
   if (!software.registrationNo) note(ctx, 'The software registration number (field 1006) is not recorded; it is written as zeros.');
   if (!software.vendorTaxId) note(ctx, "The software vendor's tax ID (field 1009) is not recorded; it is written as zeros.");
-  const softwareRegistrationNo = fmtNum(ctx, software.registrationNo, 8, 'Software registration number (field 1006)', false);
+  // 9(8) / 9(9), required numeric: not recorded means zeros (as the notes above say), never blanks
+  const softwareRegistrationNo = software.registrationNo
+    ? fmtNum(ctx, software.registrationNo, 8, 'Software registration number (field 1006)')
+    : zeros(8);
   const softwareName = fmtText(ctx, software.name, 20, 'Software name (field 1007)');
   const softwareVersion = fmtText(ctx, software.version, 20, 'Software version (field 1008)');
-  const softwareVendorTaxId = fmtNum(ctx, software.vendorTaxId, 9, 'Software vendor tax ID (field 1009)', false);
+  const softwareVendorTaxId = software.vendorTaxId ? fmtNum(ctx, software.vendorTaxId, 9, 'Software vendor tax ID (field 1009)') : zeros(9);
   const softwareVendorName = fmtText(ctx, software.vendorName, 20, 'Software vendor name (field 1010)', false);
 
   const businessName = fmtText(ctx, input.business.name, 50, 'Business name (field 1018)');
@@ -670,11 +673,10 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
 }
 
 /**
- * The OPENFRMT folder name the spec asks for: `OPENFRMT/<dealer>.<year>/<MMDDhhmm>/`.
- * The dealer number keeps its leading zeros out of the folder name only when it has nine
- * significant digits — the folder is a name, field 1003 stays nine digits.
+ * The OPENFRMT folder name the spec asks for: `OPENFRMT/<dealer>.<year>/<MMDDhhmm>/`. The dealer number is
+ * written as field 1003 holds it, leading zeros kept (D-36: the old strip of leading zeros could never match a
+ * nine-digit number, so it was removed; the folder name is unchanged).
  */
 export function uniformOutputPath(taxId: string, taxYear: string, processDate: string, processTime: string): string {
-  const dealer = /^\d{9}$/.test(taxId) ? taxId.replace(/^0+(?=\d{9}$)/, '') : taxId;
-  return `OPENFRMT/${dealer}.${taxYear}/${processDate.slice(4)}${processTime}`;
+  return `OPENFRMT/${taxId}.${taxYear}/${processDate.slice(4)}${processTime}`;
 }

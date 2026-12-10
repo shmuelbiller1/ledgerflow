@@ -58,6 +58,7 @@
     "test:mutation:tax-unit": "NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node scripts/test-tax-mutation.mjs",
     "test:mutation:tax-rules": "stryker run stryker.tax-rules.config.mjs",
     "test:mutation:tax-rules-unit": "LF_TAX_MUTATION_SET=rules NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node scripts/test-tax-mutation.mjs",
+    "test:mutation:tax-d36": "stryker run stryker.tax-d36.config.mjs",
     "check:tax-tables": "tsx scripts/validate-tax-tables.ts",
     "eval:receipts": "tsx scripts/receipt-fixture-eval.ts",
     "eval:models": "tsx scripts/eval/run-eval.ts",

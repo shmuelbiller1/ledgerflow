@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir, mkdtemp, rename, rm } from "node:fs/promise
 import { spawn } from "node:child_process";
 import { basename } from "node:path";
 import { build } from "esbuild";
+import { taxMutationGroups } from "./tax-mutation-groups.mjs";
 
 // D-63: the tax-return and line-tax mutation run (stryker.tax.config.mjs). Same approach as
 // scripts/test-money-mutation.mjs: every Stryker sandbox keeps the same instrumented source and only
@@ -65,9 +66,13 @@ const rules = [
   "src/tests/audit-ut01-ut02-dated-use-tax.test.ts",
   "src/tests/audit-ar02-ar03-il-allocation.test.ts",
 ];
-const set = process.env.LF_TAX_MUTATION_SET === "rules" ? "rules" : "returns";
-const entries = set === "rules" ? rules : returns;
-const directory = set === "rules" ? "work/mutation/tax-rules-test-bundles" : "work/mutation/tax-test-bundles";
+// D-36 (rest): the six groups of stryker.tax-d36.config.mjs, each with its own suites (scripts/tax-mutation-groups.mjs).
+const requested = process.env.LF_TAX_MUTATION_SET || "returns";
+const group = taxMutationGroups[requested];
+if (!group && requested !== "rules" && requested !== "returns") throw new Error(`Unknown LF_TAX_MUTATION_SET "${requested}"`);
+const set = group ? requested : requested === "rules" ? "rules" : "returns";
+const entries = group ? group.tests : set === "rules" ? rules : returns;
+const directory = group ? `work/mutation/tax-${set}-test-bundles` : set === "rules" ? "work/mutation/tax-rules-test-bundles" : "work/mutation/tax-test-bundles";
 const manifestPath = `${directory}/inputs.json`;
 const bundled = entries.map((entry) => `${directory}/${basename(entry, ".ts")}.mjs`);
 const digest = async (path) => createHash("sha256").update(await readFile(path)).digest("hex");
@@ -104,7 +109,7 @@ if (!reusable) {
     packages: "external",
     metafile: true,
   });
-  const paths = [...Object.keys(result.metafile.inputs), "package.json", "package-lock.json", "scripts/test-tax-mutation.mjs"];
+  const paths = [...Object.keys(result.metafile.inputs), "package.json", "package-lock.json", "scripts/test-tax-mutation.mjs", "scripts/tax-mutation-groups.mjs"];
   inputs = Object.fromEntries(await Promise.all(paths.map(async (path) => [path, await digest(path)])));
   // parallel runners may publish identical bundles; atomic renames prevent partial reads
   for (const file of bundled) await rename(`${staging}/${basename(file)}`, file);
@@ -112,7 +117,10 @@ if (!reusable) {
   await rename(`${staging}/inputs.json`, manifestPath);
   await rm(staging, { recursive: true });
 }
-const child = spawn(process.execPath, ["--test", ...bundled], { stdio: "inherit", env: process.env });
+// The D-36 groups run every bundle in one process: Stryker runs the suites once per mutant, and starting a process per
+// file was most of each run. The flag was renamed in Node 23 (CI runs Node 24).
+const isolation = group ? [Number(process.versions.node.split(".")[0]) >= 23 ? "--test-isolation=none" : "--experimental-test-isolation=none"] : [];
+const child = spawn(process.execPath, ["--test", ...isolation, ...bundled], { stdio: "inherit", env: process.env });
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));
 child.on("error", (error) => {
   console.error(error);

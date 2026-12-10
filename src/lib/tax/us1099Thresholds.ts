@@ -74,8 +74,12 @@ export const US_1099_THRESHOLDS: Form1099ThresholdRow[] = [
 
 /** The row for a kind in a tax year, or undefined when no row covers that year. */
 export function threshold1099Row(kind: Form1099ThresholdKind, year: number): Form1099ThresholdRow | undefined {
+  return rowIn(US_1099_THRESHOLDS, kind, year);
+}
+
+function rowIn(rows: readonly Form1099ThresholdRow[], kind: Form1099ThresholdKind, year: number): Form1099ThresholdRow | undefined {
   const from = `${year}-01-01`;
-  return US_1099_THRESHOLDS.find(r => r.kind === kind && r.validFrom <= from && (!r.validTo || from <= r.validTo));
+  return rows.find(r => r.kind === kind && r.validFrom <= from && (!r.validTo || from <= r.validTo));
 }
 
 /** The threshold in cents for a kind and year; throws for a year no row covers (never a guessed amount). */
@@ -92,10 +96,11 @@ export function is1099Reportable(kind: Form1099ThresholdKind, year: number, paid
   return paidCents >= threshold1099CentsFor(kind, year);
 }
 
-/** Structural problems in this table (a bug in this file, not a tax opinion). */
-export function us1099ThresholdProblems(): string[] {
+/** Structural problems in this table (a bug in this file, not a tax opinion). `rows` is only ever another table in a test. */
+export function us1099ThresholdProblems(rows: readonly Form1099ThresholdRow[] = US_1099_THRESHOLDS): string[] {
   const problems: string[] = [];
-  for (const row of US_1099_THRESHOLDS) {
+  const cents = (kind: Form1099ThresholdKind, year: number) => rowIn(rows, kind, year)?.thresholdCents;
+  for (const row of rows) {
     if (!/^https:\/\//.test(row.source.url)) problems.push(`${row.kind} ${row.validFrom}: the source must be an https URL`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(row.validFrom)) problems.push(`${row.kind} ${row.validFrom}: validFrom is not a date`);
     if (row.validTo && !/^\d{4}-\d{2}-\d{2}$/.test(row.validTo)) problems.push(`${row.kind} ${row.validFrom}: validTo is not a date`);
@@ -106,13 +111,13 @@ export function us1099ThresholdProblems(): string[] {
   // inflation-indexed and stay uncovered until the IRS publishes them (AR-05, audit #1002)
   for (const year of [2020, 2021, 2022, 2023, 2024, 2025, 2026]) {
     for (const kind of ['1099-NEC', '1099-MISC-ordinary'] as const) {
-      if (!threshold1099Row(kind, year)) problems.push(`${kind}: no row covers ${year}`);
+      if (!rowIn(rows, kind, year)) problems.push(`${kind}: no row covers ${year}`);
     }
   }
   // the stated change: 2025 $600, 2026 $2,000
-  if (threshold1099CentsFor('1099-NEC', 2025) !== 60_000) problems.push('2025 1099-NEC should be $600');
-  if (threshold1099CentsFor('1099-NEC', 2026) !== 200_000) problems.push('2026 1099-NEC should be $2,000');
-  if (threshold1099CentsFor('1099-MISC-royalties', 2026) !== 1_000) problems.push('royalties should stay at $10');
-  if (threshold1099CentsFor('1099-MISC-attorney', 2026) !== 60_000) problems.push('attorney proceeds should stay at $600');
+  if (cents('1099-NEC', 2025) !== 60_000) problems.push('2025 1099-NEC should be $600');
+  if (cents('1099-NEC', 2026) !== 200_000) problems.push('2026 1099-NEC should be $2,000');
+  if (cents('1099-MISC-royalties', 2026) !== 1_000) problems.push('royalties should stay at $10');
+  if (cents('1099-MISC-attorney', 2026) !== 60_000) problems.push('attorney proceeds should stay at $600');
   return problems;
 }
