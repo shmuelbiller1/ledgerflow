@@ -38,6 +38,7 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { planContext, renderHistory } from './conversationMemory';
 import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
 import type { RequestUser } from '../auth/requestUser';
+import { claimTurn, completeTurn, readExecution, type Claim, type TurnExecution } from './assistantTurnExecution';
 
 export const assistantTurnBody = z.object({
   question: trimmedNonempty.max(2000),
@@ -58,8 +59,8 @@ export interface TurnHelpers<Sandbox extends { workspaceId: string; sandboxId: s
    * into the sandbox overlay (never a real row). Passed in at the route so the drafting door is visible
    * where the route is registered.
    */
-  draftStep: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, command: string, input: Record<string, unknown>) => ReturnType<typeof reviewSandbox>;
-  draftBatch: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, steps: Array<{ command: string; input: Record<string, unknown> }>) => ReturnType<typeof reviewSandbox>;
+  draftStep: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, command: string, input: Record<string, unknown>, execution?: TurnExecution) => ReturnType<typeof reviewSandbox>;
+  draftBatch: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, steps: Array<{ command: string; input: Record<string, unknown> }>, execution?: TurnExecution) => ReturnType<typeof reviewSandbox>;
 }
 
 export interface TurnDependencies {
@@ -143,6 +144,14 @@ export async function sameInLiveBooks(live: Firestore, draft: Firestore, workspa
   return kept;
 }
 
+function sendClaim(res: express.Response, claim: Exclude<Claim, { kind: 'claimed' }>) {
+  res.set('Cache-Control', 'no-store');
+  if (claim.kind === 'replay') return res.status(claim.status).json(claim.reply);
+  if (claim.kind === 'mismatch') return res.status(409).json({ status: 'error', code: 'TURN_MISMATCH', message: 'This turn ID was already used for a different request or draft.' });
+  if (claim.kind === 'expired') return res.status(409).json({ status: 'error', code: 'TURN_EXPIRED', message: 'This answer has expired. Check the draft before starting a new turn.' });
+  return res.status(409).json({ status: 'error', code: 'TURN_IN_PROGRESS', message: 'This turn is in progress or was interrupted. Check the draft before starting another turn.' });
+}
+
 const PROPOSE = /^propose_([a-z][a-z0-9]*)_([a-z][a-z0-9]*)$/;
 
 export function assistantTurnHandler<Sandbox extends { workspaceId: string; sandboxId: string; workspace: Record<string, unknown>; user: RequestUser }>(
@@ -154,13 +163,23 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     const { question, turnId } = parsed.data;
     const sandbox = await helpers.readableSandbox(live, req);
     const { workspaceId, workspace, user } = sandbox;
-    // a finished reply is kept for an hour under the browser's turn id, then sent; saving never blocks the answer
-    const reply = async (body: Record<string, unknown>) => {
-      if (turnId) {
+    let execution: TurnExecution | undefined;
+    if (!helpers.readOnly) {
+      if (!turnId) throw new CommandRefusal('This draft needs a turn ID. Refresh and try again.', 400, 'TURN_ID_REQUIRED');
+      const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: sandbox.sandboxId, turnId }, question);
+      if (claim.kind !== 'claimed') return sendClaim(res, claim);
+      execution = claim.execution;
+    }
+    const reply = async (body: Record<string, unknown>, status = 200) => {
+      if (execution) {
+        try { await completeTurn(live.pool, execution, status, body); }
+        catch { throw new CommandRefusal('The turn may have drafted changes, but its answer could not be saved. Review the draft before starting another turn.', 503, 'TURN_UNCERTAIN'); }
+      }
+      else if (turnId) {
         await saveTurnResult(live.pool, workspaceId, user.uid, turnId, body)
           .catch((err: unknown) => console.warn('[assistant] turn result save failed:', err instanceof Error ? err.message : String(err)));
       }
-      return res.json(body);
+      return res.status(status).json(body);
     };
     // Payroll proposals can replay sensitive employee data. Keep them out of provider turns until
     // their command inputs, previews and errors have a reviewed privacy contract.
@@ -184,10 +203,10 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // AI answers turned off in Settings: only what the books answer directly, no model and no credits
     const aiOff = workspace.aiAnswers === 'off';
     if (aiOff && decision.path === 'model') return reply(AI_OFF_REPLY);
-    if (refusal && decision.path === 'model') return res.status(402).json({ status: 'error', ...refusal });
+    if (refusal && decision.path === 'model') return reply({ status: 'error', ...refusal }, 402);
     const client = deps.modelClient ? deps.modelClient() : routedModelClient(await geminiClient());
     if (!client && decision.path === 'model') {
-      return res.status(503).json({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' });
+      return reply({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' }, 503);
     }
     const models = assistantModels();
     const tools = (helpers.readOnly
@@ -215,7 +234,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
           return { error: 'A command in this batch is not available to the assistant; nothing was drafted.' };
         }
         try {
-          const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, parsed.data.steps);
+          const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, parsed.data.steps, execution);
           const steps = review.steps.slice(-parsed.data.steps.length).map(step => ({ id: step.id, command: step.command, state: step.state }));
           return { drafted: true, proposalId: review.id, steps };
         } catch {
@@ -227,7 +246,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         if (!commands.some(command => command.name === `${proposal[1]}.${proposal[2]}`)) return { error: 'This command is not available to the assistant.' };
         // the same drafting intent the assistant token has: the step lands in the sandbox, never the books
         try {
-          const review = await helpers.draftStep(req, { workspaceId, sandboxId: sandbox.sandboxId }, `${proposal[1]}.${proposal[2]}`, args);
+          const review = await helpers.draftStep(req, { workspaceId, sandboxId: sandbox.sandboxId }, `${proposal[1]}.${proposal[2]}`, args, execution);
           const step = review.steps.at(-1);
           return { drafted: true, proposalId: review.id, step: step ? { id: step.id, command: step.command, state: step.state } : null };
         } catch {
@@ -285,12 +304,12 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // a books answer that fell short would have needed the model: with AI off, say so instead
     if (aiOff && metric.path === 'model') return reply(AI_OFF_REPLY);
     const refused = refusal ?? (refusedAtCall as NonNullable<ReturnType<typeof assistantLimitRefusal>> | null);
-    if (metric.path === 'model' && refused && !reservation) return res.status(402).json({ status: 'error', ...refused });
+    if (metric.path === 'model' && refused && !reservation) return reply({ status: 'error', ...refused }, 402);
     if (metric.path === 'model' && busy && !reservation) {
-      return res.status(503).json({ status: 'error', code: 'ASSISTANT_BUSY', message: 'The assistant is busy for this workspace. Try again in a moment.' });
+      return reply({ status: 'error', code: 'ASSISTANT_BUSY', message: 'The assistant is busy for this workspace. Try again in a moment.' }, 503);
     }
     if (metric.path === 'model' && !client) {
-      return res.status(503).json({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' });
+      return reply({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' }, 503);
     }
     await recordAssistantTurn(live, workspaceId, user.uid, metric, (reservation as { id: string } | null)?.id, markupFor(workspace));
     const after = usage && {
@@ -321,15 +340,21 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
 
 /**
  * The reply of a turn whose connection dropped, for the person who asked, in the same workspace (and
- * draft) checks as the turn itself. 404 while the turn is still running, and after an hour.
+ * draft) checks as the turn itself. Draft claims return an explicit pending or expired state; live reads
+ * retain the older one-hour delivery-buffer behavior.
  */
 export function assistantTurnResultHandler<Sandbox extends { workspaceId: string; sandboxId: string; workspace: Record<string, unknown>; user: RequestUser }>(
-  live: Firestore, helpers: Pick<TurnHelpers<Sandbox>, 'readableSandbox'>,
+  live: Firestore, helpers: Pick<TurnHelpers<Sandbox>, 'readableSandbox' | 'readOnly'>,
 ) {
   return async (req: express.Request, res: express.Response) => {
     const turnId = turnIdParam.safeParse(req.params.turnId);
     if (!turnId.success) throw new CommandRefusal('Unknown assistant turn', 400, 'INVALID_INPUT');
-    const { workspaceId, user } = await helpers.readableSandbox(live, req);
+    const { workspaceId, user, sandboxId } = await helpers.readableSandbox(live, req);
+    if (!helpers.readOnly) {
+      const claim = await readExecution(live.pool, { workspaceId, userId: user.uid, sandboxId, turnId: turnId.data });
+      if (claim) return sendClaim(res, claim);
+      return res.status(404).json({ status: 'error', code: 'TURN_NOT_READY', message: 'This answer is not ready yet.' });
+    }
     const stored = await readTurnResult(live.pool, workspaceId, user.uid, turnId.data);
     if (!stored) return res.status(404).json({ status: 'error', code: 'TURN_NOT_READY', message: 'This answer is not ready yet.' });
     res.set('Cache-Control', 'no-store');

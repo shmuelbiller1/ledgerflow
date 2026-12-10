@@ -1,6 +1,6 @@
 # FLO-12: turn execution and draft idempotency — implementation plan
 
-**Status: proposed; not implemented or reviewed.** A finished-result delivery buffer is not an execution lock. A second POST with the same turn ID currently calls the model again, and either `add` or `add-batch` can append another set of review steps. The revision gate prevents replaying an already-accepted review, but does not prevent duplicated drafts. Do not admit create-type batch workflows on the strength of that gate.
+**Status: draft implementation for sandbox turns; not independently reviewed.** A finished-result delivery buffer is not an execution lock. Before this change a second POST with the same turn ID could call the model again, and either `add` or `add-batch` could append another set of review steps. The revision gate prevents replaying an already-accepted review, but does not prevent duplicated drafts. Do not admit create-type batch workflows on the strength of that gate.
 
 ## Contract
 
@@ -26,3 +26,7 @@ The existing `assistant."turnResults"` is keyed only by workspace, person and tu
 - Inject rollback inside a multi-step draft and immediately after its commit; assert the marker and writes are atomic. Check replay after the answer retention window while the sandbox remains open, closed/expired sandbox rejection, cleanup and erasure, database outage, and old clients without IDs.
 - Exercise both individual proposal tools and the 12-bank-line batch, without accepting or posting real money. Test recovery and understandable interrupted states in the browser. Real-provider compatibility and reminder workflow evidence are separate requirements, not proved by the mock.
 - Independent security/financial review and green CI before enabling create-type batches or marking the item complete.
+
+## Draft-capable implementation in progress
+
+A first implementation uses `assistant."turnExecutions"` and checks its opaque attempt inside the same transaction as every model-proposed sandbox add. It is **not independently reviewed**. Running/abandoned claims are never taken over; a completed reply is replayed for one hour and the marker survives while the sandbox exists. Cleanup scrubs expired reply bodies on the daily maintenance run, and erasure removes the claim. The implementation currently covers draft-capable sandbox turns only: live-read turns retain the old delivery buffer and may execute twice. Full FLO-12, real-provider proof, reminder workflows, browser failure UX and independent audit remain open.

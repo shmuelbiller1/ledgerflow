@@ -116,6 +116,7 @@ export async function clearMessages(db: Runner, workspaceId: string, userId: str
 
 /** Account deletion: everything this person saved, in every workspace. */
 export async function forgetPerson(db: Runner, userId: string): Promise<void> {
+  await db.query('delete from assistant."turnExecutions" where user_id = $1', [userId]);
   await db.query('delete from assistant."turnResults" where user_id = $1', [userId]);
   await db.query('delete from assistant."conversationMessages" where user_id = $1', [userId]);
   await db.query('delete from assistant."memorySettings" where user_id = $1', [userId]);
@@ -123,6 +124,7 @@ export async function forgetPerson(db: Runner, userId: string): Promise<void> {
 
 /** Workspace purge: everyone's memory in that workspace. */
 export async function forgetWorkspace(db: Runner, workspaceId: string): Promise<void> {
+  await db.query('delete from assistant."turnExecutions" where workspace_id = $1', [workspaceId]);
   await db.query('delete from assistant."turnResults" where workspace_id = $1', [workspaceId]);
   await db.query('delete from assistant."conversationMessages" where workspace_id = $1', [workspaceId]);
   await db.query('delete from assistant."memorySettings" where workspace_id = $1', [workspaceId]);

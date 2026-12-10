@@ -404,7 +404,7 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
     assert.equal(opened.status, 201, JSON.stringify(opened.json));
     const sandboxId = (opened.json.sandbox as { id: string }).id;
     return { workspaceId, owner, sandboxId, call, tool: (name: string, input: unknown) => call('POST', `/${sandboxId}/tools/${name}`, input),
-      turn: (question: string) => call('POST', `/${sandboxId}/assistant/turn`, { question }) };
+      turn: (question: string) => call('POST', `/${sandboxId}/assistant/turn`, { question, turnId: randomUUID() }) };
   }
 
   test('the books version changes on every insert, update and delete in the live books or the sandbox, and only for those books', async t => {

@@ -1,0 +1,155 @@
+/** Durable execution claims exercised through the real person router and PostgreSQL. */
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { after, before, test } from 'node:test';
+import type { AddressInfo } from 'node:net';
+import express from 'express';
+import { Firestore } from '../server/db/firestore';
+import { createSandboxPersonRouter } from '../server/routes/sandboxRoutes';
+import { openSandbox } from '../server/commands/sandboxReview';
+import type { UserRequest } from '../server/auth/requestUser';
+import { sandboxFixture } from './helpers/floSandbox';
+
+const url = process.env.LF_TEST_DATABASE_URL;
+let db: Firestore;
+before(() => { if (url) db = new Firestore({ connectionString: url, max: 8 }); });
+after(async () => { if (db) await db.terminate(); });
+
+test('concurrent turn retries do not invoke a second provider or create a second draft', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  const f = await sandboxFixture(db, t, { prefix: 'flo12dedup', workspace: { bypassBilling: true }, tables: ['billingLedgerTraces'] });
+  const second = await openSandbox({ user: f.owner } as UserRequest, f.workspaceId, db);
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  let started!: () => void;
+  const onStart = new Promise<void>(resolve => { started = resolve; });
+  let calls = 0;
+  const requests: unknown[] = [];
+  const app = express(); app.use(express.json());
+  app.use('/api/v1/workspaces/:workspaceId/sandboxes', (req, _res, next) => { Object.assign(req, { user: { ...f.owner, aal: 'aal2' } }); next(); },
+    createSandboxPersonRouter(db, { turnRateLimit: (_req, _res, next) => next(), modelClient: () => ({ models: { generateContent: async request => {
+      requests.push(request); calls++;
+      if (calls === 1) { started(); await wait; return { functionCalls: [{ name: 'propose_batch', args: { steps: [
+        { command: 'tasks.create', input: { task: { assignee: f.owner.uid, title: 'Review this item', due: '2026-12-31' } } },
+      ] } }] }; }
+      if (calls === 3) return { functionCalls: [{ name: 'propose_tasks_create', args: { task: { assignee: f.owner.uid, title: 'Second task', due: '2026-12-31' } } }] };
+      return { text: 'One task is ready for review.' };
+    } } }) }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/workspaces/${f.workspaceId}/sandboxes`;
+  const turnId = randomUUID(), question = 'Create all tasks to review this item.';
+  const call = async (sandboxId: string, path: string, body?: unknown) => {
+    const res = await fetch(`${base}/${sandboxId}${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    return { status: res.status, json: await res.json() as Record<string, unknown> };
+  };
+  const first = call(f.sandboxId, '/assistant/turn', { question, turnId });
+  t.after(() => release());
+  await onStart;
+  const pending = await call(f.sandboxId, '/assistant/turn', { question, turnId });
+  assert.equal(pending.status, 409);
+  assert.equal(pending.json.code, 'TURN_IN_PROGRESS');
+  assert.equal((await call(f.sandboxId, `/assistant/turn/${turnId}`)).json.code, 'TURN_IN_PROGRESS');
+  assert.equal((await call(f.sandboxId, '/assistant/turn', { question: 'Different question', turnId })).json.code, 'TURN_MISMATCH');
+  assert.equal((await call(second.id, '/assistant/turn', { question, turnId })).json.code, 'TURN_MISMATCH');
+  assert.equal((await call(second.id, `/assistant/turn/${turnId}`)).status, 404);
+  assert.equal(calls, 1);
+  release();
+  const completed = await first;
+  assert.equal(completed.status, 200, JSON.stringify(completed.json));
+  const billingCount = await f.count('billingLedgerTraces');
+  const replay = await call(f.sandboxId, '/assistant/turn', { question, turnId });
+  assert.equal(replay.status, 200);
+  assert.deepEqual(replay.json, completed.json);
+  assert.deepEqual((await call(f.sandboxId, `/assistant/turn/${turnId}`)).json, completed.json);
+  assert.equal(calls, 2, 'replay does not call the provider');
+  assert.equal(await f.count('billingLedgerTraces'), billingCount, 'replay does not create billing traces');
+  const review = await call(f.sandboxId, '');
+  assert.equal((review.json.steps as unknown[]).length, 1, JSON.stringify({ review: review.json, requests }));
+  assert.equal(await f.count('documents'), 0, 'nothing reached the live books');
+  const saved = await db.pool.query<{ draft_count: number }>('select draft_count from assistant."turnExecutions" where turn_id = $1', [turnId]);
+  assert.equal(saved.rows[0].draft_count, 1);
+  const singleId = randomUUID(), singleQuestion = 'Create a task.';
+  const single = await call(f.sandboxId, '/assistant/turn', { question: singleQuestion, turnId: singleId });
+  assert.equal(single.status, 200, JSON.stringify(single.json));
+  assert.deepEqual((await call(f.sandboxId, '/assistant/turn', { question: singleQuestion, turnId: singleId })).json, single.json);
+  assert.equal(calls, 4, 'single-proposal replay does not call the provider');
+  assert.equal(((await call(f.sandboxId, '')).json.steps as unknown[]).length, 2, JSON.stringify((requests[3] as { contents: unknown }).contents));
+  await db.pool.query(`update assistant."turnExecutions" set completed_at = now() - interval '2 hours' where turn_id = $1`, [turnId]);
+  assert.equal((await call(f.sandboxId, '/assistant/turn', { question, turnId })).json.code, 'TURN_EXPIRED');
+  assert.equal(calls, 4, 'an expired answer does not allow re-execution');
+  assert.equal((await call(f.sandboxId, '/assistant/turn', { question })).json.code, 'TURN_ID_REQUIRED');
+});
+
+test('draft marker commits with the overlay, and an interrupted execution is never taken over', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  const { claimTurn, readExecution } = await import('../server/services/assistantTurnExecution');
+  const { reviewSandbox } = await import('../server/commands/sandboxReview');
+  const f = await sandboxFixture(db, t, { prefix: 'flo12crash' });
+  const req = { user: f.owner } as UserRequest;
+  const binding = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, turnId: randomUUID() };
+  const question = 'Create all tasks for my review.';
+  const claim = await claimTurn(db.pool, binding, question);
+  assert.equal(claim.kind, 'claimed');
+  if (claim.kind !== 'claimed') throw new Error('expected claim');
+  const good = { command: 'tasks.create', input: { task: { assignee: f.owner.uid, title: 'First task', due: '2026-12-31' } } };
+  const scope = { workspaceId: f.workspaceId, sandboxId: f.sandboxId };
+  await assert.rejects(reviewSandbox(req, scope, { kind: 'add-batch', steps: [good, { command: 'workspace.addmember', input: {} }] }, db, claim.execution));
+  let row = await db.pool.query<{ draft_count: number }>('select draft_count from assistant."turnExecutions" where turn_id = $1', [binding.turnId]);
+  assert.equal(row.rows[0].draft_count, 0, 'the marker rolled back together with the invalid batch');
+  assert.equal((await f.change({ kind: 'review' })).steps.length, 0);
+  const draft = await reviewSandbox(req, scope, { kind: 'add', ...good }, db, claim.execution);
+  assert.equal(draft.steps.length, 1);
+  row = await db.pool.query('select draft_count from assistant."turnExecutions" where turn_id = $1', [binding.turnId]);
+  assert.equal(row.rows[0].draft_count, 1);
+  // This simulates a process stopping after the draft transaction and before a final answer.
+  assert.deepEqual(await claimTurn(db.pool, binding, question), { kind: 'pending' });
+  assert.deepEqual(await readExecution(db.pool, binding), { kind: 'pending' });
+  assert.equal((await f.change({ kind: 'review' })).steps.length, 1);
+  await assert.rejects(reviewSandbox(req, scope, { kind: 'add', ...good }, db, { ...claim.execution, attemptId: randomUUID() }), { code: 'TURN_INTERRUPTED' });
+  assert.equal((await f.change({ kind: 'review' })).steps.length, 1);
+  // A different explicit turn is a different operation, even when the question is identical.
+  const next = await claimTurn(db.pool, { ...binding, turnId: randomUUID() }, question);
+  assert.equal(next.kind, 'claimed');
+  assert.equal(await f.count('documents'), 0);
+});
+
+test('claim privacy, retention and closed-sandbox behavior', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  const { claimTurn, completeTurn, readExecution } = await import('../server/services/assistantTurnExecution');
+  const { cleanupSandboxes } = await import('../server/db/pg/sandboxHousekeeping');
+  const f = await sandboxFixture(db, t, { prefix: 'flo12ttl' });
+  const binding = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, turnId: randomUUID() };
+  const claim = await claimTurn(db.pool, binding, 'Explain these books');
+  assert.equal(claim.kind, 'claimed');
+  if (claim.kind !== 'claimed') throw new Error('expected claim');
+  assert.equal(await readExecution(db.pool, { ...binding, userId: f.id('another-person') }), null);
+  assert.equal(await readExecution(db.pool, { ...binding, workspaceId: f.id('another-book') }), null);
+  await completeTurn(db.pool, claim.execution, 200, { status: 'success', answer: 'private answer' });
+  await db.pool.query(`update assistant."turnExecutions" set completed_at = now() - interval '2 hours' where turn_id = $1`, [binding.turnId]);
+  await cleanupSandboxes(db);
+  const row = await db.pool.query<{ reply: unknown }>('select reply from assistant."turnExecutions" where turn_id = $1', [binding.turnId]);
+  assert.equal(row.rows[0].reply, null, 'expired answer content is scrubbed while the marker remains');
+  assert.deepEqual(await claimTurn(db.pool, binding, 'Explain these books'), { kind: 'expired' });
+  await db.pool.query("update sandbox.sandboxes set status = 'closed' where id = $1", [f.sandboxId]);
+  await assert.rejects(claimTurn(db.pool, binding, 'Explain these books'), { code: 'SANDBOX_NOT_FOUND' });
+});
+
+test('execution claims are server-only and participate in person and workspace erasure', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, async t => {
+  const { claimTurn, completeTurn } = await import('../server/services/assistantTurnExecution');
+  const { forgetPerson, forgetWorkspace } = await import('../server/services/conversationStore');
+  const f = await sandboxFixture(db, t, { prefix: 'flo12erase' });
+  const binding = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, turnId: randomUUID() };
+  const claim = await claimTurn(db.pool, binding, 'Please check this');
+  assert.equal(claim.kind, 'claimed');
+  if (claim.kind !== 'claimed') throw new Error('expected claim');
+  for (const role of ['anon', 'authenticated', 'service_role', 'lf_sandbox']) {
+    const result = await db.pool.query<{ allowed: boolean }>(`select has_table_privilege($1, 'assistant."turnExecutions"', 'SELECT,INSERT,UPDATE,DELETE') as allowed`, [role]);
+    assert.equal(result.rows[0].allowed, false, role);
+  }
+  await forgetPerson(db.pool, f.owner.uid);
+  await assert.rejects(completeTurn(db.pool, claim.execution, 200, { answer: 'cannot restore erased answer' }), { code: 'TURN_INTERRUPTED' });
+  assert.equal((await db.pool.query('select 1 from assistant."turnExecutions" where turn_id = $1', [binding.turnId])).rowCount, 0);
+  const again = await claimTurn(db.pool, { ...binding, turnId: randomUUID() }, 'Please check this');
+  assert.equal(again.kind, 'claimed');
+  await forgetWorkspace(db.pool, f.workspaceId);
+  assert.equal((await db.pool.query('select 1 from assistant."turnExecutions" where sandbox_id = $1', [f.sandboxId])).rowCount, 0);
+});

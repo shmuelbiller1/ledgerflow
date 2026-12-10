@@ -1,0 +1,81 @@
+/** Durable claims for draft-capable Flo turns. Never take over or rerun an abandoned claim. */
+import { createHmac, randomUUID } from 'node:crypto';
+import type { Pool } from 'pg';
+import type { Runner } from '../db/pg/sql';
+import { CommandRefusal } from '../utils/commandExecutor';
+
+export interface TurnExecution {
+  workspaceId: string; userId: string; sandboxId: string; turnId: string; attemptId: string;
+}
+interface Existing {
+  sandbox_id: string; request_hash: string; state: 'running' | 'completed';
+  response_status: number | null; reply: Record<string, unknown> | null; fresh: boolean;
+}
+export type Claim = { kind: 'claimed'; execution: TurnExecution }
+  | { kind: 'replay'; status: number; reply: Record<string, unknown> }
+  | { kind: 'pending' | 'expired' | 'mismatch' };
+
+// Same key + validated request, not the question itself, is retained. Scope is checked separately.
+export function turnRequestHash(question: string): string {
+  const salt = process.env.SYSTEM_SALT;
+  if (!salt) throw new Error('SYSTEM_SALT is required for turn execution');
+  return createHmac('sha256', salt).update(JSON.stringify({ question })).digest('hex');
+}
+
+/** Serialize claim, per-sandbox limit and sandbox closure on the sandbox row; no model runs under a lock. */
+export async function claimTurn(pool: Pool, binding: Omit<TurnExecution, 'attemptId'>, question: string): Promise<Claim> {
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const { rows: sandbox } = await client.query(`select id from sandbox.sandboxes
+      where id = $1 and workspace_id = $2 and person_id = $3 and status = 'open' and expires_at > statement_timestamp() for update`,
+    [binding.sandboxId, binding.workspaceId, binding.userId]);
+    if (!sandbox.length) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
+    const hash = turnRequestHash(question), attemptId = randomUUID();
+    const { rows: [old] } = await client.query<Existing>(`select sandbox_id::text, request_hash, state, response_status, reply,
+      completed_at >= now() - interval '1 hour' as fresh from assistant."turnExecutions"
+      where workspace_id = $1 and user_id = $2 and turn_id = $3`, [binding.workspaceId, binding.userId, binding.turnId]);
+    let result: Claim;
+    if (old) {
+      result = old.sandbox_id !== binding.sandboxId.toLowerCase() || old.request_hash !== hash ? { kind: 'mismatch' }
+        : old.state === 'running' ? { kind: 'pending' }
+        : old.fresh && old.reply && old.response_status ? { kind: 'replay', reply: old.reply, status: old.response_status }
+        : { kind: 'expired' };
+    } else {
+      const { rows: [count] } = await client.query<{ n: number }>('select count(*)::int as n from assistant."turnExecutions" where sandbox_id = $1', [binding.sandboxId]);
+      if (count.n >= 1000) throw new CommandRefusal('This draft has reached its turn limit. Open a new draft.', 409, 'TURN_LIMIT');
+      // A UUID reused against another sandbox may race: the primary key still permits only one winner.
+      const inserted = await client.query(`insert into assistant."turnExecutions" (workspace_id,user_id,turn_id,sandbox_id,request_hash,attempt_id)
+        values ($1,$2,$3,$4,$5,$6) on conflict do nothing`, [binding.workspaceId, binding.userId, binding.turnId, binding.sandboxId, hash, attemptId]);
+      result = inserted.rowCount === 1 ? { kind: 'claimed', execution: { ...binding, attemptId } } : { kind: 'mismatch' };
+    }
+    await client.query('commit');
+    return result;
+  } catch (error) { await client.query('rollback'); throw error; }
+  finally { client.release(); }
+}
+
+/** Run inside the same transaction and after the sandbox lock, before each draft write. */
+export async function markTurnDraft(runner: Runner, execution: TurnExecution): Promise<void> {
+  const result = await runner.query(`update assistant."turnExecutions" set draft_count = draft_count + 1
+    where workspace_id = $1 and user_id = $2 and turn_id = $3 and sandbox_id = $4 and attempt_id = $5 and state = 'running'`,
+  [execution.workspaceId, execution.userId, execution.turnId, execution.sandboxId, execution.attemptId]);
+  if (result.rowCount !== 1) throw new CommandRefusal('Turn execution is no longer active. Review the draft.', 409, 'TURN_INTERRUPTED');
+}
+
+export async function completeTurn(runner: Runner, execution: TurnExecution, status: number, reply: Record<string, unknown>): Promise<void> {
+  const result = await runner.query(`update assistant."turnExecutions" set state = 'completed', response_status = $6, reply = $7::jsonb, completed_at = now()
+    where workspace_id = $1 and user_id = $2 and turn_id = $3 and sandbox_id = $4 and attempt_id = $5 and state = 'running'`,
+  [execution.workspaceId, execution.userId, execution.turnId, execution.sandboxId, execution.attemptId, status, JSON.stringify(reply)]);
+  if (result.rowCount !== 1) throw new CommandRefusal('Turn execution is no longer active. Review the draft.', 409, 'TURN_INTERRUPTED');
+}
+
+export async function readExecution(runner: Runner, binding: Omit<TurnExecution, 'attemptId'>): Promise<Exclude<Claim, { kind: 'claimed' }> | null> {
+  const { rows: [old] } = await runner.query<Existing>(`select sandbox_id::text, request_hash, state, response_status, reply,
+    completed_at >= now() - interval '1 hour' as fresh from assistant."turnExecutions"
+    where workspace_id = $1 and user_id = $2 and turn_id = $3 and sandbox_id = $4`,
+  [binding.workspaceId, binding.userId, binding.turnId, binding.sandboxId]);
+  if (!old) return null;
+  return old.state === 'running' ? { kind: 'pending' }
+    : old.fresh && old.reply && old.response_status ? { kind: 'replay', status: old.response_status, reply: old.reply } : { kind: 'expired' };
+}

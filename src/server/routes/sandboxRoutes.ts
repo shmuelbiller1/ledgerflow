@@ -403,15 +403,15 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
       draftBatch: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); },
     }, options)));
   // a turn's reply after a dropped connection (sleeping laptop, locked phone): same checks as the turn itself
-  router.get('/assistant/turn/:turnId', floRouteLimiter, guarded(assistantTurnResultHandler(live, { readableSandbox: readableLiveBooks })));
+  router.get('/assistant/turn/:turnId', floRouteLimiter, guarded(assistantTurnResultHandler(live, { readableSandbox: readableLiveBooks, readOnly: true })));
   router.get('/:sandboxId/assistant/turn/:turnId', floRouteLimiter, guarded(assistantTurnResultHandler(live, { readableSandbox })));
   // SBX-2: one assistant turn on the server (the router, read cache, area tools, model rule and plan limit)
   router.post('/:sandboxId/assistant/turn', floRouteLimiter, options.turnRateLimit ?? brainRateLimiter,
     guarded(assistantTurnHandler(live, {
       readableSandbox, runReadTool,
       // drafting goes through the review service's add or atomic add-batch intent only
-      draftStep: (req, scope, command, input) => reviewSandbox(req, scope, { kind: 'add', command, input }, live),
-      draftBatch: (req, scope, steps) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live),
+      draftStep: (req, scope, command, input, execution) => reviewSandbox(req, scope, { kind: 'add', command, input }, live, execution),
+      draftBatch: (req, scope, steps, execution) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live, execution),
     }, options)));
   draftRoutes(router, live);
   toolRoutes(router, live);
