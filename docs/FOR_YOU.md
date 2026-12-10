@@ -9,6 +9,14 @@ removed from this list.
 
 Last updated: 2026-12-10 (ARCH-1 step 2 closed as not practical; G-17 migration still waiting for the database connector).
 
+## 10 Dec — ARCH-3: registration thresholds, sales from before an entity's country fact (default taken)
+
+The registration-threshold watch now reads Settings → Facts and checks an entity's facts on each sale's date (PR #1307).
+**Default taken:** the threshold is the one in force on the as-of date. HMRC, for example, compares the last 12 months
+against today's £90,000, even for months before that figure began. But a sale counts toward a country's threshold only if
+the entity's facts put it in that country on the day of the sale. Sales from other days, for example before a move, are
+**shown apart as "Not counted"**, never dropped. If you would rather count them, say so; it is a one-line change.
+
 ## 10 Dec — ARCH-1: the rest of the tax resolver stays where it is (default taken)
 
 ARCH-1 asked to move the country choices still inside the line-tax resolver (`resolveLineTax.ts`) into the dated
