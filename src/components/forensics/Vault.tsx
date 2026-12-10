@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useState, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -46,7 +47,7 @@ function formatDocDate(value: unknown, pattern: string, fallback: string): strin
   return Number.isNaN(parsed.getTime()) ? fallback : format(parsed, pattern);
 }
 
-export default function Vault() {
+function Vault() {
   const uploadId = useId();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => s.user?.uid);
@@ -796,4 +797,8 @@ export default function Vault() {
       </AnimatePresence>
     </div>
   );
+}
+
+export default function VaultScreen() {
+  return <LinkedRecordBoundary types={['document']}><Vault /></LinkedRecordBoundary>;
 }

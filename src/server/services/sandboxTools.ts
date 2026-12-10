@@ -31,7 +31,7 @@ export type ReadCollection = (typeof READ_COLLECTIONS)[number];
 const HIDDEN_KEY = /(secret|token|hash|password|passcode|otp|apikey|signature|paymentlink|portallink|portalurl|signlink|accesscode)/i;
 
 /** The text fields `search_records` matches, in the order they are shown. */
-const SEARCH_FIELDS = ['name', 'number', 'invoiceNumber', 'billNumber', 'poNumber', 'assetTag', 'contactName', 'lender', 'reference', 'description', 'memo', 'notes', 'email', 'title', 'customerName', 'vendorName', 'entityName', 'payee', 'sku', 'code'];
+const SEARCH_FIELDS = ['name', 'number', 'invoiceNumber', 'billNumber', 'poNumber', 'assetTag', 'contactName', 'lender', 'periodId', 'itemName', 'reference', 'description', 'memo', 'notes', 'email', 'title', 'customerName', 'vendorName', 'entityName', 'payee', 'sku', 'code'];
 
 // A deliberately small scalar projection for the live, read-only assistant. It is not a
 // general-purpose field-level permission system. Unknown/custom fields and nested objects never
@@ -43,7 +43,7 @@ const LIVE_RECORD_FIELDS = new Set([
 ]);
 // Additional identifiers are only exposed on the record type where they have reviewed meaning.
 const LIVE_TYPE_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  purchaseOrders: ['poNumber'], fixedAssets: ['assetTag'], payments: ['contactName'], loans: ['lender', 'reference'],
+  purchaseOrders: ['poNumber'], fixedAssets: ['assetTag'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
 };
 const liveFields = (collection: string) => new Set([...LIVE_RECORD_FIELDS, ...(LIVE_TYPE_FIELDS[collection] ?? [])]);
 const LIVE_SENSITIVE_KEY = /^(?:bankdetails|bankrouting|bankaccount|bankaccountnumber|routingcode|routingnumber|accountnumber|iban|swift|swiftcode|bic|taxid|taxnumber|vatnumber|ein|businessnumber|contacttaxid|salarycents|hourlyratecents|pretaxdeductionscents|deductions)$/i;
@@ -68,8 +68,8 @@ function liveRecord(record: Record<string, unknown>, collection: string): Record
 function liveCollection(collection: string) {
   if (collection === 'employees') refuse('Employee records are not available in the read-only assistant');
 }
-function liveField(field: string) {
-  if (!LIVE_RECORD_FIELDS.has(field)) refuse('That field is not available in the read-only assistant');
+function liveField(field: string, collection: string) {
+  if (!liveFields(collection).has(field)) refuse('That field is not available in the read-only assistant');
 }
 
 const MAX_LIMIT = 100;
@@ -173,9 +173,9 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
   const input = listRecordsInput.parse(raw);
   if (policy === 'live-assistant') {
     liveCollection(input.collection);
-    for (const filter of input.where ?? []) liveField(filter.field);
-    if (input.orderBy) liveField(input.orderBy.field);
-    for (const field of input.fields ?? []) liveField(field);
+    for (const filter of input.where ?? []) liveField(filter.field, input.collection);
+    if (input.orderBy) liveField(input.orderBy.field, input.collection);
+    for (const field of input.fields ?? []) liveField(field, input.collection);
   }
   let query: Query = db.collection(input.collection).where('workspaceId', '==', workspaceId);
   for (const filter of input.where ?? []) {

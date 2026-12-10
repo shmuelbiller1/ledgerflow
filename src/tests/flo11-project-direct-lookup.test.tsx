@@ -101,8 +101,14 @@ test('a new guest session invalidates and re-reads the linked project without an
   writeGuestBatch([{ op: 'set', table: 'projects', id: 'p1', data: value('guest') }], guestSession()!);
   render(<Projects />);
   assert.ok(await screen.findByRole('heading', { name: 'Office fit-out' }));
+  const requests: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => { requests.push(String(input)); return reply([]); }) as typeof fetch;
+  act(() => endGuestDatabase());
+  assert.equal(screen.queryByText('Office fit-out'), null);
+  assert.ok(screen.getByText('Loading the linked project…'));
+  await act(async () => { await Promise.resolve(); });
+  assert.equal(requests.some(url => url.includes('/rest/v1/projects')), false, 'closed sample must not fall through to live reads');
   act(() => {
-    endGuestDatabase();
     startGuestDatabase();
     initializeGuestDatabase({ workspaces: { guest: { id: 'guest' } }, projects: { p1: { ...value('guest'), name: 'New sample project' } } });
   });

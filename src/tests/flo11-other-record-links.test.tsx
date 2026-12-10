@@ -9,6 +9,12 @@ import PaymentsView from '../components/finance/PaymentsView';
 import CreditNotesView from '../components/finance/CreditNotesView';
 import FixedAssetsView from '../components/assets/FixedAssetsView';
 import LoansView from '../components/finance/LoansView';
+import TwoLensesLedger from '../components/ledger/TwoLensesLedger';
+import FiscalPeriodManager from '../components/finance/FiscalPeriodManager';
+import Vault from '../components/forensics/Vault';
+import Reconciliation from '../components/ledger/Reconciliation';
+import Inventory from '../components/inventory/Inventory';
+import BudgetManager from '../components/planning/BudgetManager';
 import { recordLinksFromTool, answerLinkHash, safeAnswerLinks } from '../lib/assistantRecordLinks';
 import { parseRecordHash, type RecordType } from '../lib/recordLinks';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -24,6 +30,12 @@ const cases = [
   ['vendorCredits', 'vendorCredit', 'credit-notes', 'vendor credit', CreditNotesView, { number: 'VC-27', vendorName: 'Jade' }],
   ['fixedAssets', 'asset', 'assets', 'asset', FixedAssetsView, { name: 'Jade equipment', assetTag: 'AT-27' }],
   ['loans', 'loan', 'loans', 'loan', LoansView, { lender: 'Jade bank', reference: 'LOAN-27' }],
+  ['journalEntries', 'journalEntry', 'ledger', 'journal entry', TwoLensesLedger, { description: 'Jade adjustment', date: '2026-01-02' }],
+  ['periods', 'period', 'fiscal-periods', 'period', FiscalPeriodManager, { periodId: 'Jade period', status: 'open' }],
+  ['documents', 'document', 'vault', 'document', Vault, { name: 'Jade document', mimeType: 'application/pdf' }],
+  ['reconciliations', 'reconciliation', 'reconciliation', 'reconciliation', Reconciliation, { statementDate: 'Jade statement', status: 'completed' }],
+  ['stockMoves', 'stockMove', 'inventory', 'stock move', Inventory, { itemName: 'Jade chair', kind: 'purchase' }],
+  ['budgets', 'budget', 'budgets', 'budget', BudgetManager, { targetId: 'Jade', targetType: 'project', period: '2026' }],
 ] as const;
 const originalFetch = globalThis.fetch;
 let row: Record<string, unknown> | null;
@@ -35,7 +47,7 @@ beforeEach(() => {
   globalThis.fetch = (async (input: RequestInfo | URL) => String(input).includes('/rest/v1/')
     ? reply(fail ? { message: 'Offline' } : row ? [{ id: 'r1', data: row }] : [], fail ? 400 : 200) : reply({})) as typeof fetch;
 });
-afterEach(async () => { cleanup(); globalThis.fetch = originalFetch; useUIStore.setState({ focusRecord: null }); window.history.replaceState(null, '', '#dashboard'); await getSupabase().auth.dispose(); });
+afterEach(async () => { cleanup(); window.__ledgerBaseCurrency = 'USD'; globalThis.fetch = originalFetch; useUIStore.setState({ focusRecord: null }); window.history.replaceState(null, '', '#dashboard'); await getSupabase().auth.dispose(); });
 
 for (const [collection, type, tab, name, Component, data] of cases) {
   test(`${name}: scoped tool link opens an exact, read-only record independent of the list`, async () => {
@@ -95,7 +107,7 @@ test('late read is ignored after a workspace change', async () => {
 test('live record identifiers are searchable and disclosed only on their reviewed collection', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, async () => {
   process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
   const { getDb } = await import('../server/db/firestore');
-  const { searchRecords, getRecord } = await import('../server/services/sandboxTools');
+  const { searchRecords, getRecord, listRecords } = await import('../server/services/sandboxTools');
   const { randomBytes } = await import('node:crypto');
   const db = getDb();
   const workspaceId = `flo11_types_${randomBytes(5).toString('hex')}`;
@@ -106,6 +118,8 @@ test('live record identifiers are searchable and disclosed only on their reviewe
     ['payments', 'contactName', 'Jade 8401'],
     ['loans', 'lender', 'Lender 8401'],
     ['loans', 'reference', 'LOAN-8401'],
+    ['periods', 'periodId', '2026-11'],
+    ['stockMoves', 'itemName', 'Item 8401'],
   ] as const;
   const created: Array<[string, string]> = [];
   try {
@@ -122,6 +136,8 @@ test('live record identifiers are searchable and disclosed only on their reviewe
       assert.equal(recordLinksFromTool('search_records', result).length, 1);
       const listed = await getRecord(db, workspaceId, { collection, id: `${workspaceId}_${field}_own` }, 'live-assistant');
       assert.equal((listed.record as Record<string, unknown>)[field], value);
+      const page = await listRecords(db, workspaceId, { collection, fields: [field] }, 'live-assistant');
+      assert.ok(page.records.some(record => record[field] === value));
     }
     const wrongId = `${workspaceId}_wrong`;
     await db.collection('customers').doc(wrongId).set({ workspaceId, name: 'Ordinary', poNumber: 'private-po', assetTag: 'private-tag', contactName: 'private-contact', lender: 'private-lender', reference: 'private-reference' });
@@ -130,7 +146,42 @@ test('live record identifiers are searchable and disclosed only on their reviewe
     assert.deepEqual(wrong.record, { id: wrongId, name: 'Ordinary' });
     const result = await searchRecords(db, workspaceId, { text: 'private-po', collections: ['customers'] }, 'live-assistant');
     assert.equal(result.matches.length, 0);
+    await assert.rejects(listRecords(db, workspaceId, { collection: 'customers', fields: ['poNumber'] }, 'live-assistant'), /not available/);
   } finally {
     for (const [collection, id] of created) await db.collection(collection).doc(id).delete();
+  }
+});
+
+
+for (const [currency, value, expected] of [['USD', 1234, 'USD 12.34'], ['JPY', 1234, 'JPY 1,234'], ['KWD', 1234, 'KWD 1.234'], ['AFN', 1234, 'AFN 1,234']] as const) {
+  test(`payment record displays ${currency} stored minor units without using the window fallback`, async () => {
+    row = { workspaceId: 'component-workspace', number: 'PAY-27', currency, amountCents: value };
+    window.__ledgerBaseCurrency = 'EUR';
+    useUIStore.setState({ focusRecord: { type: 'payment', id: 'r1' } });
+    render(<PaymentsView />);
+    assert.ok(await screen.findByText(expected));
+  });
+}
+
+test('missing or unsupported currency and malformed amounts never become invented figures', async () => {
+  row = { workspaceId: 'component-workspace', number: 'PAY-27', currency: 'XYZ', amountCents: 1234 };
+  useUIStore.setState({ focusRecord: { type: 'payment', id: 'r1' } });
+  render(<PaymentsView />);
+  assert.ok(await screen.findByText('PAY-27'));
+  assert.equal(screen.queryByText('Recorded amount'), null);
+  assert.ok(screen.getByText(/omitted when their currency is missing or unrecognized/));
+});
+
+
+test('every new record type links only when the draft and live versions match', async () => {
+  const { sameInLiveBooks } = await import('../server/services/assistantTurnHandler');
+  for (const [collection, type] of cases) {
+    const [link] = recordLinksFromTool('get_record', { collection, record: { id: 'r1', name: 'Record' } });
+    const base = { workspaceId: 'one', name: 'Record' };
+    const db = (data: unknown) => ({ collection: () => ({ doc: () => ({ get: async () => ({ data: () => data }) }) }) }) as never;
+    assert.equal((await sameInLiveBooks(db(base), db(base), 'one', [link]))[0].type, type);
+    assert.deepEqual(await sameInLiveBooks(db(base), db({ ...base, name: 'Changed' }), 'one', [link]), []);
+    assert.deepEqual(await sameInLiveBooks(db(undefined), db(base), 'one', [link]), []);
+    assert.deepEqual(await sameInLiveBooks(db({ ...base, workspaceId: 'other' }), db(base), 'one', [link]), []);
   }
 });

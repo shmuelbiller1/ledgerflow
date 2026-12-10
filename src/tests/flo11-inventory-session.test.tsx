@@ -121,8 +121,14 @@ test('restarting a guest session closes an open editor even when auth and book r
   assert.ok(await screen.findByText('Old guest chair'));
   fireEvent.click(screen.getByRole('button', { name: 'Edit item Old guest chair' }));
   assert.ok(await screen.findByRole('dialog'));
+  const requests: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => { requests.push(String(input)); return response([]); }) as typeof fetch;
+  act(() => endGuestDatabase());
+  assert.equal(screen.queryByRole('dialog'), null);
+  assert.ok(screen.getByText('Loading the sample company…'));
+  await act(async () => { await Promise.resolve(); });
+  assert.equal(requests.some(url => url.includes('/rest/v1/inventory')), false, 'closed sample must not fall through to live reads');
   act(() => {
-    endGuestDatabase();
     startGuestDatabase();
     initializeGuestDatabase({ workspaces: { guest: { id: 'guest', name: 'New sample' } }, inventory: { item1: { ...row('New guest chair', 'guest').data } } });
   });

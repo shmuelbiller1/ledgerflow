@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { useScopedRecord } from '../../hooks/useScopedRecord';
 import { workspaceActor } from '../../lib/guestActor';
+import { getIsoCurrency } from '../../lib/isoCurrencyReference';
+import { formatMoneyCode } from '../../lib/moneyFormat';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 
@@ -14,7 +16,20 @@ const records = {
   vendorCredit: { collection: 'vendorCredits', name: 'vendor credit', fields: [['Number', 'number'], ['Vendor', 'vendorName'], ['Date', 'date'], ['Status', 'status'], ['Reason', 'reason']] },
   asset: { collection: 'fixedAssets', name: 'asset', fields: [['Name', 'name'], ['Tag', 'assetTag'], ['Purchased', 'purchaseDate'], ['Location', 'location'], ['Status', 'status']] },
   loan: { collection: 'loans', name: 'loan', fields: [['Lender', 'lender'], ['Reference', 'reference'], ['Start date', 'startDate']] },
+  journalEntry: { collection: 'journalEntries', name: 'journal entry', fields: [['Description', 'description'], ['Date', 'date'], ['Reference', 'reference']] },
+  period: { collection: 'periods', name: 'period', fields: [['Period', 'periodId'], ['Start', 'startDate'], ['End', 'endDate'], ['Recorded status', 'status']] },
+  document: { collection: 'documents', name: 'document', fields: [['Name', 'name'], ['File type', 'mimeType'], ['Created', 'createdAt']] },
+  reconciliation: { collection: 'reconciliations', name: 'reconciliation', fields: [['Statement date', 'statementDate'], ['Recorded status', 'status'], ['Created', 'createdAt']] },
+  stockMove: { collection: 'stockMoves', name: 'stock move', fields: [['Item', 'itemName'], ['Date', 'date'], ['Kind', 'kind'], ['Purpose', 'purpose']] },
+  budget: { collection: 'budgets', name: 'budget', fields: [['Target type', 'targetType'], ['Target', 'targetId'], ['Period', 'period']] },
 } as const;
+const amountFields: Record<keyof typeof records, ReadonlyArray<readonly [string, string]>> = {
+  estimate: [], purchaseOrder: [['Recorded total', 'totalAmountCents']],
+  payment: [['Recorded amount', 'amountCents']], creditNote: [['Recorded amount', 'amountCents'], ['Recorded remaining', 'remainingCents']],
+  vendorCredit: [['Recorded amount', 'amountCents'], ['Recorded remaining', 'remainingCents']],
+  asset: [], loan: [['Recorded principal', 'principalCents']],
+  journalEntry: [], period: [], document: [], reconciliation: [], stockMove: [], budget: [],
+};
 type SimpleType = keyof typeof records;
 type SimpleRecord = { id: string; workspaceId?: string } & Record<string, unknown>;
 
@@ -32,8 +47,13 @@ function LinkedRecordPage({ type, id }: { type: SimpleType; id: string }) {
   const clear = useUIStore(s => s.clearFocusRecord);
   const direct = useScopedRecord<SimpleRecord>({ enabled: Boolean(id && workspaceId && actor), collection, id, workspaceId, sessionKey: actor });
   const record = direct.status === 'found' ? direct.record : undefined;
+  const code = typeof record?.currency === 'string' ? record.currency.trim().toUpperCase() : '';
+  const currency = getIsoCurrency(code);
+  // Recognize the code, then format using the app's fixed storage exponent (which can differ from ISO).
+  // Do not infer a book currency for old/malformed records.
+  const canShowAmount = Boolean(currency && currency.minorUnitDigits !== null);
   return <section className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6" aria-label={`Linked ${name}`}>
-    <button type="button" onClick={clear} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">Back to {name}s</button>
+    <button type="button" onClick={clear} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">Back to list</button>
     {(!workspaceId || !actor || direct.status === 'loading') && <p role="status">Loading the linked {name}…</p>}
     {direct.status === 'missing' && <p role="status">That {name} was not found in these books.</p>}
     {direct.status === 'error' && <div role="status">The linked {name} could not be checked. <button type="button" onClick={direct.retry} className="min-h-11 underline">Try again</button></div>}
@@ -42,8 +62,11 @@ function LinkedRecordPage({ type, id }: { type: SimpleType; id: string }) {
       <dl className="mt-4 space-y-2">{fields.map(([label, key]) => {
         const value = record[key];
         return typeof value === 'string' && value.trim() ? <div key={key}><dt className="text-sm text-[var(--muted)]">{label}</dt><dd className="whitespace-pre-wrap break-words"><bdi>{value}</bdi></dd></div> : null;
+      })}{canShowAmount && amountFields[type].map(([label, key]) => {
+        const value = record[key];
+        return typeof value === 'number' && Number.isSafeInteger(value) ? <div key={key}><dt className="text-sm text-[var(--muted)]">{label}</dt><dd><bdi>{formatMoneyCode(value, code)}</bdi></dd></div> : null;
       })}</dl>
-      <p className="mt-4 text-sm text-[var(--muted)]">This is a read-only live record. Figures, related records and actions are not shown here; return to the list to work with them.</p>
+      <p className="mt-4 text-sm text-[var(--muted)]">This is a read-only live record. Amounts are saved values and are omitted when their currency is missing or unrecognized. Related records, derived balances and actions are not shown here; return to the list to work with them.</p>
     </div>}
   </section>;
 }

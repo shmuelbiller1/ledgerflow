@@ -65,6 +65,31 @@ describe('FLO-12: twelve bank matches in one reviewed draft', { skip: !url && 'L
       assert.equal((await f.data(`bankLines/${pairs[3].line}`))?.status, 'unmatched');
     });
   }
+  test('all twelve reviewed matches can be accepted once, with no new ledger entries', { timeout: 60_000 }, async t => {
+    const { f, pairs, steps } = await setup(t, 'JPY');
+    const before = await f.count('transactions');
+    const draft = await f.change({ kind: 'add-batch', steps });
+    assert.equal(draft.steps.length, 12);
+    for (const pair of pairs) assert.equal((await f.data(`bankLines/${pair.line}`))?.status, 'unmatched');
+    const accepted = await f.change({ kind: 'accept', revision: draft.revision });
+    assert.equal(accepted.outcome, 'accepted');
+    assert.equal(accepted.accepted.length, 12);
+    for (const pair of pairs) {
+      const line = await f.data(`bankLines/${pair.line}`);
+      const entry = await f.data(`transactions/${pair.entry}`);
+      assert.equal(line?.status, 'matched');
+      assert.equal(line?.matchedTransactionId, pair.entry);
+      assert.equal(line?.amountCents, -pair.amount);
+      assert.equal(entry?.isCleared, true);
+      assert.equal(entry?.totalAmountCents, pair.amount);
+    }
+    assert.equal(await f.count('transactions'), before, 'matching does not post a new entry');
+    const retry = await f.change({ kind: 'accept', revision: draft.revision });
+    assert.equal(retry.outcome, 'review-changed');
+    assert.deepEqual(retry.accepted, []);
+    assert.equal(await f.count('transactions'), before);
+  });
+
   test('OpenAI-compatible wire carries twelve exact inputs to the sandbox and returns only draft status', { timeout: 60_000 }, async t => {
     const { f, pairs, steps } = await setup(t, 'USD');
     const requests: Array<{ tools?: Array<{ function: { name: string; parameters: Record<string, unknown> } }>; messages: Array<Record<string, unknown>> }> = [];

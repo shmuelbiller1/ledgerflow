@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { workspaceActor } from '../../lib/guestActor';
 import { defaultsMetadata, cleanDocumentDefaults } from '../../lib/documentDefaults';
 import { itemTradeFromForm } from '../../lib/itemTrade';
@@ -69,10 +70,15 @@ const parseBundleParts = (raw: FormDataEntryValue | null): BundlePart[] | undefi
 // A book or identity change remounts all local dialogs, undo state, and subscriptions. An old
 // item's dialog must never be submitted using the newly selected workspace.
 export default function Inventory() {
+  return <LinkedRecordBoundary types={['stockMove']}><InventorySessionBoundary /></LinkedRecordBoundary>;
+}
+
+function InventorySessionBoundary() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => workspaceActor(s)?.uid);
   const guest = useAuthStore(s => s.isGuest && !s.user);
   const guestKey = useGuestSessionKey();
+  if (guest && guestKey === 0) return <p role="status">Loading the sample company…</p>;
   return <InventoryForSession key={JSON.stringify([workspaceId, uid, guest ? guestKey : null])} />;
 }
 
