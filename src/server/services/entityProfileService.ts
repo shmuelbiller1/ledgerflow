@@ -9,6 +9,12 @@ import { workspaceRole } from '../../lib/periodLock';
 import { compactEntityProfiles, entityProfilesProblem, entityProfilesRevision, removedEntityProfiles, type EntityProfiles } from '../../lib/entityProfiles';
 import { writeServerAuditLog } from './auditLogService';
 
+/** The label keys of a set of profiles (sent or stored). */
+function labelKeysOf(profiles: unknown): string[] {
+  const labels = profiles && typeof profiles === 'object' ? (profiles as { labels?: unknown }).labels : undefined;
+  return labels && typeof labels === 'object' ? Object.keys(labels) : [];
+}
+
 export class EntityProfileError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);
@@ -23,8 +29,10 @@ export class EntityProfileError extends Error {
  * Callers that omit it (older API clients) still replace the whole set, as before; the preview says what goes.
  */
 export async function setEntityProfiles(db: Firestore, input: { workspaceId: string; uid: string; email?: string; profiles: unknown; revision?: string }, tx?: Transaction) {
-  const problem = entityProfilesProblem(input.profiles);
-  if (problem) throw new EntityProfileError(400, problem);
+  // a first check without the stored keys refuses a malformed request before any read; keys already stored are
+  // tolerated by the check inside the transaction (nit 4), so this one only rejects what that one would too
+  const shapeProblem = entityProfilesProblem(input.profiles, { storedKeys: labelKeysOf(input.profiles) });
+  if (shapeProblem) throw new EntityProfileError(400, shapeProblem);
   const profiles: EntityProfiles = compactEntityProfiles(input.profiles);
   // FLO-15: inside a command (a drafted step, or its replay at accept) the write joins that transaction
   return inTransaction(db, tx, async t => {
@@ -33,6 +41,8 @@ export async function setEntityProfiles(db: Firestore, input: { workspaceId: str
     if (!workspace) throw new EntityProfileError(404, 'Workspace not found');
     const role = workspaceRole(workspace, input.uid);
     if (role !== 'owner' && role !== 'accountant') throw new EntityProfileError(403, 'Only owners and accountants keep the entity profiles');
+    const problem = entityProfilesProblem(input.profiles, { storedKeys: labelKeysOf(workspace.entityProfiles) });
+    if (problem) throw new EntityProfileError(400, problem);
     if (input.revision !== undefined && input.revision !== entityProfilesRevision(workspace.entityProfiles || {})) {
       throw new EntityProfileError(409, 'The entity profiles changed since you read them. Reload them and save again.');
     }

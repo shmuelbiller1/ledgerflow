@@ -163,3 +163,14 @@ test('#644 review: the certificate check counts exactly the zero-tax sales the s
   const nostate = [...customers, { id: 'moved', metadata: { taxPlace: { country: 'US' } } }];
   assert.equal(certs(nostate, [exempt('e3', 'moved', { metadata: { taxPlace: { country: 'US', state: 'TX' } } } as Partial<UsSalesDocument>)]).status, 'attention');
 });
+
+test('D-36: a credit note saved with empty labels follows its invoice\'s seller into the Texas return', () => {
+  // i1 1,000.00 + 82.50; c1 100.00 + 8.25 with `dimensions: {}` and no lines → 82.50 − 8.25 = 74.25 collected
+  const r = usSalesTaxReturn({
+    registration: 'sales_tax:US-TX:3200', profiles, order: ['world'], customers, startDate: '2026-07-01', endDate: '2026-09-30',
+    invoices: [doc('i1', 'austin', 108250, 8250, [])],
+    creditNotes: [doc('c1', 'austin', 10825, 825, [], { dimensions: {}, invoiceId: 'i1' }), doc('c2', 'austin', 1000, 0, [], { dimensions: {} })],
+  });
+  // c2 names no invoice: empty labels leave it on the Israeli books, so it is not in this return
+  assert.deepEqual([r.taxCollectedCents, r.grossSalesCents, r.documentCount], [7425, 90000, 2]);
+});

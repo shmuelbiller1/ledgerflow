@@ -267,6 +267,23 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         throw new LedgerPostingError(403, `Forbidden: Entity ${entityMutation.docId} does not belong to authorized workspace.`);
       }
     }
+    // SEC-2: authority over a document does not grant authority over a different
+    // workspace's customer/vendor. Check the merged record here, not only the
+    // incoming fields or the preflight snapshot, before any ledger/audit write.
+    if (entityRef && entityMutation.action !== 'delete'
+      && ['invoices', 'bills', 'creditNotes', 'vendorCredits'].includes(entityMutation.collection)) {
+      const document = { ...existingEntity, ...entityMutation.data };
+      for (const [field, collection] of [['customerId', 'customers'], ['vendorId', 'vendors']] as const) {
+        const parentId = document[field];
+        if (typeof parentId !== 'string' || !parentId) continue;
+        const parent = await t.get(db.collection(collection).doc(parentId));
+        // Unresolved legacy/staged party IDs keep their existing behavior. A real
+        // party (including one with a corrupt/missing workspace) must belong here.
+        if (parent.exists && parent.data()?.workspaceId !== wsId) {
+          throw new LedgerPostingError(403, 'The referenced party is not in this workspace.');
+        }
+      }
+    }
     // EG-5: the credit limit (documentPostService), with what this transaction reads; fresh on each attempt
     const extra = options.beforeWrite ? await options.beforeWrite(t, { existingEntity, workspace: wsNow }) : {};
     // DEP-1: an invoice made from an estimate/order never takes the order past its total — the

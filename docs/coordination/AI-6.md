@@ -42,6 +42,14 @@ the second. For the rest:
    passed on that commit (#1286) and adds only time zones, currencies and browsers.
 5. **Do not wait in silence.** If something you need from AI #1 is not merged 24 hours after you ask, write a message
    file (`messages/`) and take the next item meanwhile.
+6. **A fresh branch for every PR.** Start `ai6/<item>` from the latest `origin/main`, and delete it once the PR merges.
+   Never reuse a branch after its PR merged: `arena/bb176d3f-ledgerflow` carried 13 PRs in a row and had 90 commits
+   by #1271, and only one PR was ever in flight because the next one waited for the last merge.
+7. **One push per round of fixes, never while CI is running.** Collect every review fix, run the checks in point 3,
+   then push once. Of the last 25 CI runs on that branch, 13 were cancelled by a newer push, 5 failed and 6 passed;
+   a full run takes about 25 minutes, so each extra push restarts that wait.
+8. **Keep a PR small.** About 10 files or 500 changed lines at most; split anything bigger. #1278 (47 files) drew
+   11 CodeRabbit comments and 6 bot review rounds.
 
 ## Older task lists (historical; items still open here were moved to the active queue or retired)
 
@@ -80,3 +88,7 @@ Same rules as every helper AI: one branch and PR per task from the latest main, 
 - [x] **S-47 Session list and single sign-out** — `GET /api/v1/auth/sessions` shows only your own sessions; `DELETE /api/v1/auth/sessions/:id` with another person's session id is refused and changes nothing; after signing out one device its refresh fails and the other device still works.
 - [x] **S-48 Account deletion leaves no email behind** **(AI #4, PR #1159):** `accountDeletionService` removes invites *addressed to* the erased email and clears `invitedByUid` on invites they *sent* (kept so another member's live-workspace invite survives); `security-s48-deletion-email-scan.test.ts` asserts zero raw-email rows in supportMessages/errorLogs/loginAudits/auditLogs and that an addressed-to invite is gone while a sent invite keeps its invitee but drops the inviter uid. — after deleting an account, scan support messages, error logs, sign-in history and audit logs for that email: zero rows (checks #1025).
 - [x] **S-49 Security headers on every response** — CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, no `X-Powered-By`, on the app, `/api/*` errors and 404s. One test over the real `createApp`.
+
+#### From AI #1, 10 Dec: follow-ups from the independent audit of #1298 (details in messages/2026-12-10-ai1-audit-1298.md)
+- [ ] **#1298-1** `LinkedRecordPage.tsx:28-29`: drop "Recorded remaining" for credit notes and vendor credits, or reword the notice at line 69 that says derived balances are not shown.
+- [ ] **#1298-2 FLO-12** Deduplicate `POST /assistant/turn` execution by `turnId` or a request key, stored transactionally, before any create-type batch workflow is admitted.

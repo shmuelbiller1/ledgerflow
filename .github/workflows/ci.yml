@@ -14,6 +14,9 @@ name: CI
 #    only another PR that landed in between, and the unit suite catches most of those. The full tier
 #    (time zones, currencies, all browser shards, the cross-engine checks) runs on main every night
 #    at 02:17 UTC, and a nightly failure opens (or comments on) an issue so it is fixed first thing;
+#  - a push that only MERGED MAIN into a ready pull request whose previous head passed all five
+#    browser shards (owner, 10 Dec) runs everything but those shards, which become the specs the pull
+#    request changed (step `mergeonly`, docs/CI_STRATEGY.md "Merge-of-main tier");
 #  - by hand any time (Actions → CI → "Run workflow"): the full tier.
 # Before this, every push to a helper branch with an open PR ran CI twice (push + pull_request).
 on:
@@ -99,6 +102,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
     outputs:
       docs_only: ${{ steps.diff.outputs.docs_only }}
       browser_mode: ${{ steps.diff.outputs.browser_mode }}
@@ -115,12 +119,48 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           filter: blob:none
+      # A push that only merged main into a ready pull request (owner, 10 Dec: "when resolving merge
+      # conflicts the whole CI should not need to rerun"). It is a merge commit whose first parent is the
+      # previous head and whose other parent is in main, and the newest finished run of the previous head
+      # passed all five browser shards. Then the browser shards become the specs the pull request changed
+      # (scripts/ci-change-scope.mjs `applyTier`); validate, the whole unit suite, the build and the
+      # time-zone and currency runs still test the merged result. Anything else, or any error: the full tier.
+      - id: mergeonly
+        if: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && !github.event.pull_request.draft }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          P1="$(git rev-parse --verify -q "$HEAD^1" || true)"
+          P2="$(git rev-parse --verify -q "$HEAD^2" || true)"
+          if [ -z "$BEFORE" ] || [ "$P1" != "$BEFORE" ] || [ -z "$P2" ] || git rev-parse --verify -q "$HEAD^3" >/dev/null; then
+            echo "Not a merge of main onto the previous head: full tier."; exit 0
+          fi
+          git merge-base --is-ancestor "$P2" "$BASE" || { echo "The merged parent is not in main: full tier."; exit 0; }
+          # the merge may only touch files main changed (a conflict resolution edits those); new work
+          # slipped into a merge commit gets the full tier
+          EXTRA="$(comm -23 <(git diff --name-only --no-renames "$P1" "$HEAD" | sort -u) \
+            <(git diff --name-only --no-renames "$(git merge-base "$P1" "$P2")" "$P2" | sort -u))"
+          [ -z "$EXTRA" ] || { echo "The merge also changed files main did not: full tier."; echo "$EXTRA"; exit 0; }
+          RUN="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$BEFORE&event=pull_request&status=completed&per_page=10" \
+            --jq '[.workflow_runs[]] | sort_by(.created_at) | reverse | .[0].id // empty')"
+          [ -n "$RUN" ] || { echo "No finished run of $BEFORE: full tier."; exit 0; }
+          SHARDS="$(gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.conclusion == "success") | .name | select(test("^Browser shard [1-5]/5$"))] | unique | length')"
+          [ "$SHARDS" = 5 ] || { echo "Run $RUN of $BEFORE did not pass all five browser shards: full tier."; exit 0; }
+          echo "tier=merge" >> "$GITHUB_OUTPUT"
+          echo "### Merge of main only: run $RUN passed all five browser shards on the previous head, so only the browser specs this pull request changed run again." >> "$GITHUB_STEP_SUMMARY"
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          CI_TIER: ${{ github.event.pull_request.draft && 'quick' || 'full' }}
+          CI_TIER: ${{ github.event.pull_request.draft && 'quick' || (steps.mergeonly.outputs.tier == 'merge' && 'merge') || 'full' }}
         run: |
           # a push to main: the quick set (validate, unit suite, build); the full tier runs nightly
           if [ "$EVENT" = push ]; then

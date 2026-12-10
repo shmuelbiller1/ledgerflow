@@ -134,7 +134,8 @@ function ScopedEntityProfiles() {
    */
   async function persist(submitted: Submitted): Promise<boolean> {
     if (!workspace || !uid) return false;
-    const problem = entityProfilesProblem(submitted.target === 'books' ? { books: submitted.draft } : { labels: { [submitted.target]: submitted.draft } });
+    // keys already stored are kept as they are, even from before keys had to be dimension:node (nit 4)
+    const problem = entityProfilesProblem(submitted.target === 'books' ? { books: submitted.draft } : { labels: { [submitted.target]: submitted.draft } }, { storedKeys: Object.keys(profiles.labels || {}) });
     if (problem) throw new Error(problem);
     // Refresh and preserve unrelated profiles instead of submitting an old whole-workspace cache.
     const fresh = await getDoc(doc(db, 'workspaces', workspace.id));
@@ -143,13 +144,14 @@ function ScopedEntityProfiles() {
     const data = fresh.data(), latest = (data.entityProfiles || {}) as EntityProfiles;
     const currentRole = data.uid === uid ? 'owner' : data.roles?.[uid];
     if (currentRole !== 'owner' && currentRole !== 'accountant') throw new Error(copy.onlyWriters);
-    if (entityProfilesProblem(latest)) throw new Error(copy.staleProfiles);
+    const storedKeys = Object.keys(latest.labels || {});
+    if (entityProfilesProblem(latest, { storedKeys })) throw new Error(copy.staleProfiles);
     if (JSON.stringify(own(submitted.target, latest)) !== JSON.stringify(submitted.original)) throw new Error(copy.conflict);
     const next: EntityProfiles = submitted.target === 'books'
       ? { ...latest, books: submitted.draft }
       : { ...latest, labels: { ...latest.labels, [submitted.target]: submitted.draft } };
     // the whole set is checked too: all logos together have a cap that one profile alone cannot see
-    const setProblem = entityProfilesProblem(next);
+    const setProblem = entityProfilesProblem(next, { storedKeys });
     if (setProblem) throw new Error(setProblem);
     if (!current()) return false;
     const active = useAuthStore.getState(), activeWorkspace = active.getCurrentWorkspace();
@@ -169,7 +171,7 @@ function ScopedEntityProfiles() {
       token,
     }).catch((reason: unknown) => { throw reason instanceof ServerCommandError && reason.status === 409 ? new Error(copy.conflict) : reason; });
     if (!current()) return false;
-    if (result.status !== 'success' || entityProfilesProblem(result.profiles)) throw new Error(copy.serverUnreadable);
+    if (result.status !== 'success' || entityProfilesProblem(result.profiles, { storedKeys: Object.keys(result.profiles?.labels || {}) })) throw new Error(copy.serverUnreadable);
     const auth = useAuthStore.getState();
     auth.setWorkspaces(auth.workspaces.map(row => row.id === workspace.id ? { ...row, entityProfiles: result.profiles } : row));
     return true;
@@ -184,7 +186,7 @@ function ScopedEntityProfiles() {
     finally { pending.current = false; if (current()) setBusy(false); }
   }
   if (!workspace) return <p>{copy.noWorkspace}</p>;
-  const unreadable = entityProfilesProblem(profiles);
+  const unreadable = entityProfilesProblem(profiles, { storedKeys: Object.keys(profiles.labels || {}) });
   if (unreadable) return <section aria-label={copy.title} data-testid="entity-profiles" className="p-4"><h2>{copy.title}</h2><p role="alert">{copy.notReadable(unreadable)}</p></section>;
   const selected = own(target) || {};
   const addressText = selected.address ? [selected.address.line1, selected.address.line2, selected.address.city, selected.address.region, selected.address.postalCode, selected.address.country].filter(Boolean).join(', ') : '';
