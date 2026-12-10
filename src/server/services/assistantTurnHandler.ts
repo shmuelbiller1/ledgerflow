@@ -170,11 +170,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       if (claim.kind !== 'claimed') return sendClaim(res, claim);
       execution = claim.execution;
     }
+    const runTurn = async () => {
     const reply = async (body: Record<string, unknown>, status = 200) => {
-      if (execution) {
-        try { await completeTurn(live.pool, execution, status, body); }
-        catch { throw new CommandRefusal('The turn may have drafted changes, but its answer could not be saved. Review the draft before starting another turn.', 503, 'TURN_UNCERTAIN'); }
-      }
+      if (execution) await completeTurn(live.pool, execution, status, body);
       else if (turnId) {
         await saveTurnResult(live.pool, workspaceId, user.uid, turnId, body)
           .catch((err: unknown) => console.warn('[assistant] turn result save failed:', err instanceof Error ? err.message : String(err)));
@@ -335,6 +333,12 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       path: metric.path,
       usage: after,
     });
+    };
+    try { return await runTurn(); }
+    catch (error) {
+      if (execution) return res.status(503).json({ status: 'error', code: 'TURN_UNCERTAIN', message: 'The turn may have drafted changes. Review the draft before starting another turn.' });
+      throw error;
+    }
   };
 }
 

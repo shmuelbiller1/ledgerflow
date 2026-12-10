@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "81e200d8bd53fbc5ee49aeda90db749862377a12",
+  "sourceRevision": "d1505241b0a5a59414b842ab54d7e246bcd5a91d",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -48922,7 +48922,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurnHandler.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurnHandler.ts",
-      "line": 289,
+      "line": 287,
       "operation": "client.models.generateContent",
       "fingerprint": "5743ebae0e94b745e697e15bf6e976e690787c75fb6ca0801cf958453e742ad0",
       "policy": "outbound-unreviewed",

@@ -79,6 +79,22 @@ test('concurrent turn retries do not invoke a second provider or create a second
   assert.equal((await call(f.sandboxId, '/assistant/turn', { question, turnId })).json.code, 'TURN_EXPIRED');
   assert.equal(calls, 4, 'an expired answer does not allow re-execution');
   assert.equal((await call(f.sandboxId, '/assistant/turn', { question })).json.code, 'TURN_ID_REQUIRED');
+
+  // A database failure after the provider must direct the person to the draft, not suggest a blind retry.
+  const originalQuery = db.pool.query;
+  db.pool.query = new Proxy(originalQuery, { apply(target, self, args) {
+    if (typeof args[0] === 'string' && args[0].includes("set state = 'completed'")) throw new Error('injected reply storage failure');
+    return Reflect.apply(target, self, args);
+  } });
+  t.after(() => { db.pool.query = originalQuery; });
+  const failedId = randomUUID(), failedQuestion = 'Explain my work today.';
+  const failure = await call(f.sandboxId, '/assistant/turn', { question: failedQuestion, turnId: failedId });
+  db.pool.query = originalQuery;
+  assert.equal(failure.status, 503);
+  assert.equal(failure.json.code, 'TURN_UNCERTAIN');
+  assert.match(String(failure.json.message), /Review the draft/);
+  assert.equal((await call(f.sandboxId, '/assistant/turn', { question: failedQuestion, turnId: failedId })).json.code, 'TURN_IN_PROGRESS');
+  assert.equal(calls, 5, 'a failed completion never runs the provider a second time');
 });
 
 test('draft marker commits with the overlay, and an interrupted execution is never taken over', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
