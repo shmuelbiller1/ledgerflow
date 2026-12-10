@@ -172,3 +172,28 @@ test('execution claims are server-only and participate in person and workspace e
   await forgetWorkspace(db.pool, f.workspaceId);
   assert.equal((await db.pool.query('select 1 from assistant."turnExecutions" where sandbox_id = $1', [f.sandboxId])).rowCount, 0);
 });
+
+test('the same person cannot reuse a turn ID in another workspace', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, async t => {
+  const { claimTurn, readExecution } = await import('../server/services/assistantTurnExecution');
+  const f = await sandboxFixture(db, t, { prefix: 'flo12twobooks' });
+  const otherWorkspace = f.id('other-workspace');
+  await db.doc(`workspaces/${otherWorkspace}`).create({ uid: f.owner.uid, members: [f.owner.uid], name: 'Other books', currency: 'USD' });
+  const other = await openSandbox({ user: f.owner } as UserRequest, otherWorkspace, db);
+  t.after(async () => {
+    await db.pool.query('delete from sandbox.sandboxes where workspace_id = $1', [otherWorkspace]);
+    await db.doc(`workspaces/${otherWorkspace}`).delete();
+  });
+  const turnId = randomUUID();
+  const first = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, turnId };
+  const second = { workspaceId: otherWorkspace, userId: f.owner.uid, sandboxId: other.id, turnId };
+  assert.equal((await claimTurn(db.pool, first, 'Check these books')).kind, 'claimed');
+  assert.deepEqual(await claimTurn(db.pool, second, 'Check these books'), { kind: 'mismatch' });
+  assert.equal(await readExecution(db.pool, second), null, 'another workspace cannot read the first workspace answer or status');
+  const racedId = randomUUID();
+  const raced = await Promise.all([
+    claimTurn(db.pool, { ...first, turnId: racedId }, 'Check these books'),
+    claimTurn(db.pool, { ...second, turnId: racedId }, 'Check these books'),
+  ]);
+  assert.deepEqual(raced.map(result => result.kind).sort(), ['claimed', 'mismatch']);
+  assert.equal((await db.pool.query('select 1 from assistant."turnExecutions" where user_id = $1 and turn_id = $2', [f.owner.uid, racedId])).rowCount, 1);
+});

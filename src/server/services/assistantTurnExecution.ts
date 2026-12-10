@@ -44,7 +44,7 @@ export async function claimTurn(pool: Pool, binding: Omit<TurnExecution, 'attemp
     } else {
       const { rows: [count] } = await client.query<{ n: number }>('select count(*)::int as n from assistant."turnExecutions" where sandbox_id = $1', [binding.sandboxId]);
       if (count.n >= 1000) throw new CommandRefusal('This draft has reached its turn limit. Open a new draft.', 409, 'TURN_LIMIT');
-      // A UUID reused against another sandbox may race: the primary key still permits only one winner.
+      // Reuse across sandboxes or workspaces may race: the person/turn unique index permits only one winner.
       const inserted = await client.query(`insert into assistant."turnExecutions" (workspace_id,user_id,turn_id,sandbox_id,request_hash,attempt_id)
         values ($1,$2,$3,$4,$5,$6) on conflict do nothing`, [binding.workspaceId, binding.userId, binding.turnId, binding.sandboxId, hash, attemptId]);
       result = inserted.rowCount === 1 ? { kind: 'claimed', execution: { ...binding, attemptId } } : { kind: 'mismatch' };
