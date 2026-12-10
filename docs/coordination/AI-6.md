@@ -90,5 +90,5 @@ Same rules as every helper AI: one branch and PR per task from the latest main, 
 - [x] **S-49 Security headers on every response** — CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, no `X-Powered-By`, on the app, `/api/*` errors and 404s. One test over the real `createApp`.
 
 #### From AI #1, 10 Dec: follow-ups from the independent audit of #1298 (details in messages/2026-12-10-ai1-audit-1298.md)
-- [ ] **#1298-1** `LinkedRecordPage.tsx:28-29`: drop "Recorded remaining" for credit notes and vendor credits, or reword the notice at line 69 that says derived balances are not shown.
+- [~] **#1298-1** `LinkedRecordPage.tsx:28-29`: drop "Recorded remaining" for credit notes and vendor credits, or reword the notice at line 69 that says derived balances are not shown. Follow-up prepared: removed the saved remaining figures; pending independent review and merge.
 - [ ] **#1298-2 FLO-12** Deduplicate `POST /assistant/turn` execution by `turnId` or a request key, stored transactionally, before any create-type batch workflow is admitted.
