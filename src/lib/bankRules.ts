@@ -104,7 +104,7 @@ export function suggestFromRules(rules: AutoRule[], line: BankRuleLine, context:
     const labels: Array<[string, string | undefined]> = [['project', rule.action?.targetProject], ['class', rule.action?.targetClass], ['location', rule.action?.targetLocation]];
     for (const [key, value] of labels) {
       const name = typeof value === 'string' ? value.trim() : '';
-      if (name && !(key in out.dimensions)) out.dimensions[key] = setLineDimension({} as TransactionLine, key, name, context.nodes ? [...context.nodes] : undefined).dimensions?.[key] || name;
+      if (name && !(key in out.dimensions)) out.dimensions[key] = setLineDimension({} as TransactionLine, key, name, context.nodes as DimensionNode[] | undefined).dimensions?.[key] ?? name;
     }
     if (rule.stopProcessingOnMatch) break;
   }

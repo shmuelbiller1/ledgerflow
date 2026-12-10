@@ -44,7 +44,18 @@ export async function loadBankRuleInputs(db: Firestore, reader: Reader | null, w
     ...customersSnap.docs.map(d => ({ id: d.id, kind: 'customer' as const })),
     ...vendorsSnap.docs.map(d => ({ id: d.id, kind: 'vendor' as const })),
   ];
-  const nodes = nodesSnap.docs.map(d => ({ ...(d.data() as DimensionNode), id: d.id }));
+  // a node's row id is `<workspace>_<dimension>_<node id>`; the node id is the row's own `id` (as balanceService reads it)
+  let nodes: DimensionNode[] = nodesSnap.docs.map(d => {
+    const raw = d.data() as Partial<DimensionNode>;
+    return { ...raw, id: typeof raw.id === 'string' && raw.id ? raw.id : d.id } as DimensionNode;
+  });
+  if (nodes.length === 0) {
+    // older workspaces keep their labels on the workspace record (as the browser and balanceService fall back to)
+    const ref = db.collection('workspaces').doc(workspaceId);
+    const wsSnap = reader ? await reader.get(ref) : await ref.get();
+    const legacy = (wsSnap.data() as { dimensionNodes?: DimensionNode[] } | undefined)?.dimensionNodes;
+    if (Array.isArray(legacy)) nodes = legacy;
+  }
   return { rules, context: { accounts, contacts, nodes } };
 }
 
