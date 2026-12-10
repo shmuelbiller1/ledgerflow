@@ -18,6 +18,7 @@ export default {
   tempDirName: `work/stryker-tax-${name}-tmp`,
   jsonReporter: { fileName: `work/mutation-tax-${name}/mutation.json` },
   htmlReporter: { fileName: `work/mutation-tax-${name}/index.html` },
-  ignorePatterns: [...tax.ignorePatterns, '!scripts/tax-mutation-groups.mjs'],
+  // the sandbox already copies scripts/tax-mutation-groups.mjs (stryker.tax.config.mjs: test-tax-mutation.mjs imports it)
+  ignorePatterns: tax.ignorePatterns,
   thresholds: { high: 95, low: 90, break: group.break },
 };
