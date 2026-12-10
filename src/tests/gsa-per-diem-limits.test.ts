@@ -1,6 +1,7 @@
 /**
- * The GSA per diem import's two size limits, at the limit itself: a file of exactly 12,000,000 characters, and one of
- * exactly 50,000 locality rows, are both read. The refusals just over each limit are in
+ * The GSA per diem import's two size limits, at the limit itself. A file of exactly 12,000,000 characters is read.
+ * So is a file of 50,001 parsed rows: the limit counts the header, so that is 1 header and 50,000 data rows. This
+ * runs against the unmutated source and generates no mutants. It would fail if either limit's `>` became `>=`. The refusals just over each limit are in
  * tax-mutation-gold-d36-us-a-gsa.test.ts. This file is not in the us-a Stryker group because reading 12 M characters
  * takes about 2 s, and the group's runner would pay that for every mutant.
  */

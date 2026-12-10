@@ -74,5 +74,6 @@ test('item bundle and unit settings retain mixed text, validate quantities and w
  await expect(dialog.getByText('Automatic expansion into invoice lines is not available here',{exact:false})).toBeVisible();
  await unit.scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('inventory-item-settings.png')});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ page.once('dialog',d=>d.accept());
  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(page.getByRole('button',{name:'Edit fixture',exact:true})).toBeFocused();
 });
