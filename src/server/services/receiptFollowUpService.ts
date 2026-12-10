@@ -22,7 +22,7 @@ function workspaceRows<T extends Record<string, unknown>>(
 ): Promise<{ rows: T[]; complete: boolean }> {
   return db.collection(collectionName)
     .where('workspaceId', '==', workspaceId)
-    .orderBy('id', 'asc')
+    .orderBy('__name__', 'asc')
     .limit(RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1)
     .get()
     .then(snapshot => ({

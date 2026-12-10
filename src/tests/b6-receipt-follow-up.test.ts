@@ -2,24 +2,26 @@ import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
 import crypto from 'node:crypto';
 import type { Firestore } from '../server/db/pgFirestore';
-import { receiptBillLinkage } from '../lib/receiptBillLinkage';
 import { loadReceiptFollowUp, RECEIPT_FOLLOW_UP_COLLECTION_CAP } from '../server/services/receiptFollowUpService';
 import { startOwnerApp, signTestJwt } from './helpers/liveApiServer';
 
 function fakeDb(rowsByCollection: Record<string, Array<{ id: string; data: Record<string, unknown> }>>, attachments: unknown[], truncatedCollections: string[] = []) {
-  const calls: Array<{ collection: string; workspaceId?: string; limit?: number }> = [];
+  const calls: Array<{ collection: string; workspaceId?: string; limit?: number; orderBy?: string }> = [];
   const db = {
     tableSource(collectionName: string) { return `public.${collectionName}`; },
     collection(collectionName: string) {
-      const call: { collection: string; workspaceId?: string; limit?: number } = { collection: collectionName };
+      const call: { collection: string; workspaceId?: string; limit?: number; orderBy?: string } = { collection: collectionName };
       calls.push(call);
       const query: Record<string, (...args: unknown[]) => unknown> = {};
       query.where = (field: unknown, _op: unknown, value: unknown) => { if (field === 'workspaceId') call.workspaceId = String(value); return query; };
-      query.orderBy = () => query;
+      query.orderBy = (field: unknown) => { call.orderBy = String(field); return query; };
       query.limit = (value: unknown) => { call.limit = Number(value); return query; };
       query.get = async () => {
         const selected = (rowsByCollection[collectionName] || []).filter(row => row.data.workspaceId === call.workspaceId);
-        const limited = selected.slice(0, call.limit);
+        const ordered = call.orderBy && call.orderBy !== '__name__'
+          ? selected.filter(row => row.data[call.orderBy!] !== undefined)
+          : selected;
+        const limited = ordered.slice(0, call.limit);
         return { size: truncatedCollections.includes(collectionName) ? RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1 : limited.length,
           docs: limited.map(row => ({ id: row.id, data: () => row.data })) };
       };
@@ -79,11 +81,11 @@ test('B-6 receipt follow-up selects only aged unmatched bill receipts and sorts 
   assert.equal(result.rows[0].amountCents, 100_000);
   assert.equal(result.truncated, false);
   assert.ok(Object.values(result.complete).every(Boolean));
-  assert.deepEqual(data.calls.map(call => [call.collection, call.workspaceId, call.limit]), [
-    ['bills', 'book-A', RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1],
-    ['paymentAllocations', 'book-A', RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1],
-    ['payments', 'book-A', RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1],
-    ['bankLines', 'book-A', RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1],
+  assert.deepEqual(data.calls.map(call => [call.collection, call.workspaceId, call.orderBy, call.limit]), [
+    ['bills', 'book-A', '__name__', RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1],
+    ['paymentAllocations', 'book-A', '__name__', RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1],
+    ['payments', 'book-A', '__name__', RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1],
+    ['bankLines', 'book-A', '__name__', RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1],
   ]);
 });
 
@@ -165,46 +167,7 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
     const body = await response.json() as { status: string; data?: ReceiptFollowUpResultLike };
     assert.equal(response.status, 200, JSON.stringify(body));
     assert.equal(body.status, 'success');
-    const sourceRecords = await Promise.all(['documents', 'bills', 'paymentAllocations', 'payments', 'bankLines'].map(async collectionName => {
-      const snapshot = await db.collection(collectionName).where('workspaceId', '==', workspaceId).get();
-      const rows: Array<Record<string, unknown>> = snapshot.docs.map(row => ({
-        ...(row.data() as Record<string, unknown>), id: row.id,
-      }));
-      return { collectionName, rows };
-    }));
-    const source = (collectionName: string) => sourceRecords.find(item => item.collectionName === collectionName)?.rows || [];
-    const serviceProjection = await loadReceiptFollowUp(db, workspaceId);
-    const attachmentProjection = await db.readRows<{
-      id: string; linkedId: string | null; fileName: string | null; createdAt: string | null;
-    }>(`select id, data->>'linkedId' as "linkedId", data->>'name' as "fileName", data->>'createdAt' as "createdAt"
-         from ${db.tableSource('documents')}
-        where workspace_id = $1
-          and data->>'linkedCollection' = 'bills'
-          and nullif(data->>'fileUrl', '') is not null
-        order by (data->>'createdAt') asc nulls first, id asc
-        limit $2`, [workspaceId, RECEIPT_FOLLOW_UP_COLLECTION_CAP + 1]);
-    const linkage = receiptBillLinkage({
-      bills: source('bills') as never,
-      receipts: source('documents') as never,
-      allocations: source('paymentAllocations') as never,
-      payments: source('payments') as never,
-      bankLines: source('bankLines') as never,
-      complete: { receipts: true, allocations: true, bankLines: true },
-      asOf: body.data?.asOf?.slice(0, 10) || new Date().toISOString().slice(0, 10),
-    });
-    const sources = sourceRecords.map(({ collectionName, rows }) => ({
-      collectionName,
-      rows: rows.map(data => Object.fromEntries(['id', 'workspaceId', 'linkedCollection', 'linkedId', 'createdAt', 'fileUrl', 'status', 'kind',
-        'date', 'amountCents', 'documentId', 'documentType', 'sourceType', 'sourceId', 'paymentId', 'transactionId']
-        .filter(key => key !== 'fileUrl' || Boolean(data[key]))
-        .filter(key => data[key] !== undefined)
-        .map(key => [key, key === 'fileUrl' ? '[present]' : data[key]]))),
-    }));
-    const chains = linkage.chains.map(chain => ({
-      billId: chain.billId, moneyStatus: chain.money.status, settlements: chain.money.settlements,
-      paymentIds: chain.money.paymentIds, bankStatus: chain.bank.status,
-    }));
-    assert.equal(body.data?.rows.length, 1, JSON.stringify({ body, serviceProjection, sources, attachmentProjection, chains }));
+    assert.equal(body.data?.rows.length, 1, JSON.stringify(body));
     assert.equal(body.data?.rows[0].attachmentId, `${workspaceId}_receipt`);
     assert.equal(body.data?.rows[0].bankStatus, 'unmatched');
     assert.equal(body.data?.rows[0].amountCents, 100_000);
@@ -214,5 +177,4 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
 
 interface ReceiptFollowUpResultLike {
   rows: Array<{ attachmentId: string; bankStatus: string; amountCents: number | null }>;
-  asOf?: string;
 }
