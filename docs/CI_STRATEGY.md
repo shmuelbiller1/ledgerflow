@@ -47,6 +47,37 @@ request, 12 failed and 22 passed. Every one of them started 27 jobs, about 140 r
 repository that runs about 20 jobs at a time. Successful runs took a median of 21 minutes (11–49), most jobs
 waiting about 5 minutes for a runner. The intermediate pushes were the queue.
 
+## Merge-of-main tier (owner, 10 Dec 2026)
+
+The owner asked: "when resolving merge conflicts the whole CI should not need to rerun." A push to a ready pull request runs the `merge` tier when all four of these hold (`changes` job, step `mergeonly`):
+1. The push is a two-parent merge commit, and its first parent is the previous head (`github.event.before`).
+2. Its other parent is in main.
+3. Compared with the previous head, the merge touches only files main itself changed. A conflict resolution edits only those files; new work slipped into a merge commit fails this check.
+4. The newest finished CI run of the previous head passed all five browser shards.
+
+**What the merge tier runs.** Everything still tests the merged result:
+- validate;
+- the whole unit suite;
+- the build;
+- the time-zone and currency runs. These were already limited to the tests the pull request's own diff reaches.
+
+Only the five browser shards and the cross-engine run shrink, to the browser specs the pull request changed (as in the draft tier).
+
+**Why this is safe enough.**
+- The pull request's own browser surface passed all five shards on its previous head.
+- What main brought passed them in its own pull request.
+- The nightly full tier on main runs everything again.
+
+This is the same trade-off a push to main already makes.
+
+**Fallback.** Any other push, or any error in the check (the step is `continue-on-error`), runs the full tier.
+
+**Where it is defined and tested.**
+- `scripts/ci-change-scope.mjs` `applyTier(scope, 'merge')`.
+- `scripts/ci-change-scope.test.mjs` pins both the plan and the workflow wiring.
+
+**Measured on 10 Dec, #1287.** The conflict-resolving merge changed 62 files, all of them files main had changed, so it qualifies as a merge-of-main push.
+
 ## Nightly full tier and balanced browser shards (owner, 9 Dec 2026)
 
 **A push to main runs the quick set** (validate, the whole unit suite, the production build and its
