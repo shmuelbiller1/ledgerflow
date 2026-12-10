@@ -105,8 +105,10 @@ test('a refused vendor.create command keeps the vendor form draft open', async (
   const name = screen.getByLabelText('Vendor Name') as HTMLInputElement;
   fireEvent.change(name, { target: { value: 'Retain this vendor' } });
   await act(async () => { fireEvent.submit(name.closest('form')!); });
-  await waitFor(() => assert.equal(calls.length, 1));
-  assert.equal(calls[0].url, '/api/v1/commands/vendor.create');
+  // the page also reads (the vendor uploads inbox); the refused write is the one command sent
+  const commands = () => calls.filter(call => call.url.includes('/api/v1/commands/'));
+  await waitFor(() => assert.equal(commands().length, 1));
+  assert.equal(commands()[0].url, '/api/v1/commands/vendor.create');
   assert.ok(screen.getByRole('dialog', { name: 'Add Vendor' }));
   assert.equal((screen.getByLabelText('Vendor Name') as HTMLInputElement).value, 'Retain this vendor');
 });

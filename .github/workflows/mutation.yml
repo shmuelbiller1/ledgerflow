@@ -85,3 +85,33 @@ jobs:
           name: mutation-report-tax-rules
           path: work/mutation-tax-rules/
           if-no-files-found: ignore
+
+  # D-36 (rest): the other 82 files of src/lib/tax and src/lib/rules, one job per group of
+  # scripts/tax-mutation-groups.mjs (stryker.tax-d36.config.mjs): each group has its own files, its own suites
+  # and its own gate (`break` in the groups file, may only go up), so no job nears the hour.
+  stryker-tax-d36:
+    name: Stryker on the tax and rules group ${{ matrix.group }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [il-books-uniform, il-books-forms, rules-tools, rules-packs, us-a, us-b, il-tax, intl]
+    env:
+      LF_TAX_MUTATION_SET: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:mutation:tax-d36
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mutation-report-tax-${{ matrix.group }}
+          path: work/mutation-tax-${{ matrix.group }}/
+          if-no-files-found: ignore

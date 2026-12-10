@@ -27,6 +27,7 @@ import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { isLockedDate } from '../../lib/periodLock';
 import { formatRate } from '../../lib/rateFormat';
 import { lineLabel } from '../../lib/canonicalLineDimensions';
+import { lineLabelText, withLineLabel } from '../../lib/dimensionUtils';
 
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -141,8 +142,9 @@ const TransactionRow = React.memo(({
     if (!account || !categoryLine) return;
     onUpdate?.(tx.id, { lines: (tx.lines || []).map(l => (l === categoryLine ? { ...l, accountId: account.id, accountName: account.name } : l)) });
   };
+  // ARCH-2: through each line's map, so the ledger door does not put the old map value back over the edit
   const setOnLines = (field: 'class' | 'location', value: string | number) =>
-    onUpdate?.(tx.id, { lines: (tx.lines || []).map(l => ({ ...l, [field]: String(value) || undefined })) });
+    onUpdate?.(tx.id, { lines: (tx.lines || []).map(l => withLineLabel(l, field, String(value), dimensionNodes)) });
 
   // date and amount only on entries typed in by hand (a generated one changes with its invoice,
   // bill, payment or bank line); the amount only with two lines, both change so it stays balanced
@@ -150,8 +152,12 @@ const TransactionRow = React.memo(({
   const canEditAmount = canEditDate && (tx.lines || []).length === 2;
   const descriptions = useLedgerStore(state => descriptionSuggestions(state.transactions));
   // I-23: the classes and locations already used, most used first
-  const classes = useLedgerStore(state => lineFieldSuggestions(state.transactions, 'class'));
-  const locations = useLedgerStore(state => lineFieldSuggestions(state.transactions, 'location'));
+  const dimensionNodes = useLedgerStore(state => state.dimensionNodes);
+  const classes = useLedgerStore(state => lineFieldSuggestions(state.transactions, 'class', state.dimensionNodes));
+  const locations = useLedgerStore(state => lineFieldSuggestions(state.transactions, 'location', state.dimensionNodes));
+  // ARCH-2: the first line's class and location as people read them (a node id shown as its name)
+  const classText = (tx.lines || []).map(l => lineLabelText(l, 'class', dimensionNodes)).find(Boolean);
+  const locationText = (tx.lines || []).map(l => lineLabelText(l, 'location', dimensionNodes)).find(Boolean);
   const setAmount = (cents: string | number) => {
     const next = amountChange(tx, Number(cents));
     if (next) onUpdate?.(tx.id, next);
@@ -316,11 +322,11 @@ const TransactionRow = React.memo(({
             isFocused && focusedField === 'class' && "ring-2 ring-inset ring-indigo-600 bg-indigo-600/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
-              <InlineEdit value={tx.lines?.find(l => l.class)?.class} label={`Class of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
+              <InlineEdit value={classText} label={`Class of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
                 placeholder="—" suggestions={classes} onSave={v => setOnLines('class', v)}
-                display={tx.lines?.find(l => l.class)?.class ? (
+                display={classText ? (
                   <span className="px-2 py-0.5 bg-[var(--ink)] text-slate-500 rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10">
-                    <HighlightMatch text={tx.lines!.find(l => l.class)!.class!} match={searchTerm} />
+                    <HighlightMatch text={classText} match={searchTerm} />
                   </span>
                 ) : null} />
             </div>
@@ -333,11 +339,11 @@ const TransactionRow = React.memo(({
             isFocused && focusedField === 'location' && "ring-2 ring-inset ring-indigo-600 bg-indigo-600/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
-              <InlineEdit value={tx.lines?.find(l => l.location)?.location} label={`Location of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
+              <InlineEdit value={locationText} label={`Location of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
                 placeholder="—" suggestions={locations} onSave={v => setOnLines('location', v)}
-                display={tx.lines?.find(l => l.location)?.location ? (
+                display={locationText ? (
                   <span className="px-2 py-0.5 bg-[var(--ink)] text-slate-500 rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10">
-                    <HighlightMatch text={tx.lines!.find(l => l.location)!.location!} match={searchTerm} />
+                    <HighlightMatch text={locationText} match={searchTerm} />
                   </span>
                 ) : null} />
             </div>

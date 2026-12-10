@@ -75,7 +75,8 @@ function useRulesSettingsModel() {
   const accounts = useLedgerStore(s => s.accounts);
   const chartAccounts = useMemo(() => accounts.filter(account => account.workspaceId === workspaceId && !account.isArchived && !account.archived), [accounts, workspaceId]);
   const bankAccounts = useMemo(() => chartAccounts.filter(isCashAccount), [chartAccounts]);
-  const ruleContext = { workspaceId: workspaceId || '', accounts: chartAccounts, currency: currentWorkspace?.currency };
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const ruleContext = { workspaceId: workspaceId || '', accounts: chartAccounts, currency: currentWorkspace?.currency, nodes: dimensionNodes };
   const [formTargetCategory, setFormTargetCategory] = useState('');
   const [formTargetClass, setFormTargetClass] = useState('');
   const [formTargetLocation, setFormTargetLocation] = useState('');

@@ -30,6 +30,7 @@ import { inBackground } from '../../lib/inBackground';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
+import { lineLabelText } from '../../lib/dimensionUtils';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -239,7 +240,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         for (const line of t.lines) {
           const accName = resolveAccountName(accounts, line.accountId, line.accountName);
           const lineHasMatchedDim = line.dimensions && matchedDimensionNodes.length > 0 && Object.values(line.dimensions).some(val => matchedDimensionNodes.includes(val as string));
-          if (match(line.description) || match(accName) || matchArray(line.tags) || match(line.project) || match(line.class) || match(line.location) || lineHasMatchedDim) {
+          if (match(line.description) || match(accName) || matchArray(line.tags) || match(lineLabelText(line, 'project', dimensionNodes)) || match(lineLabelText(line, 'class', dimensionNodes)) || match(lineLabelText(line, 'location', dimensionNodes)) || lineHasMatchedDim) {
             const amount = lineAmount(line, t);
             results.push({
               id: `tx-line-${t.id}-${line.accountId}`,
