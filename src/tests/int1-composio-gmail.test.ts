@@ -11,8 +11,6 @@
  *   receipt Composio did not stage stops the run instead of being skipped; a page with many large files is handed
  *   back in parts within a memory and time budget, and resumes where it stopped without losing a file.
  */
-// #1316 L5: the sign-in return address must be this app's own (getTrustedAppUrl reads APP_URL at call time)
-process.env.APP_URL ||= 'https://app.example';
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -43,6 +41,16 @@ function json(body: unknown, status = 200): Response {
 
 const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n'), Buffer.alloc(20_000, 0x20), Buffer.from('\n%%EOF\n')]);
 const LOGO = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(800, 1)]);
+
+// #1316 L5: the sign-in return address must be this app's own origin. getTrustedAppUrl reads APP_URL at call time, so
+// the fixture origin is set for this file's tests (whatever APP_URL the shell had) and put back afterwards.
+const FIXTURE_APP_URL = 'https://app.example';
+const inheritedAppUrl = process.env.APP_URL;
+before(() => { process.env.APP_URL = FIXTURE_APP_URL; });
+after(() => {
+  if (inheritedAppUrl === undefined) delete process.env.APP_URL;
+  else process.env.APP_URL = inheritedAppUrl;
+});
 
 describe('Composio client guards', () => {
   before(() => {

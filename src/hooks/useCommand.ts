@@ -151,9 +151,12 @@ export function useCommand<T = Record<string, unknown>>(
       return answer;
     } catch (error) {
       const served = error instanceof ServerCommandError;
-      // no answer, or a 2xx whose answer could not be read (`accepted`): the command may have run, so keep the key
+      // no answer, or a 2xx whose answer could not be read: the command may have run (a 2xx: it did), so keep the key.
+      // Any 2xx counts, not only `accepted`: the transport marks a body that stopped mid-read (`res.text()` rejected)
+      // as not accepted, though the server had already answered 2xx (#1328 review).
       const timedOut = served && (error.body as { code?: string } | undefined)?.code === 'REQUEST_TIMEOUT';
-      if ((!served || timedOut || error.accepted) && request && key) unanswered.current = { request, key };
+      const answered2xx = served && (error.accepted || (error.status >= 200 && error.status < 300));
+      if ((!served || timedOut || answered2xx) && request && key) unanswered.current = { request, key };
       // A failure that never reached the route is not the command refusing: the browser's own
       // "Failed to fetch" tells a person nothing about what to do, so it gets its own sentence.
       if (!served) {

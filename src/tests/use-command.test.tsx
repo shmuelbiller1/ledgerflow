@@ -248,4 +248,20 @@ describe('#1316 H3: a retry after no answer re-sends the same idempotency key', 
     await act(async () => { await result.current.run({ customer: { name: 'Acme' } }); });
     assert.notEqual(keys[2], keys[1], 'the server answered (a refusal), so the next press is new');
   });
+
+  test('a 2xx whose body stops mid-read keeps the key: the command ran, so the same press again must replay, not write twice', async () => {
+    const keys: string[] = [];
+    let cut = true;
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      keys.push(keyOf(init));
+      if (cut) return { ok: true, status: 200, headers: new Headers(), text: () => Promise.reject(new TypeError('network error')) } as unknown as Response;
+      return { ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify({ status: 'success', data: {} }) } as unknown as Response;
+    }) as unknown as typeof fetch;
+    const { result } = renderHook(() => useCommand('customer.create'));
+    await act(async () => { await result.current.run({ customer: { name: 'Acme' } }); });
+    assert.ok(result.current.refusal, 'the cut-off answer is reported');
+    cut = false;
+    await act(async () => { await result.current.run({ customer: { name: 'Acme' } }); });
+    assert.equal(keys[1], keys[0]);
+  });
 });

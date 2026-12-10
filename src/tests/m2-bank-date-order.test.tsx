@@ -13,28 +13,39 @@ import BankFeedImport from '../components/ledger/BankFeedImport';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount } from './fixtures';
 import { getSupabase } from '../lib/db/client';
+import { toast } from 'sonner';
 
 const rows = [{ id: 'r1', date: '2026-04-03', description: 'Coffee', amountCents: -450 }];
 let sent: string[] = [];
 let answerAmbiguous = false;
+let answerRowErrors = false;
+const toastErrors: string[] = [];
+const realToastError = toast.error;
 
 beforeEach(() => {
   sent = [];
   answerAmbiguous = false;
+  answerRowErrors = false;
+  toastErrors.length = 0;
+  toast.error = ((title: unknown, options?: { description?: unknown }) => { toastErrors.push(`${String(title)} ${String(options?.description ?? '')}`); return 0; }) as typeof toast.error;
   setComponentWorkspace('owner');
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input).includes('/api/upload-bank-csv')) {
       const order = (init?.body as FormData).get('dateOrder');
       sent.push(String(order));
       if (answerAmbiguous && order === 'auto') {
-        return new Response(JSON.stringify({ error: 'Ambiguous date order' }), { status: 422, headers: { 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify({ status: 'error', code: 'DATE_ORDER_AMBIGUOUS', message: 'Ambiguous date order' }), { status: 422, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (answerRowErrors) {
+        const message = '1 row could not be read, so nothing was imported. Fix it in the file and upload it again (row 1: Invalid amount: abc).';
+        return new Response(JSON.stringify({ status: 'error', message, rejected: [{ row: 1, reason: 'Invalid amount: abc' }] }), { status: 422, headers: { 'Content-Type': 'application/json' } });
       }
       return new Response(JSON.stringify(rows), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
 });
-afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
+afterEach(async () => { toast.error = realToastError; cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
 const accounts = [makeChartAccount({ id: 'checking', name: 'Business Checking', type: 'asset', category: 'Cash' })];
 
@@ -70,9 +81,22 @@ test('a file that could be read either way is not imported; the screen asks, and
   assert.equal(screen.queryByText('Coffee'), null);
   const picker = screen.getByLabelText('Dates in the file');
   assert.equal(picker.getAttribute('aria-describedby'), alert.id, 'the choice is described by the problem');
+  assert.equal(picker.getAttribute('aria-invalid'), 'true', 'and is marked as the field to correct');
   fireEvent.change(picker, { target: { value: 'day' } });
   await waitFor(() => assert.equal(screen.queryByRole('alert'), null));
   fireEvent.click(screen.getByRole('button', { name: /upload file/i }));
   await screen.findByText('Coffee');
   assert.deepEqual(sent, ['auto', 'day']);
+});
+
+test('rows the server could not read are not mistaken for a date-order question: the server\'s reasons are reported', async () => {
+  answerRowErrors = true;
+  stageFile();
+  fireEvent.click(await screen.findByRole('button', { name: /upload file/i }));
+  await waitFor(() => assert.equal(toastErrors.length, 1));
+  assert.match(toastErrors[0], /row 1: Invalid amount: abc/, 'the person sees which row and why');
+  assert.equal(screen.queryByRole('alert'), null, 'no day-first / month-first question for a bad amount');
+  assert.equal(screen.getByLabelText('Dates in the file').getAttribute('aria-invalid'), null);
+  assert.equal(screen.queryByText('Coffee'), null);
+  assert.deepEqual(sent, ['auto']);
 });

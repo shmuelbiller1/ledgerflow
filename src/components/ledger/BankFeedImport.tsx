@@ -1,5 +1,6 @@
 import { RowTable } from '../ui/RowTable';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
+import { refusalCodeOf } from '../../lib/refusalCodes';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useState, useCallback } from 'react';
 import { useDropzone } from 'react-dropzone';
@@ -96,8 +97,9 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
       setRawTransactions(data);
       void handleAutoMap(data);
     } catch (err) {
-      // every date in the file could be read either way: nothing was imported, the person chooses and uploads again
-      if (err instanceof ServerCommandError && err.status === 422 && dateOrder === 'auto') {
+      // every date in the file could be read either way: nothing was imported, the person chooses and uploads again.
+      // Only that refusal. Every other 422 (rows that could not be read) keeps the server's own row-by-row reasons.
+      if (err instanceof ServerCommandError && err.status === 422 && refusalCodeOf(err) === 'DATE_ORDER_AMBIGUOUS') {
         setDayMonthProblem('Every date in this file could be day-first or month-first (03/04/2026 is 3 April or 4 March). Nothing was imported. Choose how the dates are written, then upload again.');
         return;
       }
@@ -382,6 +384,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                         onChange={e => { setDateOrder(e.target.value as BankDateOrder); setDayMonthProblem(''); }}
                         disabled={isUploading}
                         aria-describedby={dayMonthProblem ? 'bank-date-order-problem' : undefined}
+                        aria-invalid={dayMonthProblem ? true : undefined}
                         className="mt-1 block w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]"
                       >
                         <option value="auto">Work it out from the file</option>

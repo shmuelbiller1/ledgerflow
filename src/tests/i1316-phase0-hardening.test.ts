@@ -6,6 +6,7 @@ process.env.SYSTEM_SALT ||= 'test-ledgerflow-salt-32b-deterministic';
  * - L4: a staged `FIELD_ENCRYPTION_KEY_V3_PENDING` no longer becomes "v3"; a missing current key is a clear error.
  * - L2: the inbound-webhook dedupe key comes from the signed body, never from an unsigned header id.
  * - L5: the Gmail sign-in return address must be this app's own origin (localhost only outside production).
+ * - M2 (server half): `dateOrder=auto` reads month-first evidence too, so 03/14/2026 is not called ambiguous.
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,6 +21,7 @@ import {
   signShopifyWebhookPayload,
 } from '../server/integrations/inboundWebhookGateway';
 import { assertSafeCallbackUrl } from '../server/integrations/gmailComposioService';
+import { detectDateOrder } from '../server/routes/logsUploadRoutes';
 import { MemoryDb, owner, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 
 function withEnv(values: Record<string, string | undefined>, run: () => void): void {
@@ -156,5 +158,21 @@ describe('#1316 L5: the Gmail sign-in return address is this app only', () => {
       refused('http://127.0.0.1:3000/');
       assert.ok(assertSafeCallbackUrl('https://books.example.com/api-hub'));
     });
+  });
+});
+
+describe('#1316 M2: working out the date order from the file', () => {
+  test('a first part above 12 is day-first; a second part above 12 is month-first', () => {
+    assert.equal(detectDateOrder(['03/04/2026', '25/04/2026']), 'day');
+    assert.equal(detectDateOrder(['03/04/2026', '03/14/2026']), 'us', '14 cannot be a month, so the file is month-first');
+    assert.equal(detectDateOrder([' 3-14-26 ']), 'us');
+  });
+  test('only both parts at or below 12 is ambiguous; no d/m dates is none', () => {
+    assert.equal(detectDateOrder(['03/04/2026', '11/12/2026']), 'ambiguous');
+    assert.equal(detectDateOrder(['2026-04-03', 'Mar 1 2026', '']), 'none');
+    assert.equal(detectDateOrder([]), 'none');
+  });
+  test('day-first evidence still wins when both kinds appear, as before (the month-first rows are then refused by name)', () => {
+    assert.equal(detectDateOrder(['03/14/2026', '25/04/2026']), 'day');
   });
 });
