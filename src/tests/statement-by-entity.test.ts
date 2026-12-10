@@ -183,7 +183,8 @@ test('A-72: the note says the three things a reader must know', () => {
   });
   assert.match(detailed, /Of 2 posted payments, \$900\.00 are not in this statement: \$600\.00 applied to documents outside this entity and \$300\.00 applied to no document yet\./);
   assert.match(detailed, /1 document carries lines for more than one entity and is in no single-entity statement/);
-  assert.match(note, /PDF and the server statement still cover the whole account/);
+  assert.match(note, /The PDF and e-mailed statements cover the same entity\./);
+  assert.doesNotMatch(note, /whole account, so they are switched off/);
   // nothing to say for the whole account
   assert.equal(entityStatementNote({ entity: '', paymentsWithoutScope: 0, paymentsWithoutScopeCents: 0 }), '');
   // documents with no label read as what they are

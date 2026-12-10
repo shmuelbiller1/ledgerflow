@@ -9330,7 +9330,7 @@
     },
     {
       "name": "propose_savedlist_entityprofiles",
-      "description": "Propose savedlist.entityprofiles for review; never apply it to the live books. Replace the profile of each entity — the books and label values — with its legal name, tax identification numbers, registered address and logo; do not use it to change facts, tax rates or document branding.\nExample input: {\"profiles\":{\"books\":{\"legalName\":\"Acme Ltd\",\"taxIds\":[{\"country\":\"IL\",\"kind\":\"vat\",\"value\":\"123456789\"}]}}}\nINVALID_INPUT: A profile has a blank tax id, a country that is not two uppercase letters, a logo that is not a PNG or JPEG, or too many entities. Fix the named profile.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
+      "description": "Propose savedlist.entityprofiles for review; never apply it to the live books. Replace the profile of each entity — the books and label values — with its legal name, tax identification numbers, registered address and logo; do not use it to change facts, tax rates or document branding.\nExample input: {\"profiles\":{\"books\":{\"legalName\":\"Acme Ltd\",\"taxIds\":[{\"country\":\"IL\",\"kind\":\"vat\",\"value\":\"123456789\"}]}}}\nINVALID_INPUT: A profile has a blank tax id, a country that is not two uppercase letters, a logo that is not a PNG or JPEG, or too many entities. Fix the named profile.\nNOT_FOUND: The workspace is not found. Check the workspace.\nCONFLICT: The revision sent is not the revision of the stored profiles: someone saved them since they were read. Read the profiles again and resend with the new revision.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -9338,6 +9338,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         },
         "additionalProperties": {}
