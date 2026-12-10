@@ -11,6 +11,8 @@
  *   receipt Composio did not stage stops the run instead of being skipped; a page with many large files is handed
  *   back in parts within a memory and time budget, and resumes where it stopped without losing a file.
  */
+// #1316 L5: the sign-in return address must be this app's own (getTrustedAppUrl reads APP_URL at call time)
+process.env.APP_URL ||= 'https://app.example';
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

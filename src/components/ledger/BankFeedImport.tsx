@@ -1,5 +1,5 @@
 import { RowTable } from '../ui/RowTable';
-import { runCommand } from '../../lib/runCommand';
+import { runCommand, ServerCommandError } from '../../lib/runCommand';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useState, useCallback } from 'react';
 import { useDropzone } from 'react-dropzone';
@@ -24,6 +24,13 @@ interface BankFeedRow {
   id: string; date: string; description: string; amountCents: number; category?: string; accountId?: string; confidence?: number; matchSource?: string; dimensions?: Record<string, string>;
 }
 
+/**
+ * #1316 M2 / #1319: how `03/04/2026` is read. The server (logsUploadRoutes.ts, PR-033) reads it month-first unless told
+ * otherwise, so a day-first statement was booked on the wrong day without a word. `auto` decides from the file and
+ * refuses (422) a file where every date could be either, and the screen then asks the person to choose.
+ */
+type BankDateOrder = 'auto' | 'day' | 'us';
+
 interface BankFeedImportProps {
   workspaceId: string;
   accounts: ChartAccount[];
@@ -45,6 +52,9 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
   const [mappedTransactions, setMappedTransactions] = useState<BankFeedRow[]>([]);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const [checkedStatement, setCheckedStatement] = useState(false);
+  const [dateOrder, setDateOrder] = useState<BankDateOrder>('auto');
+  // the server's answer when it could not tell day-first from month-first: shown beside the choice
+  const [dateOrderProblem, setDateOrderProblem] = useState('');
   // AF-001: the statement's own bank account takes the other side of each row; it was a placeholder id
   // that is in no chart of accounts, so every imported entry pointed at an account that does not exist
   // the same open-account test as the category mapping below (CodeRabbit on #457)
@@ -60,6 +70,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles.length > 0) {
       setFile(acceptedFiles[0]);
+      setDateOrderProblem('');
     }
   }, []);
 
@@ -77,12 +88,19 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
     const formData = new FormData();
     formData.append('file', file);
     formData.append('workspaceId', workspaceId);
+    formData.append('dateOrder', dateOrder);
+    setDateOrderProblem('');
 
     try {
       const data = await runCommand<BankFeedRow[]>({ path: '/api/upload-bank-csv', method: 'POST', form: formData });
       setRawTransactions(data);
       void handleAutoMap(data);
     } catch (err) {
+      // every date in the file could be read either way: nothing was imported, the person chooses and uploads again
+      if (err instanceof ServerCommandError && err.status === 422 && dateOrder === 'auto') {
+        setDateOrderProblem('Every date in this file could be day-first or month-first (03/04/2026 is 3 April or 4 March). Nothing was imported. Choose how the dates are written, then upload again.');
+        return;
+      }
       reportError(err, OperationType.SYNC, 'bank_upload', { fileName: file.name });
     } finally {
       setIsUploading(false);
@@ -355,6 +373,24 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                 <div className="text-center">
                   <p className="text-lg font-black text-[var(--text)] italic uppercase tracking-tight">{file.name}</p>
                   <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">{(file.size / 1024).toFixed(1)} KB file</p>
+                  {/* inside the drop area: a click on the choice must not open the file browser */}
+                  <div role="presentation" className="mt-6 text-left" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                    <label className="block text-sm font-semibold text-[var(--text)]">
+                      Dates in the file
+                      <select
+                        value={dateOrder}
+                        onChange={e => { setDateOrder(e.target.value as BankDateOrder); setDateOrderProblem(''); }}
+                        disabled={isUploading}
+                        aria-describedby={dateOrderProblem ? 'bank-date-order-problem' : undefined}
+                        className="mt-1 block w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]"
+                      >
+                        <option value="auto">Work it out from the file</option>
+                        <option value="day">Day first (31/12/2026)</option>
+                        <option value="us">Month first (12/31/2026)</option>
+                      </select>
+                    </label>
+                    {dateOrderProblem && <p id="bank-date-order-problem" role="alert" className="mt-2 text-sm text-amber-700 dark:text-amber-400">{dateOrderProblem}</p>}
+                  </div>
                   <button 
                     onClick={(e) => { e.stopPropagation(); void handleUpload(); }}
                     disabled={isUploading}

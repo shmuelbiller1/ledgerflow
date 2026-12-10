@@ -29,6 +29,12 @@ const LEGACY_TEST_FALLBACK = 'test-ledgerflow-secure-key-32b';
 export const MIN_VERSIONED_SECRET_LENGTH = 32;
 
 const deriveKey = (secret: string): Buffer => crypto.createHash('sha256').update(secret).digest();
+/**
+ * #1316 L4: only an exact `FIELD_ENCRYPTION_KEY_V<digits>` name is a key version. `parseInt('3_PENDING')` is 3, so a
+ * staged `FIELD_ENCRYPTION_KEY_V3_PENDING` used to make v3 "current" while `FIELD_ENCRYPTION_KEY_V3` was unset, and
+ * every encrypted write then failed inside the cipher.
+ */
+const VERSIONED_KEY_NAME = /^FIELD_ENCRYPTION_KEY_V(\d+)$/;
 
 function versionSecret(version: number): string | undefined {
   if (version === FIRST_VERSIONED_KEY) return process.env.FIELD_ENCRYPTION_KEY;
@@ -57,9 +63,10 @@ export function currentKeyVersion(): number {
   for (const [name, value] of Object.entries(process.env)) {
     if (value === undefined || value === '') continue;
     if (name === 'FIELD_ENCRYPTION_KEY') highest = Math.max(highest, FIRST_VERSIONED_KEY);
-    else if (name.startsWith('FIELD_ENCRYPTION_KEY_V')) {
-      const n = Number.parseInt(name.slice('FIELD_ENCRYPTION_KEY_V'.length), 10);
-      if (Number.isFinite(n) && n >= FIRST_VERSIONED_KEY) highest = Math.max(highest, n);
+    else {
+      const match = VERSIONED_KEY_NAME.exec(name);
+      const n = match ? Number(match[1]) : Number.NaN;
+      if (Number.isSafeInteger(n) && n >= FIRST_VERSIONED_KEY) highest = Math.max(highest, n);
     }
   }
   return highest;
@@ -72,7 +79,18 @@ export function currentKeyVersion(): number {
  */
 export function currentEncryptKey(): { version: number; key: Buffer } {
   const version = currentKeyVersion();
-  if (version >= FIRST_VERSIONED_KEY) return { version, key: versionKey(version)! };
+  if (version >= FIRST_VERSIONED_KEY) {
+    const key = versionKey(version);
+    // a clear configuration error, never `undefined` handed to the cipher (#1316 L4): v2 is read from
+    // FIELD_ENCRYPTION_KEY, so a lone FIELD_ENCRYPTION_KEY_V2 names a version whose secret is not set
+    if (!key) {
+      throw new Error(
+        `Field encryption is misconfigured: key version v${version} is the highest configured, but ` +
+        `FIELD_ENCRYPTION_KEY${version === FIRST_VERSIONED_KEY ? '' : `_V${version}`} is not set.`,
+      );
+    }
+    return { version, key };
+  }
   return { version: LEGACY_KEY_VERSION, key: legacyDecryptCandidates()[0] };
 }
 

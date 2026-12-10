@@ -101,6 +101,10 @@ export function useCommand<T = Record<string, unknown>>(
   // A ref, not the state value: two presses in the same tick both read `saving === false` from the
   // closure and both send. The ref is set before the first await, so the second press sees it.
   const inFlight = useRef(false);
+  // #1316 H3: the key of a press whose answer never came back (a timeout, a dropped connection). The server may still
+  // have committed it, so pressing again with the same input re-sends the same key and the server replays the stored
+  // answer instead of running the command a second time. Any other input is a new intent with a new key.
+  const unanswered = useRef<{ request: string; key: string } | null>(null);
   const [refusal, setRefusal] = useState<CommandRefusal | null>(null);
   const [result, setResult] = useState<T | null>(null);
 
@@ -123,29 +127,39 @@ export function useCommand<T = Record<string, unknown>>(
     inFlight.current = true;
     setSaving(true);
     setRefusal(null);
+    let request = '';
+    let key = '';
     try {
       const workspaceId = typeof input.workspaceId === 'string' && input.workspaceId
         ? input.workspaceId
         : sessionWorkspaceId || undefined;
       // PREV-1: one idempotency key per press, as `commandTransport` sends for the same route, so a request
-      // re-sent on the way (a proxy, a reconnect) is recorded once; the next press is a new intent and a new key.
+      // re-sent on the way (a proxy, a reconnect) is recorded once; the next press is a new intent and a new key —
+      // except the retry of a press that got no answer (H3 above).
+      const body = workspaceId ? { workspaceId, input } : { input };
+      request = JSON.stringify([entry.runPath, body]);
+      key = unanswered.current?.request === request ? unanswered.current.key : crypto.randomUUID().replaceAll('-', '');
+      unanswered.current = null;
       const answer = await runCommand<T>({
         path: entry.runPath,
         method: 'POST',
-        headers: { 'Idempotency-Key': crypto.randomUUID().replaceAll('-', '') },
-        body: workspaceId ? { workspaceId, input } : { input },
+        headers: { 'Idempotency-Key': key },
+        body,
         timeoutMs,
       });
       setResult(answer);
       return answer;
     } catch (error) {
       const served = error instanceof ServerCommandError;
+      // no answer, or a 2xx whose answer could not be read (`accepted`): the command may have run, so keep the key
+      const timedOut = served && (error.body as { code?: string } | undefined)?.code === 'REQUEST_TIMEOUT';
+      if ((!served || timedOut || error.accepted) && request && key) unanswered.current = { request, key };
       // A failure that never reached the route is not the command refusing: the browser's own
       // "Failed to fetch" tells a person nothing about what to do, so it gets its own sentence.
       if (!served) {
         setRefusal({
           message: 'The app could not reach the server. Check the connection, then try again.',
-          next: 'Nothing was saved. Try again once you are back online.',
+          next: 'Try again once you are back online. Pressing again with the same details will not save it twice.',
         });
         return null;
       }
@@ -159,7 +173,9 @@ export function useCommand<T = Record<string, unknown>>(
         // the command's own offered next step for this refusal code, or the retry guidance on a timeout
         next: refusalSentence(entry, code)
           ?? (code === 'REQUEST_TIMEOUT'
-            ? (lang === 'he' ? 'הפעולה לא תישמר פעמיים — בדקו את החיבור ונסו שוב.' : 'Nothing will be duplicated — check your connection and try again.')
+            ? (lang === 'he'
+              ? 'בדקו את החיבור ונסו שוב: לחיצה חוזרת עם אותם פרטים לא תשמור פעמיים. אם שיניתם משהו, רעננו קודם ובדקו אם זה נשמר.'
+              : 'Check your connection and try again: pressing again with the same details will not save it twice. If you change anything, reload first and check whether it was saved.')
             : undefined),
       });
       return null;
