@@ -70,7 +70,7 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
 
   after(async () => {
     try {
-      for (const table of ['emailEvents', 'errorLogs']) await db.pool.query(`delete from public."${table}" where id like $1`, [`%_${suffix}`]);
+      for (const table of ['emailEvents', 'errorLogs', 'documents']) await db.pool.query(`delete from public."${table}" where id like $1`, [`%_${suffix}`]);
       for (const table of ['auditLogs', 'workspaces', 'jobRuns']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[wsA, wsB]]);
     } finally {
       if (cronLockClient) {
@@ -95,6 +95,47 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
     assert.equal(await exists('emailEvents', 'b-old-sent'), true, 'legal hold');
     assert.equal(await exists('errorLogs', 'b-old'), true, 'legal hold');
     assert.equal(await exists('errorLogs', 'anon-old'), false, 'reports from before sign-in: the default 90 days');
+  });
+
+  test('G-17: a rejected vendor file goes once its 30 days are up; nothing else, and not on legal hold', async () => {
+    // seeded here, after the first test's run, so this run is the one that deletes (audit of #1304)
+    const wsC = `ws_ret_c_${suffix}`;
+    await db.collection('workspaces').doc(wsC).set({ uid: 'owner-2', name: 'C', members: ['owner-2'] });
+    // vendorupload.reject leaves the file linked to the vendor with deleteAfter 30 days on
+    const file = (id: string, ws: string, deleteAfter: string | null, extra: Record<string, unknown> = {}) => db.collection('documents').doc(`${id}_${suffix}`).set({
+      workspaceId: ws, name: `${id}.pdf`, mimeType: 'application/pdf', source: 'vendor_portal', tags: ['inbox', 'vendor_portal'],
+      linkedCollection: 'vendors', linkedId: 'v1', ...(deleteAfter ? { deleteAfter } : {}), ...extra,
+    });
+    await file('vf-due', wsA, daysAgo(1));
+    await file('vf-today', wsA, now.toISOString());
+    await file('vf-not-yet', wsA, daysAgo(-1));
+    await file('vf-pending', wsA, null);
+    await file('other-due', wsA, daysAgo(10), { source: 'upload', tags: ['upload'] });
+    await file('vf-attached', wsA, daysAgo(10), { linkedCollection: 'bills', linkedId: 'b1' });
+    await file('vf-held', wsB, daysAgo(10));
+    await file('vf-c-due', wsC, daysAgo(3));
+    try {
+      const run = await svc.applyRetention(db, now);
+      assert.ok(run.rejectedVendorFiles >= 3, 'vf-due, vf-today and vf-c-due (other workspaces in a shared database may add more)');
+      assert.equal(await exists('documents', 'vf-due'), false);
+      assert.equal(await exists('documents', 'vf-today'), false, 'due today');
+      assert.equal(await exists('documents', 'vf-c-due'), false, 'every workspace not on hold');
+      assert.equal(await exists('documents', 'vf-not-yet'), true, 'not due until tomorrow');
+      assert.equal(await exists('documents', 'vf-pending'), true, 'waiting for a decision: no deleteAfter');
+      assert.equal(await exists('documents', 'other-due'), true, 'only files that came through a vendor link');
+      assert.equal(await exists('documents', 'vf-attached'), true, 'attached to a bill since: evidence, kept');
+      assert.equal(await exists('documents', 'vf-held'), true, 'legal hold');
+      for (const [ws, count] of [[wsA, 2], [wsC, 1]] as const) {
+        const audit = (await db.collection('auditLogs').where('workspaceId', '==', ws).where('action', '==', 'VENDOR_UPLOAD_FILES_DELETED').get()).docs.map(d => d.data());
+        assert.equal(audit.length, 1, ws);
+        assert.equal(audit[0].details?.count, count, ws);
+      }
+      const again = await svc.applyRetention(db, now);
+      assert.equal(again.rejectedVendorFiles, 0, 'a second run the same day deletes nothing more');
+    } finally {
+      await db.pool.query('delete from public."auditLogs" where workspace_id = $1', [wsC]);
+      await db.pool.query('delete from public.workspaces where id = $1', [wsC]);
+    }
   });
 
   test('only owners change it; a pending deletion follows the new window; changes are audited', async () => {
