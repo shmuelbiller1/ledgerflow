@@ -25,8 +25,8 @@ const records = {
 } as const;
 const amountFields: Record<keyof typeof records, ReadonlyArray<readonly [string, string]>> = {
   estimate: [], purchaseOrder: [['Recorded total', 'totalAmountCents']],
-  payment: [['Recorded amount', 'amountCents']], creditNote: [['Recorded amount', 'amountCents'], ['Recorded remaining', 'remainingCents']],
-  vendorCredit: [['Recorded amount', 'amountCents'], ['Recorded remaining', 'remainingCents']],
+  payment: [['Recorded amount', 'amountCents']], creditNote: [['Recorded amount', 'amountCents']],
+  vendorCredit: [['Recorded amount', 'amountCents']],
   asset: [], loan: [['Recorded principal', 'principalCents']],
   journalEntry: [], period: [], document: [], reconciliation: [], stockMove: [], budget: [],
 };

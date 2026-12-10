@@ -55,10 +55,12 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     bills: state.bills,
     recurring: state.recurring,
     inventory: state.inventory,
-    bankLines: state.bankLines
+    bankLines: state.bankLines, estimates: state.estimates, payments: state.payments, creditNotes: state.creditNotes,
+    vendorCredits: state.vendorCredits, assets: state.assets, loans: state.loans, journalEntries: state.journalEntries,
   })));
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors', 'recurring', 'inventory', 'bankLines');
   const recentRecords = useRecentRecordsStore(state => state.records);
+  const isGuest = useAuthStore(state => state.isGuest);
   const { handleQuickAdd } = useTransactionActions();
   const { addEntity } = useEntityOperations();
 
@@ -421,7 +423,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       )
     : localizedCommands;
 
-  const recentResults: PaletteResult[] = query.trim() ? [] : recentRecords.map(record => ({ id: `recent-${record.type}-${record.id}`, type: 'recent', label: recentRecordLabel(record, ledger), category: 'Recent items', record, icon: <FileText aria-hidden="true" size={16} /> }));
+  const recentResults: PaletteResult[] = query.trim() ? [] : recentRecords.map(record => ({ id: `recent-${record.type}-${record.id}`, type: 'recent', label: recentRecordLabel(record, { ...ledger, workspaceId: isGuest ? null : currentWorkspaceId }), category: 'Recent items', record, icon: <FileText aria-hidden="true" size={16} /> }));
 
 const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? [] : searchPages(pages, query).slice(0, 8).map(p => ({
     id: `page-${pageKey(p.page)}${p.disabledModuleId ? `-${p.disabledModuleId}` : ''}`,

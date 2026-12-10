@@ -185,3 +185,16 @@ test('every new record type links only when the draft and live versions match', 
     assert.deepEqual(await sameInLiveBooks(db({ ...base, workspaceId: 'other' }), db(base), 'one', [link]), []);
   }
 });
+
+
+for (const type of ['creditNote', 'vendorCredit'] as const) {
+  test(`${type}: does not display a saved remaining balance as a current derived balance`, async () => {
+    row = { workspaceId: 'component-workspace', number: 'C-27', currency: 'USD', amountCents: 10000, remainingCents: 1234 };
+    useUIStore.setState({ focusRecord: { type, id: 'r1' } });
+    render(<CreditNotesView />);
+    assert.ok(await screen.findByRole('heading', { name: type === 'creditNote' ? 'Linked credit note' : 'Linked vendor credit' }));
+    assert.ok(screen.getByText('USD 100.00'));
+    assert.equal(screen.queryByText('USD 12.34'), null);
+    assert.equal(screen.queryByText('Recorded remaining'), null);
+  });
+}
