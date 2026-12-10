@@ -41,7 +41,7 @@ export const alertSettingsUpdateCommand: CommandDefinition<typeof alertSettingsU
     return {
       title: 'Update book alert settings',
       // the settings' thresholds are money in the book's currency; '' when it has none, never a guessed USD
-      lines: [alertSettingsAuditDescription(alerts, bookCurrencyFrom(ctx.workspace) ?? '')],
+      lines: [alertSettingsAuditDescription(alerts, bookCurrencyFrom(ctx.workspace))],
     };
   },
   audit(_input, result) {

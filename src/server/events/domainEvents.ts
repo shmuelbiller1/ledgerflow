@@ -259,7 +259,7 @@ function deriveAuditlessCommandEvents(
       type: 'payment.applied',
       entityType: 'credit',
       entityId: creditId,
-      payload: { kind: inp.kind, documentId: inp.documentId, amountCents: inp.amountCents },
+      payload: { kind: inp.kind, documentId: inp.documentId, amountCents: inp.amountCents, currency: res.currency ?? inp.currency },
     }];
   }
   if (commandName === 'payment.creditrefund') {
@@ -273,6 +273,7 @@ function deriveAuditlessCommandEvents(
         kind: inp.kind,
         amountCents: inp.amountCents,
         cashAccountId: inp.cashAccountId,
+        currency: res.currency ?? inp.currency,
         ...(typeof res.transactionId === 'string' ? { transactionId: res.transactionId } : {}),
       },
     }];
@@ -285,7 +286,7 @@ function deriveAuditlessCommandEvents(
       type: 'payment.applied',
       entityType: 'credit',
       entityId: String(inp.partyId ?? 'workspace'),
-      payload: { kind: inp.kind, applicationsCount: apps.length, totalCents },
+      payload: { kind: inp.kind, applicationsCount: apps.length, totalCents, currency: res.currency ?? inp.currency },
     }];
   }
   if (commandName === 'payment.deposit') {
@@ -298,6 +299,7 @@ function deriveAuditlessCommandEvents(
       payload: {
         paymentCount: Array.isArray(inp.paymentIds) ? inp.paymentIds.length : 0,
         ...(typeof res.totalCents === 'number' ? { totalCents: res.totalCents } : {}),
+        currency: res.currency ?? inp.currency,
         ...(typeof inp.bankAccountId === 'string' ? { bankAccountId: inp.bankAccountId } : {}),
       },
     }];
@@ -360,7 +362,7 @@ function deriveAuditlessCommandEvents(
       type: 'asset.depreciated',
       entityType: 'period',
       entityId: String(inp.month ?? res.month ?? txId),
-      payload: { transactionId: txId, totalCents: res.totalCents, assets: res.assets },
+      payload: { transactionId: txId, totalCents: res.totalCents, currency: res.currency ?? inp.currency, assets: res.assets },
     }];
   }
   if (commandName === 'period.fxrevaluation') {
@@ -426,7 +428,7 @@ function deriveAuditlessCommandEvents(
       type: 'payroll.posted',
       entityType: 'payRun',
       entityId: payRunId,
-      payload: { date: inp.date, grossCents: res.grossCents, netCents: res.netCents },
+      payload: { date: inp.date, grossCents: res.grossCents, netCents: res.netCents, currency: res.currency ?? inp.currency },
     }];
   }
   if (commandName === 'payroll.approve') {

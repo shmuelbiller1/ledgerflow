@@ -59,11 +59,11 @@ export function computeLeaseRightOfUsePresentValue(
  */
 export function buildLeaseAmortizationSchedule(
   paymentsCents: readonly number[],
-  annualDiscountRate: number,
+  annualDiscountRatePercent: number,
   periodsPerYear = 12,
 ): LeaseScheduleLine[] {
   if (paymentsCents.length === 0) return [];
-  const periodicRate = annualDiscountRate / periodsPerYear;
+  const periodicRate = (annualDiscountRatePercent / 100) / periodsPerYear;
   let liability = computeLeaseRightOfUsePresentValue(paymentsCents, annualDiscountRate, periodsPerYear);
   const lines: LeaseScheduleLine[] = [];
 

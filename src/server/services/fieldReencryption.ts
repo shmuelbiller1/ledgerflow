@@ -112,6 +112,7 @@ export async function reencryptEncryptedFields(db: Firestore, options: Reencrypt
               if (!message.includes(MISMATCH)) {
                 perTarget.failed++;
                 report.failed.push({ collection: target.collection, documentId: doc.id, error: `commit failed: ${message.slice(0, 200)}` });
+                continue;
               }
               // A mismatch is not a failure of this run: the rotation wrote an already-current
               // blob, which the next (idempotent) run simply skips — but it is counted so the

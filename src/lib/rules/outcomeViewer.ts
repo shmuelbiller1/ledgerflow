@@ -5,6 +5,7 @@
  * applied, displaced, blocked, and undecided rules alongside official authority sources.
  */
 import { calculateDocumentTax, type DocumentTaxInput } from '../documentMath';
+import { COUNTED_SALES, COUNTED_PURCHASES } from '../taxCodes';
 import { ilVatAreaFacts } from '../tax/ilVat';
 import { documentEntityLabels } from '../tax/ilVatReturn';
 import { placeState, type TaxPlace, type TaxProfiles } from '../tax/profile';
@@ -451,6 +452,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
   for (const inv of input.invoices || []) {
     const date = String(inv.date || inv.issueDate || '').slice(0, 10);
     if (!date || date < input.startDate || date > input.endDate) continue;
+    if (!COUNTED_SALES.has(inv.status)) continue;
     const customer = inv.customerId ? customerMap.get(inv.customerId) : undefined;
     const { place, buyerCountry, effectiveDestCountry } = resolveInvoiceDestination(inv, customer);
     const buyerVat = readBuyerVatNumber(customer);
@@ -574,6 +576,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
   for (const bill of input.bills || []) {
     const date = String(bill.date || bill.issueDate || '').slice(0, 10);
     if (!date || date < input.startDate || date > input.endDate) continue;
+    if (!COUNTED_PURCHASES.has(bill.status)) continue;
     const vendor = bill.vendorId ? vendorMap.get(bill.vendorId) : undefined;
     const vendorMeta = vendor?.metadata as { payeeResidence?: string; paymentType?: string } | undefined;
     const residence = bill.metadata?.payeeResidence || vendorMeta?.payeeResidence;

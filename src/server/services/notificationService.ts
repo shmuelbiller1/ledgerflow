@@ -93,14 +93,15 @@ export async function notify(db: Firestore, input: NotifyInput): Promise<number>
 /** S-04: a customer payment was recorded (by a person, a bank line or an online payment). */
 export async function notifyPaymentReceived(db: Firestore, payment: DocumentData, actorUid?: string) {
   if (payment.direction !== 'received' || !payment.workspaceId) return 0;
-  // a payment always records its currency (the posting door refuses one that does not): no dollar guess
-  const amount = formatCurrency(Number(payment.amountCents) || 0, String(payment.currency || ''));
+  const workspace = (await db.collection('workspaces').doc(payment.workspaceId).get()).data() || {};
+  const currency = bookCurrencyFrom(workspace);
+  const amount = currency ? formatCurrency(Number(payment.amountCents) || 0, currency) : null;
   const who = String(payment.contactName || payment.entityName || '').trim();
   return notify(db, {
     workspaceId: String(payment.workspaceId),
     kind: 'payment.received',
-    title: `Payment received: ${amount}`,
-    message: `${who || 'A customer'} paid ${amount}${payment.date ? ` on ${String(payment.date).slice(0, 10)}` : ''}.`,
+    title: amount ? `Payment received: ${amount}` : 'Payment received',
+    message: `${who || 'A customer'} paid${amount ? ` ${amount}` : ''}${payment.date ? ` on ${String(payment.date).slice(0, 10)}` : ''}.`,
     eventKey: `payment.received:${payment.id}`,
     recordId: String(payment.id),
     actorUid,

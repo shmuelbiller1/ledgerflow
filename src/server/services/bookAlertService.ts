@@ -45,7 +45,7 @@ export function normalizeAlertSettings(alerts: AlertSettings): AlertSettings {
 export function alertSettingsAuditDescription(alerts: AlertSettings, currency: string): string {
   const parts = [
     alerts.closeReminderDay ? `close reminder from day ${alerts.closeReminderDay}` : 'no close reminder',
-    alerts.cashLowCents !== null ? `cash below ${formatCurrency(alerts.cashLowCents || 0, currency)}` : 'no cash alert',
+    alerts.cashLowCents !== null && currency ? `cash below ${formatCurrency(alerts.cashLowCents || 0, currency)}` : alerts.cashLowCents !== null ? 'cash alert (no currency)' : 'no cash alert',
     alerts.budgetAlerts ? 'budget alerts on' : 'budget alerts off',
   ];
   return `Alerts: ${parts.join(', ')}`;
@@ -74,7 +74,7 @@ export async function saveAlertSettingsInTransaction(
     alerts,
     previousAlerts: normalizeAlertSettings((ws.alerts || {}) as AlertSettings),
     // the alert's amounts are the book's: a workspace with no currency has nothing to say them in
-    currency: bookCurrencyFrom(ws) ?? '',
+    currency: bookCurrencyFrom(ws),
   };
 }
 

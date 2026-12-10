@@ -28,7 +28,9 @@ export function entitySelection(entity: string): { dimensions: Record<string, st
   if (entity === 'books') return { dimensions: {}, order: [] };
   const dimensions: Record<string, string> = {};
   const order: string[] = [];
-  for (const part of entity.split('+')) {
+  // F3: use '/' as the combination separator — a label id can never contain '/' (dimensions.ts:23),
+  // so this cannot misread a single key, unlike split('+') which breaks on ids that contain '+'.
+  for (const part of entity.split('/')) {
     const at = part.indexOf(':');
     if (at <= 0) continue;
     const dimension = part.slice(0, at);
@@ -46,11 +48,31 @@ export function entitySelection(entity: string): { dimensions: Record<string, st
 export function factChangeDates(sources: FactSources, year: number): string[] {
   const first = `${year}-01-01`;
   const last = `${year}-12-31`;
-  const dates = new Set<string>([last]);
+  // F1: evaluate on every edge of every distinct state of the facts during the year — not just the
+  // year end and the fact change dates. Without the year start and the day before/after each change,
+  // a fact that starts mid-year hides the state that preceded it (e.g. a US C-corp before an IL label
+  // kicks in on 2026-06-01), so filings owed for Jan–May disappear.
+  const dates = new Set<string>([first, last]);
   const all = [...(sources.books || []), ...Object.values(sources.labels || {}).flat()];
   for (const f of all) {
-    if (f.validFrom && f.validFrom >= first && f.validFrom <= last) dates.add(f.validFrom.slice(0, 10));
-    if (f.validTo && f.validTo >= first && f.validTo <= last) dates.add(f.validTo.slice(0, 10));
+    if (f.validFrom && f.validFrom >= first && f.validFrom <= last) {
+      const vf = f.validFrom.slice(0, 10);
+      dates.add(vf);
+      // the day before the fact starts is the last day of the previous state
+      const prev = new Date(vf + 'T00:00:00Z');
+      prev.setUTCDate(prev.getUTCDate() - 1);
+      const prevStr = prev.toISOString().slice(0, 10);
+      if (prevStr >= first) dates.add(prevStr);
+    }
+    if (f.validTo && f.validTo >= first && f.validTo <= last) {
+      const vt = f.validTo.slice(0, 10);
+      dates.add(vt);
+      // the day after the fact ends is the first day of the next state
+      const next = new Date(vt + 'T00:00:00Z');
+      next.setUTCDate(next.getUTCDate() + 1);
+      const nextStr = next.toISOString().slice(0, 10);
+      if (nextStr <= last) dates.add(nextStr);
+    }
   }
   return [...dates].sort(byCodeUnit);
 }

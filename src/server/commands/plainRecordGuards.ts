@@ -50,8 +50,12 @@ export function guardPlainRecordSave(collection: string, existing: Row | undefin
       }
     }
     if (existing && (num(existing.quantityAtHand) !== 0 || num(existing.quantityOnHand) !== 0)) {
-      for (const k of ['unitCostCents', 'averageCostCents'] as const) {
+      for (const k of ['unitCostCents', 'unitCostMicroCents'] as const) {
         if (!same(existing[k], merged[k])) throw refused(`"${k}" of an item with stock on hand changes only through a revaluation.`, k);
+      }
+      // IT1: an item with stock on hand cannot change its type — switching to 'service' strands the stock
+      if (merged.itemType !== undefined && !same(existing.itemType, merged.itemType)) {
+        throw refused('"itemType" of an item with stock on hand changes only through a stock move or revaluation.', 'itemType');
       }
     }
   } else if (collection === 'estimates') {

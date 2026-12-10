@@ -9,6 +9,7 @@ import { assertPostingOpen } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
 import type { Transaction } from '../../types';
 import { cashMovementRefusal } from './reconciliationAudit';
+import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 
 export { cashMovementRefusal } from './reconciliationAudit';
 
@@ -164,6 +165,8 @@ export async function reconcileInTransaction(
   if (!actor.admin && (!isWorkspaceMemberData(wsNow, actor, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, actor.uid)))) {
     throw new ReconcileError(403, 'Forbidden: requires owner, accountant, or bookkeeper role');
   }
+  const home = bookCurrencyFrom(wsNow);
+  if (!home) throw new ReconcileError(409, BOOK_CURRENCY_MISSING);
 
   // STEP 1: every read upfront, so no read follows a write
   const bankLineSnaps = new Map<string, DocumentData & { exists?: boolean; id?: string; data(): DocumentData }>();
@@ -239,7 +242,7 @@ export async function reconcileInTransaction(
       // a bank line in another currency is not matched as home-currency money: its amount needs a
       // conversion first (AF-001 follow-up, CodeRabbit on #439)
       const lineCurrency = String(lineSnap.data()?.currency || '').toUpperCase();
-      const homeCurrency = String(prepared.workspace?.currency || wsNow.currency || 'USD').toUpperCase();
+      const homeCurrency = home.toUpperCase();
       if (validatedData.status === 'matched' && lineCurrency && lineCurrency !== homeCurrency) {
         throw new ReconcileError(400, `Bank line ${op.id} is in ${lineCurrency}, not ${homeCurrency}; it can't be matched until it is converted`);
       }
@@ -268,7 +271,9 @@ export async function reconcileInTransaction(
         const refusal = cashMovementRefusal(lineSnap.data() || {}, entryLines, accMap, entryData);
         if (refusal) throw new ReconcileError(400, refusal);
         // BR-05: the entry may clear only this one line — not another line in this batch, and not one
-        // that is already matched to it
+        // that is already matched to it. The in-memory check covers conflicts within this request;
+        // the stored-entry check covers conflicts across requests (another reconciliation already
+        // matched a different bank line to this entry and committed it).
         // the ownership is per cash movement — the entry's leg in this line's account — so the two
         // sides of a transfer between two bank accounts each clear their own line, while a second line
         // in the same account against the same entry is still refused
@@ -277,6 +282,12 @@ export async function reconcileInTransaction(
         const previousOwner = matchedEntryOwners.get(movementKey);
         if (previousOwner && previousOwner !== op.id) {
           throw new ReconcileError(400, `Entry ${matchedId} is already matched to bank line ${previousOwner}; one entry clears one bank line`);
+        }
+        // RC2: cross-request BR-05 — if the entry is already reconciled (another request matched a
+        // bank line to it and committed), refuse the new match. The stored snapshot is from the same
+        // transaction, so this is atomic with the write.
+        if (storedEntry.reconciled === true || storedEntry.reconciledAt != null) {
+          throw new ReconcileError(400, `Entry ${matchedId} is already reconciled to another bank line; one entry clears one bank line`);
         }
         matchedEntryOwners.set(movementKey, op.id);
       }
@@ -336,7 +347,7 @@ export async function reconcileInTransaction(
       // the stored record's own id, which the document data does not carry: TransactionValidator needs it (it
       // would otherwise ask for a new doc id, a write-side lookup) and the rewritten entry keeps it
       const merged = { ...existingTxData, id: op.id, ...safeData } as Transaction;
-      settleHomeCurrency(merged, String(wsNow.currency || "USD"));
+      settleHomeCurrency(merged, home);
 
       const validatedTx = await validateForBatch(merged, {
         workspaceId,
@@ -359,7 +370,7 @@ export async function reconcileInTransaction(
         uid: actor.uid,
         createdAt: (op.data?.createdAt as string) || new Date().toISOString(),
       } as unknown as Transaction;
-      settleHomeCurrency(payload, String(wsNow.currency || "USD"));
+      settleHomeCurrency(payload, home);
       const validatedTx = await validateForBatch(payload, {
         workspaceId,
         user: { uid: actor.uid, admin: actor.admin },

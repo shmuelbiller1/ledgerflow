@@ -170,8 +170,9 @@ export function settlementsFor(billId: string, allocations: readonly AllocationR
     if (!amountCents) continue;
     const sourceType = row.sourceType === undefined ? 'payment' : String(row.sourceType);
     // a `document` row is the backfill of the cash the bill itself posted ("mark as paid"); that cash is read
-    // from the bill (`cashPostedWithDocumentCents`), so counting the row too would settle it twice
-    if (sourceType === 'document') continue;
+    // from the bill (`cashPostedWithDocumentCents`), so counting the row too would settle it twice.
+    // Deposits are not document backfills and must still be counted.
+    if (sourceType === 'document' && row.kind !== 'deposit') continue;
     rows.push({
       kind: String(row.kind ?? 'payment'),
       sourceType,
@@ -252,7 +253,7 @@ export function billReceiptChain(bill: Bill, input: Omit<LinkageInput, 'bills'>)
   // settled by its own posting is off the bank hop entirely (no payment posting exists to match), and a bill
   // nothing has settled yet has no money to look for on the statement at all
   const bankComplete = payable && input.complete.allocations && input.complete.bankLines
-    && transactionIds.length === paymentIds.length;
+    && paymentIds.length > 0 && transactionIds.length === paymentIds.length;
   const bank: ReceiptChain['bank'] = matched.length
     ? { status: 'matched', lineIds: matched.map(line => line.id).sort(byCodeUnit), transactionIds }
     : bankComplete ? { status: 'unmatched', lineIds: [], transactionIds } : { status: 'not-checked', lineIds: [], transactionIds };

@@ -1,6 +1,8 @@
 import { trimmedText, optionalBool, positiveNumber, recordId, nonnegativeSafeInteger, trimmedLabel120, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
+import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../lib/bookCurrency';
+import { CommandRefusal } from '../utils/commandExecutor';
 import { getLocalDateISO } from '../../lib/calendarDate';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
 import type { CommandContext, CommandDefinition } from './types';
@@ -307,7 +309,9 @@ export const estimateDropshipCommand: CommandDefinition<typeof estimateDropshipI
     const poRef = ctx.db.collection('purchaseOrders').doc();
     const poId = (poRef as unknown as { id: string }).id;
     const poNumber = nextPoNumber(rows.map(po => ({ poNumber: String(po.poNumber || '') })), issueDate.slice(0, 4));
-    tx.set(poRef, { id: poId, uid: ctx.actor, workspaceId: ctx.workspaceId, poNumber, vendorId: input.vendorId, vendorName: vendor?.name || 'Vendor', issueDate, currency: String(est.currency || ctx.workspace.currency || 'USD'), status: 'draft', items, totalAmountCents: totalCents, metadata: { estimateId: est.id, estimateNumber: est.number || est.id, dropShip: true }, createdAt: now, updatedAt: now });
+    const currency = est.currency || bookCurrencyFrom(ctx.workspace);
+    if (!currency) throw new CommandRefusal(BOOK_CURRENCY_MISSING, 409, 'CONFLICT');
+    tx.set(poRef, { id: poId, uid: ctx.actor, workspaceId: ctx.workspaceId, poNumber, vendorId: input.vendorId, vendorName: vendor?.name || 'Vendor', issueDate, currency, status: 'draft', items, totalAmountCents: totalCents, metadata: { estimateId: est.id, estimateNumber: est.number || est.id, dropShip: true }, createdAt: now, updatedAt: now });
     tx.update(ctx.db.collection('estimates').doc(input.id), { metadata: { ...(est.metadata || {}), dropShipPoId: poId }, updatedAt: now });
     return { id: poId, poNumber, totalAmountCents: totalCents, lines: items.length };
   },

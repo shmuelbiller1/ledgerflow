@@ -122,7 +122,10 @@ function reportError(res: express.Response, error: unknown, fallbackMessage = "I
   const msg = errorMessage(error);
   if (msg === BOOK_CURRENCY_MISSING || isBookCurrencyMissing(error)) return sendError(res, BOOK_CURRENCY_MISSING, 409);
   if (/not a member|Unauthorized|FORBIDDEN/i.test(msg)) return sendError(res, "Forbidden", 403);
-  if (msg === "NOT_FOUND" || msg.includes("NOT_FOUND") || /not.found/i.test(msg)) return sendError(res, "Workspace not found", 404);
+  // F5: only the canonical NOT_FOUND sentinel maps to "Workspace not found"; every other
+  // "not found" message (account, budget, contact, FX rate…) keeps its own text as a 404.
+  if (msg === "NOT_FOUND" || msg.includes("NOT_FOUND")) return sendError(res, "Workspace not found", 404);
+  if (/not.found/i.test(msg)) return sendError(res, msg.slice(0, 200), 404);
   sendError(res, fallbackMessage, 500, msg);
 }
 
@@ -360,8 +363,11 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       res.json({ startDate: q.startDate, endDate: q.endDate, items: itemDetails(moves, q.startDate, q.endDate) });
     } catch (error) {
       if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
-      if (/not found/i.test(errorMessage(error))) return sendError(res, "Workspace not found", 404);
-      sendError(res, "Could not read the stock history", 500, errorMessage(error));
+      // F5: only NOT_FOUND maps to "Workspace not found"; other "not found" messages keep their text.
+      const msg = errorMessage(error);
+      if (msg === "NOT_FOUND" || msg.includes("NOT_FOUND")) return sendError(res, "Workspace not found", 404);
+      if (/not found/i.test(msg)) return sendError(res, msg.slice(0, 200), 404);
+      sendError(res, "Could not read the stock history", 500, msg);
     }
   });
 
@@ -378,8 +384,11 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       res.json({ asOf: q.asOf, items: stockAging(moves, q.asOf) });
     } catch (error) {
       if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
-      if (/not.found/i.test(errorMessage(error))) return sendError(res, "Workspace not found", 404);
-      sendError(res, "Could not read the stock history", 500, errorMessage(error));
+      // F5: only NOT_FOUND maps to "Workspace not found"; other "not found" messages keep their text.
+      const msg = errorMessage(error);
+      if (msg === "NOT_FOUND" || msg.includes("NOT_FOUND")) return sendError(res, "Workspace not found", 404);
+      if (/not.found/i.test(msg)) return sendError(res, msg.slice(0, 200), 404);
+      sendError(res, "Could not read the stock history", 500, msg);
     }
   });
 

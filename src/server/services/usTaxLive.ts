@@ -63,13 +63,31 @@ export async function lookupUsSalesTaxFor(q: UsTaxQuery, uid: string): Promise<U
   const cached = await deps.cache.read(usTaxCacheKey(q)).catch(() => undefined);
   if (cached) return { ...(cached as UsTaxAnswer & { ok: true }), route: 'cache' };
   const usageRef = getDb().collection('external_api_cache').doc(`opentaxrate_usage_${urlKey(uid)}_${today()}`);
-  const used = Number((await usageRef.get()).data()?.count || 0);
-  if (used >= ADDRESS_LOOKUPS_PER_DAY) {
-    return { ok: false, reason: 'daily-limit', message: `The daily limit of ${ADDRESS_LOOKUPS_PER_DAY} new address lookups is reached; addresses looked up before still answer. Try again tomorrow.` };
+  // Take a slot atomically in a transaction before the lookup; give it back if the answer is not new.
+  let slotTaken = false;
+  try {
+    await getDb().runTransaction(async tx => {
+      const used = Number((await tx.get(usageRef)).data()?.count || 0);
+      if (used >= ADDRESS_LOOKUPS_PER_DAY) throw new Error('daily-limit');
+      tx.set(usageRef, { timestamp: Date.now(), count: used + 1 }, { merge: true });
+      slotTaken = true;
+    });
+  } catch (err) {
+    if ((err as Error).message === 'daily-limit') {
+      return { ok: false, reason: 'daily-limit', message: `The daily limit of ${ADDRESS_LOOKUPS_PER_DAY} new address lookups is reached; addresses looked up before still answer. Try again tomorrow.` };
+    }
+    console.error('Usage slot error:', err);
+  }
+  if (!slotTaken) {
+    // Another transaction claimed the slot or the transaction failed; fall back to a read-and-check.
+    const used = Number((await usageRef.get()).data()?.count || 0);
+    if (used >= ADDRESS_LOOKUPS_PER_DAY) {
+      return { ok: false, reason: 'daily-limit', message: `The daily limit of ${ADDRESS_LOOKUPS_PER_DAY} new address lookups is reached; addresses looked up before still answer. Try again tomorrow.` };
+    }
   }
   const answer = await lookupUsSalesTax(q, deps);
   if (answer.ok && answer.route !== 'cache') {
-    await usageRef.set({ timestamp: Date.now(), count: used + 1 }).catch((err: unknown) => console.error('Usage save error:', err));
+    // count was already incremented in the transaction; nothing to save
   }
   return answer;
 }

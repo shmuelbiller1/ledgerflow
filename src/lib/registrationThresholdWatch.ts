@@ -38,7 +38,9 @@ export interface ThresholdAssessment {
   comparable: boolean;
   progressPercent: number | null;
   remainingCents: number | null;
-  result: 'below' | 'at' | 'over' | 'currency-mismatch';
+  // F2: 'undecided' is set when counted sales are under the threshold but undecided sales push
+  // the entity over it, so the screen can show "cannot tell" instead of "below".
+  result: 'below' | 'at' | 'over' | 'currency-mismatch' | 'undecided';
 }
 
 export interface RegistrationThresholdWatch {
@@ -333,7 +335,13 @@ export function registrationThresholdWatch(input: RegistrationThresholdWatchInpu
         const comparable = Boolean(baseCurrency && baseCurrency === rule.effect.currency);
         const progressPercent = comparable ? salesCents / rule.effect.thresholdCents * 100 : null;
         const remainingCents = comparable ? rule.effect.thresholdCents - salesCents : null;
-        const result = !comparable ? 'currency-mismatch' : salesCents > rule.effect.thresholdCents ? 'over' : salesCents === rule.effect.thresholdCents ? 'at' : 'below';
+        // F2: when counted sales are under the threshold but undecided sales push the entity over,
+        // the result is "undecided" — not "below" — because the obligation cannot be ruled out.
+        const result = !comparable ? 'currency-mismatch'
+          : salesCents > rule.effect.thresholdCents ? 'over'
+          : salesCents === rule.effect.thresholdCents ? 'at'
+          : salesCents + undecidedCents > rule.effect.thresholdCents ? 'undecided'
+          : 'below';
         rows.push({
           id: `${entityId}|${activityValue}|${rule.id}|${window.start}`,
           entityId,

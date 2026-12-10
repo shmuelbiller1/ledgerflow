@@ -183,7 +183,7 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
   const entityType = mapImportKindToExternalEntityType(input.kind);
   const externalKeyByRow = new Map<number, ExternalEntityKey>();
   for (const r of prepared.records) {
-    const rawRow = input.rows[r.row - 1] as Record<string, unknown> | undefined;
+    const rawRow = input.rows[r.row - 2] as Record<string, unknown> | undefined;
     const explicitExtId = resolveImportRowExternalId(rawRow);
     const fallbackExtId = input.provider ? r.keys[0] : null;
     const externalId = explicitExtId ?? fallbackExtId;

@@ -322,18 +322,23 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
       }),
     );
 
-    const openList = await listSyncExceptions(params.db, params.workspaceId, { status: 'open', connectionId: params.connectionId, limit: 50 });
-    for (const exc of openList) {
-      if (exc.entityType === params.entityType && exc.externalId === params.externalId) {
-        await resolveSyncException(params.db, {
-          workspaceId: params.workspaceId,
-          exceptionId: exc.id,
-          actorUid: params.actorUser.uid,
-          status: 'resolved',
-          resolutionNote: `Ingested via ${target.commandName} (${claimed.link.internalId})`,
-          now: nowFn,
-        });
-      }
+    // Resolve by entityType+externalId directly instead of listing the 50 newest
+    // open exceptions per connection (W5: listing hides exceptions beyond the 50 most recent).
+    const snap = await params.db.collection('syncExceptions')
+      .where('workspaceId', '==', params.workspaceId)
+      .where('entityType', '==', params.entityType)
+      .where('externalId', '==', params.externalId)
+      .where('status', '==', 'open')
+      .get();
+    for (const doc of snap.docs) {
+      await resolveSyncException(params.db, {
+        workspaceId: params.workspaceId,
+        exceptionId: doc.id,
+        actorUid: params.actorUser.uid,
+        status: 'resolved',
+        resolutionNote: `Ingested via ${target.commandName} (${claimed.link.internalId})`,
+        now: nowFn,
+      });
     }
 
     return {
