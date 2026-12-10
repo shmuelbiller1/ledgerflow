@@ -7,7 +7,15 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-09 (G-17 migration waiting for the database connector).
+Last updated: 2026-12-10 (ARCH-1 step 2 closed as not practical; G-17 migration still waiting for the database connector).
+
+## 10 Dec — ARCH-1: the rest of the tax resolver stays where it is (default taken)
+
+ARCH-1 asked to move the country choices still inside the line-tax resolver (`resolveLineTax.ts`) into the dated
+rule packs. Checked: it would make every screen that works out a line's tax load all the rule packs, and the
+browser code is 4 KB under its size budget (3305.6 of 3310 KB), so it does not fit. What the resolver still decides
+already reads the same tables the rule packs do, so nothing can disagree. **Default: leave it as it is** and revisit if
+you raise the size budget or the packs move to the server. Say "ARCH-1 move it" to raise the budget for it instead.
 
 ## 9 Dec — one migration to apply: G-17 vendor upload tables (needs the Supabase connector)
 
