@@ -38,12 +38,11 @@ export interface StatementEntitySummary {
   mixedLabelDocuments: number;
   /**
    * #1293 audit B1: the whole account's ending balance for the same period, in the statement's currency. An entity
-   * statement leaves out payments not applied to the entity's documents, so its balance can be above what the
-   * customer owes in all: the PDF prints this beside it and e-mailing refuses to send such a statement.
+   * statement leaves out payments and credits that belong to no entity or to another one, so its balance can be
+   * above what the customer owes in all: the PDF prints this beside it whenever the two differ, and e-mailing
+   * refuses to send an entity statement that asks for more than the whole account owes.
    */
   accountBalanceCents: number;
-  /** some payment, or part of one, is not on this entity's statement (applied elsewhere or to nothing) */
-  leavesOutPayments: boolean;
 }
 
 export interface StatementPeriod { startDate?: unknown; endDate?: unknown; /** C-78: one entity label; left out = the whole account */ entity?: unknown }
@@ -108,6 +107,7 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
   // JSON, the PDF and the e-mail show the screen's total. No amount is worked out here: a payment counts for the
   // part it was allocated to this entity's documents (a copy; the stored payment is untouched).
   const dimensionId = statementEntityDimension(workspace);
+  const bookCurrency = typeof workspace.currency === 'string' ? workspace.currency : 'USD';
   let documents = { invoices, bills, payments, credits };
   let entity: StatementEntitySummary | undefined;
   if (scope.entity) {
@@ -126,11 +126,10 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
       allocatedElsewhereCents: scoped.allocatedElsewhereCents,
       unappliedCents: scoped.unappliedCents,
       mixedLabelDocuments: scoped.mixedLabelDocuments,
-      accountBalanceCents: computeStatement(contact, invoices, bills, payments, scope.startDate, scope.endDate, contactType, credits, typeof workspace.currency === 'string' ? workspace.currency : 'USD').endingBalanceCents,
-      leavesOutPayments: scoped.paymentsWithoutScope > 0 || scoped.allocatedElsewhereCents > 0 || scoped.unappliedCents > 0,
+      accountBalanceCents: computeStatement(contact, invoices, bills, payments, scope.startDate, scope.endDate, contactType, credits, bookCurrency).endingBalanceCents,
     };
   }
-  const stmt = computeStatement(contact, documents.invoices, documents.bills, documents.payments, scope.startDate, scope.endDate, contactType, documents.credits, typeof workspace.currency === 'string' ? workspace.currency : 'USD');
+  const stmt = computeStatement(contact, documents.invoices, documents.bills, documents.payments, scope.startDate, scope.endDate, contactType, documents.credits, bookCurrency);
   return {
     contactType,
     contact,
@@ -142,7 +141,7 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
       number: `STMT-${contactId.substring(0, 6).toUpperCase()}`,
       // C-78: the entity's label picks its branding (AUP-01 labelBranding) and its name is printed with the period
       ...(entity ? {
-        entity: { name: entity.name, ...(entity.leavesOutPayments ? { accountBalanceCents: entity.accountBalanceCents } : {}) },
+        entity: { name: entity.name, ...(entity.accountBalanceCents !== stmt.endingBalanceCents ? { accountBalanceCents: entity.accountBalanceCents } : {}) },
         ...(entity.name ? { dimensions: { [dimensionId]: entity.label } } : {}),
       } : {}),
       // the statement is as of the end of its period

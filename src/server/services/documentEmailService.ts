@@ -541,10 +541,10 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     // the statement is worked out in the book's currency (#805), so its balance is shown in that currency
     const currency = String(statement.statement.currency || workspace.currency || 'USD');
     if (statement.endingBalanceCents <= 0) { result.skipped.push({ id, name, reason: 'nothing is open' }); continue; }
-    // #1293 audit B1: an entity statement leaves out payments not applied to that entity's documents, so its balance
-    // can ask for money the customer already paid. Send it only when the whole account owes at least that much.
-    if (statement.entity?.leavesOutPayments && statement.entity.accountBalanceCents < statement.endingBalanceCents) {
-      result.skipped.push({ id, name, reason: 'payments not applied to this entity: the whole account owes less than this statement' });
+    // #1293 audit B1: an entity statement leaves out payments and credits that belong to no entity or another one, so
+    // its balance can ask for money the customer already paid. Send it only when the whole account owes at least that.
+    if (statement.entity && statement.entity.accountBalanceCents < statement.endingBalanceCents) {
+      result.skipped.push({ id, name, reason: `the whole account owes ${formatCurrency(statement.entity.accountBalanceCents, currency)}, less than this entity statement's ${formatCurrency(statement.endingBalanceCents, currency)}` });
       continue;
     }
     if (!isEmailShape(to)) { result.skipped.push({ id, name, reason: 'no email address' }); continue; }
