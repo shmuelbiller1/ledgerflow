@@ -104,28 +104,29 @@ for (const width of [390, 1280]) {
 
       // 1. Standalone InventoryItemDialog: clean Escape closes without dialog; dirty Escape confirms
       await page.getByRole("button", { name: "Enlist Asset" }).click();
-      await expect(page.getByRole("dialog")).toBeVisible();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(dialog).toHaveCount(0);
 
       await page.getByRole("button", { name: "Enlist Asset" }).click();
-      await page.getByLabel("Item Name").fill("Precision Valve");
+      await dialog.getByLabel("Item Name", { exact: true }).fill("Precision Valve");
 
       let itemPrompt = "";
-      page.once("dialog", async (dialog) => {
-        itemPrompt = dialog.message();
-        await dialog.dismiss();
+      page.once("dialog", async (confirmDialog) => {
+        itemPrompt = confirmDialog.message();
+        await confirmDialog.dismiss();
       });
       await page.keyboard.press("Escape");
       expect(itemPrompt).toMatch(/Discard your changes to this item\?/i);
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await expect(page.getByLabel("Item Name")).toHaveValue("Precision Valve");
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByLabel("Item Name", { exact: true })).toHaveValue("Precision Valve");
 
-      page.once("dialog", async (dialog) => {
-        await dialog.accept();
+      page.once("dialog", async (confirmDialog) => {
+        await confirmDialog.accept();
       });
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(dialog).toHaveCount(0);
 
       // 2. PayrollView inline modals + F-22 5xx requestId reference in UI
       await remountJourney(page, [
@@ -136,62 +137,62 @@ for (const width of [390, 1280]) {
       ).toBeVisible();
 
       await page.locator("#add-employee-btn").click();
-      await page.getByLabel("Full Name").fill("Noam Levi");
+      await dialog.getByLabel("Full Name", { exact: true }).fill("Noam Levi");
 
       let empPrompt = "";
-      page.once("dialog", async (dialog) => {
-        empPrompt = dialog.message();
-        await dialog.dismiss();
+      page.once("dialog", async (confirmDialog) => {
+        empPrompt = confirmDialog.message();
+        await confirmDialog.dismiss();
       });
       await page.keyboard.press("Escape");
       expect(empPrompt).toMatch(/Discard your changes to this employee\?/i);
-      await expect(page.getByLabel("Full Name")).toHaveValue("Noam Levi");
+      await expect(dialog.getByLabel("Full Name", { exact: true })).toHaveValue("Noam Levi");
 
-      page.once("dialog", async (dialog) => {
-        await dialog.accept();
+      page.once("dialog", async (confirmDialog) => {
+        await confirmDialog.accept();
       });
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(dialog).toHaveCount(0);
 
       // F-22: trigger 503 on pay run post and assert (Reference req-e2e-503) appears
       await page.locator("#create-pay-run-btn").click();
       await expect(
         page.getByRole("heading", { name: "Execute Pay Run" }),
       ).toBeVisible();
-      await page.getByLabel("Disbursement Date").fill("2026-06-15");
-      await page
+      await dialog.getByLabel("Disbursement Date", { exact: true }).fill("2026-06-15");
+      await dialog
         .getByRole("button", { name: "Post the pay run to the ledger" })
         .click();
-      await expect(page.getByText(/\(Reference req-e2e-503\)/)).toBeVisible();
+      await expect(dialog.getByText(/\(Reference req-e2e-503\)/)).toBeVisible();
 
       // Dismiss dirty pay-run modal cleanly
-      page.once("dialog", async (dialog) => {
-        await dialog.accept();
+      page.once("dialog", async (confirmDialog) => {
+        await confirmDialog.accept();
       });
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(dialog).toHaveCount(0);
 
       // 3. RulesSettings inline modal
       await remountJourney(page, [
         { module: "/src/components/platform/settings/RulesSettings.tsx" },
       ]);
       await page.getByRole("button", { name: "Create Rule" }).click();
-      await page.getByLabel("Rule Name").fill("Cloud Hosting");
+      await dialog.getByLabel("Rule Name", { exact: true }).fill("Cloud Hosting");
 
       let rulePrompt = "";
-      page.once("dialog", async (dialog) => {
-        rulePrompt = dialog.message();
-        await dialog.dismiss();
+      page.once("dialog", async (confirmDialog) => {
+        rulePrompt = confirmDialog.message();
+        await confirmDialog.dismiss();
       });
       await page.keyboard.press("Escape");
       expect(rulePrompt).toMatch(/Discard your changes to this rule\?/i);
-      await expect(page.getByLabel("Rule Name")).toHaveValue("Cloud Hosting");
+      await expect(dialog.getByLabel("Rule Name", { exact: true })).toHaveValue("Cloud Hosting");
 
-      page.once("dialog", async (dialog) => {
-        await dialog.accept();
+      page.once("dialog", async (confirmDialog) => {
+        await confirmDialog.accept();
       });
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(dialog).toHaveCount(0);
 
       expect(journey.errors).toEqual([]);
       await expect
