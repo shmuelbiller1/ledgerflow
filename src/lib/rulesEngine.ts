@@ -207,7 +207,11 @@ export function applyRuleAction(rule: AutoRule, tx: Transaction, context?: RuleA
     for (const [id, target] of labels) {
       const name = target?.trim();
       if (!name || lineLabelIsOneOf(newLine, id, [name], context?.nodes)) continue;
-      Object.assign(newLine, withLineLabel(newLine, id, name, context?.nodes));
+      // The node lookup ignores case and accepts aliases ("retail" finds C1 "Retail"); a line already on that node
+      // stays as it is.
+      const next = withLineLabel(newLine, id, name, context?.nodes);
+      if (lineLabel(next, id) === lineLabel(newLine, id)) continue;
+      Object.assign(newLine, next);
       labelsSet.add(id);
     }
 

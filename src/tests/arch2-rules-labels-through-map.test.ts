@@ -37,6 +37,12 @@ test('a line already in the class is left alone: no change, nothing rewritten', 
   assert.deepEqual(modifiedTx.lines, tx.lines);
   // by id too
   assert.deepEqual(applyRuleAction(rule({ targetClass: 'C1' }), tx, context).changes, []);
+  // and in another case or with spaces: the node lookup finds C1, so nothing changes
+  for (const targetClass of ['retail', ' RETAIL ']) {
+    const again = applyRuleAction(rule({ targetClass }), tx, context);
+    assert.deepEqual(again.changes, [], targetClass);
+    assert.deepEqual(again.modifiedTx.lines, tx.lines, targetClass);
+  }
 });
 
 test('location and project go through the map; a name that is no node is kept as typed', () => {
