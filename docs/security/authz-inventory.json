@@ -10717,6 +10717,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -11070,6 +11071,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -11423,6 +11425,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -11776,6 +11779,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -12129,6 +12133,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -12482,6 +12487,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -12835,6 +12841,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -13188,6 +13195,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -13541,6 +13549,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -13894,6 +13903,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -15142,6 +15152,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -15495,6 +15506,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -15848,6 +15860,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -16201,6 +16214,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -16554,6 +16568,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -16907,6 +16922,7 @@
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
         "src/tests/flo15-area-steps.test.ts",
@@ -24347,6 +24363,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
@@ -30370,6 +30387,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -30402,6 +30420,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -30429,6 +30448,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -30458,6 +30478,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -30489,6 +30510,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41512,6 +41534,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41544,6 +41567,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41576,6 +41600,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41606,6 +41631,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41638,6 +41664,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41669,6 +41696,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41700,6 +41728,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41731,6 +41760,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41761,6 +41791,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41793,6 +41824,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41825,6 +41857,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41857,6 +41890,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41889,6 +41923,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41921,6 +41956,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41954,6 +41990,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -41986,6 +42023,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -42018,6 +42056,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -42050,6 +42089,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -42082,6 +42122,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -42114,6 +42155,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -42145,6 +42187,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -42176,6 +42219,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -42208,6 +42252,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
@@ -42240,6 +42285,7 @@
       "relatedTests": [
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
+        "src/tests/flo12-bank-http.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
