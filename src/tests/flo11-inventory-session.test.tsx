@@ -9,9 +9,12 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { getSupabase } from '../lib/db/client';
 import { setComponentWorkspace } from './helpers/componentFixtures';
+import { endGuestDatabase, guestSession, initializeGuestDatabase, startGuestDatabase, writeGuestBatch } from '../lib/db/guestDatabase';
+import { loadGuestCompany } from '../lib/guestCompany';
 
 const oldFetch = globalThis.fetch;
 const oldScroll = Element.prototype.scrollIntoView;
+const oldWidth = window.innerWidth;
 let fail: boolean;
 let records: Array<{ id: string; data: Record<string, unknown> }>;
 let pending: ((response: Response) => void) | null;
@@ -32,7 +35,7 @@ beforeEach(() => {
     return response({});
   }) as typeof fetch;
 });
-afterEach(async () => { cleanup(); globalThis.fetch = oldFetch; Element.prototype.scrollIntoView = oldScroll; useUIStore.setState({ focusRecord: null }); await getSupabase().auth.dispose(); });
+afterEach(async () => { cleanup(); window.innerWidth = oldWidth; window.__ledgerBaseCurrency = useLedgerStore.getState().baseCurrency; globalThis.fetch = oldFetch; Element.prototype.scrollIntoView = oldScroll; useUIStore.setState({ focusRecord: null }); await getSupabase().auth.dispose(); });
 
 test('a missing item is reported after the complete list arrives, without claiming an empty inventory', async () => {
   render(<Inventory />);
@@ -98,10 +101,54 @@ test('switching identity closes an old item editor even in the same book', async
   assert.equal(screen.queryByRole('dialog'), null);
 });
 
+test('signing in again as the same user closes an item editor and reloads', async () => {
+  setComponentWorkspace('owner', 'USD');
+  records = [row('Chair')];
+  render(<Inventory />);
+  assert.ok(await screen.findByText('Chair'));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit item Chair' }));
+  assert.ok(await screen.findByRole('dialog'));
+  records = [];
+  const user = useAuthStore.getState().user!;
+  act(() => useAuthStore.getState().setUser(user));
+  assert.equal(screen.queryByRole('dialog'), null);
+  assert.equal(screen.queryByText('Chair'), null);
+  assert.ok(await screen.findByText('That item was not found in these books.'));
+});
+
 test('item card prices use the open book currency, including zero-decimal books', async () => {
   setComponentWorkspace('viewer', 'JPY');
+  window.innerWidth = 390; // Exercise the mobile card, not the desktop table.
+  window.__ledgerBaseCurrency = 'USD'; // A different global fallback must not override the book.
   records = [row('Chair')];
   render(<Inventory />);
   assert.ok(await screen.findByText('Chair'));
   assert.match(document.body.textContent || '', /[¥￥]100/);
+});
+
+
+test('restarting a guest session closes an open editor even when auth and book remain unchanged', async () => {
+  useAuthStore.setState({ user: null, isGuest: false });
+  useAuthStore.getState().setIsGuest(true);
+  loadGuestCompany();
+  writeGuestBatch([{ op: 'set', table: 'inventory', id: 'item1', data: { ...row('Old guest chair', 'guest').data } }], guestSession()!);
+  render(<Inventory />);
+  assert.ok(await screen.findByText('Old guest chair'));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit item Old guest chair' }));
+  assert.ok(await screen.findByRole('dialog'));
+  const requests: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => { requests.push(String(input)); return response([]); }) as typeof fetch;
+  act(() => endGuestDatabase());
+  assert.equal(screen.queryByRole('dialog'), null);
+  assert.ok(screen.getByText('Loading the sample company…'));
+  await act(async () => { await Promise.resolve(); });
+  assert.equal(requests.some(url => url.includes('/rest/v1/inventory')), false, 'closed sample must not fall through to live reads');
+  act(() => {
+    startGuestDatabase();
+    initializeGuestDatabase({ workspaces: { guest: { id: 'guest', name: 'New sample' } }, inventory: { item1: { ...row('New guest chair', 'guest').data } } });
+  });
+  assert.equal(screen.queryByRole('dialog'), null);
+  assert.equal(screen.queryByText('Old guest chair'), null);
+  assert.ok(await screen.findByText('New guest chair'));
+  act(() => useAuthStore.getState().setIsGuest(false));
 });
