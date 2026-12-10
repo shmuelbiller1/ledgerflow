@@ -599,7 +599,7 @@ export default function Purchases() {
           {showInbox && <BillApprovalsInbox rows={inboxRows} purchasesText={purchasesText}
             actorUid={inboxActor?.uid || ''} actorEmail={inboxActor?.email || ''}
             onOpen={id => openRecord({ type: 'bill', id })} />}
-          {showVendorUploads && pdfWorkspaceId && <VendorUploadsInbox workspaceId={pdfWorkspaceId} vendors={vendors} purchasesText={purchasesText}
+          {showVendorUploads && pdfWorkspaceId && <VendorUploadsInbox key={pdfWorkspaceId} workspaceId={pdfWorkspaceId} vendors={vendors} purchasesText={purchasesText}
             onOpenBill={id => openRecord({ type: 'bill', id })} />}
           <ExpectedBills bills={bills} vendors={vendors} schedules={schedules} canEdit={canEditContacts} onRecord={recordExpected} onDismiss={stopExpecting} />
           <ExpenseClaims bills={bills} vendors={vendors} accounts={accounts} userRole={currentRole} uid={currentUser?.uid || ''} currency={homeCurrency}

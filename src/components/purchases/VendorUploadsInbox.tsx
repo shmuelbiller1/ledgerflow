@@ -68,6 +68,8 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
     link.href = url;
     link.download = row.fileName || 'vendor-file';
     link.rel = 'noreferrer';
+    // a file on another host ignores `download`; keep the books open in this tab
+    link.target = '_blank';
     link.click();
   };
 
