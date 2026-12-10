@@ -66,18 +66,24 @@ test('restore refuses foreign records and closed books without deleting anything
 
 test('API workspace creation owns privileged fields, refuses scoped keys and retries safely', async () => {
   const db = setup();
-  const input = { fields: { name: 'Fresh Books', uid: 'intruder', id: 'arbitrary', admins: { intruder: true }, isClosed: true } };
+  // the currency is asked for, never defaulted (AI #1 audit, #1287): a caller who omits it is refused below
+  const input = { fields: { name: 'Fresh Books', currency: 'ils', uid: 'intruder', id: 'arbitrary', admins: { intruder: true }, isClosed: true } };
   const first = await run(db, workspaceApiCreateCommand, input, 'create-1');
   assert.equal(first.ok, true, !first.ok ? first.message : '');
   if (!first.ok) return;
   const ws = (first.data as { workspace: Record<string, unknown> }).workspace;
   assert.equal(ws.uid, owner.uid); assert.equal(ws.isClosed, false); assert.equal(ws.admins, undefined); assert.match(String(ws.id), /^ws_[0-9a-f]{32}$/);
+  assert.equal(ws.currency, 'ILS', 'the asked-for currency, upper-cased, not a dollar default');
   const retry = await run(db, workspaceApiCreateCommand, input, 'create-1');
   assert.equal(retry.ok && retry.replayed, true);
   assert.equal(db.entries('workspaces').length, 2);
   assert.equal(db.entries('auditLogs').filter(x => x.data.action === 'WORKSPACE_CREATED').length, 1);
   const denied = await run(db, workspaceApiCreateCommand, input, 'create-1', { ...owner, developerWorkspaceId: workspaceId });
   assert.equal(denied.ok, false); if (!denied.ok) assert.equal(denied.status, 403);
+  const { currency: _omitted, ...noCurrency } = input.fields;
+  const refused = await run(db, workspaceApiCreateCommand, { fields: noCurrency }, 'create-2');
+  assert.equal(refused.ok, false, 'a workspace with no currency is refused, never opened in dollars');
+  if (!refused.ok) { assert.equal(refused.status, 400); assert.match(refused.message, /currency/); }
 });
 
 
