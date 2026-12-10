@@ -116,6 +116,7 @@ function ReceiptFollowUpDialog({
   const [retry, setRetry] = useState(0);
   const previewTitleId = useId();
   const previewCloseButtonRef = useRef<HTMLButtonElement>(null);
+  const previewFrameRef = useRef<HTMLIFrameElement>(null);
   const { dialogProps: previewProps } = useDialog(() => setSelected(null), Boolean(selected));
 
   useEffect(() => {
@@ -305,7 +306,15 @@ function ReceiptFollowUpDialog({
           )}
         </div>
         {selected && (
-          <div {...previewProps} role="dialog" aria-modal="true" aria-labelledby={previewTitleId}
+          <div {...previewProps} onBlurCapture={event => {
+              const destination = event.relatedTarget;
+              if (destination && destination !== previewFrameRef.current) return;
+              requestAnimationFrame(() => {
+                if (document.activeElement === previewFrameRef.current || document.activeElement === document.body) {
+                  previewCloseButtonRef.current?.focus();
+                }
+              });
+            }} role="dialog" aria-modal="true" aria-labelledby={previewTitleId}
             className="fixed inset-0 z-[510] flex items-center justify-center bg-black/70 p-3 sm:p-6">
             <section className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
               <header className="flex items-center justify-between gap-3 border-b border-[var(--line)] p-4">
@@ -314,7 +323,7 @@ function ReceiptFollowUpDialog({
               </header>
               <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[var(--panel)] p-3 sm:p-6">
                 {selectedKind === 'image' && previewUrl ? <img src={previewUrl} alt={selected.name} className="max-h-full max-w-full object-contain" referrerPolicy="no-referrer" />
-                    : selectedKind === 'pdf' && previewUrl ? <iframe src={previewUrl} title={`Preview ${selected.name}`} sandbox="" tabIndex={-1}
+                    : selectedKind === 'pdf' && previewUrl ? <iframe ref={previewFrameRef} src={previewUrl} title={`Preview ${selected.name}`} sandbox="" tabIndex={-1}
                       onFocus={event => { event.currentTarget.blur(); previewCloseButtonRef.current?.focus(); }}
                       className="h-[70dvh] w-full rounded-lg border border-[var(--line)] bg-white" />
                     : <p className="text-sm text-[var(--muted)]">A safe preview is not available for this file type.</p>}
