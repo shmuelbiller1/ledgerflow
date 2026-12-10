@@ -7,14 +7,34 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 
 import { Labelled } from '../ui/Labelled';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 import { BRAND_NAME } from '../../config/brand';
+
+function baselinePolicyFormState(tenant: NonNullable<SystemCommandCenterModel['editingWorkspace']>) {
+  return {
+    plan: tenant.plan || 'sandbox',
+    concurrentUserLimit: Number(tenant.concurrentUserLimit) || 50,
+    maxSeats: Number(tenant.maxSeats) || 3,
+    computeCreditBalance: tenant.computeCreditBalance !== undefined ? Number(tenant.computeCreditBalance) : 100000,
+    apiQuotaMonthlyLimitCents: Number(tenant.apiQuotaMonthlyLimitCents) || 0,
+    creditCostMultiplier: tenant.creditCostMultiplier !== undefined ? Number(tenant.creditCostMultiplier) : 1.0,
+    quotaCentsMultiplier: tenant.quotaCentsMultiplier !== undefined ? Number(tenant.quotaCentsMultiplier) : 1.0,
+    bypassBilling: tenant.bypassBilling === true,
+    customKeyCreditCharge: tenant.customKeyCreditCharge !== undefined ? Number(tenant.customKeyCreditCharge) : 10,
+    customKeyCentsCharge: tenant.customKeyCentsCharge !== undefined ? Number(tenant.customKeyCentsCharge) : 0,
+  };
+}
+
 export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterModel }) {
  const { overlay1DialogProps, overlay1TitleId, formId, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, formState, setFormState, handleSaveWorkspaceLimits } = model;
+ const policyDirty = Boolean(editingWorkspace) && JSON.stringify(formState) !== JSON.stringify(baselinePolicyFormState(editingWorkspace));
+ const requestClose = useGuardedClose(policyDirty, 'workspace policy', () => setEditingWorkspace(null), Boolean(editingWorkspace));
+ const { dialogProps: guardedDialogProps } = useDialog(requestClose, Boolean(editingWorkspace));
  return (<AnimatePresence>
             {editingWorkspace && (
-              <div {...overlay1DialogProps} className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[200] p-4 animate-fade-in">
+              <div {...overlay1DialogProps} {...guardedDialogProps} aria-labelledby={overlay1TitleId} className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[200] p-4 animate-fade-in">
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95, y: 15 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -33,7 +53,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                     </div>
                     <button
                       type="button"
-                      onClick={() => setEditingWorkspace(null)}
+                      onClick={requestClose}
                       className="text-[var(--muted)] hover:text-slate-700 font-bold text-xs px-3 py-1.5 bg-[var(--ink)] hover:bg-slate-100 rounded-xl transition-all"
                     >
                       CLOSE (ESC)
@@ -449,7 +469,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                     <div className="flex gap-3 pt-4 border-t border-[var(--line)]">
                       <button
                         type="button"
-                        onClick={() => setEditingWorkspace(null)}
+                        onClick={requestClose}
                         className="flex-1 h-12 bg-slate-100 hover:bg-slate-200 text-[var(--text)] rounded-xl font-bold text-xs uppercase tracking-wider transition-all"
                       >
                         Cancel

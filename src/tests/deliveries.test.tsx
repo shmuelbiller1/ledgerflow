@@ -377,4 +377,37 @@ describe('On screen', () => {
     assert.equal(screen.queryByRole('button', { name: /^Undo/ }), null);
     assert.equal((screen.getByLabelText('Deliver now: Chair') as HTMLInputElement).disabled, true);
   });
+
+  test('closing a dirty delivery dialog asks before discarding edits', () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('transactions', 'accounts');
+    useLedgerStore.setState({ transactions: [] });
+    stubFetchWithBodies(200, {});
+    const originalConfirm = window.confirm;
+    const prompts: string[] = [];
+    let confirmAnswer = false;
+    window.confirm = (msg?: string) => { prompts.push(String(msg || '')); return confirmAnswer; };
+    try {
+      let closed = 0;
+      const view = render(<OrderDeliveryDialog order={order} canWrite onClose={() => { closed++; }} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      assert.equal(closed, 1, 'clean dialog closes without prompting');
+      assert.equal(prompts.length, 0);
+      view.unmount();
+
+      closed = 0;
+      render(<OrderDeliveryDialog order={order} canWrite onClose={() => { closed++; }} />);
+      fireEvent.change(screen.getByLabelText('Deliver now: Chair'), { target: { value: '2' } });
+      confirmAnswer = false;
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      assert.equal(closed, 0, 'cancelling confirm keeps dirty delivery dialog open');
+      assert.match(prompts[0] || '', /Discard your changes to this delivery\?/i);
+
+      confirmAnswer = true;
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      assert.equal(closed, 1, 'confirming discard closes the delivery dialog');
+    } finally {
+      window.confirm = originalConfirm;
+    }
+  });
 });
