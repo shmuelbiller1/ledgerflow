@@ -29,6 +29,7 @@ import { expenseChartLeaves, invoicePaymentPoints, type ExpenseChartLeaf } from 
 import { spreadWaterfall, type SpreadSide, type Waterfall } from '../../lib/spreadWaterfall';
 import { registrationThresholdWatch, type RegistrationThresholdWatch } from '../../lib/registrationThresholdWatch';
 import type { TaxProfiles } from '../../lib/tax/profile';
+import type { FactSources } from '../../lib/rules/facts';
 import { purchaseTrendsByVendor, salesTrends, type TrendRow } from '../../lib/documentTrends';
 import { profitabilityLines, type ProfitabilityBy, type ProfitabilityInput, type ProfitabilityLine } from '../../lib/profitabilityLines';
 import { isPostable } from '../../lib/txFilters';
@@ -311,10 +312,10 @@ export async function registrationThresholdOver(db: Firestore, workspaceId: stri
     db.collection('workspaces').doc(workspaceId).get(),
     db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).get(),
   ]);
-  const ws = (workspaceSnap.data() || {}) as { taxProfiles?: TaxProfiles | null; currency?: string };
+  const ws = (workspaceSnap.data() || {}) as { taxProfiles?: TaxProfiles | null; factSources?: FactSources | null; currency?: string };
   const dimensionNodes = nodesSnap.docs.map(d => ({ ...d.data(), id: d.id }) as DimensionNode);
   const report = registrationThresholdWatch({
-    accounts, transactions: entries as unknown as Transaction[], profiles: ws.taxProfiles, dimensionNodes, ...dims, asOf: to, baseCurrency: ws.currency,
+    accounts, transactions: entries as unknown as Transaction[], profiles: ws.taxProfiles, facts: ws.factSources, dimensionNodes, ...dims, asOf: to, baseCurrency: ws.currency,
   });
   return { report, entriesRead: entries.length };
 }
