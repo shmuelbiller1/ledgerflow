@@ -171,8 +171,24 @@ test('D-36 il-foreign-resident: the outbound invoice review and its CSV', () => 
   ]);
   // with no rate on the day the rate cell is empty and there is no fallback VAT; without a workspace every row counts
   const old = foreignResidentInvoicesReview({ customers, from: '2015-01-01', to: '2015-12-31', invoices: [invoice('OLD', { date: '2015-09-30', customerId: 'other-ws', invoiceNumber: '', customerName: 'Typed' })] });
-  assert.deepEqual(old.map(r => [r.invoiceNumber, r.customerName, r.buyerCountry, r.ordinaryRate, r.fallbackVatMinor, r.eligibleForZeroRate, r.note]), [['OLD', 'Elsewhere', 'DE', undefined, 0, false, zeroNote]]);
+  assert.deepEqual(old.map(r => [r.invoiceNumber, r.customerName, r.buyerCountry, r.ordinaryRate, r.fallbackVatMinor, r.eligibleForZeroRate, r.note]), [['OLD', 'Elsewhere', 'DE', undefined, 0, false, 'Ordinary IL VAT rate is unknown for this date; zero-rate eligibility and fallback VAT cannot be established.']]);
   assert.deepEqual(foreignResidentInvoicesCsvRows(old)[0].slice(8, 10), ['', 0]);
   const nameless = foreignResidentInvoicesReview({ customers, from: '2025-01-01', to: '2025-12-31', invoices: [invoice('K', { customerId: 'kw' })] });
   assert.equal(nameless[0].customerName, '');
+});
+
+test('#1294: an unknown-rate review preserves other refusal reasons and exports the warning', () => {
+  const [row] = foreignResidentInvoicesReview({
+    customers, from: '2015-09-30', to: '2015-09-30',
+    invoices: [invoice('UNKNOWN-BENEFICIARY', {
+      date: '2015-09-30', subtotalCents: 10000,
+      metadata: { ilSection30a5: { hasIsraeliBeneficiary: true, hasWrittenAgreement: false } },
+    })],
+  });
+  assert.equal(row.eligibleForZeroRate, false);
+  assert.equal(row.ordinaryRate, undefined);
+  assert.equal(row.fallbackVatMinor, 0);
+  assert.equal(row.note, `${REASONS.beneficiary} ${REASONS.agreement} Ordinary IL VAT rate is unknown for this date; zero-rate eligibility and fallback VAT cannot be established.`);
+  assert.doesNotMatch(row.note, /meets .* conditions/);
+  assert.equal(foreignResidentInvoicesCsvRows([row])[0][10], row.note);
 });

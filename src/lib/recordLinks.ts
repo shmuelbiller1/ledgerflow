@@ -3,13 +3,16 @@
  * `#sales/invoice/abc123`. Opening such a link shows the screen and highlights the record there
  * (useUIStore.focusRecord). Data Health, notifications and search results use these links.
  */
-export type RecordType = 'transaction' | 'invoice' | 'bill' | 'recurring' | 'account' | 'item' | 'bankLine' | 'customer' | 'vendor' | 'project';
+export type RecordType = 'transaction' | 'invoice' | 'bill' | 'recurring' | 'account' | 'item' | 'bankLine' | 'customer' | 'vendor' | 'project' | 'estimate' | 'purchaseOrder' | 'payment' | 'creditNote' | 'vendorCredit' | 'asset' | 'loan' | 'journalEntry' | 'period' | 'document' | 'reconciliation' | 'stockMove' | 'budget';
 export interface RecordRef { type: RecordType; id: string }
 
 /** Where a record opens: the screen, and the record id to highlight there. */
 export const RECORD_TABS: Record<RecordType, string> = {
   transaction: 'transactions', invoice: 'sales', bill: 'purchases', recurring: 'recurring', account: 'ledger', item: 'inventory',
   bankLine: 'reconciliation', customer: 'sales', vendor: 'purchases', project: 'projects',
+  estimate: 'estimates', purchaseOrder: 'purchase-orders', payment: 'payments', creditNote: 'credit-notes',
+  vendorCredit: 'credit-notes', asset: 'assets', loan: 'loans', journalEntry: 'ledger', period: 'fiscal-periods',
+  document: 'vault', reconciliation: 'reconciliation', stockMove: 'inventory', budget: 'budgets',
 };
 
 /** Creation links are separate from saved-record IDs; no durable record uses the sentinel. */

@@ -2,7 +2,6 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useScopedRecord } from '../../hooks/useScopedRecord';
 import { workspaceActor } from '../../lib/guestActor';
-import { guestSession } from '../../lib/db/guestDatabase';
 import type { Project } from '../../types';
 
 /**
@@ -13,10 +12,9 @@ import type { Project } from '../../types';
 export default function ProjectRecordPage({ id }: { id: string }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const actor = useAuthStore(s => workspaceActor(s)?.uid || '');
-  const guest = useAuthStore(s => s.isGuest && !s.user);
   const clear = useUIStore(s => s.clearFocusRecord);
   const direct = useScopedRecord<Project>({ enabled: Boolean(id && workspaceId && actor), collection: 'projects', id,
-    workspaceId, sessionKey: guest ? `guest:${guestSession() || ''}` : actor });
+    workspaceId, sessionKey: actor });
   const project = direct.status === 'found' ? direct.record : undefined;
   return <section className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6" aria-label="Linked project">
     <button type="button" onClick={clear} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">All projects</button>

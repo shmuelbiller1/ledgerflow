@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useState, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -24,7 +25,7 @@ import { mergeUploads } from '../../lib/vaultUploads';
 import { saveDocument } from '../../lib/recordWrites';
 import { db } from '../../firebase';
 import { CloudDocument, Transaction } from '../../types';
-import { format } from 'date-fns';
+import { formatDocDate } from './vaultDate';
 import { toast } from 'sonner';
 import { aiService } from '../../services/aiService';
 import { useTimeout } from '../../hooks/useTimeout';
@@ -40,13 +41,8 @@ import { inBackground } from '../../lib/inBackground';
 import { runWrite } from '../../lib/runCommand';
 import { removeAttachment } from '../../services/attachmentActions';
 
-function formatDocDate(value: unknown, pattern: string, fallback: string): string {
-  if (!value) return fallback;
-  const parsed = new Date(String(value));
-  return Number.isNaN(parsed.getTime()) ? fallback : format(parsed, pattern);
-}
 
-export default function Vault() {
+function Vault() {
   const uploadId = useId();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => s.user?.uid);
@@ -796,4 +792,8 @@ export default function Vault() {
       </AnimatePresence>
     </div>
   );
+}
+
+export default function VaultScreen() {
+  return <LinkedRecordBoundary types={['document']}><Vault /></LinkedRecordBoundary>;
 }

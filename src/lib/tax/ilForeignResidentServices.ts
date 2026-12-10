@@ -276,6 +276,9 @@ export function foreignResidentInvoicesReview(input: {
       ? Math.round(netMinor * evalResult.ordinaryRate)
       : 0;
     const reasons = [...evalResult.disqualifyingReasons, ...evalResult.missingReg12ADocs];
+    if (evalResult.ordinaryRate === undefined) {
+      reasons.push('Ordinary IL VAT rate is unknown for this date; zero-rate eligibility and fallback VAT cannot be established.');
+    }
     rows.push({
       invoiceId: inv.id,
       invoiceNumber: inv.invoiceNumber || inv.id,
