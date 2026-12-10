@@ -9,6 +9,10 @@ import { writeServerAuditLog } from './auditLogService';
  * workspace on legal hold. The daily job prunes what is past its time. Bounce and spam reports
  * are never pruned (they keep those addresses from being emailed again), the books and the
  * audit trail are never touched here.
+ *
+ * G-17 step 4: a file a vendor sent through their upload link that staff rejected is deleted once its
+ * `deleteAfter` has passed (`vendorupload.reject` sets it 30 days on). Only `source: 'vendor_portal'`
+ * documents are touched; the rejected inbox row stays, with its reason, and a legal hold keeps the file.
  */
 
 export class RetentionError extends Error {
@@ -99,8 +103,8 @@ async function deleteAll(db: Firestore, query: Query): Promise<number> {
 }
 
 /** The daily pruning, workspace by workspace under its own settings. */
-export async function applyRetention(db: Firestore, now = new Date()): Promise<{ emailEvents: number; errorLogs: number; held: number }> {
-  const result = { emailEvents: 0, errorLogs: 0, held: 0 };
+export async function applyRetention(db: Firestore, now = new Date()): Promise<{ emailEvents: number; errorLogs: number; held: number; rejectedVendorFiles: number }> {
+  const result = { emailEvents: 0, errorLogs: 0, held: 0, rejectedVendorFiles: 0 };
   const cutoff = (daysKept: number) => new Date(now.getTime() - daysKept * 86_400_000).toISOString();
   const workspaces = await db.collection('workspaces').get();
   for (const doc of workspaces.docs) {
@@ -112,6 +116,19 @@ export async function applyRetention(db: Firestore, now = new Date()): Promise<{
     }
     result.errorLogs += await deleteAll(db, db.collection('errorLogs')
       .where('workspaceId', '==', doc.id).where('createdAt', '<', cutoff(settings.errorLogDays)));
+    const vendorFiles = await deleteAll(db, db.collection('documents')
+      .where('workspaceId', '==', doc.id).where('source', '==', 'vendor_portal').where('deleteAfter', '<=', now.toISOString()));
+    if (vendorFiles) {
+      result.rejectedVendorFiles += vendorFiles;
+      await writeServerAuditLog({
+        workspaceId: doc.id,
+        uid: 'system:retention',
+        action: 'VENDOR_UPLOAD_FILES_DELETED',
+        entityType: 'documents',
+        entityId: doc.id,
+        details: { description: `Deleted ${vendorFiles} rejected vendor upload file${vendorFiles === 1 ? '' : 's'}, 30 days after rejection`, count: vendorFiles },
+      }, { db });
+    }
   }
   // error reports from before sign-in belong to no workspace: the default period
   result.errorLogs += await deleteAll(db, db.collection('errorLogs')

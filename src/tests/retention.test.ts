@@ -66,11 +66,21 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
     await error('a-new', wsA, daysAgo(5));
     await error('b-old', wsB, daysAgo(400));
     await error('anon-old', 'unauthenticated', daysAgo(100));
+    // G-17 step 4: rejected vendor uploads carry deleteAfter (30 days after the rejection)
+    const file = (id: string, ws: string, deleteAfter: string | null, source = 'vendor_portal') => db.collection('documents').doc(`${id}_${suffix}`).set({
+      workspaceId: ws, name: `${id}.pdf`, mimeType: 'application/pdf', source, tags: ['inbox', source], ...(deleteAfter ? { deleteAfter } : {}),
+    });
+    await file('vf-due', wsA, daysAgo(1));
+    await file('vf-today', wsA, now.toISOString());
+    await file('vf-not-yet', wsA, daysAgo(-1));
+    await file('vf-pending', wsA, null);
+    await file('other-due', wsA, daysAgo(10), 'upload');
+    await file('vf-held', wsB, daysAgo(10));
   });
 
   after(async () => {
     try {
-      for (const table of ['emailEvents', 'errorLogs']) await db.pool.query(`delete from public."${table}" where id like $1`, [`%_${suffix}`]);
+      for (const table of ['emailEvents', 'errorLogs', 'documents']) await db.pool.query(`delete from public."${table}" where id like $1`, [`%_${suffix}`]);
       for (const table of ['auditLogs', 'workspaces', 'jobRuns']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[wsA, wsB]]);
     } finally {
       if (cronLockClient) {
@@ -95,6 +105,21 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
     assert.equal(await exists('emailEvents', 'b-old-sent'), true, 'legal hold');
     assert.equal(await exists('errorLogs', 'b-old'), true, 'legal hold');
     assert.equal(await exists('errorLogs', 'anon-old'), false, 'reports from before sign-in: the default 90 days');
+  });
+
+  test('G-17: a rejected vendor file goes once its 30 days are up; nothing else, and not on legal hold', async () => {
+    await svc.applyRetention(db, now);
+    assert.equal(await exists('documents', 'vf-due'), false);
+    assert.equal(await exists('documents', 'vf-today'), false, 'due today');
+    assert.equal(await exists('documents', 'vf-not-yet'), true, 'not due until tomorrow');
+    assert.equal(await exists('documents', 'vf-pending'), true, 'waiting for a decision: no deleteAfter');
+    assert.equal(await exists('documents', 'other-due'), true, 'only files that came through a vendor link');
+    assert.equal(await exists('documents', 'vf-held'), true, 'legal hold');
+    const audit = (await db.collection('auditLogs').where('workspaceId', '==', wsA).where('action', '==', 'VENDOR_UPLOAD_FILES_DELETED').get()).docs.map(d => d.data());
+    assert.equal(audit.length, 1);
+    assert.equal(audit[0].details?.count, 2);
+    const again = await svc.applyRetention(db, now);
+    assert.equal(again.rejectedVendorFiles, 0, 'a second run the same day deletes nothing more');
   });
 
   test('only owners change it; a pending deletion follows the new window; changes are audited', async () => {
