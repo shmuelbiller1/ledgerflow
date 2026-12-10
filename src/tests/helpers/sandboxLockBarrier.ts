@@ -1,6 +1,7 @@
 /** Hold a real binding row lock until each HTTP call is queued behind it.
  * This is a fixture barrier, not a production hook, arbitrary timing assertion or
  * a replacement for the production SERIALIZABLE transaction/retry path.
+ * Queue order is not commit order: a serialization retry may let a peer win.
  */
 import assert from 'node:assert/strict';
 import { setTimeout as pause } from 'node:timers/promises';

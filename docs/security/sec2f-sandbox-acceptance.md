@@ -33,7 +33,7 @@ actions, not a newly found vulnerability or externally reproduced exploit.
 | Assistant sandbox path / embedded workspace substitution | 403 `ASSISTANT_SANDBOX_MISMATCH` / 400 `WORKSPACE_MISMATCH` | Original credential drafts only its own sandbox; second binding and its empty steps remain intact |
 | Workspace starts requiring MFA after aal1 assistant issued | Assistant draft/read 403 `TWO_STEP_REQUIRED` | aal2 person refreshes and explicitly rechecks the changed review before acceptance |
 | Sign-in device revoked through real auth endpoint | Same signed ES256 token is now 401 and its auth.sessions row is absent | Another live session of the same person still accepts the unchanged draft; snapshots after the refused call unchanged |
-| Forced concurrent accept-first and edit-first (2 tests) | Real SQL lock barrier proves both HTTP transactions wait before release; loser sees `review-changed` | Original data only if accept wins; edit-first writes no live data until fresh explicit confirmation. Exactly one customer, no replay side effects |
+| Forced overlap with accept launched first and edit launched first (2 tests) | Real SQL lock barrier proves both HTTP transactions wait before release; loser sees `review-changed` | Original data only if accept wins; edit-first writes no live data until fresh explicit confirmation. Exactly one customer, no replay side effects |
 | Browser role with known sandbox ID and forged `lf.sandbox_id` | 7 SQL statements fail with exact `42501` | Same claims read own permitted account; actual role is authenticated; effective sandbox function EXECUTE grants empty; person then accepts normally |
 
 ## Money figures
@@ -75,7 +75,7 @@ and recheck gates, `sandboxRebuild` dependency resolution, and acceptance's exac
 write-set/ledger replay. Browser tests prove local effective denial at the schema /
 ACL boundary; they do not independently exercise every internal RLS policy. This
 slice does not simulate sign-in session revocation during a running transaction,
-force every possible concurrent-edit interleaving beyond the two queued orderings, or validate deployed grants. API-key POST
+force every possible concurrent-edit interleaving or commit ordering, or validate deployed grants. API-key POST
 refusals are scope-only as labelled above. No manual reviewed-coverage pins or
 inventory fingerprints were promoted merely because these tests pass.
 
@@ -97,10 +97,18 @@ has its own evidence file and separate commit in the same security batch.
 
 ## Expanded concurrency author check
 
-Two additional tests force accept-first and edit-first HTTP ordering by holding the
-actual sandbox binding row lock. A recursive pg_blocking_pids query verifies every
-request has reached that lock (including tuple-lock wait chains) before releasing
-it; this is not a sleep-based assumption. The barrier releases its transaction and
-settles all requests even on failure. In edit-first, the stale accept creates no
-customer/audit until a fresh explicit review; in accept-first, the late edit cannot
-alter the already accepted record. Final replay preserves the entire live snapshot.
+Two additional tests force HTTP overlap with accept launched first and edit
+launched first, holding the actual sandbox binding row lock. A recursive
+pg_blocking_pids query verifies both requests reached that lock (including
+tuple-lock wait chains) before releasing it; this is not a sleep-based assumption.
+The barrier releases its transaction and settles all requests even on failure.
+**Launch/lock order does not guarantee commit order:** a SERIALIZABLE attempt can
+retry behind its peer. The original CI run exposed an invalid test assumption
+that the first launched request must win. Assertions now map responses back to
+the actual operation and check the complete safe outcome in either serialization:
+accept winning saves only the original reviewed data and refuses the edit; edit
+winning refuses the stale accept with no live row/audit, and only a fresh explicit
+review can save the edited data. Exactly one expected customer and a side-effect-
+free replay are required in both cases. Sequential stale-review tests independently
+pin the deterministic edit-before-accept behavior; these races do not certify
+that a particular commit ordering occurs on every database/scheduler run.

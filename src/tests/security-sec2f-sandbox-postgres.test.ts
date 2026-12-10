@@ -384,7 +384,7 @@ describePostgresEs256('SEC-2f: sandbox accept authority and replay (HTTP/Postgre
   });
 
   for (const first of ['accept', 'edit'] as const) {
-    it(`forced concurrent ${first}-first: a stale acceptance/edit never approves unreviewed input`, { timeout: 25_000 }, async t => {
+    it(`forced overlap, ${first} launched first: a stale acceptance/edit never approves unreviewed input`, { timeout: 25_000 }, async t => {
       const f = await setup(t);
       const pending = await f.add('customer.create', { customer: { name: `Reviewed original ${first}` } });
       const step = pending.steps[0];
@@ -393,20 +393,30 @@ describePostgresEs256('SEC-2f: sandbox accept authority and replay (HTTP/Postgre
       const baseline = await f.snapshot(false);
       const results = await queuedSandboxCalls(f.db.pool, f.sandbox.id, first === 'accept' ? [accept, edit] : [edit, accept]);
       for (const result of results) assert.equal(result.status, 200, result.text);
-      const winner = results[0].json as SandboxReview;
-      const stale = results[1].json as SandboxReview;
-      assert.equal(stale.outcome, 'review-changed');
-      assert.deepEqual(stale.accepted, []);
-      assert.equal(winner.outcome, first === 'accept' ? 'accepted' : 'review');
-      if (first === 'edit') {
+      const acceptance = results[first === 'accept' ? 0 : 1].json as SandboxReview;
+      const editing = results[first === 'edit' ? 0 : 1].json as SandboxReview;
+      // The barrier proves overlap, not commit order. A SERIALIZABLE attempt can
+      // retry behind its peer even when it reached the binding lock first.
+      // Assert the complete safe state of either serialization, never launch order.
+      const acceptedOriginal = acceptance.outcome === 'accepted';
+      if (acceptedOriginal) {
+        assert.deepEqual(acceptance.accepted, [step.id]);
+        assert.equal(editing.outcome, 'review-changed');
+        assert.deepEqual(editing.accepted, []);
+      } else {
+        assert.equal(acceptance.outcome, 'review-changed');
+        assert.deepEqual(acceptance.accepted, []);
+        assert.equal(editing.outcome, 'review');
+        assert.deepEqual(editing.accepted, []);
         assert.deepEqual(await f.snapshot(false), baseline, 'editing cannot commit a customer or its audit');
-        const fresh = await f.call('POST', '/accept', { revision: winner.revision, stepIds: [step.id], confirmRechecked: [step.id] });
+        const fresh = await f.call('POST', '/accept', { revision: editing.revision, stepIds: [step.id], confirmRechecked: [step.id] });
         assert.equal(fresh.status, 200, fresh.text);
+        assert.equal((fresh.json as SandboxReview).outcome, 'accepted');
         assert.deepEqual((fresh.json as SandboxReview).accepted, [step.id]);
       }
       const saved = await f.reader.query('SELECT data FROM public.customers WHERE id = $1', [step.preview.entityId]);
       assert.equal(saved.rows.length, 1);
-      assert.equal(saved.rows[0].data.name, first === 'accept' ? `Reviewed original ${first}` : `Concurrent edit ${first}`);
+      assert.equal(saved.rows[0].data.name, acceptedOriginal ? `Reviewed original ${first}` : `Concurrent edit ${first}`);
       await flushScheduledOutboxDrains();
       const once = await f.snapshot(false);
       const replayed = await accept();
