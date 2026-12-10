@@ -110,7 +110,7 @@ This is not a live Supabase deployment check. Temporary binaries/data/logs are i
 
 | Check | Result |
 |---|---|
-| New inventory/parser/runtime-route tests | **12 passed; 0 failed; 0 skipped** |
+| New inventory/parser/runtime-route tests | **13 passed; 0 failed; 0 skipped** |
 | `npm run test:rules` on disposable DB | **ALL RLS TESTS PASSED** |
 | Existing S-11 session-hardening, S-8/S-38/S-39 tenant/role/RLS isolation, sandbox review, sandbox assistant-token routes, sandbox effects, `safeFetch.test.ts` | **32 passed; 0 failed; 0 skipped** |
 | Existing `safeFetch-pinning.test.ts` | **7 passed; 0 failed; 0 skipped** |
@@ -196,3 +196,16 @@ Changed fingerprints were re-reviewed with unchanged role/scope/risk metadata; r
 attachment-link checks add behavior tests rather than treating snapshot regeneration as authorization proof.
 See [the executor follow-up](sec2e-completion.md) for exactly what ran and what remains unverified. The open
 consignment, credit-issuance and dunning review findings mean this PR is not a launch/security sign-off.
+
+## AI #4 author matrix extension — sandbox acceptance (SEC-2f)
+
+The author-run persisted matrix in [sec2f-sandbox-acceptance.md](sec2f-sandbox-acceptance.md)
+adds 15 HTTP/PostgreSQL tests for live role/membership changes, administrative freezes/deletion,
+binding expiry/closure, edited reviews, foreign parents, simultaneous receipt acceptance, replay,
+assistant binding/assurance and the browser SQL boundary. It supplements highest-risk paths 3 and 4
+above; it does not mark them independently audited or fully closed. Raw snapshots include both
+books and draft overlays; the receipt control asserts exact book-minor-unit journals across
+USD/JPY/KWD. API-key POST denials are explicitly scope-only. Effective local sandbox routine EXECUTE
+grants and seven denied SQL statements are checked, not extrapolated to hosted privileges or all
+internal policies. Sixteen automatic `relatedTests` navigation lists were refreshed; source revision,
+policy/source fingerprints and manual reviewed-coverage were not changed.

@@ -17,6 +17,36 @@ hand) in at least two currencies, one of them JPY or KWD. AI #1 reviews every li
 
 **AI #4 activity (4–6 Dec 2026 — PR #1159 & PR #1171 merged, 30 `[x]` items + `SEC-10 [~]`):** PR #1159 delivered S-49 (`createExpressApp.ts` + `security-s49-response-headers.test.ts`), S-48 (`accountDeletionService` invite cleanup + `security-s48-deletion-email-scan.test.ts`), SEC-8 (`DEF-079` `PARTIAL`), SEC-10 `[~]` (owner default decision pending), and ticked completed main pins SEC-0/3/4/5/6/7/9, S-6/11/13/15/21/22/26/28/47, A-215/230/231. PR #1171 delivered **S-5/#942** (`stripeService` payout-run idempotency + `s5-942-payout-run-idempotency.test.ts`), **S-46** (20-parallel PostgreSQL sandbox isolation under load), **A-123** (`setSalesReps` preserving `groupRates` + `SalesRepsSettings` + multi-currency USD/JPY/KWD tests), **S-27** (`giveAccessRoutes` + `GiveAccessPanel` platform-admin grant/revoke), **E-34** (`saftLedgerExport.ts` + `SaftLedgerExport.tsx` SAF-T-like XML export & validator across USD/JPY/KWD/ILS), **BF-05 phase 1** (`consignment` mark on Location `DimensionNode`s, held-units archive/unassign guard, `ConsignmentStockPanel` consignee stock report from `stockMoves`, `ConsigneeInvoiceWarning` on `InvoiceModal`, worked USD/JPY/KWD tests), and **A-164** (`ilForeignResidentServices.ts` + `IlForeignResidentServiceCheck.tsx` modelling Israel VAT Law §30(a)(5)/§30(c)/Reg. §12A zero-rating on services to foreign residents with `status: 'calculation'` and worked ILS/JPY/KWD tests).
 
+**AI #4 SEC-2g / BF-05 authority repair — author-complete in security PR #1326:**
+real HTTP/ES256/PostgreSQL probes reproduced three 200s for missing/foreign/moved
+suppliers in saved consignment marks. `consignmentMoveInTransaction` now reads the
+supplier inside the transaction and requires its live workspace before any stock
+or audit write. Seven persisted tests cover both movement directions, both books,
+wrong roles/envelopes, closed periods, service items and concurrent returns, with
+local permitted controls. Expanded SEC-2f + SEC-2g + BF-05 lifecycle + commit
+boundary suite: **37 pass each USD/JPY/KWD, Pacific/Auckland**; inventory/ratchet/
+command-authority gates **27 pass**; types/touched lint pass. No new GL calculation,
+schema or RLS change. Independent review still required; see
+`../security/sec2g-consignment-authority.md`. SEC-1/SEC-2 remain partial.
+
+## Current disposition of the scope above
+
+The numbered list is the lane's scope, **not a list of entirely unfinished features**.
+Status reconciled with main after maintainer merge of tax PR #1313:
+
+| Scope | Current state / evidence |
+| --- | --- |
+| SEC-0, SEC-3–9 | [x] Merged evidence/checks in #1159 and the suites named in COORDINATION §AI20. SEC-8 retains explicit malware-provider/tooling caveats, not universal security certification. |
+| SEC-1 / SEC-2 | [~] Continuing persisted matrix and effective-policy audit; #1289/#1302 merged; SEC-2f batch adds binding, session, role, edit/replay and forced concurrency evidence. |
+| SEC-10 | [~] Enforcement exists; **default-on is still the owner's decision**, not implied by a request to continue the queue. |
+| S-5, S-22, S-28, S-47 and listed S controls | [x] Existing implementations/tests merged (#1171 for S-5; #945/#996/#1097/#1131 for sessions). Current SEC-2f adds a real revoked-session-to-acceptance regression. |
+| A-230 / A-231 | [x] Already zero; preserve the ratchets, never raise them to clear CI. |
+| BF-05 phases 1–4 | [x] Delivered in #1171 and #1237: supplier ownership, sale-time accrued cost, settlement variance, legacy-mark migration; not a fresh independent accounting certification. |
+| A-32/33/70/123/131/154/164/180/183/185/215 | [x] Delivered; implementation/test references are retained in COORDINATION and #1208/#1237. |
+| A-166 / A-290 / A-293 / A-294 | [~] Official current state-source / address-lookup / payroll/SUTA comparisons remain unverified. Do not promote existing calculations or sources to verified status. |
+| E-34 / E-50 / E-51 / E-56 | [x] Delivered generic SAF-T-like export, staged email receipts, persisted OCR search, 30-file real-shaped corpus; corpus is not a claim of real customer photographs or certified providers. |
+| E-33 | [~] Writer merged in #1037; external Tax Authority simulator acceptance and documented interpretation questions remain open. |
+
 ## Older task lists (historical; items still open here were moved to the active queue or retired)
 
 ### AI #4 (Codex): tasks (written by Claude, 6 Oct)
@@ -97,5 +127,6 @@ never invent an account or a rate, posting goes through the server.
 
 - [x] Stable command-generator/deployment hardening — #1283 merged (separate from security).
 - [~] SEC-1/SEC-2 persisted HTTP/SQL matrix and foreign-party commit fix — #1289. Author checks: 13 live tests pass in USD/JPY/KWD; 300 SQL probes; exact receipt/application/void journals; 86 neighboring and 23 additional boundary tests pass. CI repair/self-audit: successful outbox deliveries drain before refusal baselines; gated real-subscriber regression added. Auckland security/outbox/sandbox 30/30 each USD/JPY/KWD, three 13/13 repeats and 51 neighbors pass. #1289 and follow-up #1302 are maintainer-merged; full CI runs 48438690369 and 48444370477 succeeded. Broader SEC-1/2 review is still open and not certified; next slice is persisted sandbox acceptance authority/replay.
+- [~] SEC-2f sandbox acceptance matrix — author-complete locally, separate from maintainer-merged tax PR #1313; delivered in security PR #1326. Fifteen real HTTP/ES256/PostgreSQL cases (including forced overlap with both accept/edit launch orders); 33 tests with sandbox/authority neighbors pass each USD/JPY/KWD; 38 further neighbors and RLS pass. Includes exact receipt journal, role/removal, foreign parents, stale edits/replay, concurrency, assistant binding/MFA, browser SQL ACL controls. [Evidence and limitations](../security/sec2f-sandbox-acceptance.md). Independent review and final CI still required.
 - [~] SEC-10: enforcement tests retained; owner default-on decision outstanding.
 - [~] A-166/A-290/A-293/A-294 and E-33: official-source/external simulator evidence outstanding; no fabricated acceptance.
