@@ -86,8 +86,12 @@ export function offeredSteps(name: RegisteredCommandName | string): OfferedStep[
     : []));
 }
 
-export function useCommand<T = Record<string, unknown>>(name: RegisteredCommandName | string): UseCommandResult<T> {
+export function useCommand<T = Record<string, unknown>>(
+  name: RegisteredCommandName | string,
+  options?: { timeoutMs?: number },
+): UseCommandResult<T> {
   const entry = useMemo(() => entryFor(name), [name]);
+  const timeoutMs = options?.timeoutMs;
   // The route needs the workspace in the envelope (or embedded in the input, or on a developer key).
   // A screen should never have to think about that, so the hook sends the one the session is in; an
   // input that carries its own workspaceId wins, because some commands act on a named workspace.
@@ -130,6 +134,7 @@ export function useCommand<T = Record<string, unknown>>(name: RegisteredCommandN
         method: 'POST',
         headers: { 'Idempotency-Key': crypto.randomUUID().replaceAll('-', '') },
         body: workspaceId ? { workspaceId, input } : { input },
+        ...(timeoutMs !== undefined ? { timeoutMs } : {}),
       });
       setResult(answer);
       return answer;
@@ -147,18 +152,22 @@ export function useCommand<T = Record<string, unknown>>(name: RegisteredCommandN
       const code = typeof (error.body as { code?: string } | undefined)?.code === 'string'
         ? (error.body as { code: string }).code
         : undefined;
+      const lang = uiLanguageNow();
       setRefusal({
         code,
-        message: commandErrorMessage(error, uiLanguageNow()),
-        // the command's own offered next step for this refusal code
-        next: refusalSentence(entry, code),
+        message: commandErrorMessage(error, lang),
+        // the command's own offered next step for this refusal code, or the retry guidance on a timeout
+        next: refusalSentence(entry, code)
+          ?? (code === 'REQUEST_TIMEOUT'
+            ? (lang === 'he' ? 'הפעולה לא תישמר פעמיים — בדקו את החיבור ונסו שוב.' : 'Nothing will be duplicated — check your connection and try again.')
+            : undefined),
       });
       return null;
     } finally {
       inFlight.current = false;
       setSaving(false);
     }
-  }, [entry, role, sessionWorkspaceId]);
+  }, [entry, role, sessionWorkspaceId, timeoutMs]);
 
   // What this command usually leads to, as command names the caller can look up and run. Empty when
   // the command declares none — offering a step nobody declared would be inventing a workflow.

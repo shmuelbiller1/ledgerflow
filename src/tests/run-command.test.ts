@@ -421,4 +421,83 @@ describe('runCommand is the one place a screen calls its server', () => {
       'Closed month',
     );
   });
+
+  test('stalled GET, idempotent POST, non-idempotent POST, and blob downloads abort at timeoutMs while caller AbortController cancellations pass through', async () => {
+    const hangs: typeof fetch = (_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal!.reason), { once: true });
+    });
+    globalThis.fetch = hangs;
+    const keepAlive = setInterval(() => {}, 200);
+    try {
+      // 1. Safe GET read timeout -> REQUEST_TIMEOUT (EN + HE)
+      let getErr: unknown;
+      try {
+        await runCommand({ path: '/api/v1/reports', token: 't', timeoutMs: 25 });
+      } catch (err) {
+        getErr = err;
+      }
+      assert.ok(getErr instanceof ServerCommandError);
+      assert.equal(getErr.status, 408);
+      assert.equal(getErr.accepted, false);
+      assert.deepEqual(getErr.body, { code: 'REQUEST_TIMEOUT' });
+      assert.match(commandErrorMessage(getErr, 'en'), /took too long.*try again/i);
+      assert.match(commandErrorMessage(getErr, 'he'), /השרת לא ענה בזמן.*נסו שוב/);
+
+      // 2. Idempotent POST (x-operation-id / Idempotency-Key) -> REQUEST_TIMEOUT
+      let idemErr: unknown;
+      try {
+        await runCommand({
+          path: '/api/v1/transactions',
+          method: 'POST',
+          body: {},
+          token: 't',
+          headers: { 'x-operation-id': 'op-123' },
+          timeoutMs: 25,
+        });
+      } catch (err) {
+        idemErr = err;
+      }
+      assert.ok(idemErr instanceof ServerCommandError);
+      assert.deepEqual(idemErr.body, { code: 'REQUEST_TIMEOUT' });
+
+      // 3. Non-idempotent POST -> REQUEST_TIMEOUT_CHECK_FIRST (warns to reload & check before retrying)
+      let unsafeWriteErr: unknown;
+      try {
+        await runWrite({ path: '/api/v1/legacy-write', method: 'POST', body: {}, token: 't', timeoutMs: 25 });
+      } catch (err) {
+        unsafeWriteErr = err;
+      }
+      assert.ok(unsafeWriteErr instanceof ServerCommandError);
+      assert.equal(unsafeWriteErr.status, 408);
+      assert.equal(unsafeWriteErr.accepted, false);
+      assert.deepEqual(unsafeWriteErr.body, { code: 'REQUEST_TIMEOUT_CHECK_FIRST' });
+      assert.match(commandErrorMessage(unsafeWriteErr, 'en'), /Reload and check whether your change was saved/i);
+      assert.match(commandErrorMessage(unsafeWriteErr, 'he'), /רעננו ובדקו אם השינוי נשמר/);
+
+      // 4. Binary blob download timeout -> REQUEST_TIMEOUT
+      let blobErr: unknown;
+      try {
+        await runBlobCommand({ path: '/api/v1/export.xlsx', token: 't', timeoutMs: 25 });
+      } catch (err) {
+        blobErr = err;
+      }
+      assert.ok(blobErr instanceof ServerCommandError);
+      assert.deepEqual(blobErr.body, { code: 'REQUEST_TIMEOUT' });
+
+      // 5. Caller's own AbortController aborts first -> preserves caller abort (not converted to 408)
+      const callerAbort = new AbortController();
+      setTimeout(() => callerAbort.abort(new Error('unmounted')), 10);
+      await assert.rejects(
+        () => runCommand({ path: '/api/v1/reports', token: 't', signal: callerAbort.signal, timeoutMs: 500 }),
+        (err: unknown) => !(err instanceof ServerCommandError) && err instanceof Error && /unmounted/.test(err.message),
+      );
+    } finally {
+      clearInterval(keepAlive);
+    }
+
+    // 6. timeoutMs: 0 leaves init.signal undefined when no caller signal was supplied
+    answer(200, { ok: true });
+    await runCommand({ path: '/api/v1/no-deadline', token: 't', timeoutMs: 0 });
+    assert.equal(calls.at(-1)?.init.signal, undefined);
+  });
 });

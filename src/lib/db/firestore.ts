@@ -372,14 +372,14 @@ let reloadTriggersInstalled = false;
 function installReloadTriggers(): void {
   if (reloadTriggersInstalled || typeof window === 'undefined' || typeof document === 'undefined') return;
   reloadTriggersInstalled = true;
-  let hiddenAt = 0;
-  const reloadAll = () => fullReloadListeners.forEach(fn => fn());
+  let hiddenAt = 0, lastActiveAt = Date.now();
+  const reloadAll = () => { lastActiveAt = Date.now(); fullReloadListeners.forEach(fn => fn()); };
+  const checkWake = () => { const now = Date.now(); if (now - lastActiveAt > 60_000) reloadAll(); else lastActiveAt = now; };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt > 60_000) reloadAll();
-    hiddenAt = 0;
-  });
-  window.addEventListener('online', reloadAll);
+    if (document.visibilityState === 'hidden') { hiddenAt = hiddenAt || Date.now(); return; }
+    if ((hiddenAt && Date.now() - hiddenAt > 60_000) || Date.now() - lastActiveAt > 60_000) reloadAll(); else lastActiveAt = Date.now();
+    hiddenAt = 0; });
+  window.addEventListener('online', reloadAll); window.addEventListener('focus', checkWake); window.addEventListener('pageshow', (e: PageTransitionEvent) => { if (e.persisted) reloadAll(); else checkWake(); });
 }
 
 export function onSnapshot<T = DocumentData>(ref: DocumentReference<T>,
