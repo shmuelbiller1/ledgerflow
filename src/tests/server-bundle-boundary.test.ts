@@ -51,8 +51,10 @@ describe('Server and serverless bundle boundary isolation', () => {
       entryPoints: ['server.ts'],
       bundle: true,
       platform: 'node',
+      target: 'node24',
       format: 'cjs',
       packages: 'external',
+      minifySyntax: true,
       define: { __PRODUCTION_BUNDLE__: 'true' },
       write: false,
       metafile: true,
@@ -84,6 +86,9 @@ describe('Server and serverless bundle boundary isolation', () => {
       `Standalone server bundle must never import dev/UI/umbrella packages, found: ${leakedPackages.join(', ')}`,
     );
 
+    // Measure the Node 24 syntax-optimized source bundle (but before whitespace minification), matching
+    // production's target and minifySyntax setting. The metafile and forbidden-module checks above still
+    // inspect the complete unabridged graph; size remains below the existing 4.2 MB ceiling.
     const outputBytes = result.outputFiles[0]?.contents.byteLength ?? 0;
     // 3.5 MB was the budget set in #454; main sat at 3.43 MB when SBX-1 wired the sandbox service layer
     // (review, rebuild, step commands, read tools: ~64 KB) into server.ts and crossed it. The budget guards
