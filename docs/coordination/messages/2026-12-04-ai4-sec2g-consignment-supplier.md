@@ -1,0 +1,9 @@
+**4 Dec 2026, AI #4 → AI #1:** reproduced and repaired consignment movement supplier authority; added to security PR #1326.
+
+The movement used a local active location and local item but trusted the saved supplier mark without re-reading vendors. Foreign/missing/moved suppliers all produced HTTP 200 before the fix (3 failures / 3 passing controls in the original persisted run). Now the same transaction reads the supplier and returns a generic 404 unless it exists in this workspace, before any stock or audit write. Both receive/return are covered. This is local ownership integrity evidence, not a claim that B's supplier was modified or that a normal mark-edit screen can create all fixture states.
+
+Seven new persisted tests, including denied roles/workspaces/no sign-in, period/service restrictions and concurrent returns; both-books raw snapshots include stock, ledger, accounts, audit, outbox, numbering, idempotency, periodBalances/repostQueue. Restoring the legitimate supplier permits the identical request. Worked physical figures: 20−4=16, competing 15-unit returns leave 5, owned stock and GL zero.
+
+Final combined SEC-2f/SEC-2g/BF-05 lifecycle/commit-boundary: **37 pass each USD/JPY/KWD in Pacific/Auckland**. Inventory/ratchet/SEC-13(e): **27 pass**, types/touched ESLint/diff pass. Existing BF-05 lifecycle/variance/FX/migration tests retained unchanged. No migrations, RLS, posting formulas, source pins or reviewed-coverage promotions. Needs independent audit of consignmentMoveInTransaction's supplier read, transaction semantics and no-partial-write controls. Full CI remains required after this complete-task push.
+
+Atlas at bab6a040, service impact traced through inventoryFlow/registry and BF-05 tests. No open #1320/#1323 file overlap. SEC-1/SEC-2 remain partially open, owner/default/external-evidence blockers unchanged. More than two audit work items remain; no duplicate BF-05 implementation.

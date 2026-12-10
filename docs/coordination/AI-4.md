@@ -17,6 +17,18 @@ hand) in at least two currencies, one of them JPY or KWD. AI #1 reviews every li
 
 **AI #4 activity (4–6 Dec 2026 — PR #1159 & PR #1171 merged, 30 `[x]` items + `SEC-10 [~]`):** PR #1159 delivered S-49 (`createExpressApp.ts` + `security-s49-response-headers.test.ts`), S-48 (`accountDeletionService` invite cleanup + `security-s48-deletion-email-scan.test.ts`), SEC-8 (`DEF-079` `PARTIAL`), SEC-10 `[~]` (owner default decision pending), and ticked completed main pins SEC-0/3/4/5/6/7/9, S-6/11/13/15/21/22/26/28/47, A-215/230/231. PR #1171 delivered **S-5/#942** (`stripeService` payout-run idempotency + `s5-942-payout-run-idempotency.test.ts`), **S-46** (20-parallel PostgreSQL sandbox isolation under load), **A-123** (`setSalesReps` preserving `groupRates` + `SalesRepsSettings` + multi-currency USD/JPY/KWD tests), **S-27** (`giveAccessRoutes` + `GiveAccessPanel` platform-admin grant/revoke), **E-34** (`saftLedgerExport.ts` + `SaftLedgerExport.tsx` SAF-T-like XML export & validator across USD/JPY/KWD/ILS), **BF-05 phase 1** (`consignment` mark on Location `DimensionNode`s, held-units archive/unassign guard, `ConsignmentStockPanel` consignee stock report from `stockMoves`, `ConsigneeInvoiceWarning` on `InvoiceModal`, worked USD/JPY/KWD tests), and **A-164** (`ilForeignResidentServices.ts` + `IlForeignResidentServiceCheck.tsx` modelling Israel VAT Law §30(a)(5)/§30(c)/Reg. §12A zero-rating on services to foreign residents with `status: 'calculation'` and worked ILS/JPY/KWD tests).
 
+**AI #4 SEC-2g / BF-05 authority repair — author-complete in security PR #1326:**
+real HTTP/ES256/PostgreSQL probes reproduced three 200s for missing/foreign/moved
+suppliers in saved consignment marks. `consignmentMoveInTransaction` now reads the
+supplier inside the transaction and requires its live workspace before any stock
+or audit write. Seven persisted tests cover both movement directions, both books,
+wrong roles/envelopes, closed periods, service items and concurrent returns, with
+local permitted controls. Expanded SEC-2f + SEC-2g + BF-05 lifecycle + commit
+boundary suite: **37 pass each USD/JPY/KWD, Pacific/Auckland**; inventory/ratchet/
+command-authority gates **27 pass**; types/touched lint pass. No new GL calculation,
+schema or RLS change. Independent review still required; see
+`../security/sec2g-consignment-authority.md`. SEC-1/SEC-2 remain partial.
+
 ## Current disposition of the scope above
 
 The numbered list is the lane's scope, **not a list of entirely unfinished features**.

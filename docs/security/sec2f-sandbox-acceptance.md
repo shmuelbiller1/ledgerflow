@@ -85,14 +85,15 @@ source or government acceptance is invented here.
 
 ## Delivery / overlap
 
-Tax PR #1313 is maintainer-merged; this batch is separate. Merged origin/main 446144f8 before delivery and retained all upstream policy/provenance changes. Open PRs #1314 (AI #6), #1288 (AI #7) and
-#1287 (AI #1) also touch `authz-inventory.json`; this batch changes only the 16
-related-test hints. Reconcile those navigation lists against current main before
-delivery; do not overwrite another agent's source or provenance updates. No
-open-PR overlap was found for the ES256 helper or the new test. Impact atlas at
-3eb84942 covered the edited existing helper/queue/inventory docs; the newly added
-test was not in that HEAD index, so its imported production paths were traced
-directly rather than falsely claiming an indexed entry.
+Tax PR #1313 is maintainer-merged; this batch is separate. Merged origin/main
+446144f8 before delivery, retaining upstream policy/provenance changes. Earlier
+inventory overlaps #1314 (AI #6), #1288 (AI #7), #1287 (AI #1) are now on main;
+only 16 related-test navigation lists changed in this slice, with no review pins
+promoted. Current open #1320 (AI #2) and #1323 (AI #7) had no changed-file overlap
+at delivery. Existing-file impact checks were regenerated at 5ebfe77e; the new
+suite and lock barrier were traced directly rather than claimed as indexed.
+Delivered as security PR #1326; the subsequent SEC-2g supplier authority repair
+has its own evidence file and separate commit in the same security batch.
 
 ## Expanded concurrency author check
 
