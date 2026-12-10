@@ -64,6 +64,15 @@ export function requestContext(): express.RequestHandler {
     const incoming = req.headers['x-request-id'];
     const requestId = typeof incoming === 'string' && INCOMING_ID.test(incoming) ? incoming : crypto.randomUUID();
     res.setHeader('x-request-id', requestId);
+    // F-22: routes that write raw `res.status(500).json({ ... })` instead of `sendError` still give the
+    // caller the same requestId in the JSON body, without mutating caller objects or touching 2xx/array bodies.
+    const originalJson = res.json.bind(res);
+    res.json = ((body?: unknown) => {
+      if (res.statusCode >= 400 && body !== null && typeof body === 'object' && !Array.isArray(body) && !('requestId' in body)) {
+        return originalJson({ ...(body as Record<string, unknown>), requestId });
+      }
+      return originalJson(body);
+    }) as typeof res.json;
     // route and workspace are read when a line is written, so a handler's own log lines get the matched
     // route pattern and the signed-in workspace too, not only the access line at the end
     const context = { requestId, method: req.method } as LogContext;

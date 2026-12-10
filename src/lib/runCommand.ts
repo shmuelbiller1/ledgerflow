@@ -254,11 +254,13 @@ const COMMAND_WORDS = {
     sessionEnded: 'Your session has ended. Sign in again and retry.',
     role: 'Your role cannot do that. Ask an owner or admin.',
     didNotWork: 'That did not work',
+    reference: (id: string) => `Reference ${id}`,
   },
   he: {
     sessionEnded: 'פג תוקף החיבור. יש להתחבר שוב ולנסות שוב.',
     role: 'התפקיד שלכם לא מאפשר את הפעולה הזו. אפשר לבקש מבעל העסק או ממנהל.',
     didNotWork: 'הפעולה לא הצליחה',
+    reference: (id: string) => `מזהה פנייה ${id}`,
   },
 } as const;
 
@@ -277,8 +279,14 @@ export function commandErrorMessage(error: unknown, language: 'en' | 'he' = 'en'
     }
     // N-3: a coded refusal says what happened and what to do
     const coded = describeRefusalCode(refusalCodeOf(error), error.message, language);
-    if (coded) return refusalEntry(refusalCodeOf(error))?.keepsServerWords && error.message ? coded.remedy : `${coded.title}. ${coded.remedy}`;
-    return error.message || words.didNotWork;
+    const base = coded
+      ? (refusalEntry(refusalCodeOf(error))?.keepsServerWords && error.message ? coded.remedy : `${coded.title}. ${coded.remedy}`)
+      : (error.message || words.didNotWork);
+    // F-22: every 5xx server failure shows the person its request id so support can find the exact log line
+    if (error.status >= 500 && error.requestId && !base.includes(error.requestId)) {
+      return `${base} (${words.reference(error.requestId)})`;
+    }
+    return base;
   }
   if (error instanceof Error) return error.message || words.didNotWork;
   // `String(undefined)` is the word "undefined", which is the one thing this must never show

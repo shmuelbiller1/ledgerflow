@@ -396,4 +396,29 @@ describe('runCommand is the one place a screen calls its server', () => {
     assert.deepEqual(await runWrite({ path: '/api/v1/transactions/batch', method: 'POST', body: {}, token: 't' }), { changed: 2 });
     assert.equal(writeWasAccepted(new Error('network')), false);
   });
+
+  test('F-22: 5xx server failures surface requestId in commandErrorMessage (EN and HE) without polluting 4xx refusals or duplicating existing ids', async () => {
+    globalThis.fetch = (async () => new Response(JSON.stringify({ status: 'error', message: 'Could not read the balances', requestId: 'req-body-500' }), {
+      status: 500,
+    })) as typeof fetch;
+    let caught: unknown;
+    try {
+      await runCommand({ path: '/api/v1/balances', token: 't' });
+    } catch (err) {
+      caught = err;
+    }
+    assert.ok(caught instanceof ServerCommandError);
+    assert.equal(caught.status, 500);
+    assert.equal(caught.requestId, 'req-body-500');
+    assert.equal(commandErrorMessage(caught, 'en'), 'Could not read the balances (Reference req-body-500)');
+    assert.equal(commandErrorMessage(caught, 'he'), 'Could not read the balances (מזהה פנייה req-body-500)');
+    assert.equal(
+      commandErrorMessage(new ServerCommandError(502, 'Gateway error (Reference req-dup-01)', undefined, false, null, 'req-dup-01'), 'en'),
+      'Gateway error (Reference req-dup-01)',
+    );
+    assert.equal(
+      commandErrorMessage(new ServerCommandError(422, 'Closed month', undefined, false, null, 'req-422-id'), 'en'),
+      'Closed month',
+    );
+  });
 });
