@@ -44,6 +44,17 @@ function link(collection: unknown, record: unknown): FoundLink | null {
 export function recordLinksFromTool(tool: string, body: unknown): FoundLink[] {
   if (!body || typeof body !== 'object') return [];
   const b = body as Record<string, unknown>;
+  // The day plan is also produced by scoped server reads. Only link the document lists that
+  // already have destinations; never infer links from counts, summaries or arbitrary model text.
+  if (tool === 'plan_my_day') {
+    const groups = [['overdueInvoices', 'oldest', 'invoices'], ['draftInvoices', 'items', 'invoices'], ['billsDueSoon', 'next', 'bills']] as const;
+    return groups.flatMap(([group, field, collection]) => {
+      const value = b[group];
+      if (!value || typeof value !== 'object') return [];
+      const items = (value as Record<string, unknown>)[field];
+      return Array.isArray(items) ? items.map(record => link(collection, record)).filter((l): l is FoundLink => l !== null) : [];
+    });
+  }
   if (tool === 'get_record') {
     const one = link(b.collection, b.record);
     return one ? [one] : [];

@@ -196,3 +196,31 @@ describe('against the database: another workspace\'s record is never found, so n
     }
   });
 });
+
+
+test('day plan links only scoped returned invoice and bill items, not bank lines or model text', () => {
+  const links = recordLinksFromTool('plan_my_day', {
+    overdueInvoices: { count: 50, oldest: [{ id: 'inv1', number: 'INV-7' }, { id: 'new', number: 'reserved' }] },
+    draftInvoices: { items: [{ id: 'inv2', number: 'INV-8' }] },
+    billsDueSoon: { next: [{ id: 'bill1', number: 'BILL-9' }] },
+    unmatchedBankLines: { items: [{ id: 'bank1', name: 'private bank line' }] },
+    arbitrary: { items: [{ id: 'inv3', number: 'made up' }] },
+  });
+  assert.deepEqual(links.map(({ type, id, label }) => ({ type, id, label })), [
+    { type: 'invoice', id: 'inv1', label: 'INV-7' },
+    { type: 'invoice', id: 'inv2', label: 'INV-8' },
+    { type: 'bill', id: 'bill1', label: 'BILL-9' },
+  ]);
+  assert.deepEqual(recordLinksFromTool('plan_my_day', { overdueInvoices: 'invalid', billsDueSoon: { next: null } }), []);
+});
+
+
+test('day plan draft links still require identical live documents', async () => {
+  const { sameInLiveBooks } = await import('../server/services/assistantTurnHandler');
+  const links = recordLinksFromTool('plan_my_day', { overdueInvoices: { oldest: [{ id: 'a', number: 'INV-A' }, { id: 'b', number: 'INV-B' }] } });
+  const live = { a: { workspaceId: 'w', amountCents: 10 }, b: { workspaceId: 'w', amountCents: 20 } };
+  const draft = { a: live.a, b: { ...live.b, amountCents: 30 } };
+  const db = (rows: Record<string, unknown>) => ({ collection: () => ({ doc: (id: string) => ({ get: async () => ({ data: () => rows[id] }) }) }) }) as never;
+  assert.deepEqual((await sameInLiveBooks(db(live), db(draft), 'w', links)).map(link => link.id), ['a']);
+  assert.deepEqual(await sameInLiveBooks(db(live), db(draft), 'other', links), []);
+});
