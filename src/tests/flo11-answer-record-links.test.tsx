@@ -23,7 +23,7 @@ describe('links from record tools', () => {
     assert.deepEqual(parseRecordHash(answerLinkHash(links[0])), { tab: 'sales', record: { type: 'invoice', id: 'inv_9' } });
   });
 
-  test('search results link supported records but not payments', () => {
+  test('search results link supported records, including payments', () => {
     const links = recordLinksFromTool('search_records', { matches: [
       { collection: 'customers', id: 'c1', record: { id: 'c1', name: 'Acme' } },
       { collection: 'bills', id: 'b1', record: { id: 'b1', vendorName: 'Landlord' } },
@@ -31,8 +31,8 @@ describe('links from record tools', () => {
       { collection: 'chartAccounts', id: 'a1', record: { id: 'a1', name: 'Rent' } },
       { collection: 'inventory', id: 'i1', record: { id: 'i1', name: 'Chair' } },
     ] });
-    assert.deepEqual(links, [{ type: 'customer', id: 'c1', label: 'Acme', collection: 'customers' }, { type: 'bill', id: 'b1', label: 'Landlord', collection: 'bills' }, { type: 'account', id: 'a1', label: 'Rent', collection: 'chartAccounts' }, { type: 'item', id: 'i1', label: 'Chair', collection: 'inventory' }]);
-    assert.deepEqual(publicAnswerLinks(links), [{ type: 'customer', id: 'c1', label: 'Acme' }, { type: 'bill', id: 'b1', label: 'Landlord' }, { type: 'account', id: 'a1', label: 'Rent' }, { type: 'item', id: 'i1', label: 'Chair' }], 'the reply carries no collection or version');
+    assert.deepEqual(links, [{ type: 'customer', id: 'c1', label: 'Acme', collection: 'customers' }, { type: 'bill', id: 'b1', label: 'Landlord', collection: 'bills' }, { type: 'payment', id: 'p1', label: 'p1', collection: 'payments' }, { type: 'account', id: 'a1', label: 'Rent', collection: 'chartAccounts' }, { type: 'item', id: 'i1', label: 'Chair', collection: 'inventory' }]);
+    assert.deepEqual(publicAnswerLinks(links), [{ type: 'customer', id: 'c1', label: 'Acme' }, { type: 'bill', id: 'b1', label: 'Landlord' }, { type: 'payment', id: 'p1', label: 'p1' }, { type: 'account', id: 'a1', label: 'Rent' }, { type: 'item', id: 'i1', label: 'Chair' }], 'the reply carries no collection or version');
   });
 
   test('accounts, items, projects and recurring schedules have safe links to their own screens', () => {
@@ -51,7 +51,7 @@ describe('links from record tools', () => {
       { type: 'invoice', id: 'inv_1', label: 'INV-1', collection: 'invoices' },
       { type: 'invoice', id: 'inv_2', label: 'INV-2', collection: 'invoices' },
     ]);
-    assert.deepEqual(recordLinksFromTool('list_records', { collection: 'payments', records: [{ id: 'p1' }] }), []);
+    assert.deepEqual(recordLinksFromTool('list_records', { collection: 'payments', records: [{ id: 'p1' }] }), [{ type: 'payment', id: 'p1', label: 'p1', collection: 'payments' }]);
     assert.deepEqual(recordLinksFromTool('list_records', { collection: 'invoices', records: 'invalid' }), []);
   });
 

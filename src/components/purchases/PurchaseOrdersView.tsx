@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { useListText } from '../../lib/i18n/useListText';
 import { RowTable } from '../ui/RowTable';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
@@ -729,4 +730,6 @@ export const PurchaseOrdersView: React.FC = () => {
   );
 };
 
-export default PurchaseOrdersView;
+export default function PurchaseOrdersViewScreen() {
+  return <LinkedRecordBoundary types={['purchaseOrder']}><PurchaseOrdersView /></LinkedRecordBoundary>;
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { db } from '../firebase';
 import { doc, onSnapshot } from '../lib/db/firestore';
+import { useGuestSessionKey } from './useGuestSessionKey';
 
 /**
  * Read one record omitted from a capped list. A workspace and session key is carried with every
@@ -12,7 +13,10 @@ export function useScopedRecord<T extends { id: string; workspaceId?: string }>(
   enabled: boolean; collection: string; id: string; workspaceId: string | null; sessionKey: string;
 }) {
   const { enabled, collection, id, workspaceId, sessionKey } = options;
-  const key = enabled && workspaceId ? JSON.stringify([collection, id, workspaceId, sessionKey]) : null;
+  // Sample identities use the same workspace and actor across restarts. Include their
+  // actual lifecycle, not a stringified object or a constant 'guest'.
+  const guestKey = useGuestSessionKey();
+  const key = enabled && workspaceId ? JSON.stringify([collection, id, workspaceId, sessionKey, guestKey]) : null;
   const [retry, setRetry] = useState(0);
   // A new token also distinguishes a disabled/re-enabled subscription with the same book and user.
   const token = useMemo(() => ({ key }), [key]);

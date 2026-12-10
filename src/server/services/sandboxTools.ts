@@ -31,7 +31,7 @@ export type ReadCollection = (typeof READ_COLLECTIONS)[number];
 const HIDDEN_KEY = /(secret|token|hash|password|passcode|otp|apikey|signature|paymentlink|portallink|portalurl|signlink|accesscode)/i;
 
 /** The text fields `search_records` matches, in the order they are shown. */
-const SEARCH_FIELDS = ['name', 'number', 'invoiceNumber', 'billNumber', 'reference', 'description', 'memo', 'notes', 'email', 'title', 'customerName', 'vendorName', 'entityName', 'payee', 'sku', 'code'];
+const SEARCH_FIELDS = ['name', 'number', 'invoiceNumber', 'billNumber', 'poNumber', 'assetTag', 'contactName', 'lender', 'reference', 'description', 'memo', 'notes', 'email', 'title', 'customerName', 'vendorName', 'entityName', 'payee', 'sku', 'code'];
 
 // A deliberately small scalar projection for the live, read-only assistant. It is not a
 // general-purpose field-level permission system. Unknown/custom fields and nested objects never
@@ -41,7 +41,11 @@ const LIVE_RECORD_FIELDS = new Set([
   'customerName', 'vendorName', 'currency', 'date', 'issueDate', 'dueDate', 'createdAt',
   'amountCents', 'balanceCents', 'totalAmountCents', 'taxAmountCents', 'writtenOffCents', 'quantity',
 ]);
-const LIVE_SEARCH_FIELDS = SEARCH_FIELDS.filter(field => LIVE_RECORD_FIELDS.has(field));
+// Additional identifiers are only exposed on the record type where they have reviewed meaning.
+const LIVE_TYPE_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  purchaseOrders: ['poNumber'], fixedAssets: ['assetTag'], payments: ['contactName'], loans: ['lender', 'reference'],
+};
+const liveFields = (collection: string) => new Set([...LIVE_RECORD_FIELDS, ...(LIVE_TYPE_FIELDS[collection] ?? [])]);
 const LIVE_SENSITIVE_KEY = /^(?:bankdetails|bankrouting|bankaccount|bankaccountnumber|routingcode|routingnumber|accountnumber|iban|swift|swiftcode|bic|taxid|taxnumber|vatnumber|ein|businessnumber|contacttaxid|salarycents|hourlyratecents|pretaxdeductionscents|deductions)$/i;
 const isLiveSensitive = (key: string) => HIDDEN_KEY.test(key) || LIVE_SENSITIVE_KEY.test(key.replace(/[^a-z0-9]/gi, ''));
 
@@ -57,8 +61,9 @@ type ReadPolicy = 'sandbox' | 'live-assistant';
 function liveScalar(value: unknown): boolean {
   return value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
-function liveRecord(record: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(record).filter(([key, value]) => LIVE_RECORD_FIELDS.has(key) && liveScalar(value)));
+function liveRecord(record: Record<string, unknown>, collection: string): Record<string, unknown> {
+  const allowed = liveFields(collection);
+  return Object.fromEntries(Object.entries(record).filter(([key, value]) => allowed.has(key) && liveScalar(value)));
 }
 function liveCollection(collection: string) {
   if (collection === 'employees') refuse('Employee records are not available in the read-only assistant');
@@ -194,7 +199,7 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
   const nextCursor = snap.docs.length > input.limit && last
     ? encodeCursor(orderField === 'id' ? [last.id] : [cursorValue, last.id]) : null;
   const fields = parseFields(input.fields?.join(','));
-  return { collection: input.collection, records: pickFields(policy === 'live-assistant' ? rows.map(liveRecord) : redact(rows), fields), nextCursor, ...(total !== undefined ? { total } : {}) };
+  return { collection: input.collection, records: pickFields(policy === 'live-assistant' ? rows.map(row => liveRecord(row, input.collection)) : redact(rows), fields), nextCursor, ...(total !== undefined ? { total } : {}) };
 }
 
 export async function getRecord(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox') {
@@ -204,7 +209,7 @@ export async function getRecord(db: Firestore, workspaceId: string, raw: unknown
   const doc = await db.collection(input.collection).doc(input.id).get();
   const data = doc.data();
   if (!doc.exists || data?.workspaceId !== workspaceId) refuse('No such record in these books', 404, 'NOT_FOUND');
-  return { collection: input.collection, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }) : redact({ ...data, id: doc.id }) };
+  return { collection: input.collection, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, input.collection) : redact({ ...data, id: doc.id }) };
 }
 
 const norm = (s: unknown) => (typeof s === 'string' ? s.normalize('NFC').toLocaleLowerCase() : typeof s === 'number' ? String(s) : '');
@@ -219,9 +224,9 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
     const snap = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(SEARCH_SCAN).get();
     for (const doc of snap.docs) {
       const data = doc.data() as Record<string, unknown>;
-      const field = (policy === 'live-assistant' ? LIVE_SEARCH_FIELDS : SEARCH_FIELDS).find(name => norm(data[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
+      const field = (policy === 'live-assistant' ? SEARCH_FIELDS.filter(field => liveFields(collection).has(field)) : SEARCH_FIELDS).find(name => norm(data[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
       if (!field) continue;
-      matches.push({ collection, id: doc.id, matched: field, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }) : redact({ ...data, id: doc.id }) });
+      matches.push({ collection, id: doc.id, matched: field, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, collection) : redact({ ...data, id: doc.id }) });
       if (matches.length >= input.limit) break;
     }
   }

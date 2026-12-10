@@ -14,7 +14,7 @@ import {
   Package, Plus, Trash2, Edit2, BarChart3, Database, Zap,
   ShieldAlert, ShoppingCart, SlidersHorizontal, ClipboardList, History } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { guestSession } from '../../lib/db/guestDatabase';
+import { useGuestSessionKey } from '../../hooks/useGuestSessionKey';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
 import {
   collection, query, where, onSnapshot } from '../../lib/db/firestore';
@@ -72,7 +72,8 @@ export default function Inventory() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => workspaceActor(s)?.uid);
   const guest = useAuthStore(s => s.isGuest && !s.user);
-  return <InventoryForSession key={JSON.stringify([workspaceId, uid, guest ? guestSession() : null])} />;
+  const guestKey = useGuestSessionKey();
+  return <InventoryForSession key={JSON.stringify([workspaceId, uid, guest ? guestKey : null])} />;
 }
 
 function InventoryForSession() {

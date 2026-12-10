@@ -12,6 +12,13 @@ export function recentRecordLabel(record: RecordRef, data: RecordCollections): s
     case 'customer': return data.customers?.find(item => item.id === record.id)?.name || `Customer ${record.id}`;
     case 'vendor': return data.vendors?.find(item => item.id === record.id)?.name || `Vendor ${record.id}`;
     case 'project': return data.projects?.find(item => item.id === record.id)?.name || `Project ${record.id}`;
+    case 'estimate': return `Estimate ${record.id}`;
+    case 'purchaseOrder': return `Purchase order ${record.id}`;
+    case 'payment': return `Payment ${record.id}`;
+    case 'creditNote': return `Credit note ${record.id}`;
+    case 'vendorCredit': return `Vendor credit ${record.id}`;
+    case 'asset': return `Asset ${record.id}`;
+    case 'loan': return `Loan ${record.id}`;
     case 'recurring': return data.recurring?.find(item => item.id === record.id)?.description || `Recurring ${record.id}`;
   }
 }

@@ -9,6 +9,8 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { getSupabase } from '../lib/db/client';
 import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers/componentFixtures';
+import { endGuestDatabase, initializeGuestDatabase, startGuestDatabase, guestSession, writeGuestBatch } from '../lib/db/guestDatabase';
+import { loadGuestCompany } from '../lib/guestCompany';
 
 const oldFetch = globalThis.fetch;
 let record: Record<string, unknown> | null;
@@ -89,4 +91,22 @@ test('All projects leaves the record view and clears its URL', async () => {
   assert.equal(useUIStore.getState().focusRecord, null);
   assert.equal(window.location.hash, '#projects');
   assert.ok(screen.getByRole('heading', { name: 'Project & Initiative Tracking' }));
+});
+
+
+test('a new guest session invalidates and re-reads the linked project without an auth transition', async () => {
+  useAuthStore.setState({ user: null, isGuest: false });
+  useAuthStore.getState().setIsGuest(true);
+  loadGuestCompany();
+  writeGuestBatch([{ op: 'set', table: 'projects', id: 'p1', data: value('guest') }], guestSession()!);
+  render(<Projects />);
+  assert.ok(await screen.findByRole('heading', { name: 'Office fit-out' }));
+  act(() => {
+    endGuestDatabase();
+    startGuestDatabase();
+    initializeGuestDatabase({ workspaces: { guest: { id: 'guest' } }, projects: { p1: { ...value('guest'), name: 'New sample project' } } });
+  });
+  assert.equal(screen.queryByText('Office fit-out'), null);
+  assert.ok(await screen.findByRole('heading', { name: 'New sample project' }));
+  act(() => useAuthStore.getState().setIsGuest(false));
 });

@@ -18,9 +18,9 @@ export const MAX_FOUND_LINKS = 50;
  * Collections whose screen opens on and highlights the record (useRecordFocus: Sales, Purchases, the
  * journal, recurring schedules, chart of accounts, inventory, projects, and the customer/vendor record pages).
  */
-const LINKABLE: Record<string, RecordType> = { invoices: 'invoice', bills: 'bill', transactions: 'transaction', customers: 'customer', vendors: 'vendor', recurring: 'recurring', chartAccounts: 'account', inventory: 'item', projects: 'project' };
+const LINKABLE: Record<string, RecordType> = { invoices: 'invoice', bills: 'bill', transactions: 'transaction', customers: 'customer', vendors: 'vendor', recurring: 'recurring', chartAccounts: 'account', inventory: 'item', projects: 'project', estimates: 'estimate', purchaseOrders: 'purchaseOrder', payments: 'payment', creditNotes: 'creditNote', vendorCredits: 'vendorCredit', fixedAssets: 'asset', loans: 'loan' };
 
-const LABEL_FIELDS = ['number', 'invoiceNumber', 'billNumber', 'name', 'description', 'vendorName', 'customerName'];
+const LABEL_FIELDS = ['number', 'invoiceNumber', 'billNumber', 'poNumber', 'assetTag', 'reference', 'name', 'description', 'vendorName', 'customerName', 'contactName', 'lender'];
 
 function label(record: Record<string, unknown>, id: string): string {
   for (const field of LABEL_FIELDS) {
