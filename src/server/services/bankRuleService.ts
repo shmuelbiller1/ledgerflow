@@ -2,7 +2,7 @@ import type { Firestore } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { sameSuggestion, suggestFromRules, type BankRuleContext, type BankRuleSuggestion } from '../../lib/bankRules';
-import type { AutoRule, ChartAccount } from '../../types';
+import type { AutoRule, ChartAccount, DimensionNode } from '../../types';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 /**
@@ -37,13 +37,15 @@ export async function loadBankRuleInputs(db: Firestore, reader: Reader | null, w
   const accountsSnap = await read('chartAccounts');
   const customersSnap = await read('customers');
   const vendorsSnap = await read('vendors');
+  const nodesSnap = await read('dimensionNodes');
   const rules = rulesSnap.docs.map(d => ({ ...(d.data() as AutoRule), id: d.id })).filter(r => r.workspaceId === workspaceId);
   const accounts = accountsSnap.docs.map(d => ({ ...(d.data() as ChartAccount), id: d.id }));
   const contacts = [
     ...customersSnap.docs.map(d => ({ id: d.id, kind: 'customer' as const })),
     ...vendorsSnap.docs.map(d => ({ id: d.id, kind: 'vendor' as const })),
   ];
-  return { rules, context: { accounts, contacts } };
+  const nodes = nodesSnap.docs.map(d => ({ ...(d.data() as DimensionNode), id: d.id }));
+  return { rules, context: { accounts, contacts, nodes } };
 }
 
 interface LineLike { status?: string; matchedTransactionId?: string | null; description?: string; payee?: string; amountCents: number; date: string; ruleIdsApplied?: string[] }

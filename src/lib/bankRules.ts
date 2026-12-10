@@ -1,4 +1,5 @@
-import type { AutoRule, ChartAccount, Transaction } from '../types';
+import type { AutoRule, ChartAccount, DimensionNode, Transaction, TransactionLine } from '../types';
+import { setLineDimension } from './dimensionUtils';
 import { disabledRuleGroups, evaluateRuleCondition, ruleGroupName } from './rulesEngine';
 import { byCodeUnit } from './codeUnitOrder';
 
@@ -41,6 +42,8 @@ export interface BankRuleContext {
   accounts?: ChartAccount[];
   /** the workspace's customers and vendors: a rule's contact is suggested only when it is here */
   contacts?: BankRuleContact[];
+  /** the workspace's label nodes: a rule's project, class or location is suggested as its node id when one matches */
+  nodes?: readonly DimensionNode[];
 }
 
 const usable = (account: ChartAccount | undefined): account is ChartAccount =>
@@ -96,6 +99,12 @@ export function suggestFromRules(rules: AutoRule[], line: BankRuleLine, context:
     }
     for (const [key, value] of Object.entries(rule.action?.targetDimensions || {})) {
       if (!(key in out.dimensions) && typeof value === 'string') out.dimensions[key] = value;
+    }
+    // a rule's project / class / location (the Rules screen's fields) is a label too; before, a bank line ignored it
+    const labels: Array<[string, string | undefined]> = [['project', rule.action?.targetProject], ['class', rule.action?.targetClass], ['location', rule.action?.targetLocation]];
+    for (const [key, value] of labels) {
+      const name = typeof value === 'string' ? value.trim() : '';
+      if (name && !(key in out.dimensions)) out.dimensions[key] = setLineDimension({} as TransactionLine, key, name, context.nodes ? [...context.nodes] : undefined).dimensions?.[key] || name;
     }
     if (rule.stopProcessingOnMatch) break;
   }
