@@ -88,8 +88,12 @@ policy or financial calculation was weakened, and no migration is required.
 
 Expanded `security-sec2e-postgres.test.ts` evidence:
 
-- Fifteen foreign command attempts for both an owner session and a fully scoped
-  workspace API key; anonymous, read-only-key and viewer command denials. Viewer
+- Fifteen foreign command attempts for an owner session. The all-issued-scopes
+  workspace key reaches ownership checks on twelve commands; `tasks.status`,
+  `query.reply` and `document.remove` instead require the unissued
+  `write:workspaces` scope and are explicitly asserted as scope-only denials.
+  Legacy workspace-write key refusals are also scope evidence, not handler
+  ownership evidence. Anonymous, read-only-key and viewer command denials remain. Viewer
   query replies remain intentionally permitted and are checked for persistence.
 - Eleven legacy HTTP write paths receive foreign-target/role/scope probes, alongside
   permitted invoice/bill edits, bank notes, tasks/replies, attachment removal and
