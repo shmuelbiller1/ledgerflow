@@ -1,19 +1,14 @@
 import type { ReceiptFollowUpRow } from './receiptFollowUp';
 import { formatCurrency } from './moneyFormat';
+import { toCsv, type CsvValue } from './csvExport';
 
-const HEADERS = [
+export const RECEIPT_FOLLOW_UP_CSV_HEADERS = [
   'Receipt', 'Vendor', 'Bill', 'Received on', 'Age (days)', 'Bill amount', 'Currency', 'Bank match status',
 ] as const;
 
-function csvCell(value: string): string {
-  // Prevent spreadsheet formula execution from names supplied by uploaded files or imported bill records.
-  const safe = /^[\t\r\n ]*[=+\-@]/.test(value) ? `'${value}` : value;
-  return `"${safe.replaceAll('"', '""')}"`;
-}
-
-/** Export only the already-authorized metadata rows currently shown in the inbox; never include receipt URLs. */
-export function buildReceiptFollowUpCsv(rows: readonly ReceiptFollowUpRow[]): string {
-  const records = rows.map(row => [
+/** Export only authorized metadata rows; never include receipt URLs or file bytes. */
+export function receiptFollowUpCsvRows(rows: readonly ReceiptFollowUpRow[]): CsvValue[][] {
+  return rows.map(row => [
     row.receiptName,
     row.vendorName,
     row.billNumber,
@@ -23,7 +18,11 @@ export function buildReceiptFollowUpCsv(rows: readonly ReceiptFollowUpRow[]): st
     row.currency || '',
     row.bankStatus === 'unmatched' ? 'No bank line matched' : 'Bank match not checked',
   ]);
-  return [HEADERS, ...records].map(record => record.map(csvCell).join(',')).join('\r\n');
+}
+
+/** String form for focused export-contract tests; browser downloads use the shared downloadCsv helper. */
+export function buildReceiptFollowUpCsv(rows: readonly ReceiptFollowUpRow[]): string {
+  return toCsv([...RECEIPT_FOLLOW_UP_CSV_HEADERS], receiptFollowUpCsvRows(rows));
 }
 
 export function receiptFollowUpCsvFilename(asOf: string): string {

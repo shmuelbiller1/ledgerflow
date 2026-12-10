@@ -10,7 +10,8 @@ import type { Attachment } from '../../lib/attachments';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import { formatCurrency } from '../../lib/utils';
 import { receiptDocumentMatches, type ReceiptFollowUpResult, type ReceiptFollowUpRow } from '../../lib/receiptFollowUp';
-import { buildReceiptFollowUpCsv, receiptFollowUpCsvFilename } from '../../lib/receiptFollowUpCsv';
+import { downloadCsv } from '../../lib/csvExport';
+import { RECEIPT_FOLLOW_UP_CSV_HEADERS, receiptFollowUpCsvFilename, receiptFollowUpCsvRows } from '../../lib/receiptFollowUpCsv';
 import { LoadingState } from '../ui/LoadingState';
 
 type LoadState = 'loading' | 'ready' | 'failed';
@@ -136,15 +137,7 @@ function ReceiptFollowUpDialog({
 
   const exportVisibleRows = () => {
     if (!result || visibleRows.length === 0) return;
-    const blob = new Blob([buildReceiptFollowUpCsv(visibleRows)], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = receiptFollowUpCsvFilename(result.asOf);
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadCsv(receiptFollowUpCsvFilename(result.asOf), [...RECEIPT_FOLLOW_UP_CSV_HEADERS], receiptFollowUpCsvRows(visibleRows));
   };
 
   const openReceipt = async (row: ReceiptFollowUpRow) => {

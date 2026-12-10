@@ -23,7 +23,7 @@ test('B-6: phone-sized receipt follow-up lists an old unmatched receipt and open
           amountCents: 100_000, currency: 'USD', bankStatus: 'unmatched',
         }],
         complete: { receipts: true, bills: true, allocations: true, payments: true, bankLines: true },
-        truncated: false, cutoffAt: '2026-11-25T09:00:00.000Z', asOf: '2026-12-09T09:00:00.000Z',
+        truncated: false, rowLimitReached: false, cutoffAt: '2026-11-25T09:00:00.000Z', asOf: '2026-12-09T09:00:00.000Z',
       },
     }) : {},
   };
