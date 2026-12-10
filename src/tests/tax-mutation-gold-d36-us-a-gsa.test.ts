@@ -3,6 +3,11 @@
  * name (spaces and case aside), season days in all the shapes the file uses, the fiscal year from the rate columns,
  * a fiscal-year column or the person's choice, and the A-76 rows and CSV it writes. Amounts are worked by hand:
  * Houston's M&IE $80 a day is 8,000 cents, and the first and last day of travel at 75% are $60.00.
+ *
+ * Mutants left on purpose in this group's Stryker run: the two size limits' `>` → `>=`. They are killed by
+ * gsa-per-diem-limits.test.ts in the ordinary unit run. That test reads a file of exactly 12,000,000 characters and
+ * one of exactly 50,000 rows, which takes about 2 s. Stryker's runner runs every test of the group for every mutant,
+ * so here it doubled the job to past its hour.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -213,12 +218,8 @@ test('D-36 us-a GSA: a bad locality row is named; every problem is listed, the f
 
 test('D-36 us-a GSA: the size limits are stated before anything is read', () => {
   assert.equal(refusal('x'.repeat(12_000_001)), 'The file is over the 12 MB import limit. The GSA per diem rates workbook is well under 1 MB — the ZIP code file for developers is not read here.');
-  // exactly 12,000,000 characters is inside the limit: it is read (and refused only for having no header)
-  assert.match(refusal('x'.repeat(12_000_000)), /^No header row with State and Destination columns/);
   const rows = (n: number) => `State,City,County,FY26 MIE\n${'TX,Houston,Harris,80\n'.repeat(n)}`;
   assert.equal(refusal(rows(50_001)), 'The file has over 50,000 rows — the GSA per diem rates file lists a few hundred localities. The ZIP code file for developers is not read here.');
-  const most = readGsaPerDiemCsv(rows(50_000));
-  assert.equal(most.localities.length, 1);
-  assert.equal(most.localities[0].seasons.length, 50_000);
+  // a file exactly at either limit is read: gsa-per-diem-limits.test.ts, kept out of the Stryker run (see the header)
   assert.equal(refusal(undefined as unknown as string), `No header row with State and Destination columns was found in the first rows. Download the "FY Per Diem Rates" workbook from the GSA per diem files page (${GSA_PER_DIEM_FILES_URL}) and save its rates sheet as CSV.`);
 });
