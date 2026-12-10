@@ -101,6 +101,21 @@ test('switching identity closes an old item editor even in the same book', async
   assert.equal(screen.queryByRole('dialog'), null);
 });
 
+test('signing in again as the same user closes an item editor and reloads', async () => {
+  setComponentWorkspace('owner', 'USD');
+  records = [row('Chair')];
+  render(<Inventory />);
+  assert.ok(await screen.findByText('Chair'));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit item Chair' }));
+  assert.ok(await screen.findByRole('dialog'));
+  records = [];
+  const user = useAuthStore.getState().user!;
+  act(() => useAuthStore.getState().setUser(user));
+  assert.equal(screen.queryByRole('dialog'), null);
+  assert.equal(screen.queryByText('Chair'), null);
+  assert.ok(await screen.findByText('That item was not found in these books.'));
+});
+
 test('item card prices use the open book currency, including zero-decimal books', async () => {
   setComponentWorkspace('viewer', 'JPY');
   window.innerWidth = 390; // Exercise the mobile card, not the desktop table.

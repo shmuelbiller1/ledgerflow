@@ -3,7 +3,7 @@ import { db } from '../firebase';
 import { doc, onSnapshot } from '../lib/db/firestore';
 import { useGuestSessionKey } from './useGuestSessionKey';
 import { guestSessionKey } from '../lib/guestSessionLifecycle';
-import { useAuthStore } from '../stores/useAuthStore';
+import { currentIdentity, useAuthStore } from '../stores/useAuthStore';
 
 /**
  * Read one record omitted from a capped list. A workspace and session key is carried with every
@@ -19,9 +19,10 @@ export function useScopedRecord<T extends { id: string; workspaceId?: string }>(
   // actual lifecycle, not a stringified object or a constant 'guest'.
   const guestKey = useGuestSessionKey();
   const guest = useAuthStore(s => s.isGuest && !s.user);
+  const identity = useAuthStore(s => s.user ? currentIdentity() : null);
   // Between closing and reopening a sample database, never fall through to the live transport.
   const waitingForGuest = guest && guestKey === 0;
-  const key = enabled && workspaceId && !waitingForGuest ? JSON.stringify([collection, id, workspaceId, sessionKey, guestKey]) : null;
+  const key = enabled && workspaceId && !waitingForGuest ? JSON.stringify([collection, id, workspaceId, sessionKey, identity, guestKey]) : null;
   const [retry, setRetry] = useState(0);
   // A new token also distinguishes a disabled/re-enabled subscription with the same book and user.
   const token = useMemo(() => ({ key }), [key]);

@@ -2,7 +2,7 @@ import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { workspaceActor } from '../../lib/guestActor';
 import { defaultsMetadata, cleanDocumentDefaults } from '../../lib/documentDefaults';
 import { itemTradeFromForm } from '../../lib/itemTrade';
-import { useAuthStore } from '../../stores/useAuthStore';
+import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, safeConfirm } from '../../lib/utils';
 import { itemListExport } from '../../lib/listCsvExports';
 import { ConfirmButton } from '../ui/ConfirmButton';
@@ -77,9 +77,10 @@ function InventorySessionBoundary() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => workspaceActor(s)?.uid);
   const guest = useAuthStore(s => s.isGuest && !s.user);
+  const identity = useAuthStore(s => s.user ? currentIdentity() : null);
   const guestKey = useGuestSessionKey();
   if (guest && guestKey === 0) return <p role="status">Loading the sample company…</p>;
-  return <InventoryForSession key={JSON.stringify([workspaceId, uid, guest ? guestKey : null])} />;
+  return <InventoryForSession key={JSON.stringify([workspaceId, uid, identity, guest ? guestKey : null])} />;
 }
 
 function InventoryForSession() {

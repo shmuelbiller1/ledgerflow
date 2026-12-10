@@ -116,3 +116,20 @@ test('a new guest session invalidates and re-reads the linked project without an
   assert.ok(await screen.findByRole('heading', { name: 'New sample project' }));
   act(() => useAuthStore.getState().setIsGuest(false));
 });
+
+
+test('signing in again as the same user hides the previous record until a fresh read', async () => {
+  record = value();
+  render(<Projects />);
+  assert.ok(await screen.findByRole('heading', { name: 'Office fit-out' }));
+  let resolveNext: ((response: Response) => void) | undefined;
+  globalThis.fetch = (async (input: RequestInfo | URL) => String(input).includes('/rest/v1/projects')
+    ? new Promise<Response>(resolve => { resolveNext = resolve; }) : reply({})) as typeof fetch;
+  const user = useAuthStore.getState().user!;
+  act(() => useAuthStore.getState().setUser(user));
+  assert.equal(screen.queryByText('Office fit-out'), null);
+  assert.ok(screen.getByText('Loading the linked project…'));
+  await waitFor(() => assert.ok(resolveNext));
+  await act(async () => resolveNext!(reply([])));
+  assert.ok(await screen.findByText('That project was not found in these books.'));
+});
