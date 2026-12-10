@@ -1,6 +1,6 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -86,7 +86,8 @@ function CreditNotesView() {
   const [sentBack, setSentBack] = useState<Record<number, string>>({});
   const [amountStr, setAmountStr] = useState('');
   const [reason, setReason] = useState('');
-  const [dateStr, setDateStr] = useState(getLocalDateISO(new Date()));
+  const [dateStr, setDateStr] = useState(() => getLocalDateISO(new Date()));
+  const [baseDateStr] = useState(dateStr);
   const [saving, setSaving] = useState(false);
   // one save at a time (a double click made two credit notes)
   const once = (save: (e: React.FormEvent) => Promise<void>) => async (e: React.FormEvent) => {
@@ -205,13 +206,27 @@ function CreditNotesView() {
     setSentBack({});
     setAmountStr('');
     setReason('');
+    setDateStr(baseDateStr);
     setShowCreateModal(false);
   };
 
-  const closeCreateModal = () => {
-    dismissSaveFailure();
-    setShowCreateModal(false);
-  };
+  const createDirty = Boolean(
+    customerId ||
+    vendorId ||
+    invoiceId ||
+    billId ||
+    amountStr.trim() ||
+    reason.trim() ||
+    dateStr !== baseDateStr ||
+    Object.values(returned).some(v => v.trim() !== '') ||
+    Object.values(sentBack).some(v => v.trim() !== ''),
+  );
+  const closeCreateModal = useGuardedClose(
+    createDirty,
+    activeTab === 'customer' ? 'credit note' : 'vendor credit',
+    resetForm,
+    showCreateModal,
+  );
 
   const { dialogProps, titleId } = useDialog(closeCreateModal, showCreateModal);
 

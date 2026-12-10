@@ -1,4 +1,4 @@
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import React, { useEffect, useState, useRef, useId } from 'react';
 import { Transaction, TransactionLine, ChartAccount, Project } from '../../types';
@@ -44,7 +44,6 @@ export default function SplitEditor({
   onSave,
   onClose
 }: SplitEditorProps) {
-  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, true);
   const editorId = useId();
   const accountRanking = useAccountRanking(accounts);
   const workspaceDimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
@@ -60,6 +59,10 @@ export default function SplitEditor({
       ? [...transaction.lines] 
       : [{ accountId: '', accountName: '', amountCents: transaction.totalAmountCents }]
   );
+  const [initialSignature] = useState(() => JSON.stringify(lines));
+  const splitDirty = JSON.stringify(lines) !== initialSignature;
+  const requestClose = useGuardedClose(splitDirty, 'split transaction', onClose, true);
+  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(requestClose, true);
 
   // UI-only keys are initialized once and survive changes to editable line fields.
   const [lineKeys, setLineKeys] = useState(() => withOccurrenceKeys(lines, line =>
@@ -138,7 +141,7 @@ export default function SplitEditor({
             </h2>
             <p className="text-xs text-[var(--muted)] mt-1 font-black uppercase tracking-[0.2em]">{transaction.description} • {formatCurrency(transaction.totalAmountCents, transaction.currency)}</p>
           </div>
-          <button aria-label="Close" onClick={onClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors text-slate-500 hover:text-white"><X aria-hidden="true" size={20} /></button>
+          <button aria-label="Close" onClick={requestClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors text-slate-500 hover:text-white"><X aria-hidden="true" size={20} /></button>
         </div>
 
         <div className="flex-1 overflow-auto p-4 md:p-6 space-y-4 custom-scrollbar bg-[var(--ink)]">
@@ -395,7 +398,7 @@ export default function SplitEditor({
 
           <div className="flex items-center gap-4">
             <button 
-              onClick={onClose} 
+              onClick={requestClose} 
               className="px-6 py-2.5 text-xs font-black uppercase tracking-[0.2em] text-[var(--muted)] hover:text-[var(--text)] transition-all"
              aria-label="Cancel">
               Cancel

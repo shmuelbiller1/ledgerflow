@@ -9,7 +9,7 @@
 import 'global-jsdom/register';
 import './domAssert';
 import { GoTrueClient } from '@supabase/auth-js';
-import { RealtimeClient } from '@supabase/realtime-js';
+import { RealtimeChannel, RealtimeClient } from '@supabase/realtime-js';
 import { TEST_CURRENCY } from './testCurrency';
 
 // the books' currency before any workspace loads (read by useLedgerStore and formatCurrency); USD
@@ -49,8 +49,34 @@ if (typeof globalThis.BroadcastChannel !== 'undefined') {
   }
 }
 
-// In test environment, stub RealtimeClient.disconnect and GoTrueClient.dispose to prevent hung socket promises
-RealtimeClient.prototype.disconnect = async function disconnect() { return 'ok'; };
+// In test environment, stub RealtimeClient/RealtimeChannel transport and GoTrueClient.dispose so component
+// tests never open outbound WebSockets, arm infinite Phoenix rejoin timers, or leave the 50s
+// _pendingDisconnectTimer holding the Node test worker alive after subtests finish (CI-HANG).
+RealtimeClient.prototype.connect = function connect() {};
+RealtimeChannel.prototype.subscribe = function subscribe() {
+  return this;
+};
+RealtimeChannel.prototype.unsubscribe = async function unsubscribe(
+  this: RealtimeChannel & { socket?: { _remove?: (ch: RealtimeChannel) => void } },
+) {
+  this.teardown();
+  this.socket?._remove?.(this);
+  return 'ok';
+};
+(RealtimeClient.prototype as unknown as { _schedulePendingDisconnect: (this: RealtimeClient) => void })._schedulePendingDisconnect =
+  function _schedulePendingDisconnect(this: RealtimeClient) {
+    void this.disconnect();
+  };
+RealtimeClient.prototype.disconnect = async function disconnect(
+  this: RealtimeClient & { _cancelPendingDisconnect?: () => void; channels?: RealtimeChannel[] },
+) {
+  this._cancelPendingDisconnect?.();
+  if (Array.isArray(this.channels)) {
+    for (const ch of this.channels) ch.teardown();
+    this.channels = [];
+  }
+  return 'ok';
+};
 GoTrueClient.prototype.dispose = async function dispose(this: { stopAutoRefresh?: () => void }) {
   if (typeof this.stopAutoRefresh === 'function') {
     this.stopAutoRefresh();

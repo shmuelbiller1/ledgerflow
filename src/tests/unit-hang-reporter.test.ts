@@ -69,7 +69,7 @@ test('CI-HANG: unitHangReporter yields a live annotation while source emits zero
         /^::error file=src\/tests\/simulated-silent-hang\.test\.ts,title=Long-running unit test::silent deadlock case has been running for \d+ seconds?\n$/,
       );
 
-      releaseRest?.();
+      (releaseRest as (() => void) | null)?.();
       const rest: string[] = [];
       for await (const item of gen) rest.push(String(item));
       assert.deepEqual(rest, []);
@@ -127,3 +127,23 @@ test('CI-HANG: tsx --test multi-reporter mode preserves spec stdout and emits li
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('helpers/dom neutralizes RealtimeChannel subscribe and 50s _pendingDisconnectTimer so workers exit immediately (CI-HANG)', async () => {
+  await import('./helpers/dom');
+  const { RealtimeClient } = await import('@supabase/realtime-js');
+
+  const client = new RealtimeClient('wss://ledgerflow-test.invalid/realtime/v1', {
+    params: { apikey: 'test-anon-key' },
+  });
+  const channel = client.channel('lf-test-hang-guard').subscribe();
+  assert.equal(client.getChannels().length, 1);
+
+  const status = await client.removeChannel(channel);
+  assert.equal(status, 'ok');
+  assert.equal(client.getChannels().length, 0);
+  assert.equal(
+    (client as unknown as { _pendingDisconnectTimer?: unknown })._pendingDisconnectTimer ?? null,
+    null,
+  );
+});
+

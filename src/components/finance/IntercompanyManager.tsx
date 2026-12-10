@@ -1,4 +1,4 @@
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useState, useMemo } from 'react';
 import { 
   ArrowLeftRight, 
@@ -30,16 +30,43 @@ export default function IntercompanyManager() {
   useLedgerStore(s => s.accounts || []);
 
   const [isAdding, setIsAdding] = useState(false);
-  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(() => setIsAdding(false), isAdding);
-  const [formData, setFormData] = useState({
+  const [baseDate, setBaseDate] = useState(() => getLocalDateISO());
+  const [formData, setFormData] = useState(() => ({
     targetWorkspaceId: '',
     amountText: '',
     description: '',
-    date: getLocalDateISO(),
+    date: baseDate,
     sourceAccountId: '',
     targetAccountId: '',
     targetAmountText: ''
-  });
+  }));
+  const transferDirty = Boolean(
+    formData.targetWorkspaceId ||
+    formData.amountText.trim() ||
+    formData.description.trim() ||
+    formData.date !== baseDate ||
+    formData.sourceAccountId ||
+    formData.targetAccountId ||
+    formData.targetAmountText.trim(),
+  );
+  const closeTransferModal = useGuardedClose(
+    transferDirty,
+    'intercompany transfer',
+    () => {
+      setIsAdding(false);
+      setFormData({
+        targetWorkspaceId: '',
+        amountText: '',
+        description: '',
+        date: baseDate,
+        sourceAccountId: '',
+        targetAccountId: '',
+        targetAmountText: '',
+      });
+    },
+    isAdding,
+  );
+  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(closeTransferModal, isAdding);
 
   const activeWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
   const otherWorkspaces = workspaces.filter(w => w.id !== currentWorkspaceId);
@@ -110,7 +137,20 @@ export default function IntercompanyManager() {
         </div>
 
         <button 
-          onClick={() => setIsAdding(true)}
+          onClick={() => {
+            const today = getLocalDateISO();
+            setBaseDate(today);
+            setFormData({
+              targetWorkspaceId: '',
+              amountText: '',
+              description: '',
+              date: today,
+              sourceAccountId: '',
+              targetAccountId: '',
+              targetAmountText: '',
+            });
+            setIsAdding(true);
+          }}
           className="h-12 px-8 bg-[#0047AB] text-white rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-blue-800 transition-all shadow-xl"
         >
           <Plus aria-hidden="true" size={18} />
@@ -208,7 +248,7 @@ export default function IntercompanyManager() {
           <div {...overlayDialogProps} className="fixed inset-0 z-[600] flex items-center justify-center p-4">
             <motion.div 
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => setIsAdding(false)}
+              onClick={closeTransferModal}
               className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
             />
             <motion.div 
@@ -316,7 +356,7 @@ export default function IntercompanyManager() {
 
               <div className="p-10 bg-slate-50 dark:bg-[var(--elevated)] border-t border-[var(--line)] flex gap-4">
                 <button 
-                  onClick={() => setIsAdding(false)}
+                  onClick={closeTransferModal}
                   className="flex-1 h-14 rounded-2xl border-2 border-[var(--line)] font-bold text-slate-600 dark:text-slate-300 hover:bg-[var(--panel)] transition-all"
                 >
                   Cancel

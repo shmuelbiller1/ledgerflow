@@ -39,7 +39,7 @@ function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>)
     <ProjectProfitability transactions={transactions.filter(t => t.workspaceId === workspace)} formatCurrency={formatCurrency} /></Suspense>;
 }
 
-export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, selectedProject, projectVendors }: ProjectsModel) {
+export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, selectedProject, projectVendors }: ProjectsModel) {
   const reportText = useReportText();
   const projectCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   return (
@@ -404,7 +404,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
               </div>
               <button
                 aria-label="Close new project dialog"
-                onClick={() => setIsNewProjectModalOpen(false)}
+                onClick={closeNewProjectModal}
                 className="p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
               >
                 <Plus aria-hidden="true" size={24} className="rotate-45" />
@@ -484,7 +484,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
 
             <div className="p-4 md:p-8 bg-[var(--ink)]/30 border-t border-[var(--line)] flex items-center justify-end gap-4">
               <button
-                onClick={() => setIsNewProjectModalOpen(false)}
+                onClick={closeNewProjectModal}
                 className="px-6 py-3 text-xs font-medium uppercase tracking-wider text-[var(--muted)] hover:text-[var(--text)] transition-colors"
               >
                 Cancel
@@ -517,7 +517,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
               </div>
               <button
                 aria-label="Close project configuration dialog"
-                onClick={() => setEditingProject(null)}
+                onClick={closeEditProjectModal}
                 className="p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
               >
                 <Plus aria-hidden="true" size={24} className="rotate-45" />
@@ -619,7 +619,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
 
             <div className="p-4 md:p-8 bg-[var(--ink)]/30 border-t border-[var(--line)] flex items-center justify-end gap-4">
               <button
-                onClick={() => setEditingProject(null)}
+                onClick={closeEditProjectModal}
                 className="px-6 py-3 text-xs font-medium uppercase tracking-wider text-[var(--muted)] hover:text-[var(--text)] transition-colors"
               >
                 Cancel
