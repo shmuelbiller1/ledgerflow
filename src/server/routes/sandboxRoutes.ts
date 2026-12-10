@@ -7,7 +7,7 @@ import { stepRisk } from '../commands/sandboxStepCommands';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { listOpenSandboxes, ownsOpenSandbox } from '../db/pg/sandboxReviewStore';
-import { roleInWorkspace } from '../middleware/requireLedgerWriter';
+import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { answerCents, calculate, explainNumberInput, getRecord, listRecords, readBooksQuestion, runReportInput, searchRecords } from '../services/sandboxTools';
 import { defaultAssistantTools, draftableCommands, findAssistantCommands } from '../services/assistantCatalog';
 import { ASSISTANT_READ_TOOL_NAMES, findCommandInput, listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
@@ -242,10 +242,10 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
       }
       case 'plan_my_day': {
         parse(planMyDayInput, input);
-        // bank lines are for the people who may see them: everyone but a viewer, whichever assistant asks (Codex #1075)
+        // Fail closed on unknown or malformed roles: bank lines are for the established ledger-writer roles.
         // today in the workspace's own time zone, never a date the model makes up
         return ok(await planMyDay(books, workspaceId, formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC'),
-          typeof workspace.currency === 'string' ? workspace.currency : 'USD', { bankLines: roleInWorkspace(workspace, user.uid) !== 'viewer' }));
+          typeof workspace.currency === 'string' ? workspace.currency : 'USD', { bankLines: LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid)) }));
       }
       case 'find_command': {
         const { words, limit } = parse(findCommandInput, input);

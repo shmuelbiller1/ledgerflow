@@ -37,7 +37,7 @@ async function rows(books: Firestore, collection: string, workspaceId: string, .
   return (await query.get()).docs.map(d => ({ ...d.data(), id: d.id }) as Row);
 }
 
-/** Callers can omit bank lines; the assistant route does so for viewers. */
+/** Callers can omit bank lines; the assistant route permits only established ledger-writer roles. */
 export async function planMyDay(books: Firestore, workspaceId: string, today: string, homeCurrency = 'USD', options: { bankLines?: boolean } = {}): Promise<DayPlan> {
   const withBank = options.bankLines !== false;
   const weekEnd = addDaysYMD(today, 7);

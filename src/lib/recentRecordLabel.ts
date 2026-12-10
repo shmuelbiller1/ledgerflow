@@ -1,14 +1,8 @@
 import type { RecordRef } from './recordLinks';
-import type { Transaction, Invoice, Bill, RecurringTransaction, ChartAccount, InventoryItem, BankStatementLine, Customer, Vendor, Project, JournalEntry, TaxRate } from '../types';
+import type { Transaction, Invoice, Bill, RecurringTransaction, ChartAccount, InventoryItem, BankStatementLine, Customer, Vendor, Project } from '../types';
 interface RecordCollections {
   transactions: Transaction[]; invoices: Invoice[]; bills: Bill[]; recurring?: RecurringTransaction[]; accounts: ChartAccount[];
   inventory?: InventoryItem[]; bankLines?: BankStatementLine[]; customers?: Customer[]; vendors?: Vendor[]; projects?: Project[];
-  workspaceId?: string | null; journalEntries?: JournalEntry[]; taxRates?: TaxRate[];
-}
-// A cached record is a label source only if it belongs to the current book. Some collections can
-// lag a workspace switch, and missing workspace metadata is not evidence that it is safe to show.
-function inBook<T extends { id: string; workspaceId?: string }>(rows: readonly T[] | undefined, id: string, workspaceId?: string | null): T | undefined {
-  return workspaceId ? rows?.find(row => row.id === id && row.workspaceId === workspaceId) : undefined;
 }
 export function recentRecordLabel(record: RecordRef, data: RecordCollections): string {
   switch (record.type) {
@@ -28,13 +22,13 @@ export function recentRecordLabel(record: RecordRef, data: RecordCollections): s
     case 'vendorCredit': return `Vendor credit ${record.id}`;
     case 'asset': return `Asset ${record.id}`;
     case 'loan': return `Loan ${record.id}`;
-    case 'journalEntry': return inBook(data.journalEntries, record.id, data.workspaceId)?.description || `Journal entry ${record.id}`;
+    case 'journalEntry': return `Journal entry ${record.id}`;
     case 'period': return `Period ${record.id}`;
     case 'document': return `Document ${record.id}`;
     case 'reconciliation': return `Reconciliation ${record.id}`;
     case 'stockMove': return `Stock move ${record.id}`;
     case 'budget': return `Budget ${record.id}`;
-    case 'taxRate': return inBook(data.taxRates, record.id, data.workspaceId)?.name || `Tax code ${record.id}`;
+    case 'taxRate': return `Tax code ${record.id}`;
     case 'recurring': return data.recurring?.find(item => item.id === record.id)?.description || `Recurring ${record.id}`;
   }
 }

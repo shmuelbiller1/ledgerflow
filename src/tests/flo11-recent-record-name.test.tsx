@@ -35,6 +35,8 @@ for (const [type, collection, fields, expected] of [
   ['vendorCredit', 'vendorCredits', { number: 'VC-1' }, 'Vendor credit VC-1'],
   ['asset', 'fixedAssets', { name: 'Machine' }, 'Machine'],
   ['loan', 'loans', { lender: 'Bank' }, 'Bank'],
+  ['journalEntry', 'journalEntries', { description: 'Adjustment' }, 'Adjustment'],
+  ['taxRate', 'taxRates', { name: 'Sales tax' }, 'Tax code Sales tax'],
   ['period', 'periods', { periodId: '2026-01' }, 'Period 2026-01'],
   ['document', 'documents', { name: 'Receipt' }, 'Receipt'],
   ['reconciliation', 'reconciliations', { statementDate: '2026-01-31' }, 'Reconciliation 2026-01-31'],

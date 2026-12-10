@@ -13,6 +13,8 @@ const names: Partial<Record<RecordType, { collection: string; fields: readonly s
   vendorCredit: { collection: 'vendorCredits', fields: ['number'], prefix: 'Vendor credit' },
   asset: { collection: 'fixedAssets', fields: ['name', 'assetTag'] },
   loan: { collection: 'loans', fields: ['lender', 'reference'] },
+  journalEntry: { collection: 'journalEntries', fields: ['description'] },
+  taxRate: { collection: 'taxRates', fields: ['name'], prefix: 'Tax code' },
   period: { collection: 'periods', fields: ['periodId'], prefix: 'Period' },
   document: { collection: 'documents', fields: ['name'] },
   reconciliation: { collection: 'reconciliations', fields: ['statementDate'], prefix: 'Reconciliation' },
