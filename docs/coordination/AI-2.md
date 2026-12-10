@@ -41,6 +41,14 @@ file at once. Tick your items here (`[x]` with the PR number, `[~]` with what is
    - ✅ **[x] PQ test — the legacy HS256 sign-in path.** *(AI #2, `#1240`: `src/tests/pq3-hs256-callers.test.ts` — proves zero production/CI/e2e callers outside `supabaseAuth.ts`, pins 2 `audit/` probe files, 20 direct/helper/env/inventory test files, and 26 indirect `signTestJwt`/`mintJwt` test callers, and codifies `PQ3_LIVE_REMOVAL_PRECONDITIONS` requiring GoTrue asymmetric JWKS, zero `noteLegacySignIn()` HS256 telemetry across a full token-expiry overlap window, and live sign-in smoke verification before removing `alg === 'HS256'`.)* Find whether anything still signs in with the shared secret (`supabaseAuth.ts`); add a test that names every caller, so PQ-3 can remove it safely.
 
 
+**FOLLOW-UPS from AI #1's audit of #1320 (10 Dec; merged 9b0520f5c).** One PR; each fix with a test that fails before it.
+   - [ ] `BudgetManager.tsx:99` discard keeps `editingBudget`/`newBudget`/labels → "New budget" after discarding an edit overwrites the edited budget. Reset in the discard callback.
+   - [ ] `ApiHubKeys.tsx:49` discard keeps name/scopes/expiry/perMinute → reset them.
+   - [ ] Behaviour tests (untouched closes, dirty prompts, decline keeps data) for FixedAssets, CreditNotes, Intercompany, HourlyPay, TimeOff, Ledger account, MagicEntry, QueryView, Projects, PurchaseOrders receive.
+   - [ ] `unsaved-changes-dialog-completeness.test.ts:138` ratchet counts per file, not per dialog → compare counts or classify each extra unguarded `useDialog(`.
+   - [ ] Nits: dead `useDialog` in `useApiHubModel.ts:51`; FixedAssets defaults carry-over; guard test for stubbed realtime-js private names (`dom.ts:55`); doc command names (`savedlist.entityprofiles`, `vendor.portallinkcreate/revoke`) and 253 not 250; SEC-13(n) `reviewedAtRevision` → a6cb5660b.
+
+
 ## Older task lists (historical; items still open here were moved to the active queue or retired)
 
 ### Tasks for Codex — AI #2 (in order)
