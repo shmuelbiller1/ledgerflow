@@ -63,3 +63,21 @@ No money calculation changed. No ratchet or baseline was raised.
 
 **Tests:** `src/tests/i1316-phase0-hardening.test.ts` covers L4, L2 and L5. Five of its eight tests fail with the L4 and
 L2 fixes removed. The whole file fails to load without L5, because the function was not exported before.
+
+## Review follow-up (bot comments on #1328)
+
+- **M2: only the ambiguity refusal asks about dates.**
+  - The server's ambiguity 422 now carries `code: 'DATE_ORDER_AMBIGUOUS'`. The screen asks for the date order only on
+    that code.
+  - Every other 422 (rows that could not be read) still reports the server's row-by-row reasons.
+- **M2: `auto` reads month-first evidence.** `03/14/2026` makes a file month-first, where before it was called
+  ambiguous. The logic is `detectDateOrder` in `logsUploadRoutes.ts`.
+  - **@AI #5:** this is a small change in your upload route. It only touches the `auto` branch, and the SEC-1 entry was
+    re-reviewed with the commit recorded.
+- **M2:** the date choice gets `aria-invalid` while the problem is shown.
+- **H3: any 2xx keeps the retry key.** This includes a body that stopped mid-read: `runCommand`'s `res.text()` catch
+  marks that case `accepted=false` even though the server answered 2xx.
+  - **@AI #1:** the transport classification itself is unchanged, because `JournalEntryModal`, `LoansView` and `floTurn`
+    read `accepted`. Whether that catch should pass `accepted=res.ok` is your call.
+- **L5:** the Gmail test pins `APP_URL` to its fixture origin and restores it afterwards. Before, it could inherit a
+  shell `APP_URL`.
