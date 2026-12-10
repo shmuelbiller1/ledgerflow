@@ -105,6 +105,27 @@ test('one payment covering several bills settles each of them (several lines, on
   assert.deepEqual(report.chains.map(chain => chain.money.paymentIds), [['pay-9'], ['pay-9']], 'both bills name the one payment');
 });
 
+test('the whole-ledger linkage indexes shared rows across thousands of bills without cross-scanning each collection', () => {
+  const count = 2_000;
+  const bills = Array.from({ length: count }, (_, index) => bill({
+    id: `bill-${index}`, number: `V-${index}`, amountCents: 10_000, status: 'partially_paid',
+  }));
+  const receipts = bills.map(row => ({ id: `receipt-${row.id}`, linkedCollection: 'bills', linkedId: row.id }));
+  const allocations = bills.map(row => ({
+    documentId: row.id, documentType: 'bill', kind: 'payment', sourceType: 'payment',
+    sourceId: `payment-${row.id}`, amountCents: 10_000, date: '2026-03-20', transactionId: `tx-${row.id}`,
+  }));
+  const payments = bills.map(row => ({ id: `payment-${row.id}`, transactionId: `tx-${row.id}` }));
+  const bankLines = bills.map(row => ({ id: `line-${row.id}`, status: 'matched', matchedTransactionId: `tx-${row.id}` }));
+  const report = receiptBillLinkage(full({ bills, receipts, allocations, payments, bankLines }));
+
+  assert.equal(report.chains.length, count);
+  assert.equal(report.totals.paid, count);
+  assert.equal(report.totals.bankUnmatched, 0);
+  assert.equal(report.totals.bankNotChecked, 0);
+  assert.ok(report.chains.every(chain => chain.bank.status === 'matched' && chain.money.settledCents === 10_000));
+});
+
 test('a voided payment is a reversal row, so the bill goes back to owed instead of vanishing', () => {
   const reversed: AllocationRow[] = [...allocations,
     { documentId: 'bill-41', documentType: 'bill', kind: 'reversal', sourceType: 'payment', sourceId: 'pay-2', amountCents: -60_000, date: '2026-03-28' }];

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, Clock3, Download, ExternalLink, FileText, Inbox, RotateCw, Search, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -8,6 +8,7 @@ import { runCommand } from '../../lib/runCommand';
 import { attachmentPreviewKind } from '../../lib/attachments';
 import type { Attachment } from '../../lib/attachments';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
+import { normalizeSearchText } from '../../lib/textNormalization';
 import { formatCurrency } from '../../lib/utils';
 import { receiptDocumentMatches, type ReceiptFollowUpResult, type ReceiptFollowUpRow } from '../../lib/receiptFollowUp';
 import { downloadCsv } from '../../lib/csvExport';
@@ -108,12 +109,21 @@ function ReceiptFollowUpDialog({
   const [result, setResult] = useState<ReceiptFollowUpResult | null>(null);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<Attachment | null>(null);
+  const previewOpenerRef = useRef<HTMLButtonElement | null>(null);
   const [openingId, setOpeningId] = useState('');
   const [filter, setFilter] = useState('');
   const [bankStatusFilter, setBankStatusFilter] = useState<BankStatusFilter>('all');
   const [retry, setRetry] = useState(0);
   const previewTitleId = useId();
+  const previewCloseButtonRef = useRef<HTMLButtonElement>(null);
   const { dialogProps: previewProps } = useDialog(() => setSelected(null), Boolean(selected));
+
+  useEffect(() => {
+    if (selected || !previewOpenerRef.current) return;
+    const opener = previewOpenerRef.current;
+    previewOpenerRef.current = null;
+    if (opener.isConnected) opener.focus();
+  }, [selected]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -140,13 +150,14 @@ function ReceiptFollowUpDialog({
     downloadCsv(receiptFollowUpCsvFilename(result.asOf), [...RECEIPT_FOLLOW_UP_CSV_HEADERS], receiptFollowUpCsvRows(visibleRows));
   };
 
-  const openReceipt = async (row: ReceiptFollowUpRow) => {
+  const openReceipt = async (row: ReceiptFollowUpRow, opener: HTMLButtonElement) => {
     if (openingId) return;
     setOpeningId(row.attachmentId);
     setError('');
     try {
       const receipt = await readReceipt(workspaceId, row);
       if (!isStillCurrent(workspaceId, uid)) return;
+      previewOpenerRef.current = opener;
       setSelected(receipt);
     } catch (failure) {
       if (isStillCurrent(workspaceId, uid)) setError(failure instanceof Error ? failure.message : 'The receipt could not be opened.');
@@ -158,24 +169,24 @@ function ReceiptFollowUpDialog({
   const selectedKind = selected ? attachmentPreviewKind(selected) : null;
   const previewUrl = selected ? safeEmbeddedDocumentUrl(selected.fileUrl) : null;
   const downloadUrl = selected ? safeDownloadDocumentUrl(selected.fileUrl) : null;
-  const normalizedFilter = filter.trim().toLocaleLowerCase();
+  const normalizedFilter = normalizeSearchText(filter.trim());
   const allRows = result?.rows ?? [];
   const unmatchedCount = allRows.filter(row => row.bankStatus === 'unmatched').length;
   const notCheckedCount = allRows.length - unmatchedCount;
   const visibleRows = allRows.filter(row => (bankStatusFilter === 'all' || row.bankStatus === bankStatusFilter)
     && (!normalizedFilter || [row.receiptName, row.vendorName, row.billNumber, row.billId]
-      .some(value => value.toLocaleLowerCase().includes(normalizedFilter))));
+      .some(value => normalizeSearchText(value).includes(normalizedFilter))));
 
   return (
     <div {...dialogProps} role="dialog" aria-modal="true" aria-labelledby={titleId}
       className="fixed inset-0 z-[500] flex items-center justify-center bg-black/60 p-3 sm:p-6">
       <section className="relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-2xl">
-        <header className="flex items-start justify-between gap-4 border-b border-[var(--line)] p-4 sm:p-6">
+        <header className="flex flex-col gap-4 border-b border-[var(--line)] p-4 sm:flex-row sm:items-start sm:justify-between sm:p-6">
           <div className="min-w-0">
             <h2 id={titleId} className="text-xl font-bold text-[var(--text)]">Receipt follow-up</h2>
             <p className="mt-1 text-sm text-[var(--muted)]">Receipts at least 14 days old with a bill payment that has no confirmed bank-line match, oldest first.</p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex items-center gap-2 self-end sm:shrink-0">
             {state === 'ready' && <button type="button" onClick={exportVisibleRows} disabled={visibleRows.length === 0}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold hover:bg-[var(--elevated)] disabled:opacity-50"
               aria-label="Export visible receipts as CSV">
@@ -280,7 +291,7 @@ function ReceiptFollowUpDialog({
                               {row.bankStatus === 'unmatched' ? 'No bank line matched' : 'Bank match not checked'}
                             </p>
                           </div>
-                          <button type="button" onClick={() => void openReceipt(row)} disabled={openingId === row.attachmentId}
+                          <button type="button" onClick={event => void openReceipt(row, event.currentTarget)} disabled={openingId === row.attachmentId}
                             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold hover:bg-[var(--elevated)] disabled:opacity-50">
                             <ExternalLink size={15} aria-hidden="true" /> {openingId === row.attachmentId ? 'Opening…' : 'Open receipt'}
                           </button>
@@ -299,11 +310,13 @@ function ReceiptFollowUpDialog({
             <section className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
               <header className="flex items-center justify-between gap-3 border-b border-[var(--line)] p-4">
                 <h3 id={previewTitleId} className="min-w-0 truncate font-semibold text-[var(--text)]"><bdi>{selected.name}</bdi></h3>
-                <button type="button" onClick={() => setSelected(null)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)]" aria-label="Close receipt preview"><X size={18} aria-hidden="true" /></button>
+                <button ref={previewCloseButtonRef} type="button" onClick={() => setSelected(null)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)]" aria-label="Close receipt preview"><X size={18} aria-hidden="true" /></button>
               </header>
               <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[var(--panel)] p-3 sm:p-6">
                 {selectedKind === 'image' && previewUrl ? <img src={previewUrl} alt={selected.name} className="max-h-full max-w-full object-contain" referrerPolicy="no-referrer" />
-                  : selectedKind === 'pdf' && previewUrl ? <iframe src={previewUrl} title={`Preview ${selected.name}`} sandbox="" className="h-[70dvh] w-full rounded-lg border border-[var(--line)] bg-white" />
+                    : selectedKind === 'pdf' && previewUrl ? <iframe src={previewUrl} title={`Preview ${selected.name}`} sandbox="" tabIndex={-1}
+                      onFocus={event => { event.currentTarget.blur(); previewCloseButtonRef.current?.focus(); }}
+                      className="h-[70dvh] w-full rounded-lg border border-[var(--line)] bg-white" />
                     : <p className="text-sm text-[var(--muted)]">A safe preview is not available for this file type.</p>}
               </div>
               {downloadUrl && <footer className="border-t border-[var(--line)] p-3 text-right"><a href={downloadUrl} download={selected.name} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg bg-[var(--ink)] px-4 text-sm font-semibold text-white">Download receipt</a></footer>}

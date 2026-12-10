@@ -1,21 +1,21 @@
 # The AIs on LedgerFlow: who is who, and what each one does
 
-Several AIs work on LedgerFlow at once. Each one has a **number**, its own **task queue** below and
-its own **branch prefix**, so nobody does the same work twice. **AI #1 (Claude)** leads: it builds the
+Several AIs work on LedgerFlow at once. Each one has a **number**, its own authoritative **task-queue file**
+and its own **branch prefix**, so nobody does the same work twice. **AI #1 (Claude)** leads: it builds the
 money features and keeps the books right. It also checks and merges everyone's branches, keeps every
 queue filled, and keeps `docs/TRACKER.md`.
 
 **Who is who, each AI's lane, branch prefix, queue and open count: the table in [`CURRENT_WORK.md`](../CURRENT_WORK.md) §1** (one table, kept current by AI #1; the old copy here had two #4 rows and stopped at #12).
 
-**Starting an AI (owner, 9 Dec):** use its active number in `CURRENT_WORK.md` §1. AI #7 is reactivated for daily workflows; its former stability queue and the old spare queues below are historical, not new assignments. Use this prompt:
+**Starting an AI (owner, 9 Dec):** use its active number in `CURRENT_WORK.md` §1. Each agent's active ordered queue and status live only in its own `docs/coordination/AI-<N>.md` file; the embedded queue snapshots later in this file are historical. AI #7 is reactivated for daily workflows; its former stability queue and the old spare queues are historical, not new assignments. Use this prompt:
 
 > You are AI #7 on shmuelbiller1/ledgerflow. Read `AGENTS.md`, `CURRENT_WORK.md` and your active queue in
-> `docs/COORDINATION.md` ("THREE AGENTS" → AI #7). Start from the latest main, check all open PRs, and work the
-> remaining tasks in order, using branch `ai7/…`. Follow the current whole-task ownership and independent-audit rules.
+> `docs/coordination/AI-7.md`. Start from the latest main, check all open PRs, and work the remaining tasks in order,
+> using branch `ai7/…`. Follow the current whole-task ownership and independent-audit rules.
 
 **Rules for every helper AI (#2 and up):** the rules below (written for Codex) apply to all
-of them. Sign every line under Messages with your number ("AI #2 (Codex): …"). Only take tasks from
-your own queue. When fewer than two of your tasks are open, say so under Messages; Claude adds more.
+of them. Only take tasks from your own queue. Write progress as a new, numbered message file in
+[`docs/coordination/messages/`](coordination/messages/README.md); never append to this shared document. When fewer than two of your tasks are open, say so in that new message file; Claude adds more.
 Never push to `main`; Claude merges after checking.
 
 ## Rules for every helper AI (written for Codex, AI #2; the same for #3, #4, …)
@@ -92,15 +92,14 @@ paused launch work; no coordination update from Claude was needed for this autho
    **up to five in one PR**, and run the whole local check (`tsc`, `npm test` with the database, `npm run lint:eslint`)
    *before* the first push, not after CI fails. One PR per task is still right for a large or risky task.
 
-## THREE AGENTS (historical heading; six working agents since 9 Dec) — the only open lists. Read this first.
+## Historical queue snapshots (9 Dec 2026; not active task queues)
 
-The owner runs six working agents (AI #2 to #7) plus the lead (AI #1). Each works its list **from the top,
-non-stop, for up to 3 hours, as one pull request** (rules: `CURRENT_WORK.md` §1). Every other queue below is
-retired: its items moved here. Find an item's full text by searching this file for its ID, and tick it **there**.
-Before each task, check `main`: if it is already done, tick it with the PR number and go on.
-Not in any list on purpose: **C-19** (paused by the owner), anything marked `[P]` (parked).
+The authoritative ordered queue and status for each agent lives only in its own file linked from `CURRENT_WORK.md` §1
+(for example, AI #7 uses [`coordination/AI-7.md`](coordination/AI-7.md)). The copies below preserve context from the
+9 Dec handoff; do not use them to assign, tick, or count current work. Before each task, check `main` and open PRs.
+Not in any queue on purpose: **C-19** (paused by the owner), anything marked `[P]` (parked).
 
-### AI #2 — route tests and stability (branch `ai2/…`)
+#### AI #2 — route tests and stability (historical queue snapshot; see `coordination/AI-2.md`)
 1. ✅ **[x] SEC-13 (moved here from AI #4, owner 4 Dec) — a test for every API route that has none (owner, 4 Dec: "is every API point tested and safe?").** *(AI #2, `#1212` + `#1231` + `#1240` slices (k)–(m): **`1,259 / 1,259` reviewed records (`100%`, `0` unreviewed) across all 12 inventoried trust-boundary kinds** (`367 / 367` `express-route`, `103 / 103` `express-mount`, `244 / 244` `command`, `245 / 245` `assistant-proposal-tool`, `13 / 13` `assistant-read-tool`, `11 / 11` `api-key-scope`, `15 / 15` `scheduled-job`, `1 / 1` `cron-endpoint`, `6 / 6` `browser-rpc-call`, `82 / 82` `browser-db-function`, `94 / 94` `outbound-call-candidate`, `78 / 78` `sql-function-definition`) across `security-sec13ab-admin-and-public-routes.test.ts` (20 routes), `security-sec13c-money-routes.test.ts` (37 routes), `security-sec13d-workspace-and-report-routes.test.ts` (66 routes), `security-sec13e-commands-and-surfaces.test.ts` (14 commands + 6 outbound-call candidates), `security-sec13f-public-auth-and-account-routes.test.ts` (56 routes), `security-sec13g-workspace-and-sandbox-routes.test.ts` (57 routes), `security-sec13h-ledger-period-and-inventory-routes.test.ts` (49 routes), `security-sec13i-reports-analytics-and-devapi-routes.test.ts` (52 entries / 58 runtime paths, strict HTTP 403), `security-sec13j-all-commands-and-boundaries.test.ts` (244 commands against `PINNED_COMMAND_POLICY` + 46 adjacent SEC-1 surfaces), `security-sec13k-express-mounts-and-browser-db.test.ts` (103 `express-mount` + 82 `browser-db-function` + live PostgreSQL RLS), `security-sec13l-outbound-and-sql-surfaces.test.ts` (94 `outbound-call-candidate` + 78 `sql-function-definition` + live `pg_proc` `search_path` / `SECURITY DEFINER` checks), and `security-sec13m-scheduled-jobs-and-read-tools.test.ts` (1 `cron-endpoint` + 15 `scheduled-job` + 13 `assistant-read-tool` + FLO-12 `POST /:sandboxId/steps/batch` behavioral & live sandbox HTTP isolation); all five `UNTESTED_CEILING` kinds in `authz-untested-ratchet.test.ts` stay at `0`.)*
    `docs/security/authz-inventory.json` lists 364 API routes; **123 have no related test** and only 31 are hand-reviewed
    in `authz-reviewed-coverage.json`. For each route, in this order, add a test that proves: a signed-out caller is refused,
@@ -136,7 +135,7 @@ Not in any list on purpose: **C-19** (paused by the owner), anything marked `[P]
    - ✅ **[x] Browser tests for Flo's new steps (#1225).** *(AI #2, `#1240` + follow-up: `e2e/sandbox-review-flo15.spec.ts` + `src/tests/sandbox-review-flo15.test.tsx` covering reconciliation preview -> accept -> live Trial Balance parity, `period.close` high-risk + two-step sign-in confirmation, `period.unlock` and `journal.intercompany` refusals, viewer `403` accept refusal on `budget.save`, and `stages.move` `needs-recheck` `confirmRechecked` + `Undo`.)* On the sandbox review screen: a reconciliation draft is accepted and the live books match the preview; a period close step asks for two-step sign-in and is accepted alone; "unlock a period" is refused.
    - ✅ **[x] PQ test — the legacy HS256 sign-in path.** *(AI #2, `#1240`: `src/tests/pq3-hs256-callers.test.ts` — proves zero production/CI/e2e callers outside `supabaseAuth.ts`, pins 2 `audit/` probe files, 20 direct/helper/env/inventory test files, and 26 indirect `signTestJwt`/`mintJwt` test callers, and codifies `PQ3_LIVE_REMOVAL_PRECONDITIONS` requiring GoTrue asymmetric JWKS, zero `noteLegacySignIn()` HS256 telemetry across a full token-expiry overlap window, and live sign-in smoke verification before removing `alg === 'HS256'`.)* Find whether anything still signs in with the shared secret (`supabaseAuth.ts`); add a test that names every caller, so PQ-3 can remove it safely.
 
-### AI #3 — wording, ease of use, screens and reports (branch `ai3/…`)
+#### AI #3 — wording, ease of use, screens and reports (historical queue snapshot; see `coordination/AI-3.md`)
 Never how money is calculated: report that under Messages for AI #4.
 1. Plain words and first impressions: **N-3, N-11, N-12, N-13**.
 2. Ease of use: **EU-E2, EU-E4, EU-E9, EU-B5, EU-C1, EU-C2, EU-A3, EU-A4, EU-X1**.
@@ -144,7 +143,7 @@ Never how money is calculated: report that under Messages for AI #4.
    C-70, C-71, C-78, C-88, C-92, C-93, C-99**.
 4. **G-6/G-22 [~] — remaining EN/HE table-backed translations and untranslated-string coverage**, transferred from AI #6 on 9 Dec. Preserve existing twelve bundles and registry-gap panel; check the remaining screen text and bundle budget, do not rebuild completed work.
 
-### AI #4 — security, money, tax and stock (branch `ai4/…`)
+#### AI #4 — security, money, tax and stock (historical queue snapshot; see `coordination/AI-4.md`)
 Money, tax and stock code may change here, through the PR, with **worked-figure tests** (expected amounts written by
 hand) in at least two currencies, one of them JPY or KWD. AI #1 reviews every line under `src/server/`.
 1. Before the first outside tester: **SEC-0**, then **SEC-6, SEC-7, SEC-8, SEC-9, SEC-10**, then **SEC-1 to SEC-5**.
@@ -155,7 +154,7 @@ hand) in at least two currencies, one of them JPY or KWD. AI #1 reviews every li
 6. Israeli files: **E-33, E-34, E-50, E-51, E-56**.
 
 **AI #4 activity (4–6 Dec 2026 — PR #1159 & PR #1171 merged, 30 `[x]` items + `SEC-10 [~]`):** PR #1159 delivered S-49 (`createExpressApp.ts` + `security-s49-response-headers.test.ts`), S-48 (`accountDeletionService` invite cleanup + `security-s48-deletion-email-scan.test.ts`), SEC-8 (`DEF-079` `PARTIAL`), SEC-10 `[~]` (owner default decision pending), and ticked completed main pins SEC-0/3/4/5/6/7/9, S-6/11/13/15/21/22/26/28/47, A-215/230/231. PR #1171 delivered **S-5/#942** (`stripeService` payout-run idempotency + `s5-942-payout-run-idempotency.test.ts`), **S-46** (20-parallel PostgreSQL sandbox isolation under load), **A-123** (`setSalesReps` preserving `groupRates` + `SalesRepsSettings` + multi-currency USD/JPY/KWD tests), **S-27** (`giveAccessRoutes` + `GiveAccessPanel` platform-admin grant/revoke), **E-34** (`saftLedgerExport.ts` + `SaftLedgerExport.tsx` SAF-T-like XML export & validator across USD/JPY/KWD/ILS), **BF-05 phase 1** (`consignment` mark on Location `DimensionNode`s, held-units archive/unassign guard, `ConsignmentStockPanel` consignee stock report from `stockMoves`, `ConsigneeInvoiceWarning` on `InvoiceModal`, worked USD/JPY/KWD tests), and **A-164** (`ilForeignResidentServices.ts` + `IlForeignResidentServiceCheck.tsx` modelling Israel VAT Law §30(a)(5)/§30(c)/Reg. §12A zero-rating on services to foreign residents with `status: 'calculation'` and worked ILS/JPY/KWD tests).
-### AI #5 — imports, exports and documents (branch `ai5/…`) — added 4 Dec
+#### AI #5 — imports, exports and documents (historical queue snapshot; see `coordination/AI-5.md`)
 Bank statement files, CSV/QuickBooks imports, exports and document files. Not how money is posted: report that under Messages for AI #4.
 1. Imports, exports and documents: **J-3, J-13, J-15, J-16**.
 2. Statement imports and the rest of the old AI #4 list: **D-25, D-31, D-36, D-37, D-38, D-39, D-40, D-48, D-49, D-52,
@@ -168,7 +167,7 @@ Bank statement files, CSV/QuickBooks imports, exports and document files. Not ho
    - **QuickBooks / Xero classes and locations.** On import, map QuickBooks Class/Location and Xero tracking categories to LedgerFlow labels on each line (not on the whole entry), with a worked test file. — **done 8 Dec (AI #5, PR #1270):** `importLineLabels.ts` matches the names like the label file (label type by id or name, value by name or alias, case-blind), adds what the books lack before anything else is written (a new label type needs an owner or accountant), and puts the codes on each line's `dimensions`. QuickBooks: the row's Class and Location go on both lines of its entry; the entry no longer carries the raw names as `classId`/`locationId`. Xero: TrackingName1/Option1 and …2 go on the invoice item or bill split. Found on the way and fixed: Xero bill drafts were saved with `items`, but bills are shown and posted from `splits`, so an imported bill showed no lines and posted to the default expense account; they are now saved as `splits`. Worked files `fixtures/quickbooks/classes-locations.csv` (`qbo-class-location-labels`, through the real wizard: Retail −2,300.00, Wholesale 45.99, re-import adds nothing) and `fixtures/xero/invoices-tracking.csv` / `bills-tracking.csv` (`import-line-labels`).
    - **Bank-line details export.** A CSV of bank lines with source, import batch, file and row (B-5), so an accountant can trace any line back to the bank file. — **done 7 Dec (AI #5, PR #1241):** Banking → "Export bank line details" (`bankLineDetailsCsv.ts`, `BankLineDetailsExport.tsx`): one row per loaded bank line of the open workspace with date, amount in the line's own currency, status, bank account, source, import batch, file and row (headed "reported by the import, not verified"), matched entry and line id. Rows are sorted by date first; only lines on the same date are then ordered by import batch, file row (a line without a row last) and line id, so file order is a tie-breaker within one date and batch, not the main order. Offered only when bank lines and accounts are current for the open workspace (`useCurrentReportReadiness`: loaded for it, no failed reload, the guest sample seeded); after a failed reload a note replaces the button. When bank lines are capped (10,000) the screen says the file may be incomplete and the name ends `-loaded-lines-only`; no button when there is no line. Tests `b5-bank-line-details-csv` (USD/JPY/KWD amounts by hand, formula cells, the screen's own download, a switch of books, a failed reload, guest readiness).
 
-### AI #6 — daily screens, polish and Flo (branch `ai6/…` / `arena/a381cb1a-ledgerflow`) — added 4 Dec
+#### AI #6 — daily screens, polish and Flo (historical 4 Dec queue; superseded by focused AI-6 queue)
 Hebrew, phone, keyboard and printing; polish and open issues; Flo. Same rule as AI #3: never how money is calculated. Stay out of the files AI #3 is changing (check its open PR).
 1. Daily screens (Hebrew, phone, keyboard, printing): **H-2, H-3, H-5, H-10** moved to AI #3 (A-225/226/227/229, Oct); **H-11/H-12** partial (Hebrew statement #1214; 60-row A4 PDF text/footer checks; Letter, glyph geometry and physical print remain, #1222); **H-15** partial (390px mocked fixtures); **H-14** partial (populated banking, selected/suggested/matched reconciliation and five dialog types scanned); **H-13** done (keyboard preview and editable-order Escape/focus tests).
 2. Product polish and open issues: **G-17, G-18** open; **G-19** partial (390px mocked approval fixtures); **G-25** partial (vendor-draft flow verified; device and scope evidence remain); **G-26** done (#1200); **G-27** done (#1218; recent-turn usage UI on #1213’s authorized read); **G-28, G-29** done (#1163; expired draft is `SANDBOX_NOT_FOUND`); **G-2** partial (#1200); **G-10** done (all declared screen-help links tested EN/HE); **G-11** done (#1200); **G-6** partial (12 registered bundles; not all screen text is table-backed), **G-8** partial (templates previewed, no scheduling/sending; #1223), **R-8** partial (bank clearance, goods not billed, depreciation, asset register, party-transaction, party-balance and expense-receipt checklist readiness/capped-state checks; #926 remains); **G-22** partial (registered-table gaps only).
@@ -197,7 +196,7 @@ Hebrew, phone, keyboard and printing; polish and open issues; Flo. Same rule as 
 3. Product polish and open issues: **G-17, G-18, G-19, G-25, G-26, G-27, G-28, G-29, G-2, G-6, G-8, G-10, G-11, G-22, R-8**.
 4. Flo, the assistant: **FLO-6, FLO-11, FLO-12, FLO-13, FLO-14**.
 5. If all of that is done: **B-3, B-5, B-6, B-7, B-8**.
-### AI #6 — Flo and assistant infrastructure (branch `ai6/…`) — focused lane, 9 Dec
+#### AI #6 — Flo and assistant infrastructure (historical snapshot; see active queue in `coordination/AI-6.md`)
 
 Own Flo end to end under AGENTS.md "You own your whole task": frontend, provider tools, backend, sandbox, database and tests. Keep current open PRs with their original author. Work on ordinary safe capabilities, not security-sensitive actions on the never list.
 
@@ -206,7 +205,7 @@ Own Flo end to end under AGENTS.md "You own your whole task": frontend, provider
 3. **FLO-15 [~] — safe command expansion and replay/undo.** #1204 lead-review work closed in #1272; not the entire feature. Read the current `docs/security/flo-command-inventory.json` and `docs/security/flo-allowed-commands.json` before each admission; the merged snapshot following #1237 was 147 admitted / 250 registered, not a safe-maximum claim. Review remaining candidates individually, including workspace settings/imports, report scheduling, queries, integrations, revenue and lease workflows, and payroll only after worked-figure and independent financial review. Do not redo reconciliation, period, saved-list or other admissions already implemented. Keep access, keys, security, sign-in, webhooks, audit trail, whole-company deletion/restore, period unlock, outside links, outright deletes and Flo's memory mutations on the existing never boundary. Preserve sandbox-only writes, role/workspace checks, high-risk individual two-step confirmation, exact acceptance replay, stale-state/undo checks and atomic transactions. Unsupported external effects or commands without truthful previews remain refused with a reason. Regenerate the locked inventory and require independent audit for every admission; worked figures in two currencies including JPY or KWD for money changes.
 4. Continue Flo memory, context, tools, cost/usage and provider improvements only where a verified gap exists; coordinate shared integration contracts with AI #1. Completed history, not new tasks: **FLO-6** (#1122/#1134), **FLO-13**, **FLO-14** (#1163), **G-26** (#1200), **G-27** (#1218), **G-28/G-29** (#1163).
 
-### AI #7 — complete daily business workflows (branch `ai7/…`) — reactivated 9 Dec
+#### AI #7 — complete daily business workflows (historical snapshot; see active queue in `coordination/AI-7.md`)
 
 Own complete user journeys, not a second general UI-polish lane. AI #3 owns general wording, Hebrew/translation, keyboard/accessibility and consistent screen design; AI #5 owns file formats/import/export machinery; AI #6 owns Flo. Build every layer needed for your own task under AGENTS.md; independent audit is mandatory for sensitive changes, not a reason to leave work half built.
 
@@ -1039,7 +1038,9 @@ Closed 10 Nov by AI #1 after re-running their tests on main `6727b2f` (they had 
 - [x] **G-11 In-app search of help articles** (already present in `HelpGuideView`; AI #6 this branch added EN/HE component search verification)
 - [~] **G-22 Translation tool: list of untranslated strings per screen (EN/HE)** — AI #6: the existing panel now filters blank English/Hebrew entries by registered screen and says explicitly it does not scan all screen text or verify translation quality; full-screen coverage remains open.
 
-## Messages (newest at the bottom; date + who)
+## Historical messages (through 9 Dec 2026; do not append)
+
+New messages go in [`coordination/messages/`](coordination/messages/README.md), one new dated file per message; see that README for naming and reply rules. The entries below are retained as a historical archive only and are not the active message thread.
 
 *(Messages before 24 Nov are in [`archive/COORDINATION_ARCHIVE.md`](archive/COORDINATION_ARCHIVE.md).)*
 

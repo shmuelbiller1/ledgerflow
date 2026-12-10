@@ -104,10 +104,10 @@ describe('Server and serverless bundle boundary isolation', () => {
     // 9 Dec (#1277): the C-99 entity-profiles command, service, route and model (~9 KB of server code, the whole
     // feature) land under the same 4.2 MB (4,129,835 B with G-17); no other cut was as good as keeping the
     // feature whole (owner, 8 Dec: cut first, raise only when there is no good place to cut).
-    // 9 Dec (#1288, B-6): the workspace-scoped receipt follow-up endpoint and allocation linkage add legitimate
-    // server code; CI measured 4,200,062 B. Keep the source-graph and forbidden-module checks above as the
-    // UI-leak guards, and leave 50 KB of headroom for normal server changes below those guards.
-    assert.ok(outputBytes > 0 && outputBytes < 4_250_000, `Unexpected server source bundle size: ${outputBytes} B`);
+    // 9 Dec (#1288, B-6): CI caught the receipt endpoint 62 B over the 4.2 MB ceiling. Keep the original
+    // ceiling; the follow-up now narrows to aged-receipt bills and indexes linkage inputs rather than scanning
+    // every workspace collection for every bill. The source-graph and forbidden-module checks above remain intact.
+    assert.ok(outputBytes > 0 && outputBytes < 4_200_000, `Unexpected server source bundle size: ${outputBytes} B`);
   });
 
   test('Vercel serverless API source graph and minified self-contained bundle stay compact and isolated', () => {

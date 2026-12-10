@@ -49,6 +49,9 @@ test('CSV export quotes metadata, neutralizes spreadsheet formulas, and includes
   assert.ok(csv.startsWith('"Receipt","Vendor","Bill"'));
   assert.ok(csv.includes('"\'=HYPERLINK(""https://example.test"")"'), 'formula-like metadata is prefixed before CSV quoting');
   assert.ok(csv.includes('"Paper Co"'));
+  assert.ok(csv.includes('"1000.00"'), 'USD minor units export as a stable currency-scaled decimal');
+  const kwdCsv = buildReceiptFollowUpCsv([{ ...row, receiptName: 'kwd-receipt.pdf', amountCents: 100_000, currency: 'KWD' }]);
+  assert.ok(kwdCsv.includes('"100.000"'), 'KWD minor units use three decimal places');
   assert.ok(csv.includes('"No bank line matched"'));
   assert.equal(csv.includes('fileUrl'), false);
   assert.equal(receiptFollowUpCsvFilename('2026-12-09T12:00:00Z'), 'receipt-follow-up-2026-12-09.csv');
@@ -113,6 +116,49 @@ test('receipt inbox search narrows by receipt, vendor, or bill and reports when 
   fireEvent.change(search, { target: { value: 'does-not-exist' } });
   assert.ok(screen.getByText(/No receipts match/));
   assert.equal(screen.queryByRole('button', { name: 'Open receipt' }), null);
+});
+
+test('receipt search folds Hebrew marks without changing the displayed vendor name', async () => {
+  setComponentWorkspace('owner');
+  const payload = response();
+  payload.data.rows[0].vendorName = 'שָׁלוֹם';
+  globalThis.fetch = (async () => new Response(JSON.stringify(payload), { status: 200 })) as typeof fetch;
+  render(<ReceiptFollowUpInbox />);
+  fireEvent.click(screen.getByRole('button', { name: 'Receipts to match' }));
+  await waitFor(() => assert.ok(screen.getByText('receipt-old.pdf')));
+
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search receipts, vendors, or bills' }), { target: { value: 'שלום' } });
+  assert.ok(screen.getByText('receipt-old.pdf'), 'Hebrew marks are ignored for comparison');
+  assert.ok(screen.getByText('שָׁלוֹם'), 'stored vendor text remains unchanged');
+});
+
+test('receipt preview keeps keyboard focus in the dialog and returns it to the open control', async () => {
+  setComponentWorkspace('viewer');
+  const originalGetClientRects = HTMLElement.prototype.getClientRects;
+  HTMLElement.prototype.getClientRects = function () { return [{}] as unknown as DOMRectList; };
+  globalThis.fetch = (async () => new Response(JSON.stringify(response()), { status: 200 })) as typeof fetch;
+  render(<ReceiptFollowUpInbox readReceipt={async (_workspaceId, row) => ({
+    id: row.attachmentId, uid: 'test-user', workspaceId: 'component-workspace', name: row.receiptName,
+    fileUrl: 'data:application/pdf;base64,JVBERi0=', mimeType: 'application/pdf', createdAt: row.receivedAt,
+    linkedCollection: 'bills', linkedId: row.billId,
+  } as Attachment)} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Receipts to match' }));
+  await waitFor(() => assert.ok(screen.getByText('receipt-old.pdf')));
+  const openButton = screen.getAllByRole('button', { name: 'Open receipt' })[0];
+  fireEvent.click(openButton);
+  await waitFor(() => assert.ok(screen.getByTitle('Preview receipt-old.pdf')));
+
+  const closeButton = screen.getByRole('button', { name: 'Close receipt preview' });
+  const downloadButton = screen.getByRole('link', { name: 'Download receipt' });
+  screen.getByTitle('Preview receipt-old.pdf').focus();
+  assert.strictEqual(document.activeElement, closeButton, 'the PDF browsing context cannot steal keyboard ownership from the modal');
+  downloadButton.focus();
+  fireEvent.keyDown(downloadButton, { key: 'Tab' });
+  assert.strictEqual(document.activeElement, closeButton, 'Tab wraps rather than escaping the nested preview dialog');
+  fireEvent.keyDown(closeButton, { key: 'Escape' });
+  await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'receipt-old.pdf' }), null));
+  assert.strictEqual(document.activeElement, openButton, 'closing the preview restores focus to its source row control');
+  HTMLElement.prototype.getClientRects = originalGetClientRects;
 });
 
 test('receipt inbox filters actionable and unchecked rows independently and can clear all filters', async () => {

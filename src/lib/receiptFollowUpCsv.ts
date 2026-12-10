@@ -1,6 +1,5 @@
 import type { ReceiptFollowUpRow } from './receiptFollowUp';
-import { formatCurrency } from './moneyFormat';
-import { toCsv, type CsvValue } from './csvExport';
+import { csvMoneyIn, toCsv, type CsvValue } from './csvExport';
 
 export const RECEIPT_FOLLOW_UP_CSV_HEADERS = [
   'Receipt', 'Vendor', 'Bill', 'Received on', 'Age (days)', 'Bill amount', 'Currency', 'Bank match status',
@@ -14,7 +13,7 @@ export function receiptFollowUpCsvRows(rows: readonly ReceiptFollowUpRow[]): Csv
     row.billNumber,
     row.receivedAt.slice(0, 10),
     String(row.ageDays),
-    row.amountCents === null || !row.currency ? '' : formatCurrency(row.amountCents, row.currency),
+    row.amountCents === null || !row.currency ? '' : csvMoneyIn(row.currency)(row.amountCents),
     row.currency || '',
     row.bankStatus === 'unmatched' ? 'No bank line matched' : 'Bank match not checked',
   ]);

@@ -72,15 +72,25 @@ export async function loadReceiptFollowUp(
     bankLines: bankLinesRead.complete,
   };
   const nowIso = now.toISOString();
-  const cutoffAt = new Date(now.getTime() - RECEIPT_FOLLOW_UP_DAYS * DAY_MS).toISOString();
+  const ageCutoffMs = now.getTime() - RECEIPT_FOLLOW_UP_DAYS * DAY_MS;
+  const cutoffAt = new Date(ageCutoffMs).toISOString();
+  const eligibleFiles = receiptsRead.rows.flatMap(file => {
+    const { id, linkedId, createdAt, fileName } = file;
+    if (!id || !linkedId || !createdAt) return [];
+    const createdAtMs = Date.parse(createdAt);
+    return Number.isFinite(createdAtMs) && createdAtMs <= ageCutoffMs
+      ? [{ id, linkedId, createdAt, fileName, createdAtMs }]
+      : [];
+  });
+  const eligibleBillIds = new Set(eligibleFiles.map(file => file.linkedId));
   const report = receiptBillLinkage({
-    bills: billsRead.rows,
-    receipts: receiptsRead.rows.flatMap((row): ReceiptLink[] => row.linkedId && row.id ? [{
-      id: row.id,
-      linkedId: row.linkedId,
+    bills: billsRead.rows.filter(bill => eligibleBillIds.has(bill.id)),
+    receipts: eligibleFiles.map(({ id, linkedId, fileName }): ReceiptLink => ({
+      id,
+      linkedId,
       linkedCollection: 'bills',
-      ...(row.fileName ? { fileName: row.fileName } : {}),
-    }] : []),
+      ...(fileName ? { fileName } : {}),
+    })),
     allocations: allocationsRead.rows,
     payments: paymentsRead.rows,
     bankLines: bankLinesRead.rows,
@@ -95,10 +105,7 @@ export async function loadReceiptFollowUp(
   const billById = new Map(billsRead.rows.map(bill => [bill.id, bill]));
   const candidates: ReceiptFollowUpRow[] = [];
 
-  for (const file of receiptsRead.rows) {
-    if (!file.id || !file.linkedId || !file.createdAt) continue;
-    const createdAtMs = Date.parse(file.createdAt);
-    if (!Number.isFinite(createdAtMs) || createdAtMs > now.getTime() - RECEIPT_FOLLOW_UP_DAYS * DAY_MS) continue;
+  for (const file of eligibleFiles) {
     const bill = billById.get(file.linkedId);
     const chain = chainByBill.get(file.linkedId);
     // A matched line is positive evidence even when another source is capped. An absent match is only shown
@@ -116,7 +123,7 @@ export async function loadReceiptFollowUp(
       vendorName: typeof bill?.vendorName === 'string' && bill.vendorName ? bill.vendorName : 'Vendor unavailable',
       receiptName: file.fileName || 'Receipt file',
       receivedAt: file.createdAt,
-      ageDays: Math.floor((now.getTime() - createdAtMs) / DAY_MS),
+      ageDays: Math.floor((now.getTime() - file.createdAtMs) / DAY_MS),
       amountCents: typeof bill?.amountCents === 'number' && Number.isFinite(bill.amountCents) ? bill.amountCents : null,
       currency: typeof bill?.currency === 'string' && bill.currency ? bill.currency : null,
       bankStatus,
