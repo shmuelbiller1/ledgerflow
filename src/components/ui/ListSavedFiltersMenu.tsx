@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Bookmark, Plus, Trash2 } from 'lucide-react';
 import { useListSavedFilters } from '../../hooks/useListSavedFilters';
 import { useUIStore } from '../../stores/useUIStore';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { cn } from '../../lib/utils';
 
 interface ListSavedFiltersMenuProps {
@@ -46,9 +46,11 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
 
   const close = useCallback(() => {
     setOpen(false);
+    setName('');
     setStatus('');
   }, []);
-  const { dialogProps, titleId } = useDialog(close, open);
+  const requestClose = useGuardedClose(Boolean(name.trim()), 'saved filter', close, open);
+  const { dialogProps, titleId } = useDialog(requestClose, open);
 
   const measure = useCallback(() => {
     const rect = triggerRef.current?.getBoundingClientRect();
@@ -93,7 +95,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => (open ? requestClose() : setOpen(true))}
         className="min-h-11 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
       >
         <Bookmark aria-hidden="true" size={14} className="text-[var(--muted)]" />

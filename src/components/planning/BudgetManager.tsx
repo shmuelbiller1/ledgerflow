@@ -1,6 +1,6 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { RecordInlineField } from '../ui/RecordInlineField';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import type { Budget } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -67,7 +67,6 @@ function BudgetManager() {
   const budgetRole = useCurrentRole();
   const canWriteBudget = budgetRole !== 'viewer';
   const [isAdding, setIsAdding] = useState(false);
-  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(() => setIsAdding(false), isAdding);
   const [editingBudget, setEditingBudget] = useState<string | null>(null);
   const [newBudget, setNewBudget] = useState({
     targetId: '',
@@ -79,6 +78,27 @@ function BudgetManager() {
   // EU-E5: an optional label value on the budget (kept in metadata.label; budgets already allow metadata)
   const [budgetLabelId, setBudgetLabelId] = useState('');
   const [budgetLabelValue, setBudgetLabelValue] = useState('');
+  const currentBudgetSignature = JSON.stringify([
+    editingBudget,
+    newBudget.targetId,
+    newBudget.targetType,
+    newBudget.amountCents,
+    newBudget.period,
+    newBudget.startDate,
+    budgetLabelId,
+    budgetLabelValue,
+  ]);
+  const [openedBudgetSignature, setOpenedBudgetSignature] = useState(currentBudgetSignature);
+  const [wasAdding, setWasAdding] = useState(false);
+  if (isAdding && !wasAdding) {
+    setWasAdding(true);
+    setOpenedBudgetSignature(currentBudgetSignature);
+  } else if (!isAdding && wasAdding) {
+    setWasAdding(false);
+  }
+  const budgetDirty = isAdding && currentBudgetSignature !== openedBudgetSignature;
+  const closeBudgetModal = useGuardedClose(budgetDirty, 'budget', () => setIsAdding(false), isAdding);
+  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(closeBudgetModal, isAdding);
   const labelDefs = (useAuthStore(s => s.getCurrentWorkspace()?.dimensions) || []).filter(d => d.id !== 'category');
   const storedNodes = useLedgerStore(s => s.dimensionNodes);
   const allNodes = useMemo(() => storedNodes || [], [storedNodes]);
@@ -356,7 +376,7 @@ function BudgetManager() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setIsAdding(false)}
+              onClick={closeBudgetModal}
               className="absolute inset-0 bg-slate-900/80 backdrop-blur-xl"
             />
             <motion.div
@@ -370,7 +390,7 @@ function BudgetManager() {
                     <h2 id={overlayTitleId} className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight uppercase italic">{budgetText('budgets.dialog.title', 'Define Objective')}</h2>
                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-1">{budgetText('budgets.dialog.subtitle', 'Operational Resource Allocation')}</p>
                  </div>
-                 <button onClick={() => setIsAdding(false)} aria-label={budgetText('budgets.dialog.close', 'Close budget dialog')} className="w-12 h-12 bg-[var(--ink)] rounded-[32px] flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-all rotate-45 border border-[var(--line)]">
+                 <button onClick={closeBudgetModal} aria-label={budgetText('budgets.dialog.close', 'Close budget dialog')} className="w-12 h-12 bg-[var(--ink)] rounded-[32px] flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-all rotate-45 border border-[var(--line)]">
                     <Plus aria-hidden="true" size={24} />
                  </button>
               </div>
@@ -451,7 +471,7 @@ function BudgetManager() {
                 <div className="pt-6 flex gap-6">
                   <button 
                     type="button"
-                    onClick={() => setIsAdding(false)}
+                    onClick={closeBudgetModal}
                     className="flex-1 py-5 bg-[var(--ink)] text-[var(--muted)] rounded-[32px] text-xs font-black uppercase tracking-[0.3em] hover:opacity-100 transition-all"
                   >
                     {budgetText('budgets.abort', 'Abort')}

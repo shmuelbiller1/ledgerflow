@@ -14,7 +14,7 @@ import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { depreciationThrough } from '../../lib/depreciationEngine';
 import { formatCurrency, formatDate, formatDecimal, formatTzDate, isAmountText, parseAmountToCents } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import DisposeAssetDialog from './DisposeAssetDialog';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
@@ -60,7 +60,6 @@ export const FixedAssetsView: React.FC = () => {
   const [runMonth, setRunMonth] = useState(() => previousMonth(today));
   const [running, setRunning] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
-  const { dialogProps: addAssetDialogProps, titleId: addAssetTitleId } = useDialog(() => setIsAdding(false), isAdding);
   // X-03: the asset being sold or scrapped, and the one whose disposal is being undone
   const [disposing, setDisposing] = useState<FixedAsset | null>(null);
   const [moving, setMoving] = useState<FixedAsset | null>(null);
@@ -75,6 +74,13 @@ export const FixedAssetsView: React.FC = () => {
     /** X-09: still being built (construction in progress) */
     building: false,
   }));
+  const [baseForm, setBaseForm] = useState(form);
+  const addAssetDirty = JSON.stringify(form) !== JSON.stringify(baseForm);
+  const closeAddAsset = useGuardedClose(addAssetDirty, 'fixed asset', () => {
+    setIsAdding(false);
+    setForm(baseForm);
+  }, isAdding);
+  const { dialogProps: addAssetDialogProps, titleId: addAssetTitleId } = useDialog(closeAddAsset, isAdding);
 
   const list = useMemo(() => assets || [], [assets]);
   // X-07: asset tags, labels and finding an asset by what a label says
@@ -158,11 +164,21 @@ export const FixedAssetsView: React.FC = () => {
   };
 
   const openForm = () => {
-    setForm(f => ({
-      ...f,
-      expenseAccountId: f.expenseAccountId || expenseAccounts.find(byName(/depreciation/i, 'expense'))?.id || '',
-      accumulatedAccountId: f.accumulatedAccountId || assetAccounts.find(byName(/accumulated depreciation/i, 'asset'))?.id || '',
-    }));
+    const next = {
+      name: '',
+      cost: '',
+      salvage: '0',
+      years: '5',
+      purchaseDate: today,
+      method: 'straight-line' as FixedAsset['depreciationMethod'],
+      assetAccountId: '',
+      expenseAccountId: form.expenseAccountId || expenseAccounts.find(byName(/depreciation/i, 'expense'))?.id || '',
+      accumulatedAccountId: form.accumulatedAccountId || assetAccounts.find(byName(/accumulated depreciation/i, 'asset'))?.id || '',
+      source: '',
+      building: false,
+    };
+    setForm(next);
+    setBaseForm(next);
     setIsAdding(true);
   };
 
@@ -358,7 +374,7 @@ columns={[
           <div className="rounded-xl shadow-xl max-w-lg w-full overflow-hidden border border-[var(--line)] bg-[var(--surface)]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between">
               <h2 id={addAssetTitleId} className="text-sm font-bold text-[var(--text)]">Add a fixed asset</h2>
-              <button type="button" onClick={() => setIsAdding(false)} className="p-1.5 text-[var(--muted)] rounded-md" aria-label="Close">
+              <button type="button" onClick={closeAddAsset} className="p-1.5 text-[var(--muted)] rounded-md" aria-label="Close">
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
@@ -420,7 +436,7 @@ columns={[
               ))}
               <p className="text-xs text-[var(--muted)]">Record the purchase itself as a bill or a transaction to the asset account. Depreciation starts the month after it was bought.</p>
               <div className="pt-2 flex items-center justify-end gap-2">
-                <button type="button" onClick={() => setIsAdding(false)} className="px-4 py-2 font-semibold text-[var(--text)] rounded-lg">Cancel</button>
+                <button type="button" onClick={closeAddAsset} className="px-4 py-2 font-semibold text-[var(--text)] rounded-lg">Cancel</button>
                 <button type="button" onClick={saveAsset} className="px-4 py-2 font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] inline-flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5" aria-hidden="true" /> Save
                 </button>

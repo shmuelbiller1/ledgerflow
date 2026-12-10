@@ -2790,6 +2790,39 @@
       "reviewedPolicy": "assistant-proposal"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_inventory_consignmentmove#1",
+      "fingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "inventory.consignmentmove",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "date",
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13n-entity-profiles-and-vendor-portal.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/assistant-speed-sbx2.test.ts"
+      ],
+      "assertions": "SEC-13(n): [declaration parity + shared sandbox behavior] propose_inventory_consignmentmove maps 1-to-1 to inventory.consignmentmove with real input schema; draftableCommands enforces live/issued roles ([owner, accountant, bookkeeper]) and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), foreign-workspace itemId is refused (404 NOT_FOUND), and live books stay unchanged until person acceptance.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "reviewedPolicy": "assistant-proposal"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_inventory_count#1",
       "fingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
       "policy": "assistant-proposal",
@@ -5574,6 +5607,38 @@
       "reviewedPolicy": "assistant-proposal"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_savedlist_entityprofiles#1",
+      "fingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "savedlist.entityprofiles",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13n-entity-profiles-and-vendor-portal.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/flo15-savedlist-steps.test.ts"
+      ],
+      "assertions": "SEC-13(n): [declaration parity + shared sandbox behavior] propose_savedlist_entityprofiles maps 1-to-1 to savedlist.entityprofiles with real input schema; draftableCommands enforces live/issued roles ([owner, accountant]) and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles ([viewer, bookkeeper]) fail (403 ROLE_REQUIRED), optimistic revision locking rejects stale saves (409), and live books stay unchanged until person acceptance.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "reviewedPolicy": "assistant-proposal"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_savedlist_facts#1",
       "fingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
       "policy": "assistant-proposal",
@@ -6655,6 +6720,70 @@
       "reviewedPolicy": "assistant-proposal"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_vendor_portallinkcreate#1",
+      "fingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "vendor.portallinkcreate",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13n-entity-profiles-and-vendor-portal.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
+      "assertions": "SEC-13(n): [declaration parity + shared sandbox behavior] propose_vendor_portallinkcreate maps 1-to-1 to vendor.portallinkcreate with real input schema; draftableCommands enforces live/issued roles ([owner, accountant]), peopleOnly person-session requirement, and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), foreign vendorId fails (404 NOT_FOUND), and live books stay unchanged until person acceptance.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "reviewedPolicy": "assistant-proposal"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_vendor_portallinkrevoke#1",
+      "fingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "vendor.portallinkrevoke",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13n-entity-profiles-and-vendor-portal.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
+      "assertions": "SEC-13(n): [declaration parity + shared sandbox behavior] propose_vendor_portallinkrevoke maps 1-to-1 to vendor.portallinkrevoke with real input schema; draftableCommands enforces live/issued roles ([owner, accountant]), peopleOnly person-session requirement, and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), foreign linkId fails (404 NOT_FOUND), and live books stay unchanged until person acceptance.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "reviewedPolicy": "assistant-proposal"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_vendor_update#1",
       "fingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
       "policy": "assistant-proposal",
@@ -6779,6 +6908,72 @@
       ],
       "assertions": "SEC-13(j): [declaration parity + shared sandbox behavior] propose_vendorcredit_update maps 1-to-1 to vendorcredit.update with real input schema; draftableCommands enforces live/issued roles ([owner, accountant, bookkeeper]) and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), highRiskGate requires standalone confirmation, and live books stay unchanged until person acceptance.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedFingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "reviewedPolicy": "assistant-proposal"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_vendorupload_accept#1",
+      "fingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "vendorupload.accept",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13n-entity-profiles-and-vendor-portal.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
+      "assertions": "SEC-13(n): [declaration parity + shared sandbox behavior] propose_vendorupload_accept maps 1-to-1 to vendorupload.accept with real input schema; draftableCommands enforces live/issued roles ([owner, accountant, bookkeeper]), peopleOnly person-session requirement, and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles ([viewer]) fail (403 ROLE_REQUIRED), foreign uploadId fails (404 NOT_FOUND), and live books stay unchanged until person acceptance.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "reviewedPolicy": "assistant-proposal"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_vendorupload_reject#1",
+      "fingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "vendorupload.reject",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13n-entity-profiles-and-vendor-portal.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
+      "assertions": "SEC-13(n): [declaration parity + shared sandbox behavior] propose_vendorupload_reject maps 1-to-1 to vendorupload.reject with real input schema; draftableCommands enforces live/issued roles ([owner, accountant, bookkeeper]), peopleOnly person-session requirement, and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles ([viewer]) fail (403 ROLE_REQUIRED), foreign uploadId fails (404 NOT_FOUND), and live books stay unchanged until person acceptance.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
       "reviewedFingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
       "reviewedPolicy": "assistant-proposal"
     },
@@ -11819,6 +12014,38 @@
       "reviewedPolicy": "command-workspace"
     },
     {
+      "id": "command:src/server/commands/entityProfiles.ts:savedlist.entityprofiles#1",
+      "fingerprint": "da2ab393ef2e2b5e353f1988dd8cb5f29c42162c1a3fdf04c47cd0cc49c7f609",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13n-entity-profiles-and-vendor-portal.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/c99-entity-profiles.test.tsx",
+        "src/tests/flo15-savedlist-steps.test.ts"
+      ],
+      "assertions": "SEC-13(n): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), mismatched input.workspaceId (400), and stale revision concurrency conflict (409) with MemoryDb state unchanged.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "da2ab393ef2e2b5e353f1988dd8cb5f29c42162c1a3fdf04c47cd0cc49c7f609",
+      "reviewedPolicy": "command-workspace"
+    },
+    {
       "id": "command:src/server/commands/entryLinks.ts:entrylink.create#1",
       "fingerprint": "043be03db9cdb8f2741ae1e35f727ff91615426f1b0c360c84430939f5c523ef",
       "policy": "command-workspace",
@@ -12587,6 +12814,37 @@
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "7a2a0a238a31110e319eeefe40d1a6fc4374a233",
       "reviewedFingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "reviewedPolicy": "command-workspace"
+    },
+    {
+      "id": "command:src/server/commands/inventoryFlow.ts:inventory.consignmentmove#1",
+      "fingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "date",
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/bf05-phases2-4-consignment.test.tsx",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
+      ],
+      "assertions": "BF-05 Phase 2 & SEC-13(j): inventory.consignmentmove refuses unauthenticated (401), viewer (403 ROLE_REQUIRED), and cross-workspace callers (403 NOT_A_MEMBER), enforces consignor-location validation, and allows owner/accountant/bookkeeper.",
+      "reviewedAtRevision": "ab6f2cb3248fbbe987af321c83e3572b9aa9e6e6",
+      "reviewedFingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -15590,6 +15848,68 @@
       "reviewedPolicy": "command-person"
     },
     {
+      "id": "command:src/server/commands/vendorPortal.ts:vendor.portallinkcreate#1",
+      "fingerprint": "adbb7031633c292e8d85bdf13d00b9cb25cc75973abaf2f6c619ad81633c0ecc",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13n-entity-profiles-and-vendor-portal.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/g17-vendor-portal-links.test.ts"
+      ],
+      "assertions": "SEC-13(n): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], peopleOnly: true, scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), workspace and wrong-scope API keys on run+preview (403), and foreign-workspace vendorId in prepare and transaction re-read (404 NOT_FOUND); stores only tokenHash in vendorPortalLinks and returns plaintext token once via afterCommit.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "adbb7031633c292e8d85bdf13d00b9cb25cc75973abaf2f6c619ad81633c0ecc",
+      "reviewedPolicy": "command-workspace"
+    },
+    {
+      "id": "command:src/server/commands/vendorPortal.ts:vendor.portallinkrevoke#1",
+      "fingerprint": "adbb7031633c292e8d85bdf13d00b9cb25cc75973abaf2f6c619ad81633c0ecc",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13n-entity-profiles-and-vendor-portal.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/g17-vendor-portal-links.test.ts"
+      ],
+      "assertions": "SEC-13(n): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], peopleOnly: true, scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), workspace and wrong-scope API keys on run+preview (403), and foreign-workspace linkId in prepare and transaction re-read (404 NOT_FOUND) with foreign row untouched.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "adbb7031633c292e8d85bdf13d00b9cb25cc75973abaf2f6c619ad81633c0ecc",
+      "reviewedPolicy": "command-workspace"
+    },
+    {
       "id": "command:src/server/commands/vendors.ts:vendor.create#1",
       "fingerprint": "cf39bde0982be14a3c488d8b210d5aae4c22aacbfe34a0d2c102ec5facc6b561",
       "policy": "command-workspace",
@@ -15649,6 +15969,72 @@
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:vendors, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "cf39bde0982be14a3c488d8b210d5aae4c22aacbfe34a0d2c102ec5facc6b561",
+      "reviewedPolicy": "command-workspace"
+    },
+    {
+      "id": "command:src/server/commands/vendorUploads.ts:vendorupload.accept#1",
+      "fingerprint": "f2ba79d1d2ff44612513ddf72d216479d9c04e5870eba0b49fb16625251ab17f",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13n-entity-profiles-and-vendor-portal.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/g17-vendor-upload-decisions.test.ts",
+        "src/tests/g17-vendor-uploads-inbox.test.tsx"
+      ],
+      "assertions": "SEC-13(n): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], peopleOnly: true, scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), disallowed role ([viewer] -> 403 ROLE_REQUIRED), workspace and wrong-scope API keys on run+preview (403), foreign-workspace uploadId (404 NOT_FOUND), blocked/missing vendor (409 CONFLICT), and already-decided upload replay (409 CONFLICT); creates only a $0 draft bill with untrusted vendor text isolated in metadata.vendorUpload.hints.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "f2ba79d1d2ff44612513ddf72d216479d9c04e5870eba0b49fb16625251ab17f",
+      "reviewedPolicy": "command-workspace"
+    },
+    {
+      "id": "command:src/server/commands/vendorUploads.ts:vendorupload.reject#1",
+      "fingerprint": "f2ba79d1d2ff44612513ddf72d216479d9c04e5870eba0b49fb16625251ab17f",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13n-entity-profiles-and-vendor-portal.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/g17-vendor-upload-decisions.test.ts",
+        "src/tests/g17-vendor-uploads-inbox.test.tsx"
+      ],
+      "assertions": "SEC-13(n): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], peopleOnly: true, scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), disallowed role ([viewer] -> 403 ROLE_REQUIRED), workspace and wrong-scope API keys on run+preview (403), foreign-workspace uploadId (404 NOT_FOUND), and already-decided upload replay (409 CONFLICT); stamps deleteAfter only when document.workspaceId matches ctx.workspaceId.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "f2ba79d1d2ff44612513ddf72d216479d9c04e5870eba0b49fb16625251ab17f",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -18872,6 +19258,33 @@
       "reviewedPolicy": "route-unreviewed"
     },
     {
+      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/entity-profiles'#1",
+      "fingerprint": "187660bcc10443266720e3f9b094bf9ffd16218fbf80e99fe37389551c0437f2",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/entity-profiles'",
+        "middleware": [
+          "requireWorkspaceRole(LEDGER_ADMIN_ROLES)",
+          "entityProfileRouter"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/c99-entity-profiles.test.tsx"
+      ],
+      "assertions": "SEC-13(n): authenticated/role-gated Express mount (workspaceRouter.use '/:workspaceId/entity-profiles') in src/server/routes/workspaceRoutes.ts (requireWorkspaceRole(LEDGER_ADMIN_ROLES), entityProfileRouter) inherits apiAuthenticate and enforces [owner, accountant] workspace membership and role gates across child routes; verified end-to-end in security-sec13g and security-sec13k.",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "187660bcc10443266720e3f9b094bf9ffd16218fbf80e99fe37389551c0437f2",
+      "reviewedPolicy": "route-unreviewed"
+    },
+    {
       "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/estimates/:estimateId/sign-link'#1",
       "fingerprint": "6720d54b6d119b0998d54e8522b31e74885e4d94023d3bab3bd94ae5a2197839",
       "policy": "route-unreviewed",
@@ -19194,6 +19607,33 @@
       "assertions": "SEC-13(k): authenticated/role-gated Express mount (workspaceRouter.use '/:workspaceId/queries') in src/server/routes/workspaceRoutes.ts (requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), clientQueryRouter) enforces session/API-key authentication and workspace role inheritance across child routes; verified end-to-end against createApp() in security-sec13k and SEC-13 route matrices.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "fdf6372410a95f3f813e2cde8b8680648971d865e360599b8f672002d60e5f22",
+      "reviewedPolicy": "route-unreviewed"
+    },
+    {
+      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/receipt-follow-up'#1",
+      "fingerprint": "882f82226edf709e6ee4171568df758a020d05a994df8d04fedec00822f9a3c2",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/receipt-follow-up'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer'])",
+          "receiptFollowUpRouter"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts",
+        "src/tests/b6-receipt-follow-up.test.ts"
+      ],
+      "assertions": "SEC-13(n): workspaceRouter sub-mount /:workspaceId/receipt-follow-up inherits /api/v1/workspaces authentication + requireWorkspaceRole([owner, accountant, bookkeeper, viewer]), rejecting signed-out callers with 401 and cross-workspace callers with 403.",
+      "reviewedAtRevision": "e74b527d94d39b07b0065c032dd752c1ad62ecc8",
+      "reviewedFingerprint": "882f82226edf709e6ee4171568df758a020d05a994df8d04fedec00822f9a3c2",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -24157,6 +24597,27 @@
       "reviewedPolicy": "route-unreviewed"
     },
     {
+      "id": "express-route:src/server/routes/receiptFollowUpRoutes.ts:receiptFollowUpRouter.get '/'#1",
+      "fingerprint": "2e732c3f0daac2b8a8e782b7136495aa88265f514fa3e32bfc0c79e7815a5eb4",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts",
+        "src/tests/b6-receipt-follow-up.test.ts"
+      ],
+      "assertions": "SEC-13(n): receiptFollowUpRouter GET / is read-only, mounted behind /api/v1/workspaces/:workspaceId/receipt-follow-up with requireWorkspaceRole([owner, accountant, bookkeeper, viewer]), refuses signed-out (401) and non-member workspace callers (403), and scopes loadReceiptFollowUp queries strictly to req.params.workspaceId.",
+      "reviewedAtRevision": "e74b527d94d39b07b0065c032dd752c1ad62ecc8",
+      "reviewedFingerprint": "2e732c3f0daac2b8a8e782b7136495aa88265f514fa3e32bfc0c79e7815a5eb4",
+      "reviewedPolicy": "route-unreviewed"
+    },
+    {
       "id": "express-route:src/server/routes/registeredReportRoutes.ts:router.get '/registry'#1",
       "fingerprint": "c8ff03664373a2c76bab4d7b28e53bc945ed20afcf77097db0cecb768ca8c5ab",
       "policy": "route-unreviewed",
@@ -25352,6 +25813,29 @@
       ],
       "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+    },
+    {
+      "id": "express-route:src/server/routes/savedListRoutes.ts:entityProfileRouter.put '/'#1",
+      "fingerprint": "1abe09d3095efa555651f2da10f34a75cc83c6b399ed48852e264f476706d9a4",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/c99-entity-profiles.test.tsx"
+      ],
+      "assertions": "SEC-13(n): PUT /api/v1/workspaces/:workspaceId/entity-profiles refuses signed-out and forged-JWT callers (401), cross-workspace non-members (403), and viewer/bookkeeper roles (403); savedListInvocation overrides spoofed body workspaceId from req.params.workspaceId, permits owner/accountant saves (200), and enforces optimistic revision conflict (409).",
+      "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
+      "reviewedFingerprint": "1abe09d3095efa555651f2da10f34a75cc83c6b399ed48852e264f476706d9a4",
+      "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/savedListRoutes.ts:factSourceRouter.put '/'#1",
@@ -26786,6 +27270,26 @@
       ],
       "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+    },
+    {
+      "id": "express-route:src/server/routes/vendorUploadRoutes.ts:app.post VENDOR_UPLOAD_PATH#1",
+      "fingerprint": "9e64aac2219a37139f217b8f685869cd92f26f61a807c319d1a4b54fb929200a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "VENDOR_UPLOAD_PATH",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "expression-needs-expansion",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/g17-vendor-upload-route.test.ts"
+      ],
+      "assertions": "G-17 public vendor upload (POST /api/v1/public/vendor-upload/:token, no sign-in, CSRF-exempt public prefix, no cookies read): malformed token 400 before any read; unknown, expired, revoked and dead-vendor links identical 404; workspace and vendor only from the link record (ids in the body ignored); PDF/JPEG/PNG/WebP decided from the bytes; 3 MB file and 4.4 MB body 413 (the body is read only after the token, per-IP limit and link checks; the global parser skips this path); 20 per link and 60 per IP (IPv6 by /64) per hour on the shared limiter (429); 50 pending per vendor and 200 MB pending per workspace; the same file within 30 days returns the same reference; writes only documents, vendorUploads and auditLogs, never the ledger; answers {received, reference} only; the token is in no table, audit row or log line. Verified on migrated test PostgreSQL in g17-vendor-upload-route.",
+      "reviewedAtRevision": "2b2c96b8b00eececaaa1e5eab86ed6cdc828ef84",
+      "reviewedFingerprint": "9e64aac2219a37139f217b8f685869cd92f26f61a807c319d1a4b54fb929200a",
+      "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.delete \"/api/v1/workspaces/:workspaceId/members/:memberUid\"#1",
@@ -30832,57 +31336,6 @@
       "reviewedFingerprint": "5e31ddbf1552bb09f3832b993028a84e559bca7e1cefffdfed6ddeb8c3e30a5d",
       "reviewedPolicy": "sql-unreviewed",
       "deploymentVerified": false
-    },
-    {
-      "id": "express-route:src/server/routes/vendorUploadRoutes.ts:app.post VENDOR_UPLOAD_PATH#1",
-      "fingerprint": "9e64aac2219a37139f217b8f685869cd92f26f61a807c319d1a4b54fb929200a",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "VENDOR_UPLOAD_PATH",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "expression-needs-expansion",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/g17-vendor-upload-route.test.ts"
-      ],
-      "assertions": "G-17 public vendor upload (POST /api/v1/public/vendor-upload/:token, no sign-in, CSRF-exempt public prefix, no cookies read): malformed token 400 before any read; unknown, expired, revoked and dead-vendor links identical 404; workspace and vendor only from the link record (ids in the body ignored); PDF/JPEG/PNG/WebP decided from the bytes; 3 MB file and 4.4 MB body 413 (the body is read only after the token, per-IP limit and link checks; the global parser skips this path); 20 per link and 60 per IP (IPv6 by /64) per hour on the shared limiter (429); 50 pending per vendor and 200 MB pending per workspace; the same file within 30 days returns the same reference; writes only documents, vendorUploads and auditLogs, never the ledger; answers {received, reference} only; the token is in no table, audit row or log line. Verified on migrated test PostgreSQL in g17-vendor-upload-route.",
-      "reviewedAtRevision": "2b2c96b8b00eececaaa1e5eab86ed6cdc828ef84",
-      "reviewedFingerprint": "9e64aac2219a37139f217b8f685869cd92f26f61a807c319d1a4b54fb929200a",
-      "reviewedPolicy": "route-unreviewed"
-    },
-    {
-      "id": "command:src/server/commands/inventoryFlow.ts:inventory.consignmentmove#1",
-      "fingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": "date",
-        "capacity": null
-      },
-      "tests": [
-        "src/tests/bf05-phases2-4-consignment.test.tsx",
-        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
-      ],
-      "assertions": "BF-05 Phase 2 & SEC-13(j): inventory.consignmentmove refuses unauthenticated (401), viewer (403 ROLE_REQUIRED), and cross-workspace callers (403 NOT_A_MEMBER), enforces consignor-location validation, and allows owner/accountant/bookkeeper.",
-      "reviewedAtRevision": "ab6f2cb3248fbbe987af321c83e3572b9aa9e6e6",
-      "reviewedFingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
-      "reviewedPolicy": "command-workspace"
     }
   ]
 }
