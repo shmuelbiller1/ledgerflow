@@ -17,7 +17,8 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {
     }, { theme, he });
     await installSmallSample(page);
     await page.goto('/#dashboard');
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    // G-6: the Dashboard reads its title from the EN/HE table
+    await expect(page.getByRole('heading', { name: he ? 'לוח בקרה' : 'Dashboard', exact: true })).toBeVisible();
     const opener = page.getByRole('button', { name: 'Open navigation menu', exact: true });
     if (width < 1024) { await tabTo(page, opener); await page.keyboard.press('Enter'); }
     const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });

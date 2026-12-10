@@ -61,12 +61,16 @@ were; nothing completed was rebuilt. No money code is touched.
 - **Baseline today** (strings counted on every screen that opens them): 8,823.
   - Shared components carry most of them. The Journal grid, for example, is opened by many screens.
   - That is the work list for the next G-6 rounds.
+- **e2e updated for Hebrew pages that are now in Hebrew** (each was asserting English on a Hebrew page):
+  - `sidebar-groups` now expects the Dashboard heading 'לוח בקרה' when the page is in Hebrew.
+  - `ui-language-sales` clicks the Help tab 'נגישות ושפה' on its way back to English.
+  - The Hebrew overview baseline (`visual h1-hebrew overview 1280`) was recaptured by the visual-baselines workflow.
 
 ## Checks and budgets
 
 - **tsc and eslint:** clean. The touched suites (79 files, 747 tests) and the repo-wide guards (65 files) pass.
-- **`docs/security/authz-inventory.json`:** regenerated. It has one new `outbound-unreviewed` candidate, the
-  same-origin GET of `/screen-text-coverage.json`.
+- **`docs/security/authz-inventory.json`:** unchanged. The panel loads the list through the existing
+  `fetchWithTimeout` helper (20 s bound), so there is no new outbound surface and the SEC-13(l) pin stays at 94.
 - **Bundle (gzip):**
   - firstLoad 319.8 KB, unchanged.
   - totalJs 3293.8 / 3310 KB (+18.6 KB, almost all of it the new Hebrew sentences). 16.2 KB of headroom is left.

@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from '../fetchWithTimeout';
+
 /**
  * G-22: the English each screen still writes straight into its code instead of reading it from the EN/HE table.
  * `scripts/screen-text-coverage.ts` scans every registered screen and the files it reaches; the build writes the
@@ -70,8 +72,11 @@ export function screenCoverageFindings(report: CompactScreenTextReport, screenId
   return ordered.flatMap(id => (report.findings[id] ?? []).map(([line, text]) => ({ file: report.files[id], line, text })));
 }
 
+/** The list is a static file of about 100 KB beside the app; 20 s covers a slow phone, and the panel says so if it fails. */
+const REPORT_TIMEOUT_MS = 20_000;
+
 export async function fetchScreenTextReport(): Promise<CompactScreenTextReport> {
-  const response = await fetch('/screen-text-coverage.json', { cache: 'no-store' });
+  const response = await fetchWithTimeout('/screen-text-coverage.json', { cache: 'no-store' }, REPORT_TIMEOUT_MS);
   if (!response.ok) throw new Error(`screen-text-coverage.json: ${response.status}`);
   const body: unknown = await response.json();
   if (!isCompactScreenTextReport(body)) throw new Error('screen-text-coverage.json: unexpected shape');
