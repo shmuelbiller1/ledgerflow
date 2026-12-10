@@ -69,7 +69,7 @@ test('day plan totals stay per currency and each item carries its currency (Code
   assert.deepEqual(plan.overdueInvoices.oldest.map(i => i.currency), ['USD', 'EUR']);
 });
 
-test('the read-only assistant gets no bank lines in the day plan (Codex #1075)', async () => {
+test('a day plan with bank lines disabled omits them (used for viewers)', async () => {
   const plan = await planMyDay(books({ bankLines: [{ id: 'l', workspaceId: 'w', description: 'CARD', amountCents: -1 }] }), 'w', '2026-11-29', 'USD', { bankLines: false });
   assert.equal(plan.unmatchedBankLines, undefined);
 });

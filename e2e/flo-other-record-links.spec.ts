@@ -16,6 +16,7 @@ for (const [name, module, collection, type, tab, label, data] of [
   ['reconciliation', '/src/components/ledger/Reconciliation.tsx', 'reconciliations', 'reconciliation', 'reconciliation', 'January statement', { statementDate: 'January statement', status: 'completed' }],
   ['stock move', '/src/components/inventory/Inventory.tsx', 'stockMoves', 'stockMove', 'inventory', 'Chair', { itemName: 'Chair', kind: 'purchase' }],
   ['budget', '/src/components/planning/BudgetManager.tsx', 'budgets', 'budget', 'budgets', '2026 budget', { targetId: '2026 budget', targetType: 'project', period: '2026' }],
+  ['tax code', '/src/components/finance/TaxManager.tsx', 'taxRates', 'taxRate', 'taxes', 'Sales tax', { name: 'Sales tax', type: 'Sales', rate: 0.05 }],
 ] as const) {
   test(`${name}: Flo link opens the live record at phone width`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

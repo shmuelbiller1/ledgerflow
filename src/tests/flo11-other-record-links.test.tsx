@@ -15,6 +15,7 @@ import Vault from '../components/forensics/Vault';
 import Reconciliation from '../components/ledger/Reconciliation';
 import Inventory from '../components/inventory/Inventory';
 import BudgetManager from '../components/planning/BudgetManager';
+import TaxManager from '../components/finance/TaxManager';
 import { recordLinksFromTool, answerLinkHash, safeAnswerLinks } from '../lib/assistantRecordLinks';
 import { parseRecordHash, type RecordType } from '../lib/recordLinks';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -36,6 +37,7 @@ const cases = [
   ['reconciliations', 'reconciliation', 'reconciliation', 'reconciliation', Reconciliation, { statementDate: 'Jade statement', status: 'completed' }],
   ['stockMoves', 'stockMove', 'inventory', 'stock move', Inventory, { itemName: 'Jade chair', kind: 'purchase' }],
   ['budgets', 'budget', 'budgets', 'budget', BudgetManager, { targetId: 'Jade', targetType: 'project', period: '2026' }],
+  ['taxRates', 'taxRate', 'taxes', 'tax code', TaxManager, { name: 'Jade sales tax', type: 'Sales', jurisdiction: 'NY' }],
 ] as const;
 const originalFetch = globalThis.fetch;
 let row: Record<string, unknown> | null;
@@ -120,6 +122,7 @@ test('live record identifiers are searchable and disclosed only on their reviewe
     ['loans', 'reference', 'LOAN-8401'],
     ['periods', 'periodId', '2026-11'],
     ['stockMoves', 'itemName', 'Item 8401'],
+    ['taxRates', 'name', 'Sales tax 8401'],
   ] as const;
   const created: Array<[string, string]> = [];
   try {
@@ -198,3 +201,25 @@ for (const type of ['creditNote', 'vendorCredit'] as const) {
     assert.equal(screen.queryByText('Recorded remaining'), null);
   });
 }
+
+
+test('tax code link does not misrepresent a baseline as the current rate', async () => {
+  row = { workspaceId: 'component-workspace', name: 'Sales tax', rate: 0.05, components: [{ rate: 0.03 }], timeSeries: [{ rate: 0.2 }] };
+  useUIStore.setState({ focusRecord: { type: 'taxRate', id: 'r1' } });
+  render(<TaxManager />);
+  assert.ok(await screen.findByRole('heading', { name: 'Linked tax code' }));
+  assert.ok(screen.getByText(/Rates may change over time or have multiple components/));
+  assert.doesNotMatch(document.body.textContent || '', /5%|3%|20%|0\.05|0\.03|0\.2/);
+});
+
+
+test('tax code link distinguishes missing and offline and retries without inventing a rate', async () => {
+  fail = true;
+  useUIStore.setState({ focusRecord: { type: 'taxRate', id: 'r1' } });
+  render(<TaxManager />);
+  assert.ok(await screen.findByText(/linked tax code could not be checked/));
+  fail = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  assert.ok(await screen.findByText('That tax code was not found in these books.'));
+  assert.equal(screen.queryByRole('heading', { name: 'Linked tax code' }), null);
+});

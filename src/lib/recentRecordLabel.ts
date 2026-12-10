@@ -1,10 +1,10 @@
 import type { RecordRef } from './recordLinks';
-import type { Transaction, Invoice, Bill, RecurringTransaction, ChartAccount, InventoryItem, BankStatementLine, Customer, Vendor, Project, Estimate, Payment, CreditNote, VendorCredit, FixedAsset, JournalEntry } from '../types';
+import type { Transaction, Invoice, Bill, RecurringTransaction, ChartAccount, InventoryItem, BankStatementLine, Customer, Vendor, Project, Estimate, Payment, CreditNote, VendorCredit, FixedAsset, JournalEntry, TaxRate } from '../types';
 interface RecordCollections {
   transactions: Transaction[]; invoices: Invoice[]; bills: Bill[]; recurring?: RecurringTransaction[]; accounts: ChartAccount[];
   inventory?: InventoryItem[]; bankLines?: BankStatementLine[]; customers?: Customer[]; vendors?: Vendor[]; projects?: Project[];
   workspaceId?: string | null; estimates?: Estimate[]; payments?: Payment[]; creditNotes?: CreditNote[]; vendorCredits?: VendorCredit[];
-  assets?: FixedAsset[]; loans?: import('./loans').Loan[]; journalEntries?: JournalEntry[];
+  assets?: FixedAsset[]; loans?: import('./loans').Loan[]; journalEntries?: JournalEntry[]; taxRates?: TaxRate[];
 }
 // A cached record is a label source only if it belongs to the current book. Some collections can
 // lag a workspace switch, and missing workspace metadata is not evidence that it is safe to show.
@@ -35,6 +35,7 @@ export function recentRecordLabel(record: RecordRef, data: RecordCollections): s
     case 'reconciliation': return `Reconciliation ${record.id}`;
     case 'stockMove': return `Stock move ${record.id}`;
     case 'budget': return `Budget ${record.id}`;
+    case 'taxRate': return inBook(data.taxRates, record.id, data.workspaceId)?.name || `Tax code ${record.id}`;
     case 'recurring': return data.recurring?.find(item => item.id === record.id)?.description || `Recurring ${record.id}`;
   }
 }

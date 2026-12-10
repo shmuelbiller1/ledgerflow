@@ -57,7 +57,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     recurring: state.recurring,
     inventory: state.inventory,
     bankLines: state.bankLines, estimates: state.estimates, payments: state.payments, creditNotes: state.creditNotes,
-    vendorCredits: state.vendorCredits, assets: state.assets, loans: state.loans, journalEntries: state.journalEntries,
+    vendorCredits: state.vendorCredits, assets: state.assets, loans: state.loans, journalEntries: state.journalEntries, taxRates: state.taxRates,
   })));
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors', 'recurring', 'inventory', 'bankLines');
   const recentRecords = useRecentRecordsStore(state => state.records);
