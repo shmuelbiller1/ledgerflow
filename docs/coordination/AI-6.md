@@ -41,6 +41,14 @@ the second. For the rest:
    passed on that commit (#1286) and adds only time zones, currencies and browsers.
 5. **Do not wait in silence.** If something you need from AI #1 is not merged 24 hours after you ask, write a message
    file (`messages/`) and take the next item meanwhile.
+6. **A fresh branch for every PR.** Start `ai6/<item>` from the latest `origin/main`, and delete it once the PR merges.
+   Never reuse a branch after its PR merged: `arena/bb176d3f-ledgerflow` carried 13 PRs in a row and had 90 commits
+   by #1271, and only one PR was ever in flight because the next one waited for the last merge.
+7. **One push per round of fixes, never while CI is running.** Collect every review fix, run the checks in point 3,
+   then push once. Of the last 25 CI runs on that branch, 13 were cancelled by a newer push, 5 failed and 6 passed;
+   a full run takes about 25 minutes, so each extra push restarts that wait.
+8. **Keep a PR small.** About 10 files or 500 changed lines at most; split anything bigger. #1278 (47 files) drew
+   11 CodeRabbit comments and 6 bot review rounds.
 
 ## Older task lists (historical; items still open here were moved to the active queue or retired)
 
