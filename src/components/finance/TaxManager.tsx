@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import React, { useEffect, useState, useMemo } from 'react'
@@ -170,7 +171,7 @@ interface TaxManagerProps {
   onDeleteTaxRate?: (id: string) => Promise<void>;
 }
 
-export default function TaxManager({ 
+function TaxManager({
   user: _user,
   workspaceId: _workspaceId = 'default',
   accounts: accountsProp,
@@ -547,4 +548,9 @@ export default function TaxManager({
       </AnimatePresence>
     </div>
   );
+}
+
+
+export default function TaxManagerScreen(props: TaxManagerProps) {
+  return <LinkedRecordBoundary types={['taxRate']}><TaxManager {...props} /></LinkedRecordBoundary>;
 }

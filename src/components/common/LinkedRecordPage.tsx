@@ -22,13 +22,14 @@ const records = {
   reconciliation: { collection: 'reconciliations', name: 'reconciliation', fields: [['Statement date', 'statementDate'], ['Recorded status', 'status'], ['Created', 'createdAt']] },
   stockMove: { collection: 'stockMoves', name: 'stock move', fields: [['Item', 'itemName'], ['Date', 'date'], ['Kind', 'kind'], ['Purpose', 'purpose']] },
   budget: { collection: 'budgets', name: 'budget', fields: [['Target type', 'targetType'], ['Target', 'targetId'], ['Period', 'period']] },
+  taxRate: { collection: 'taxRates', name: 'tax code', fields: [['Name', 'name'], ['Type', 'type'], ['Treatment', 'treatment'], ['Jurisdiction', 'jurisdiction'], ['Applies to', 'appliesTo']] },
 } as const;
 const amountFields: Record<keyof typeof records, ReadonlyArray<readonly [string, string]>> = {
   estimate: [], purchaseOrder: [['Recorded total', 'totalAmountCents']],
-  payment: [['Recorded amount', 'amountCents']], creditNote: [['Recorded amount', 'amountCents'], ['Recorded remaining', 'remainingCents']],
-  vendorCredit: [['Recorded amount', 'amountCents'], ['Recorded remaining', 'remainingCents']],
+  payment: [['Recorded amount', 'amountCents']], creditNote: [['Recorded amount', 'amountCents']],
+  vendorCredit: [['Recorded amount', 'amountCents']],
   asset: [], loan: [['Recorded principal', 'principalCents']],
-  journalEntry: [], period: [], document: [], reconciliation: [], stockMove: [], budget: [],
+  journalEntry: [], period: [], document: [], reconciliation: [], stockMove: [], budget: [], taxRate: [],
 };
 type SimpleType = keyof typeof records;
 type SimpleRecord = { id: string; workspaceId?: string } & Record<string, unknown>;
@@ -66,6 +67,7 @@ function LinkedRecordPage({ type, id }: { type: SimpleType; id: string }) {
         const value = record[key];
         return typeof value === 'number' && Number.isSafeInteger(value) ? <div key={key}><dt className="text-sm text-[var(--muted)]">{label}</dt><dd><bdi>{formatMoneyCode(value, code)}</bdi></dd></div> : null;
       })}</dl>
+      {type === 'taxRate' && <p className="mt-4 text-sm text-[var(--muted)]">Rates may change over time or have multiple components. Return to the tax screen to review them.</p>}
       <p className="mt-4 text-sm text-[var(--muted)]">This is a read-only live record. Amounts are saved values and are omitted when their currency is missing or unrecognized. Related records, derived balances and actions are not shown here; return to the list to work with them.</p>
     </div>}
   </section>;

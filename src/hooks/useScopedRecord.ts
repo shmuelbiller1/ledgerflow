@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { db } from '../firebase';
 import { doc, onSnapshot } from '../lib/db/firestore';
-import { useGuestSessionKey } from './useGuestSessionKey';
+import { useGuestReady, useGuestSessionKey } from './useGuestSessionKey';
 import { guestSessionKey } from '../lib/guestSessionLifecycle';
 import { currentIdentity, useAuthStore } from '../stores/useAuthStore';
 
@@ -18,10 +18,11 @@ export function useScopedRecord<T extends { id: string; workspaceId?: string }>(
   // Sample identities use the same workspace and actor across restarts. Include their
   // actual lifecycle, not a stringified object or a constant 'guest'.
   const guestKey = useGuestSessionKey();
+  const guestReady = useGuestReady();
   const guest = useAuthStore(s => s.isGuest && !s.user);
   const identity = useAuthStore(s => s.user ? currentIdentity() : null);
   // Between closing and reopening a sample database, never fall through to the live transport.
-  const waitingForGuest = guest && guestKey === 0;
+  const waitingForGuest = guest && (!guestKey || !guestReady);
   const key = enabled && workspaceId && !waitingForGuest ? JSON.stringify([collection, id, workspaceId, sessionKey, identity, guestKey]) : null;
   const [retry, setRetry] = useState(0);
   // A new token also distinguishes a disabled/re-enabled subscription with the same book and user.

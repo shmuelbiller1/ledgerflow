@@ -108,10 +108,13 @@ test('a new guest session invalidates and re-reads the linked project without an
   assert.ok(screen.getByText('Loading the linked project…'));
   await act(async () => { await Promise.resolve(); });
   assert.equal(requests.some(url => url.includes('/rest/v1/projects')), false, 'closed sample must not fall through to live reads');
-  act(() => {
-    startGuestDatabase();
-    initializeGuestDatabase({ workspaces: { guest: { id: 'guest' } }, projects: { p1: { ...value('guest'), name: 'New sample project' } } });
-  });
+  act(() => startGuestDatabase());
+  await act(async () => { await Promise.resolve(); });
+  assert.ok(screen.getByText('Loading the linked project…'));
+  assert.equal(screen.queryByText('That project was not found in these books.'), null);
+  assert.equal(screen.queryByText(/could not be checked/), null);
+  assert.equal(requests.some(url => url.includes('/rest/v1/projects')), false, 'uninitialized sample must not fall through to live reads');
+  act(() => initializeGuestDatabase({ workspaces: { guest: { id: 'guest' } }, projects: { p1: { ...value('guest'), name: 'New sample project' } } }));
   assert.equal(screen.queryByText('Office fit-out'), null);
   assert.ok(await screen.findByRole('heading', { name: 'New sample project' }));
   act(() => useAuthStore.getState().setIsGuest(false));

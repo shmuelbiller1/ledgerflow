@@ -1,6 +1,9 @@
 import type { RecordRef } from './recordLinks';
 import type { Transaction, Invoice, Bill, RecurringTransaction, ChartAccount, InventoryItem, BankStatementLine, Customer, Vendor, Project } from '../types';
-interface RecordCollections { transactions: Transaction[]; invoices: Invoice[]; bills: Bill[]; recurring?: RecurringTransaction[]; accounts: ChartAccount[]; inventory?: InventoryItem[]; bankLines?: BankStatementLine[]; customers?: Customer[]; vendors?: Vendor[]; projects?: Project[] }
+interface RecordCollections {
+  transactions: Transaction[]; invoices: Invoice[]; bills: Bill[]; recurring?: RecurringTransaction[]; accounts: ChartAccount[];
+  inventory?: InventoryItem[]; bankLines?: BankStatementLine[]; customers?: Customer[]; vendors?: Vendor[]; projects?: Project[];
+}
 export function recentRecordLabel(record: RecordRef, data: RecordCollections): string {
   switch (record.type) {
     case 'transaction': return data.transactions.find(item => item.id === record.id)?.description || `Transaction ${record.id}`;
@@ -25,6 +28,7 @@ export function recentRecordLabel(record: RecordRef, data: RecordCollections): s
     case 'reconciliation': return `Reconciliation ${record.id}`;
     case 'stockMove': return `Stock move ${record.id}`;
     case 'budget': return `Budget ${record.id}`;
+    case 'taxRate': return `Tax code ${record.id}`;
     case 'recurring': return data.recurring?.find(item => item.id === record.id)?.description || `Recurring ${record.id}`;
   }
 }
