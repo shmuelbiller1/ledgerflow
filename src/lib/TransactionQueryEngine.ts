@@ -385,7 +385,9 @@ export class TransactionQueryEngine {
         }
         if ((filterCriteria.selectedClasses?.length ?? 0) > 0) {
           const first = t.lines?.[0];
-          if (!first || !lineLabelIsOneOf(first, 'class', filterCriteria.selectedClasses || [], dimensionNodes)) return false;
+          const selected = filterCriteria.selectedClasses || [];
+          const unlabelled = !first || !lineLabelText(first, 'class');
+          if (unlabelled ? !(selected.includes('Unspecified') || selected.includes('')) : !lineLabelIsOneOf(first, 'class', selected, dimensionNodes)) return false;
         }
         if ((filterCriteria.selectedStatuses?.length ?? 0) > 0) {
           if (!filterCriteria.selectedStatuses?.includes(t.status || '')) return false;

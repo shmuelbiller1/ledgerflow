@@ -97,6 +97,22 @@ describe('ARCH-2 step 2c: lines read by the name in their map', () => {
     assert.deepEqual(run('', { selectedClasses: ['C1'] }), ['p1']);
     assert.deepEqual(run('', { selectedClasses: ['Wholesale', 'Retail'] }), ['o1', 'p1']);
     assert.deepEqual(run('', { selectedLocations: ['Haifa'] }), ['p1']);
+    // "Unspecified" (and a view saved with '' for the first line) finds entries with no label
+    assert.deepEqual(run('', { selectedClasses: ['Unspecified'] }), ['x1']);
+    assert.deepEqual(run('', { selectedClasses: ['', 'Unspecified'] }), ['x1']);
+    assert.deepEqual(run('', { selectedLocations: ['Unspecified'] }), ['o1', 'x1']);
+  });
+
+  test('a path under a node reads with the node\'s name; "Unassigned" typed in clears the label', () => {
+    assert.equal(lineLabelText({ dimensions: { class: 'C1/Shoes' } }, 'class', nodes), 'Retail/Shoes');
+    assert.equal(lineLabelText(canonicalLineDimensions(withLineLabel(posted.lines[0], 'class', 'Unassigned', nodes)), 'class', nodes), undefined);
+  });
+
+  test('names are remembered per node list: a new list answers for itself', () => {
+    const renamed = nodes.map(n => (n.id === 'C1' ? { ...n, description: 'Shop' } : n));
+    assert.equal(lineLabelText(posted.lines[0], 'class', nodes), 'Retail');
+    assert.equal(lineLabelText(posted.lines[0], 'class', renamed), 'Shop');
+    assert.equal(lineLabelText(posted.lines[0], 'class', nodes), 'Retail');
   });
 });
 
@@ -124,5 +140,16 @@ describe('ARCH-2 step 2c: the transaction row', () => {
     assert.deepEqual(saved.lines?.map(l => [l.dimensions?.class, lineLabelText(l, 'class', nodes), lineLabelText(l, 'location', nodes)]), [
       ['C2', 'Wholesale', 'Haifa'], ['C2', 'Wholesale', 'Haifa'],
     ]);
+  });
+
+  test('clearing the class in the row removes it from every line; the location stays', async () => {
+    const updates: Array<Partial<Transaction>> = [];
+    row(posted, (_id, u) => updates.push(u));
+    fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Class of Shop stock') }));
+    const input = screen.getByLabelText('Class of Shop stock') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '' } });
+    await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+    const saved = canonicalEntryDimensions({ lines: updates[0].lines });
+    assert.deepEqual(saved.lines?.map(l => [lineLabelText(l, 'class', nodes), lineLabelText(l, 'location', nodes)]), [[undefined, 'Haifa'], [undefined, 'Haifa']]);
   });
 });
