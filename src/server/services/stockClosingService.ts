@@ -12,7 +12,7 @@
 import type { ChartAccount, Transaction } from '../../types';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import type { StockMove } from '../../lib/stockMoves';
-import { BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
+import { BookCurrencyMissingError } from '../../lib/bookCurrency';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { buildStockClosing, checkStockAgainstBooks, closingFreshness, inventoryEntriesChecksum, negativeStockDays, type StockClosing } from '../../lib/stockInvariants';
 import { balancesAsOf, bookCurrencyOf, snapshotFromEntries } from './balanceService';
@@ -22,7 +22,7 @@ export const stockClosingId = (workspaceId: string, asOf: string) => `${workspac
 
 /** The book's currency, or a refusal: a stock figure has no unit without it (CUR-1, #1081). */
 function bookCurrency(currency: string | undefined): string {
-  if (!currency) throw new Error(BOOK_CURRENCY_MISSING);
+  if (!currency) throw new BookCurrencyMissingError();
   return currency;
 }
 

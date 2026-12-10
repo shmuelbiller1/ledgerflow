@@ -1,6 +1,6 @@
 import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { RETAINAGE_RECEIVABLE_KEYS, isRetainageReceivableAccount } from '../../lib/retainageAccount';
-import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
@@ -22,7 +22,7 @@ import { isOpeningBalanceEquity } from '../../lib/openingBalances';
  */
 function documentBookCurrency(workspace: { currency?: string } | undefined, documentCurrency?: string): string {
   const code = bookCurrencyFrom({ currency: documentCurrency || workspace?.currency });
-  if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+  if (!code) throw new BookCurrencyMissingError();
   return code;
 }
 

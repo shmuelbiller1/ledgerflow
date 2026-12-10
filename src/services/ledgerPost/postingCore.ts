@@ -4,7 +4,7 @@ import { isLockedDate } from '../../lib/periodLock';
 import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { isPostable } from '../../lib/txFilters';
-import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 
 // What every posting needs (F-11, moved from LedgerPostService): the data to post against, the
@@ -175,7 +175,7 @@ export function getWorkspaces(context?: LedgerPostContext): Workspace[] {
  */
 function baseCurrencyOf(workspaceId: string, context?: LedgerPostContext): string {
   const code = bookCurrencyFrom(getWorkspaces(context).find(w => w.id === workspaceId));
-  if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+  if (!code) throw new BookCurrencyMissingError();
   return code;
 }
 

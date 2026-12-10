@@ -159,7 +159,7 @@ export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInp
     sentence: 'Open a new empty workspace that you own; do not use it to copy, import or seed another workspace’s books — an import is its own command.',
     example: { name: 'Personal Workspace', businessType: 'personal', currency: 'USD', personal: true },
     refusals: [
-      { code: 'INVALID_INPUT', when: 'The currency is not three letters, or the input carries unexpected fields.', next: 'Send a name, a business type and a three-letter currency, or nothing at all.' },
+      { code: 'INVALID_INPUT', when: 'The currency is not three letters, or the input carries unexpected fields.', next: 'Send a name, a business type and a three-letter currency: the workspace’s amounts are kept in it, so there is no default.' },
       signInRequired,
     ],
     next: [{ command: 'workspace.modules', label: 'Choose which screens this workspace shows' }],

@@ -71,6 +71,17 @@ export interface DataQualityReport {
   missingLabelEntries: MissingLabelEntryRow[];
   missingFilingParties: MissingFilingPartyRow[];
   missingItemPricing: MissingItemPricingRow[];
+  /**
+   * The 1099 threshold is a US dollar amount, so the check can only run on a book that names its
+   * currency. An empty list of filing problems on such a book is not "all clear": it is a check that
+   * could not run, and the screen says so rather than showing nothing (AI #1 audit, #1287).
+   */
+  skippedChecks: SkippedCheckRow[];
+}
+
+export interface SkippedCheckRow {
+  check: string;
+  reason: string;
 }
 
 export interface DataQualityInput {
@@ -440,6 +451,9 @@ export function evaluateDataQuality(input: DataQualityInput): DataQualityReport 
       workspaceCountry: input.workspaceCountry,
     }),
     missingItemPricing: itemsMissingPricing(input.inventory || []),
+    skippedChecks: homeCurrency
+      ? []
+      : [{ check: '1099 filing details', reason: 'The workspace names no currency, and the $600 threshold is a US dollar amount, so this check could not run.' }],
   };
 }
 
@@ -456,6 +470,9 @@ export const DATA_QUALITY_CSV_HEADERS = [
 
 export function dataQualityCsvRows(report: DataQualityReport): string[][] {
   const out: string[][] = [];
+  for (const row of report.skippedChecks) {
+    out.push(['Not checked', 'check', '', row.check, '', '', '', row.reason]);
+  }
   for (const row of report.missingLabelEntries) {
     out.push([
       'Missing required label',

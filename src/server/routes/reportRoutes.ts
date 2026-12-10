@@ -3,7 +3,7 @@ import express from "express";
 import type { DecodedIdToken } from "../auth/supabaseAuth";
 import type { DocumentData, Query } from "../db/firestore";
 import { id200, nonempty, optionalText, z } from '../../lib/validation';
-import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { BOOK_CURRENCY_MISSING, BookCurrencyMissingError, bookCurrencyFrom, isBookCurrencyMissing } from '../../lib/bookCurrency';
 import { getDb } from "../db/firestore";
 import { isOpenBill, isOpenInvoice, isPostable, lineAmount } from "../../lib/txFilters";
 import { ReportRangeSchema, WorkspaceIdSchema } from "../../schemas";
@@ -120,9 +120,9 @@ function sendError(res: express.Response, message: string, status: number = 500,
  */
 function reportError(res: express.Response, error: unknown, fallbackMessage = "Internal Reporting Error") {
   const msg = errorMessage(error);
-  if (msg === BOOK_CURRENCY_MISSING) return sendError(res, BOOK_CURRENCY_MISSING, 409);
+  if (msg === BOOK_CURRENCY_MISSING || isBookCurrencyMissing(error)) return sendError(res, BOOK_CURRENCY_MISSING, 409);
   if (/not a member|Unauthorized|FORBIDDEN/i.test(msg)) return sendError(res, "Forbidden", 403);
-  if (msg === "NOT_FOUND" || msg.includes("NOT_FOUND")) return sendError(res, "Workspace not found", 404);
+  if (msg === "NOT_FOUND" || msg.includes("NOT_FOUND") || /not.found/i.test(msg)) return sendError(res, "Workspace not found", 404);
   sendError(res, fallbackMessage, 500, msg);
 }
 
@@ -185,7 +185,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   /** The books' currency, or a refusal: a money report cannot be built in a currency nobody set. */
   function bookCurrency(ws: { currency?: string } | undefined): string {
     const code = bookCurrencyFrom(ws);
-    if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+    if (!code) throw new BookCurrencyMissingError();
     return code;
   }
 
@@ -407,9 +407,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       }
       res.json(explanation);
     } catch (error) {
-      if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
-      if (/not found/i.test(errorMessage(error))) return sendError(res, "Workspace not found", 404);
-      sendError(res, "Could not explain this number", 500, errorMessage(error));
+      reportError(res, error, 'Could not explain this number');
     }
   }
 
@@ -437,9 +435,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       const { accounts, transactions, baseCurrency } = await getReportContext(authReq, q.workspaceId, q.startDate, q.endDate);
       res.json(profitByLabel(accounts, transactions, q.dimensionId, q.startDate, q.endDate, baseCurrency));
     } catch (error) {
-      if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
-      if (/not.found/i.test(errorMessage(error))) return sendError(res, "Workspace not found", 404);
-      sendError(res, "Could not make the report by label", 500, errorMessage(error));
+      reportError(res, error, 'Could not make the report by label');
     }
   });
 
@@ -457,9 +453,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       const { accounts, transactions, baseCurrency } = await getReportContext(authReq, q.workspaceId, undefined, q.endDate);
       res.json(balanceSheetByLabel(accounts, transactions, q.dimensionId, q.value, q.endDate, undefined, baseCurrency));
     } catch (error) {
-      if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
-      if (/not.found/i.test(errorMessage(error))) return sendError(res, "Workspace not found", 404);
-      sendError(res, "Could not make the balance sheet by label", 500, errorMessage(error));
+      reportError(res, error, 'Could not make the balance sheet by label');
     }
   });
 

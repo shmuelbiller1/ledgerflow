@@ -22,7 +22,7 @@
  */
 import type { Bill, ChartAccount, CreditNote, Customer, InventoryItem, Invoice, Transaction, Vendor, DimensionNode } from '../../types';
 import type { Firestore } from '../db/firestore';
-import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { customerGrossProfit } from '../../lib/customerGrossProfit';
 import { customerLifetimeValue, type CustomerLifetimeValueReport } from '../../lib/customerLifetimeValue';
 import { grossMarginByItemGroup, monthsBetween } from '../../lib/grossMarginByGroup';
@@ -361,7 +361,7 @@ export async function chartExplorationOver(db: Firestore, workspaceId: string, f
 /** The workspace's currency, or a refusal: a money report cannot be built without one. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
   const code = bookCurrencyFrom(workspace);
-  if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+  if (!code) throw new BookCurrencyMissingError();
   return code;
 }
 

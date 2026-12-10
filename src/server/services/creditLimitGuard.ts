@@ -4,15 +4,15 @@ import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import type { AuditLogEntryInput } from './auditLogService';
 import { BulkRefusal } from './ledgerBulkCommit';
 import {
-  creditLimitCheck, creditLimitForeignNote, creditLimitRefusalMessage,
+  creditLimitCheck, creditLimitForeignNote, creditLimitOf, creditLimitRefusalMessage, isIssuedStatus,
   type CreditLimitCustomer, type CreditLimitInvoice,
 } from '../../lib/customerCreditLimits';
-import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
   const code = bookCurrencyFrom(workspace);
-  if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+  if (!code) throw new BookCurrencyMissingError();
   return code;
 }
 
@@ -54,6 +54,9 @@ export async function enforceCreditLimit(db: Firestore, t: Tx, input: {
   const customerData = customerSnap.exists ? customerSnap.data() : undefined;
   if (!customerData || customerData.workspaceId !== input.workspaceId) return {};
   const customer = { ...customerData, id: customerSnap.id, name: String(customerData.name || 'the customer') } as unknown as CreditLimitCustomer;
+  // A draft, or a customer with no limit, is not a credit-limit decision: answer before asking the book for
+  // a currency, so a workspace that names none still saves drafts (AI #1 audit, #1287).
+  if (creditLimitOf(customer) === undefined || !isIssuedStatus(invoice.status)) return {};
   const home = bookCurrency(input.workspace);
   const others = (await t.get(db.collection('invoices').where('workspaceId', '==', input.workspaceId).where('customerId', '==', customer.id)))
     .docs.map(d => ({ ...d.data(), id: d.id }) as unknown as CreditLimitInvoice);

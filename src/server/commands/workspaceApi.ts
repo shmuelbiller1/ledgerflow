@@ -93,7 +93,13 @@ export const workspaceApiCreateCommand: CommandDefinition<typeof workspaceProvis
   name: 'workspace.apicreate', apiKeyScope: 'write:workspaces', input: workspaceProvisionInput, scope: 'person', roles: OWNERS, denyWorkspaceApiKey: true, apiKeyAllowed: true,
   async handler(ctx, tx, input) {
     if (ctx.user.developerWorkspaceId) throw new HttpError('Forbidden: Workspace-scoped API keys cannot create workspaces', 403);
-    const validation = WorkspaceSchema.safeParse({ ...input.fields, id: undefined, uid: ctx.actor, admins: undefined, isClosed: false, lockDate: undefined, createdAt: new Date().toISOString() });
+    // `workspace.create` asks for the currency and this must not be looser than it (AI #1 audit, #1287):
+    // the schema's USD default would silently open a dollar book for an API caller who meant another money.
+    const asked = (input.fields as { currency?: unknown }).currency;
+    if (typeof asked !== 'string' || !/^[A-Za-z]{3}$/.test(asked.trim())) {
+      throw new HttpError('Validation Error: currency: say the three-letter currency the new workspace keeps its amounts in', 400);
+    }
+    const validation = WorkspaceSchema.safeParse({ ...input.fields, currency: asked.trim().toUpperCase(), id: undefined, uid: ctx.actor, admins: undefined, isClosed: false, lockDate: undefined, createdAt: new Date().toISOString() });
     if (!validation.success) throw new HttpError('Validation Error: ' + validation.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', '), 400);
     const newId = `ws_${crypto.randomUUID().replace(/-/g, '')}`;
     const workspace = { modules: NEW_WORKSPACE_MODULES, ...validation.data, id: newId, uid: ctx.actor, createdAt: validation.data.createdAt || new Date().toISOString() };

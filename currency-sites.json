@@ -356,7 +356,6 @@
  "usd-fallback|src/components/reporting/CustomerLifetimeValueReportView.tsx|CustomerLifetimeValuePanel": 1,
  "usd-fallback|src/components/reporting/CustomerQuotesReportView.tsx|CustomerQuotesContent": 1,
  "usd-fallback|src/components/reporting/CycleCountReportView.tsx|CycleCountReportView": 1,
- "usd-fallback|src/components/reporting/DataQualityReportView.tsx|DataQualityReportView": 1,
  "usd-fallback|src/components/reporting/DeliveryNotesReportView.tsx|DeliveryNotesContent": 1,
  "usd-fallback|src/components/reporting/DiscountMismatchView.tsx|ScopedDiscountMismatch": 1,
  "usd-fallback|src/components/reporting/DunningLettersReportView.tsx|DunningLettersReportView": 1,

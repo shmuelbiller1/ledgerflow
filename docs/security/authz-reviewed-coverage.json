@@ -10237,7 +10237,7 @@
     },
     {
       "id": "command:src/server/commands/bootstrap.ts:user.provision#1",
-      "fingerprint": "884504292782cb95ad3942747dd5bfb9a6256179162645302d111cab1a84b374",
+      "fingerprint": "2612a7c4856990ffa12ea848c4c7069ef7b30ec3d823e70c4bab32e765b09515",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -10261,12 +10261,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (person scope, apiKeyScope: write:workspaces, risk: normal); refuses signed-out (401) on run and preview, isolates execution to person:<uid>, and refuses workspace and mismatched-scope API keys with 403 on run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "884504292782cb95ad3942747dd5bfb9a6256179162645302d111cab1a84b374",
+      "reviewedFingerprint": "2612a7c4856990ffa12ea848c4c7069ef7b30ec3d823e70c4bab32e765b09515",
       "reviewedPolicy": "command-person"
     },
     {
       "id": "command:src/server/commands/bootstrap.ts:workspace.create#1",
-      "fingerprint": "884504292782cb95ad3942747dd5bfb9a6256179162645302d111cab1a84b374",
+      "fingerprint": "2612a7c4856990ffa12ea848c4c7069ef7b30ec3d823e70c4bab32e765b09515",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -10290,7 +10290,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (person scope, apiKeyScope: write:workspaces, risk: normal); refuses signed-out (401) on run and preview, isolates execution to person:<uid>, and refuses workspace and mismatched-scope API keys with 403 on run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "884504292782cb95ad3942747dd5bfb9a6256179162645302d111cab1a84b374",
+      "reviewedFingerprint": "2612a7c4856990ffa12ea848c4c7069ef7b30ec3d823e70c4bab32e765b09515",
       "reviewedPolicy": "command-person"
     },
     {
@@ -13126,7 +13126,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "45fd87d719bdbab0580e29902e7edc154b8d6de89d8aa8e905a5eb437c840db8",
+      "fingerprint": "4d0b774b4f41c1f575f3a184baa4a8a1bc14d82e49b86794fa0e4560833aa56e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13151,7 +13151,7 @@
       ],
       "assertions": "SEC-6 (FIN-03): a viewer is 403 at the role gate and a cross-tenant outsider 403 by guessed id, both with the books unchanged; the bookkeeper's reversal creates exactly one balanced `type: 'reversal'` entry, marks the original (reversalEventId), and a second reversal of the same entry is refused 400.",
       "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "45fd87d719bdbab0580e29902e7edc154b8d6de89d8aa8e905a5eb437c840db8",
+      "reviewedFingerprint": "4d0b774b4f41c1f575f3a184baa4a8a1bc14d82e49b86794fa0e4560833aa56e",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -16090,7 +16090,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.addmember#1",
-      "fingerprint": "c92a398ccdbbc003d73cf7f1de7b4de4624ae5b0a5cdf4d5940e0955a6e130ea",
+      "fingerprint": "88dd5137d19e914e5a36870ade96ca25fb3bb0e1344a0ac44e10bb959ad0c1d6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16114,12 +16114,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "c92a398ccdbbc003d73cf7f1de7b4de4624ae5b0a5cdf4d5940e0955a6e130ea",
+      "reviewedFingerprint": "88dd5137d19e914e5a36870ade96ca25fb3bb0e1344a0ac44e10bb959ad0c1d6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.apicreate#1",
-      "fingerprint": "c92a398ccdbbc003d73cf7f1de7b4de4624ae5b0a5cdf4d5940e0955a6e130ea",
+      "fingerprint": "88dd5137d19e914e5a36870ade96ca25fb3bb0e1344a0ac44e10bb959ad0c1d6",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16143,12 +16143,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (person scope, apiKeyScope: write:workspaces, risk: normal); refuses signed-out (401) on run and preview, isolates execution to person:<uid>, and refuses workspace and mismatched-scope API keys with 403 on run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "c92a398ccdbbc003d73cf7f1de7b4de4624ae5b0a5cdf4d5940e0955a6e130ea",
+      "reviewedFingerprint": "88dd5137d19e914e5a36870ade96ca25fb3bb0e1344a0ac44e10bb959ad0c1d6",
       "reviewedPolicy": "command-person"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.removemember#1",
-      "fingerprint": "c92a398ccdbbc003d73cf7f1de7b4de4624ae5b0a5cdf4d5940e0955a6e130ea",
+      "fingerprint": "88dd5137d19e914e5a36870ade96ca25fb3bb0e1344a0ac44e10bb959ad0c1d6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16172,12 +16172,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "c92a398ccdbbc003d73cf7f1de7b4de4624ae5b0a5cdf4d5940e0955a6e130ea",
+      "reviewedFingerprint": "88dd5137d19e914e5a36870ade96ca25fb3bb0e1344a0ac44e10bb959ad0c1d6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.restorebackup#1",
-      "fingerprint": "c92a398ccdbbc003d73cf7f1de7b4de4624ae5b0a5cdf4d5940e0955a6e130ea",
+      "fingerprint": "88dd5137d19e914e5a36870ade96ca25fb3bb0e1344a0ac44e10bb959ad0c1d6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16200,7 +16200,7 @@
       ],
       "assertions": "SEC-5 (AUTH-06): a read-only key is 403 scope-refused; even a write:workspaces key is 403 TWO_STEP_REQUIRED 'API keys cannot confirm this step' (the risk-high person gate) with no audit row; SEC-2a pins the cross-workspace refusals on this route.",
       "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "c92a398ccdbbc003d73cf7f1de7b4de4624ae5b0a5cdf4d5940e0955a6e130ea",
+      "reviewedFingerprint": "88dd5137d19e914e5a36870ade96ca25fb3bb0e1344a0ac44e10bb959ad0c1d6",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -24234,15 +24234,13 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/balance-sheet-by-label\"#1",
-      "fingerprint": "6040fa039199daab41db09a80b9e03d24a112efba6e5d6df53dfeee875dcf4da",
+      "fingerprint": "10756b5d7c72c07b68e6d2803e3f7e2da0cc434a53439a57a5d1d45c8b85a745",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/balance-sheet-by-label\"",
         "middleware": [],
-        "guardCallCandidates": [
-          "/not a member|Unauthorized|FORBIDDEN/i.test"
-        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -24252,7 +24250,7 @@
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "6040fa039199daab41db09a80b9e03d24a112efba6e5d6df53dfeee875dcf4da",
+      "reviewedFingerprint": "10756b5d7c72c07b68e6d2803e3f7e2da0cc434a53439a57a5d1d45c8b85a745",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -24304,15 +24302,13 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/by-label\"#1",
-      "fingerprint": "893a5c8d395c76d0124ffc0799404dc07a1601b59bdec1dce641edab5720b163",
+      "fingerprint": "a6d24002bd2a9ab620b5aa162677f1396b8fd1d885aa3fbec4b1e9c4d2576e35",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/by-label\"",
         "middleware": [],
-        "guardCallCandidates": [
-          "/not a member|Unauthorized|FORBIDDEN/i.test"
-        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -24322,7 +24318,7 @@
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "893a5c8d395c76d0124ffc0799404dc07a1601b59bdec1dce641edab5720b163",
+      "reviewedFingerprint": "a6d24002bd2a9ab620b5aa162677f1396b8fd1d885aa3fbec4b1e9c4d2576e35",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -25533,7 +25529,7 @@
     },
     {
       "id": "express-route:src/server/routes/stockClosingRoutes.ts:router.get '/stock-closing'#1",
-      "fingerprint": "e2e101ffcd88771c041cecc08af44bbf539ac0be16afc502c1321d0a7467825e",
+      "fingerprint": "b4ad51908e3a7f7adbea9c0030f71e9a3ccd1cbc909280b7a778c227bb92cd72",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

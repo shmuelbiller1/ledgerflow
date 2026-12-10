@@ -1,5 +1,5 @@
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
 import { Payment } from '../../types';
 import { isPostable } from '../../lib/txFilters';
@@ -13,7 +13,7 @@ import type { EntityMutation, LedgerPostContext, PostableTransaction } from './p
  */
 function documentBookCurrency(workspace: { currency?: string } | undefined, documentCurrency?: string): string {
   const code = bookCurrencyFrom({ currency: documentCurrency || workspace?.currency });
-  if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+  if (!code) throw new BookCurrencyMissingError();
   return code;
 }
 

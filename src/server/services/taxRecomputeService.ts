@@ -6,12 +6,12 @@ import { fallbackTaxAccounts, findTaxDifferences, taxAdjustmentEntry, type TaxDi
 import { formatTzDate } from '../../lib/calendarDate';
 import type { Bill, ChartAccount, Invoice, Transaction } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
-import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
   const code = bookCurrencyFrom(workspace);
-  if (!code) throw new Error(BOOK_CURRENCY_MISSING);
+  if (!code) throw new BookCurrencyMissingError();
   return code;
 }
 

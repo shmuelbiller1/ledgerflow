@@ -48,7 +48,8 @@ export default function DataQualityReportView() {
   const [scope, setScope] = useState<FilterScope>('all');
   const [search, setSearch] = useState('');
 
-  const homeCurrency = workspace?.currency || 'USD';
+  // the book's own currency; '' when it names none, so the checks that need a currency say they could not run
+  const homeCurrency = workspace?.currency || '';
   const workspaceCountry = workspace?.taxProfiles?.books?.place?.country;
 
   const report = useMemo(() => evaluateDataQuality({
@@ -171,6 +172,14 @@ export function DataQualityReportPanel({
           <p className="text-xs text-[var(--muted)]">{reportText('r.bundles-excluded-services-price-only', 'Bundles excluded; services price-only')}</p>
         </div>
       </div>
+
+      {report.skippedChecks.length > 0 && (
+        <div className="p-3 rounded-lg border border-[var(--warning-line,var(--line))] bg-[var(--surface)]" role="status">
+          {report.skippedChecks.map(row => (
+            <p key={row.check} className="text-sm">{reportText('r.check-not-run', 'Not checked')}: <strong>{row.check}</strong> — {row.reason}</p>
+          ))}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
         <label className="flex flex-col gap-1 text-sm">

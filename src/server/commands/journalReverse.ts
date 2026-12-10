@@ -4,12 +4,13 @@ import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 
 /**
- * A reversal keeps the currency of the entry it reverses. An entry that records none cannot be
- * reversed into a guessed dollar: it is refused, naming what is missing.
+ * A reversal keeps the currency of the entry it reverses. An entry written before entries carried one
+ * is in the book's currency, which is known, so it reverses in that. Only a book that names no currency
+ * at all is refused, and it names what is missing rather than guessing dollars.
  */
-function reversalCurrency(currency: unknown, entryId: string): string {
-  const code = bookCurrencyFrom({ currency });
-  if (!code) throw new HttpError(`Entry ${entryId} records no currency, so its reversal cannot say what its amounts are in.`, 409);
+function reversalCurrency(currency: unknown, entryId: string, book: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom({ currency }) || bookCurrencyFrom(book);
+  if (!code) throw new HttpError(`Entry ${entryId} records no currency and its workspace names none, so its reversal cannot say what its amounts are in.`, 409);
   return code;
 }
 import { FieldValue, isWorkspaceMemberData, type DocumentData } from '../db/firestore';
@@ -154,7 +155,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       date: revDate,
       description: `Reversal of ${origData.description || id}`,
       totalAmountCents: origData.totalAmountCents,
-      currency: reversalCurrency(origData.currency, origData.id || id),
+      currency: reversalCurrency(origData.currency, origData.id || id, wsData),
       originalCurrency: origData.originalCurrency,
       exchangeRate: origData.exchangeRate || 1,
       payee: origData.payee,
@@ -191,7 +192,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
         date: replacement.date || revDate,
         description: replacement.description || origData.description,
         totalAmountCents: replacement.totalAmountCents || getAbsoluteTotal(replacement as Transaction),
-        currency: replacement.currency || reversalCurrency(origData.currency, origData.id || id),
+        currency: replacement.currency || reversalCurrency(origData.currency, origData.id || id, wsData),
         originalCurrency: replacement.originalCurrency || origData.originalCurrency,
         exchangeRate: replacement.exchangeRate || origData.exchangeRate || 1,
         payee: replacement.payee || origData.payee,

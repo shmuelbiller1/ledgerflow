@@ -10,3 +10,28 @@ export function bookCurrencyFrom(workspace: { currency?: unknown } | undefined |
 
 /** The same, for the places that must refuse: the message names what the person has to set. */
 export const BOOK_CURRENCY_MISSING = 'Set the workspace currency before this report or document is built: its amounts are kept in it.';
+
+/**
+ * The refusal as an error a route can recognise: a book with no currency cannot answer in money, which
+ * is a state the caller must fix, not a server fault. Routes map it to 409 instead of a 500.
+ */
+export class BookCurrencyMissingError extends Error {
+  readonly status = 409;
+  constructor(readonly detail = BOOK_CURRENCY_MISSING) {
+    super(detail);
+    this.name = 'BookCurrencyMissingError';
+  }
+}
+
+/** Whether a thrown value is this refusal, whatever module instance raised it. */
+export function isBookCurrencyMissing(error: unknown): error is BookCurrencyMissingError {
+  return error instanceof BookCurrencyMissingError
+    || (error instanceof Error && error.name === 'BookCurrencyMissingError');
+}
+
+/** The books' currency, or the 409 refusal. Every money path that must stop goes through this. */
+export function requireBookCurrency(workspace: { currency?: unknown } | undefined | null, detail?: string): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new BookCurrencyMissingError(detail);
+  return code;
+}
