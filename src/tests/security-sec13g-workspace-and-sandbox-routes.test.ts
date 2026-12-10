@@ -120,6 +120,15 @@ const SLICE_G_WORKSPACE_ROUTES: readonly Sec13RouteSpec[] = [
   // contactMergeRoutes.ts (2)
   { label: 'contactMergeRouter POST /merge', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/contacts/merge`, body: () => ({ side: 'customer', keepId: 'c1', mergeId: 'c2' }), refusedRole: 'bookkeeper' },
   { label: 'contactMergeRouter DELETE /:side/:id', method: 'DELETE', path: (ws) => `/api/v1/workspaces/${ws}/contacts/customer/cust_missing?check=1`, refusedRole: 'viewer' },
+
+  // SEC-13(n): savedListRoutes.ts — entityProfileRouter mounted at /:workspaceId/entity-profiles (1)
+  {
+    label: 'entityProfileRouter PUT /',
+    method: 'PUT',
+    path: (ws) => `/api/v1/workspaces/${ws}/entity-profiles`,
+    body: () => ({ profiles: { books: { legalName: 'Main Co LLC' } } }),
+    refusedRole: 'bookkeeper',
+  },
 ];
 
 const SLICE_G_NON_WORKSPACE_AUTHED_ROUTES: readonly Sec13RouteSpec[] = [
@@ -181,7 +190,7 @@ describe('SEC-13(g): workspace, sandbox, command, Plaid, numbering, contact-merg
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
   });
 
-  test('refuses signed-out and forged-JWT callers with 401 across all 57 routes', async () => {
+  test('refuses signed-out and forged-JWT callers with 401 across all 58 routes', async () => {
     await verifyUnauthenticatedGate(baseUrl, [
       ...SLICE_G_WORKSPACE_ROUTES,
       ...SLICE_G_NON_WORKSPACE_AUTHED_ROUTES,
@@ -237,7 +246,7 @@ describe(
       await ctx.close();
     });
 
-    test('enforces cross-workspace and low-role refusals across all 47 workspace-scoped routes', async () => {
+    test('enforces cross-workspace and low-role refusals across all 48 workspace-scoped routes', async () => {
       await verifyCrossWorkspaceAndRoleGates(ctx, SLICE_G_WORKSPACE_ROUTES);
     });
 
@@ -261,6 +270,30 @@ describe(
       assert.equal(numberingA.status, 200);
       const scheduleRes = await ctx.call('GET', '/api/v1/schedule', ctx.tokens.viewerA);
       assert.equal(scheduleRes.status, 200);
+
+      // SEC-13(n): positive accountant save, optimistic revision conflict (409), and URL-param workspaceId precedence
+      const save1 = await ctx.call('PUT', `/api/v1/workspaces/${ctx.wsA}/entity-profiles`, ctx.tokens.accountantA, {
+        workspaceId: ctx.wsB, // spoofed body workspaceId must be overridden by req.params.workspaceId
+        profiles: { books: { legalName: 'Alpha Legal Entity Ltd' } },
+      });
+      assert.equal(save1.status, 200);
+      const rev1 = (save1.json as { revision?: string })?.revision;
+      assert.equal(typeof rev1, 'string');
+
+      const save2 = await ctx.call('PUT', `/api/v1/workspaces/${ctx.wsA}/entity-profiles`, ctx.tokens.ownerA, {
+        profiles: { books: { legalName: 'Alpha Renamed Holdings Ltd' } },
+        revision: rev1,
+      });
+      assert.equal(save2.status, 200);
+
+      const staleSave = await ctx.call('PUT', `/api/v1/workspaces/${ctx.wsA}/entity-profiles`, ctx.tokens.accountantA, {
+        profiles: { books: { legalName: 'Stale Overwrite Attempt' } },
+        revision: rev1,
+      });
+      assert.equal(staleSave.status, 409);
+
+      const wsBSnap = await ctx.db.collection('workspaces').doc(ctx.wsB).get();
+      assert.equal(wsBSnap.data()?.entityProfiles, undefined, 'Foreign workspace wsB must remain untouched by spoofed body workspaceId');
     });
   },
 );
