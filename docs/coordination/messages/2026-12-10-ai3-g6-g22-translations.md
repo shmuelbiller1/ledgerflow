@@ -58,7 +58,7 @@ were; nothing completed was rebuilt. No money code is touched.
   - It says what it cannot see: text built in `src/lib` or on the server, numbers and records.
 - **Tests:** `src/tests/g22-screen-text-coverage.test.tsx` covers the scanner rules, the arithmetic and the panel in
   English and Hebrew. It also checks that the ten G-6 screens have 0 strings left in their own files.
-- **Baseline today** (strings counted on every screen that opens them): 8,823.
+- **Baseline today** (strings counted on every screen that opens them): 8,954.
   - Shared components carry most of them. The Journal grid, for example, is opened by many screens.
   - That is the work list for the next G-6 rounds.
 - **e2e updated for Hebrew pages that are now in Hebrew** (each was asserting English on a Hebrew page):

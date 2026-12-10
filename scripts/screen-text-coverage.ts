@@ -130,7 +130,10 @@ export function scanSource(fileName: string, source: string): { untranslated: Sc
   return { untranslated, inline };
 }
 
-const IMPORT_SPECIFIER = /(?:import|export)\s+(?:type\s+)?(?:[\w*\s{},]+\s+from\s+)?['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+/** Every module a file imports, re-exports or loads lazily (`import('./X')`), read by TypeScript's own pre-pass. */
+function importSpecifiers(source: string): string[] {
+  return ts.preProcessFile(source, true, true).importedFiles.map(ref => ref.fileName);
+}
 
 function resolveModule(fromFile: string, specifier: string): string | undefined {
   if (!specifier.startsWith('.')) return undefined;
@@ -152,8 +155,8 @@ export function screenFiles(root: string, entry: string): string[] {
     if (seen.has(file)) continue;
     seen.add(file);
     const source = fs.readFileSync(file, 'utf8');
-    for (const match of source.matchAll(IMPORT_SPECIFIER)) {
-      const resolved = resolveModule(file, match[1] ?? match[2]);
+    for (const specifier of importSpecifiers(source)) {
+      const resolved = resolveModule(file, specifier);
       if (resolved && resolved.startsWith(components) && !resolved.startsWith(shared) && /\.tsx$/.test(resolved)) queue.push(resolved);
     }
   }
