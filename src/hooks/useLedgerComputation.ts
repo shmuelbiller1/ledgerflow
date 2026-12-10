@@ -10,6 +10,7 @@ import { addDays, addWeeks, addMonths, addYears, format } from 'date-fns';
 import { parseLocalDate } from '../lib/utils';
 import { TransactionQueryEngine } from '../lib/TransactionQueryEngine';
 import { useLedgerCollections } from './useLedgerCollections';
+import { lineLabelText } from '../lib/dimensionUtils';
 
 export function useLedgerComputation(
   transactions: Transaction[] = [], 
@@ -129,8 +130,9 @@ export function useLedgerComputation(
             valB = (b.project || '').toLowerCase();
             break;
           case 'class':
-            valA = (a.lines?.[0]?.class || '').toLowerCase();
-            valB = (b.lines?.[0]?.class || '').toLowerCase();
+            // ARCH-2: by the name people read (a node id shown as its name)
+            valA = ((a.lines?.[0] && lineLabelText(a.lines[0], 'class', dimensionNodes)) || '').toLowerCase();
+            valB = ((b.lines?.[0] && lineLabelText(b.lines[0], 'class', dimensionNodes)) || '').toLowerCase();
             break;
           case 'type':
             valA = (a.type || '').toLowerCase();
@@ -159,7 +161,7 @@ export function useLedgerComputation(
       if (aTime < bTime) return 1;
       return 0;
     });
-  }, [expandedTransactions, sortConfig, bookCurrency]);
+  }, [expandedTransactions, sortConfig, bookCurrency, dimensionNodes]);
 
   // Pre-normalize for speed
   const normalized = useMemo(() => LedgerEngine.normalize(sortedExpandedTransactions), [sortedExpandedTransactions]);

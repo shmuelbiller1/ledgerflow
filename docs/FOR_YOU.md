@@ -7,7 +7,39 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-09 (G-17 migration waiting for the database connector).
+Last updated: 2026-12-10 (ARCH-1 step 2 closed as not practical; G-17 migration still waiting for the database connector).
+
+## 10 Dec — PQ-3: please look at a day of production logs (I can't reach them)
+
+Step 2 of PQ-3 removes the old shared-secret (HS256) sign-in. It needs to know whether any live sign-in still uses it.
+Each such sign-in writes one line to the server log: `[auth] PQ-3: a sign-in used the legacy HS256 shared secret`.
+This session has no access to the Vercel logs. **What I need:** search the production logs since 8 Dec for `PQ-3:`
+and tell me whether anything matches. **Default until then:** the HS256 path stays; nothing is removed.
+
+## 10 Dec — ARCH-2: posted lines are not backfilled (default taken)
+
+ARCH-2 step 3 was meant to stop writing the old `class` / `location` / `project` / `department` fields "once old rows are
+backfilled". A backfill would rewrite posted journal lines in place, which the ledger never does. **Default taken: no
+backfill.** Old rows keep their old fields, and the one reader (`lineLabel`) reads them when the label map has nothing.
+New lines will stop carrying the old fields in step 3.
+While checking this I found that since step 1 the list showed a line's class and location as the label's internal id
+("C1" instead of "Retail"), and the in-place class/location edit was lost. PR #1308 fixes both.
+
+## 10 Dec — ARCH-3: registration thresholds, sales from before an entity's country fact (default taken)
+
+The registration-threshold watch now reads Settings → Facts and checks an entity's facts on each sale's date (PR #1307).
+**Default taken:** the threshold is the one in force on the as-of date. HMRC, for example, compares the last 12 months
+against today's £90,000, even for months before that figure began. But a sale counts toward a country's threshold only if
+the entity's facts put it in that country on the day of the sale. Sales from other days, for example before a move, are
+**shown apart as "Not counted"**, never dropped. If you would rather count them, say so; it is a one-line change.
+
+## 10 Dec — ARCH-1: the rest of the tax resolver stays where it is (default taken)
+
+ARCH-1 asked to move the country choices still inside the line-tax resolver (`resolveLineTax.ts`) into the dated
+rule packs. Checked: it would make every screen that works out a line's tax load all the rule packs, and the
+browser code is 4 KB under its size budget (3305.6 of 3310 KB), so it does not fit. What the resolver still decides
+already reads the same tables the rule packs do, so nothing can disagree. **Default: leave it as it is** and revisit if
+you raise the size budget or the packs move to the server. Say "ARCH-1 move it" to raise the budget for it instead.
 
 ## 9 Dec — one migration to apply: G-17 vendor upload tables (needs the Supabase connector)
 
