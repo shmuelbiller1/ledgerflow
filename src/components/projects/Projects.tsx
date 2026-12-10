@@ -21,6 +21,8 @@ import {
   saveProjectAsTemplateMetadata,
 } from '../../lib/projectTemplates';
 import { ProjectsView } from './ProjectsView';
+import { useUIStore } from '../../stores/useUIStore';
+import ProjectRecordPage from './ProjectRecordPage';
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -270,6 +272,11 @@ function useProjectsModel() {
 export type ProjectsModel = NonNullable<ReturnType<typeof useProjectsModel>>;
 
 export default function Projects() {
+  const requestedId = useUIStore(s => s.focusRecord?.type === 'project' ? s.focusRecord.id : null);
+  return requestedId ? <ProjectRecordPage id={requestedId} /> : <ProjectList />;
+}
+
+function ProjectList() {
   const model = useProjectsModel();
   return <ProjectsView {...model} />;
 }

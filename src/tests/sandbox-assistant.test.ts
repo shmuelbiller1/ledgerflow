@@ -242,6 +242,43 @@ describe('SBX-1 assistant token, read tools and routes (PostgreSQL)', { skip: !u
     assert.deepEqual(sends, ['billing@acme.test'], 'the real email happens once, after the save');
   });
 
+  test('the published Gemini batch tool maps to the atomic sandbox endpoint, not live commands', { timeout: 30_000 }, async t => {
+    const f = await setup(t);
+    const loaded = await f.assistant('GET', '/tools');
+    const [{ functionDeclarations }] = loaded.json.tools as Array<{ functionDeclarations: GeminiToolDeclaration[] }>;
+    assert.ok(functionDeclarations.some(tool => tool.name === 'propose_batch'));
+    assert.ok(functionDeclarations.length <= 25);
+    const callBatch = async (steps: unknown[]) => {
+      const req = sandboxRequestForGeminiCall(f.sandbox.id, { name: 'propose_batch', args: { steps } });
+      assert.equal(req.path, `/api/v1/sandboxes/${f.sandbox.id}/steps/batch`);
+      return call(req.method, req.path, { token: f.token }, req.body);
+    };
+    const bad = await callBatch([
+      { command: 'customer.create', input: { customer: { name: 'Must not survive' } } },
+      { command: 'workspace.addmember', input: { email: 'nobody@example.test' } },
+    ]);
+    assert.notEqual(bad.status, 201);
+    assert.deepEqual((await f.assistant('GET', '')).json.steps, []);
+    const restricted = issueAssistantToken({ sandboxId: f.sandbox.id, personId: f.owner, workspaceId: f.workspaceId, role: 'bookkeeper', aal: 'aal2' });
+    const scopedReq = sandboxRequestForGeminiCall(f.sandbox.id, { name: 'propose_batch', args: { steps: [
+      { command: 'customer.create', input: { customer: { name: 'Must not survive role refusal' } } },
+      { command: 'workspace.budgetcontrol', input: { mode: 'warn' } },
+    ] } });
+    const roleRefusal = await call(scopedReq.method, scopedReq.path, { token: restricted.token }, scopedReq.body);
+    assert.notEqual(roleRefusal.status, 201);
+    assert.deepEqual((await f.assistant('GET', '')).json.steps, []);
+    const good = await callBatch([
+      { command: 'customer.create', input: { customer: { name: 'Alpha' } } },
+      { command: 'customer.create', input: { customer: { name: 'Beta' } } },
+    ]);
+    assert.equal(good.status, 201, JSON.stringify(good.json));
+    assert.deepEqual((good.json.steps as StoredStep[]).map(step => step.state), ['pending', 'pending']);
+    assert.equal(await f.count('customers'), 0);
+    const cannotAccept = await f.assistant('POST', '/accept', { revision: good.json.revision });
+    assert.equal(cannotAccept.status, 404);
+    assert.equal(await f.count('customers'), 0);
+  });
+
   test('Gemini tools draft a create, edit and delete; stored reviews are read-only and the person can partially accept and undo', { timeout: 30_000 }, async t => {
     const f = await setup(t);
     const customer = live.doc(`customers/${f.id('old')}`);

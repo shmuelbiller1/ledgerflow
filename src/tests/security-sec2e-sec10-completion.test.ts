@@ -133,7 +133,7 @@ function seedTwoTenantFixture(db: MemoryDb) {
     id: 'pay-a-unapplied',
     workspaceId: wsA,
     uid: ownerA.uid,
-    direction: 'inbound',
+    direction: 'received',
     customerId: 'cust-a',
     entityName: 'Alpha Customer',
     paymentDate: '2026-11-12',
@@ -232,7 +232,7 @@ function seedTwoTenantFixture(db: MemoryDb) {
     id: 'pay-b',
     workspaceId: wsB,
     uid: ownerB.uid,
-    direction: 'inbound',
+    direction: 'received',
     customerId: 'cust-b',
     entityName: 'Beta Customer',
     paymentDate: '2026-11-12',
@@ -291,7 +291,10 @@ function seedTwoTenantFixture(db: MemoryDb) {
     linkedCollection: 'bills',
     linkedId: 'bill-b',
   });
-  seedDoc(db, 'tasks', 'task-b', {
+  seedDoc(db, 'documents', 'task-b', {
+    kind: 'task',
+    assignee: ownerB.uid,
+    createdBy: ownerB.uid,
     id: 'task-b',
     workspaceId: wsB,
     title: 'Close Beta November books',
@@ -302,7 +305,9 @@ function seedTwoTenantFixture(db: MemoryDb) {
     workspaceId: wsB,
     question: 'Please upload receipt for BILL-B-1',
     status: 'open',
-    replies: [],
+    askedBy: ownerB.uid,
+    transactionId: 'tx-b-posted',
+    messages: [],
   });
 
   return { wsA, wsB, ownerA, viewerA, bookkeeperA, ownerB };
@@ -317,7 +322,6 @@ async function snapshotWorkspaceB(db: MemoryDb, wsB: string): Promise<string> {
     'bankLines',
     'transactions',
     'documents',
-    'tasks',
     'clientQueries',
     'auditLogs',
     'outboxEvents',
@@ -331,7 +335,7 @@ async function snapshotWorkspaceB(db: MemoryDb, wsB: string): Promise<string> {
 }
 
 describe('SEC-2e & SEC-10 completion', () => {
-  test('parent-child and wrong-object cross-workspace mutations are refused across all 8 record classes with zero Beta side effects', async () => {
+  test('parent-child and wrong-object cross-workspace mutations are refused across seven persisted record classes with zero Beta side effects', async () => {
     const db = new MemoryDb();
     const { wsA, wsB, ownerA } = seedTwoTenantFixture(db);
     const asFirestore = db as unknown as Firestore;
@@ -410,6 +414,12 @@ describe('SEC-2e & SEC-10 completion', () => {
         runnerDeps,
       );
       assert.equal(outcome.ok, false, `expected cross-workspace refusal for ${attempt.label}`);
+      if (attempt.command === 'document.save') {
+        assert.equal(outcome.status, 409);
+        assert.equal(!outcome.ok && outcome.code, 'LINK_TARGET_NOT_FOUND');
+      } else {
+        assert.ok([403, 404].includes(outcome.status), `${attempt.label}: ownership refusal required, got ${JSON.stringify(outcome)}`);
+      }
     }
 
     assert.equal(audits.length, 0, 'refused cross-workspace mutations must write zero audit logs');
