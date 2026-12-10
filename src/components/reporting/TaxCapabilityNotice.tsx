@@ -9,6 +9,11 @@ import { fill, useSharedReportText } from './reportTextShared';
 interface Props {
   screenId: string;
   profiles?: TaxProfiles | null;
+  /**
+   * C-55: paper only. A screen that prints just its own sheet (`printElementById`) leaves the shell's badge off the
+   * page; it puts this one line inside the sheet instead, hidden on screen so the screen still shows one badge.
+   */
+  printOnly?: boolean;
 }
 
 /**
@@ -17,7 +22,7 @@ interface Props {
  * counts include the facts kept directly (C-56's Settings → Facts), so verifying one there lowers
  * the declared count here, and the button opens that screen to do it.
  */
-export default function TaxCapabilityNotice({ screenId, profiles }: Props) {
+export default function TaxCapabilityNotice({ screenId, profiles, printOnly = false }: Props) {
   const reportText = useSharedReportText();
   const goToPage = useUIStore(s => s.goToPage);
   const directFacts = useAuthStore(s => s.getCurrentWorkspace()?.factSources);
@@ -35,6 +40,14 @@ export default function TaxCapabilityNotice({ screenId, profiles }: Props) {
     : level === 'reviewed'
       ? reportText('r.cap.summary.reviewed', 'Reviewed by an accountant — confirm no entries changed since review before filing.')
       : reportText('r.cap.summary.calc', 'Check these figures with an accountant before filing with a tax authority.');
+
+  if (printOnly) {
+    return (
+      <p data-testid="tax-capability-print" className="hidden print:block text-xs text-[var(--text)]">
+        <strong>{badge}</strong> — {summary}
+      </p>
+    );
+  }
 
   return (
     <div data-testid="tax-capability-notice" className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs space-y-1.5">

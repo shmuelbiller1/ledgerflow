@@ -8,7 +8,8 @@ import { brandColor, LOGO_DATA_URL, MAX_LOGO_BYTES } from '../../lib/branding';
 import type { BrandedDocument, WorkspaceBranding } from '../../lib/branding';
 import { brandingForLabels, type BrandingProfiles } from '../../lib/entityBranding';
 import { documentEntityLabels } from '../../lib/tax/ilVatReturn';
-import { drawLine, wrapText } from './pdfText';
+import { drawLine, placeOnPage, wrapText } from './pdfText';
+import { FRAME_FOOTER_SPACE, drawReportFooters, drawReportHeader } from './pdfFrame';
 import { DOCUMENT_WORDS, type DocumentLanguage, type DocumentWords } from '../../lib/documentLanguage';
 import { splitTrimmedLines } from '../../lib/textShape';
 import { registrationsOn, type TaxProfile } from '../../lib/tax/profile';
@@ -60,6 +61,8 @@ export interface PdfDocument {
   depositCents?: number;
   /** AUD-01: the period a statement covers, printed with it */
   period?: { startDate: string; endDate: string };
+  /** C-78: a statement for one entity prints its name; no name = the documents that carry no entity label */
+  entity?: { name?: string };
   /** `saleReceipt` (K-03): an invoice paid on the spot, titled as a receipt */
   metadata?: { saleReceipt?: boolean; /** IL-6 */ ilAllocationNumber?: string };
   /** K-04: an estimate the customer accepted prints as a sales order, with their reference */
@@ -156,8 +159,6 @@ function logoBytes(dataUrl?: string): Buffer | undefined {
   return bytes.length > 0 && bytes.length <= MAX_LOGO_BYTES ? bytes : undefined;
 }
 
-/** A4 in points: the default page, and the one `placeOnPage` mirrors on when no page is passed. */
-const A4 = PAGE_SIZES.a4;
 
 const STAMPED: ReadonlySet<PdfDocumentType> = new Set(['invoice', 'estimate', 'creditNote', 'purchaseOrder', 'bill', 'vendorCredit']);
 
@@ -222,6 +223,7 @@ export function layoutDocumentPdf(
     meta.push([type === 'estimate' ? words.validUntil : type === 'purchaseOrder' ? words.deliverBy : words.due, clean(doc.dueDate, 10)]);
   }
   if (type === 'statement' && doc.period) meta.push([words.period, `${clean(doc.period.startDate, 10)} – ${clean(doc.period.endDate, 10)}`]);
+  if (type === 'statement' && doc.entity) meta.push([words.entity, clean(doc.entity.name, 120) || words.noEntityLabel]);
   if (type === 'invoice' && doc.paymentTerms) meta.push([words.terms, words.paymentTerms(doc.paymentTerms) || clean(doc.paymentTerms, 40)]);
   if (type === 'invoice' && doc.metadata?.ilAllocationNumber) meta.push([words.allocationNumber, clean(doc.metadata.ilAllocationNumber, 12)]);
   const salesOrder = type === 'estimate' && Boolean(doc.orderedAt);
@@ -300,18 +302,10 @@ function statementEntryText(entry: PdfLine['entry'], words: DocumentWords): stri
   return [clean(entry.date, 10), words.statementEntry(clean(entry.type, 60)), clean(entry.reference, 60)].filter(Boolean).join(' ');
 }
 
-/**
- * J-16: where a block of `width` that starts at `x` on a left-to-right page goes on a mirrored one, and
- * which way its text is aligned there. The left-to-right page is unchanged.
- */
-export function placeOnPage(direction: 'ltr' | 'rtl', x: number, width: number, align: 'left' | 'right' | 'center' = 'left',
-  pageWidth: number = A4.width): { x: number; align: 'left' | 'right' | 'center' } {
-  if (direction === 'ltr') return { x, align };
-  return { x: pageWidth - x - width, align: align === 'left' ? 'right' : align === 'right' ? 'left' : 'center' };
-}
+/** J-16: mirrors a block for a right-to-left page (pdfText.ts; shared with the report frame, C-88). */
+export { placeOnPage };
 
 const FONT_DIR = path.join(process.cwd(), 'src/server/assets/fonts');
-const FOOTER_SPACE = 36;
 
 export function fonts(): { body: string; bold: string } | null {
   const body = path.join(FONT_DIR, 'DejaVuSans.ttf');
@@ -352,34 +346,13 @@ export async function generateDocumentPdf(
     pdf.on('error', reject);
   });
 
-  // --- header: logo, company and address on the left; title and document details on the right
-  // (Y-11: "bold" puts it on a band of the brand colour across the top, in white)
-  const banded = layout.style === 'bold';
-  pdf.font(bold).fontSize(16);
-  const nameLines = wrapText(pdf, latin(layout.company.name), 260);
-  const headerBottom = Math.max(40 + (layout.logo ? 68 : 0) + nameLines.length * 20 + layout.company.addressLines.length * 12, 40 + 28 + layout.meta.length * 13);
-  if (banded) pdf.rect(0, 0, PAGE.width, headerBottom + 10).fill(layout.color);
-  const onBand = (fallback: () => unknown) => (banded ? pdf.fillColor('#FFFFFF') : fallback());
-  let left = 40;
-  if (layout.logo) {
-    const at = placeOnPage(layout.direction, PAGE.margin, 150, 'left', PAGE.width);
-    try { pdf.image(layout.logo, at.x, left, { fit: [150, 60], ...(at.align === 'right' ? { align: 'right' as const } : {}) }); left += 68; } catch { /* unreadable image: no logo */ }
-  }
-  pdf.font(bold).fontSize(16); onBand(ink);
-  for (const line of nameLines) { text(line, PAGE.margin, left, 260); left += 20; }
-  pdf.font(body).fontSize(9); onBand(muted);
-  for (const line of layout.company.addressLines) { text(line, PAGE.margin, left, 260); left += 12; }
-
-  let right = 40;
-  pdf.font(bold).fontSize(20); onBand(layout.style === 'minimal' ? ink : brand);
-  text(layout.title, 320, right, RIGHT - 320, 'right'); right += 28;
-  pdf.font(body).fontSize(9); onBand(ink);
-  for (const [label, value] of layout.meta) { text(`${label}: ${value}`, 320, right, RIGHT - 320, 'right'); right += 13; }
-
-  let y = Math.max(left, right) + 12;
-  if (banded) y += 8;
-  else pdf.moveTo(PAGE.margin, y).lineTo(RIGHT, y).lineWidth(1).strokeColor(layout.style === 'minimal' ? '#D1D5DB' : layout.color).stroke();
-  y += 12;
+  // --- header: logo, company and address on the left; title and document details on the right (C-88: the one
+  // report frame every server PDF shares, pdfFrame.ts)
+  const frameFonts = { body, bold, latin };
+  let y = drawReportHeader(pdf, PAGE, frameFonts, {
+    company: layout.company.name, companyLines: layout.company.addressLines, title: layout.title, meta: layout.meta,
+    color: layout.color, style: layout.style, logo: layout.logo, direction: layout.direction,
+  });
   // J-16 / Codex on #973 / H-11: the recipient block is measured at the size and face it is drawn in, so a
   // long name or address wraps inside the column instead of running on. (Measured in the body face on purpose:
   // the subsetted bold face has no single-byte encoding, and measuring in it returned a nonsense width, which
@@ -400,7 +373,7 @@ export async function generateDocumentPdf(
   y += 10;
 
   // --- the lines, over as many pages as needed
-  const bottom = PAGE.height - PAGE.margin - FOOTER_SPACE;
+  const bottom = PAGE.height - PAGE.margin - FRAME_FOOTER_SPACE;
   const descWidth = layout.balanceColumn ? 230 : 300;
   // a statement's amount moves left to make room for the balance after each row
   const amountX = layout.balanceColumn ? 290 : 420;
@@ -479,23 +452,15 @@ export async function generateDocumentPdf(
     }
   }
 
-  // --- footer and page numbers on every page
-  const range = pdf.bufferedPageRange();
-  for (let i = range.start; i < range.start + range.count; i++) {
-    pdf.switchToPage(i);
-    pdf.page.margins.bottom = 0;
-    const fy = PAGE.height - PAGE.margin + 10;
-    pdf.font(body).fontSize(8); muted();
-    if (layout.footer) text(layout.footer, PAGE.margin, fy, 380);
-    text(layout.words.page(i - range.start + 1, range.count), RIGHT - 100, fy, 100, 'right');
-    if (layout.watermark) {
-      pdf.save();
-      pdf.rotate(-30, { origin: [PAGE.width / 2, PAGE.height / 2] });
-      pdf.font(bold).fontSize(110).fillColor(layout.watermark === 'PAID' ? '#047857' : '#B91C1C').fillOpacity(0.1);
-      pdf.text(latin(layout.words.watermark[layout.watermark as 'DRAFT' | 'VOID' | 'PAID'] || layout.watermark), 0, PAGE.height / 2 - 60, { width: PAGE.width, align: 'center', lineBreak: false });
-      pdf.restore();
-    }
-  }
+  // --- footer and page numbers on every page (C-88: the shared frame), the watermark across each
+  drawReportFooters(pdf, PAGE, frameFonts, { footer: layout.footer, page: layout.words.page, direction: layout.direction }, () => {
+    if (!layout.watermark) return;
+    pdf.save();
+    pdf.rotate(-30, { origin: [PAGE.width / 2, PAGE.height / 2] });
+    pdf.font(bold).fontSize(110).fillColor(layout.watermark === 'PAID' ? '#047857' : '#B91C1C').fillOpacity(0.1);
+    pdf.text(latin(layout.words.watermark[layout.watermark as 'DRAFT' | 'VOID' | 'PAID'] || layout.watermark), 0, PAGE.height / 2 - 60, { width: PAGE.width, align: 'center', lineBreak: false });
+    pdf.restore();
+  });
   pdf.end();
   return done;
 }

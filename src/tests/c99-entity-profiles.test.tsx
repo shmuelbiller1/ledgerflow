@@ -16,11 +16,14 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EntityProfileSettings from '../components/platform/settings/EntityProfileSettings';
 import { entityProfilesSaveCommand } from '../server/commands/entityProfiles';
-import { entityProfilesProblem, compactEntityProfiles } from '../lib/entityProfiles';
+import { entityProfilesProblem, compactEntityProfiles, entityLogoBytes, entityProfilesRevision, removedEntityProfiles, MAX_TOTAL_LOGO_BYTES } from '../lib/entityProfiles';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
 import { api, settingsScreenHarness } from './helpers/settingsScreenHarness';
 import type { EntityProfiles } from '../lib/entityProfiles';
+import type { Firestore } from '../server/db/firestore';
+import { EntityProfileError, setEntityProfiles } from '../server/services/entityProfileService';
+import { MockTransactionalDb } from './helpers/mockTransactionalDb';
 
 const harness = settingsScreenHarness();
 function profiles(value: EntityProfiles) { harness.keep({ entityProfiles: value }); }
@@ -34,9 +37,50 @@ test('the model accepts a full profile and refuses what must never be stored', (
   assert.equal(entityProfilesProblem({ books: { legalName: 'Acme Ltd', taxIds: [{ country: 'IL', kind: 'vat', value: '123456789' }], address: { line1: '1 Rothschild Blvd', city: 'Tel Aviv' }, logoDataUrl: 'data:image/png;base64,AAAA' } }), null);
   assert.match(String(entityProfilesProblem({ books: { taxIds: [{ country: 'il', kind: 'vat', value: '1' }] } })), /two uppercase letters/);
   assert.match(String(entityProfilesProblem({ books: { logoDataUrl: 'javascript:alert(1)' } })), /PNG or JPEG/);
-  assert.match(String(entityProfilesProblem({ books: { address: { line1: '' } } })), /street line/);
+  // an address that keeps a city but has no street line is refused by name, not dropped without a word
+  assert.match(String(entityProfilesProblem({ books: { address: { line1: '', city: 'Tel Aviv' } } })), /street line/);
   // blanks are dropped, not stored: an emptied field clears itself
   assert.deepEqual(compactEntityProfiles({ books: { legalName: '  ', taxIds: [], address: { line1: '' } } }), {});
+});
+
+test('AI #1 audit of #1277: "leave a field empty to clear it" holds through the check, not only through compaction', () => {
+  // a blank added tax-id row, and a tax id emptied to remove it, clear instead of being refused for the country
+  assert.equal(entityProfilesProblem({ books: { legalName: 'Acme Ltd', taxIds: [{ country: '', kind: 'vat', value: '' }] } }), null);
+  assert.equal(entityProfilesProblem({ books: { legalName: 'Acme Ltd', taxIds: [{ country: 'IL', kind: 'vat', value: '123' }, { country: 'IL', kind: 'company', value: '   ' }] } }), null);
+  // an address emptied of every line clears; so does a profile emptied of everything
+  assert.equal(entityProfilesProblem({ books: { legalName: 'Acme Ltd', address: { line1: '', city: '', postalCode: '  ' } } }), null);
+  assert.equal(entityProfilesProblem({ labels: { 'world:World A': { legalName: '', taxIds: [], address: { line1: '' } } } }), null);
+  assert.deepEqual(compactEntityProfiles({ books: { legalName: 'Acme Ltd', taxIds: [{ country: '', kind: 'vat', value: '' }], address: { line1: '' } } }), { books: { legalName: 'Acme Ltd' } });
+  // what is checked is still checked: wrong types and lower-case countries on a kept tax id are refused
+  assert.match(String(entityProfilesProblem({ books: { taxIds: [{ country: 'il', kind: 'vat', value: '1' }] } })), /two uppercase letters/);
+  assert.ok(entityProfilesProblem({ books: { legalName: 42 } }));
+});
+
+test('AI #1 audit of #1277: label keys are "dimension:node", and all logos together stay under the request limit', () => {
+  assert.match(String(entityProfilesProblem({ labels: { nocolon: { legalName: 'X' } } })), /dimension:node/);
+  assert.match(String(entityProfilesProblem({ labels: { ':World A': { legalName: 'X' } } })), /dimension:node/);
+  assert.match(String(entityProfilesProblem({ labels: { 'world:': { legalName: 'X' } } })), /dimension:node/);
+  assert.equal(entityProfilesProblem({ labels: { 'property:A/C1': { legalName: 'X' } } }), null);
+  // 190 KB each: two fit, three (570 KB) pass the per-logo cap but not the workspace's 512 KB
+  const logo = `data:image/png;base64,${'A'.repeat(Math.ceil(190 * 1024 * 4 / 3))}`;
+  assert.ok(entityLogoBytes({ books: { logoDataUrl: logo } }) >= 190 * 1024);
+  assert.equal(entityProfilesProblem({ books: { logoDataUrl: logo }, labels: { 'world:A': { logoDataUrl: logo } } }), null);
+  const three = { books: { logoDataUrl: logo }, labels: { 'world:A': { logoDataUrl: logo }, 'world:B': { logoDataUrl: logo } } };
+  assert.match(String(entityProfilesProblem(three)), new RegExp(`at most ${MAX_TOTAL_LOGO_BYTES / 1024} KB`));
+  // and what is accepted fits the server's 1 MB JSON body with room to spare
+  const accepted = { books: { logoDataUrl: logo }, labels: { 'world:A': { logoDataUrl: logo } } };
+  assert.ok(JSON.stringify({ profiles: accepted }).length < 1024 * 1024 * 0.75);
+});
+
+test('AI #1 audit of #1277: the revision is the same for the same profiles and names what a save would remove', () => {
+  const a = { books: { legalName: 'Acme Ltd' }, labels: { 'world:A': { legalName: 'A Ltd' }, 'world:B': { legalName: 'B Ltd' } } };
+  const reordered = { labels: { 'world:B': { legalName: 'B Ltd' }, 'world:A': { legalName: ' A Ltd ' } }, books: { legalName: 'Acme Ltd', taxIds: [] } };
+  assert.equal(entityProfilesRevision(a), entityProfilesRevision(reordered), 'blanks and key order do not change the revision');
+  assert.notEqual(entityProfilesRevision(a), entityProfilesRevision({ ...a, books: { legalName: 'Acme Limited' } }));
+  assert.match(entityProfilesRevision({}), /^[0-9a-f]{16}$/);
+  // an API caller sending only the books would drop both label profiles: the preview names them
+  assert.deepEqual(removedEntityProfiles(a, { books: { legalName: 'Acme Ltd' } }), ['world:A', 'world:B']);
+  assert.deepEqual(removedEntityProfiles(a, a), []);
 });
 
 test('the saved profile is stated in words: legal name, tax ids, address and logo', () => {
@@ -120,4 +164,25 @@ test('the screen is Hebrew when the app is Hebrew', () => {
   fireEvent.click(screen.getByTestId('entity-profile-edit'));
   assert.ok(screen.getByTestId('entity-profile-form'));
   assert.match(screen.getByTestId('entity-profile-save').textContent || '', /שמור פרופיל/);
+});
+
+test('AI #1 audit of #1277: the server refuses a save made from an old revision (409) and returns the new one', async () => {
+  const mock = new MockTransactionalDb();
+  const db = mock as unknown as Firestore;
+  const stored = { labels: { 'world:A': { legalName: 'A Ltd' }, 'world:B': { legalName: 'B Ltd' } } };
+  mock.data.set('workspaces/c99-cas', { uid: 'owner-1', roles: {}, entityProfiles: stored });
+  const read = entityProfilesRevision(stored);
+  // someone else saves B in between
+  const first = await setEntityProfiles(db, { workspaceId: 'c99-cas', uid: 'owner-1', profiles: { labels: { ...stored.labels, 'world:B': { legalName: 'B Limited' } } }, revision: read });
+  assert.notEqual(first.revision, read);
+  // the slower editor, still holding the old revision, is refused and nothing changes
+  await assert.rejects(
+    setEntityProfiles(db, { workspaceId: 'c99-cas', uid: 'owner-1', profiles: { labels: { ...stored.labels, 'world:A': { legalName: 'A Limited' } } }, revision: read }),
+    (error: unknown) => error instanceof EntityProfileError && error.status === 409,
+  );
+  assert.equal((mock.data.get('workspaces/c99-cas') as { entityProfiles: EntityProfiles }).entityProfiles.labels?.['world:B']?.legalName, 'B Limited');
+  assert.equal((mock.data.get('workspaces/c99-cas') as { entityProfiles: EntityProfiles }).entityProfiles.labels?.['world:A']?.legalName, 'A Ltd');
+  // with the current revision the save goes through
+  await setEntityProfiles(db, { workspaceId: 'c99-cas', uid: 'owner-1', profiles: { labels: { 'world:A': { legalName: 'A Limited' }, 'world:B': { legalName: 'B Limited' } } }, revision: first.revision });
+  assert.equal((mock.data.get('workspaces/c99-cas') as { entityProfiles: EntityProfiles }).entityProfiles.labels?.['world:A']?.legalName, 'A Limited');
 });
