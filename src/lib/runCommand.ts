@@ -102,7 +102,7 @@ async function fetchCommandResponse(request: Omit<CommandRequest<unknown>, 'pars
     // a refusal's body is sometimes not JSON at all (an HTML error page from a proxy); the status
     // is the part that matters, so read the body best-effort
     const refusal = await res.json().catch(() => ({}));
-    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'), requestIdOf(res));
+    throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'), requestIdOf(res, refusal));
   }
   return res;
 }
@@ -178,17 +178,21 @@ export async function runWrite<T = CommandBody>(request: CommandRequest<Record<s
 }
 
 /**
- * F-22: the server already gives every answer an `x-request-id` (`requestContext`). Keep it on the
- * error so the person can quote it to support and the log line can be found; a response with no
- * readable headers (a test stub, a cut connection) simply carries nothing.
+ * F-22: the server gives every answer an `x-request-id` (`requestContext`) and echoes `requestId`
+ * in JSON error bodies (`sendError` / `commandExecutor`). Keep it on the error so the person can
+ * quote it to support and the log line can be found, even when a proxy or CORS boundary hides
+ * custom headers; a response with neither header nor body id simply carries nothing.
  */
-function requestIdOf(res: Response): string | undefined {
+function requestIdOf(res: Response, body?: unknown): string | undefined {
   try {
     const headers = (res as { headers?: { get?: (name: string) => string | null } }).headers;
-    return headers?.get?.('x-request-id') || undefined;
+    const fromHeader = headers?.get?.('x-request-id');
+    if (typeof fromHeader === 'string' && fromHeader.trim()) return fromHeader.trim();
   } catch {
-    return undefined;
+    // fall through to JSON body fallback
   }
+  const fromBody = (body as { requestId?: unknown } | null | undefined)?.requestId;
+  return typeof fromBody === 'string' && fromBody.trim() ? fromBody.trim() : undefined;
 }
 
 /**

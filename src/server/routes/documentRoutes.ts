@@ -173,7 +173,8 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
       // id is a customer or vendor
       let statement: Awaited<ReturnType<typeof loadStatement>>;
       try {
-        statement = await loadStatement(db, workspaceId, id, { startDate: statementDate(req.query.startDate), endDate: statementDate(req.query.endDate) });
+        // C-78: `entity` scopes the statement to one entity label, as the screen's picker does (⚠️ AI #1 lane, strong review)
+        statement = await loadStatement(db, workspaceId, id, { startDate: statementDate(req.query.startDate), endDate: statementDate(req.query.endDate), entity: statementDate(req.query.entity) });
       } catch (err) {
         // AUD-01: a period that is not real dates is refused, as the screen and the JSON refuse it
         if (err instanceof StatementScopeError) return res.status(400).json({ status: 'error', message: err.message });
@@ -181,7 +182,8 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
       }
       if (!statement) return res.status(404).json({ status: 'error', message: 'Contact not found' });
       docData = statement.pdf;
-      style = { language: documentLanguage(workspace.branding, statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) };
+      // C-78: a by-entity statement speaks its entity's language (AUP-01 label branding; the books' when it sets none)
+      style = { language: documentLanguage(labelBranding(statement.pdf, workspace), statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) };
     }
 
     const preview = req.query.preview === '1' || req.query.preview === 'true';

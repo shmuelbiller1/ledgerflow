@@ -48,6 +48,7 @@ if (!reusable) {
       "src/tests/money-mutation-hourly.test.ts",
       "src/tests/tax-codes.test.ts",
       "src/tests/money-mutation-currency.test.ts",
+      "src/tests/odoo-gap-tax-allocation-mutation.test.ts",
     ],
     outdir: staging,
     outExtension: { ".js": ".mjs" },
@@ -73,6 +74,7 @@ if (!reusable) {
     "money-mutation-hourly.test.mjs",
     "tax-codes.test.mjs",
     "money-mutation-currency.test.mjs",
+    "odoo-gap-tax-allocation-mutation.test.mjs",
   ])
     await rename(`${staging}/${name}`, `${directory}/${name}`);
   await writeFile(`${staging}/inputs.json`, JSON.stringify(inputs));
@@ -88,6 +90,7 @@ const child = spawn(
     `${directory}/money-mutation-hourly.test.mjs`,
     `${directory}/tax-codes.test.mjs`,
     `${directory}/money-mutation-currency.test.mjs`,
+    `${directory}/odoo-gap-tax-allocation-mutation.test.mjs`,
   ],
   {
     stdio: "inherit",

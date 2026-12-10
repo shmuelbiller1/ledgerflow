@@ -17,6 +17,9 @@ function chosenPaper(paper?: PrintPaper): PrintPaper {
   }
 }
 
+/** A statement's period and, for C-78, the one entity label it is for (left out = the whole account). */
+export interface StatementPdfScope { startDate?: string; endDate?: string; entity?: string }
+
 /** Every document the server can print (documentRoutes.ts PDF_TYPES; BA-08). */
 export type PdfDocumentKind = 'invoice' | 'estimate' | 'creditNote' | 'payment' | 'statement' | 'purchaseOrder' | 'bill' | 'vendorCredit' | 'cheque';
 
@@ -24,7 +27,7 @@ async function requestDocumentPdfResponse(
   type: PdfDocumentKind,
   id: string,
   workspaceId: string,
-  period?: { startDate?: string; endDate?: string },
+  period?: StatementPdfScope,
   options?: { preview?: boolean; paper?: PrintPaper }
 ): Promise<Response> {
   if (!workspaceId) throw new Error('Workspace ID is required to generate PDF');
@@ -39,6 +42,7 @@ async function requestDocumentPdfResponse(
   const query = new URLSearchParams({ workspaceId });
   if (period?.startDate) query.set('startDate', period.startDate);
   if (period?.endDate) query.set('endDate', period.endDate);
+  if (period?.entity) query.set('entity', period.entity);
   if (options?.preview) query.set('preview', '1');
   query.set('paper', chosenPaper(options?.paper));
   const res = await fetch(`/api/v1/documents/${type}/${encodeURIComponent(id)}/pdf?${query}`, {
@@ -57,7 +61,7 @@ export async function fetchDocumentPdfBlob(
   type: PdfDocumentKind,
   id: string,
   workspaceId: string,
-  period?: { startDate?: string; endDate?: string },
+  period?: StatementPdfScope,
   options?: { preview?: boolean; paper?: PrintPaper }
 ): Promise<Blob> {
   const res = await requestDocumentPdfResponse(type, id, workspaceId, period, options);
@@ -68,7 +72,7 @@ export async function fetchDocumentPdfPreview(
   type: PdfDocumentKind,
   id: string,
   workspaceId: string,
-  period?: { startDate?: string; endDate?: string }
+  period?: StatementPdfScope
 ): Promise<{ blob: Blob; previewOnly: boolean }> {
   const res = await requestDocumentPdfResponse(type, id, workspaceId, period, { preview: true });
   const previewOnly = res.headers?.get?.('X-Preview-Only') === '1';
@@ -80,7 +84,7 @@ export async function downloadDocumentPdf(
   id: string,
   workspaceId: string,
   filename?: string,
-  period?: { startDate?: string; endDate?: string }
+  period?: StatementPdfScope
 ): Promise<void> {
   const toastId = toast.loading('Generating document PDF...');
   try {

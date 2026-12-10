@@ -9,23 +9,42 @@ import { safeConfirm } from '../../lib/utils';
 interface Result { sent: Array<{ name: string }>; skipped: Array<{ name: string; reason: string }>; failed: Array<{ name: string; message: string }> }
 
 /**
+ * C-78: what one send covers. Left out, every active customer's whole-account statement for this year
+ * (BE-07). The statement screen passes its customer, its period and its entity, so the e-mailed PDF is
+ * the statement on screen.
+ */
+export interface StatementEmailScope {
+  customerIds?: string[];
+  startDate?: string;
+  endDate?: string;
+  entity?: string;
+}
+
+/**
  * Email statements (BE-07): every active customer with something open gets their statement PDF by
  * email ("statement" template in Settings → Emails). Who was skipped, and why, is listed after.
  */
-export default function EmailStatementsButton({ className }: { className?: string }) {
+export default function EmailStatementsButton({ className, scope, label, confirmText }: {
+  className?: string;
+  scope?: StatementEmailScope;
+  /** the button's words (the statement screen passes them in the reader's language) */
+  label?: string;
+  confirmText?: string;
+}) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const role = useCurrentRole();
   const [busy, setBusy] = useState(false);
   if (!workspaceId || role === 'viewer') return null;
 
   const run = async () => {
-    if (!safeConfirm('Email a statement to every active customer with an open balance?')) return;
+    if (!safeConfirm(confirmText || 'Email a statement to every active customer with an open balance?')) return;
     setBusy(true);
     try {
       const data = await runCommand<Partial<Result>>({
         path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/emails/statements`,
         method: 'POST',
-        body: {},
+        // only the parts given: an empty body is the whole BE-07 run, as before
+        body: Object.fromEntries(Object.entries(scope || {}).filter(([, value]) => value !== undefined && value !== '')),
       });
       const sent = data.sent || [];
       toast.success(sent.length ? `${sent.length} statement${sent.length === 1 ? '' : 's'} emailed` : 'No statements to send',
@@ -41,7 +60,7 @@ export default function EmailStatementsButton({ className }: { className?: strin
   return (
     <button type="button" disabled={busy} onClick={run}
       className={className || 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)] disabled:opacity-50'}>
-      <Mail aria-hidden="true" className="w-3.5 h-3.5" /> {busy ? 'Sending…' : 'Email statements'}
+      <Mail aria-hidden="true" className="w-3.5 h-3.5" /> {busy ? 'Sending…' : label || 'Email statements'}
     </button>
   );
 }
