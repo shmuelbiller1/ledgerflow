@@ -1,10 +1,9 @@
 import type { RecordRef } from './recordLinks';
-import type { Transaction, Invoice, Bill, RecurringTransaction, ChartAccount, InventoryItem, BankStatementLine, Customer, Vendor, Project, Estimate, Payment, CreditNote, VendorCredit, FixedAsset, JournalEntry, TaxRate } from '../types';
+import type { Transaction, Invoice, Bill, RecurringTransaction, ChartAccount, InventoryItem, BankStatementLine, Customer, Vendor, Project, JournalEntry, TaxRate } from '../types';
 interface RecordCollections {
   transactions: Transaction[]; invoices: Invoice[]; bills: Bill[]; recurring?: RecurringTransaction[]; accounts: ChartAccount[];
   inventory?: InventoryItem[]; bankLines?: BankStatementLine[]; customers?: Customer[]; vendors?: Vendor[]; projects?: Project[];
-  workspaceId?: string | null; estimates?: Estimate[]; payments?: Payment[]; creditNotes?: CreditNote[]; vendorCredits?: VendorCredit[];
-  assets?: FixedAsset[]; loans?: import('./loans').Loan[]; journalEntries?: JournalEntry[]; taxRates?: TaxRate[];
+  workspaceId?: string | null; journalEntries?: JournalEntry[]; taxRates?: TaxRate[];
 }
 // A cached record is a label source only if it belongs to the current book. Some collections can
 // lag a workspace switch, and missing workspace metadata is not evidence that it is safe to show.
@@ -22,13 +21,13 @@ export function recentRecordLabel(record: RecordRef, data: RecordCollections): s
     case 'customer': return data.customers?.find(item => item.id === record.id)?.name || `Customer ${record.id}`;
     case 'vendor': return data.vendors?.find(item => item.id === record.id)?.name || `Vendor ${record.id}`;
     case 'project': return data.projects?.find(item => item.id === record.id)?.name || `Project ${record.id}`;
-    case 'estimate': return `Estimate ${inBook(data.estimates, record.id, data.workspaceId)?.number || record.id}`;
+    case 'estimate': return `Estimate ${record.id}`;
     case 'purchaseOrder': return `Purchase order ${record.id}`;
-    case 'payment': return `Payment ${inBook(data.payments, record.id, data.workspaceId)?.number || record.id}`;
-    case 'creditNote': return `Credit note ${inBook(data.creditNotes, record.id, data.workspaceId)?.number || record.id}`;
-    case 'vendorCredit': return `Vendor credit ${inBook(data.vendorCredits, record.id, data.workspaceId)?.number || record.id}`;
-    case 'asset': return inBook(data.assets, record.id, data.workspaceId)?.name || `Asset ${record.id}`;
-    case 'loan': return inBook(data.loans, record.id, data.workspaceId)?.lender || `Loan ${record.id}`;
+    case 'payment': return `Payment ${record.id}`;
+    case 'creditNote': return `Credit note ${record.id}`;
+    case 'vendorCredit': return `Vendor credit ${record.id}`;
+    case 'asset': return `Asset ${record.id}`;
+    case 'loan': return `Loan ${record.id}`;
     case 'journalEntry': return inBook(data.journalEntries, record.id, data.workspaceId)?.description || `Journal entry ${record.id}`;
     case 'period': return `Period ${record.id}`;
     case 'document': return `Document ${record.id}`;

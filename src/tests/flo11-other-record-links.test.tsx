@@ -73,6 +73,23 @@ for (const [collection, type, tab, name, Component, data] of cases) {
     assert.ok(await screen.findByText(`That ${name} was not found in these books.`));
     assert.doesNotMatch(document.body.textContent || '', /Jade/);
   });
+  test(`${name}: offline, retry, missing and incomplete records are distinct`, async () => {
+    fail = true;
+    useUIStore.setState({ focusRecord: { type: type as RecordType, id: 'r1' } });
+    render(<Component />);
+    assert.ok(await screen.findByText(`The linked ${name} could not be checked.`, { exact: false }));
+    assert.equal(screen.queryByText(`That ${name} was not found in these books.`), null);
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    assert.ok(await screen.findByText(`That ${name} was not found in these books.`));
+    assert.equal(screen.queryByRole('heading', { name: `Linked ${name}` }), null);
+    // A sparse record is still found; never fill in amounts or fields from a capped list.
+    row = { workspaceId: 'component-workspace' };
+    act(() => useUIStore.setState({ focusRecord: { type: type as RecordType, id: 'different-record' } }));
+    assert.ok(await screen.findByRole('heading', { name: `Linked ${name}` }));
+    assert.doesNotMatch(document.body.textContent || '', /9,900|hidden|Jade/);
+    assert.ok(screen.getByText(/Related records, derived balances and actions are not shown/));
+  });
 }
 
 test('a failed read is retryable; a user switch discards the old exact result', async () => {
