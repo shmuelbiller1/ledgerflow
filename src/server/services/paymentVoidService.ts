@@ -1,3 +1,4 @@
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 /**
  * EG-2 step 4: voiding a payment on the server (POST /api/v1/payments/:id/void). Split out of paymentService.
  */
@@ -149,7 +150,9 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
         const prepared = await TransactionValidator.validateAndPrepare(
           {
             id: db.collection('transactions').doc().id, workspaceId, uid, date: laterOf(date, String(e.date || date).slice(0, 10)), description,
-            currency: e.currency || wsData.currency || 'USD', exchangeRate: e.exchangeRate || 1, status: 'completed', type: 'actual',
+            // a reversal is the same money in the same currency: the entry's own, else the book's — never a guess
+            currency: (() => { const c = String(e.currency || bookCurrencyFrom(wsData) || ''); if (!c) throw new PaymentApplyError(409, BOOK_CURRENCY_MISSING); return c; })(),
+            exchangeRate: e.exchangeRate || 1, status: 'completed', type: 'actual',
             metadata: { paymentId, type: 'payment-reversal', reversesTxId: e.id, isReversal: true, reversesType: e.metadata?.type || null, ...(parts.length > 1 ? { part: i + 1, parts: parts.length } : {}) },
             lines,
           },

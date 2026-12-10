@@ -30,10 +30,10 @@ export const PRICE_LIST_CURRENCY = /^[A-Z]{3}$/;
 const norm = (s: string) => s.normalize('NFC').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
 
 /** A-48: the currency a list prices in; a list with none prices in the home currency. */
-export const listCurrency = (list: Pick<PriceList, 'currency'>, homeCurrency = 'USD'): string => list.currency || homeCurrency;
+export const listCurrency = (list: Pick<PriceList, 'currency'>, homeCurrency: string): string => list.currency || homeCurrency;
 
 /** Why these lists can't be saved, or null. Ids may be missing (new lists). */
-export function priceListsProblem(lists: unknown, homeCurrency = 'USD'): string | null {
+export function priceListsProblem(lists: unknown, homeCurrency: string): string | null {
   if (!Array.isArray(lists)) return 'The price lists must be a list';
   if (lists.length > MAX_PRICE_LISTS) return `${MAX_PRICE_LISTS} price lists at most`;
   const names = new Set<string>();
@@ -76,7 +76,7 @@ export function priceListsProblem(lists: unknown, homeCurrency = 'USD'): string 
  * The list a customer is on, if any. A-48: for an invoice in `currency` (default: the home
  * currency), the list in that currency; a customer can be on one list per currency.
  */
-export const listForCustomer = (lists: PriceList[] | undefined, customerId: string | undefined, currency?: string, homeCurrency = 'USD') => {
+export const listForCustomer = (lists: PriceList[] | undefined, customerId: string | undefined, currency: string | undefined, homeCurrency: string) => {
   if (!customerId) return undefined;
   const want = currency || homeCurrency;
   return (lists || []).find(l => (l.customerIds || []).includes(customerId) && listCurrency(l, homeCurrency) === want);
@@ -91,7 +91,7 @@ export function listPrice(list: Pick<PriceList, 'prices' | 'discountPercent'>, i
 }
 
 /** For a customer: the price of an item for them (undefined: the item's own price applies). */
-export function customerPricer(lists: PriceList[] | undefined, customerId: string | undefined, currency?: string, homeCurrency = 'USD'): ((item: { id: string; unitPriceCents: number }) => number) | undefined {
+export function customerPricer(lists: PriceList[] | undefined, customerId: string | undefined, currency: string | undefined, homeCurrency: string): ((item: { id: string; unitPriceCents: number }) => number) | undefined {
   const list = listForCustomer(lists, customerId, currency, homeCurrency);
   return list ? item => listPrice(list, item) : undefined;
 }

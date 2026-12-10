@@ -46,7 +46,7 @@ function billLineCostCents(bill: Bill, line: { amountCents: number }, index: num
   // converted to the books' minor units first, then the net is allocated across the lines — so the
   // assets made from one bill add up to exactly what the bill debited (two EUR 100.01 lines at 1.5
   // post USD 300.03 together, not 150.02 each)
-  const rate = minorUnitRate(bill.exchangeRate || 1, String(bill.currency || baseCurrency || 'USD'), baseCurrency);
+  const rate = minorUnitRate(bill.exchangeRate || 1, String(bill.currency || baseCurrency || ''), baseCurrency);
   const totalBase = roundCents(totalCents * rate);
   const taxBase = roundCents(taxCents * rate);
   return allocateCents(totalBase - taxBase, splits.map(s => s.amountCents))[index];

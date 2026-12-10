@@ -18,7 +18,7 @@ describe('S-13 new-network sign-in alert', { skip: !url && 'LF_TEST_DATABASE_URL
   let db: Firestore;
   before(async () => {
     db = new Firestore({ connectionString: url, max: 4 });
-    await db.collection('workspaces').doc(workspaceId).set({
+    await db.collection('workspaces').doc(workspaceId).set({ currency: 'USD',
       id: workspaceId, name: 'S-13 test', uid, members: [uid, otherUid],
       memberRoles: { [uid]: 'owner', [otherUid]: 'accountant' },
     });

@@ -43,7 +43,7 @@ describe('The nightly reminders (database)', { skip: !url && 'LF_TEST_DATABASE_U
     process.env.DATABASE_URL = url;
     db = (await import('../server/db/firestore')).getDb();
     job = await import('../server/services/assetReminderService');
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Reminder Co', timezone: 'UTC', members: ['owner-1', 'book-1', 'view-1'], roles: { 'book-1': 'bookkeeper', 'view-1': 'viewer' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Reminder Co', timezone: 'UTC', members: ['owner-1', 'book-1', 'view-1'], roles: { 'book-1': 'bookkeeper', 'view-1': 'viewer' } });
     const asset = (id: string, fields: Record<string, unknown>) => db.collection('assets').doc(`${ws}_${id}`).set({ workspaceId: ws, uid: 'owner-1', status: 'active', purchasePriceCents: 100_000, ...fields });
     await asset('van', { name: 'Van', warrantyExpires: '2026-10-17' });
     await asset('press', { name: 'Press', insuranceRenews: '2026-12-01' });

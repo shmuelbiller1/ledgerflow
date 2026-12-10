@@ -188,7 +188,8 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
           // account (a transfer between two banks nets to zero overall but moves money in each). An entry
           // with no cash leg (a bill accrual) is never a candidate; the server refuses those matches too.
           const legs = new Map<string, number>();
-          for (const l of cashLines) legs.set(l.accountId, (legs.get(l.accountId) || 0) + lineAmount(l, tx));
+          // compared in the books' currency, which is what the bank line is in (a JPY entry converts by its minor units)
+          for (const l of cashLines) legs.set(l.accountId, (legs.get(l.accountId) || 0) + lineAmount(l, tx, home));
           const sameWay = (leg: number) => leg !== 0 && Math.sign(leg) === Math.sign(bl.amountCents);
           const qualifying = bl.accountId ? [legs.get(bl.accountId) || 0].filter(sameWay) : [...legs.values()].filter(sameWay);
           if (qualifying.length === 0) return;

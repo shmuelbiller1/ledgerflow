@@ -5,6 +5,7 @@ import { getDb } from '../db/firestore';
 import { formatTzDate } from '../../lib/calendarDate';
 import { requireWorkspaceRole } from './workspaceRoutes';
 import { stockCheckReport } from '../services/stockClosingService';
+import { isBookCurrencyMissing, requireBookCurrency } from '../../lib/bookCurrency';
 import { inventoryStockClosingCommand } from '../commands/inventory';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -40,9 +41,10 @@ export function registerStockClosingRoutes(router: express.Router): void {
       const db = getDb();
       const ws = (await db.collection('workspaces').doc(parsed.data.workspaceId).get()).data() || {};
       const today = formatTzDate(new Date(), typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
-      res.json({ status: 'ok', ...(await stockCheckReport(db, { ...parsed.data, today, currency: typeof ws.currency === 'string' ? ws.currency : 'USD' })) });
+      // the books' currency, or the 409 the report itself raises: never a guessed dollar (CUR-1, #1081)
+      res.json({ status: 'ok', ...(await stockCheckReport(db, { ...parsed.data, today, currency: requireBookCurrency(ws as { currency?: unknown }) })) });
     } catch (e) {
-      res.status(500).json({ error: errorMessage(e) });
+      res.status(isBookCurrencyMissing(e) ? 409 : 500).json({ error: errorMessage(e) });
     }
   });
 }

@@ -1,6 +1,18 @@
 import { WRITERS } from './types';
 import { id200, optionalText, optionalDict, z } from '../../lib/validation';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
+
+/**
+ * A reversal keeps the currency of the entry it reverses. An entry written before entries carried one
+ * is in the book's currency, which is known, so it reverses in that. Only a book that names no currency
+ * at all is refused, and it names what is missing rather than guessing dollars.
+ */
+function reversalCurrency(currency: unknown, entryId: string, book: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom({ currency }) || bookCurrencyFrom(book);
+  if (!code) throw new HttpError(`Entry ${entryId} records no currency and its workspace names none, so its reversal cannot say what its amounts are in.`, 409);
+  return code;
+}
 import { FieldValue, isWorkspaceMemberData, type DocumentData } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
@@ -143,7 +155,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       date: revDate,
       description: `Reversal of ${origData.description || id}`,
       totalAmountCents: origData.totalAmountCents,
-      currency: origData.currency || 'USD',
+      currency: reversalCurrency(origData.currency, origData.id || id, wsData),
       originalCurrency: origData.originalCurrency,
       exchangeRate: origData.exchangeRate || 1,
       payee: origData.payee,
@@ -180,7 +192,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
         date: replacement.date || revDate,
         description: replacement.description || origData.description,
         totalAmountCents: replacement.totalAmountCents || getAbsoluteTotal(replacement as Transaction),
-        currency: replacement.currency || origData.currency || 'USD',
+        currency: replacement.currency || reversalCurrency(origData.currency, origData.id || id, wsData),
         originalCurrency: replacement.originalCurrency || origData.originalCurrency,
         exchangeRate: replacement.exchangeRate || origData.exchangeRate || 1,
         payee: replacement.payee || origData.payee,

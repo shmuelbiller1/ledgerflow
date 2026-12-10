@@ -12,23 +12,23 @@ const euro: PriceList = { id: 'pl_euro0001', name: 'Euro retail', currency: 'EUR
 
 describe('A-48 price lists per currency', () => {
   test('a list without a currency prices in the home currency, exactly as before', () => {
-    assert.equal(listCurrency(home), 'USD');
+    assert.equal(listCurrency(home, 'USD'), 'USD');
     assert.equal(listCurrency(home, 'ILS'), 'ILS');
-    assert.equal(listForCustomer([home], 'cus_a')?.id, 'pl_home0001');
+    assert.equal(listForCustomer([home], 'cus_a', undefined, 'USD')?.id, 'pl_home0001');
     assert.equal(listForCustomer([home], 'cus_a', undefined, 'USD')?.id, 'pl_home0001');
   });
 
   test('an invoice in EUR picks the EUR list for the same customer, and USD keeps the home list', () => {
     const lists = [home, euro];
-    assert.equal(listForCustomer(lists, 'cus_a', 'EUR')?.id, 'pl_euro0001');
-    assert.equal(listForCustomer(lists, 'cus_a', 'USD')?.id, 'pl_home0001');
-    assert.equal(listForCustomer(lists, 'cus_a')?.id, 'pl_home0001', 'no currency given means the home currency');
+    assert.equal(listForCustomer(lists, 'cus_a', 'EUR', 'USD')?.id, 'pl_euro0001');
+    assert.equal(listForCustomer(lists, 'cus_a', 'USD', 'USD')?.id, 'pl_home0001');
+    assert.equal(listForCustomer(lists, 'cus_a', undefined, 'USD')?.id, 'pl_home0001', 'no invoice currency given means the home currency');
   });
 
   test('a customer with only a EUR list gets no price for a USD invoice', () => {
-    assert.equal(listForCustomer([euro], 'cus_b', 'USD'), undefined);
-    assert.equal(customerPricer([euro], 'cus_b', 'USD'), undefined);
-    const priced = customerPricer([euro], 'cus_b', 'EUR');
+    assert.equal(listForCustomer([euro], 'cus_b', 'USD', 'USD'), undefined);
+    assert.equal(customerPricer([euro], 'cus_b', 'USD', 'USD'), undefined);
+    const priced = customerPricer([euro], 'cus_b', 'EUR', 'USD');
     assert.equal(priced?.({ id: 'chair', unitPriceCents: 9000 }), 4500, 'the listed price, in the list currency');
     assert.equal(priced?.({ id: 'desk', unitPriceCents: 10000 }), 9500, 'the discount applies in whole cents');
   });
@@ -40,19 +40,19 @@ describe('A-48 price lists per currency', () => {
   });
 
   test('one list per customer per currency: a customer may be on a EUR list and a USD list', () => {
-    assert.equal(priceListsProblem([home, euro]), null);
-    assert.match(String(priceListsProblem([euro, { ...euro, id: 'pl_euro0002', name: 'Euro two', customerIds: ['cus_a'] }])), /on both "Euro retail" and "Euro two"/, 'two EUR lists for one customer are refused');
+    assert.equal(priceListsProblem([home, euro], 'USD'), null);
+    assert.match(String(priceListsProblem([euro, { ...euro, id: 'pl_euro0002', name: 'Euro two', customerIds: ['cus_a'] }], 'USD')), /on both "Euro retail" and "Euro two"/, 'two EUR lists for one customer are refused');
   });
 
   test('two lists for one customer in the same currency are still refused, as before', () => {
     const other: PriceList = { id: 'pl_other001', name: 'Other', discountPercent: 2, customerIds: ['cus_a'] };
-    assert.match(String(priceListsProblem([home, other])), /on both "Wholesale" and "Other"/);
+    assert.match(String(priceListsProblem([home, other], 'USD')), /on both "Wholesale" and "Other"/);
   });
 
   test('a currency must be a three-letter code', () => {
-    assert.match(String(priceListsProblem([{ ...euro, currency: 'euro' }])), /three-letter code/);
-    assert.match(String(priceListsProblem([{ ...euro, currency: 'EURO' }])), /three-letter code/);
-    assert.equal(priceListsProblem([{ ...euro, currency: undefined }]), null);
+    assert.match(String(priceListsProblem([{ ...euro, currency: 'euro' }], 'USD')), /three-letter code/);
+    assert.match(String(priceListsProblem([{ ...euro, currency: 'EURO' }], 'USD')), /three-letter code/);
+    assert.equal(priceListsProblem([{ ...euro, currency: undefined }], 'USD'), null);
   });
 
   test('a EUR list keeps its own prices and discount', () => {

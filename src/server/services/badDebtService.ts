@@ -1,3 +1,4 @@
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
@@ -63,10 +64,20 @@ function receivablesAccount(invoice: DocumentData, workspace: DocumentData, acco
   return ar;
 }
 
+/**
+ * The books' currency, or a refusal: a write-off posts an entry and allocates it, and there is no
+ * dollar to fall back on (CUR-1b, #1081).
+ */
+function bookCurrency(workspace: DocumentData): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new BadDebtError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
+
 async function post(db: Firestore, t: Transaction, input: Input, workspace: DocumentData, tx: DocumentData) {
   try {
     return await TransactionValidator.validateAndPrepare(
-      { id: db.collection('transactions').doc().id, workspaceId: input.workspaceId, uid: input.uid, currency: workspace.currency || 'USD', exchangeRate: 1, status: 'completed', type: 'actual', ...tx },
+      { id: db.collection('transactions').doc().id, workspaceId: input.workspaceId, uid: input.uid, currency: bookCurrency(workspace), exchangeRate: 1, status: 'completed', type: 'actual', ...tx },
       { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t,
     );
   } catch (err) {
@@ -86,7 +97,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
     if (dueCents <= 0) throw new BadDebtError(409, 'Nothing is left to write off');
     const rate = typeof invoice.exchangeRate === 'number' && invoice.exchangeRate > 0 ? invoice.exchangeRate : 1;
     // BM-04: the invoice's minor units → the books'
-    const baseCents = Math.round(dueCents * minorUnitRate(rate, String(invoice.currency || workspace.currency || 'USD'), String(workspace.currency || 'USD')));
+    const baseCents = Math.round(dueCents * minorUnitRate(rate, String(invoice.currency || bookCurrency(workspace)), bookCurrency(workspace)));
 
     const ar = receivablesAccount(invoice, workspace, accounts);
     const chosen = input.badDebtAccountId ? accounts.find(a => a.id === input.badDebtAccountId) : undefined;
@@ -120,7 +131,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
       updatedAt: now,
     });
     if (ledgerReady) {
-      const currency = String(invoice.currency || workspace.currency || 'USD');
+      const currency = String(invoice.currency || bookCurrency(workspace));
       recordAllocation(db, t, {
         workspaceId: input.workspaceId, side: 'receivable', partyId: invoice.customerId || null, documentType: 'invoice', documentId: input.invoiceId,
         kind: 'write_off', sourceType: 'writeOff', sourceId: ledgerTx.id, operationId: ledgerTx.id, date,

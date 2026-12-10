@@ -11,9 +11,10 @@
  * ships the goods" is refused while an order is part-way (delivered but not fully invoiced, or the
  * other way round), so no unit leaves twice or never.
  */
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
-import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
+import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { assertPeriodOpen, validateWorkspaceAccounts } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { workspaceRole } from '../../lib/periodLock';
@@ -31,6 +32,13 @@ function ctx_workspace_standard(workspace: Record<string, unknown> | undefined, 
   return validStandardCost(item?.standardCostCents);
 }
 import { writeServerAuditLog } from './auditLogService';
+
+/** The books' currency, or a refusal: a delivery's cost entry is kept in it, so there is no dollar default. */
+function bookCurrency(workspace: DocumentData | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new DeliveryError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 export class DeliveryError extends Error {
   constructor(readonly status: number, message: string) {
@@ -169,7 +177,7 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
         date: input.date,
         description: `Delivered: ${name} × ${l.quantity} (order ${order.number || order.id})`,
         totalAmountCents: costCents,
-        currency: String(workspace.currency || 'USD'),
+        currency: bookCurrency(workspace),
         exchangeRate: 1,
         status: 'completed',
         type: 'actual',
@@ -342,7 +350,7 @@ export async function returnDeliveredInTransaction(db: Firestore, t: DbTransacti
       posted.push(await TransactionValidator.validateAndPrepare({
         id: `${input.returnId}_${l.position}`, workspaceId: input.workspaceId, uid: input.uid, date: input.date,
         description: `Came back: ${name} × ${l.quantity} (order ${order.number || order.id})`,
-        totalAmountCents: costCents, currency: String(workspace.currency || 'USD'), exchangeRate: 1, status: 'completed', type: 'actual', createdAt: now,
+        totalAmountCents: costCents, currency: bookCurrency(workspace), exchangeRate: 1, status: 'completed', type: 'actual', createdAt: now,
         metadata: {
           type: DELIVERY_RETURN_TYPE, orderId: order.id, orderLine: l.position, returnId: input.returnId, deliveryId: input.returnId,
           customerId: order.customerId || null, inventoryItemId: line.itemId, quantity: l.quantity, ...(input.note ? { note: input.note } : {}),

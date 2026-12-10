@@ -88,7 +88,7 @@ test('ratios reuse posted statements, show inclusive leap-month turnover and pre
 });
 test('payment-method summary preserves enum methods, FX, existing status rules and separately counts undated receipts',()=>{
  const payments=[makePayment({id:'a',method:'bank_transfer',contactName:'לקוח עברית',date:'2024-03-01',amountCents:1000,exchangeRate:2}),makePayment({id:'b',method:'bank_transfer',contactName:'לקוח עברית',date:undefined,amountCents:500}),makePayment({id:'draft',method:'bank_transfer',contactName:'לקוח עברית',date:'2024-03-01',amountCents:9000,status:'draft'}),makePayment({id:'out',direction:'made',method:'cash',date:'2024-03-01'}),makePayment({id:'late',method:'cash',date:'2024-04-01'})];
- assert.deepEqual(paymentMethodSummary([makeCustomer()],payments,period),[{id:'bank_transfer',name:'bank_transfer',count:2,cents:2500,undated:1}]);
+ assert.deepEqual(paymentMethodSummary([makeCustomer()],payments,period,'USD'),[{id:'bank_transfer',name:'bank_transfer',count:2,cents:2500,undated:1}]);
 });
 
 test('sales and vendor trends keep twelve-month boundaries, partial end months, FX and unknown parties',()=>{

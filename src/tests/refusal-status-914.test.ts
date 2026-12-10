@@ -57,7 +57,7 @@ describe('#914 through the server', { skip: !hasDb && 'needs LF_TEST_DATABASE_UR
     for (const [uid, who] of [[ownerUid, 'owner'], [strangerUid, 'stranger']]) {
       await db.pool.query(`insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values ($1::uuid, $2, now(), '{}'::jsonb)`, [uid, `${who}.914.${tag}@example.test`]);
     }
-    await db.collection('workspaces').doc(wsId).set({ id: wsId, name: '914', uid: ownerUid, members: [ownerUid], roles: { [ownerUid]: 'owner' }, plan: 'pro', bypassBilling: true, createdAt: new Date().toISOString() });
+    await db.collection('workspaces').doc(wsId).set({ currency: 'USD', id: wsId, name: '914', uid: ownerUid, members: [ownerUid], roles: { [ownerUid]: 'owner' }, plan: 'pro', bypassBilling: true, createdAt: new Date().toISOString() });
     const app = await createApp();
     ({ server, base } = await listenOnRandomPort(app));
   });

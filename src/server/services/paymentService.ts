@@ -19,6 +19,7 @@ import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { allocateInTransaction } from './numberingService';
 import { advanceAccount } from '../../lib/advancePayments';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAllocations, type AllocationSide } from './allocationLedger';
 import {
   buildOffsetLines,
@@ -31,6 +32,13 @@ import {
   paymentFxAccount,
   PaymentApplyError,
 } from './paymentOffsetLines';
+
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
+function bookCurrency(workspace: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new PaymentApplyError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 export { documentLabelWeights, PaymentApplyError } from './paymentOffsetLines';
 export { applyUnappliedPayment } from './paymentApplyService';
@@ -219,7 +227,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     let totalAllocatedCents = 0;
     // A payment is in the currency of the documents it pays (all the same one); the ledger gets
     // it converted at the documents' rate, like the documents themselves (L-105).
-    const baseCurrency = String(wsData.currency || 'USD');
+    const baseCurrency = bookCurrency(wsData);
     let paymentCurrency: string | null = null;
     let paymentRate = 1;
     let documentRate: { recorded?: Partial<RateUsed>; date: string } | undefined;

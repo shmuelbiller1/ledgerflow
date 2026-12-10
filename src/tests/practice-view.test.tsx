@@ -51,7 +51,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     db = getDb();
     await db.collection('workspaces').doc(busy).set({ uid: 'boss', name: 'Busy Ltd', currency: 'EUR', members: ['boss', ann], roles: { [ann]: 'accountant' } });
     await db.collection('workspaces').doc(calm).set({ uid: ann, name: 'Calm Co', currency: 'USD', members: [ann], lockDate: '2026-09-30', ledgerHealth: { checkedAt: '2026-10-10T02:00:00Z', counts: { high: 0, medium: 3, low: 1 }, highIds: [] } });
-    await db.collection('workspaces').doc(theirs).set({ uid: 'other', name: 'Not mine', members: ['other'] });
+    await db.collection('workspaces').doc(theirs).set({ currency: 'USD', uid: 'other', name: 'Not mine', members: ['other'] });
     for (const [i, status] of ['pending', 'pending', 'matched'].entries()) await db.collection('bankLines').doc(`${busy}_bl${i}`).set({ workspaceId: busy, status, date: '2026-10-01', amountCents: 1 });
     await db.collection('bankLines').doc(`${theirs}_bl`).set({ workspaceId: theirs, status: 'pending', date: '2026-10-01', amountCents: 1 });
     await db.collection('clientQueries').doc(`${busy}_q`).set({ workspaceId: busy, status: 'open', question: '?' });

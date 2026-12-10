@@ -16,6 +16,7 @@ for (const [name, module, collection, type, tab, label, data] of [
   ['reconciliation', '/src/components/ledger/Reconciliation.tsx', 'reconciliations', 'reconciliation', 'reconciliation', 'January statement', { statementDate: 'January statement', status: 'completed' }],
   ['stock move', '/src/components/inventory/Inventory.tsx', 'stockMoves', 'stockMove', 'inventory', 'Chair', { itemName: 'Chair', kind: 'purchase' }],
   ['budget', '/src/components/planning/BudgetManager.tsx', 'budgets', 'budget', 'budgets', '2026 budget', { targetId: '2026 budget', targetType: 'project', period: '2026' }],
+  ['tax code', '/src/components/finance/TaxManager.tsx', 'taxRates', 'taxRate', 'taxes', 'Sales tax', { name: 'Sales tax', type: 'Sales', rate: 0.05 }],
 ] as const) {
   test(`${name}: Flo link opens the live record at phone width`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -63,6 +64,29 @@ test('desktop payment: retry, explicit JPY figure and back to list', async ({ pa
   await page.getByRole('button', { name: 'Back to list' }).click();
   await expect(page.getByRole('heading', { name: 'Linked payment' })).toHaveCount(0);
   expect(new URL(page.url()).hash).not.toContain('/payment/p1');
+  expect(errors).toEqual([]);
+  expect(requests).toEqual([]);
+});
+
+test('phone recent records show a scoped name without loading a whole collection', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const workspaceId = 'flo-recent-phone';
+  const { errors, requests } = await mountJourney(page, { workspaceId, role: 'viewer', ledger: {}, mounts: [
+    { module: '/src/components/layout/CommandPalette.tsx', props: { isOpen: true } },
+  ] });
+  const reads: string[] = [];
+  await page.route('**/rest/v1/payments**', route => {
+    reads.push(route.request().url());
+    return route.fulfill({ json: new URL(route.request().url()).searchParams.has('id')
+      ? [{ id: 'p1', data: { workspaceId, number: 'PAY-27' } }] : [] });
+  });
+  await page.evaluate(async () => {
+    const { useRecentRecordsStore } = await import('/src/stores/useRecentRecordsStore.ts');
+    useRecentRecordsStore.setState({ records: [{ type: 'payment', id: 'p1' }] });
+  });
+  await expect(page.getByRole('button', { name: /Payment PAY-27/ })).toBeVisible();
+  expect(reads.length).toBeGreaterThan(0);
+  expect(reads.every(url => new URL(url).searchParams.has('id'))).toBe(true);
   expect(errors).toEqual([]);
   expect(requests).toEqual([]);
 });

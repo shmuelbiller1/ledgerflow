@@ -1,4 +1,4 @@
-import { notifyGuestSession } from '../guestSessionLifecycle';
+import { notifyGuestReady, notifyGuestSession } from '../guestSessionLifecycle';
 
 /** Browser-only demo transport. No auth tokens, Supabase clients or server imports. */
 export const SAMPLE_WORKSPACE_ID = 'guest';
@@ -53,6 +53,7 @@ export function initializeGuestDatabase(seed: GuestTables): void {
     }
   } catch { /* A broken or outdated sample starts fresh, never falls through to a server. */ }
   tables = structuredClone(restored ?? seed);
+  notifyGuestReady();
   listeners.forEach(listener => listener());
 }
 
