@@ -2,7 +2,7 @@ import { errorMessage, requestUser } from '../auth/requestUser';
 import express from "express";
 import type { DecodedIdToken } from "../auth/supabaseAuth";
 import type { DocumentData, Query } from "../db/firestore";
-import { id200, nonempty, optionalText, z } from '../../lib/validation';
+import { id200, nonempty, optionalText, optionalText200, z } from '../../lib/validation';
 import { getDb } from "../db/firestore";
 import { isOpenBill, isOpenInvoice, isPostable, lineAmount } from "../../lib/txFilters";
 import { ReportRangeSchema, WorkspaceIdSchema } from "../../schemas";
@@ -677,17 +677,20 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       type: z.enum(['customer', 'vendor']),
       contactId: nonempty,
       startDate: optionalText,
-      endDate: optionalText
+      endDate: optionalText,
+      // C-78: one entity label (statementByEntity.ts); left out = the whole account
+      entity: optionalText200
     }).safeParse(req.query);
     if (!result.success) return sendError(res, "Invalid parameters", 400, result.error.issues);
-    const { workspaceId, type, contactId, startDate, endDate } = result.data;
+    const { workspaceId, type, contactId, startDate, endDate, entity } = result.data;
 
     try {
       await authorizeWorkspace(authReq, workspaceId);
       // another workspace's contact answers like a missing one
-      const loaded = await loadStatement(db, workspaceId, contactId, { startDate, endDate }, type);
+      const loaded = await loadStatement(db, workspaceId, contactId, { startDate, endDate, entity }, type);
       if (!loaded) return sendError(res, "Contact not found", 404);
-      res.json(loaded.statement);
+      // C-78: a by-entity statement also says which entity and what posted money it leaves out (as the screen's note)
+      res.json(loaded.entity ? { ...loaded.statement, entity: loaded.entity } : loaded.statement);
     } catch (error) {
       if (error instanceof StatementScopeError) return sendError(res, error.message, 400);
       reportError(res, error, "Failed to generate Statement");

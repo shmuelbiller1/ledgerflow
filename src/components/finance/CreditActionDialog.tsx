@@ -8,7 +8,7 @@ import { calculateAmountDue } from '../../lib/documentMath';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, formatDecimal, getLocalDateISO } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 
 export interface CreditActionTarget {
   kind: 'customer' | 'vendor';
@@ -30,12 +30,16 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
   const bills = useLedgerStore(s => s.bills);
   const accounts = useLedgerStore(s => s.accounts);
   useLedgerCollections('bills', 'invoices');
+  const initialAmount = formatDecimal(target.remainingCents, target.currency || 'USD');
+  const [initialDate] = useState(getLocalDateISO);
   const [documentId, setDocumentId] = useState('');
   const [cashAccountId, setCashAccountId] = useState('');
-  const [amount, setAmount] = useState(formatDecimal(target.remainingCents, target.currency || 'USD'));
-  const [date, setDate] = useState(getLocalDateISO());
+  const [amount, setAmount] = useState(initialAmount);
+  const [date, setDate] = useState(initialDate);
   const [busy, setBusy] = useState(false);
-  const { dialogProps, titleId } = useDialog(onClose);
+  const dirty = Boolean(documentId || cashAccountId || amount !== initialAmount || date !== initialDate);
+  const guardedClose = useGuardedClose(dirty && !busy, target.mode === 'apply' ? 'credit application' : 'credit refund', onClose);
+  const { dialogProps, titleId } = useDialog(guardedClose);
 
   const openDocuments = useMemo(() => {
     const docs: { id: string; number?: string; status: string; currency?: string; amountCents: number; amountPaidCents?: number; party?: string }[] =
@@ -113,7 +117,7 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
           <input id="credit-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-sm" />
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">Cancel</button>
+          <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">Cancel</button>
           <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? 'Saving…' : title}</button>
         </div>
       </form>

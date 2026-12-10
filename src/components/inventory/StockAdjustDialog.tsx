@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import type { ChartAccount, InventoryItem } from '../../types';
 import { formatCurrency, formatDecimal, getLocalDateISO } from '../../lib/utils';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
@@ -40,20 +40,34 @@ const OFFSET_LABEL: Record<AdjustKind, string> = {
 export default function StockAdjustDialog({ item, workspaceId, accounts, currency, initialKind = 'adjustment', initialQuantity, onClose }: StockAdjustDialogProps) {
   const inventoryChoices = useMemo(() => inventoryAccountsOf(accounts), [accounts]);
   const offsetChoices = useMemo(() => offsetAccountChoices(accounts), [accounts]);
+  const initialInvId = inventoryChoices[0]?.id || '';
+  const initialOffsetId = defaultOffsetAccount(accounts, initialKind)?.id || '';
+  const initialQty = initialQuantity ? String(initialQuantity) : '';
+  const initialCost = item.unitCostCents ? formatDecimal(item.unitCostCents, currency || 'USD') : '';
+  const [initialDate] = useState(getLocalDateISO);
   const [kind, setKind] = useState<AdjustKind>(initialKind);
   const [direction, setDirection] = useState<'add' | 'remove'>('remove');
-  const [quantity, setQuantity] = useState(initialQuantity ? String(initialQuantity) : '');
-  const [unitCost, setUnitCost] = useState(item.unitCostCents ? formatDecimal(item.unitCostCents, currency || 'USD') : '');
-  const [inventoryAccountId, setInventoryAccountId] = useState(inventoryChoices[0]?.id || '');
-  const [offsetAccountId, setOffsetAccountId] = useState(defaultOffsetAccount(accounts, initialKind)?.id || '');
-  const [date, setDate] = useState(getLocalDateISO());
+  const [quantity, setQuantity] = useState(initialQty);
+  const [unitCost, setUnitCost] = useState(initialCost);
+  const [inventoryAccountId, setInventoryAccountId] = useState(initialInvId);
+  const [offsetAccountId, setOffsetAccountId] = useState(initialOffsetId);
+  const [date, setDate] = useState(initialDate);
   const [note, setNote] = useState('');
   // W-01: where the units are added or taken from (optional)
   const [locationId, setLocationId] = useState('');
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const locations = (dimensionNodes || []).filter(n => n.dimensionId === 'location' && n.status !== 'archived');
   const [saving, setSaving] = useState(false);
-  const { dialogProps, titleId } = useDialog(onClose, true);
+  const dirty = kind !== initialKind
+    || direction !== 'remove'
+    || quantity !== initialQty
+    || unitCost !== initialCost
+    || inventoryAccountId !== initialInvId
+    || offsetAccountId !== initialOffsetId
+    || date !== initialDate
+    || Boolean(note.trim() || locationId.trim());
+  const guardedClose = useGuardedClose(dirty && !saving, 'stock adjustment', onClose);
+  const { dialogProps, titleId } = useDialog(guardedClose, true);
 
   const changeKind = (next: AdjustKind) => {
     setKind(next);
@@ -102,7 +116,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Adjust stock</h2>
             <p className="text-xs text-[var(--muted)]">{item.name}{item.sku ? ` (${item.sku})` : ''} · {item.quantityAtHand} on hand</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close adjust stock" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={guardedClose} aria-label="Close adjust stock" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -155,7 +169,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
           </div>
           {problem && (quantity !== '' || !inventoryAccountId) && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
+            <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
             <button type="submit" disabled={saving || !!problem} className="px-4 py-2 text-sm font-semibold rounded-lg bg-emerald-700 text-white disabled:opacity-50">
               {saving ? 'Saving…' : 'Save adjustment'}
             </button>

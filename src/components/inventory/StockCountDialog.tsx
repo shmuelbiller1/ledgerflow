@@ -2,7 +2,7 @@ import ReportSchedule from '../reporting/ReportSchedule';
 import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import type { ChartAccount, InventoryItem } from '../../types';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { countDifferences, defaultOffsetAccount, inventoryAccountsOf, offsetAccountChoices } from '../../lib/inventoryAccounts';
@@ -25,14 +25,23 @@ interface StockCountDialogProps {
 export default function StockCountDialog({ items, workspaceId, accounts, currency, onClose }: StockCountDialogProps) {
   const inventoryChoices = useMemo(() => inventoryAccountsOf(accounts), [accounts]);
   const offsetChoices = useMemo(() => offsetAccountChoices(accounts), [accounts]);
+  const initialInvId = inventoryChoices[0]?.id || '';
+  const initialOffsetId = defaultOffsetAccount(accounts, 'count')?.id || '';
+  const [initialDate] = useState(getLocalDateISO);
   const [counted, setCounted] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState('');
-  const [inventoryAccountId, setInventoryAccountId] = useState(inventoryChoices[0]?.id || '');
-  const [offsetAccountId, setOffsetAccountId] = useState(defaultOffsetAccount(accounts, 'count')?.id || '');
-  const [date, setDate] = useState(getLocalDateISO());
+  const [inventoryAccountId, setInventoryAccountId] = useState(initialInvId);
+  const [offsetAccountId, setOffsetAccountId] = useState(initialOffsetId);
+  const [date, setDate] = useState(initialDate);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
-  const { dialogProps, titleId } = useDialog(onClose, true);
+  const dirty = Object.values(counted).some(v => v.trim() !== '')
+    || inventoryAccountId !== initialInvId
+    || offsetAccountId !== initialOffsetId
+    || date !== initialDate
+    || Boolean(note.trim());
+  const guardedClose = useGuardedClose(dirty && !saving, 'stock count', onClose);
+  const { dialogProps, titleId } = useDialog(guardedClose, true);
 
   const differences = useMemo(() => countDifferences(items, counted), [items, counted]);
   const totalCents = differences.reduce((s, r) => s + r.valueCents, 0);
@@ -69,7 +78,7 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Stock count</h2>
             <p className="text-xs text-[var(--muted)]">Enter what you counted. Leave a row blank to skip it.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close stock count" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={guardedClose} aria-label="Close stock count" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -139,7 +148,7 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
           </div>
           {problem && Object.keys(counted).length > 0 && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
+            <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
             <button type="submit" disabled={saving || !!problem} className="px-4 py-2 text-sm font-semibold rounded-lg bg-emerald-700 text-white disabled:opacity-50">
               {saving ? 'Saving…' : 'Save count'}
             </button>

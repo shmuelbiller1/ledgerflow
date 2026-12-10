@@ -64,3 +64,14 @@ export function drawLine(doc: Doc, line: string, x: number, y: number, width: nu
     cursor += widths[i] + space;
   });
 }
+
+/**
+ * J-16: where a block of `width` that starts at `x` on a left-to-right page goes on a mirrored one, and
+ * which way its text is aligned there. The left-to-right page is unchanged.
+ */
+export function placeOnPage(direction: 'ltr' | 'rtl', x: number, width: number, align: 'left' | 'right' | 'center' = 'left',
+  /* A4's width in points (pdfService.ts PAGE_SIZES.a4), the page mirrored on when none is passed */
+  pageWidth = 595.28): { x: number; align: 'left' | 'right' | 'center' } {
+  if (direction === 'ltr') return { x, align };
+  return { x: pageWidth - x - width, align: align === 'left' ? 'right' : align === 'right' ? 'left' : 'center' };
+}

@@ -213,6 +213,8 @@ export const REGISTERED_COMMAND_NAMES = [
   "vendorcredit.create",
   "vendorcredit.delete",
   "vendorcredit.update",
+  "vendorupload.accept",
+  "vendorupload.reject",
   "warranty.update",
   "watches.create",
   "watches.remove",
