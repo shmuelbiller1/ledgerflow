@@ -79,7 +79,12 @@ export function drawReportHeader(pdf: Doc, page: FramePage, fonts: FrameFonts, h
   const banded = header.style === 'bold';
   pdf.font(fonts.bold).fontSize(16);
   const nameLines = wrapText(pdf, fonts.latin(header.company), 260);
-  const headerBottom = Math.max(40 + (header.logo ? 68 : 0) + nameLines.length * 20 + companyLines.length * 12, 40 + 28 + header.meta.length * 13);
+  // #1293 audit S3: a detail longer than its column (a long addressee, an entity's legal name) wraps inside the
+  // column instead of running across the company name; the header grows to fit
+  pdf.font(fonts.body).fontSize(9);
+  const metaWidth = RIGHT - 320;
+  const metaLines = header.meta.flatMap(([label, value]) => wrapText(pdf, fonts.latin(`${label}: ${value}`), metaWidth));
+  const headerBottom = Math.max(40 + (header.logo ? 68 : 0) + nameLines.length * 20 + companyLines.length * 12, 40 + 28 + metaLines.length * 13);
   if (banded) pdf.rect(0, 0, page.width, headerBottom + 10).fill(header.color);
   const onBand = (fallback: () => unknown) => (banded ? pdf.fillColor('#FFFFFF') : fallback());
   let left = 40;
@@ -96,7 +101,7 @@ export function drawReportHeader(pdf: Doc, page: FramePage, fonts: FrameFonts, h
   pdf.font(fonts.bold).fontSize(20); onBand(header.style === 'minimal' ? ink : brand);
   text(header.title, 320, right, RIGHT - 320, 'right'); right += 28;
   pdf.font(fonts.body).fontSize(9); onBand(ink);
-  for (const [label, value] of header.meta) { text(`${label}: ${value}`, 320, right, RIGHT - 320, 'right'); right += 13; }
+  for (const line of metaLines) { text(line, 320, right, metaWidth, 'right'); right += 13; }
 
   let y = Math.max(left, right) + 12;
   if (banded) y += 8;
