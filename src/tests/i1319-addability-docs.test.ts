@@ -34,7 +34,8 @@ test('the extension points the addability guide names are still exported where i
     ['src/server/integrations/connectionVault.ts', ['INTEGRATION_PROVIDERS', 'upsertIntegrationConnection', 'getIntegrationCredentials', 'rotateIntegrationCredentials']],
     ['src/lib/bankCsvRows.ts', ['mapBankCsvRows', 'bankCsvAmountMinor', 'bankCsvDecimalStyle', 'bankCsvDate', 'assertReadableText']],
     ['src/lib/rules/packs/index.ts', ['taxRulePacks', 'taxRulePackProblems']],
-    ['src/lib/tax/capability.ts', ['TAX_CAPABILITY_TABLE']],
+    ['src/lib/tax/capability.ts', ['TAX_CAPABILITY_TABLE', 'taxCapabilityCsvValue', 'TAX_CAPABILITY_PDF_TABLE', 'taxCapabilityPdfLine']],
+    ['src/server/utils/safeFetch.ts', ['safeFetch', 'validateSafeUrl', 'resolveSafeTarget']],
     ['src/server/routes/logsUploadRoutes.ts', ['detectDateOrder']],
   ];
   for (const [file, names] of expectations) {
@@ -51,6 +52,12 @@ test('the intercompany guide matches the command: a cross-currency transfer need
   assert.match(command, /say how much arrives in \$\{targetCurrency\} \(targetAmountCents\)\.`, 400\)/, 'the 400 names the field');
   assert.match(command, /has no currency set[^`]*`, 409\)/, 'a book without a currency is refused with 409');
   assert.match(command, /postingLock\(entry\.date, workspace, ctx\.actor\)/, 'both sides are checked against their own lock');
+  // review on #1330: the transfer legs default to a cash account (not the clearing account), and pairing is by entry id
+  assert.match(command, /sourceAccountId \|\| sourceAccounts\.find\(a => a\.role === 'cash' \|\| a\.subtype === 'cash'\)/, 'the sender leg defaults to cash');
+  assert.match(command, /targetAccountId \|\| targetAccounts\.find\(a => a\.role === 'cash' \|\| a\.subtype === 'cash'\)/, 'the receiver leg defaults to cash');
+  const pairing = fs.readFileSync(path.join(root, 'src/lib/selfBalancingDimensions.ts'), 'utf8');
+  assert.match(pairing, /const partnerId = String\(meta\.targetTxId \|\| meta\.sourceTxId \|\| ''\)/, 'verify pairs by entry id, not by the hash');
+  assert.match(pairing, /status = 'unsupported_translation'/, 'a missing rate blocks the pair');
   const screen = fs.readFileSync(path.join(root, 'src/components/finance/IntercompanyManager.tsx'), 'utf8');
   assert.match(screen, /targetAmountCents: target\.cents/, 'the screen sends the arriving amount');
 });

@@ -15,7 +15,14 @@ door is `POST /api/v1/transactions/intercompany/post`, and the screen is **Inter
 | `targetWorkspaceId` | The company receiving. It must be a different workspace, and the person must be owner, accountant or bookkeeper in it too. |
 | `amountCents` | What leaves the sender, in **the sender's** currency minor units. It must be a positive integer. Direction is chosen by which company is the source, never by a negative amount (PR-024). |
 | `targetAmountCents` | What arrives, in **the receiver's** currency minor units. Required only when the two books are in different currencies. |
-| `date`, `description`, `sourceAccountId`, `targetAccountId` | Optional. Without accounts, each side uses its intercompany clearing account and creates one if missing ("Intercompany Due From …" 1300 / "Intercompany Due To …" 2300). |
+| `date`, `description` | Optional. |
+| `sourceAccountId`, `targetAccountId` | The account the money leaves from and the account it arrives in. Optional, but **pass them when the account matters**. Without them, each side uses the first account in its chart with the `cash` role or the `cash` subtype. |
+
+Each entry has two lines:
+- **Transfer leg:** the account above.
+- **Clearing leg:** the company's intercompany clearing account, found by its `intercompany` role or a name
+  containing "intercompany". If there is none, one is created: "Intercompany Due From …" (1300) on the sender
+  and "Intercompany Due To …" (2300) on the receiver.
 
 ## The rules (all enforced by the command)
 
@@ -30,27 +37,44 @@ door is `POST /api/v1/transactions/intercompany/post`, and the screen is **Inter
 4. **The screen asks for both amounts.** When the chosen companies' currencies differ, a second amount field
    appears. Each amount is read in its own currency's minor units, and more decimals than the currency has are
    refused, never rounded (MU-01).
-5. **Both entries carry one identity.** `computeIntercompanyIdentityHash` (`src/lib/selfBalancingDimensions.ts`)
-   binds both workspaces, both entry IDs, the date, and **both amounts and both currencies** into
-   `sharedIdentityHash`, which is stored on each entry.
-   - `consolidation.verify` (`buildSelfProvingEliminations`) pairs the two sides by that hash.
-   - It reports a side with no partner (`unmatched_counterparty`) or a pair whose amounts disagree
-     (`amount_mismatch`).
-   - It does not recompute the hash, so it is a pairing key, not a tamper seal. The audit trail's hash chain is
-     the tamper evidence.
+5. **The two entries point at each other.**
+   - The sender's entry stores `targetTxId` and the receiver's stores `sourceTxId`.
+   - `consolidation.verify` (`buildSelfProvingEliminations`) pairs the two sides **by those entry IDs**. It reports
+     a side whose partner is missing (`unmatched_counterparty`) or a pair whose amounts disagree (`amount_mismatch`,
+     see below).
+   - Both entries also store `sharedIdentityHash` (`computeIntercompanyIdentityHash` in
+     `src/lib/selfBalancingDimensions.ts`). It binds both workspaces, both entry IDs, the date, and both amounts and
+     both currencies, and verify shows it on each pair.
+   - Pairing does not use the hash, and verify does not recompute it. Two entries with different hashes still pair,
+     so the hash is neither the pairing key nor a tamper seal.
+   - The audit trail's hash chain does not cover this either. It proves the **audit records** were not changed or
+     removed, but it does not compare them with the posted entries. An entry edited afterwards leaves the chain
+     valid.
 6. **Period locks apply on both sides.** Inside the commit, each entry's date is checked against its own company's
    lock (`postingLock`), so a closed period in either company refuses the transfer.
 7. **Nothing changes under it.** Both charts and both currencies are read again inside the commit. A change since
    preparation answers 409 "Reload and try again".
 
-## The implied rate and the FX difference
+## The implied rate, and what consolidation reports
 
 `targetAmountCents / amountCents` (adjusted for each currency's minor-unit digits) is the rate the transfer
-actually happened at. Consolidation translates each company at the period's rates. Any difference between the
-transaction rate and the translation rate is an FX difference, and consolidation reports it; it is not an error
-in the transfer. Two other #1319 Phase 1A items (still open) cover this side:
+actually happened at. `consolidation.verify` does **not** treat a difference from that rate as an FX gain or loss
+today. It translates each side's clearing line into the reporting currency **only with the rates the caller
+passes** (`exchangeRates`), and then:
+
+| Situation | Status |
+|---|---|
+| Both sides already in the reporting currency, amounts equal | `matched_balanced` |
+| A rate needed for either side was not given | `unsupported_translation`. Verification is blocked for that pair; nothing is reported as FX. |
+| Rates given, translated amounts equal | `matched_balanced` |
+| Rates given, translated amounts differ (even by a rounding cent) | `amount_mismatch`, with the difference as `discrepancyCents` |
+
+So with cross-currency transfers, the caller must supply rates. Even then, a transfer made at a rate different
+from the translation rate shows up as `amount_mismatch`, not as a separate FX line.
+
+Two other #1319 Phase 1A items (still open) will change this:
 - wiring rates from `src/server/services/freeFxRates.ts` into consolidation,
-- posting elimination entries with `consolidation.postEliminations`.
+- posting elimination entries with `consolidation.postEliminations`, including an FX difference line.
 
 ## Tested by
 

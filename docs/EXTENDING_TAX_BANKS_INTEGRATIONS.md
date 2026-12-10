@@ -34,9 +34,13 @@ Steps:
 2. Add it to `taxRulePacks()` in `packs/index.ts`. `src/tests/rule-pack-lint.test.ts` then checks it:
    `taxRulePackProblems` refuses missing sources and refuses two rules that overlap in time on the same facts with
    different rates.
-3. Label any new screen in `src/lib/tax/capability.ts` (`TAX_CAPABILITY_TABLE`). New screens start at
-   `'calculation'`. The label is printed on the screen, in CSV and in PDF, so nobody mistakes it for a filed
-   figure.
+3. Label every tax output in `src/lib/tax/capability.ts`. New ones start at `'calculation'`, so nobody mistakes
+   a figure for a filed one. The three outputs are wired **separately**, and one does not label the others:
+   - **Screen:** add the screen to `TAX_CAPABILITY_TABLE`. The screen shows the badge.
+   - **CSV export:** the exporter must call `taxCapabilityCsvValue(screenId)` and write the value into the file
+     itself.
+   - **Server PDF:** add the PDF to `TAX_CAPABILITY_PDF_TABLE` (today it lists only `payslip`) and print
+     `taxCapabilityPdfLine` on every page. `c88-pdf-frame.test.ts` checks every PDF in that table.
 4. Identifier formats (VAT number, tax ID) belong in `src/lib/tax/vatNumberFormat.ts` or `usTaxIdFormat.ts`, or
    in a new `<country>Identifiers.ts` like `israeliIdentifiers.ts`. A format check must not reject a number that
    is valid but unusual. Warn instead.
@@ -85,15 +89,27 @@ Everything is in `src/server/integrations/`.
    - `fetchEntity` (for retrying one quarantined item) and `refreshCredentials` (OAuth refresh) are optional.
    - Register it next to the existing adapters: `registerIntegrationSyncAdapter('<provider>', adapter)` in
      `src/server/commands/integrations.ts`.
-   - `sweepScheduledIntegrationSyncs` leases each connection, so no sync runs twice at once. A failing item goes
-     to quarantine (`syncQuarantine.ts`) and can be retried with `retryQuarantinedSyncException`. A bad item
-     never stops the whole sync.
+   - `sweepScheduledIntegrationSyncs` and a manual `integration.sync` both take a lease on the connection before
+     running.
+     - The lease lasts 5 minutes (`SYNC_LEASE_MS`). After that, a sync that is still running can overlap with a
+       new one that takes a fresh lease.
+     - The lease only lowers the chance of overlap. **Adapters must still be idempotent:** the same page or item
+       can be pulled twice, and the external-link step below is what stops duplicates.
+   - A failing item goes to quarantine (`syncQuarantine.ts`) and can be retried with
+     `retryQuarantinedSyncException`. A bad item never stops the whole sync.
 3. **Push (webhooks).** `registerInboundWebhookProcessor('<provider>', processor)` in `inboundWebhookGateway.ts`:
    - The gateway verifies the signature (`verifyInboundWebhookSignature`, 300 s tolerance) before your processor
      runs.
-   - It records each event in `integrationInboxEvents`, so a replayed event reaches the processor at most once
-     (#1316 L2).
-   - Processors must still be idempotent: an event delivered before a deploy can run once more.
+   - It records each event in `integrationInboxEvents`. An event that finished (`processed`) is deduplicated: a
+     replay never reaches the processor again (#1316 L2).
+   - An event can run again in these cases:
+     - **Your processor throws.** The event is marked `failed` and the provider gets 500 ("safe to retry"). The
+       provider's redelivery claims it again and calls the processor again, in the same deployment.
+     - **Processing stalls.** A `processing` claim older than the lease is taken over by the next delivery.
+     - **Delivered before the deploy.** Events delivered before the signed-only dedupe was deployed can run once
+       more.
+   - So **processors must be idempotent**, including after partial progress. For example, write to the books
+     through `ingestExternalRecordViaCommand` (below), which links each external ID once.
 4. **Write to the books** only through `ingestExternalRecordViaCommand` (`commandIngestion.ts`):
    - It runs a registered command as the connection's actor and links the external ID in `externalEntityLinks`,
      so the same record updates rather than duplicates (`onExistingLink`).
@@ -101,8 +117,14 @@ Everything is in `src/server/integrations/`.
    - It works only on the live books and refuses a sandbox handle.
 5. **Outbound calls:**
    - Use `fetchWithTimeout`, never a bare `fetch` (the sec13l pin counts them).
-   - Check any URL a provider or user supplies before calling it. Follow `assertSafeCallbackUrl` in
-     `gmailComposioService.ts`: https only and no private hosts (#1316 L5).
+   - A URL a provider or user supplies as a **destination** goes through `src/server/utils/safeFetch.ts`.
+     `validateSafeUrl` / `resolveSafeTarget` refuse private and reserved addresses, and the connection is pinned
+     to the address that was checked, so DNS cannot be switched afterwards. Pass `allowedHostnames` when only the
+     provider's API hosts are valid.
+   - A **callback / return URL** (where the provider sends the person back) is a different check:
+     `assertSafeCallbackUrl` in `gmailComposioService.ts` accepts only this app's own trusted origin over https
+     (#1316 L5).
+   - Do not copy the callback check onto outbound calls: it would refuse the provider's own API host.
 6. **Tests:**
    - Use a fake adapter or processor in `src/tests/`; the existing `int1-*` tests show the pattern.
    - Cover a replayed webhook, a bad signature, a refused command (it must become a sync exception) and a

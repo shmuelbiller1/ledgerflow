@@ -109,3 +109,30 @@ The four sandbox migrations (`20261117210000` … `20261120090000`) were already
   disappears, or if a named extension point stops being exported.
   - It has already caught one error: #1319 and my first draft gave `src/services/freeFxRates.ts`, but the file is
     `src/server/services/freeFxRates.ts`.
+
+## Review follow-up (CodeRabbit, 8 comments on the two guides, all valid and fixed)
+
+Each comment was checked against the code before changing the guide.
+
+- **Tax labels:** the screen, CSV and PDF labels are wired separately:
+  - screens: `TAX_CAPABILITY_TABLE`;
+  - CSV exporters: call `taxCapabilityCsvValue` themselves;
+  - PDFs: `TAX_CAPABILITY_PDF_TABLE` + `taxCapabilityPdfLine`.
+- **Sync lease:** the 5-minute lease (`SYNC_LEASE_MS`) only limits overlap, and a manual `integration.sync` can
+  overlap with a sync that outlived it. Adapters must be idempotent.
+- **Webhooks:** only `processed` events are deduplicated. A throwing processor (`failed`, 500) or a stalled
+  `processing` claim runs again in the same deployment.
+- **Outbound versus callback URLs:**
+  - destinations go through `src/server/utils/safeFetch.ts` (`validateSafeUrl` / `resolveSafeTarget`, DNS-pinned);
+  - `assertSafeCallbackUrl` accepts only the app's own origin and must not be copied onto provider calls.
+- **Intercompany accounts:** the transfer legs default to the first cash-role or cash-subtype account. Only the
+  clearing legs use (or create) the 1300/2300 clearing accounts. Callers should pass account IDs when the choice
+  matters.
+- **Pairing:** verify pairs by `targetTxId` / `sourceTxId`. The hash is shown but not used to pair or re-checked.
+- **Audit chain:** it proves the audit records are intact; it does not verify the posted entries.
+- **FX:** verify uses only the rates the caller passes.
+  - A missing rate gives `unsupported_translation`.
+  - A rate difference gives `amount_mismatch`; no FX line is reported today.
+  - My first draft overstated this.
+- **Tests:** `i1319-addability-docs.test.ts` now pins the cash defaults, ID-based pairing, `unsupported_translation`,
+  the CSV/PDF label exports and the `safeFetch` exports.
