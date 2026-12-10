@@ -6,6 +6,7 @@ import { AGING_BUCKETS, computePartyAging } from '../../lib/aging';
 import { documentVoidDates } from '../reports/documentVoidDates';
 import { loadAgingSettlements } from '../reports/agingSettlements';
 import { formatMoney as formatCurrency, type MoneyDisplaySettings } from '../../lib/moneyFormat';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { addToDateISO, formatTzDate } from '../../lib/calendarDate';
 import {
   agingTable, balanceSheetTable, isSendDue, lastFinishedPeriod, profitAndLossTable, reportCsv, reportEmailHtml,
@@ -38,14 +39,17 @@ async function workspaceRows<T>(db: Firestore, collection: string, workspaceId: 
 }
 
 /** Every report a schedule's email holds (one, or the three of a report pack, R-3). */
-export async function buildReports(db: Firestore, workspaceId: string, schedule: Pick<ScheduledReport, 'report'>, period: ReportPeriod, baseCurrency = 'USD'): Promise<Array<{ kind: string; table: ReportTable }>> {
+/** `baseCurrency`: the book's own — a scheduled report's money is kept in it, so there is no dollar default. */
+export async function buildReports(db: Firestore, workspaceId: string, schedule: Pick<ScheduledReport, 'report'>, period: ReportPeriod, baseCurrency: string): Promise<Array<{ kind: string; table: ReportTable }>> {
   return Promise.all(scheduleParts(schedule.report).map(async kind => ({ kind, table: await buildReport(db, workspaceId, { report: kind }, period, baseCurrency) })));
 }
 
 /** The email a schedule sends for `period`: its subject, body and attachments (the same for a preview, R-3). */
 export async function reportEmail(db: Firestore, workspace: { id: string; name?: string; currency?: string; moneyDisplay?: MoneyDisplaySettings }, schedule: Pick<ScheduledReport, 'report'>, period: ReportPeriod) {
-  const parts = await buildReports(db, workspace.id, schedule, period, workspace.currency || 'USD');
-  const currency = workspace.currency || 'USD';
+  // the email's money cells and CSV scale are the book's: a workspace with no currency cannot be emailed as dollars
+  const currency = bookCurrencyFrom(workspace);
+  if (!currency) throw new ScheduledReportError(409, BOOK_CURRENCY_MISSING);
+  const parts = await buildReports(db, workspace.id, schedule, period, currency);
   const html = reportEmailHtml(parts.map(p => p.table), { workspaceName: workspace.name || 'Your books', currency, format: cents => formatCurrency(cents, currency, workspace.moneyDisplay) });
   const title = parts.length > 1 ? `Report pack ${period.startDate} – ${period.endDate}` : parts[0].table.title;
   // RP-02: the attachment is in the book's currency, so money cells use its minor-unit scale
@@ -53,7 +57,7 @@ export async function reportEmail(db: Firestore, workspace: { id: string; name?:
   return { subject: `${title} · ${workspace.name || `${BRAND_NAME}`}`, html, attachments };
 }
 
-export async function buildReport(db: Firestore, workspaceId: string, schedule: { report: Exclude<ScheduledReport['report'], 'report-pack'> }, period: ReportPeriod, baseCurrency = 'USD'): Promise<ReportTable> {
+export async function buildReport(db: Firestore, workspaceId: string, schedule: { report: Exclude<ScheduledReport['report'], 'report-pack'> }, period: ReportPeriod, baseCurrency: string): Promise<ReportTable> {
   const dayAfter = addToDateISO(period.endDate, { days: 1 });
   if (schedule.report === 'receivables-aging') {
     const [customers, invoices, settlements, voidDates] = await Promise.all([

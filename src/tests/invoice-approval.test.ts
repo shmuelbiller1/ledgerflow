@@ -83,25 +83,25 @@ describe('the stored rule', () => {
 
 describe('which invoices the rule catches', () => {
   test('over the limit; the limit itself is not over it', () => {
-    assert.equal(needsApproval(invoice({ amountCents: LIMIT + 1 }), rule), true);
-    assert.equal(needsApproval(invoice({ amountCents: LIMIT }), rule), false, 'an invoice of exactly the limit goes out as it always did');
-    assert.equal(needsApproval(invoice({ amountCents: 99999 }), rule), false);
-    assert.equal(needsApproval(invoice(), off), false, 'no rule, no approval');
+    assert.equal(needsApproval(invoice({ amountCents: LIMIT + 1 }), rule, 'USD'), true);
+    assert.equal(needsApproval(invoice({ amountCents: LIMIT }), rule, 'USD'), false, 'an invoice of exactly the limit goes out as it always did');
+    assert.equal(needsApproval(invoice({ amountCents: 99999 }), rule, 'USD'), false);
+    assert.equal(needsApproval(invoice(), off, 'USD'), false, 'no rule, no approval');
   });
 
   test('in the workspace currency, using the rate on the invoice', () => {
     // 900.00 in a currency at 1.2 is 1,080.00 here: over a 1,000 limit.
-    assert.equal(needsApproval(invoice({ amountCents: 90000, exchangeRate: 1.2 }), rule), true);
+    assert.equal(needsApproval(invoice({ amountCents: 90000, exchangeRate: 1.2 }), rule, 'USD'), true);
     // 900.00 at 0.5 is 450.00: under it.
-    assert.equal(needsApproval(invoice({ amountCents: 90000, exchangeRate: 0.5 }), rule), false);
-    assert.equal(needsApproval(invoice({ amountCents: 90000, exchangeRate: 0 }), rule), false, 'a missing rate means the invoice currency, never a zero amount');
-    assert.equal(needsApproval(invoice({ amountCents: 90000, exchangeRate: -1 }), rule), false);
-    assert.equal(needsApproval(invoice({ amountCents: 90000, exchangeRate: '1.5' as unknown as number }), rule), false, 'a rate that is not a number is the rate 1');
+    assert.equal(needsApproval(invoice({ amountCents: 90000, exchangeRate: 0.5 }), rule, 'USD'), false);
+    assert.equal(needsApproval(invoice({ amountCents: 90000, exchangeRate: 0 }), rule, 'USD'), false, 'a missing rate means the invoice currency, never a zero amount');
+    assert.equal(needsApproval(invoice({ amountCents: 90000, exchangeRate: -1 }), rule, 'USD'), false);
+    assert.equal(needsApproval(invoice({ amountCents: 90000, exchangeRate: '1.5' as unknown as number }), rule, 'USD'), false, 'a rate that is not a number is the rate 1');
   });
 
   test('a draft or a void is nobody to approve, because nothing goes out of it', () => {
     for (const status of ['draft', 'void', 'cancelled']) {
-      assert.equal(needsApproval(invoice({ status }), rule), false, `${status} invoices are not held`);
+      assert.equal(needsApproval(invoice({ status }), rule, 'USD'), false, `${status} invoices are not held`);
       assert.equal(isIssuedForApproval(status), false);
     }
     for (const status of ['pending', 'sent', 'paid', 'overdue', 'written_off']) {
@@ -113,31 +113,31 @@ describe('which invoices the rule catches', () => {
 
 describe('where an invoice stands', () => {
   test('the five states, and what each one is waiting for', () => {
-    assert.equal(approvalStatus(invoice(), off), 'off');
-    assert.equal(approvalStatus(invoice({ amountCents: 50000 }), rule), 'not_needed');
-    assert.equal(approvalStatus(invoice({ status: 'draft' }), rule), 'not_needed');
-    assert.equal(approvalStatus(invoice(), rule), 'awaiting', 'over the limit with nothing written yet is waiting, not approved');
-    assert.equal(approvalStatus(invoice({ approval: { state: 'approved', thresholdCents: LIMIT } }), rule), 'approved');
-    assert.equal(approvalStatus(invoice({ approval: { state: 'rejected', thresholdCents: LIMIT } }), rule), 'rejected');
+    assert.equal(approvalStatus(invoice(), off, 'USD'), 'off');
+    assert.equal(approvalStatus(invoice({ amountCents: 50000 }), rule, 'USD'), 'not_needed');
+    assert.equal(approvalStatus(invoice({ status: 'draft' }), rule, 'USD'), 'not_needed');
+    assert.equal(approvalStatus(invoice(), rule, 'USD'), 'awaiting', 'over the limit with nothing written yet is waiting, not approved');
+    assert.equal(approvalStatus(invoice({ approval: { state: 'approved', thresholdCents: LIMIT } }), rule, 'USD'), 'approved');
+    assert.equal(approvalStatus(invoice({ approval: { state: 'rejected', thresholdCents: LIMIT } }), rule, 'USD'), 'rejected');
   });
 
   test('an approval is only ever about an invoice that is over the limit', () => {
     // The record can go stale: the amount was changed, or the workspace lowered its limit. Reading
     // it goes through the amount again, so a held invoice under the limit is released by itself.
-    assert.equal(approvalStatus(invoice({ amountCents: 50000, approval: { state: 'awaiting', thresholdCents: LIMIT } }), rule), 'not_needed');
-    assert.equal(holdsSending(invoice({ amountCents: 50000, approval: { state: 'awaiting', thresholdCents: LIMIT } }), rule), false);
-    assert.equal(holdsSending(invoice({ amountCents: 50000, approval: { state: 'rejected', thresholdCents: LIMIT } }), rule), false);
+    assert.equal(approvalStatus(invoice({ amountCents: 50000, approval: { state: 'awaiting', thresholdCents: LIMIT } }), rule, 'USD'), 'not_needed');
+    assert.equal(holdsSending(invoice({ amountCents: 50000, approval: { state: 'awaiting', thresholdCents: LIMIT } }), rule, 'USD'), false);
+    assert.equal(holdsSending(invoice({ amountCents: 50000, approval: { state: 'rejected', thresholdCents: LIMIT } }), rule, 'USD'), false);
     // ...and turning the rule off releases everything at once
-    assert.equal(approvalStatus(invoice({ approval: { state: 'awaiting', thresholdCents: LIMIT } }), off), 'off');
-    assert.equal(holdsSending(invoice({ approval: { state: 'awaiting', thresholdCents: LIMIT } }), off), false);
+    assert.equal(approvalStatus(invoice({ approval: { state: 'awaiting', thresholdCents: LIMIT } }), off, 'USD'), 'off');
+    assert.equal(holdsSending(invoice({ approval: { state: 'awaiting', thresholdCents: LIMIT } }), off, 'USD'), false);
   });
 
   test('what may not go out', () => {
-    assert.equal(holdsSending(invoice(), rule), true, 'nobody has signed it');
-    assert.equal(holdsSending(invoice({ approval: { state: 'awaiting', thresholdCents: LIMIT } }), rule), true);
-    assert.equal(holdsSending(invoice({ approval: { state: 'rejected', thresholdCents: LIMIT } }), rule), true, 'a sent-back invoice stays in');
-    assert.equal(holdsSending(invoice({ approval: { state: 'approved', thresholdCents: LIMIT } }), rule), false);
-    assert.equal(holdsSending(invoice({ status: 'paid', approval: { state: 'awaiting', thresholdCents: LIMIT } }), rule), true, 'the customer paid through the link; a further copy still waits for a signature');
+    assert.equal(holdsSending(invoice(), rule, 'USD'), true, 'nobody has signed it');
+    assert.equal(holdsSending(invoice({ approval: { state: 'awaiting', thresholdCents: LIMIT } }), rule, 'USD'), true);
+    assert.equal(holdsSending(invoice({ approval: { state: 'rejected', thresholdCents: LIMIT } }), rule, 'USD'), true, 'a sent-back invoice stays in');
+    assert.equal(holdsSending(invoice({ approval: { state: 'approved', thresholdCents: LIMIT } }), rule, 'USD'), false);
+    assert.equal(holdsSending(invoice({ status: 'paid', approval: { state: 'awaiting', thresholdCents: LIMIT } }), rule, 'USD'), true, 'the customer paid through the link; a further copy still waits for a signature');
   });
 });
 
@@ -150,15 +150,15 @@ describe('a rule switched on today does not reach backwards', () => {
     ];
     for (const doc of alreadyOut) {
       assert.equal(hasAlreadyGoneOut(doc), true);
-      assert.equal(approvalStatus(doc, rule), 'not_needed', 'it went out before the rule existed; reminders and re-sends carry on');
-      assert.equal(holdsSending(doc, rule), false);
+      assert.equal(approvalStatus(doc, rule, 'USD'), 'not_needed', 'it went out before the rule existed; reminders and re-sends carry on');
+      assert.equal(holdsSending(doc, rule, 'USD'), false);
     }
   });
 
   test('one that was only saved as sent, with nothing actually emailed, is still held', () => {
     const savedAsSentButBlocked = invoice({ status: 'sent', approval: { state: 'awaiting', thresholdCents: LIMIT } });
-    assert.equal(approvalStatus(savedAsSentButBlocked, rule), 'awaiting', 'a record a person left is respected even after a send');
-    assert.equal(holdsSending(savedAsSentButBlocked, rule), true);
+    assert.equal(approvalStatus(savedAsSentButBlocked, rule, 'USD'), 'awaiting', 'a record a person left is respected even after a send');
+    assert.equal(holdsSending(savedAsSentButBlocked, rule, 'USD'), true);
     assert.equal(hasAlreadyGoneOut(invoice()), false, 'a pending invoice nobody emailed is not out yet');
     assert.equal(hasAlreadyGoneOut(invoice({ metadata: { sendCount: 0 } })), false);
   });
@@ -169,7 +169,7 @@ describe('stamping an invoice that starts going out', () => {
 
   test('an owner or an accountant signs with that very save', () => {
     for (const role of ['owner', 'accountant']) {
-      const stamp = approvalForSave(invoice(), rule, { role, uid: 'u1', now: when });
+      const stamp = approvalForSave(invoice(), rule, { role, uid: 'u1', now: when }, 'USD');
       assert.deepEqual(stamp, { state: 'approved', thresholdCents: LIMIT, decidedAt: when, decidedBy: 'u1' });
       assert.equal(stamp?.requestedAt, undefined, 'the signature is not a request');
     }
@@ -177,7 +177,7 @@ describe('stamping an invoice that starts going out', () => {
 
   test('anybody else asks, and cannot approve themselves', () => {
     for (const role of ['bookkeeper', 'viewer', null, undefined, 'admin']) {
-      const stamp = approvalForSave(invoice(), rule, { role, uid: 'u2', now: when });
+      const stamp = approvalForSave(invoice(), rule, { role, uid: 'u2', now: when }, 'USD');
       assert.equal(stamp?.state, 'awaiting', `${role} must wait for someone else`);
       assert.equal(stamp?.requestedBy, 'u2');
       assert.equal(stamp?.requestedAt, when);
@@ -187,21 +187,21 @@ describe('stamping an invoice that starts going out', () => {
 
   test('a sent-back invoice that is fixed keeps the reason, so the author still sees what was wrong', () => {
     const sentBack = invoice({ approval: { state: 'rejected', thresholdCents: LIMIT, decidedAt: '2026-10-04T09:00:00.000Z', decidedBy: 'owner1', note: 'The hours are double-counted' } });
-    const stamp = approvalForSave(sentBack, rule, { role: 'bookkeeper', uid: 'u2', now: when });
+    const stamp = approvalForSave(sentBack, rule, { role: 'bookkeeper', uid: 'u2', now: when }, 'USD');
     assert.equal(stamp?.state, 'awaiting');
     assert.equal(stamp?.note, 'The hours are double-counted');
     // ...and once it is approved, the note is gone from the state that matters
-    assert.equal(approvalStatus(sentBack, rule), 'rejected');
+    assert.equal(approvalStatus(sentBack, rule, 'USD'), 'rejected');
   });
 
   test('nothing is written when the rule does not apply, so an ordinary invoice keeps its record as it was', () => {
-    assert.equal(approvalForSave(invoice({ amountCents: 50000 }), rule, { role: 'bookkeeper', now: when }), null);
-    assert.equal(approvalForSave(invoice({ status: 'draft' }), rule, { role: 'owner', now: when }), null);
-    assert.equal(approvalForSave(invoice(), off, { role: 'owner', now: when }), null);
+    assert.equal(approvalForSave(invoice({ amountCents: 50000 }), rule, { role: 'bookkeeper', now: when }, 'USD'), null);
+    assert.equal(approvalForSave(invoice({ status: 'draft' }), rule, { role: 'owner', now: when }, 'USD'), null);
+    assert.equal(approvalForSave(invoice(), off, { role: 'owner', now: when }, 'USD'), null);
   });
 
   test('the moment is optional: writing it now is honest enough', () => {
-    const stamp = approvalForSave(invoice(), rule, { role: 'owner', uid: 'u1' });
+    const stamp = approvalForSave(invoice(), rule, { role: 'owner', uid: 'u1' }, 'USD');
     assert.equal(stamp?.state, 'approved');
     assert.match(String(stamp?.decidedAt), /^\d{4}-\d{2}-\d{2}T/, 'a timestamp the display can cut a date out of');
   });

@@ -3,9 +3,20 @@ import { workspaceRole } from '../../lib/periodLock';
 import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { billBookCents, billLimitCents, type BillApprovalRecord } from '../../lib/billApproval';
 import { ApprovalRefused } from './invoiceApprovalGuard';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 
 export const BILL_APPROVER_REFUSAL = 'Only owners and accountants approve or reject a bill over the approval limit';
 export const BILL_SECOND_PERSON_REFUSAL = 'Someone else approves a bill you entered';
+
+/**
+ * The books' currency: a bill's limit is compared in it, so there is no dollar default. A workspace
+ * that never set one cannot be tested against the limit; the refusal says what to set.
+ */
+function bookCurrency(workspace: DocumentData): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new ApprovalRefused(BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 /**
  * Bill approval on the server (G-19, #893). Every bill the server saves passes here, so the limit is
@@ -40,7 +51,7 @@ export function serverBillApproval(existing: DocumentData | undefined, incoming:
   const before = String(existing?.status || '');
   const entering = status === 'pending' && before !== 'pending';
   const approving = LIVE.has(status) && !LIVE.has(before);
-  const book = String(workspace.currency || 'USD');
+  const book = bookCurrency(workspace);
   const limit = billLimitCents(workspace.invoiceApproval);
   const amount = billBookCents(merged, book);
   // a live bill whose amount grows over the limit and past what was decided is a new submission
@@ -108,5 +119,5 @@ export function keepStoredBillApproval(data: Record<string, unknown>, existing: 
 export function billAwaitsApproval(bill: DocumentData, workspace: DocumentData): boolean {
   const status = String(bill.status || '');
   if (status !== 'pending' && status !== 'rejected') return false;
-  return billBookCents(bill, String(workspace.currency || 'USD')) > billLimitCents(workspace.invoiceApproval);
+  return billBookCents(bill, bookCurrency(workspace)) > billLimitCents(workspace.invoiceApproval);
 }

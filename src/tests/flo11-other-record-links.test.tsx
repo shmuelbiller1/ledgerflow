@@ -15,6 +15,7 @@ import Vault from '../components/forensics/Vault';
 import Reconciliation from '../components/ledger/Reconciliation';
 import Inventory from '../components/inventory/Inventory';
 import BudgetManager from '../components/planning/BudgetManager';
+import TaxManager from '../components/finance/TaxManager';
 import { recordLinksFromTool, answerLinkHash, safeAnswerLinks } from '../lib/assistantRecordLinks';
 import { parseRecordHash, type RecordType } from '../lib/recordLinks';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -36,6 +37,7 @@ const cases = [
   ['reconciliations', 'reconciliation', 'reconciliation', 'reconciliation', Reconciliation, { statementDate: 'Jade statement', status: 'completed' }],
   ['stockMoves', 'stockMove', 'inventory', 'stock move', Inventory, { itemName: 'Jade chair', kind: 'purchase' }],
   ['budgets', 'budget', 'budgets', 'budget', BudgetManager, { targetId: 'Jade', targetType: 'project', period: '2026' }],
+  ['taxRates', 'taxRate', 'taxes', 'tax code', TaxManager, { name: 'Jade sales tax', type: 'Sales', jurisdiction: 'NY' }],
 ] as const;
 const originalFetch = globalThis.fetch;
 let row: Record<string, unknown> | null;
@@ -70,6 +72,23 @@ for (const [collection, type, tab, name, Component, data] of cases) {
     render(<Component />);
     assert.ok(await screen.findByText(`That ${name} was not found in these books.`));
     assert.doesNotMatch(document.body.textContent || '', /Jade/);
+  });
+  test(`${name}: offline, retry, missing and incomplete records are distinct`, async () => {
+    fail = true;
+    useUIStore.setState({ focusRecord: { type: type as RecordType, id: 'r1' } });
+    render(<Component />);
+    assert.ok(await screen.findByText(`The linked ${name} could not be checked.`, { exact: false }));
+    assert.equal(screen.queryByText(`That ${name} was not found in these books.`), null);
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    assert.ok(await screen.findByText(`That ${name} was not found in these books.`));
+    assert.equal(screen.queryByRole('heading', { name: `Linked ${name}` }), null);
+    // A sparse record is still found; never fill in amounts or fields from a capped list.
+    row = { workspaceId: 'component-workspace' };
+    act(() => useUIStore.setState({ focusRecord: { type: type as RecordType, id: 'different-record' } }));
+    assert.ok(await screen.findByRole('heading', { name: `Linked ${name}` }));
+    assert.doesNotMatch(document.body.textContent || '', /9,900|hidden|Jade/);
+    assert.ok(screen.getByText(/Related records, derived balances and actions are not shown/));
   });
 }
 
@@ -120,6 +139,7 @@ test('live record identifiers are searchable and disclosed only on their reviewe
     ['loans', 'reference', 'LOAN-8401'],
     ['periods', 'periodId', '2026-11'],
     ['stockMoves', 'itemName', 'Item 8401'],
+    ['taxRates', 'name', 'Sales tax 8401'],
   ] as const;
   const created: Array<[string, string]> = [];
   try {
@@ -184,4 +204,39 @@ test('every new record type links only when the draft and live versions match', 
     assert.deepEqual(await sameInLiveBooks(db(undefined), db(base), 'one', [link]), []);
     assert.deepEqual(await sameInLiveBooks(db({ ...base, workspaceId: 'other' }), db(base), 'one', [link]), []);
   }
+});
+
+
+for (const type of ['creditNote', 'vendorCredit'] as const) {
+  test(`${type}: does not display a saved remaining balance as a current derived balance`, async () => {
+    row = { workspaceId: 'component-workspace', number: 'C-27', currency: 'USD', amountCents: 10000, remainingCents: 1234 };
+    useUIStore.setState({ focusRecord: { type, id: 'r1' } });
+    render(<CreditNotesView />);
+    assert.ok(await screen.findByRole('heading', { name: type === 'creditNote' ? 'Linked credit note' : 'Linked vendor credit' }));
+    assert.ok(screen.getByText('USD 100.00'));
+    assert.equal(screen.queryByText('USD 12.34'), null);
+    assert.equal(screen.queryByText('Recorded remaining'), null);
+  });
+}
+
+
+test('tax code link does not misrepresent a baseline as the current rate', async () => {
+  row = { workspaceId: 'component-workspace', name: 'Sales tax', rate: 0.05, components: [{ rate: 0.03 }], timeSeries: [{ rate: 0.2 }] };
+  useUIStore.setState({ focusRecord: { type: 'taxRate', id: 'r1' } });
+  render(<TaxManager />);
+  assert.ok(await screen.findByRole('heading', { name: 'Linked tax code' }));
+  assert.ok(screen.getByText(/Rates may change over time or have multiple components/));
+  assert.doesNotMatch(document.body.textContent || '', /5%|3%|20%|0\.05|0\.03|0\.2/);
+});
+
+
+test('tax code link distinguishes missing and offline and retries without inventing a rate', async () => {
+  fail = true;
+  useUIStore.setState({ focusRecord: { type: 'taxRate', id: 'r1' } });
+  render(<TaxManager />);
+  assert.ok(await screen.findByText(/linked tax code could not be checked/));
+  fail = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  assert.ok(await screen.findByText('That tax code was not found in these books.'));
+  assert.equal(screen.queryByRole('heading', { name: 'Linked tax code' }), null);
 });

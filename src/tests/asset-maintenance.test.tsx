@@ -49,7 +49,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
     db = (await import('../server/db/firestore')).getDb();
     job = await import('../server/services/assetReminderService');
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Service Co', timezone: 'UTC', members: ['owner-1'] });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Service Co', timezone: 'UTC', members: ['owner-1'] });
     // far from other tests' dates: the nightly job reads every workspace's assets, and other tests run beside this one
     await db.collection('assets').doc(`${ws}_van`).set({ workspaceId: ws, uid: 'owner-1', status: 'active', name: 'Van', nextServiceDue: '2030-10-20' });
   });

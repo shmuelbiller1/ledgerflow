@@ -118,10 +118,10 @@ describe('Sending (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' },
     const sandboxId = await seedSandbox(db, ws, 'owner-1');
     const report = { report: 'report-pack' } as const;
     const september = { startDate: '2026-09-01', endDate: '2026-09-30', key: 'M:2026-09', label: '2026-09' };
-    const actual = await buildReports(db, ws, report, september);
+    const actual = await buildReports(db, ws, report, september, 'USD');
     assert.equal(actual.length, 3);
     const draft = getDb({ sandboxId });
-    assert.deepEqual(await buildReports(draft, ws, report, september), actual);
+    assert.deepEqual(await buildReports(draft, ws, report, september, 'USD'), actual);
 
     const total = (pack: typeof actual, kind: string, label: string) =>
       pack.find(r => r.kind === kind)?.table.rows.find(row => row.cells[0] === label)?.cells.at(-1);
@@ -130,11 +130,11 @@ describe('Sending (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' },
     assert.equal(total(actual, 'receivables-aging', 'Total'), 20000);
     await draft.collection('transactions').doc(id('sep')).delete();
     await draft.collection('invoices').doc(id('invoice')).update({ amountCents: 10000 });
-    const changed = await buildReports(draft, ws, report, september);
+    const changed = await buildReports(draft, ws, report, september, 'USD');
     assert.equal(total(changed, 'profit-and-loss', 'Net profit'), 0);
     assert.equal(total(changed, 'balance-sheet', 'Total assets'), 0);
     assert.equal(total(changed, 'receivables-aging', 'Total'), 10000);
-    assert.deepEqual(await buildReports(db, ws, report, september), actual);
+    assert.deepEqual(await buildReports(db, ws, report, september, 'USD'), actual);
     assert.equal(sent.length, 0, 'computing a report does not send one');
   });
 

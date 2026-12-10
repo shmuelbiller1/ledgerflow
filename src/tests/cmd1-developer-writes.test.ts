@@ -26,7 +26,7 @@ describe('Developer API compatibility (database)', { skip: !url && 'LF_TEST_DATA
     const { apiAuthenticate } = await import('../server/auth/apiAuthenticate');
     const { commandRouter } = await import('../server/routes/commandRoutes');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: owner, name: 'Developer test', bypassBilling: true });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: owner, name: 'Developer test', bypassBilling: true });
     await db.collection('apiKeys').doc(keyId).set({ workspaceId: ws, uid: owner, keyHash: crypto.createHash('sha256').update(seed).digest('hex'), scopes: ['write:projects', 'write:ledger', 'write:transactions', 'read:transactions'] });
     const app = express();
     app.use(express.json());

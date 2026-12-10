@@ -15,7 +15,10 @@ export function typedMinorUnits(text: string, currency?: string | null): TypedMi
   if (!m) return { problem: 'Enter an amount, such as 1250' + (digits ? ` or 12.${'5'.padEnd(digits, '0')}` : '') + '.' };
   const fraction = m[2] || '';
   if (fraction.length > digits) {
-    return { problem: digits ? `${String(currency || 'USD').toUpperCase()} amounts have at most ${digits} decimal places.` : `${String(currency).toUpperCase()} amounts are whole numbers.` };
+    // the message names the currency it is talking about; with none given it says so instead of saying dollars
+    const code = String(currency || '').trim().toUpperCase();
+    const what = code || 'This book\'s';
+    return { problem: digits ? `${what} amounts have at most ${digits} decimal places.` : `${what} amounts are whole numbers.` };
   }
   const cents = Number(m[1]) * 10 ** digits + (digits ? Number(fraction.padEnd(digits, '0')) : 0);
   return Number.isSafeInteger(cents) ? { cents } : { problem: 'This amount is too large.' };

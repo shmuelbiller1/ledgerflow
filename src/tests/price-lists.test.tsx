@@ -32,25 +32,25 @@ describe('The lists', () => {
   test('an item\'s price: its own on the list, else less the discount in whole cents; a customer on no list keeps the item\'s', () => {
     assert.equal(listPrice(wholesale, chair), 4500);
     assert.equal(listPrice(wholesale, desk), 17999, '199.99 less 10% = 179.991');
-    assert.equal(listForCustomer([wholesale], 'c1')?.name, 'Wholesale');
-    assert.equal(customerPricer([wholesale], 'c2'), undefined);
+    assert.equal(listForCustomer([wholesale], 'c1', undefined, 'USD')?.name, 'Wholesale');
+    assert.equal(customerPricer([wholesale], 'c2', undefined, 'USD'), undefined);
     const line: InvoiceLineDraft = { id: 'l', description: '', quantity: 2, rateCents: 0, amountCents: 0, accountId: '' };
-    const picked = setLineDescription(line, 'Desk', [chair, desk], customerPricer([wholesale], 'c1'));
+    const picked = setLineDescription(line, 'Desk', [chair, desk], customerPricer([wholesale], 'c1', undefined, 'USD'));
     assert.deepEqual([picked.itemId, picked.rateCents, picked.amountCents], ['desk', 17999, 35998]);
     assert.equal(setLineDescription(line, 'Desk', [chair, desk]).rateCents, 19999, 'no list: the item\'s own price');
   });
 
   test('what a list needs', () => {
-    assert.equal(priceListsProblem([wholesale]), null);
-    assert.match(String(priceListsProblem([{ name: 'X' }])), /2 to 80/);
-    assert.match(String(priceListsProblem([{ name: 'Empty' }])), /a discount or at least one/);
-    assert.match(String(priceListsProblem([{ name: 'Free', discountPercent: 100 }])), /below 100/);
-    assert.match(String(priceListsProblem([{ name: 'Odd', discountPercent: 2.555 }])), /two decimals/);
-    assert.match(String(priceListsProblem([{ name: 'Bad', prices: { chair: 12.5 } }])), /0 or more/);
-    assert.match(String(priceListsProblem([{ name: 'Bad', prices: { chair: null } }])), /0 or more/);
-    assert.match(String(priceListsProblem([wholesale, { ...wholesale, id: undefined, name: 'Retail' }])), /on both "Wholesale" and "Retail"/);
-    assert.match(String(priceListsProblem([wholesale, { ...wholesale, id: undefined, customerIds: [] }])), /twice/);
-    assert.match(String(priceListsProblem([{ ...wholesale, id: 'nope' }])), /id is not/);
+    assert.equal(priceListsProblem([wholesale], 'USD'), null);
+    assert.match(String(priceListsProblem([{ name: 'X' }], 'USD')), /2 to 80/);
+    assert.match(String(priceListsProblem([{ name: 'Empty' }], 'USD')), /a discount or at least one/);
+    assert.match(String(priceListsProblem([{ name: 'Free', discountPercent: 100 }], 'USD')), /below 100/);
+    assert.match(String(priceListsProblem([{ name: 'Odd', discountPercent: 2.555 }], 'USD')), /two decimals/);
+    assert.match(String(priceListsProblem([{ name: 'Bad', prices: { chair: 12.5 } }], 'USD')), /0 or more/);
+    assert.match(String(priceListsProblem([{ name: 'Bad', prices: { chair: null } }], 'USD')), /0 or more/);
+    assert.match(String(priceListsProblem([wholesale, { ...wholesale, id: undefined, name: 'Retail' }], 'USD')), /on both "Wholesale" and "Retail"/);
+    assert.match(String(priceListsProblem([wholesale, { ...wholesale, id: undefined, customerIds: [] }], 'USD')), /twice/);
+    assert.match(String(priceListsProblem([{ ...wholesale, id: 'nope' }], 'USD')), /id is not/);
   });
 });
 
@@ -69,7 +69,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Prices', members: ['owner-1', 'acct-1', 'book-1'], roles: { 'acct-1': 'accountant', 'book-1': 'bookkeeper' } });
+    await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'Prices', members: ['owner-1', 'acct-1', 'book-1'], roles: { 'acct-1': 'accountant', 'book-1': 'bookkeeper' } });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string; email: string } }).user = { uid: String(req.header('x-test-uid')), email: 'x@example.test' }; next(); });

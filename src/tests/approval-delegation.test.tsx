@@ -86,7 +86,7 @@ describe('Handing over (database)', { skip: !process.env.LF_TEST_DATABASE_URL &&
     const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(id).set({ ...ws, uid: 'owner', name: 'Deleg' });
+    await db.collection('workspaces').doc(id).set({ currency: 'USD', ...ws, uid: 'owner', name: 'Deleg' });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });

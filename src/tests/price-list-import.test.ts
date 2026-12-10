@@ -56,7 +56,7 @@ describe('A-80 price list CSV import', () => {
   test('the import sets prices into the list by name, creates unknown lists, and keeps the old lists for undo', () => {
     const existing: PriceList[] = [{ id: 'pl_wholesale1', name: 'Wholesale', discountPercent: 10, customerIds: ['cus_a'] }];
     const read = readPriceListCsv('Item,List,Price\nCH-1,wholesale,40\nDE-1,Retail,99\n', items);
-    const plan = planPriceListImport(existing, read.rows, newId);
+    const plan = planPriceListImport(existing, read.rows, newId, 'USD');
     assert.equal(plan.problem, null);
     assert.equal(plan.createdLists, 1);
     assert.equal(plan.pricesSet, 2);
@@ -72,7 +72,7 @@ describe('A-80 price list CSV import', () => {
   test('a list in another currency is a different list, and the rules still apply to the result', () => {
     const existing: PriceList[] = [{ id: 'pl_wholesale1', name: 'Wholesale', discountPercent: 10 }];
     const read = readPriceListCsv('Item,List,Price,Currency\nCH-1,Wholesale,40,EUR\n', items);
-    const plan = planPriceListImport(existing, read.rows, newId);
+    const plan = planPriceListImport(existing, read.rows, newId, 'USD');
     assert.match(String(plan.problem), /in the list twice/, 'names must stay unique across currencies in this release');
   });
 });

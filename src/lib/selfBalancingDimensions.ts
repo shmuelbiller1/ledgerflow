@@ -190,8 +190,10 @@ export function computeIntercompanyIdentityHash(spec: BilateralIntercompanySpec)
       date: String(spec.date || '').slice(0, 10),
       sourceAmountCents: Math.trunc(spec.sourceAmountCents),
       targetAmountCents: Math.trunc(spec.targetAmountCents),
-      sourceCurrency: spec.sourceCurrency || 'USD',
-      targetCurrency: spec.targetCurrency || 'USD',
+      // both sides' own currencies are part of what the two books agreed on: an unnamed one is
+      // not a dollar, it is an incomplete spec
+      sourceCurrency: spec.sourceCurrency,
+      targetCurrency: spec.targetCurrency,
     }),
   );
 }
@@ -279,8 +281,10 @@ export function buildSelfProvingEliminations(
     };
   };
 
+  // the entry's own currency, else its workspace bucket's; 'UNKNOWN' (never a dollar) when neither
+  // says, so the pair is reported as unsupported_translation instead of subtracting foreign units
   const currencyOf = (entry: { bucketCurrency?: string; tx: Transaction }): string =>
-    String(entry.tx.currency || entry.bucketCurrency || 'USD').trim().toUpperCase();
+    String(entry.tx.currency || entry.bucketCurrency || 'UNKNOWN').trim().toUpperCase();
 
   const resolveRate = (ccy: string, repCcy: string): number | null => {
     if (ccy === repCcy) return 1;

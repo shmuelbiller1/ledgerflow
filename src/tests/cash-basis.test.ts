@@ -50,7 +50,7 @@ const payments: CashBasisPayment[] = [
 ];
 
 test('March and April on cash basis, by hand', () => {
-  const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments);
+  const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, 'USD');
   const march = computeProfitAndLoss(accounts, entries, '2026-03-01', '2026-03-31');
   // income: half of invoice 1 (500.00) + invoice 3 (200.00); not invoice 2, not the credit note
   assert.equal(march.income.total, 70000);
@@ -67,27 +67,27 @@ test('March and April on cash basis, by hand', () => {
 test('a document paid in parts adds up to the whole; a payment in another currency at its rate', () => {
   const bill = entry('bill2', '2026-05-01', [['rent', 33333], ['ap', -33333]], { type: 'bill-accrual', billId: 'b2' });
   const parts: CashBasisPayment[] = [10000, 10000, 13333].map((amountCents, i) => ({ id: `q${i}`, paymentDate: `2026-05-0${i + 2}`, allocations: [{ documentId: 'b2', documentType: 'bill' as const, amountCents }] }));
-  const pl = computeProfitAndLoss(accounts, cashBasisEntries(accounts, [bill], parts).entries, '2026-05-01', '2026-05-31');
+  const pl = computeProfitAndLoss(accounts, cashBasisEntries(accounts, [bill], parts, 'USD').entries, '2026-05-01', '2026-05-31');
   assert.equal(pl.expense.accounts.rent.balance, 33333);
   const euro = entry('bill3', '2026-06-01', [['rent', 22000], ['ap', -22000]], { type: 'bill-accrual', billId: 'b3' });
-  const half = cashBasisEntries(accounts, [euro], [{ id: 'e', paymentDate: '2026-06-05', exchangeRate: 1.1, allocations: [{ documentId: 'b3', documentType: 'bill', amountCents: 10000 }] }]).entries;
+  const half = cashBasisEntries(accounts, [euro], [{ id: 'e', paymentDate: '2026-06-05', exchangeRate: 1.1, allocations: [{ documentId: 'b3', documentType: 'bill', amountCents: 10000 }] }], 'USD').entries;
   assert.equal(computeProfitAndLoss(accounts, half, '2026-06-01', '2026-06-30').expense.accounts.rent.balance, 11000);
 });
 
 test('a reversed posting is not brought in; whole cents with the rounding on the largest line', () => {
   const inv = entry('inv9', '2026-07-01', [['ar', 1000], ['sales', -1000]], { type: 'invoice-accrual', invoiceId: 'i9' });
   const reversal = entry('rev9', '2026-07-02', [['ar', -1000], ['sales', 1000]], { isReversal: true, reversesTxId: 'inv9' });
-  const { entries, leftOut } = cashBasisEntries(accounts, [inv, reversal], [{ id: 'x', paymentDate: '2026-07-03', allocations: [{ documentId: 'i9', documentType: 'invoice', amountCents: 1000 }] }]);
+  const { entries, leftOut } = cashBasisEntries(accounts, [inv, reversal], [{ id: 'x', paymentDate: '2026-07-03', allocations: [{ documentId: 'i9', documentType: 'invoice', amountCents: 1000 }] }], 'USD');
   assert.equal(computeProfitAndLoss(accounts, entries, '2026-07-01', '2026-07-31').income.total, 0);
   assert.equal(leftOut, 0, 'a reversal is not a credit note');
   assert.deepEqual(shareOfLines([{ amountCents: -100 }, { amountCents: -100 }, { amountCents: -100 }], 1 / 3).map(l => l.amountCents), [-34, -33, -33]);
 });
 
 test('the balance sheet on cash basis: no receivables or payables, the cash-basis profit, a payment not yet applied on its own line', () => {
-  const bs = cashBasisBalanceSheet(accounts, transactions, payments, '2026-04-30');
+  const bs = cashBasisBalanceSheet(accounts, transactions, payments, '2026-04-30', 'USD');
   assert.deepEqual([bs.assets.bank, bs.assets.ar, bs.liabilities.ap], [58500 - 40000 + 20000 - 1500, undefined, undefined], 'the bank, with the invoice paid on the spot');
   assert.deepEqual([bs.netIncome, bs.notApplied, bs.isBalanced], [70000 - 1500 - 80000 - 40000, 0, true]);
   const unapplied = entry('pay3', '2026-04-20', [['bank', 10000], ['ar', -10000]], { type: 'payment-posting', paymentId: 'p3' });
-  const withIt = cashBasisBalanceSheet(accounts, [...transactions, unapplied], [...payments, { id: 'p3', paymentDate: '2026-04-20', allocations: [] }], '2026-04-30');
+  const withIt = cashBasisBalanceSheet(accounts, [...transactions, unapplied], [...payments, { id: 'p3', paymentDate: '2026-04-20', allocations: [] }], '2026-04-30', 'USD');
   assert.deepEqual([withIt.notApplied, withIt.totalLiabilities - bs.totalLiabilities, withIt.isBalanced], [10000, 10000, true]);
 });

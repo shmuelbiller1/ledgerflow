@@ -1,3 +1,4 @@
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { requireLiveDb } from '../db/firestore';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import {
@@ -72,7 +73,8 @@ export async function saveAlertSettingsInTransaction(
     workspaceId: input.workspaceId,
     alerts,
     previousAlerts: normalizeAlertSettings((ws.alerts || {}) as AlertSettings),
-    currency: String(ws.currency || 'USD'),
+    // the alert's amounts are the book's: a workspace with no currency has nothing to say them in
+    currency: bookCurrencyFrom(ws) ?? '',
   };
 }
 
@@ -98,7 +100,9 @@ export async function checkBookAlerts(db: Firestore, workspaceId: string, now = 
   const today = formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
   const settings = (ws.alerts || {}) as AlertSettings;
   const sent: Sent = { ...((ws.alertsSent || {}) as Sent) };
-  const currency = String(ws.currency || 'USD');
+  const currency = bookCurrencyFrom(ws);
+  // no book currency, no money alert: skipping beats telling the owner their balance is in dollars
+  if (!currency) return 0;
   let told = 0;
   let changed = false;
 

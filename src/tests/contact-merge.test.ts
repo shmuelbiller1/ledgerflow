@@ -53,7 +53,7 @@ describe('Merging contacts (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
     await db.collection('workspaces').doc(ws).set({ uid: 'owner', name: 'Merge Co', currency: 'USD', members: ['owner', 'book'], roles: { book: 'bookkeeper' } });
-    await db.collection('workspaces').doc(other).set({ uid: 'x', name: 'Other', members: ['x'] });
+    await db.collection('workspaces').doc(other).set({ currency: 'USD', uid: 'x', name: 'Other', members: ['x'] });
     const set = (collection: string, name: string, data: Record<string, unknown>) => db.collection(collection).doc(id(name)).set({ workspaceId: ws, ...data });
     await set('customers', 'keep', { name: 'Acme Ltd', email: 'ap@acme.test', tags: ['vip'] });
     await set('customers', 'dup', { name: 'ACME', phone: '555', tags: ['wholesale'], linkedVendorId: id('vacme') }); // CA-29: a linked duplicate

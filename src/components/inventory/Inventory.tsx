@@ -15,7 +15,7 @@ import {
   Package, Plus, Trash2, Edit2, BarChart3, Database, Zap,
   ShieldAlert, ShoppingCart, SlidersHorizontal, ClipboardList, History } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { useGuestSessionKey } from '../../hooks/useGuestSessionKey';
+import { useGuestReady, useGuestSessionKey } from '../../hooks/useGuestSessionKey';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
 import {
   collection, query, where, onSnapshot } from '../../lib/db/firestore';
@@ -79,7 +79,8 @@ function InventorySessionBoundary() {
   const guest = useAuthStore(s => s.isGuest && !s.user);
   const identity = useAuthStore(s => s.user ? currentIdentity() : null);
   const guestKey = useGuestSessionKey();
-  if (guest && guestKey === 0) return <p role="status">Loading the sample company…</p>;
+  const guestReady = useGuestReady();
+  if (guest && (!guestKey || !guestReady)) return <p role="status">Loading the sample company…</p>;
   return <InventoryForSession key={JSON.stringify([workspaceId, uid, identity, guest ? guestKey : null])} />;
 }
 

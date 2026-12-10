@@ -67,7 +67,7 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
     const db = new Firestore({ connectionString: dbUrl, max: 2 });
     const workspaceId = `ws-credits-${Date.now()}`;
     try {
-      await db.collection('workspaces').doc(workspaceId).set({ id: workspaceId, plan: 'free' });
+      await db.collection('workspaces').doc(workspaceId).set({ currency: 'USD', id: workspaceId, plan: 'free' });
       const metric = (ok: boolean, costCents: number) => ({ path: 'model', modelCalls: 1, inputTokens: 10, outputTokens: 10, costCents, ok, answerMs: 1, totalMs: 1 });
       await recordAssistantTurn(db, workspaceId, 'u1', metric(true, 10) as never, undefined, 0.2);
       await recordAssistantTurn(db, workspaceId, 'u1', metric(false, 50) as never, undefined, 0.2);

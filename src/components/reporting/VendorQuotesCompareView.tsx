@@ -131,7 +131,7 @@ function ScopedVendorQuotesCompareView() {
       updatedAt: new Date().toISOString(),
     };
     const nextQuotes = [
-      ...vendorQuotesFromItem(targetItem).filter(q => !(q.vendorId === vendor.id && q.currency === entry.currency)),
+      ...vendorQuotesFromItem(targetItem, workspaceCurrency).filter(q => !(q.vendorId === vendor.id && q.currency === entry.currency)),
       entry,
     ];
     if (await saveQuotes(targetItem, nextQuotes)) {
@@ -143,7 +143,7 @@ function ScopedVendorQuotesCompareView() {
   const handleDeleteQuote = async (targetItemId: string, quoteId: string) => {
     const targetItem = (inventory || []).find(i => i.id === targetItemId);
     if (!targetItem) return;
-    const nextQuotes = vendorQuotesFromItem(targetItem).filter(q => q.id !== quoteId);
+    const nextQuotes = vendorQuotesFromItem(targetItem, workspaceCurrency).filter(q => q.id !== quoteId);
     await saveQuotes(targetItem, nextQuotes);
   };
 

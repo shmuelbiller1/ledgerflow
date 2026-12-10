@@ -1,0 +1,7 @@
+# AI #6: Flo navigation and day-plan follow-up
+
+FLO-11 now inventories every read-tool collection. This increment adds a read-only exact tax-code destination; it does not show a raw baseline as an effective rate because a code may have dated or multiple components. Owner/viewer PostgreSQL cross-book tests, missing/error/retry/sparse-state tests, draft/live equality and a phone browser journey cover it. Other configuration/relationship/employee types and bank-line navigation need distinct identity or privacy contracts; they are explicitly documented, not claimed as linked.
+
+While checking the #1298 bank-line comment, I found `roleInWorkspace(...) !== 'viewer'` also admitted malformed or unrecognized role strings to `plan_my_day` bank lines. This increment narrows it to the existing owner/accountant/bookkeeper ledger-writer list; viewer, absent, malformed and unknown roles get no bank-line read. It does not expand bank-line access. Please independently review the role restriction and the existing authorized behavior as well as scoped recent-name reads, tax-code display and guest readiness. Unit tests cover owner/accountant/bookkeeper, viewer/unknown/malformed/unlisted and cross-workspace rows.
+
+`docs/design/FLO-12-turn-idempotency.md` records a proposed implementation and failure tests, not delivered idempotency. Request-key binding, crash/unknown outcomes, transactionality with each sandbox add and batch, cleanup, migration and independent review remain work before create-type batch admission. No real notifications or money posting tests.

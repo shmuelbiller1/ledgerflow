@@ -131,7 +131,7 @@ test('S-15 (Postgres): deleteAccount removes personal collections, blocks sole-o
 
   try {
     // 1. Sole-owner shared workspace blocks deletion until ownership is transferred
-    await db.collection('workspaces').doc(sharedWsId).set({
+    await db.collection('workspaces').doc(sharedWsId).set({ currency: 'USD',
       id: sharedWsId,
       name: 'Shared S15 Books',
       uid: aliceUid,
@@ -148,7 +148,7 @@ test('S-15 (Postgres): deleteAccount removes personal collections, blocks sole-o
     await db.collection('workspaces').doc(sharedWsId).update({
       roles: { [aliceUid]: 'owner', [bobUid]: 'owner' },
     });
-    await db.collection('workspaces').doc(soloWsId).set({
+    await db.collection('workspaces').doc(soloWsId).set({ currency: 'USD',
       id: soloWsId,
       name: 'Solo S15 Books',
       uid: aliceUid,

@@ -38,12 +38,20 @@ import { ledgerWrite } from './ledgerDoor';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
 import { REPOST_COGS_TYPE, REPOST_QUEUE, STOCK_COST_KIND, repostQueueReady, type RepostQueueRow } from './repostMarker';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 
 export { REPOST_COGS_TYPE };
 
 export const HISTORY_INCOMPLETE = 'history-incomplete';
 const PURCHASE_KINDS = ['purchase', 'purchase-reversal', 'purchase-return', 'purchase-return-reversal'];
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
+
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
+function bookCurrency(workspace: { currency?: unknown } | undefined): string {
+  const code = bookCurrencyFrom(workspace);
+  if (!code) throw new RepostError(409, BOOK_CURRENCY_MISSING);
+  return code;
+}
 
 export class RepostError extends Error {
   constructor(readonly status: number, message: string) {
@@ -322,7 +330,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
   // a retried chunk finds its entries already there
   const refs = result.corrections.map(c => db.collection('transactions').doc(c.entryId));
   const taken = new Set((refs.length ? await t.getAll(...refs) : []).filter(s => s.exists).map(s => s.id));
-  const currency = String(ws.currency || 'USD');
+  const currency = bookCurrency(ws);
   const prepared: Array<{ c: RepostCorrection; tx: Transaction; meta: Record<string, unknown> }> = [];
   for (const c of result.corrections.filter(x => !taken.has(x.entryId))) {
     const meta = (entries.get(c.correctsTxId)?.metadata || {}) as Record<string, unknown>;

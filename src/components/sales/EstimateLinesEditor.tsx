@@ -21,7 +21,7 @@ export function EstimateLinesEditor({ lines, onChange, currency, customerId }: {
   const items = useLedgerStore(s => s.inventory || []);
   // M-11: the customer's price list, when they are on one
   const priceLists = useAuthStore(s => s.getCurrentWorkspace()?.priceLists);
-  const pricer = customerPricer(priceLists, customerId);
+  const pricer = customerPricer(priceLists, customerId, currency, currency);
   const change = (id: string, next: (line: EstimateLineDraft) => EstimateLineDraft) => onChange(lines.map(l => (l.id === id ? next(l) : l)));
   const total = lines.reduce((s, l) => s + l.amountCents, 0);
 

@@ -16,8 +16,8 @@ describe('Personal data export (database)', { skip: !url && 'LF_TEST_DATABASE_UR
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
     await db.collection('users').doc(me).set({ uid: me, email: 'me@x.test', displayName: 'Me' });
-    await db.collection('workspaces').doc(`own_${s}`).set({ uid: me, name: 'Mine' });
-    await db.collection('workspaces').doc(`job_${s}`).set({ uid: `boss_${s}`, name: 'Job', members: [me], roles: { [me]: 'accountant' } });
+    await db.collection('workspaces').doc(`own_${s}`).set({ currency: 'USD', uid: me, name: 'Mine' });
+    await db.collection('workspaces').doc(`job_${s}`).set({ currency: 'USD', uid: `boss_${s}`, name: 'Job', members: [me], roles: { [me]: 'accountant' } });
     await db.collection('notifications').doc(`n1_${s}`).set({ workspaceId: `job_${s}`, uid: me, title: 'For me' });
     await db.collection('notifications').doc(`n2_${s}`).set({ workspaceId: `job_${s}`, uid: `boss_${s}`, title: 'For the boss' });
     await db.collection('auditLogs').doc(`a1_${s}`).set({ workspaceId: `job_${s}`, uid: me, action: 'X', timestamp: '2026-09-01T00:00:00Z' });
