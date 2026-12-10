@@ -2743,6 +2743,9 @@
    "reviewed": "7d249b9c8b",
    "filing-ready": "b49fb3f41c"
   },
+  "TAX_CAPABILITY_PDF_TABLE": {
+   "payslip": "feff497c4d"
+  },
   "TAX_CAPABILITY_TABLE": {
    "taxes": "feff497c4d",
    "tax-liability": "feff497c4d",

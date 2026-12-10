@@ -69,7 +69,7 @@ test('D-36 il-books: each invalid-payment reason on its own', () => {
   assert.deepEqual(only(pay('v', { vatCents: 0.5 })), [amounts]);
   assert.deepEqual(only(pay('a', { amountCents: 2 ** 53 })), [amounts]);
   assert.deepEqual(only(pay('fine', { vatCents: 0 })), []);
-  assert.deepEqual(form856Dataset([], '2025', 'ILS'), { included: [], excluded: [], blockers: [] });
+  assert.deepEqual(form856Dataset([], '2025', 'ILS'), { included: [], currency: 'ILS', excluded: [], blockers: [] });
   assert.deepEqual(form856Dataset([], '0000', 'ILSX').blockers, ['Select a valid four-digit tax year.', 'A valid home currency is required.']);
   for (const year of ['20255', 'x2025', '2025x', '']) {
     assert.deepEqual(form856Dataset([], year, 'ILS').blockers, ['Select a valid four-digit tax year.'], year);
