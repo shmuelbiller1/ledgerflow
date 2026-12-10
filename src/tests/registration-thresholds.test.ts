@@ -201,3 +201,85 @@ test('invalid split weights and missing jurisdiction facts are surfaced instead 
   assert.deepEqual(report.rows, []);
   assert.deepEqual(report.entitiesMissingCountry, ['Unknown country']);
 });
+
+test('ARCH-3: a country kept in Settings → Facts gives the entity its rule, as a tax-profile country does', () => {
+  const nodes = [entity('UKCO', 'UK Entity'), activityNode('UKTURN', 'UK VAT taxable turnover')];
+  const transactions = [sale('uk-sale', '2026-05-01', -4_000_000, { world: 'UKCO', activity: 'UKTURN' })];
+  const input = {
+    accounts, transactions, dimensionNodes: nodes, entityDimensionId: 'world', activityDimensionId: 'activity', asOf: '2026-10-12', baseCurrency: 'GBP',
+  };
+  // no profile, no fact: no country, no rule
+  const without = registrationThresholdWatch(input);
+  assert.deepEqual(without.rows, []);
+  assert.deepEqual(without.entitiesMissingCountry, ['UK Entity']);
+  const facts = { labels: { 'world:UKCO': [fact('country', 'GB')] } };
+  const report = registrationThresholdWatch({ ...input, facts });
+  assert.deepEqual(report.entitiesMissingCountry, []);
+  // £40,000 of £90,000 over the trailing 12 months
+  assert.deepEqual(report.rows.map(row => [row.entityName, row.rule.id, row.periodStart, row.salesCents, row.notCountedCents, row.remainingCents, row.result]), [
+    ['UK Entity', 'uk-vat-registration-2024-04', '2025-10-13', 4_000_000, 0, 5_000_000, 'below'],
+  ]);
+});
+
+test('ARCH-3: a sale counts toward a rule only on days the entity’s facts met it; the rest is shown, not dropped', () => {
+  const nodes = [entity('UKCO', 'UK Entity'), activityNode('UKTURN', 'UK VAT taxable turnover')];
+  // the entity is in the UK only from 1 July 2026 (it moved there): its UK-labelled sales before that are shown apart
+  const facts = { labels: { 'world:UKCO': [{ ...fact('country', 'GB'), validFrom: '2026-07-01' }] } };
+  const transactions = [
+    sale('before-move', '2026-03-01', -5_000_000, { world: 'UKCO', activity: 'UKTURN' }),
+    sale('after-move-a', '2026-07-01', -3_000_000, { world: 'UKCO', activity: 'UKTURN' }),
+    sale('after-move-b', '2026-09-30', -2_500_000, { world: 'UKCO', activity: 'UKTURN' }),
+    sale('before-window', '2025-10-12', -9_000_000, { world: 'UKCO', activity: 'UKTURN' }),
+  ];
+  const rows = registrationThresholdWatch({
+    accounts, transactions, facts, dimensionNodes: nodes,
+    entityDimensionId: 'world', activityDimensionId: 'activity', asOf: '2026-10-12', baseCurrency: 'GBP',
+  }).rows;
+  // counted: £30,000 + £25,000 = £55,000 of £90,000 (£35,000 below); not counted: the £50,000 from March.
+  // Counting it would have put the entity £15,000 over.
+  assert.deepEqual(rows.map(row => [row.periodStart, row.periodEnd, row.salesCents, row.notCountedCents, row.remainingCents, row.result]), [
+    ['2025-10-13', '2026-10-12', 5_500_000, 5_000_000, 3_500_000, 'below'],
+  ]);
+
+  // a fact that ended: the as-of date's facts decide whether there is a row at all
+  const ended = { labels: { 'world:UKCO': [{ ...fact('country', 'GB'), validTo: '2026-06-30' }] } };
+  assert.deepEqual(registrationThresholdWatch({
+    accounts, transactions, facts: ended, dimensionNodes: nodes,
+    entityDimensionId: 'world', activityDimensionId: 'activity', asOf: '2026-10-12', baseCurrency: 'GBP',
+  }).rows, []);
+});
+
+test('ARCH-3: the rule in force on the as-of date is the test, so a sale before that rule began still counts', () => {
+  const nodes = [entity('UKCO', 'UK Entity'), activityNode('UKTURN', 'UK VAT taxable turnover')];
+  const facts = { labels: { 'world:UKCO': [fact('country', 'GB')] } };
+  // 15 March 2024 is before the £90,000 rule (1 April 2024) but inside the trailing 12 months to 1 February 2025
+  const transactions = [
+    sale('march-2024', '2024-03-15', -6_000_000, { world: 'UKCO', activity: 'UKTURN' }),
+    sale('june-2024', '2024-06-15', -3_500_000, { world: 'UKCO', activity: 'UKTURN' }),
+  ];
+  const rows = registrationThresholdWatch({
+    accounts, transactions, facts, dimensionNodes: nodes,
+    entityDimensionId: 'world', activityDimensionId: 'activity', asOf: '2025-02-01', baseCurrency: 'GBP',
+  }).rows;
+  // £60,000 + £35,000 = £95,000, £5,000 over £90,000
+  assert.deepEqual(rows.map(row => [row.periodStart, row.salesCents, row.notCountedCents, row.remainingCents, row.result]), [
+    ['2024-02-02', 9_500_000, 0, -500_000, 'over'],
+  ]);
+});
+
+test('ARCH-3: per-day facts in yen books — an Israeli entity counts only its sales from the day its country starts', () => {
+  const nodes = [entity('ILCO', 'Israel Entity'), activityNode('ILTURN', 'Israel osek patur qualifying turnover')];
+  const facts = { labels: { 'world:ILCO': [{ ...fact('country', 'IL'), validFrom: '2026-04-01' }] } };
+  // JPY books, 0 decimals: amounts are whole yen; the threshold is in ILS, so the rows are not compared
+  const transactions = [
+    sale('march', '2026-03-31', -120_000, { world: 'ILCO', activity: 'ILTURN' }),
+    sale('april', '2026-04-01', -80_000, { world: 'ILCO', activity: 'ILTURN' }),
+  ];
+  const rows = registrationThresholdWatch({
+    accounts, transactions, facts, dimensionNodes: nodes,
+    entityDimensionId: 'world', activityDimensionId: 'activity', asOf: '2026-10-12', baseCurrency: 'JPY',
+  }).rows;
+  assert.deepEqual(rows.map(row => [row.rule.id, row.salesCents, row.notCountedCents, row.result, row.progressPercent]), [
+    ['il-osek-patur-2026', 80_000, 120_000, 'currency-mismatch', null],
+  ]);
+});
