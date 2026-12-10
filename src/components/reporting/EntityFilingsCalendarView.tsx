@@ -14,7 +14,7 @@ import { useReportText } from './useReportText';
 const CODE_NAMES = { compose: 'composeFacts', pack: 'filingPack' } as const;
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
-const CSV_HEADERS = ['Entity', 'Form', 'Frequency', 'Due', 'Source', 'Status', 'Because', 'Kind'] as const;
+const CSV_HEADERS = ['Entity', 'Form', 'Frequency', 'Due', 'Source', 'Status', 'Because', 'Kind', 'Applies on'] as const;
 
 /** The year the calendar opens on: the local year today, never a stale hard-coded one. */
 function currentFilingYear(todayIso: string): number {
@@ -24,46 +24,77 @@ function currentFilingYear(todayIso: string): number {
 
 /**
  * C-115: Entity filings calendar — what each entity owes for a year, and why.
- * Uses composeFacts + filingPack entity-period rules on Dec 31 of the year.
+ * Uses composeFacts + filingPack entity-period rules on Dec 31 of the year and on each date a fact starts or ends
+ * (ARCH-3), for the books, each label value and each combination of label values the person adds.
  */
 export default function EntityFilingsCalendarView() {
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const profiles = useMemo(() => workspace?.taxProfiles || {}, [workspace?.taxProfiles]);
+  // ARCH-3: the facts kept in Settings → Facts (a legal form, a tax treatment, verified or only declared) are part
+  // of what each entity owes; without them no filing that depends on the treatment could ever show as due
+  const directFacts = workspace?.factSources;
   const [today] = useState(getLocalDateISO());
   const [year, setYear] = useState<number>(() => currentFilingYear(getLocalDateISO()));
 
-  const entities = useMemo(() => {
-    const labelKeys = Object.keys(profiles.labels || {});
+  const single = useMemo(() => {
+    const labelKeys = [...Object.keys(profiles.labels || {}), ...Object.keys(directFacts?.labels || {})];
     // Also offer world/* dimension nodes as entities even if no profile yet
     const nodeKeys = dimensionNodes.map(n => `${n.dimensionId}:${n.id}`);
     return [...new Set([...labelKeys, ...nodeKeys])];
-  }, [profiles.labels, dimensionNodes]);
+  }, [profiles.labels, directFacts?.labels, dimensionNodes]);
+
+  // ARCH-3 step 2: an entity can combine one value from several labels (a Texas LLC: `world:tx+entity:llc`). The
+  // values each label offers are the ones listed above; a combination is evaluated on the facts of all its parts.
+  const labelValues = useMemo(() => {
+    const byLabel = new Map<string, Array<{ value: string; text: string }>>();
+    for (const key of single) {
+      const at = key.indexOf(':');
+      if (at <= 0) continue;
+      const label = key.slice(0, at);
+      const value = key.slice(at + 1);
+      const node = dimensionNodes.find(n => n.dimensionId === label && n.id === value);
+      const list = byLabel.get(label) || [];
+      list.push({ value, text: node?.description ? `${value} — ${node.description}` : value });
+      byLabel.set(label, list);
+    }
+    return [...byLabel.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  }, [single, dimensionNodes]);
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [combinations, setCombinations] = useState<string[]>([]);
+  const pickedKey = labelValues.filter(([label]) => picked[label]).map(([label]) => `${label}:${picked[label]}`).join('+');
+  const pickedParts = pickedKey ? pickedKey.split('+').length : 0;
+  const addCombination = () => {
+    if (pickedParts < 2 || combinations.includes(pickedKey)) return;
+    setCombinations(list => [...list, pickedKey]);
+    setPicked({});
+  };
+  const entities = useMemo(() => [...single, ...combinations.filter(c => !single.includes(c))], [single, combinations]);
 
   // We call entityFilings with entities list (without 'books' — it adds it).
   // Reading the profiles is part of the calculation: one unreadable profile must not blank the
   // calendar, and a failure is reported as a failure — an empty table never reads as "nothing is due".
   const { results, error } = useMemo<{ results: ReturnType<typeof entityFilings>; error: string | null }>(() => {
     try {
-      return { results: entityFilings(factSources(profiles), entities, year), error: null };
+      return { results: entityFilings(factSources(profiles, directFacts), entities, year), error: null };
     } catch (e) {
       return { results: [], error: e instanceof Error ? e.message : String(e) };
     }
-  }, [profiles, entities, year]);
+  }, [profiles, directFacts, entities, year]);
 
   const allRows = useMemo(() => results.flatMap(r =>
-    r.due.map(d => ({ entity: r.entity, kind: 'due' as const, form: d.form, frequency: d.frequency, due: d.due, source: d.source, status: d.status, because: d.because.join('; ') }))
+    r.due.map(d => ({ entity: r.entity, kind: 'due' as const, form: d.form, frequency: d.frequency, due: d.due, source: d.source, status: d.status, because: d.because.join('; '), dates: d.dates.join(', ') }))
   ), [results]);
 
   const blocked = useMemo(() => results.flatMap(r => r.blocked.map(b => ({ entity: r.entity, form: b.form, unverified: b.unverified.join(', ') }))), [results]);
   const undecided = useMemo(() => results.flatMap(r => r.undecided.map(u => ({ entity: r.entity, form: u.form, conflicting: u.conflicting.join(', ') }))), [results]);
 
   const handleCsv = () => {
-    const rows = allRows.map(r => [r.entity, r.form, r.frequency || '', r.due || '', r.source, r.status, r.because, 'due']);
+    const rows = allRows.map(r => [r.entity, r.form, r.frequency || '', r.due || '', r.source, r.status, r.because, 'due', r.dates]);
     // add blocked/undecided as extra rows
-    for (const b of blocked) rows.push([b.entity, b.form, '', '', '', 'blocked', b.unverified, 'blocked']);
-    for (const u of undecided) rows.push([u.entity, u.form, '', '', '', 'undecided', u.conflicting, 'undecided']);
+    for (const b of blocked) rows.push([b.entity, b.form, '', '', '', 'blocked', b.unverified, 'blocked', '']);
+    for (const u of undecided) rows.push([u.entity, u.form, '', '', '', 'undecided', u.conflicting, 'undecided', '']);
     downloadCsv(`entity-filings-${year}`, [...CSV_HEADERS, 'Capability'], rows.map(row => [...row, taxCapabilityCsvValue('entity-filings')]));
   };
 
@@ -71,9 +102,9 @@ export default function EntityFilingsCalendarView() {
     <div className="space-y-1">
       <h2>{reportText('r.entity-filings-calendar', 'Entity filings calendar')}</h2>
       <p className="text-sm text-[var(--muted)]">
-        {reportText('r.for-the-books-and-each-entity-label-value-the-fi', 'For the books and each entity label value, the filings its')} <i>{reportText('r.facts', 'facts')}</i> {reportText('r.require-this-year-entity-period-rules-on', 'require this year (entity-period rules on')} <b>{reportText('r.31-dec', '31 Dec')} {year}</b>{reportText('r.each-answer-keeps-its-evidence-trail-what-is-due', '). Each answer keeps its evidence trail: what is due and why, what is blocked because a fact is only declared, and what is undecided because facts conflict.')} <b>{reportText('r.read-only-pure', 'Read-only; pure.')}</b> {reportText('r.uses', 'Uses')} <code>{CODE_NAMES.compose}</code> + <code>{CODE_NAMES.pack}</code> {reportText('r.entity-period-rules-no-posting-no-verification-o', 'entity-period rules; no posting, no verification of a registration, no filing.')}
+        {reportText('r.for-the-books-and-each-entity-label-value-the-fi', 'For the books and each entity label value, the filings its')} <i>{reportText('r.facts', 'facts')}</i> {reportText('r.require-this-year-entity-period-rules-on', 'require this year (entity-period rules on')} <b>{reportText('r.31-dec', '31 Dec')} {year}</b> {reportText('r.and-on-each-date-a-fact-starts-or-ends', 'and on each date in the year a fact starts or ends')}{reportText('r.each-answer-keeps-its-evidence-trail-what-is-due', '). Each answer keeps its evidence trail: what is due and why, what is blocked because a fact is only declared, and what is undecided because facts conflict.')} <b>{reportText('r.read-only-pure', 'Read-only; pure.')}</b> {reportText('r.uses', 'Uses')} <code>{CODE_NAMES.compose}</code> + <code>{CODE_NAMES.pack}</code> {reportText('r.entity-period-rules-no-posting-no-verification-o', 'entity-period rules; no posting, no verification of a registration, no filing.')}
       </p>
-      <p className="text-xs text-[var(--muted)]">{reportText('r.as-of-2', 'As of')} {today}{reportText('r.sources-carry-the-official-page-url-and-the-pack', '. Sources carry the official page URL and the pack status (')}<code>{reportText('r.calculation', 'calculation')}</code> {reportText('r.today-the-workspace-s-tax-profiles-and-labels-ar', 'today). The workspace’s tax profiles and labels are the only inputs; a label without a profile inherits the books.')}</p>
+      <p className="text-xs text-[var(--muted)]">{reportText('r.as-of-2', 'As of')} {today}{reportText('r.sources-carry-the-official-page-url-and-the-pack', '. Sources carry the official page URL and the pack status (')}<code>{reportText('r.calculation', 'calculation')}</code> {reportText('r.today-the-workspace-s-tax-profiles-and-labels-ar', 'today). The inputs are the workspace’s tax profiles, its labels and the facts kept in Settings → Facts; a label without a profile inherits the books.')}</p>
     </div>
 
     <div className="flex flex-wrap gap-3 items-end p-3 rounded-lg border border-[var(--line)] bg-[var(--surface)]">
@@ -81,6 +112,22 @@ export default function EntityFilingsCalendarView() {
         <input type="number" className={field + ' mt-1'} value={year} onChange={e => setYear(Number(e.target.value) || currentFilingYear(getLocalDateISO()))} min={2020} max={2099} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={handleCsv} disabled={Boolean(error)}>{reportText('r.export-csv', 'Export CSV')}</button>
+      {labelValues.length > 1 && <fieldset className="flex flex-wrap gap-2 items-end">
+        <legend className="text-sm">{reportText('r.combine-labels', 'Combine labels into one entity (one value from each)')}</legend>
+        {labelValues.map(([label, values]) => <label key={label} className="block text-sm"><bdi>{label}</bdi>
+          <select className={field + ' mt-1 block'} value={picked[label] || ''} onChange={e => setPicked(p => ({ ...p, [label]: e.target.value }))}>
+            <option value="">{reportText('r.any-value', '(not part of it)')}</option>
+            {values.map(v => <option key={v.value} value={v.value}>{v.text}</option>)}
+          </select>
+        </label>)}
+        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={addCombination} disabled={pickedParts < 2 || combinations.includes(pickedKey)}>{reportText('r.add-combination', 'Add combination')}</button>
+      </fieldset>}
+      {combinations.length > 0 && <ul aria-label={reportText('r.combinations', 'Combinations')} className="flex flex-wrap gap-2 text-sm">
+        {combinations.map(c => <li key={c} className="inline-flex items-center gap-1 rounded border border-[var(--line)] ps-2">
+          <bdi>{c}</bdi>
+          <button type="button" className="min-h-11 min-w-11" aria-label={`${reportText('r.remove-combination', 'Remove combination')} ${c}`} onClick={() => setCombinations(list => list.filter(x => x !== c))}>×</button>
+        </li>)}
+      </ul>}
       <span className="text-xs text-[var(--muted)]">{entities.length} {reportText('r.label-s-the-books', 'label(s) + the books →')} {results.length} {reportText('r.entity-results', 'entity results ·')} {allRows.length} {reportText('r.due', 'due ·')} {blocked.length} {reportText('r.blocked', 'blocked ·')} {undecided.length} {reportText('r.undecided', 'undecided')}</span>
     </div>
 
@@ -103,6 +150,7 @@ export default function EntityFilingsCalendarView() {
           { header: reportText('r.source', 'Source'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => <a href={r.source} target="_blank" rel="noopener noreferrer" className="underline break-all">{reportText('r.source-2', 'source')}</a> },
           { header: reportText('r.status', 'Status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => r.status },
           { header: reportText('r.because', 'Because'), className: "py-1 px-2 text-xs max-w-[36ch]", headClassName: "text-left py-1 px-2", cell: (r) => r.because || '—' },
+          { header: reportText('r.applies-on', 'Applies on'), className: "py-1 px-2 text-xs tabular-nums", headClassName: "text-left py-1 px-2", cell: (r) => r.dates || '—' },
         ]}
       />
       {!allRows.length && !error && <p className="text-sm text-[var(--muted)]">{reportText('r.no-due-filing-for', 'No due filing for')} {year} {reportText('r.with-the-current-profiles-add-a-place-registrati', 'with the current profiles. Add a place/registration or mark a fact verified in Settings → Facts to see due rows; blocked and undecided are listed below.')}</p>}
