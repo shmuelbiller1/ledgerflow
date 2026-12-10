@@ -62,7 +62,7 @@ export interface PdfDocument {
   /** AUD-01: the period a statement covers, printed with it */
   period?: { startDate: string; endDate: string };
   /** C-78: a statement for one entity prints its name; no name = the documents that carry no entity label */
-  entity?: { name?: string };
+  entity?: { name?: string; /** #1293 audit B1: printed when the entity statement leaves out payments */ accountBalanceCents?: number };
   /** `saleReceipt` (K-03): an invoice paid on the spot, titled as a receipt */
   metadata?: { saleReceipt?: boolean; /** IL-6 */ ilAllocationNumber?: string };
   /** K-04: an estimate the customer accepted prints as a sales order, with their reference */
@@ -224,6 +224,8 @@ export function layoutDocumentPdf(
   }
   if (type === 'statement' && doc.period) meta.push([words.period, `${clean(doc.period.startDate, 10)} – ${clean(doc.period.endDate, 10)}`]);
   if (type === 'statement' && doc.entity) meta.push([words.entity, clean(doc.entity.name, 120) || words.noEntityLabel]);
+  // #1293 audit B1: payments not applied to this entity's documents are not on it, so say what the whole account owes
+  if (type === 'statement' && Number.isFinite(doc.entity?.accountBalanceCents)) meta.push([words.accountBalance, money(Number(doc.entity?.accountBalanceCents))]);
   if (type === 'invoice' && doc.paymentTerms) meta.push([words.terms, words.paymentTerms(doc.paymentTerms) || clean(doc.paymentTerms, 40)]);
   if (type === 'invoice' && doc.metadata?.ilAllocationNumber) meta.push([words.allocationNumber, clean(doc.metadata.ilAllocationNumber, 12)]);
   const salesOrder = type === 'estimate' && Boolean(doc.orderedAt);

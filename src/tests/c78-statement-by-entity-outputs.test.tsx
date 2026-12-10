@@ -134,6 +134,8 @@ describe('C-78: one entity, one statement, in every output', () => {
     assert.deepEqual(a.entity, {
       label: 'World A', name: 'World A Trading Ltd', dimensionId: 'world',
       paymentsWithoutScope: 1, paymentsWithoutScopeCents: 4_000, allocatedElsewhereCents: 4_000, unappliedCents: 0, mixedLabelDocuments: 1,
+      // #1293 audit B1: what the whole account owes, since World A leaves out PAY-1's 40.00 applied to World B
+      accountBalanceCents: 32_000,
     });
     assert.equal((await close('World B')).endingBalanceCents, 16_000);
     const unlabelled = await close(UNLABELLED_ENTITY);
@@ -169,11 +171,62 @@ describe('C-78: one entity, one statement, in every output', () => {
     for (const ref of ['INV-B1', 'INV-U', 'INV-M']) assert.ok(!text.includes(ref), `${ref} is not World A's`);
     // the unlabelled documents' statement says so, in both languages
     const unlabelled = (await loadStatement(fakeDb(), WS, ACME, { ...PERIOD, entity: UNLABELLED_ENTITY }, 'customer'))!;
-    assert.deepEqual(layoutDocumentPdf('statement', unlabelled.pdf, WORKSPACE as PdfWorkspace).meta.at(-1), ['Entity', 'No entity label']);
-    assert.deepEqual(layoutDocumentPdf('statement', unlabelled.pdf, WORKSPACE as PdfWorkspace, { language: 'he' }).meta.at(-1), ['ישות', 'ללא תווית ישות']);
+    assert.deepEqual(layoutDocumentPdf('statement', unlabelled.pdf, WORKSPACE as PdfWorkspace).meta.find(([label]) => label === 'Entity'), ['Entity', 'No entity label']);
+    assert.deepEqual(layoutDocumentPdf('statement', unlabelled.pdf, WORKSPACE as PdfWorkspace, { language: 'he' }).meta.find(([label]) => label === 'ישות'), ['ישות', 'ללא תווית ישות']);
+    // #1293 audit B1: World A leaves out PAY-1's 40.00 applied to World B, so the whole account's 320.00 is printed beside it
+    assert.deepEqual(layout.meta.at(-1), ['Whole account balance (all entities, all payments)', 'USD 320.00']);
     // the whole account prints no entity line, exactly as before
     const whole = (await loadStatement(fakeDb(), WS, ACME, PERIOD, 'customer'))!;
     assert.ok(!layoutDocumentPdf('statement', whole.pdf, WORKSPACE as PdfWorkspace).meta.some(([label]) => label === 'Entity'));
+    assert.ok(!layoutDocumentPdf('statement', whole.pdf, WORKSPACE as PdfWorkspace).meta.some(([label]) => label.startsWith('Whole account')));
+  });
+
+  test('#1293 audit B1: an entity statement never asks for money the customer already paid', async () => {
+    // 2 Apr: Paidup pays 1,000.00 and nothing is applied; 5 Apr: World A invoices 1,000.00. The whole account owes 0.
+    const db = fakeDb({ c78_paid: { workspaceId: WS, name: 'Paidup', email: 'ap@paidup.test' } });
+    db.tables.invoices['INV-P'] = { ...makeInvoice({ id: 'INV-P', number: 'INV-P', customerId: 'c78_paid', customerName: 'Paidup', workspaceId: WS, status: 'sent', date: '2026-04-05',
+      amountCents: 100_000, items: [item(100_000, 'World A')] as unknown as Invoice['items'] }) };
+    db.tables.payments['PAY-P'] = { ...makePayment({ id: 'PAY-P', reference: 'PAY-P', contactId: 'c78_paid', workspaceId: WS, direction: 'received', status: 'posted', date: '2026-04-02',
+      amountCents: 100_000, allocations: [], unappliedCents: 100_000 }) };
+    const loaded = (await loadStatement(db, WS, 'c78_paid', { ...PERIOD, entity: 'World A' }, 'customer'))!;
+    assert.equal(loaded.endingBalanceCents, 100_000, 'World A on its own still shows its invoice');
+    assert.equal(loaded.entity?.accountBalanceCents, 0);
+    // the PDF says what the whole account owes, in English and Hebrew
+    assert.deepEqual(layoutDocumentPdf('statement', loaded.pdf, WORKSPACE as PdfWorkspace).meta.at(-1), ['Whole account balance (all entities, all payments)', 'USD 0.00']);
+    assert.deepEqual(layoutDocumentPdf('statement', loaded.pdf, WORKSPACE as PdfWorkspace, { language: 'he' }).meta.at(-1), ['יתרת החשבון כולו (כל הישויות וכל התשלומים)', 'USD 0.00']);
+    // and e-mailing World A's statements does not send it
+    const sent: unknown[] = [];
+    setMailTransportForTests(async message => { sent.push(message); return { delivered: true, provider: 'test', messageId: `m${sent.length}` }; });
+    const result = await emailStatements(db, { workspaceId: WS, uid: 'system', system: true, customerIds: ['c78_paid', ACME], ...PERIOD, entity: 'World A' });
+    assert.deepEqual(result.skipped.map(s => s.id), ['c78_paid']);
+    assert.match(result.skipped[0].reason, /^the whole account owes .*0\.00, less than this entity statement's .*1,000\.00$/);
+    assert.deepEqual(result.sent.map(s => s.id), [ACME], 'Acme owes 320.00 in all, more than World A\'s 60.00, so it still goes');
+    assert.equal(sent.length, 1);
+    // #1293 audit S2: the log says which statement went out
+    const logged = Object.values(db.tables.emailEvents).find(e => e.customerId === ACME && e.event === 'sent');
+    assert.equal(logged?.entity, 'World A');
+    assert.deepEqual(logged?.period, PERIOD);
+  });
+
+  test('#1297 audit: an unattached credit note is left out too, and the guard compares balances, not payments', async () => {
+    // 2 Apr: a goodwill credit of 1,000.00 attached to no invoice; 5 Apr: World A invoices 1,000.00. The whole account owes 0.
+    const db = fakeDb({ c78_credited: { workspaceId: WS, name: 'Credited', email: 'ap@credited.test' } });
+    db.tables.invoices['INV-C'] = { ...makeInvoice({ id: 'INV-C', number: 'INV-C', customerId: 'c78_credited', customerName: 'Credited', workspaceId: WS, status: 'sent', date: '2026-04-05',
+      amountCents: 100_000, items: [item(100_000, 'World A')] as unknown as Invoice['items'] }) };
+    db.tables.creditNotes['CN-G'] = { ...makeCreditNote({ id: 'CN-G', number: 'CN-G', customerId: 'c78_credited', workspaceId: WS, amountCents: 100_000, remainingCents: 100_000, date: '2026-04-02', status: 'open' }) };
+    const loaded = (await loadStatement(db, WS, 'c78_credited', { ...PERIOD, entity: 'World A' }, 'customer'))!;
+    assert.equal(loaded.endingBalanceCents, 100_000);
+    assert.equal(loaded.entity?.accountBalanceCents, 0);
+    assert.deepEqual(layoutDocumentPdf('statement', loaded.pdf, WORKSPACE as PdfWorkspace).meta.at(-1), ['Whole account balance (all entities, all payments)', 'USD 0.00']);
+    const sent: unknown[] = [];
+    setMailTransportForTests(async message => { sent.push(message); return { delivered: true, provider: 'test', messageId: `m${sent.length}` }; });
+    const result = await emailStatements(db, { workspaceId: WS, uid: 'system', system: true, customerIds: ['c78_credited'], ...PERIOD, entity: 'World A' });
+    assert.deepEqual(result.skipped.map(s => s.id), ['c78_credited'], 'not sent: the whole account owes nothing');
+    assert.equal(sent.length, 0);
+    // the unlabelled documents' statement of the main fixture: it prints the whole account beside its own balance
+    const unlabelled = (await loadStatement(fakeDb(), WS, ACME, { ...PERIOD, entity: UNLABELLED_ENTITY }, 'customer'))!;
+    assert.equal(unlabelled.endingBalanceCents, 3_000);
+    assert.deepEqual(layoutDocumentPdf('statement', unlabelled.pdf, WORKSPACE as PdfWorkspace).meta.at(-1), ['Whole account balance (all entities, all payments)', 'USD 320.00']);
   });
 
   test('the e-mail: World A\'s PDF goes out with balance 60.00; a customer without World A is skipped, not sent an empty statement', async () => {

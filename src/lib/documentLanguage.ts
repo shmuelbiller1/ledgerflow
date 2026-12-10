@@ -50,6 +50,8 @@ export interface DocumentWords {
   /** C-78: a by-entity statement names its entity; the unlabelled documents' statement says so */
   entity: string;
   noEntityLabel: string;
+  /** #1293 audit B1: an entity statement that leaves out payments prints the whole account's balance */
+  accountBalance: string;
   /** J-16: the reading direction of the language; a statement in a right-to-left language is laid out mirrored */
   direction: 'ltr' | 'rtl';
   /** J-16: a statement row's kind ("Invoice", "Credit note (refunded)" …, computeStatement's words) in this language */
@@ -93,6 +95,7 @@ export const DOCUMENT_WORDS: Record<DocumentLanguage, DocumentWords> = {
     vatNumber: 'VAT No.',
     entity: 'Entity',
     noEntityLabel: 'No entity label',
+    accountBalance: 'Whole account balance (all entities, all payments)',
     direction: 'ltr',
     statementEntry: type => type,
   },
@@ -117,6 +120,7 @@ export const DOCUMENT_WORDS: Record<DocumentLanguage, DocumentWords> = {
     vatNumber: 'עוסק מורשה',
     entity: 'ישות',
     noEntityLabel: 'ללא תווית ישות',
+    accountBalance: 'יתרת החשבון כולו (כל הישויות וכל התשלומים)',
     direction: 'rtl',
     statementEntry: hebrewStatementEntry,
   },
