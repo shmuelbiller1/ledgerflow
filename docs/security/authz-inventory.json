@@ -46572,7 +46572,7 @@
       "id": "outbound-call-candidate:src/components/forensics/Vault.tsx:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/forensics/Vault.tsx",
-      "line": 215,
+      "line": 210,
       "operation": "fetch",
       "fingerprint": "e7b5fc9372f847848520d7be9d02e47e2233ea444f2cdfbe00add9ae1fe6d5ca",
       "policy": "outbound-unreviewed",

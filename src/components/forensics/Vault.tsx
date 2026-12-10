@@ -25,7 +25,7 @@ import { mergeUploads } from '../../lib/vaultUploads';
 import { saveDocument } from '../../lib/recordWrites';
 import { db } from '../../firebase';
 import { CloudDocument, Transaction } from '../../types';
-import { format } from 'date-fns';
+import { formatDocDate } from './vaultDate';
 import { toast } from 'sonner';
 import { aiService } from '../../services/aiService';
 import { useTimeout } from '../../hooks/useTimeout';
@@ -41,11 +41,6 @@ import { inBackground } from '../../lib/inBackground';
 import { runWrite } from '../../lib/runCommand';
 import { removeAttachment } from '../../services/attachmentActions';
 
-function formatDocDate(value: unknown, pattern: string, fallback: string): string {
-  if (!value) return fallback;
-  const parsed = new Date(String(value));
-  return Number.isNaN(parsed.getTime()) ? fallback : format(parsed, pattern);
-}
 
 function Vault() {
   const uploadId = useId();
