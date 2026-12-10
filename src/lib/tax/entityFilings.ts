@@ -39,18 +39,24 @@ export function entitySelection(entity: string): { dimensions: Record<string, st
 }
 
 /**
- * ARCH-3: the dates on which the facts can differ within the year: the year end, every fact's start date in
- * the year, and the day each fact ends (its last day in force). Evaluating on each of them sees every
+ * ARCH-3: the dates on which the facts can differ within the year: the year start and end, each fact's start date, last day in force and first day after expiry. Evaluating on each of them sees every
  * distinct state of the facts during the year, not just the one on 31 December.
  */
 export function factChangeDates(sources: FactSources, year: number): string[] {
   const first = `${year}-01-01`;
   const last = `${year}-12-31`;
-  const dates = new Set<string>([last]);
+  const dates = new Set<string>([first, last]);
   const all = [...(sources.books || []), ...Object.values(sources.labels || {}).flat()];
   for (const f of all) {
-    if (f.validFrom && f.validFrom >= first && f.validFrom <= last) dates.add(f.validFrom.slice(0, 10));
-    if (f.validTo && f.validTo >= first && f.validTo <= last) dates.add(f.validTo.slice(0, 10));
+    if (f.validFrom && f.validFrom.slice(0, 10) >= first && f.validFrom.slice(0, 10) <= last) dates.add(f.validFrom.slice(0, 10));
+    if (f.validTo && f.validTo.slice(0, 10) >= first && f.validTo.slice(0, 10) <= last) {
+      const end = f.validTo.slice(0, 10);
+      dates.add(end);
+      const next = new Date(end + 'T00:00:00Z');
+      next.setUTCDate(next.getUTCDate() + 1);
+      const nextDay = next.toISOString().slice(0, 10);
+      if (nextDay <= last) dates.add(nextDay);
+    }
   }
   return [...dates].sort(byCodeUnit);
 }

@@ -318,6 +318,16 @@ export async function reconcileInTransaction(
         throw new ReconcileError(400, `Transaction ${op.id} does not belong to authorized workspace`);
       }
       const existingTxData = txSnap.data() as unknown as Transaction;
+      // RC1: reconciliation must not edit amounts, source links, dates or other journal fields.
+      const allowed = new Set(['status', 'isCleared', 'reconciled', 'isReconciled', 'reconciledAt', 'clearedDate', 'reconciliationId', 'updatedAt']);
+      if (Object.keys(op.data || {}).some(key => !allowed.has(key))) {
+        throw new ReconcileError(409, 'Reconciliation only clears or reconciles an entry; edit it with journal.edit');
+      }
+      // The existing match/unmatch UI uses the completed/reconciled status pair.
+      if (op.data && 'status' in op.data && (op.data.status !== 'completed' && op.data.status !== 'reconciled'
+        || (existingTxData.status !== 'completed' && existingTxData.status !== 'reconciled'))) {
+        throw new ReconcileError(409, 'Reconciliation cannot change the posting lifecycle; edit it with journal.edit');
+      }
       const revalLock = revaluationEntryLock(existingTxData);
       if (revalLock) throw new ReconcileError(400, revalLock);
       if ((existingTxData.status === 'certified' || existingTxData.status === 'void') && !actor.admin) {
