@@ -10426,6 +10426,7 @@
         "src/tests/floating-assistant.test.tsx",
         "src/tests/form-856-view.test.tsx",
         "src/tests/fx-gold.test.ts",
+        "src/tests/g17-vendor-uploads-inbox.test.tsx",
         "src/tests/g27-recent-usage-screen.test.tsx",
         "src/tests/gross-margin-by-group-view.test.tsx",
         "src/tests/group-summary.test.tsx",
@@ -25899,7 +25900,8 @@
       },
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
-        "src/tests/g17-vendor-upload-decisions.test.ts"
+        "src/tests/g17-vendor-upload-decisions.test.ts",
+        "src/tests/g17-vendor-uploads-inbox.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -25931,7 +25933,8 @@
       },
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
-        "src/tests/g17-vendor-upload-decisions.test.ts"
+        "src/tests/g17-vendor-upload-decisions.test.ts",
+        "src/tests/g17-vendor-uploads-inbox.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -47388,6 +47391,7 @@
         "src/tests/floating-assistant.test.tsx",
         "src/tests/form-856-view.test.tsx",
         "src/tests/fx-gold.test.ts",
+        "src/tests/g17-vendor-uploads-inbox.test.tsx",
         "src/tests/g27-recent-usage-screen.test.tsx",
         "src/tests/gross-margin-by-group-view.test.tsx",
         "src/tests/group-summary.test.tsx",
