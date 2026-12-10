@@ -12,5 +12,8 @@ export function subscribeGuestSession(listener: () => void): () => void {
 export function notifyGuestSession(started: boolean): void {
   if (started) generation++;
   active = started;
-  listeners.forEach(listener => listener());
+  for (const listener of listeners) {
+    // A broken view must not interrupt guest teardown or keep sample data in storage.
+    try { listener(); } catch { /* The next render can recover; the session transition must finish. */ }
+  }
 }

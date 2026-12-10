@@ -222,9 +222,11 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   for (const collection of input.collections) {
     if (matches.length >= input.limit) break;
     const snap = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(SEARCH_SCAN).get();
+    const availableFields = policy === 'live-assistant' ? liveFields(collection) : null;
+    const searchFields = availableFields ? SEARCH_FIELDS.filter(field => availableFields.has(field)) : SEARCH_FIELDS;
     for (const doc of snap.docs) {
       const data = doc.data() as Record<string, unknown>;
-      const field = (policy === 'live-assistant' ? SEARCH_FIELDS.filter(field => liveFields(collection).has(field)) : SEARCH_FIELDS).find(name => norm(data[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
+      const field = searchFields.find(name => norm(data[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
       if (!field) continue;
       matches.push({ collection, id: doc.id, matched: field, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, collection) : redact({ ...data, id: doc.id }) });
       if (matches.length >= input.limit) break;
