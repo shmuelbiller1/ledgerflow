@@ -13,6 +13,7 @@ import { receiptDocumentMatches, type ReceiptFollowUpResult, type ReceiptFollowU
 import { LoadingState } from '../ui/LoadingState';
 
 type LoadState = 'loading' | 'ready' | 'failed';
+type BankStatusFilter = 'all' | 'unmatched' | 'not-checked';
 
 function parseReceiptFollowUp(raw: unknown): ReceiptFollowUpResult {
   if (!raw || typeof raw !== 'object') throw new Error('The receipt follow-up answer was not in the expected format.');
@@ -107,6 +108,7 @@ function ReceiptFollowUpDialog({
   const [selected, setSelected] = useState<Attachment | null>(null);
   const [openingId, setOpeningId] = useState('');
   const [filter, setFilter] = useState('');
+  const [bankStatusFilter, setBankStatusFilter] = useState<BankStatusFilter>('all');
   const [retry, setRetry] = useState(0);
   const previewTitleId = useId();
   const { dialogProps: previewProps } = useDialog(() => setSelected(null), Boolean(selected));
@@ -150,9 +152,12 @@ function ReceiptFollowUpDialog({
   const previewUrl = selected ? safeEmbeddedDocumentUrl(selected.fileUrl) : null;
   const downloadUrl = selected ? safeDownloadDocumentUrl(selected.fileUrl) : null;
   const normalizedFilter = filter.trim().toLocaleLowerCase();
-  const visibleRows = result?.rows.filter(row => !normalizedFilter || [
-    row.receiptName, row.vendorName, row.billNumber, row.billId,
-  ].some(value => value.toLocaleLowerCase().includes(normalizedFilter))) ?? [];
+  const allRows = result?.rows ?? [];
+  const unmatchedCount = allRows.filter(row => row.bankStatus === 'unmatched').length;
+  const notCheckedCount = allRows.length - unmatchedCount;
+  const visibleRows = allRows.filter(row => (bankStatusFilter === 'all' || row.bankStatus === bankStatusFilter)
+    && (!normalizedFilter || [row.receiptName, row.vendorName, row.billNumber, row.billId]
+      .some(value => value.toLocaleLowerCase().includes(normalizedFilter))));
 
   return (
     <div {...dialogProps} role="dialog" aria-modal="true" aria-labelledby={titleId}
@@ -203,6 +208,21 @@ function ReceiptFollowUpDialog({
                 </div>
               ) : (
                 <>
+                  <div role="group" aria-label="Filter by bank match status" className="mb-3 flex flex-wrap gap-2">
+                    {([
+                      { id: 'all', label: 'All', count: allRows.length },
+                      { id: 'unmatched', label: 'No match', count: unmatchedCount },
+                      { id: 'not-checked', label: 'Not checked', count: notCheckedCount },
+                    ] as const).map(option => (
+                      <button key={option.id} type="button" aria-pressed={bankStatusFilter === option.id}
+                        onClick={() => setBankStatusFilter(option.id)}
+                        className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${bankStatusFilter === option.id
+                          ? 'border-[var(--ink)] bg-[var(--ink)] text-white'
+                          : 'border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)]'}`}>
+                        {option.label} <span className="tabular-nums">{option.count}</span>
+                      </button>
+                    ))}
+                  </div>
                   <label className="mb-2 flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 focus-within:ring-2 focus-within:ring-[var(--accent)]">
                     <Search size={16} className="shrink-0 text-[var(--muted)]" aria-hidden="true" />
                     <input
@@ -218,9 +238,15 @@ function ReceiptFollowUpDialog({
                     Showing {visibleRows.length} of {result.rows.length} receipts
                   </p>
                   {visibleRows.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--muted)]">
-                      No receipts match “{filter.trim()}”. Try a different search.
-                    </p>
+                    <div className="rounded-xl border border-dashed border-[var(--line)] p-6 text-center">
+                      <p className="text-sm text-[var(--muted)]">
+                        {normalizedFilter ? <>No receipts match “{filter.trim()}” in this status filter.</> : 'No receipts in this status filter.'}
+                      </p>
+                      <button type="button" onClick={() => { setFilter(''); setBankStatusFilter('all'); }}
+                        className="mt-2 min-h-10 rounded-lg px-3 text-sm font-semibold text-[var(--text)] underline underline-offset-2">
+                        Clear filters
+                      </button>
+                    </div>
                   ) : (
                     <ul aria-label="Receipts awaiting bank-line matching" className="divide-y divide-[var(--line)]">
                       {visibleRows.map(row => (

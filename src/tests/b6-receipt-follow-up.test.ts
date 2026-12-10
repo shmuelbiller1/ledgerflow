@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
 import crypto from 'node:crypto';
 import type { Firestore } from '../server/db/pgFirestore';
+import { receiptBillLinkage } from '../lib/receiptBillLinkage';
 import { loadReceiptFollowUp, RECEIPT_FOLLOW_UP_COLLECTION_CAP } from '../server/services/receiptFollowUpService';
 import { startOwnerApp, signTestJwt } from './helpers/liveApiServer';
 
@@ -164,21 +165,36 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
     const body = await response.json() as { status: string; data?: ReceiptFollowUpResultLike };
     assert.equal(response.status, 200, JSON.stringify(body));
     assert.equal(body.status, 'success');
-    const sources = await Promise.all(['documents', 'bills', 'paymentAllocations', 'payments', 'bankLines'].map(async collectionName => {
+    const sourceRecords = await Promise.all(['documents', 'bills', 'paymentAllocations', 'payments', 'bankLines'].map(async collectionName => {
       const snapshot = await db.collection(collectionName).where('workspaceId', '==', workspaceId).get();
-      return {
-        collectionName,
-        rows: snapshot.docs.map(row => {
-          const data = row.data() as Record<string, unknown>;
-          return Object.fromEntries(['workspaceId', 'linkedCollection', 'linkedId', 'createdAt', 'fileUrl', 'status', 'kind',
-            'date', 'amountCents', 'documentId', 'documentType', 'sourceType', 'sourceId', 'paymentId', 'transactionId']
-            .filter(key => key !== 'fileUrl' || Boolean(data[key]))
-            .filter(key => data[key] !== undefined)
-            .map(key => [key, key === 'fileUrl' ? '[present]' : data[key]]));
-        }),
-      };
+      const rows: Array<Record<string, unknown>> = snapshot.docs.map(row => ({
+        ...(row.data() as Record<string, unknown>), id: row.id,
+      }));
+      return { collectionName, rows };
     }));
-    assert.equal(body.data?.rows.length, 1, JSON.stringify({ body, sources }));
+    const source = (collectionName: string) => sourceRecords.find(item => item.collectionName === collectionName)?.rows || [];
+    const linkage = receiptBillLinkage({
+      bills: source('bills') as never,
+      receipts: source('documents') as never,
+      allocations: source('paymentAllocations') as never,
+      payments: source('payments') as never,
+      bankLines: source('bankLines') as never,
+      complete: { receipts: true, allocations: true, bankLines: true },
+      asOf: body.data?.asOf?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+    });
+    const sources = sourceRecords.map(({ collectionName, rows }) => ({
+      collectionName,
+      rows: rows.map(data => Object.fromEntries(['id', 'workspaceId', 'linkedCollection', 'linkedId', 'createdAt', 'fileUrl', 'status', 'kind',
+        'date', 'amountCents', 'documentId', 'documentType', 'sourceType', 'sourceId', 'paymentId', 'transactionId']
+        .filter(key => key !== 'fileUrl' || Boolean(data[key]))
+        .filter(key => data[key] !== undefined)
+        .map(key => [key, key === 'fileUrl' ? '[present]' : data[key]]))),
+    }));
+    const chains = linkage.chains.map(chain => ({
+      billId: chain.billId, moneyStatus: chain.money.status, settlements: chain.money.settlements,
+      paymentIds: chain.money.paymentIds, bankStatus: chain.bank.status,
+    }));
+    assert.equal(body.data?.rows.length, 1, JSON.stringify({ body, sources, chains }));
     assert.equal(body.data?.rows[0].attachmentId, `${workspaceId}_receipt`);
     assert.equal(body.data?.rows[0].bankStatus, 'unmatched');
     assert.equal(body.data?.rows[0].amountCents, 100_000);
@@ -188,4 +204,5 @@ describe('B-6 receipt follow-up (real database and authenticated API)', { skip: 
 
 interface ReceiptFollowUpResultLike {
   rows: Array<{ attachmentId: string; bankStatus: string; amountCents: number | null }>;
+  asOf?: string;
 }

@@ -97,6 +97,30 @@ test('receipt inbox search narrows by receipt, vendor, or bill and reports when 
   assert.equal(screen.queryByRole('button', { name: 'Open receipt' }), null);
 });
 
+test('receipt inbox filters actionable and unchecked rows independently and can clear all filters', async () => {
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async () => new Response(JSON.stringify(response()), { status: 200 })) as typeof fetch;
+  render(<ReceiptFollowUpInbox />);
+  fireEvent.click(screen.getByRole('button', { name: 'Receipts to match' }));
+  await waitFor(() => assert.ok(screen.getByText('receipt-old.pdf')));
+
+  const noMatch = screen.getByRole('button', { name: 'No match 1' });
+  const notChecked = screen.getByRole('button', { name: 'Not checked 1' });
+  assert.equal(noMatch.getAttribute('aria-pressed'), 'false');
+  fireEvent.click(notChecked);
+  assert.equal(notChecked.getAttribute('aria-pressed'), 'true');
+  assert.ok(screen.getByText('receipt-unknown.jpg'));
+  assert.equal(screen.queryByText('receipt-old.pdf'), null);
+  assert.ok(screen.getByText('Showing 1 of 2 receipts'));
+
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search receipts, vendors, or bills' }), { target: { value: 'Paper Co' } });
+  assert.ok(screen.getByText(/No receipts match “Paper Co” in this status filter/));
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  assert.ok(screen.getByText('receipt-old.pdf'));
+  assert.ok(screen.getByText('receipt-unknown.jpg'));
+  assert.equal(screen.getByRole('button', { name: 'All 2' }).getAttribute('aria-pressed'), 'true');
+});
+
 test('refresh replaces the snapshot so a newly matched receipt drops out of the inbox', async () => {
   setComponentWorkspace('owner');
   let requests = 0;
