@@ -63,3 +63,11 @@ for (const { code, english, hebrewMarker } of cases) {
     assert.ok(!shown.includes('Questions the books answer directly') && !shown.includes('Try again in a moment') && !shown.includes('Open it again from Assistant drafts') && !shown.includes('model is not configured'), `English leaked into Hebrew text: ${shown}`);
   });
 }
+
+test('interrupted-turn refusals tell Hebrew readers to check the draft before acting again', () => {
+  for (const code of ['TURN_UNCERTAIN', 'TURN_IN_PROGRESS', 'TURN_EXPIRED', 'TURN_MISMATCH']) {
+    const shown = assistantErrorText(new ServerCommandError(409, 'internal', { code }), assistantTextIn('he'), 'he', 'The assistant could not answer.');
+    assert.match(shown, /טיוטה/, code);
+    assert.doesNotMatch(shown, /internal/, code);
+  }
+});

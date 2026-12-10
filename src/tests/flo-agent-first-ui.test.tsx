@@ -196,3 +196,26 @@ test('FLO-10: a viewer gets no attach button (viewers cannot draft)', async () =
   await waitFor(() => screen.getByLabelText('Your question'));
   assert.ok(!screen.queryByLabelText(/Attach a receipt or bill/));
 });
+
+test('an uncertain turn warns before retry and reloads saved draft steps without reposting', async () => {
+  setComponentWorkspace('owner');
+  let calls = 0;
+  const saved = { ...step, id: 'uncertain', preview: { ...step.preview, title: 'Saved while answer was interrupted' } };
+  globalThis.fetch = (async (input, init) => {
+    const path = String(input), method = init?.method || 'GET';
+    if (path.endsWith('/sandboxes') && method === 'GET') return Response.json({ sandboxes: [draft] });
+    if (path.endsWith('/assistant/turn')) {
+      calls++;
+      return Response.json({ status: 'error', code: 'TURN_UNCERTAIN', message: 'The turn may have drafted changes. Review the draft before starting another turn.' }, { status: 503 });
+    }
+    if (path.endsWith('/sandboxes/draft-1')) return Response.json({ id: 'draft-1', revision: 'r1', steps: calls ? [saved] : [] });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+  render(<Copilot />);
+  await waitFor(() => screen.getByRole('button', { name: 'Send question' }));
+  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Make an invoice' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
+  await waitFor(() => assert.match(screen.getByRole('alert').textContent ?? '', /draft.*before retrying/i));
+  await waitFor(() => assert.ok(screen.getByText('Saved while answer was interrupted')));
+  assert.equal(calls, 1, 'the UI did not re-execute the turn');
+});
