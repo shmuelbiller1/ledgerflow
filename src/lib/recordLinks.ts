@@ -3,13 +3,13 @@
  * `#sales/invoice/abc123`. Opening such a link shows the screen and highlights the record there
  * (useUIStore.focusRecord). Data Health, notifications and search results use these links.
  */
-export type RecordType = 'transaction' | 'invoice' | 'bill' | 'recurring' | 'account' | 'item' | 'bankLine' | 'customer' | 'vendor';
+export type RecordType = 'transaction' | 'invoice' | 'bill' | 'recurring' | 'account' | 'item' | 'bankLine' | 'customer' | 'vendor' | 'project';
 export interface RecordRef { type: RecordType; id: string }
 
 /** Where a record opens: the screen, and the record id to highlight there. */
 export const RECORD_TABS: Record<RecordType, string> = {
   transaction: 'transactions', invoice: 'sales', bill: 'purchases', recurring: 'recurring', account: 'ledger', item: 'inventory',
-  bankLine: 'reconciliation', customer: 'sales', vendor: 'purchases',
+  bankLine: 'reconciliation', customer: 'sales', vendor: 'purchases', project: 'projects',
 };
 
 /** Creation links are separate from saved-record IDs; no durable record uses the sentinel. */

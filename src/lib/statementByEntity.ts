@@ -1,3 +1,5 @@
+import { convertMinorUnits } from './currencyMinorUnits';
+
 /**
  * A-72: a customer's or vendor's statement scoped to one entity label (the workspace's World /
  * Entity dimension — "World A", "Entity B", …).
@@ -211,11 +213,28 @@ function allocationsOf(payment: unknown): PaymentAllocationLike[] {
  * documents and `allocations` keeps only those, so the same `computeStatement` reads it correctly
  * and the stored record is untouched.
  */
+/** A payment's amount in the books' currency at the payment's own rate; unchanged when either currency is unknown. */
+function inHomeCurrency(payment: unknown, cents: number, homeCurrency: string | undefined): number {
+  const home = homeCurrency ? homeCurrency.toUpperCase() : undefined;
+  const currencyRaw = propertyOf(payment, 'currency');
+  const from = typeof currencyRaw === 'string' && currencyRaw ? currencyRaw.toUpperCase() : undefined;
+  if (!cents || !home || !from || from === home) return cents;
+  const rate = propertyOf(payment, 'exchangeRate');
+  return convertMinorUnits(cents, typeof rate === 'number' && rate > 0 ? rate : 1, from, home);
+}
+
 export function scopeStatementDocuments<I, B, P, C>(
   documents: { invoices: I[]; bills: B[]; payments: P[]; credits: C[] },
   entity: string,
   entityDimensionId = 'world',
-  options: { creditSourceId?: (credit: C) => string | undefined } = {},
+  options: {
+    creditSourceId?: (credit: C) => string | undefined;
+    /**
+     * #1293 audit S1: the books' currency. The amounts a statement leaves out are reported in it, each payment's at
+     * its own rate (the conversion computeStatement uses), never a yen and a dollar amount added as if one currency.
+     */
+    homeCurrency?: string;
+  } = {},
 ): ScopedStatementDocuments<I, B, P, C> {
   const { invoices, bills, payments, credits } = documents;
   if (!entity) {
@@ -266,8 +285,8 @@ export function scopeStatementDocuments<I, B, P, C>(
       const amount = Math.abs(typeof amountRaw === 'number' && Number.isFinite(amountRaw) ? amountRaw : 0);
       const applied = all.reduce((sum, a) => sum + Math.abs(a.amountCents), 0);
       const inScopeCents = inScope.reduce((sum, a) => sum + Math.abs(a.amountCents), 0);
-      const elsewhere = applied - inScopeCents;
-      const unapplied = Math.max(0, amount - applied);
+      const elsewhere = inHomeCurrency(payment, applied - inScopeCents, options.homeCurrency);
+      const unapplied = inHomeCurrency(payment, Math.max(0, amount - applied), options.homeCurrency);
       if (elsewhere > 0 || unapplied > 0) {
         paymentsWithoutScope += 1;
         allocatedElsewhereCents += elsewhere;

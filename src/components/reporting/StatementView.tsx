@@ -99,10 +99,12 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   // choice can never show one contact's figures under another's name.
   const activeEntity = entity && entityChoices.includes(entity) ? entity : '';
 
+  // #1293 audit S1: what the statement leaves out is stated in the books' currency (none set: as stored)
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const scoped = useMemo(
     // a credit note carries no labels of its own: it belongs to the invoice or bill it credits
-    () => scopeStatementDocuments(contactDocuments, activeEntity, entityDimensionId, { creditSourceId: creditSourceDocumentId }),
-    [contactDocuments, activeEntity, entityDimensionId],
+    () => scopeStatementDocuments(contactDocuments, activeEntity, entityDimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency: bookCurrency }),
+    [contactDocuments, activeEntity, entityDimensionId, bookCurrency],
   );
 
   // C-78: the PDF, its preview and the e-mail carry the period and the entity on screen, so they show its figures
