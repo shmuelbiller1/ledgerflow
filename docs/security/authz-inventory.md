@@ -200,7 +200,7 @@ consignment, credit-issuance and dunning review findings mean this PR is not a l
 ## AI #4 author matrix extension — sandbox acceptance (SEC-2f)
 
 The author-run persisted matrix in [sec2f-sandbox-acceptance.md](sec2f-sandbox-acceptance.md)
-adds 13 HTTP/PostgreSQL tests for live role/membership changes, administrative freezes/deletion,
+adds 15 HTTP/PostgreSQL tests for live role/membership changes, administrative freezes/deletion,
 binding expiry/closure, edited reviews, foreign parents, simultaneous receipt acceptance, replay,
 assistant binding/assurance and the browser SQL boundary. It supplements highest-risk paths 3 and 4
 above; it does not mark them independently audited or fully closed. Raw snapshots include both

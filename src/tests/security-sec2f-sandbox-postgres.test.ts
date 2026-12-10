@@ -13,6 +13,7 @@ import { flushScheduledOutboxDrains } from '../server/events/outboxDispatcher';
 import { issueAssistantToken } from '../server/auth/assistantToken';
 import { makeApiKey } from './helpers/secHarness';
 import { API_KEY_SCOPE_IDS } from '../lib/apiScopes';
+import { queuedSandboxCalls } from './helpers/sandboxLockBarrier';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 
 const tables = ['customers', 'invoices', 'payments', 'transactions', 'documents', 'paymentAllocations', 'allocationOperations', 'bankLines', 'stockMoves', 'inventory', 'periodBalances', 'repostQueue'];
@@ -381,6 +382,38 @@ describePostgresEs256('SEC-2f: sandbox accept authority and replay (HTTP/Postgre
     assert.equal(accepted.status, 200, accepted.text);
     assert.deepEqual((accepted.json as SandboxReview).accepted, [(pending.json as SandboxReview).steps[0].id]);
   });
+
+  for (const first of ['accept', 'edit'] as const) {
+    it(`forced concurrent ${first}-first: a stale acceptance/edit never approves unreviewed input`, { timeout: 25_000 }, async t => {
+      const f = await setup(t);
+      const pending = await f.add('customer.create', { customer: { name: `Reviewed original ${first}` } });
+      const step = pending.steps[0];
+      const accept = () => f.call('POST', '/accept', { revision: pending.revision });
+      const edit = () => f.call('PUT', `/steps/${step.id}`, { revision: pending.revision, input: { customer: { name: `Concurrent edit ${first}` } } });
+      const baseline = await f.snapshot(false);
+      const results = await queuedSandboxCalls(f.db.pool, f.sandbox.id, first === 'accept' ? [accept, edit] : [edit, accept]);
+      for (const result of results) assert.equal(result.status, 200, result.text);
+      const winner = results[0].json as SandboxReview;
+      const stale = results[1].json as SandboxReview;
+      assert.equal(stale.outcome, 'review-changed');
+      assert.deepEqual(stale.accepted, []);
+      assert.equal(winner.outcome, first === 'accept' ? 'accepted' : 'review');
+      if (first === 'edit') {
+        assert.deepEqual(await f.snapshot(false), baseline, 'editing cannot commit a customer or its audit');
+        const fresh = await f.call('POST', '/accept', { revision: winner.revision, stepIds: [step.id], confirmRechecked: [step.id] });
+        assert.equal(fresh.status, 200, fresh.text);
+        assert.deepEqual((fresh.json as SandboxReview).accepted, [step.id]);
+      }
+      const saved = await f.reader.query('SELECT data FROM public.customers WHERE id = $1', [step.preview.entityId]);
+      assert.equal(saved.rows.length, 1);
+      assert.equal(saved.rows[0].data.name, first === 'accept' ? `Reviewed original ${first}` : `Concurrent edit ${first}`);
+      await flushScheduledOutboxDrains();
+      const once = await f.snapshot(false);
+      const replayed = await accept();
+      assert.equal((replayed.json as SandboxReview).outcome, 'review-changed');
+      assert.deepEqual(await f.snapshot(false), once);
+    });
+  }
 
   it('browser SQL cannot read, rewrite or call sandbox internals even with a known id and forged sandbox setting', async t => {
     const f = await setup(t);

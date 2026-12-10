@@ -17,7 +17,7 @@ No production behavior, route, table, RLS policy or migration changed in this sl
 The tested forbidden actions were refused; this is **NOT_REPRODUCED_LOCAL** for those
 actions, not a newly found vulnerability or externally reproduced exploit.
 
-## Matrix (13 tests)
+## Matrix (15 tests)
 
 | Scenario | Refusal / state | Permitted control and persisted assertion |
 | --- | --- | --- |
@@ -33,6 +33,7 @@ actions, not a newly found vulnerability or externally reproduced exploit.
 | Assistant sandbox path / embedded workspace substitution | 403 `ASSISTANT_SANDBOX_MISMATCH` / 400 `WORKSPACE_MISMATCH` | Original credential drafts only its own sandbox; second binding and its empty steps remain intact |
 | Workspace starts requiring MFA after aal1 assistant issued | Assistant draft/read 403 `TWO_STEP_REQUIRED` | aal2 person refreshes and explicitly rechecks the changed review before acceptance |
 | Sign-in device revoked through real auth endpoint | Same signed ES256 token is now 401 and its auth.sessions row is absent | Another live session of the same person still accepts the unchanged draft; snapshots after the refused call unchanged |
+| Forced concurrent accept-first and edit-first (2 tests) | Real SQL lock barrier proves both HTTP transactions wait before release; loser sees `review-changed` | Original data only if accept wins; edit-first writes no live data until fresh explicit confirmation. Exactly one customer, no replay side effects |
 | Browser role with known sandbox ID and forged `lf.sandbox_id` | 7 SQL statements fail with exact `42501` | Same claims read own permitted account; actual role is authenticated; effective sandbox function EXECUTE grants empty; person then accepts normally |
 
 ## Money figures
@@ -46,8 +47,8 @@ including currency and zero line sum. There is no FX conversion in this fixture.
 
 ## Validation
 
-- New matrix: **13 pass / 0 fail / 0 skipped**.
-- Combined with durable sandbox review and authority-at-commit: **31 pass / 0 fail /
+- New matrix: **15 pass / 0 fail / 0 skipped**.
+- Combined with durable sandbox review and authority-at-commit: **33 pass / 0 fail /
   0 skipped each USD, JPY, KWD**, timezone Pacific/Auckland.
 - Six additional security/sandbox suites: **38 pass / 0 fail / 0 skipped**.
 - Authorization inventory, untested-surface ratchet and outbound/SQL catalog suites: **27 pass**.
@@ -74,7 +75,7 @@ and recheck gates, `sandboxRebuild` dependency resolution, and acceptance's exac
 write-set/ledger replay. Browser tests prove local effective denial at the schema /
 ACL boundary; they do not independently exercise every internal RLS policy. This
 slice does not simulate sign-in session revocation during a running transaction,
-force every concurrent-edit interleaving, or validate deployed grants. API-key POST
+force every possible concurrent-edit interleaving beyond the two queued orderings, or validate deployed grants. API-key POST
 refusals are scope-only as labelled above. No manual reviewed-coverage pins or
 inventory fingerprints were promoted merely because these tests pass.
 
@@ -84,7 +85,7 @@ source or government acceptance is invented here.
 
 ## Delivery / overlap
 
-Kept separate from tax PR #1313. Open PRs #1314 (AI #6), #1288 (AI #7) and
+Tax PR #1313 is maintainer-merged; this batch is separate. Merged origin/main 446144f8 before delivery and retained all upstream policy/provenance changes. Open PRs #1314 (AI #6), #1288 (AI #7) and
 #1287 (AI #1) also touch `authz-inventory.json`; this batch changes only the 16
 related-test hints. Reconcile those navigation lists against current main before
 delivery; do not overwrite another agent's source or provenance updates. No
@@ -92,3 +93,13 @@ open-PR overlap was found for the ES256 helper or the new test. Impact atlas at
 3eb84942 covered the edited existing helper/queue/inventory docs; the newly added
 test was not in that HEAD index, so its imported production paths were traced
 directly rather than falsely claiming an indexed entry.
+
+## Expanded concurrency author check
+
+Two additional tests force accept-first and edit-first HTTP ordering by holding the
+actual sandbox binding row lock. A recursive pg_blocking_pids query verifies every
+request has reached that lock (including tuple-lock wait chains) before releasing
+it; this is not a sleep-based assumption. The barrier releases its transaction and
+settles all requests even on failure. In edit-first, the stale accept creates no
+customer/audit until a fresh explicit review; in accept-first, the late edit cannot
+alter the already accepted record. Final replay preserves the entire live snapshot.
