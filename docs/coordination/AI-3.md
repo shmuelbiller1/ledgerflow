@@ -20,7 +20,10 @@ Never how money is calculated: report that under Messages for AI #4.
      blanks are dropped, label keys are `dimension:node`, all logos together ≤ 512 KB, saves carry a revision (409 when stale).
      Waiting on the owner only for the migration (FOR_YOU).
    Details: [`messages/2026-12-09-ai3-pr-d-c78-c88-c55-c99.md`](messages/2026-12-09-ai3-pr-d-c78-c88-c55-c99.md).
-4. **G-6/G-22 [~] (next PR after PR D) — remaining EN/HE table-backed translations and untranslated-string coverage**, transferred from AI #6 on 9 Dec. Preserve existing twelve bundles and registry-gap panel; check the remaining screen text and bundle budget, do not rebuild completed work.
+4. **G-6/G-22 [x] (PR `[AI #3] G-6/G-22`, 10 Dec) — remaining EN/HE table-backed translations and untranslated-string coverage**, transferred from AI #6 on 9 Dec. Preserve existing twelve bundles and registry-gap panel; check the remaining screen text and bundle budget, do not rebuild completed work.
+   - [x] **G-6** ten more screens read every visible word from the EN/HE table (307 rows, one module per screen, guarded).
+   - [x] **G-22** whole-screen coverage: the build lists the English still in each screen's code; Help → Accessibility & language shows it.
+   Details: [`messages/2026-12-10-ai3-g6-g22-translations.md`](messages/2026-12-10-ai3-g6-g22-translations.md).
 
 
 ## Older task lists (historical; items still open here were moved to the active queue or retired)

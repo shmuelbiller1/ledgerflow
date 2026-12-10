@@ -4,14 +4,18 @@ import { auditScreenTranslations, type ScreenTranslationBundle } from '../../lib
 import { SCREEN_TRANSLATION_TABLE } from '../../lib/i18n/allScreenTranslations';
 import { useUIStore } from '../../stores/useUIStore';
 import { RowTable } from '../ui/RowTable';
+import type { CompactScreenTextReport } from '../../lib/i18n/screenTextCoverage';
+import ScreenTextCoverageSection from './ScreenTextCoverageSection';
 
 interface AccessibilityAndLanguagePanelProps {
   onOpenSupport?: () => void;
   /** Defaults to the registered catalogue; a smaller catalogue can be supplied for inspection. */
   bundles?: readonly ScreenTranslationBundle[];
+  /** G-22: for tests; the app fetches the list the build wrote beside it. */
+  loadCoverage?: () => Promise<CompactScreenTextReport>;
 }
 
-export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles = SCREEN_TRANSLATION_TABLE }: AccessibilityAndLanguagePanelProps) {
+export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles = SCREEN_TRANSLATION_TABLE, loadCoverage }: AccessibilityAndLanguagePanelProps) {
   const language = useUIStore(state => state.language);
   const setLanguage = useUIStore(state => state.setLanguage);
   const [selectedScreen, setSelectedScreen] = useState<string>(bundles[0]?.screenId ?? '');
@@ -157,6 +161,8 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles =
           />
         </div>}
       </section>
+
+      <ScreenTextCoverageSection language={language === 'he' ? 'he' : 'en'} load={loadCoverage} />
     </div>
   );
 }
