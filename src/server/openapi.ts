@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../lib/validation';
 import { TransactionSchema } from '../schemas';
 import { commandRegistry } from './commands/defaultRegistry';
 import { COMMAND_INPUT_SCHEMA_NAMES } from './commands/openApiSchemas.generated';

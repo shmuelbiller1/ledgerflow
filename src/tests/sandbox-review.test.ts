@@ -343,6 +343,9 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     // write twice, so the runner must stop and say the outcome is unknown — not retry it. COMMIT is lost
     // at the socket (the pool's own clients), which is exactly the failure a retry cannot make safe.
     assert.equal(isRetryable(new CommitOutcomeUnknown(new Error('gone'))), false, 'an unknown commit outcome is not retried');
+    // COMMITs sent: the claim. (The callback itself may run again if an attempt fails with a serialization
+    // conflict BEFORE its COMMIT, e.g. from a suite running beside this one; that retry is safe.)
+    let commits = 0;
     const realPool = new pg.Pool({ connectionString: url });
     const lostAckPool = new Proxy(realPool, {
       get(pool, property, receiver) {
@@ -353,6 +356,7 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
           const real = client.query.bind(client);
           client.query = ((text: unknown, ...rest: unknown[]) => {
             const sqlText = typeof text === 'string' ? text : (text as { text?: string })?.text ?? '';
+            if (/^\s*commit\b/i.test(sqlText)) commits++;
             return /^\s*commit\b/i.test(sqlText)
               ? Promise.reject(Object.assign(new Error('Connection terminated unexpectedly'), { code: 'ECONNRESET' }))
               : real(text as never, ...(rest as never[]));
@@ -373,7 +377,8 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
       (err: unknown) => err instanceof CommitOutcomeUnknown || (err as { cause?: unknown })?.cause instanceof CommitOutcomeUnknown,
       'the caller is told the outcome is unknown',
     );
-    assert.equal(runs, 1, 'the callback ran once: a second run could commit the same write twice');
+    assert.equal(commits, 1, 'COMMIT was sent once and never replayed: a second one could commit the same write twice');
+    assert.ok(runs >= 1, 'the callback ran');
     assert.equal(await f.count('documents'), 0, 'the first attempt had not committed, so nothing is half-written');
   });
 

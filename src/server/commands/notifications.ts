@@ -1,4 +1,6 @@
-import { z } from 'zod';
+import { recordId, z } from '../../lib/validation';
+import { OWNERS } from './types';
+
 import type { CommandContext, CommandDefinition } from './types';
 
 /**
@@ -14,7 +16,7 @@ import type { CommandContext, CommandDefinition } from './types';
  * one stale row should not fail to clear the other nine — and the answer says how many were actually marked, so the
  * list can be brought in line with the server's own count.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = recordId;
 
 export const notificationsReadInput = z.object({
   ids: z.array(idSchema).min(1).max(200),
@@ -26,7 +28,7 @@ export type NotificationsRead = { marked: number; readAt: string };
 export const notificationsReadCommand: CommandDefinition<typeof notificationsReadInput, NotificationsRead> = {
   name: 'notification.read', apiKeyScope: 'write:workspaces',
   input: notificationsReadInput,
-  roles: ['owner'],
+  roles: OWNERS,
   scope: 'person',
   async handler(ctx: CommandContext, tx, input: ReadInput) {
     const readAt = new Date().toISOString();

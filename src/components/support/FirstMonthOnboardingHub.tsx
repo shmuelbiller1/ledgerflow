@@ -5,9 +5,10 @@ import { useUIStore } from '../../stores/useUIStore';
 import {
   evaluateFirstMonthChecklist,
   type FirstMonthStepId,
-  loadFirstMonthManualState,
+  firstMonthManualState,
   saveFirstMonthStep,
 } from '../../lib/firstMonthChecklist';
+import { runNamedCommand } from '../../lib/commandByName';
 import { buildOnboardingEmails, type OnboardingEmailDay } from '../../lib/onboardingEmails';
 
 export default function FirstMonthOnboardingHub() {
@@ -18,13 +19,17 @@ export default function FirstMonthOnboardingHub() {
 
 function FirstMonthOnboardingContent() {
   const user = useAuthStore(s => s.user);
+  const userProfile = useAuthStore(s => s.userProfile);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const goToPage = useUIStore(s => s.goToPage);
 
   const [language, setLanguage] = useState<'en' | 'he'>('en');
-  const [manual, setManual] = useState(() => loadFirstMonthManualState(user?.uid, currentWorkspaceId));
+  // #1226: the marks live on the person's own profile, so they come back on a new device; the browser
+  // copy is written too, as the offline fallback when the profile has none for this book yet.
+  const [manual, setManual] = useState(() => firstMonthManualState(userProfile, user?.uid, currentWorkspaceId));
   const [storageError, setStorageError] = useState(false);
+  const [syncError, setSyncError] = useState(false);
   const [selectedDay, setSelectedDay] = useState<OnboardingEmailDay>(1);
 
   // A generic transaction, tax rate, or reconciliation record does not prove the corresponding
@@ -46,14 +51,39 @@ function FirstMonthOnboardingContent() {
 
   const activeEmail = emails.find(template => template.day === selectedDay) ?? emails[0];
 
-  const handleToggleManual = (stepId: FirstMonthStepId, currentlyManual: boolean) => {
+  const handleToggleManual = (stepId: FirstMonthStepId, currentlyManual: boolean) => handleToggleMark(stepId, !currentlyManual);
+
+  /**
+   * Returns whether the mark was kept anywhere, so a caller can tell a saved mark from a refused one.
+   * Both failures are reported to the person as well: the tick is only honest where a store took it.
+   */
+  const handleToggleMark = async (stepId: FirstMonthStepId, done: boolean): Promise<boolean> => {
+    // The screen shows the mark at once; it is the same self-reported mark either way, never a
+    // detection of work in the books.
+    setManual(current => ({ ...current, [stepId]: done }));
+    let inBrowser = false;
     try {
-      const next = saveFirstMonthStep(user?.uid, currentWorkspaceId, stepId, !currentlyManual);
-      setManual(next);
+      saveFirstMonthStep(user?.uid, currentWorkspaceId, stepId, done);
+      inBrowser = true;
       setStorageError(false);
     } catch {
       setStorageError(true);
     }
+    let onProfile = false;
+    if (user?.uid && currentWorkspaceId) {
+      try {
+        // A guest or a signed-out tab keeps the browser copy only; the command needs a signed-in person.
+        await runNamedCommand('user.preferences', { firstMonthProgress: { workspaceId: currentWorkspaceId, steps: { [stepId]: done } } });
+        onProfile = true;
+        setSyncError(false);
+      } catch {
+        setSyncError(true);
+      }
+    }
+    // The mark shows only where it was actually kept. Nothing was saved anywhere → take it back, rather
+    // than leaving a tick that says a milestone is done when neither store has it.
+    if (!inBrowser && !onProfile) setManual(current => { const reverted = { ...current }; if (!done) reverted[stepId] = true; else delete reverted[stepId]; return reverted; });
+    return inBrowser || onProfile;
   };
 
   return (
@@ -94,9 +124,10 @@ function FirstMonthOnboardingContent() {
         </div>
 
         <p className="text-sm text-[var(--muted)]">{language === 'he'
-          ? 'סמנו את השלבים בעצמכם לאחר השלמתם. ההתקדמות נשמרת בדפדפן זה עבור המשתמש והספרים האלה ואינה מאומתת אוטומטית.'
-          : 'Mark steps yourself after completing them. Progress is saved in this browser for this user and workspace; it is not verified automatically.'}</p>
+          ? 'סמנו את השלבים בעצמכם לאחר השלמתם. ההתקדמות נשמרת בפרופיל שלכם עבור המשתמש והספרים האלה ומלווה אתכם למכשיר אחר; היא אינה מאומתת אוטומטית.'
+          : 'Mark steps yourself after completing them. Progress is saved on your profile for this user and workspace, so it follows you to another device; it is not verified automatically.'}</p>
         {storageError && <p role="alert">{language === 'he' ? 'לא ניתן לשמור את ההתקדמות בדפדפן זה.' : 'Progress could not be saved in this browser.'}</p>}
+        {syncError && <p role="alert">{language === 'he' ? 'ההתקדמות לא נשמרה בפרופיל שלכם, ולכן לא תופיע במכשיר אחר. היא נשמרה בדפדפן הזה.' : 'Progress was saved in this browser but not on your profile, so it will not appear on another device.'}</p>}
         <ol className="divide-y divide-[var(--line)]">
           {evaluation.steps.map(step => (
             <li key={step.id} className="py-3.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-3">

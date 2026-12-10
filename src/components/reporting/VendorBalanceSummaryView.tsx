@@ -56,10 +56,8 @@ export const VendorBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOf
       bills,
       payments,
       vendorCredits,
-      asOfDate,
-      undefined,
-      undefined,
-      currency
+      currency,
+      asOfDate
     );
   }, [vendors, bills, payments, vendorCredits, asOfDate, currency]);
   const vendorRows = serverRows || localVendorRows;

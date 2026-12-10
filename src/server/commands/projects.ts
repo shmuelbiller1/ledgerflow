@@ -1,5 +1,8 @@
+import { nonempty, optionalText, recordId, z } from '../../lib/validation';
+
+import { writerRoleWithoutComma } from './sharedRefusals';
 import { randomUUID } from 'node:crypto';
-import { z } from 'zod';
+
 import { HttpError } from '../auth/requestUser';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
 import type { CommandContext, CommandDefinition } from './types';
@@ -21,7 +24,7 @@ import type { CommandContext, CommandDefinition } from './types';
  * Deliberately metadata only, exactly as before: no invoice, bill, journal or time entry is touched, and a project
  * that documents still point at is not removed from them.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = recordId;
 
 export const projectRestoreInput = z.object({ id: idSchema }).strict();
 
@@ -92,7 +95,7 @@ export const projectDeleteCommand: CommandDefinition<typeof projectDeleteInput, 
     example: { id: 'proj_web' },
     refusals: [
       { code: 'NOT_FOUND', when: 'The project is not in the selected workspace, or is already gone.', next: 'Reload the projects and choose one in this workspace.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleWithoutComma,
       { code: 'INVALID_INPUT', when: 'The id is missing or carries a slash.', next: 'Send the project id as it appears in the projects list.' },
     ],
     next: [{ command: 'project.restore', label: 'Put it back' }],
@@ -149,7 +152,7 @@ export const projectRestoreCommand: CommandDefinition<typeof projectRestoreInput
     refusals: [
       { code: 'CONFLICT', when: 'A project with this id already exists.', next: 'Keep the project that is there, or delete it first to restore the older row.' },
       { code: 'NOT_FOUND', when: 'Nothing is on record for this id in this workspace.', next: 'Check the id, and that the project was deleted from this workspace.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' },
+      writerRoleWithoutComma,
       { code: 'INVALID_INPUT', when: 'The row has no id, or carries an id with a slash.', next: 'Send the project row that project.delete answered with.' },
     ],
     next: [{ command: 'project.delete', label: 'Delete it again' }],
@@ -157,11 +160,11 @@ export const projectRestoreCommand: CommandDefinition<typeof projectRestoreInput
 };
 
 const projectCreateInput = z.object({
-  name: z.string().min(1).describe('Name of the new project'),
-  code: z.string().optional(),
-  description: z.string().optional(),
+  name: nonempty.describe('Name of the new project'),
+  code: optionalText,
+  description: optionalText,
   budgetLimitCents: z.union([z.number(), z.string()]).optional().describe('Budget in whole cents; the legacy API also accepts a numeric string'),
-  managerEmail: z.string().optional(),
+  managerEmail: optionalText,
 }).strict();
 
 function projectFields(input: z.output<typeof projectCreateInput>) {

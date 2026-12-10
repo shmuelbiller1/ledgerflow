@@ -83,7 +83,7 @@ LedgerFlow commit examined: `540068b536da5ded2b8e79631d9090aa453f66f6`
 
 | Scenario | Odoo evidence | LedgerFlow feature | Existing tests | Coverage | Risk | Missing protection | New test |
 |---|---|---|---|---|---|---|---|
-| Full-stack journey: browser → backend → Postgres → persisted-state check | `test_portal_invoice.py` (HttpCase) | Playwright e2e (`e2e/`) | `e2e/accounting-lifecycle.spec.ts` (mocked API) | Partial | Medium | No e2e journey against a real migrated database in this PR; deferred — needs a seeded test-database harness for the dev server (see continuation queue) | Deferred |
+| Full-stack journey: browser → backend → Postgres → persisted-state check | `test_portal_invoice.py` (HttpCase) | Playwright e2e (`e2e/`) | `e2e/accounting-lifecycle.spec.ts` (mocked API), `e2e/first-hour-journey.spec.ts` & `e2e/w13-purchase-sale-journey.spec.ts` (live migrated Postgres) | Strong | Medium | — | `e2e/first-hour-journey.spec.ts` |
 
 ## Defects found
 
@@ -94,22 +94,13 @@ embedded Postgres 19 with all 79 migrations applied.
 
 ## Continuation queue (next sessions)
 
-1. **Full-stack e2e against a real test database** (Priority 6): seed a
-   migrated Postgres, point the dev server at it, run one invoice → pay →
-   report journey in Playwright with persisted-state assertions.
-2. **Mutation testing on `computeTax` / `splitAllocations`**: run the existing
-   Stryker money-format config against the new worked examples; add mutants
-   for compound ordering and largest-remainder ties if survivors appear.
-3. **Bank-statement currency matrix** (Odoo `test_account_bank_statement.py`):
-   statement currency ≠ journal currency, split statement lines, zero-amount
-   lines — map to `bankLineService` / reconciliation commands and test the
-   unproven combinations.
+1. ✅ **Done (`e2e/first-hour-journey.spec.ts` & `e2e/w13-purchase-sale-journey.spec.ts`) — Full-stack e2e against a real test database** (Priority 6):
+   mounts `stockJourneyServer(workspaceId)` against isolated migrated `LF_TEST_DATABASE_URL` at 390px and 1280px (keyboard-only `customer → invoice → PDF preview → email → receive payment → Profit & Loss`) with persisted-state assertions across `customers`, `invoices`, `mail`, and `/api/v1/reports/profit-and-loss`.
+2. ✅ **Done (`src/tests/odoo-gap-tax-allocation-mutation.test.ts` + `stryker.odoo-gap.config.mjs`) — Mutation testing on `computeTax` / `splitAllocations`**:
+   wired into `scripts/test-money-mutation.mjs` and verified with Stryker at **93.99%** overall (**266 / 283 killed**, `break: 90`): `taxCodes.ts` (`computeTax` / `componentTaxes` / `effectiveRate` / `roundTaxCents`) **93.38%**, `Allocation.ts` (`allocateCents` largest-remainder ties) **91.46%**, and `allocationLedger.ts` (`splitAllocations` / `realizedFxFor` / `baseFigures` / `assertApplicationDate` / `recordAllocation`) **98.46%**; all 17 remaining mutants verified equivalent.
+3. ✅ **Done (`src/tests/odoo-gap-bank-statement-matrix.test.ts`) — Bank-statement currency matrix** (Odoo `test_account_bank_statement.py`):
+   statement currency ≠ journal currency (`409` on both `pay` and `split`), zero-amount statement lines (`400`), split statement lines (balanced outflow and inflow, sum-mismatch and self-bank refusals, replay `409`), and multi-invoice partial deposits into Customer Deposits — verified across `USD`, `JPY`, and `KWD` over `reconciliations.banklinepay` / `reconciliations.banklinesplit` and `/api/v1/transactions/bank-lines/:id/{pay,split}`.
 4. **Per-line tax rounding decision**: if AI #1 ever moves to per-line tax,
    T2 in `odoo-gap-tax-reports.test.ts` is the pin that must change; until
    then whole-document behavior is locked.
-5. **Tax-report endpoint coverage** (next testing phase): T4 in
-   `odoo-gap-tax-reports.test.ts` posts through the real `postInvoiceLedger`
-   route and runs `computeTaxReturn` over committed invoices, but calls the
-   calculation function directly rather than the full tax-report HTTP
-   endpoint. A follow-up should exercise the endpoint itself (auth, workspace
-   scoping, period filtering) against the same committed figures.
+5. ✅ **Done (`src/tests/odoo-gap-tax-report-endpoint.test.ts`) — Tax-report endpoint coverage**: exercises `GET /api/v1/workspaces/:workspaceId/tax-returns/preview`, `POST /api/v1/workspaces/:workspaceId/tax-returns` (`tax.file`), and `GET /api/v1/workspaces/:workspaceId/tax-returns` (unauthenticated `401`, cross-workspace `403`, viewer `200` preview vs `403` file, `[startDate, endDate]` period filtering, duplicate-period `409`, and post-filing snapshot immutability) against committed `postInvoiceLedger` figures across `USD`, `JPY`, and `KWD`.

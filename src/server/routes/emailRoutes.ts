@@ -1,10 +1,10 @@
 import express from 'express';
 import crypto from 'crypto';
-import { z } from 'zod';
+import { nonempty, trimmedNonempty, id200, z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { notify } from '../services/notificationService';
-import { EmailSendError, emailInvoice, emailLog, emailStatements, logEmailEvent } from '../services/documentEmailService';
+import { EmailSendError, reconcileDunning, customerEmailLog, emailInvoice, emailLog, emailStatements, logEmailEvent } from '../services/documentEmailService';
 import { redactForLogs } from '../../lib/logRedaction';
 
 /**
@@ -16,16 +16,22 @@ export const emailRouter = express.Router({ mergeParams: true });
 type AuthedRequest = express.Request & { user: { uid: string } };
 
 const sendSchema = z.object({
-  template: z.enum(['invoice', 'reminder']).default('invoice'),
+  template: z.enum(['invoice', 'reminder', 'dunning']).default('invoice'),
+  language: z.enum(['en', 'he']).optional(),
   to: z.string().email().max(200).optional(),
   subject: z.string().max(200).optional(),
   body: z.string().max(5000).optional(),
+  reconciliation: z.object({ claimId: nonempty.max(100), sent: z.boolean(), evidence: trimmedNonempty.max(1000) }).strict().optional(),
 }).strict();
 
 emailRouter.post('/invoices/:invoiceId', async (req, res) => {
   const { workspaceId, invoiceId } = req.params as Record<string, string>;
   try {
-    const body = sendSchema.parse(req.body);
+    const { reconciliation, ...body } = sendSchema.parse(req.body);
+    if (reconciliation) {
+      await reconcileDunning(getDb(), workspaceId, (req as unknown as AuthedRequest).user.uid, reconciliation.claimId, reconciliation.sent, reconciliation.evidence, invoiceId);
+      return res.json({ status: 'success' });
+    }
     const result = await emailInvoice(getDb(), { workspaceId, invoiceId, uid: (req as unknown as AuthedRequest).user.uid, baseUrl: getTrustedAppUrl(req), ...body });
     res.json({ status: 'success', ...result });
   } catch (err) {
@@ -39,7 +45,8 @@ emailRouter.post('/invoices/:invoiceId', async (req, res) => {
 // BE-07: statements to many customers at once (all active ones when no ids are given)
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 // ISS-141: an optional period, like the statement screen's (opening balance, then that period)
-const statementsSchema = z.object({ customerIds: z.array(z.string().min(1).max(200)).max(1000).optional(), startDate: isoDate.optional(), endDate: isoDate.optional() }).strict();
+// C-78: and optionally one entity label, as the statement screen's picker (statementByEntity.ts)
+const statementsSchema = z.object({ customerIds: z.array(id200).max(1000).optional(), startDate: isoDate.optional(), endDate: isoDate.optional(), entity: z.string().trim().min(1).max(200).optional() }).strict();
 
 emailRouter.post('/statements', async (req, res) => {
   const { workspaceId } = req.params as Record<string, string>;
@@ -55,11 +62,20 @@ emailRouter.post('/statements', async (req, res) => {
   }
 });
 
+const logQuerySchema = z.object({
+  scope: z.enum(['document', 'customer']).default('document'),
+});
+
 emailRouter.get('/log/:documentId', async (req, res) => {
   const { workspaceId, documentId } = req.params as Record<string, string>;
   try {
-    res.json({ status: 'success', events: await emailLog(getDb(), workspaceId, documentId) });
+    const { scope } = logQuerySchema.parse(req.query);
+    const events = scope === 'customer'
+      ? await customerEmailLog(getDb(), workspaceId, documentId)
+      : await emailLog(getDb(), workspaceId, documentId);
+    res.json({ status: 'success', events });
   } catch (err) {
+    if (err instanceof z.ZodError) return res.status(400).json({ status: 'error', message: 'Invalid request', details: err.issues });
     console.error('[The send log could not be loaded]', redactForLogs(err instanceof Error ? err.message : String(err)));
     res.status(500).json({ status: 'error', message: 'The send log could not be loaded' });
   }

@@ -19,7 +19,7 @@ test('superseded runs do not enqueue post-cancellation gates', () => {
 
 test('failed or skipped shards still fail the required non-cancelled gates', () => {
   const unit = job('unit_gate'), browser = job('e2e');
-  assert.match(unit, /^    needs: \[changes, unit, docs_checks\]$/m);
+  assert.match(unit, /^    needs: \[changes, reuse, unit, docs_checks\]$/m);
   assert.match(unit, /UNIT_RESULT: \$\{\{ needs\.unit\.result \}\}/);
   assert.match(unit, /test "\$UNIT_RESULT" = success/);
   assert.match(unit, /npm run coverage:gate/);
@@ -62,19 +62,21 @@ test('a docs-only pull request skips the long runs but still runs the tests that
   assert.match(changes, /node scripts\/ci-change-scope\.mjs >> "\$GITHUB_OUTPUT"/);
   assert.match(changes, /node scripts\/ci-change-scope\.mjs >> "\$GITHUB_OUTPUT"/);
   assert.match(changes, /"\$EVENT" != pull_request \]; then/);
+  // `reuse` is skipped except when a draft is marked ready, so these run after a skipped `reuse` too
+  const READY = String.raw`!cancelled\(\) && needs\.changes\.result == 'success' && \(needs\.reuse\.result == 'success' \|\| needs\.reuse\.result == 'skipped'\)`;
   for (const name of ['validate', 'unit']) {
-    assert.match(job(name), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only != 'true' \}\}$/m, name);
+    assert.match(job(name), new RegExp(String.raw`^    if: \$\{\{ ${READY} && needs\.changes\.outputs\.docs_only != 'true' && needs\.reuse\.outputs\.reuse_run == '' \}\}$`, 'm'), name);
   }
   // the time-zone and currency runs also skip when no unit test reaches the change (scripts/ci-affected-tests.mjs)
   for (const name of ['timezones', 'currencies']) {
-    assert.match(job(name), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only != 'true' && needs\.changes\.outputs\.unit_selection != 'none' \}\}$/m, name);
+    assert.match(job(name), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only != 'true' && needs\.changes\.outputs\.tier == 'full' && needs\.changes\.outputs\.unit_selection != 'none' \}\}$/m, name);
   }
   // The build is the one long job with its own output: a documentation, unit-test, spec or
   // screenshot change cannot change dist/ or build/ (scripts/ci-build-inputs.test.mjs walks the
   // entry graphs and proves it), so it reports skipped for those changes too.
-  assert.match(job('build'), /^    if: \$\{\{ needs\.changes\.outputs\.build_mode == 'full' \}\}$/m);
+  assert.match(job('build'), new RegExp(String.raw`^    if: \$\{\{ ${READY} && needs\.changes\.outputs\.build_mode == 'full' && needs\.reuse\.outputs\.reuse_run == '' \}\}$`, 'm'));
   assert.match(job('changes'), /build_mode: \$\{\{ steps\.diff\.outputs\.build_mode \}\}/);
-  assert.match(job('changes'), /printf 'docs_only=false\\nbrowser_mode=full\\ntargeted_specs=\[\]\\nbuild_mode=full\\n'/);
+  assert.match(job('changes'), /printf 'docs_only=false\\nbrowser_mode=full\\ntargeted_specs=\[\]\\nbuild_mode=full\\ntier=full\\n'/);
   assert.match(job('e2e_shards'), /^    if: \$\{\{ needs\.changes\.outputs\.browser_mode == 'full' \}\}$/m);
   assert.match(job('e2e_targeted'), /^    if: \$\{\{ needs\.changes\.outputs\.browser_mode == 'targeted' \}\}$/m);
   assert.match(job('docs_checks'), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only == 'true' \}\}$/m);

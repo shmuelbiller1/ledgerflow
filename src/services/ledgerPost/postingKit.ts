@@ -121,6 +121,7 @@ registerPostingHost({
   transactions: () => useLedgerStore.getState().transactions || [],
   invoices: () => useLedgerStore.getState().invoices || [],
   workspaces: () => useAuthStore.getState().workspaces || [],
+  dimensionNodes: () => useLedgerStore.getState().dimensionNodes || [],
   lockDate: () => useLedgerStore.getState().lockDate,
   lockException: () => useLedgerStore.getState().lockException,
   loadInventory: loadInventoryFromStore,

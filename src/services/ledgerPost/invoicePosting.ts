@@ -5,8 +5,13 @@ import { Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 import { INVOICE_COGS_TYPE, planInvoiceCogs } from '../invoiceCogs';
+import {
+  CONSIGNMENT_COGS_TYPE,
+  ensureConsignmentAccruedAccount,
+  planInvoiceConsignmentAccruals,
+} from '../../lib/consignmentStock';
 import { goodsLeaveWith } from '../../lib/deliveries';
-import { getAccounts, getTransactions, getWorkspaces, loadInventory, inBaseCurrency, verifyLockDate, findAccount, resolveAccount, lineAccounts, postTxsServerApi, postingToday, documentMinorRate, taxLineStamp, liveDocumentPostings, reversalEntries } from './postingCore';
+import { getAccounts, getDimensionNodes, getTransactions, getWorkspaces, loadInventory, inBaseCurrency, verifyLockDate, findAccount, resolveAccount, lineAccounts, postTxsServerApi, postingToday, documentMinorRate, taxLineStamp, liveDocumentPostings, reversalEntries } from './postingCore';
 import type { EntityMutation, LedgerPostContext } from './postingCore';
 import { isOpeningBalanceEquity } from '../../lib/openingBalances';
 
@@ -198,7 +203,7 @@ export async function postInvoiceLedger(
   // already shipped its goods before the workspace switched (an edit keeps that). An invoice made
   // from no order has no order to deliver from, so it ships its own goods.
   const fromOrder = Boolean(invoiceData.metadata?.convertedFromEstimateId);
-  const shipsGoods = goodsLeaveWith(currentWs) === 'invoice' || !fromOrder || existingTxs.some(t => t.metadata?.type === INVOICE_COGS_TYPE);
+  const shipsGoods = goodsLeaveWith(currentWs) === 'invoice' || !fromOrder || existingTxs.some(t => t.metadata?.type === INVOICE_COGS_TYPE || t.metadata?.type === CONSIGNMENT_COGS_TYPE);
   // M-21 step 2: the standard each existing sale line was already posted at. Reposting an invoice
   // reverses its old cost-of-goods entries and rebuilds them; a line whose standard has since changed
   // must keep the basis it was posted at, or the repost would reprice it and leave Inventory out of step.
@@ -218,17 +223,46 @@ export async function postInvoiceLedger(
       if (cohorts.length > 0) originalStandards.set(meta.cogsForLineId, { itemId: meta.inventoryItemId, cohorts });
     }
   }
+  const loadedInventory = shipsGoods ? await loadInventory(invoiceData, context) : [];
+  const dimensionNodes = getDimensionNodes(context);
+  const cogsAccount = findAccount(accounts, mappings, ['cogs', 'cost of goods sold', 'direct costs'], a => resolveAccountRole(a) === 'cogs');
+  const wsCurrency = currentWs?.currency || 'USD';
   const cogs = !shipsGoods ? { entries: [], pendingReason: undefined } : planInvoiceCogs({
     invoiceId, invoice: invoiceData, date: invoiceDate, uid, workspaceId,
-    baseCurrency: currentWs?.currency || 'USD',
+    baseCurrency: wsCurrency,
     inventoryAccount: findAccount(accounts, mappings, ['inventory', 'stock', 'inventory asset'], a => resolveAccountRole(a) === 'inventory'),
-    cogsAccount: findAccount(accounts, mappings, ['cogs', 'cost of goods sold', 'direct costs'], a => resolveAccountRole(a) === 'cogs'),
-    items: await loadInventory(invoiceData, context),
+    cogsAccount,
+    items: loadedInventory,
+    dimensionNodes,
     // M-21 step 2: a workspace posting at standard relieves the stock at the item's standard
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),
     originalStandards,
   });
   txsToPost.push(...cogs.entries);
+  if (shipsGoods && dimensionNodes.length > 0) {
+    const { account: accruedAccount, created: accruedCreated } = ensureConsignmentAccruedAccount(accounts, workspaceId, uid);
+    const consignmentAccruals = planInvoiceConsignmentAccruals({
+      invoiceId,
+      invoice: invoiceData,
+      date: invoiceDate,
+      uid,
+      workspaceId,
+      baseCurrency: wsCurrency,
+      cogsAccount: cogsAccount ? { id: cogsAccount.id, name: cogsAccount.name } : null,
+      accruedAccount: { id: accruedAccount.id, name: accruedAccount.name },
+      items: loadedInventory,
+      nodes: dimensionNodes,
+      originalAccruals: existingTxs.filter(tx => tx.metadata?.type === CONSIGNMENT_COGS_TYPE),
+    });
+    if (consignmentAccruals.length > 0) {
+      if (accruedCreated && context?.accounts && !context.accounts.some(a => a.id === accruedAccount.id)) {
+        context.accounts.push(accruedAccount);
+      }
+      for (const acc of consignmentAccruals) {
+        txsToPost.push(acc.tx);
+      }
+    }
+  }
   const wasPending = Boolean(invoiceData.metadata?.cogsPending);
   if (entityMutation && entityMutation.action !== 'delete' && (cogs.pendingReason || wasPending)) {
     entityMutation.data = { ...entityMutation.data, metadata: { ...(invoiceData.metadata || {}), cogsPending: Boolean(cogs.pendingReason) } };

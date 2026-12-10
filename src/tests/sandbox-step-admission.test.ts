@@ -23,7 +23,7 @@ describe('SBX-1 step admission: the registry, high-risk acceptance and plan limi
     }
     for (const name of ['workspace.create', 'workspace.addmember', 'workspace.scheduledeletion', 'apikey.provision', 'account.merge',
       'security.twostep', 'period.unlock', 'period.relock', 'payroll.run', 'bank.reconnect', 'support.ticket', 'user.preferences', 'lease.capitalize',
-      'estimate.signlink', 'record.delete', 'contact.merge', 'contact.delete', 'journaltemplate.save', 'journaltemplate.remove', 'no.such']) {
+      'estimate.signlink', 'record.delete', 'contact.merge', 'contact.delete', 'no.such']) {
       assert.ok(!admitted.has(name), `${name} is not a step`);
       assert.throws(() => stepCommand(name), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
     }
@@ -123,7 +123,10 @@ describe('SBX-1 step admission: the registry, high-risk acceptance and plan limi
         quantity: 10, quantityBefore: 0, quantityAfter: 10, unitCostCents: 400, seq: '2026-10-01T00:00:00.000Z#00000', createdAt: '2026-10-01T00:00:00.000Z' });
       const liveSeq = Number((await live.doc(`stockMoves/${f.id('receipt')}`).get()).data()?.dbSeq);
       assert.ok(Number.isSafeInteger(liveSeq) && liveSeq > 0);
-      const { rows: [seqBefore] } = await live.pool.query('select last_value, is_called from public."stockMoves_db_seq"');
+      // Jump the live sequence far ahead: a draft that called it would land past the jump, while the overlay
+      // numbers just above this workspace's live moves. Comparing the global sequence before and after raced any
+      // suite that wrote a stock move meanwhile; the jump only hands those suites larger numbers.
+      const { rows: [{ jump }] } = await live.pool.query(`select setval('public."stockMoves_db_seq"', greatest(last_value, $1::bigint) + 1000000) as jump from public."stockMoves_db_seq"`, [liveSeq]);
       const sale = (quantity: number, number: string) => ({ invoice: { customerId: party, customerName: 'Acme Design', date: '2026-10-01', dueDate: '2026-11-01',
         status: 'sent', currency: 'USD', exchangeRate: 1, number, amountCents: quantity * 1250,
         items: [{ id: f.id(`line-${number}`), itemId: item, description: 'Widget', quantity, rateCents: 1250, amountCents: quantity * 1250, accountId: f.id('sales') }] } });
@@ -134,7 +137,8 @@ describe('SBX-1 step admission: the registry, high-risk acceptance and plan limi
         .map(d => d.data()).filter(m => m.kind !== 'purchase').sort((a, b) => Number(a.dbSeq) - Number(b.dbSeq));
       assert.deepEqual(draftMoves.map(m => [m.quantity, Number(m.dbSeq) > liveSeq]), [[-2, true], [-3, true]]);
       assert.ok(Number(draftMoves[0].dbSeq) < Number(draftMoves[1].dbSeq), 'draft moves keep their order');
-      assert.deepEqual((await live.pool.query('select last_value, is_called from public."stockMoves_db_seq"')).rows[0], seqBefore, 'no live sequence advanced');
+      assert.deepEqual(draftMoves.map(m => Number(m.dbSeq)), [liveSeq + 1, liveSeq + 2], 'no live sequence advanced: the overlay numbered the drafts');
+      assert.ok(draftMoves.every(m => Number(m.dbSeq) < Number(jump)));
       assert.equal(await f.count('stockMoves'), 1);
       assert.equal(await f.count('repostQueue'), 0);
       const cogsOf = async (db: Firestore) => (await db.collection('transactions').where('workspaceId', '==', f.workspaceId).get()).docs

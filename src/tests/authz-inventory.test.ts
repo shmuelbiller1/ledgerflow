@@ -199,3 +199,50 @@ test('separate manual assertion evidence survives discovery and requires re-revi
   assert.match(reviewedCoverageProblems([], [review]).join(), /Retired or unknown/);
   assert.equal(JSON.stringify(review), original, 'validation must never rewrite manual evidence');
 });
+
+test('SEC-1 source invariants: SQL SECURITY DEFINER search_path, no anon function grants, and no server credentials in browser DB helpers', () => {
+  const actual = collectAuthzInventory();
+
+  // 1. Active SQL functions across ordered migrations: every latest SECURITY DEFINER pins search_path; zero anon EXECUTE grants.
+  const migrationFiles = fs.readdirSync('supabase/migrations').filter(f => f.endsWith('.sql')).sort();
+  const latestSql = new Map<string, { file: string; definer: boolean; hasSearchPath: boolean }>();
+  const anonFunctionGrants: string[] = [];
+  for (const file of migrationFiles) {
+    const sql = fs.readFileSync(`supabase/migrations/${file}`, 'utf8');
+    const fnRe = /create\s+(?:or\s+replace\s+)?function\s+([a-zA-Z0-9_."]+)\s*\([^;]*?\$\$[\s\S]*?\$\$[^;]*/gi;
+    let match: RegExpExecArray | null;
+    while ((match = fnRe.exec(sql)) !== null) {
+      const block = match[0];
+      const fnName = match[1].replace(/"/g, '').toLowerCase();
+      latestSql.set(fnName, {
+        file,
+        definer: /security\s+definer/i.test(block),
+        hasSearchPath: /set\s+search_path\b/i.test(block),
+      });
+    }
+    const grantRe = /grant\s+execute\s+on\s+function\s+([^;]+?)\s+to\s+([^;]+);/gi;
+    while ((match = grantRe.exec(sql)) !== null) {
+      if (/\banon\b/i.test(match[2])) anonFunctionGrants.push(`${file}: ${match[0]}`);
+    }
+  }
+  const activeDefiners = [...latestSql.entries()].filter(([, meta]) => meta.definer);
+  assert.ok(activeDefiners.length >= 15, 'expected active SECURITY DEFINER functions in migrations');
+  assert.deepEqual(
+    activeDefiners.filter(([, meta]) => !meta.hasSearchPath),
+    [],
+    'every active SECURITY DEFINER SQL function must pin SET search_path',
+  );
+  assert.deepEqual(anonFunctionGrants, [], 'no SQL function may grant EXECUTE to anon');
+
+  // 2. Browser DB exported functions never reference service-role keys or server database adapters.
+  const browserDbSources = new Set(actual.filter(e => e.kind === 'browser-db-function').map(e => e.source));
+  assert.ok(browserDbSources.size >= 8);
+  for (const src of browserDbSources) {
+    const text = fs.readFileSync(src, 'utf8');
+    assert.equal(/SUPABASE_SERVICE_ROLE_KEY|server\/db|pgFirestore/.test(text), false, `browser DB module leaked server DB reference: ${src}`);
+  }
+
+  // The separate SEC-5 safeFetch-net test validates raw network sinks against fingerprinted
+  // exceptions. Inventory outbound candidates also include provider SDKs and deliberate false
+  // positives, so neither the recorded aggregate counts nor a filename match proves their safety.
+});

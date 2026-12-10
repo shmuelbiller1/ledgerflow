@@ -1,5 +1,5 @@
 import { todayIn } from './assistantFacts';
-import { z } from 'zod';
+import { trimmedNonempty, integer, id200, z } from '../../lib/validation';
 import { evaluateAmountExpression } from '../../lib/amountExpression';
 import { answerCents, readQuestion, type AskReading } from '../../lib/askBooks';
 import type { ChartAccount, DimensionDefinition, DimensionNode } from '../../types';
@@ -86,7 +86,7 @@ export function redact<T>(value: T): T {
 }
 
 const collectionSchema = z.enum(READ_COLLECTIONS);
-const fieldName = z.string().trim().min(1).max(120).regex(/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/, 'Not a field name')
+const fieldName = trimmedNonempty.max(120).regex(/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/, 'Not a field name')
   .refine(f => !HIDDEN_KEY.test(f), 'That field is not readable');
 const scalar = z.union([z.string().max(1000), z.number().finite(), z.boolean(), z.null()]);
 const whereSchema = z.object({
@@ -99,37 +99,37 @@ export const listRecordsInput = z.object({
   collection: collectionSchema,
   where: z.array(whereSchema).max(10).optional(),
   orderBy: z.object({ field: fieldName, direction: z.enum(['asc', 'desc']).default('asc') }).strict().optional(),
-  limit: z.number().int().min(1).max(MAX_LIMIT).default(25),
+  limit: integer.min(1).max(MAX_LIMIT).default(25),
   /** the `nextCursor` of the previous page */
   cursor: z.string().max(2000).optional(),
   fields: z.array(fieldName).max(50).optional(),
   count: z.boolean().default(false),
 }).strict();
 
-export const getRecordInput = z.object({ collection: collectionSchema, id: z.string().trim().min(1).max(400) }).strict();
+export const getRecordInput = z.object({ collection: collectionSchema, id: trimmedNonempty.max(400) }).strict();
 
 export const searchRecordsInput = z.object({
-  text: z.string().trim().min(1).max(200),
+  text: trimmedNonempty.max(200),
   collections: z.array(collectionSchema).min(1).max(READ_COLLECTIONS.length).default(['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents']),
-  limit: z.number().int().min(1).max(MAX_LIMIT).default(20),
+  limit: integer.min(1).max(MAX_LIMIT).default(20),
 }).strict();
 
 export const calculateInput = z.object({
   /** +, -, *, / and parentheses over decimal amounts, e.g. "(1250.50 + 99) * 0.17" */
-  expression: z.string().trim().min(1).max(500).optional(),
+  expression: trimmedNonempty.max(500).optional(),
   /** several calculations in one call, e.g. ["4600 - 4200", "600 - 300"]; answered in the same order */
-  expressions: z.array(z.string().trim().min(1).max(500)).min(1).max(20).optional(),
+  expressions: z.array(trimmedNonempty.max(500)).min(1).max(20).optional(),
 }).strict().refine(v => (v.expression === undefined) !== (v.expressions === undefined), 'Give expression or expressions, not both');
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const askBooksInput = z.object({
-  question: z.string().trim().min(1).max(500),
+  question: trimmedNonempty.max(500),
   /** the day "this year" and "last month" are counted from; defaults to today in the workspace time zone. Not offered to the model. */
   today: day.optional(),
 }).strict();
 
 export const explainNumberInput = z.object({
-  accountIds: z.array(z.string().min(1).max(200)).min(1).max(5000),
+  accountIds: z.array(id200).min(1).max(5000),
   startDate: day.optional(),
   endDate: day.optional(),
   labelDimension: z.string().max(100).optional(),
@@ -138,7 +138,7 @@ export const explainNumberInput = z.object({
 
 export const runReportInput = z.object({
   /** the report's address under /api/v1/reports (e.g. `profit-and-loss`, `registry/profit-and-loss`, `registry/ar-aging-summary`, `trial-balance`) or /api/v1/balances */
-  report: z.string().trim().min(1).max(80).regex(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/, 'Name the report by its address'),
+  report: trimmedNonempty.max(80).regex(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/, 'Name the report by its address'),
   source: z.enum(['reports', 'balances']).default('reports'),
   /** its query parameters (period, basis, label filters); `workspaceId` is supplied */
   params: z.record(z.string().max(80), z.union([z.string().max(2000), z.number(), z.boolean()])).default({}),

@@ -1,3 +1,6 @@
+import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
+import { id200, optionalBool, nonempty, optionalAny, nonnegativeSafeInteger, optionalId200, optionalText200, z } from '../../lib/validation';
+import { viewerForbidden, bookkeeperForbidden } from './sharedRefusals';
 /**
  * Workspace housekeeping that changes records but posts nothing: merging two accounts or two contacts,
  * removing a contact nothing refers to, saving or removing a journal template, turning on two-step login
@@ -14,21 +17,23 @@
  * `inverse()` is null throughout.
  */
 import crypto from 'crypto';
-import { z } from 'zod';
+
 import { mergeAccounts, previewAccountMerge } from '../services/accountMergeService';
 import { deleteContact, mergeContacts } from '../services/contactMergeService';
 import { setRequireTwoStep, setTwoPersonRule } from '../services/twoStepPolicyService';
 import { previewSchedule, sendScheduleNow } from '../services/scheduledReportService';
 import { createPortalLink, revokePortalLink } from '../services/customerPortalService';
 import { createSignLink } from '../services/estimateSignService';
-import { getDb } from '../db/firestore';
+import { commandStageId } from '../db/pg/commandStage';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { JOURNAL_TEMPLATE_KIND, MAX_TEMPLATE_LINES, templateProblem, type JournalTemplate } from '../../lib/journalTemplates';
 import { contactsLookAlike } from '../../lib/contactLikeness';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
-const id = z.string().min(1).max(200);
-const identity = z.object({ workspaceId: z.string().min(1).max(200).optional() });
+const customerMissing = { code: 'NOT_FOUND', when: 'The customer is not in this workspace.', next: 'Reload the customer list.' };
+
+const id = id200;
+const identity = z.object({ workspaceId: optionalId200 });
 
 // --------------------------------------------------------------------------- account.merge
 
@@ -39,7 +44,7 @@ export const accountMergeInput = identity.merge(accountMergeFields).strict();
 export const accountMergeCommand: CommandDefinition<typeof accountMergeInput, Record<string, unknown>> = {
   name: 'account.merge', apiKeyScope: 'write:workspaces',
   input: accountMergeInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, _tx, input) {
     return mergeAccounts(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, fromId: input.fromId, intoId: input.intoId,
@@ -60,7 +65,7 @@ export const accountMergeCommand: CommandDefinition<typeof accountMergeInput, Re
     refusals: [
       { code: 'INVALID_INPUT', when: 'An account is missing, or the two are the same.', next: 'Name the account to move from and the one to keep.' },
       { code: 'CONFLICT', when: 'One of the accounts is locked, is the workspace bank account, or a record it holds is in a closed period.', next: 'Reopen the period or pick another account.' },
-      { code: 'FORBIDDEN', when: 'The caller is a bookkeeper or a viewer.', next: 'Ask an owner or an accountant.' },
+      bookkeeperForbidden,
     ],
   },
 };
@@ -87,13 +92,13 @@ const contactSide = z.enum(['customer', 'vendor']);
 export const contactMergeInput = identity.extend({
   side: contactSide, keepId: id, mergeId: id,
   /** Needed when the two share no name, email or tax number (they look like two different companies). */
-  confirmSameBusiness: z.boolean().optional(),
+  confirmSameBusiness: optionalBool,
 }).strict();
 
 export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Record<string, unknown>> = {
   name: 'contact.merge', apiKeyScope: 'write:workspaces',
   input: contactMergeInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, _tx, input) {
     return mergeContacts(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, side: input.side, keepId: input.keepId, mergeId: input.mergeId,
@@ -125,19 +130,19 @@ export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Re
     refusals: [
       { code: 'INVALID_INPUT', when: 'The side is not customer or vendor, or an id is missing.', next: 'Name the side and both ids.' },
       { code: 'CONFLICT', when: 'The two are the same record, or one is referred to by something a merge cannot move, or they share no name, email or tax number and the person has not confirmed they are the same business.', next: 'Pick the record to keep, or ask the person to confirm they are the same business (confirmSameBusiness).' },
-      { code: 'FORBIDDEN', when: 'The caller is a bookkeeper or a viewer.', next: 'Ask an owner or an accountant.' },
+      bookkeeperForbidden,
     ],
   },
 };
 
 // `checkOnly` is the address's ?check=1: may this be deleted? Nothing is deleted, so it changes the
 // answer only, never the permission (the same roles delete for real).
-export const contactDeleteInput = identity.extend({ side: contactSide, id, checkOnly: z.boolean().optional() }).strict();
+export const contactDeleteInput = identity.extend({ side: contactSide, id, checkOnly: optionalBool }).strict();
 
 export const contactDeleteCommand: CommandDefinition<typeof contactDeleteInput, Record<string, unknown>> = {
   name: 'contact.delete', apiKeyScope: 'write:workspaces',
   input: contactDeleteInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, _tx, input) {
     // the address also answers "may this be deleted?" (?check=1) without deleting; the handler keeps
     // that choice, because it only changes the answer, not the permission
@@ -159,7 +164,7 @@ export const contactDeleteCommand: CommandDefinition<typeof contactDeleteInput, 
     refusals: [
       { code: 'CONFLICT', when: 'A document, payment or balance still refers to the contact.', next: 'Merge it into another contact, or remove what refers to it first.' },
       { code: 'NOT_FOUND', when: 'No such customer or vendor in this workspace.', next: 'Reload the list.' },
-      { code: 'FORBIDDEN', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper.' },
+      viewerForbidden,
     ],
   },
 };
@@ -167,14 +172,14 @@ export const contactDeleteCommand: CommandDefinition<typeof contactDeleteInput, 
 // --------------------------------------------------------------------------- journal template save / remove
 
 const MAX_LINES = MAX_TEMPLATE_LINES;
-const cents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+const cents = nonnegativeSafeInteger;
 
 export const journalTemplateSaveInput = identity.extend({
   name: z.string().max(60),
-  description: z.string().max(200).optional(),
-  adjusting: z.boolean().optional(),
+  description: optionalText200,
+  adjusting: optionalBool,
   lines: z.array(z.object({
-    accountId: z.string().min(1).max(127),
+    accountId: nonempty.max(127),
     debitCents: cents,
     creditCents: cents,
     dimensions: z.record(z.string().max(64), z.string().max(120)).optional(),
@@ -183,38 +188,34 @@ export const journalTemplateSaveInput = identity.extend({
 
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
 
-async function templatesOf(db: ReturnType<typeof getDb>, workspaceId: string): Promise<JournalTemplate[]> {
-  const snap = await db.collection('documents').where('workspaceId', '==', workspaceId).where('kind', '==', JOURNAL_TEMPLATE_KIND).get();
-  return snap.docs.map(doc => ({ ...(doc.data() as JournalTemplate), id: doc.id })).sort((a, b) => a.name.localeCompare(b.name));
-}
-
 export const journalTemplateSaveCommand: CommandDefinition<typeof journalTemplateSaveInput, Record<string, unknown>> = {
   name: 'journaltemplate.save', apiKeyScope: 'write:transactions',
   input: journalTemplateSaveInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
-  async handler(ctx, _tx, input) {
-    const accounts = await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get();
+  roles: WRITERS,
+  async handler(ctx, tx, input) {
+    const accounts = await tx.get(ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId));
     // the template's own rule (balanced, at least two lines, every account in this workspace), in its words
     const problem = templateProblem(input, new Set(accounts.docs.map(doc => doc.id)));
     if (problem) throw Object.assign(new Error(problem), { status: 400 });
-    const existing = (await templatesOf(ctx.db, ctx.workspaceId)).find(template => sameName(template.name, input.name));
+    const existingDocs = await tx.get(ctx.db.collection('documents').where('workspaceId', '==', ctx.workspaceId).where('kind', '==', JOURNAL_TEMPLATE_KIND));
+    const existing = existingDocs.docs.map(doc => ({ ...(doc.data() as JournalTemplate), id: doc.id })).sort((a, b) => a.name.localeCompare(b.name)).find(template => sameName(template.name, input.name));
     const now = new Date().toISOString();
-    const templateId = existing?.id || `jt_${crypto.randomBytes(8).toString('hex')}`;
+    const templateId = existing?.id || commandStageId(ctx.db, 'documents', () => `jt_${crypto.randomBytes(8).toString('hex')}`);
     const template: JournalTemplate = {
       id: templateId, workspaceId: ctx.workspaceId, kind: JOURNAL_TEMPLATE_KIND,
       name: input.name.trim(), description: (input.description || '').trim(), adjusting: Boolean(input.adjusting),
       lines: input.lines, createdBy: existing?.createdBy || ctx.actor, createdAt: existing?.createdAt || now, updatedAt: now,
     };
-    await ctx.db.runTransaction(async t => {
-      t.set(ctx.db.collection('documents').doc(templateId), template);
+    {
+      tx.set(ctx.db.collection('documents').doc(templateId), template);
       await writeServerAuditLog({
         workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
         action: existing ? 'journalTemplate.replaced' : 'journalTemplate.saved',
         entityType: 'journalTemplates', entityId: templateId,
         details: { description: `${existing ? 'Replaced' : 'Saved'} the journal template "${template.name}" (${template.lines.length} lines)`, name: template.name },
-      }, { db: ctx.db, tx: t });
-    });
-    return { template, replaced: Boolean(existing) };
+      }, { db: ctx.db, tx });
+    }
+    return { template, replaced: Boolean(existing), previousTemplate: existing };
   },
   async preview(_ctx, input) {
     return {
@@ -230,7 +231,7 @@ export const journalTemplateSaveCommand: CommandDefinition<typeof journalTemplat
     example: { name: 'Monthly depreciation', lines: [{ accountId: 'acc_exp', debitCents: 10000, creditCents: 0 }, { accountId: 'acc_acc', debitCents: 0, creditCents: 10000 }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The lines do not balance, there are fewer than two, or an account is not in this workspace.', next: 'Balance the lines and use this workspace\'s accounts.' },
-      { code: 'FORBIDDEN', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper.' },
+      viewerForbidden,
     ],
   },
 };
@@ -240,24 +241,24 @@ export const journalTemplateRemoveInput = identity.extend({ templateId: id }).st
 export const journalTemplateRemoveCommand: CommandDefinition<typeof journalTemplateRemoveInput, Record<string, unknown>> = {
   name: 'journaltemplate.remove', apiKeyScope: 'write:transactions',
   input: journalTemplateRemoveInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
-  async handler(ctx, _tx, input) {
+  roles: WRITERS,
+  async handler(ctx, tx, input) {
     const ref = ctx.db.collection('documents').doc(input.templateId);
-    const removed = await ctx.db.runTransaction(async t => {
-      const snap = await t.get(ref);
+    const removed = await (async () => {
+      const snap = await tx.get(ref);
       const template = snap.exists ? snap.data() as Partial<JournalTemplate> : undefined;
       if (!template || template.workspaceId !== ctx.workspaceId || template.kind !== JOURNAL_TEMPLATE_KIND) return false;
-      t.delete(ref);
+      tx.delete(ref);
       await writeServerAuditLog({
         workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, action: 'journalTemplate.removed',
         entityType: 'journalTemplates', entityId: input.templateId,
         details: { description: `Removed the journal template "${template.name || input.templateId}"`, name: template.name || null },
-      }, { db: ctx.db, tx: t });
-      return true;
-    });
+      }, { db: ctx.db, tx });
+      return template;
+    })();
     // the handler's 404, in its words
     if (!removed) throw Object.assign(new Error('That template is not in this workspace (already removed?)'), { status: 404 });
-    return {};
+    return { template: removed };
   },
   async preview(_ctx, input) {
     return { title: `Remove the journal template ${input.templateId}`, lines: ['Templates post nothing, so no entry changes'] };
@@ -270,7 +271,7 @@ export const journalTemplateRemoveCommand: CommandDefinition<typeof journalTempl
     example: { templateId: 'jt_1a2b3c4d5e6f7a8b' },
     refusals: [
       { code: 'NOT_FOUND', when: 'The template is not in this workspace, or was already removed.', next: 'Reload the template list.' },
-      { code: 'FORBIDDEN', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper.' },
+      viewerForbidden,
     ],
   },
 };
@@ -282,7 +283,7 @@ export const twoStepInput = identity.extend({ required: z.boolean() }).strict();
 export const twoStepCommand: CommandDefinition<typeof twoStepInput, Record<string, unknown>> = {
   name: 'security.twostep', apiKeyScope: 'write:workspaces',
   input: twoStepInput,
-  roles: ['owner'],
+  roles: OWNERS,
   allowPlatformAdmin: true,
   async handler(ctx, _tx, input) {
     return setRequireTwoStep(ctx.db, {
@@ -312,7 +313,7 @@ export const twoPersonInput = identity.extend({ on: z.boolean() }).strict();
 export const twoPersonCommand: CommandDefinition<typeof twoPersonInput, Record<string, unknown>> = {
   name: 'security.twoperson', apiKeyScope: 'write:workspaces',
   input: twoPersonInput,
-  roles: ['owner'],
+  roles: OWNERS,
   allowPlatformAdmin: true,
   async handler(ctx, _tx, input) {
     return setTwoPersonRule(ctx.db, {
@@ -349,7 +350,7 @@ export const portalLinkCreateInput = identity.extend({ customerId: id }).strict(
 export const portalLinkCreateCommand: CommandDefinition<typeof portalLinkCreateInput, Record<string, unknown>> = {
   name: 'portal.linkcreate', apiKeyScope: 'write:workspaces',
   input: portalLinkCreateInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, _tx, input) {
     return createPortalLink(ctx.db, {
       workspaceId: ctx.workspaceId, customerId: input.customerId, uid: ctx.actor, email: ctx.email,
@@ -368,8 +369,8 @@ export const portalLinkCreateCommand: CommandDefinition<typeof portalLinkCreateI
     sentence: 'Mint the private link a customer uses to see their own invoices and balance; do not send it to anyone but that customer — it is a way into their account.',
     example: { customerId: 'cus_1' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'The customer is not in this workspace.', next: 'Reload the customer list.' },
-      { code: 'FORBIDDEN', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper.' },
+      customerMissing,
+      viewerForbidden,
     ],
   },
 };
@@ -379,7 +380,7 @@ export const portalLinkRevokeInput = identity.extend({ customerId: id }).strict(
 export const portalLinkRevokeCommand: CommandDefinition<typeof portalLinkRevokeInput, Record<string, unknown>> = {
   name: 'portal.linkrevoke', apiKeyScope: 'write:workspaces',
   input: portalLinkRevokeInput,
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, _tx, input) {
     await revokePortalLink(ctx.db, { workspaceId: ctx.workspaceId, customerId: input.customerId, uid: ctx.actor, email: ctx.email });
     return {};
@@ -394,8 +395,8 @@ export const portalLinkRevokeCommand: CommandDefinition<typeof portalLinkRevokeI
     sentence: 'Turn off a customer\'s portal link so it stops working; do not use it to hide an invoice — void or correct the invoice instead.',
     example: { customerId: 'cus_1' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'The customer is not in this workspace.', next: 'Reload the customer list.' },
-      { code: 'FORBIDDEN', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper.' },
+      customerMissing,
+      viewerForbidden,
     ],
   },
 };
@@ -406,7 +407,7 @@ export const signLinkCreateCommand: CommandDefinition<typeof signLinkCreateInput
   name: 'estimate.signlink',
   input: signLinkCreateInput,
   apiKeyScope: 'write:workspaces',
-  roles: ['owner', 'accountant', 'bookkeeper'],
+  roles: WRITERS,
   async handler(ctx, _tx, input) {
     const today = await import('../../lib/calendarDate').then(m => m.formatTzDate(new Date(), 'UTC'));
     return createSignLink(ctx.db, {
@@ -427,7 +428,7 @@ export const signLinkCreateCommand: CommandDefinition<typeof signLinkCreateInput
     example: { estimateId: 'est_1' },
     refusals: [
       { code: 'NOT_FOUND', when: 'The estimate is not in this workspace, or is not one that can be signed.', next: 'Reload the estimate.' },
-      { code: 'FORBIDDEN', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper.' },
+      viewerForbidden,
     ],
   },
 };
@@ -442,15 +443,15 @@ export const brandingSaveInput = identity.extend({
 export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { branding: unknown }> = {
   name: 'workspace.branding', apiKeyScope: 'write:workspaces',
   input: brandingSaveInput,
-  roles: ['owner', 'accountant'],
-  async handler(ctx, _tx, input) {
+  roles: ACCOUNTANTS,
+  async handler(ctx, tx, input) {
     const { BrandingSchema } = await import('../../lib/branding');
     const { compactBranding } = await import('../services/brandingService');
     const parsed = BrandingSchema.safeParse(input.branding);
     // the address answered a malformed body with the first issue's own sentence; the route still does
     if (!parsed.success) throw parsed.error;
     const branding = compactBranding(parsed.data);
-    await ctx.db.collection('workspaces').doc(ctx.workspaceId).update({ branding, updatedAt: new Date().toISOString() });
+    tx.update(ctx.db.collection('workspaces').doc(ctx.workspaceId), { branding, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email || '',
       action: 'BRANDING_UPDATED', entityType: 'workspace', entityId: ctx.workspaceId,
@@ -458,7 +459,7 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
         description: 'Document branding changed',
         logo: Boolean(branding.logoDataUrl), color: branding.color || null, termsFor: Object.keys(branding.terms || {}),
       },
-    }, { db: ctx.db });
+    }, { db: ctx.db, tx });
     return { branding };
   },
   async preview(_ctx, input) {
@@ -476,7 +477,7 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
     example: { branding: { color: '#1F6FEB', footer: 'Thank you' } },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The logo is too large or not an image, the colour is not a hex colour, or a field is not one of the branding fields.', next: 'Fix the field the answer names.' },
-      { code: 'FORBIDDEN', when: 'The caller is a bookkeeper or a viewer.', next: 'Ask an owner or an accountant.' },
+      bookkeeperForbidden,
     ],
   },
 };
@@ -484,14 +485,14 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
 // --------------------------------------------------------------------------- report schedule preview / send-now
 
 export const reportSchedulePreviewInput = identity.extend({
-  report: z.unknown().optional(),
-  frequency: z.unknown().optional(),
+  report: optionalAny,
+  frequency: optionalAny,
 }).loose();
 
 export const reportSchedulePreviewCommand: CommandDefinition<typeof reportSchedulePreviewInput, Record<string, unknown>> = {
   name: 'reportschedule.preview', apiKeyScope: 'write:workspaces',
   input: reportSchedulePreviewInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, _tx, input) {
     return previewSchedule(ctx.db, {
       workspaceId: ctx.workspaceId, report: input.report, frequency: input.frequency,
@@ -506,7 +507,7 @@ export const reportSchedulePreviewCommand: CommandDefinition<typeof reportSchedu
   describe: {
     sentence: 'Show the report email a schedule would send, before it is saved; nothing is sent.',
     example: { report: 'pl', frequency: 'monthly' },
-    refusals: [{ code: 'FORBIDDEN', when: 'The caller is a bookkeeper or a viewer.', next: 'Ask an owner or an accountant.' }],
+    refusals: [bookkeeperForbidden],
   },
 };
 
@@ -515,7 +516,7 @@ export const reportScheduleSendInput = identity.extend({ scheduleId: id }).stric
 export const reportScheduleSendCommand: CommandDefinition<typeof reportScheduleSendInput, Record<string, unknown>> = {
   name: 'reportschedule.send', apiKeyScope: 'write:workspaces',
   input: reportScheduleSendInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, _tx, input) {
     return sendScheduleNow(ctx.db, { workspaceId: ctx.workspaceId, scheduleId: input.scheduleId }) as Promise<Record<string, unknown>>;
   },
@@ -530,18 +531,18 @@ export const reportScheduleSendCommand: CommandDefinition<typeof reportScheduleS
     example: { scheduleId: 'sched_1' },
     refusals: [
       { code: 'NOT_FOUND', when: 'No schedule with that id in this workspace.', next: 'Reload the schedules.' },
-      { code: 'FORBIDDEN', when: 'The caller is a bookkeeper or a viewer.', next: 'Ask an owner or an accountant.' },
+      bookkeeperForbidden,
     ],
   },
 };
 
 export const brandingProfilesSaveInput = identity.extend({
   /** { labels: { "dimension:node": branding } }; each label's branding is checked by the branding schema */
-  profiles: z.unknown().optional(),
+  profiles: optionalAny,
   /** or one label: its key, its new branding (empty or null removes it), and what the editor saw (stale check) */
-  label: z.string().max(200).optional(),
-  branding: z.unknown().optional(),
-  expected: z.unknown().optional(),
+  label: optionalText200,
+  branding: optionalAny,
+  expected: optionalAny,
 }).loose();
 
 /**
@@ -552,8 +553,8 @@ export const brandingProfilesSaveInput = identity.extend({
 export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfilesSaveInput, { profiles: unknown }> = {
   name: 'workspace.brandingprofiles', apiKeyScope: 'write:workspaces',
   input: brandingProfilesSaveInput,
-  roles: ['owner', 'accountant'],
-  async handler(ctx, _tx, input) {
+  roles: ACCOUNTANTS,
+  async handler(ctx, tx, input) {
     const { BrandingSchema } = await import('../../lib/branding');
     const { compactBranding } = await import('../services/brandingService');
     const { brandingProfilesProblem } = await import('../../lib/entityBranding');
@@ -566,7 +567,7 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     // one label at a time ({ label, branding, expected }) is read and changed inside one transaction, so two people
     // saving different labels keep both; the whole-map form ({ profiles }) still replaces everything
-    const profiles = await ctx.db.runTransaction(async t => {
+    const profiles = await (async (t: typeof tx) => {
       let labels: Record<string, unknown> = {};
       if (typeof input.label === 'string') {
         const key = input.label;
@@ -596,7 +597,7 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
         details: { description: 'Branding per label changed', labels: Object.keys(labels) },
       }, { db: ctx.db, tx: t });
       return next;
-    });
+    })(tx);
     return { profiles };
   },
   async preview(_ctx, input) {
@@ -611,7 +612,7 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
     example: { profiles: { labels: { 'property:A': { color: '#0E7C66', footer: 'Building A' } } } },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A label key is not "dimension:node", or a label\'s branding fails the branding rules.', next: 'Fix the label or field the answer names.' },
-      { code: 'FORBIDDEN', when: 'The caller is a bookkeeper or a viewer.', next: 'Ask an owner or an accountant.' },
+      bookkeeperForbidden,
     ],
   },
 };

@@ -1,4 +1,6 @@
-import { z } from 'zod';
+import { OWNERS } from './types';
+import { z, optionalNonempty, optionalBool, optionalTrimmedLabel120 } from '../../lib/validation';
+
 import {
   backfillWorkspacePaymentAllocations,
   backfillWorkspacePaymentAllocationsInTx,
@@ -8,9 +10,9 @@ import type { CommandDefinition } from './types';
 
 export const paymentLedgerBackfillInput = z
   .object({
-    workspaceId: z.string().min(1).optional(),
-    dryRun: z.boolean().optional(),
-    backfillRunId: z.string().trim().min(1).max(120).optional(),
+    workspaceId: optionalNonempty,
+    dryRun: optionalBool,
+    backfillRunId: optionalTrimmedLabel120,
   })
   .strict();
 
@@ -21,7 +23,7 @@ export const paymentLedgerBackfillCommand: CommandDefinition<
   name: 'workspace.paymentledger.backfill',
   apiKeyScope: 'write:workspaces',
   input: paymentLedgerBackfillInput,
-  roles: ['owner'],
+  roles: OWNERS,
   async handler(ctx, tx, input) {
     return backfillWorkspacePaymentAllocationsInTx(ctx.db, tx, {
       workspaceId: ctx.workspaceId,

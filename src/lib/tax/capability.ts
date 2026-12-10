@@ -86,6 +86,22 @@ export function taxCapabilityCsvValue(screenId: string, language: 'en' | 'he' = 
   return language === 'he' ? copy.badgeHe : copy.badgeEn;
 }
 
+/**
+ * C-55: the server PDFs that print tax figures, each with its honest level today. Kept apart from the screen table
+ * (TAX_CAPABILITY_TABLE is checked against the screens that show the badge); a PDF reads its line through
+ * `taxCapabilityPdfLine`, and `c88-pdf-frame.test.ts` checks every PDF listed here prints it on every page.
+ *   - payslip: the income tax, Social Security and Medicare withheld are worked out by LedgerFlow's own estimate.
+ */
+export const TAX_CAPABILITY_PDF_TABLE: Readonly<Record<'payslip', TaxCapabilityLevel>> = {
+  payslip: 'calculation',
+};
+
+/** C-55: the capability line a server PDF prints in its footer ("Calculation only — check these figures …"). */
+export function taxCapabilityPdfLine(pdfId: keyof typeof TAX_CAPABILITY_PDF_TABLE, language: 'en' | 'he' = 'en'): string {
+  const copy = TAX_CAPABILITY_COPY[TAX_CAPABILITY_PDF_TABLE[pdfId] ?? 'calculation'];
+  return language === 'he' ? copy.summaryHe : copy.summaryEn;
+}
+
 export interface DeclaredFactsSummary {
   totalFacts: number;
   declaredCount: number;

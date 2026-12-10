@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { verifyInviteTokenSignature } from '../../lib/inviteManager';
 import { planFor } from '../../lib/plans';
 import { isWorkspaceMemberData, type Transaction } from '../db/firestore';

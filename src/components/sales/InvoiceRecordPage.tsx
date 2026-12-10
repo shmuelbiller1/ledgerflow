@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
-import { Download, Eye, Mail, Pencil, Trash2, ExternalLink } from 'lucide-react';
+import { Download, Eye, Mail, Pencil, RotateCcw, Trash2, ExternalLink } from 'lucide-react';
 import type { Customer, Invoice, Payment, Transaction } from '../../types';
+import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
+import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { formatCurrency, formatDate, getLocalDateISO, parseLocalDate, safeConfirm } from '../../lib/utils';
 import { differenceInDays } from 'date-fns/differenceInDays';
@@ -21,11 +23,13 @@ import { RecordPage, type RecordMetric, type RecordNextAction, type RecordStep }
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useScopedRecord } from '../../hooks/useScopedRecord';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 
 interface InvoiceRecordPageProps {
   invoiceId: string;
+  scopedLink?: boolean;
   onBack: () => void;
   onEdit: (invoice: Invoice) => void;
   onSendEmail: (invoice: Invoice) => void;
@@ -40,6 +44,7 @@ type InvoiceWithOptionalNotes = Invoice & { notes?: string; transactionId?: stri
 
 export default function InvoiceRecordPage({
   invoiceId,
+  scopedLink = false,
   onBack,
   onEdit,
   onSendEmail,
@@ -55,6 +60,11 @@ export default function InvoiceRecordPage({
     onRetry={dataHealth.retry} what="this invoice" />;
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   const invoicesLoaded = useDataNeedsStore(s => s.loaded.invoices);
+  const loadedWorkspace = useDataNeedsStore(s => s.loadedWorkspaceId);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const userId = useAuthStore(s => s.user?.uid || '');
+  const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.invoices));
+  const current = !scopedLink || (!!workspaceId && loadedWorkspace === workspaceId && (isGuest || !!userId));
   const invoices = useLedgerStore(s => s.invoices);
   const customers = useLedgerStore(s => s.customers);
   const payments = useLedgerStore(s => s.payments);
@@ -66,31 +76,36 @@ export default function InvoiceRecordPage({
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const canEdit = useCurrentRole() !== 'viewer';
   const { updateEntity } = useEntityOperations();
+  const draftCreditNoteFromInvoice = useDraftCreditNoteFromInvoice();
 
-  const invoice = useMemo(
-    () => (invoices || []).find(inv => inv.id === invoiceId) as InvoiceWithOptionalNotes | undefined,
-    [invoices, invoiceId],
+  const listedInvoice = useMemo(
+    () => current ? (invoices || []).find(inv => inv.id === invoiceId && (!scopedLink || inv.workspaceId === workspaceId)) as InvoiceWithOptionalNotes | undefined : undefined,
+    [invoices, invoiceId, current, scopedLink, workspaceId],
   );
+  const direct = useScopedRecord<InvoiceWithOptionalNotes>({ enabled: scopedLink && current && !!invoicesLoaded && capped && !listedInvoice,
+    collection: 'invoices', id: invoiceId, workspaceId, sessionKey: isGuest ? 'guest' : userId });
+  const invoice = listedInvoice || direct.record;
 
   const customer = useMemo<Customer | undefined>(
-    () => (invoice?.customerId ? (customers || []).find(c => c.id === invoice.customerId) : undefined),
-    [customers, invoice],
+    () => (invoice?.customerId ? (customers || []).find(c => c.id === invoice.customerId && (!scopedLink || c.workspaceId === workspaceId)) : undefined),
+    [customers, invoice, scopedLink, workspaceId],
   );
 
   const relatedPayments = useMemo<Payment[]>(() => {
     if (!invoice) return [];
     return (payments || []).filter(p => {
+      if (scopedLink && p.workspaceId !== workspaceId) return false;
       if ((p as Payment & { status?: string }).status === 'void') return false;
       if ((p as Payment & { invoiceId?: string }).invoiceId === invoice.id) return true;
       return Array.isArray(p.allocations) && p.allocations.some(a => a.documentId === invoice.id);
     });
-  }, [payments, invoice]);
+  }, [payments, invoice, scopedLink, workspaceId]);
 
   const linkedTx = useMemo<Transaction | undefined>(() => {
     if (!invoice) return undefined;
     // Only a live entry may be shown as the invoice's posting: a void or draft entry is not in the ledger
     // (CLAUDE.md: ledger computations go through isPostable).
-    const postable = (transactions || []).filter(isPostable);
+    const postable = (transactions || []).filter(t => isPostable(t) && (!scopedLink || t.workspaceId === workspaceId));
     const byDocument = postable.find(t => {
       if (invoice.transactionId && t.id === invoice.transactionId) return true;
       const meta = t.metadata as Record<string, unknown> | undefined;
@@ -100,12 +115,12 @@ export default function InvoiceRecordPage({
     // only answers when nothing ties the invoice id to an entry.
     if (byDocument) return byDocument;
     return invoice.number ? postable.find(t => t.reference === invoice.number) : undefined;
-  }, [transactions, invoice]);
+  }, [transactions, invoice, scopedLink, workspaceId]);
 
   const historyItems = useMemo(() => {
     if (!invoice) return [];
     const matchedLogs = (auditLogs || [])
-      .filter(log => log.entityId === invoice.id)
+      .filter(log => log.entityId === invoice.id && (!scopedLink || (log as { workspaceId?: string }).workspaceId === workspaceId))
       .map(log => ({
         id: log.id,
         when: log.timestamp,
@@ -133,10 +148,11 @@ export default function InvoiceRecordPage({
     }
     const merged = matchedLogs.length > 0 ? matchedLogs : derived;
     return merged.sort((a, b) => String(b.when).localeCompare(String(a.when)));
-  }, [auditLogs, invoice]);
+  }, [auditLogs, invoice, scopedLink, workspaceId]);
 
   // A deep link may open before the invoice collection arrives. Failure is not "not found":
   // let the reader retry the failed read, then keep showing loading until a fresh snapshot lands.
+  if (!current || (scopedLink && isGuest && !invoicesLoaded)) return <div className="p-4 sm:p-6"><LoadingState what="invoice" /></div>;
   if (!invoice && dataHealth.failedKeys.includes('invoices')) return (
     <div className="p-4 sm:p-6 space-y-4">{dataNotice}<EmptyState title="Invoice unavailable"
       description="The invoice list could not be loaded yet." actionLabel="Back to invoices" onAction={onBack} /></div>
@@ -144,6 +160,10 @@ export default function InvoiceRecordPage({
   if (!invoice && !isGuest && ((loading && !invoicesLoaded) || dataHealth.loadingKeys.includes('invoices'))) {
     return <div className="p-4 sm:p-6 space-y-4">{dataNotice}<LoadingState what="invoice" /></div>;
   }
+
+  if (!invoice && scopedLink && direct.status === 'loading') return <div className="p-4 sm:p-6"><LoadingState what="invoice" /></div>;
+  if (!invoice && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title="Invoice unavailable" description="The invoice could not be checked. Try again." actionLabel="Back to invoices" onAction={onBack} /><button type="button" onClick={direct.retry}>Try again</button></div>;
+  if (!invoice && scopedLink && capped && direct.status === 'idle') return <div className="p-4 sm:p-6"><EmptyState title="Invoice not in the loaded list" description="The invoice list is incomplete, so this record could not be checked." actionLabel="Back to invoices" onAction={onBack} /></div>;
 
   if (!invoice) {
     return (
@@ -306,6 +326,16 @@ export default function InvoiceRecordPage({
             <Download aria-hidden="true" size={14} />
             <span>Download PDF</span>
           </button>
+          {canEdit && canDraftCreditNoteFromInvoice(invoice) && (
+            <button
+              type="button"
+              onClick={() => void draftCreditNoteFromInvoice(invoice)}
+              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+            >
+              <RotateCcw aria-hidden="true" size={14} />
+              <span>Draft credit note</span>
+            </button>
+          )}
           {canEdit && invoice.status !== 'void' && (
             <button
               type="button"

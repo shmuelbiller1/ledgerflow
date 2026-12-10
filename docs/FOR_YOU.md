@@ -7,7 +7,26 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-08 (ARCH-4 posting question; bundle budget raised 3300 → 3310).
+Last updated: 2026-12-09 (G-17 migration waiting for the database connector).
+
+## 9 Dec — one migration to apply: G-17 vendor upload tables (needs the Supabase connector)
+
+PR #1279 merged `supabase/migrations/20261209180000_vendor_portal_links_and_uploads.sql` (two new server-only
+tables, `vendorPortalLinks` and `vendorUploads`, with RLS, no browser writes, the two-step login rule and the
+sandbox overlay; safe to run twice). This session has no Supabase connector, so it is **not applied yet**.
+Nothing breaks meanwhile: the link commands and the upload route are not used by any screen yet (step 4).
+**Your choice:** connect the Supabase connector to a Claude session (set it to "Always allow" so it does not
+stop the session), or run the file yourself in the Supabase SQL editor. Say "G-17 applied" when done.
+
+**Also waiting (9 Dec): C-99 entity profiles.** PR #1277 (AI #3) merged
+`supabase/migrations/20261209120000_workspace_entity_profiles.sql`. It only lets the workspace row keep an
+`entityProfiles` field that browsers cannot change; no new table. It was tested on a fresh database and is safe to
+run twice. Its timestamp is *earlier* than the G-17 one, so apply it first (or say so if G-17 is already live). Until
+it is applied, saving entity profiles on the live site is refused.
+
+**Also (9 Dec): #1277 was merged 18 seconds after its last push, before CI on that commit had started.** The CI on
+that commit later finished green (32 passed), so nothing is broken. Merges should wait for CI on the final commit;
+if you merged it by hand, that is the only note.
 
 ## 8 Dec — G-17 vendor bill upload: four defaults
 
@@ -15,7 +34,9 @@ The design is in `docs/design/G-17-vendor-portal-upload.md`. A vendor's file onl
 accept (a draft bill) or reject. Defaults taken:
 
 - **Link lifetime 90 days** — your choice: any of 7–365 days, or "G-17 no expiry".
-- **10 MB per file, PDF / JPEG / PNG / WebP only** — your choice: "G-17 25 MB", or add other types.
+- **3 MB per file, PDF / JPEG / PNG / WebP only** (9 Dec: was 10 MB, but the site runs on Vercel, which refuses any
+  request over 4.5 MB, and the file travels in the request; a phone photo or a scanned bill is usually under 3 MB) —
+  your choice: "G-17 bigger files" (files then go straight to storage, a larger piece of work), or add other types.
 - **No e-mail to staff per upload** (the inbox shows a count) — your choice: "G-17 email".
 - **No virus scanning service** (same as all uploads today) — see the existing "virus scanning" item.
 

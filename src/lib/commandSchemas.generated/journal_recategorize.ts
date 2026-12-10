@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part110,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part112,
     "changes": {
       "minItems": 1,
       "maxItems": 500,
@@ -12,10 +12,10 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "id": COMMAND_SCHEMA_PARTS.part110,
-          "bankAccountId": COMMAND_SCHEMA_PARTS.part110,
-          "toAccountId": COMMAND_SCHEMA_PARTS.part110,
-          "expectedUpdatedAt": COMMAND_SCHEMA_PARTS.part26
+          "id": COMMAND_SCHEMA_PARTS.part112,
+          "bankAccountId": COMMAND_SCHEMA_PARTS.part112,
+          "toAccountId": COMMAND_SCHEMA_PARTS.part112,
+          "expectedUpdatedAt": COMMAND_SCHEMA_PARTS.part27
         },
         "required": [
           "id",

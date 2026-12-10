@@ -185,20 +185,32 @@ export function serviceRefusalCode(error: unknown): 'FORBIDDEN' | 'PERIOD_LOCKED
   return undefined;
 }
 
+export function responseRequestId(res: { getHeader?: (name: string) => unknown } | null | undefined): string | undefined {
+  const raw = typeof res?.getHeader === 'function' ? res.getHeader('x-request-id') : undefined;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
 export function sendError(res: express.Response, message: string, status: number = 500, details?: unknown) {
+  const requestId = responseRequestId(res);
   // routes often pass a generic headline and the thrown message as `details`: classify either
   const refused = status >= 500 ? refusalStatus(message) ?? refusalStatus(typeof details === 'string' ? details : undefined) : undefined;
   if (refused) {
     // the guard's own wording stays in the log; the caller gets the status and a plain reason
     console.warn("[API Refusal] %s: %s (Path: %s)", refused, logSafe(message), logSafe(res.req?.originalUrl || "unknown"), logSafeDetail(details));
-    res.status(refused).json({ status: "error", message: refused === 403 ? "Forbidden" : "Payment required: the workspace's compute credits are used up." });
+    res.status(refused).json({
+      status: "error",
+      message: refused === 403 ? "Forbidden" : "Payment required: the workspace's compute credits are used up.",
+      ...(requestId ? { requestId } : {}),
+    });
     return;
   }
   console.error("[API Error] %s: %s (Path: %s)", status, logSafe(message), logSafe(res.req?.originalUrl || "unknown"), logSafeDetail(details));
   res.status(status).json({
     status: "error",
     message,
-    ...(details ? { details } : {})
+    ...(details ? { details } : {}),
+    ...(requestId ? { requestId } : {}),
   });
 }
 

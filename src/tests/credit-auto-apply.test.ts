@@ -32,8 +32,20 @@ test('oldest credit first, to the invoice due first; other customers, currencies
     { creditId: 'old', documentId: 'A', amountCents: 1000 },
     { creditId: 'new', documentId: 'A', amountCents: 3000 },
   ]);
+  // A credit and a bill that name no currency are in the books' currency (they share one here).
   assert.deepEqual(planCreditApplications('vendor', [{ id: 'vc', vendorId: 'v1', status: 'open', amountCents: 500, date: '2026-01-01' }],
-    [{ id: 'bill', vendorId: 'v1', status: 'open', amountCents: 300, dueDate: '2026-02-01' }]), [{ creditId: 'vc', documentId: 'bill', amountCents: 300 }]);
+    [{ id: 'bill', vendorId: 'v1', status: 'open', amountCents: 300, dueDate: '2026-02-01' }], 'USD'), [{ creditId: 'vc', documentId: 'bill', amountCents: 300 }]);
+
+  // Only when the books' currency is unknown are two unnamed documents left alone (nothing says they agree).
+  assert.deepEqual(planCreditApplications('vendor', [{ id: 'vc', vendorId: 'v1', status: 'open', amountCents: 500, date: '2026-01-01' }],
+    [{ id: 'bill', vendorId: 'v1', status: 'open', amountCents: 300, dueDate: '2026-02-01' }]), []);
+
+  // An unnamed invoice on a dollar book matches a dollar credit; on a euro book it matches neither
+  // the dollar credit nor the dollar invoice — the unnamed one is EUR, and nothing is converted.
+  const unnamedInvoice = { id: 'U', customerId: 'c1', status: 'sent', amountCents: 1000, dueDate: '2026-01-01' };
+  const dollarCredit = { id: 'dc', customerId: 'c1', status: 'open', amountCents: 1000, remainingCents: 1000, date: '2026-01-01', currency: 'USD' };
+  assert.deepEqual(planCreditApplications('customer', [dollarCredit], [unnamedInvoice], 'USD'), [{ creditId: 'dc', documentId: 'U', amountCents: 1000 }]);
+  assert.deepEqual(planCreditApplications('customer', [dollarCredit], [unnamedInvoice], 'EUR'), []);
 });
 
 const url = process.env.LF_TEST_DATABASE_URL;

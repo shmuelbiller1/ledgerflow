@@ -7,6 +7,8 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import type { ValidationContext } from '../../kernel/validation/TransactionValidator';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { stockByLocation, type StockMove } from '../../lib/stockMoves';
+import { isConsignorLocationNode, resolveLocationNode } from '../../lib/consignmentStock';
+import type { DimensionNode } from '../../types';
 import { isStandardizing, validStandardCost } from '../../lib/standardCostSettings';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string };
@@ -99,6 +101,18 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
   // standard basis, so they are refused for standard items until they are.
   const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() as Record<string, unknown> | undefined;
   const standardizing = isStandardizing(ws);
+  if (input.locationId) {
+    const locNodes = (
+      await t.get(db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).where('dimensionId', '==', 'location'))
+    ).docs.map(d => d.data() as unknown as DimensionNode);
+    const resolved = resolveLocationNode(input.locationId, locNodes);
+    if (isConsignorLocationNode(resolved)) {
+      throw new StockAdjustmentError(
+        400,
+        `Location ${resolved.description || resolved.id} holds supplier-owned stock — use Consignment receive or return instead of Adjust stock.`,
+      );
+    }
+  }
   {
     const refs = input.changes.map(c => db.collection('inventory').doc(c.itemId));
     const snaps = await Promise.all(refs.map(r => t.get(r)));

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import ExpenseClaims, { type NewClaim } from '../components/purchases/ExpenseClaims';
-import { claimBill, claimDecision, claimOf, claimProblem, decisionProblem, mileageCents, mileageLine, perDiemCents, perDiemLine, rateInThousandths, workedLineProblem } from '../lib/expenseClaims';
+import { claimBill, claimDecision, claimOf, claimProblem, decisionProblem, isClaimDraft, mileageCents, mileageLine, perDiemCents, perDiemLine, rateInThousandths, receiptClaimDraft, receiptClaimProblem, workedLineProblem } from '../lib/expenseClaims';
 import { makeChartAccount } from './fixtures';
 import type { Bill, Vendor } from '../types';
 
@@ -155,5 +155,45 @@ describe('Mileage and per diem (BE-09, BE-10)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New expense claim' }));
     fireEvent.change(screen.getByLabelText('Kind, line 1'), { target: { value: 'mileage' } });
     assert.equal((screen.getByLabelText('Rate per mile, line 1') as HTMLInputElement).value, '0.655', 'the last rate and unit come back');
+  });
+});
+
+describe('G-18: a receipt snapped on the phone, before anyone says who paid', () => {
+  const draftOf = () => ({ ...receiptClaimDraft({ amountCents: 4_250, date: '2026-11-12', currency: 'USD', receiptDocId: 'doc-9', createdBy: 'u-dana', now: '2026-11-12T09:00:00Z' }), id: 'claim-draft', uid: 'u-dana', workspaceId: 'w' }) as unknown as Bill;
+
+  test('the draft names no payee, no submitter and no payable: only the photo and the amount', () => {
+    const bill = draftOf();
+    assert.deepEqual([bill.status, bill.amountPaidCents, bill.vendorId, bill.vendorName], ['draft', 0, undefined, undefined]);
+    assert.deepEqual([claimOf(bill)?.state, claimOf(bill)?.submittedBy], ['draft', undefined]);
+    assert.equal(bill.metadata?.receiptDocId, 'doc-9');
+    assert.deepEqual(bill.splits?.map(s => [s.description, s.amountCents, s.accountId]), [['Receipt', 4_250, '']]);
+  });
+
+  test('a draft is not a submitted claim, so no approver sees it yet', () => {
+    const claim = claimOf(draftOf());
+    assert.equal(isClaimDraft(draftOf()), true);
+    assert.equal(decisionProblem(claim, 'owner', 'u-owner'), 'Already draft', 'it is not waiting for a decision');
+  });
+
+  test('a draft still needs its photo and an amount', () => {
+    assert.equal(receiptClaimProblem({ amountCents: 4_250, receiptDocId: 'doc-9' }), null);
+    assert.equal(receiptClaimProblem({ amountCents: 4_250, receiptDocId: '' }), 'The photo was not saved.');
+    assert.equal(receiptClaimProblem({ amountCents: 0, receiptDocId: 'doc-9' }), 'Say how much the receipt was for.');
+  });
+
+  test('saying who paid submits the same draft instead of creating a second claim', async () => {
+    const submitted: NewClaim[] = [];
+    render(<ExpenseClaims bills={[draftOf()]} vendors={[{ id: 'dana', name: 'Dana', type: 'employee', status: 'active' } as Vendor]}
+      accounts={accounts} userRole="owner" uid="u-dana" currency="USD"
+      onSubmit={c => { submitted.push(c); }} onDecide={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Say who paid' }));
+    assert.ok(screen.getByRole('heading', { name: 'Who paid for this receipt?' }));
+    // the name field is a combo (it offers people already known); typing a new name is allowed
+    fireEvent.change(screen.getByRole('combobox', { name: 'Who paid' }), { target: { value: 'Dana' } });
+    fireEvent.change(screen.getByLabelText('Category, line 1'), { target: { value: 'travel' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Submit for approval/i })); });
+    assert.equal(submitted[0]?.payeeName, 'Dana');
+    assert.equal(submitted[0]?.receiptDocId, 'doc-9', 'the claim carries the same photo, so it is submitted, not copied');
+    cleanup();
   });
 });

@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { OWNERS } from './types';
+import { z } from '../../lib/validation';
 import { BUDGET_CONTROLS, budgetControlOf, type BudgetControl } from '../services/budgetGuard';
 import type { CommandDefinition } from './types';
 
@@ -9,7 +10,7 @@ type BudgetControlResult = { workspaceId: string; before: BudgetControl; budgetC
 
 /** Change the posting policy and its audit in the runner's transaction. */
 export const workspaceBudgetControlCommand: CommandDefinition<typeof budgetControlInput, BudgetControlResult> = {
-  name: 'workspace.budgetcontrol', apiKeyScope: 'write:workspaces', input: budgetControlInput, roles: ['owner'],
+  name: 'workspace.budgetcontrol', apiKeyScope: 'write:workspaces', input: budgetControlInput, roles: OWNERS,
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     // The runner read and authorized this exact workspace snapshot in the transaction.

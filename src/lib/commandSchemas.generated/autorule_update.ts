@@ -4,24 +4,24 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": COMMAND_SCHEMA_PARTS.part110,
+    "id": COMMAND_SCHEMA_PARTS.part112,
     "data": {
       "type": "object",
       "properties": {
-        "name": COMMAND_SCHEMA_PARTS.part63,
-        "groupName": COMMAND_SCHEMA_PARTS.part107,
-        "groupIsActive": COMMAND_SCHEMA_PARTS.part29,
-        "condition": COMMAND_SCHEMA_PARTS.part308,
-        "action": COMMAND_SCHEMA_PARTS.part317,
-        "confidence": COMMAND_SCHEMA_PARTS.part86,
-        "isHardened": COMMAND_SCHEMA_PARTS.part29,
-        "priority": COMMAND_SCHEMA_PARTS.part164,
-        "isActive": COMMAND_SCHEMA_PARTS.part29,
-        "stopProcessingOnMatch": COMMAND_SCHEMA_PARTS.part29
+        "name": COMMAND_SCHEMA_PARTS.part64,
+        "groupName": COMMAND_SCHEMA_PARTS.part109,
+        "groupIsActive": COMMAND_SCHEMA_PARTS.part30,
+        "condition": COMMAND_SCHEMA_PARTS.part311,
+        "action": COMMAND_SCHEMA_PARTS.part320,
+        "confidence": COMMAND_SCHEMA_PARTS.part87,
+        "isHardened": COMMAND_SCHEMA_PARTS.part30,
+        "priority": COMMAND_SCHEMA_PARTS.part166,
+        "isActive": COMMAND_SCHEMA_PARTS.part30,
+        "stopProcessingOnMatch": COMMAND_SCHEMA_PARTS.part30
       },
       "additionalProperties": false
     }
   },
-  "required": COMMAND_SCHEMA_PARTS.part15,
+  "required": COMMAND_SCHEMA_PARTS.part16,
   "additionalProperties": false
 } as const;

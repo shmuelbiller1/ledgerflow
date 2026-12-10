@@ -4,12 +4,12 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "workspaceId": COMMAND_SCHEMA_PARTS.part52,
-    "inventoryAccountId": COMMAND_SCHEMA_PARTS.part52,
-    "offsetAccountId": COMMAND_SCHEMA_PARTS.part52,
-    "reason": COMMAND_SCHEMA_PARTS.part63,
-    "date": COMMAND_SCHEMA_PARTS.part131,
-    "locationId": COMMAND_SCHEMA_PARTS.part63,
+    "workspaceId": COMMAND_SCHEMA_PARTS.part53,
+    "inventoryAccountId": COMMAND_SCHEMA_PARTS.part53,
+    "offsetAccountId": COMMAND_SCHEMA_PARTS.part53,
+    "reason": COMMAND_SCHEMA_PARTS.part64,
+    "date": COMMAND_SCHEMA_PARTS.part133,
+    "locationId": COMMAND_SCHEMA_PARTS.part64,
     "counts": {
       "minItems": 1,
       "maxItems": 2000,
@@ -17,8 +17,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": {
         "type": "object",
         "properties": {
-          "itemId": COMMAND_SCHEMA_PARTS.part52,
-          "counted": COMMAND_SCHEMA_PARTS.part50
+          "itemId": COMMAND_SCHEMA_PARTS.part53,
+          "counted": COMMAND_SCHEMA_PARTS.part51
         },
         "required": [
           "itemId",

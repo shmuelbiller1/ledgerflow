@@ -1,3 +1,6 @@
+import { id200, trimmedText, positiveInt, recordId, nonnegativeSafeInteger, optionalId200, optionalText200, z } from '../../lib/validation';
+import { ACCOUNTANTS } from './types';
+
 /**
  * A fixed asset's life after it is bought: it moves (X-05), it is sold or scrapped, wholly or in
  * part (X-03, X-04), and an asset built rather than bought is placed in service (X-09). Each write
@@ -17,7 +20,7 @@
  * raises the basis every later depreciation run divides, so it reads the asset's own list inside the
  * runner's transaction and derives the new total from the same read.
  */
-import { z } from 'zod';
+
 import { disposeAsset, undoDisposal } from '../services/assetDisposalService';
 import { transferAsset, undoTransfer } from '../services/assetTransferService';
 import { placeInService, undoPlaceInService } from '../services/placeInServiceService';
@@ -26,17 +29,17 @@ import type { AnyCommandDefinition, CommandContext, CommandDefinition } from './
 
 const WRITERS = ['owner', 'accountant', 'bookkeeper'] as const;
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-const assetPath = z.object({ workspaceId: z.string().min(1).max(200).optional(), assetId: z.string().min(1).max(200) }).strict();
+const assetPath = z.object({ workspaceId: optionalId200, assetId: id200 }).strict();
 
 // --------------------------------------------------------------------------- dispose / undo
 
 export const assetDisposeInput = assetPath.extend({
   date: z.string().max(10),
-  proceedsCents: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
-  proceedsAccountId: z.string().max(200).optional(),
-  gainLossAccountId: z.string().max(200).optional(),
+  proceedsCents: nonnegativeSafeInteger,
+  proceedsAccountId: optionalText200,
+  gainLossAccountId: optionalText200,
   /** For an asset saved without its balance-sheet account. */
-  assetAccountId: z.string().max(200).optional(),
+  assetAccountId: optionalText200,
   /** X-04: only this share (more than 0, less than 100 percent) is sold or scrapped. */
   portionPercent: z.number().gt(0).max(100).optional(),
 }).strict();
@@ -108,9 +111,9 @@ export const assetUndoDisposalCommand: CommandDefinition<typeof assetUndoDisposa
 
 export const assetTransferInput = assetPath.extend({
   date: z.string().max(10),
-  location: z.string().max(200).optional(),
-  assetAccountId: z.string().max(200).optional(),
-  accumulatedAccountId: z.string().max(200).optional(),
+  location: optionalText200,
+  assetAccountId: optionalText200,
+  accumulatedAccountId: optionalText200,
 }).strict();
 
 type AssetTransferInput = z.output<typeof assetTransferInput>;
@@ -169,9 +172,9 @@ export const assetUndoTransferCommand: CommandDefinition<typeof assetUndoTransfe
 
 export const assetPlaceInServiceInput = assetPath.extend({
   date: z.string().max(10),
-  assetAccountId: z.string().min(1).max(200),
+  assetAccountId: id200,
   usefulLifeYears: z.number().gt(0).max(100).optional(),
-  salvageValueCents: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  salvageValueCents: nonnegativeSafeInteger.optional(),
 }).strict();
 
 type AssetPlaceInServiceInput = z.output<typeof assetPlaceInServiceInput>;
@@ -240,14 +243,14 @@ export const assetUndoPlaceInServiceCommand: CommandDefinition<typeof assetUndoP
  * What it is **not**: a posting. Nothing is posted here — the entry that capitalised the expenditure was already
  * made, and this only says that the asset's own record now includes it.
  */
-const idSchema = z.string().trim().min(1).max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
-const text = (max: number) => z.string().trim().max(max);
+const idSchema = recordId;
+const text = (max: number) => trimmedText.max(max);
 
 export const assetCostAdditionInput = z.object({
   assetId: idSchema,
   /** the day the cost was borne: the asset's own date field, not a posting date */
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date is YYYY-MM-DD'),
-  amountCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  amountCents: positiveInt.max(Number.MAX_SAFE_INTEGER),
   note: text(120).optional(),
 }).strict();
 
@@ -266,7 +269,7 @@ export const assetCostAdditionCommand: CommandDefinition<typeof assetCostAdditio
   // #1133: a headerless retry of the same request replays its first result instead of applying again (ID-01)
   implicitIdempotency: true,
   input: assetCostAdditionInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx: CommandContext, tx, input: CostInput) {
     const ref = ctx.db.collection('assets').doc(input.assetId);
     const snapshot = await tx.get(ref);

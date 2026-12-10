@@ -47,6 +47,9 @@ export interface DocumentWords {
   allocationNumber: string;
   /** #890 (J-6): the seller's VAT registration printed under its address */
   vatNumber: string;
+  /** C-78: a by-entity statement names its entity; the unlabelled documents' statement says so */
+  entity: string;
+  noEntityLabel: string;
   /** J-16: the reading direction of the language; a statement in a right-to-left language is laid out mirrored */
   direction: 'ltr' | 'rtl';
   /** J-16: a statement row's kind ("Invoice", "Credit note (refunded)" …, computeStatement's words) in this language */
@@ -88,6 +91,8 @@ export const DOCUMENT_WORDS: Record<DocumentLanguage, DocumentWords> = {
     copyMark: { original: 'ORIGINAL', copy: 'TRUE COPY' },
     allocationNumber: 'Allocation number',
     vatNumber: 'VAT No.',
+    entity: 'Entity',
+    noEntityLabel: 'No entity label',
     direction: 'ltr',
     statementEntry: type => type,
   },
@@ -110,6 +115,8 @@ export const DOCUMENT_WORDS: Record<DocumentLanguage, DocumentWords> = {
     copyMark: { original: 'מקור', copy: 'העתק נאמן למקור' },
     allocationNumber: 'מספר הקצאה',
     vatNumber: 'עוסק מורשה',
+    entity: 'ישות',
+    noEntityLabel: 'ללא תווית ישות',
     direction: 'rtl',
     statementEntry: hebrewStatementEntry,
   },

@@ -353,7 +353,7 @@ test('AF-004 (#518): a US sale with no state is reported as a problem and the qu
     periods: [{ month: '2026-07', state: 'soft' }, { month: '2026-08', state: 'soft' }],
   });
   const problem = withUnplaced.problems.find(p => /no state/.test(p));
-  assert.equal(problem, "1 US sale has no state on the invoice or the customer, with 8.25 of tax: it is in no state's return. Add the state to the customer or the invoice.");
+  assert.equal(problem, "1 US sale has no state on the invoice or the customer, with $8.25 of tax: it is in no state's return. Add the state to the customer or the invoice.");
   assert.equal(withUnplaced.readyToClose, false);
   // the Texas figures are the same as without it: the sale was not guessed into Texas
   const stateFigures = (q: ReturnType<typeof journey>) => q.steps.flatMap(step => step.returns || []).map(r => [r.state, r.taxCollectedCents, r.documentCount]);
@@ -378,7 +378,7 @@ test('AF-004 (#518): unplaced sales of two selling entities with their own permi
     ],
     creditNotes: [], bills: [], items: [], vendors: [], payments: [], periods: [],
   });
-  assert.equal(q.problems.find(p => /no state/.test(p)), "2 US sales have no state on the invoice or the customer, with 14.50 of tax: they are in no state's return. Add the state to the customer or the invoice.");
+  assert.equal(q.problems.find(p => /no state/.test(p)), "2 US sales have no state on the invoice or the customer, with $14.50 of tax: they are in no state's return. Add the state to the customer or the invoice.");
 });
 
 // #627: the certificate step reads the seller and the destination exactly as the state return does
@@ -426,3 +426,34 @@ test('#627: a zero-tax sale delivered abroad is in no state, so it asks for no U
   assert.equal(certStep(exported, [], caProfiles).status, 'not-applicable');
 });
 
+
+test('#1081 (currency): the journey states money in the book\'s own minor unit, not "cents / 100"', () => {
+  // A US sale with no state puts the tax that is in no return into the problem text. That text used
+  // `(cents / 100).toFixed(2)`, which reads 825 as "8.25" in every currency: right for dollars, 100x
+  // wrong for yen (825 is ¥825) and 10x wrong for fils (825 is KWD 0.825).
+  const run = (currency: string) => usQuarterJourney({
+    quarter: QUARTER, today: TODAY, currency, profiles, order: ['world'],
+    customers: [...customers, { id: 'nowhere', metadata: { taxPlace: { country: 'US' } } }],
+    invoices: [...invoices, doc('i-unplaced', 'nowhere', 10825, 825, [['Texas state sales tax', 825]])],
+    creditNotes, bills, items, vendors, payments,
+    periods: [{ month: '2026-07', state: 'soft' }, { month: '2026-08', state: 'soft' }],
+  }).problems.find(p => /no state/.test(p))!;
+  // the formatter separates code and amount with a non-breaking space, so match on the amount
+  assert.match(run('USD'), /with \$8\.25 of tax/);
+  assert.match(run('JPY'), /with ¥825 of tax/, 'yen has no minor unit: 825 minor units is 825 yen');
+  assert.match(run('KWD'), /with KWD\s0\.825 of tax/, 'the fils is the third decimal');
+});
+
+test('#1081 (currency): the journey CSV writes amounts in the book\'s digits', () => {
+  const j = journey();
+  const usd = usQuarterJourneyCsvRows(j, 'USD');
+  const returnsRow = usd.find(row => String(row[5]).includes(' '));
+  assert.ok(returnsRow, JSON.stringify(usd.slice(0, 4)));
+  const amountColumns = 6; // gross, exempt, taxable, tax collected
+  assert.ok(/\d+\.\d{2}$/.test(String(returnsRow![amountColumns])), `USD keeps two decimals: ${returnsRow![amountColumns]}`);
+
+  // A yen book's figures have no minor digits: 1,000 minor units is 1000, not 10.00.
+  const jpy = usQuarterJourneyCsvRows(j, 'JPY').find(row => String(row[5]).includes(' '))!;
+  assert.ok(!/\./.test(String(jpy[amountColumns])), `JPY has no decimal point: ${jpy[amountColumns]}`);
+  assert.equal(jpy[amountColumns], String(Number(jpy[amountColumns])), 'a whole number of yen writes no point');
+});

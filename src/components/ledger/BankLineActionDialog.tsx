@@ -7,7 +7,7 @@ import { calculateAmountDue } from '../../lib/documentMath';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, formatDecimal } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { runCommand, writeWasAccepted } from '../../lib/runCommand';
 
 export interface BankLineActionTarget {
@@ -32,12 +32,18 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   const isDeposit = line.amountCents > 0;
   const lineCents = Math.abs(line.amountCents);
   const bankAccounts = useMemo(() => (accounts || []).filter(a => resolveAccountRole(a) === 'cash'), [accounts]);
-  const [bankAccountId, setBankAccountId] = useState(line.accountId || (bankAccounts.length === 1 ? bankAccounts[0].id : ''));
+  const initialBankAccountId = line.accountId || (bankAccounts.length === 1 ? bankAccounts[0].id : '');
+  const [bankAccountId, setBankAccountId] = useState(initialBankAccountId);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const newSplit = () => ({ key: Math.random().toString(36).slice(2), accountId: '', amount: '', description: '' });
   const [splits, setSplits] = useState(() => [newSplit()]);
   const [busy, setBusy] = useState(false);
-  const { dialogProps, titleId } = useDialog(onClose);
+  const dirty = bankAccountId !== initialBankAccountId
+    || Object.keys(amounts).length > 0
+    || splits.length > 1
+    || splits.some(s => Boolean(s.accountId || s.amount.trim() || s.description.trim()));
+  const guardedClose = useGuardedClose(dirty && !busy, mode === 'pay' ? 'payment match' : 'bank split', onClose);
+  const { dialogProps, titleId } = useDialog(guardedClose);
 
   const documents = useMemo(() => {
     const list = isDeposit
@@ -142,7 +148,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
           {formatCurrency(total)} of {formatCurrency(lineCents, line.currency)}{mode === 'pay' && total < lineCents && total > 0 ? ' · the rest stays as an unapplied payment' : ''}
         </p>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">Cancel</button>
+          <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">Cancel</button>
           <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? 'Saving…' : mode === 'pay' ? 'Record payment' : 'Split'}</button>
         </div>
       </form>

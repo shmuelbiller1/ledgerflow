@@ -5,6 +5,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { IntentResolver } from '../lib/intentResolver';
 import { StrategicEngine } from '../services/strategicEngine';
+import { useBookCurrency } from './useBookCurrency';
 import { toast } from 'sonner';
 import { reportError, OperationType } from '../lib/utils';
 
@@ -13,6 +14,8 @@ export function useAIActions() {
   useAuthStore(s => s.workspaces);
   useAuthStore(s => s.userProfile);
   const transactions = useLedgerStore(s => s.transactions);
+  // The insights quote money, so they are stated in the book the person is looking at.
+  const bookCurrency = useBookCurrency();
   const uiStore = useUIStore();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [strategicInsights, setStrategicInsights] = useState<{ executiveSummary: string; strategicAdvice: string[]; anomalies: string[] } | null>(null);
@@ -23,7 +26,7 @@ export function useAIActions() {
     try {
       const { accounts } = useLedgerStore.getState();
       const metrics = { kpis: { revenue: 1000, expenses: 500, prevExpenses: 400, totalCash: 5000, runwayMonths: 10 } } as unknown as Parameters<typeof StrategicEngine.analyze>[0]['metrics'];
-      const insights = StrategicEngine.analyze({ metrics, projects: [] }, transactions, accounts);
+      const insights = StrategicEngine.analyze({ metrics, projects: [] }, transactions, accounts, bookCurrency);
       
       const formattedInsights = {
         executiveSummary: "Algorithmic analysis completed.",

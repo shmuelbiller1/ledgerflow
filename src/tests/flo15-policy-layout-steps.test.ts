@@ -16,7 +16,7 @@ test('only the reviewed restore and budget policy commands are high-risk additio
   }
   for (const name of ['workspace.restoremaps', 'period.relock', 'journal.intercompany', 'record.delete', 'workspace.modules', 'stages.define', 'stages.move', 'time.rates']) assert.equal(safeSandboxInverse(name), false, name);
   assert.equal(safeSandboxInverse('tasks.remove'), true);
-  for (const name of ['workspace.restorebackup', 'workspace.standardcosting', 'workspace.retention'])
+  for (const name of ['workspace.restorebackup', 'workspace.retention'])
     assert.throws(() => stepCommand(name), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
   const workspace = { uid: 'o', members: ['o', 'a', 'b'], roles: { a: 'accountant', b: 'bookkeeper' } };
   assert.ok(draftableCommands(workspace, { uid: 'o' }).some(command => command.name === 'workspace.budgetcontrol'));

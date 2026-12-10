@@ -1,5 +1,5 @@
 {
-  "writeRoutes": 25,
+  "writeRoutes": 26,
   "directBrowserWrites": 0,
   "routeSites": {
     "src/server/routes/aiRoutes.ts": 1,
@@ -17,7 +17,8 @@
     "src/server/routes/publicInvoiceRoutes.ts": 1,
     "src/server/routes/repostRoutes.ts": 1,
     "src/server/routes/stripeWebhookRoutes.ts": 1,
-    "src/server/routes/telemetryRoutes.ts": 1
+    "src/server/routes/telemetryRoutes.ts": 1,
+    "src/server/routes/vendorUploadRoutes.ts": 1
   },
   "browserSites": {},
   "localStoreWrites": 6,

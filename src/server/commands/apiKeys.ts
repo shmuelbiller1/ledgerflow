@@ -1,3 +1,4 @@
+import { OWNERS, COMMAND_ROLES, type CommandDefinition } from './types';
 /**
  * API keys (Z-01, Z-02, AUD-09 step 3): the four writes `apiKeysRoutes.ts` made — mint a workspace key,
  * revoke one, and keep or remove the person's own Gemini key.
@@ -13,12 +14,13 @@
  */
 import crypto from 'crypto';
 import { alertApiKeyCreated } from '../services/securityAlertService';
-import { z } from 'zod';
+import { id200, optionalAny, trimmedText, z } from '../../lib/validation';
 import { validateApiKeyScopes } from '../../lib/apiScopes';
 import { apiKeyLimit } from '../middleware/rateLimiters';
 import { FieldValue } from '../db/firestore';
 import { SecurityService } from '../../services/securityService';
-import { COMMAND_ROLES, type CommandDefinition } from './types';
+
+const keyMissing = { code: 'NOT_FOUND', when: 'No such key, or it belongs to another workspace.', next: 'Check the key id in Settings → API keys.' };
 
 /** The key id's legacy shape, `lf_id_<workspaceId>_<16 hex>`, as the console and the SDK show it. */
 const keyIdFor = (workspaceId: string) => `lf_id_${workspaceId}_${crypto.randomBytes(8).toString('hex')}`;
@@ -46,20 +48,20 @@ const expiryFor = (expiration: unknown): string => {
 };
 
 export const apiKeyProvisionInput = z.object({
-  workspaceId: z.string().min(1).max(200),
+  workspaceId: id200,
   name: z.string().max(120).optional(),
   /** the shapes are checked in `prepare`, in the route's own wording (see the comment there) */
   scopes: z.array(z.string()),
   /** never (the default) or one of the offered periods; anything else meant "never" before, and still does */
   expiration: z.string().max(20).optional(),
   /** Z-02: requests a minute this key may make (10 to 10,000; 120 unless chosen; anything else is 120) */
-  rateLimitPerMinute: z.unknown().optional(),
+  rateLimitPerMinute: optionalAny,
 }).strict();
 
 export const apiKeyProvisionCommand: CommandDefinition<typeof apiKeyProvisionInput, { key: Omit<ProvisionedApiKey, 'secret'> }> = {
   name: 'apikey.provision', apiKeyScope: 'write:workspaces',
   input: apiKeyProvisionInput,
-  roles: ['owner'],
+  roles: OWNERS,
   allowPlatformAdmin: true,
   // only a signed-in person mints a key: an API key could otherwise mint itself a wider one
   peopleOnly: true,
@@ -150,14 +152,14 @@ export const apiKeyProvisionCommand: CommandDefinition<typeof apiKeyProvisionInp
 
 export const apiKeyRevokeInput = z.object({
   /** The key's workspace, read from the key itself; the runner checks the caller against it. */
-  workspaceId: z.string().min(1).max(200),
-  keyId: z.string().min(1).max(200),
+  workspaceId: id200,
+  keyId: id200,
 }).strict();
 
 export const apiKeyRevokeCommand: CommandDefinition<typeof apiKeyRevokeInput, { keyId: string; name: string }> = {
   name: 'apikey.revoke', apiKeyScope: 'write:workspaces',
   input: apiKeyRevokeInput,
-  roles: ['owner'],
+  roles: OWNERS,
   // a platform admin may revoke a workspace key without being a member of it (AUD-09 step 3)
   allowPlatformAdmin: true,
   peopleOnly: true,
@@ -199,7 +201,7 @@ export const apiKeyRevokeCommand: CommandDefinition<typeof apiKeyRevokeInput, { 
     sentence: 'Revoke one of the workspace\'s API keys so it can no longer be used; do not use it to change what a key may read — mint a new one with the scopes you want.',
     example: { workspaceId: 'ws_123', keyId: 'lf_id_ab12cd34ef56' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'No such key, or it belongs to another workspace.', next: 'Check the key id in Settings → API keys.' },
+      keyMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner.', next: 'Ask an owner to revoke the key.' },
     ],
   },
@@ -207,17 +209,17 @@ export const apiKeyRevokeCommand: CommandDefinition<typeof apiKeyRevokeInput, { 
 
 export const apiKeyRenameInput = z.object({
   /** The key's workspace; the runner checks the caller against it. */
-  workspaceId: z.string().min(1).max(200),
-  keyId: z.string().min(1).max(200),
+  workspaceId: id200,
+  keyId: id200,
   /** The new name, as the key list shows it (I-22: renamed in place). */
-  name: z.string().trim().min(1, 'Give the key a name.').max(120),
+  name: trimmedText.min(1, 'Give the key a name.').max(120),
 }).strict();
 
 /** I-22: an API key's name changes in place in the key list; its secret, scopes and limits stay as they are. */
 export const apiKeyRenameCommand: CommandDefinition<typeof apiKeyRenameInput, { keyId: string; name: string; previousName: string }> = {
   name: 'apikey.rename', apiKeyScope: 'write:workspaces',
   input: apiKeyRenameInput,
-  roles: ['owner'],
+  roles: OWNERS,
   peopleOnly: true,
   async prepare(ctx, input) {
     const snapshot = await ctx.db.collection('apiKeys').doc(input.keyId).get();
@@ -254,7 +256,7 @@ export const apiKeyRenameCommand: CommandDefinition<typeof apiKeyRenameInput, { 
     sentence: 'Rename one of the workspace\'s API keys; do not use it to change what a key may read — mint a new one with the scopes you want.',
     example: { workspaceId: 'ws_123', keyId: 'lf_id_ab12cd34ef56', name: 'Reporting (read only)' },
     refusals: [
-      { code: 'NOT_FOUND', when: 'No such key, or it belongs to another workspace.', next: 'Check the key id in Settings → API keys.' },
+      keyMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner.', next: 'Ask an owner to rename the key.' },
     ],
   },
@@ -264,7 +266,7 @@ export const apiKeyRenameCommand: CommandDefinition<typeof apiKeyRenameInput, { 
 
 export const userAiKeySetInput = z.object({
   // trimmed first, as the legacy handler did: a key of only spaces is refused, not stored empty
-  apiKey: z.string().trim().min(1, 'A non-empty apiKey string is required.').max(500),
+  apiKey: trimmedText.min(1, 'A non-empty apiKey string is required.').max(500),
 }).strict();
 
 export const userAiKeySetCommand: CommandDefinition<typeof userAiKeySetInput, { hasCustomApiKey: true; apiKeySuffix: string }> = {
@@ -358,7 +360,7 @@ export const userAiKeyRemoveCommand: CommandDefinition<typeof userAiKeyRemoveInp
  * know which case it has; the check below is the same one the route made.
  */
 export const apiKeyRevokePersonalInput = z.object({
-  keyId: z.string().min(1).max(200),
+  keyId: id200,
 }).strict();
 
 export const apiKeyRevokePersonalCommand: CommandDefinition<typeof apiKeyRevokePersonalInput, { keyId: string; name: string }> = {

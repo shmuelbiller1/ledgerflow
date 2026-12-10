@@ -3,20 +3,29 @@ import { formatTzDate } from '../../lib/calendarDate';
 import { workspaceRole } from '../../lib/periodLock';
 
 /**
- * Document numbers (BA-07): one series per type (prefix, next number, digits), allocated in a
- * database transaction (no gaps, no duplicates). Owners and accountants may change a series;
- * the next number must be above every number already used with that prefix.
+ * Document numbers (BA-07, A-131): series per document type, and optionally per entity (label)
+ * and per language ('en' | 'he') — prefix, next number, digits — allocated in a database
+ * transaction (no gaps, no duplicates). Owners and accountants may change a series; the next
+ * number must be above every number already used with that prefix across the workspace.
  */
 
 export type NumberedType = 'invoice' | 'bill' | 'estimate' | 'creditNote' | 'vendorCredit' | 'payment';
+export type NumberingLanguage = 'en' | 'he';
+
+export interface NumberingScope {
+  entityId?: string;
+  language?: NumberingLanguage;
+}
+
 export const NUMBERED_TYPES: readonly NumberedType[] = ['invoice', 'bill', 'estimate', 'creditNote', 'vendorCredit', 'payment'];
 const COLLECTION: Record<NumberedType, string> = { invoice: 'invoices', bill: 'bills', estimate: 'estimates', creditNote: 'creditNotes', vendorCredit: 'vendorCredits', payment: 'payments' };
 const LEGACY: Record<NumberedType, [string, string]> = {
-  invoice: ['invoicePrefix', 'invoiceNextNumber'], bill: ['billPrefix', 'billNextNumber'], estimate: ['estimatePrefix', 'estimateNextNumber'],
+  invoice: ['invoicePrefix', 'invoiceNextNumber'], bill: ['billPrefix', 'billNextNumber'], estimate: 'estimatePrefix,estimateNextNumber'.split(',') as [string, string],
   creditNote: ['creditNotePrefix', 'creditNoteNextNumber'], vendorCredit: ['vendorCreditPrefix', 'vendorCreditNextNumber'],
   payment: ['paymentPrefix', 'paymentNextNumber'],
 };
 const PREFIX: Record<NumberedType, string> = { invoice: 'INV', bill: 'BIL', estimate: 'EST', creditNote: 'CN', vendorCredit: 'VC', payment: 'PMT' };
+const HE_PREFIX: Record<NumberedType, string> = { invoice: 'חש', bill: 'ספק', estimate: 'הצ', creditNote: 'זכ', vendorCredit: 'זס', payment: 'קב' };
 
 export interface Series { prefix: string; nextNumber: number; padding: number }
 
@@ -27,41 +36,106 @@ export class NumberingError extends Error {
   }
 }
 
-export const defaultPrefix = (type: NumberedType, today: string) => `${PREFIX[type]}-${today.slice(0, 4)}-`;
+export function normalizeNumberingScope(scope?: NumberingScope): { entityId?: string; language?: NumberingLanguage } {
+  const rawEntity = typeof scope?.entityId === 'string' ? scope.entityId.trim() : '';
+  const entityId = rawEntity ? rawEntity : undefined;
+  const language = scope?.language === 'en' || scope?.language === 'he' ? scope.language : undefined;
+  return {
+    ...(entityId ? { entityId } : {}),
+    ...(language ? { language } : {}),
+  };
+}
+
+export function numberingSeriesKey(type: NumberedType, scope?: NumberingScope): string {
+  const clean = normalizeNumberingScope(scope);
+  if (!clean.entityId && !clean.language) return type;
+  return `${type}${clean.entityId ? `__e_${encodeURIComponent(clean.entityId)}` : ''}${clean.language ? `__l_${clean.language}` : ''}`;
+}
+
+export function numberingDocId(workspaceId: string, type: NumberedType, scope?: NumberingScope): string {
+  return `${workspaceId}_${numberingSeriesKey(type, scope)}`;
+}
+
+export const defaultPrefix = (type: NumberedType, today: string, scope?: NumberingScope): string => {
+  const clean = normalizeNumberingScope(scope);
+  const code = clean.language === 'he' ? HE_PREFIX[type] : PREFIX[type];
+  const year = today.slice(0, 4);
+  if (!clean.entityId) return `${code}-${year}-`;
+  const slug = clean.entityId.replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 8);
+  const candidate = slug ? `${code}-${slug}-${year}-` : `${code}-${year}-`;
+  return candidate.slice(0, 20);
+};
 
 export const formatDocumentNumber = (s: Series, n = s.nextNumber) => `${s.prefix}${String(n).padStart(s.padding, '0')}`;
 
 /**
  * The series in effect: the numberingSeries record, else the workspace's numberingSeries field
- * (or its older flat fields), else the default (this year in the prefix, 4 digits, from 1).
+ * (or its older flat fields for unscoped series), else the default (this year in the prefix, 4 digits, from 1).
  */
-export function resolveSeries(type: NumberedType, stored: DocumentData | undefined, workspace: DocumentData | undefined, today: string): Series {
-  const fallback = defaultPrefix(type, today);
+export function resolveSeries(
+  type: NumberedType,
+  stored: DocumentData | undefined,
+  workspace: DocumentData | undefined,
+  today: string,
+  scope?: NumberingScope,
+): Series {
+  const clean = normalizeNumberingScope(scope);
+  const key = numberingSeriesKey(type, clean);
+  const fallback = defaultPrefix(type, today, clean);
   if (stored) return { prefix: stored.prefix ?? fallback, nextNumber: stored.nextNumber ?? 1, padding: stored.padding ?? 4 };
   const ns = (workspace?.numberingSeries || {}) as DocumentData;
-  if (ns[type] && typeof ns[type] === 'object') return { prefix: ns[type].prefix ?? fallback, nextNumber: ns[type].nextNumber ?? 1, padding: ns[type].padding ?? 4 };
-  const [p, n] = LEGACY[type];
-  return { prefix: ns[p] || fallback, nextNumber: ns[n] || 1, padding: 4 };
+  if (ns[key] && typeof ns[key] === 'object') {
+    return { prefix: ns[key].prefix ?? fallback, nextNumber: ns[key].nextNumber ?? 1, padding: ns[key].padding ?? 4 };
+  }
+  if (!clean.entityId && !clean.language) {
+    if (ns[type] && typeof ns[type] === 'object') return { prefix: ns[type].prefix ?? fallback, nextNumber: ns[type].nextNumber ?? 1, padding: ns[type].padding ?? 4 };
+    const [p, n] = LEGACY[type];
+    return { prefix: ns[p] || fallback, nextNumber: ns[n] || 1, padding: 4 };
+  }
+  return { prefix: fallback, nextNumber: 1, padding: 4 };
 }
 
 /** Next number of a series, in one database transaction. */
-export async function allocateNextNumber(db: Firestore, workspaceId: string, type: NumberedType, today: string = formatTzDate(new Date())): Promise<string> {
-  return db.runTransaction(tx => allocateInTransaction(db, tx, workspaceId, type, today));
+export async function allocateNextNumber(
+  db: Firestore,
+  workspaceId: string,
+  type: NumberedType,
+  today: string = formatTzDate(new Date()),
+  scope?: NumberingScope,
+): Promise<string> {
+  return db.runTransaction(tx => allocateInTransaction(db, tx, workspaceId, type, today, scope));
 }
 
 /** Next number of a series inside a transaction the caller already runs (a payment takes its number with it). */
-export async function allocateInTransaction(db: Firestore, tx: Transaction, workspaceId: string, type: NumberedType, today: string = formatTzDate(new Date())): Promise<string> {
-  const nsDocRef = db.collection('numberingSeries').doc(`${workspaceId}_${type}`);
+export async function allocateInTransaction(
+  db: Firestore,
+  tx: Transaction,
+  workspaceId: string,
+  type: NumberedType,
+  today: string = formatTzDate(new Date()),
+  scope?: NumberingScope,
+): Promise<string> {
+  const clean = normalizeNumberingScope(scope);
+  const nsDocRef = db.collection('numberingSeries').doc(numberingDocId(workspaceId, type, clean));
   const nsSnap = await tx.get(nsDocRef);
   const now = new Date().toISOString();
   if (nsSnap.exists) {
-    const series = resolveSeries(type, nsSnap.data() || {}, undefined, today);
+    const series = resolveSeries(type, nsSnap.data() || {}, undefined, today, clean);
     tx.update(nsDocRef, { nextNumber: series.nextNumber + 1, updatedAt: now });
     return formatDocumentNumber(series);
   }
   const wsSnap = await tx.get(db.collection('workspaces').doc(workspaceId));
-  const series = resolveSeries(type, undefined, wsSnap.exists ? wsSnap.data() || {} : {}, today);
-  tx.set(nsDocRef, { workspaceId, type, ...series, nextNumber: series.nextNumber + 1, createdAt: now, updatedAt: now });
+  const series = resolveSeries(type, undefined, wsSnap.exists ? wsSnap.data() || {} : {}, today, clean);
+  tx.set(nsDocRef, {
+    workspaceId,
+    type,
+    ...(clean.entityId ? { entityId: clean.entityId } : {}),
+    ...(clean.language ? { language: clean.language } : {}),
+    ...series,
+    nextNumber: series.nextNumber + 1,
+    createdAt: now,
+    updatedAt: now,
+  });
   return formatDocumentNumber(series);
 }
 
@@ -81,18 +155,43 @@ export async function usedDocumentNumbers(db: Firestore, workspaceId: string, ty
   return snap.docs.map(d => d.data().number);
 }
 
-export interface NumberingView extends Series { type: NumberedType; next: string; highestUsed: number }
+export interface NumberingView extends Series {
+  type: NumberedType;
+  entityId?: string;
+  language?: NumberingLanguage;
+  next: string;
+  highestUsed: number;
+}
 
-export async function readNumbering(db: Firestore, workspaceId: string, today: string = formatTzDate(new Date())): Promise<NumberingView[]> {
+export async function readNumbering(
+  db: Firestore,
+  workspaceId: string,
+  today: string = formatTzDate(new Date()),
+  scope?: NumberingScope,
+): Promise<NumberingView[]> {
+  const clean = normalizeNumberingScope(scope);
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
   return Promise.all(NUMBERED_TYPES.map(async type => {
-    const stored = (await db.collection('numberingSeries').doc(`${workspaceId}_${type}`).get()).data();
-    const series = resolveSeries(type, stored, workspace, today);
-    return { type, ...series, next: formatDocumentNumber(series), highestUsed: highestUsed(await usedDocumentNumbers(db, workspaceId, type), series.prefix) };
+    const stored = (await db.collection('numberingSeries').doc(numberingDocId(workspaceId, type, clean)).get()).data();
+    const series = resolveSeries(type, stored, workspace, today, clean);
+    return {
+      type,
+      ...(clean.entityId ? { entityId: clean.entityId } : {}),
+      ...(clean.language ? { language: clean.language } : {}),
+      ...series,
+      next: formatDocumentNumber(series),
+      highestUsed: highestUsed(await usedDocumentNumbers(db, workspaceId, type), series.prefix),
+    };
   }));
 }
 
-export interface NumberingUpdate extends Series { workspaceId: string; uid: string; email?: string; type: NumberedType }
+export interface NumberingUpdate extends Series, NumberingScope {
+  workspaceId: string;
+  uid: string;
+  email?: string;
+  type: NumberedType;
+}
+
 export interface NumberingUpdateResult {
   before: Series;
   previousHighestUsed: number;
@@ -106,7 +205,8 @@ export async function updateNumberingInTransaction(
   input: NumberingUpdate,
   today: string = formatTzDate(new Date()),
 ): Promise<NumberingUpdateResult> {
-  const ref = db.collection('numberingSeries').doc(`${input.workspaceId}_${input.type}`);
+  const clean = normalizeNumberingScope(input);
+  const ref = db.collection('numberingSeries').doc(numberingDocId(input.workspaceId, input.type, clean));
   const workspace = (await tx.get(db.collection('workspaces').doc(input.workspaceId))).data();
   if (!workspace) throw new NumberingError(404, 'Workspace not found', 'WORKSPACE_NOT_FOUND');
   if (!['owner', 'accountant'].includes(workspaceRole(workspace, input.uid))) {
@@ -125,23 +225,55 @@ export async function updateNumberingInTransaction(
     );
   }
 
-  const before = resolveSeries(input.type, (await tx.get(ref)).data(), workspace, today);
+  const before = resolveSeries(input.type, (await tx.get(ref)).data(), workspace, today, clean);
   const now = new Date().toISOString();
-  tx.set(ref, { workspaceId: input.workspaceId, type: input.type, ...series, updatedAt: now }, { merge: true });
+  tx.set(
+    ref,
+    {
+      workspaceId: input.workspaceId,
+      type: input.type,
+      ...(clean.entityId ? { entityId: clean.entityId } : {}),
+      ...(clean.language ? { language: clean.language } : {}),
+      ...series,
+      updatedAt: now,
+    },
+    { merge: true },
+  );
   return {
     before,
     previousHighestUsed: highestUsed(usedNumbers, before.prefix),
-    series: { type: input.type, ...series, next: formatDocumentNumber(series), highestUsed: highestForNewPrefix },
+    series: {
+      type: input.type,
+      ...(clean.entityId ? { entityId: clean.entityId } : {}),
+      ...(clean.language ? { language: clean.language } : {}),
+      ...series,
+      next: formatDocumentNumber(series),
+      highestUsed: highestForNewPrefix,
+    },
   };
 }
 
-export function numberingAuditSummary(input: Pick<NumberingUpdate, 'type' | 'prefix' | 'nextNumber' | 'padding'>, result: NumberingUpdateResult) {
+export function numberingAuditSummary(
+  input: Pick<NumberingUpdate, 'type' | 'prefix' | 'nextNumber' | 'padding' | 'entityId' | 'language'>,
+  result: NumberingUpdateResult,
+) {
+  const clean = normalizeNumberingScope(input);
+  const key = numberingSeriesKey(input.type, clean);
   const after: Series = { prefix: input.prefix, nextNumber: input.nextNumber, padding: input.padding };
+  const scopeNote = [
+    clean.entityId ? `entity ${clean.entityId}` : '',
+    clean.language ? `lang ${clean.language}` : '',
+  ].filter(Boolean).join(', ');
   return {
     action: 'NUMBERING_CHANGED',
     entityType: 'numberingSeries',
-    entityId: input.type,
-    description: `${input.type} numbers: next ${formatDocumentNumber(result.before)} → ${formatDocumentNumber(after)}`,
-    details: { before: result.before, after },
+    entityId: key,
+    description: `${input.type}${scopeNote ? ` (${scopeNote})` : ''} numbers: next ${formatDocumentNumber(result.before)} → ${formatDocumentNumber(after)}`,
+    details: {
+      before: result.before,
+      after,
+      ...(clean.entityId ? { entityId: clean.entityId } : {}),
+      ...(clean.language ? { language: clean.language } : {}),
+    },
   };
 }

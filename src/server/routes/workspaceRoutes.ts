@@ -2,7 +2,7 @@ import { isForbidden } from '../http/serverKit';
 import { errorMessage } from '../auth/requestUser';
 import express from 'express';
 import type { DecodedIdToken } from '../auth/supabaseAuth';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { TemplateError } from '../services/templateService';
 import { ImportError } from '../services/recordImportService';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
@@ -55,7 +55,7 @@ import { RetentionError } from '../services/retentionService';
 import { budgetControlRouter } from './budgetControlRoutes';
 import { SetupError } from '../services/openingBalanceService';
 import { ModuleSettingError, moduleRecords } from '../services/moduleService';
-import { allocationRuleRouter, priceListRouter, salesRepRouter, roleDashboardRouter, approvalDelegateRouter, taxProfileRouter, factSourceRouter, paymentTypeRouter, customerGroupRouter } from './savedListRoutes';
+import { allocationRuleRouter, priceListRouter, salesRepRouter, roleDashboardRouter, approvalDelegateRouter, taxProfileRouter, factSourceRouter, entityProfileRouter, paymentTypeRouter, customerGroupRouter } from './savedListRoutes';
 import { recentAssistantTurns, workspaceUsage } from '../middleware/planCapacity';
 
 export const workspaceRouter = express.Router();
@@ -244,6 +244,7 @@ workspaceRouter.use('/:workspaceId/price-lists', requireWorkspaceRole(LEDGER_ADM
 workspaceRouter.use('/:workspaceId/sales-reps', requireWorkspaceRole(LEDGER_ADMIN_ROLES), salesRepRouter);
 workspaceRouter.use('/:workspaceId/tax-profiles', requireWorkspaceRole(LEDGER_ADMIN_ROLES), taxProfileRouter);
 workspaceRouter.use('/:workspaceId/facts', requireWorkspaceRole(LEDGER_ADMIN_ROLES), factSourceRouter);
+workspaceRouter.use('/:workspaceId/entity-profiles', requireWorkspaceRole(LEDGER_ADMIN_ROLES), entityProfileRouter); // C-99
 workspaceRouter.use('/:workspaceId/payment-types', requireWorkspaceRole(LEDGER_ADMIN_ROLES), paymentTypeRouter); // CC-09
 workspaceRouter.use('/:workspaceId/customer-groups', requireWorkspaceRole(LEDGER_ADMIN_ROLES), customerGroupRouter); // CC-11
 workspaceRouter.use('/:workspaceId/role-dashboards', requireWorkspaceRole(['owner']), roleDashboardRouter);
@@ -314,7 +315,11 @@ workspaceRouter.post('/:workspaceId/next-number', requireWorkspaceRole(['owner',
   await executeCommand(req, res, {
     definition: workspaceNextNumberCommand,
     workspaceId: String(req.params.workspaceId),
-    input: { type: req.body?.type },
+    input: {
+      type: req.body?.type,
+      ...(req.body?.entityId !== undefined ? { entityId: req.body.entityId } : {}),
+      ...(req.body?.language !== undefined ? { language: req.body.language } : {}),
+    },
     formatResponse(outcome) {
       if (outcome.ok) {
         return { status: outcome.status, body: { number: (outcome.data as { number: string }).number } };

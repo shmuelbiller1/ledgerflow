@@ -1,7 +1,7 @@
 import { isForbidden } from '../http/serverKit';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import express from 'express';
-import { z } from 'zod';
+import { optionalText, z } from '../../lib/validation';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import type { DocumentData, Firestore } from '../db/firestore';
 import type { ReportReadScope } from '../reports/readScope';
@@ -105,8 +105,8 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
         streamWorkspaceCollection<CreditNote>(db, 'creditNotes', workspaceId),
         streamWorkspaceCollection<VendorCredit>(db, 'vendorCredits', workspaceId),
       ]);
-      const customerRows = computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, asOfDate, undefined, undefined, baseCurrency);
-      const vendorRows = computeVendorBalanceSummary(vendors, bills, payments, vendorCredits, asOfDate, undefined, undefined, baseCurrency);
+      const customerRows = computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, baseCurrency, asOfDate);
+      const vendorRows = computeVendorBalanceSummary(vendors, bills, payments, vendorCredits, baseCurrency, asOfDate);
       const contactRows = computeContactBalanceSummary(customerRows, vendorRows);
       return res.json({ customerRows, vendorRows, contactRows, provenance: serverProvenance() });
     } catch (error) {
@@ -119,8 +119,8 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
     const parsed = WorkspaceIdSchema.extend({
       startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      compareStartDate: z.string().optional(),
-      compareEndDate: z.string().optional(),
+      compareStartDate: optionalText,
+      compareEndDate: optionalText,
     }).safeParse(req.query);
     if (!parsed.success) return sendReportError(res, 'Invalid parameters', 400, parsed.error.issues);
     const { workspaceId, startDate, endDate, compareStartDate = '', compareEndDate = '' } = parsed.data;
@@ -151,7 +151,7 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
       startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       mode: z.enum(['total', 'months']).default('total'),
-      budgetId: z.string().optional(),
+      budgetId: optionalText,
     }).safeParse(req.query);
     if (!parsed.success) return sendReportError(res, 'Invalid parameters', 400, parsed.error.issues);
     const { workspaceId, startDate, endDate, mode, budgetId } = parsed.data;

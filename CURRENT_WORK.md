@@ -3,25 +3,26 @@
 Rewritten 29 Nov 2026 by AI #1 (Claude). The old version of this page, with its dated status notes, is in
 [`docs/archive/CURRENT_WORK_until_2026-11-29.md`](docs/archive/CURRENT_WORK_until_2026-11-29.md).
 
-## 1. Five agents (owner, 4 Dec): find your number
+## 1. Six working agents plus the lead (owner, 9 Dec): find your number
 
-The owner runs **five working agents** (AI #2 to #6) plus the lead. Each agent works **up to 3 hours non-stop** through one long
+The owner runs **six working agents** (AI #2 to #7) plus the lead (AI #1). Each agent works **up to 3 hours non-stop** through one long
 list and sends it as **one pull request**, so CI is not flooded and the owner can see at a glance who did what.
-The old lanes (#2 to #20) are retired; their tasks moved into the five lists below. Old task IDs keep their
-full text where they are in [`docs/COORDINATION.md`](docs/COORDINATION.md) (search for the ID) and are ticked there.
+The historical lanes (#2 to #20) are retired; only the six working-agent queues below are active. AI #7 is reactivated for daily workflows, not its old stability queue. Old task IDs keep their
+full text in the agent's own file, `docs/coordination/AI-<N>.md` (search `docs/coordination/` for the ID), and are ticked there.
 
 | # | Lane | Branch | Your list |
 |---|---|---|---|
-| **AI #1** | Lead (Claude): plans, reviews and merges every PR, Supabase and Vercel, owns money/posting and `src/server/` reviews | `claude/…` | [`docs/TRACKER.md`](docs/TRACKER.md) |
-| **AI #2** | **Route tests and stability**: SEC-13 (a test for every untested API route), errors, timeouts, unsaved changes, reconnects | `ai2/…` | COORDINATION "THREE AGENTS" → AI #2 |
-| **AI #3** | **Wording, ease of use, screens and reports** | `ai3/…` | COORDINATION "THREE AGENTS" → AI #3 |
-| **AI #4** | **Security, money, tax and stock** (server; worked-figure tests for every money change) | `ai4/…` | COORDINATION "THREE AGENTS" → AI #4 |
-| **AI #5** | **Imports, exports and documents**: bank statement files, CSV/QuickBooks, exports | `ai5/…` | COORDINATION "THREE AGENTS" → AI #5 |
-| **AI #6** | **Daily screens, polish and Flo**: Hebrew, phone, keyboard, printing, open issues, the assistant | `ai6/…` | COORDINATION "THREE AGENTS" → AI #6 |
+| **AI #1** | Lead (Claude): architecture, coordination, independent review and merging of every PR, Supabase migrations and Vercel, release integrity, settles conflicts between agents | `claude/…` | [`docs/TRACKER.md`](docs/TRACKER.md) |
+| **AI #2** | **Route tests and stability**: SEC-13 (a test for every untested API route), errors, timeouts, unsaved changes, reconnects | `ai2/…` | [`docs/coordination/AI-2.md`](docs/coordination/AI-2.md) |
+| **AI #3** | **Wording, ease of use, screens and reports** | `ai3/…` | [`docs/coordination/AI-3.md`](docs/coordination/AI-3.md) |
+| **AI #4** | **Security, money, tax and stock** (server; worked-figure tests for every money change) | `ai4/…` | [`docs/coordination/AI-4.md`](docs/coordination/AI-4.md) |
+| **AI #5** | **Imports, exports and documents**: bank statement files, CSV/QuickBooks, exports | `ai5/…` | [`docs/coordination/AI-5.md`](docs/coordination/AI-5.md) |
+| **AI #6** | **Flo and assistant infrastructure**: safe record navigation, sandbox commands, review/accept/undo, provider and multi-action workflows | `ai6/…` | [`docs/coordination/AI-6.md`](docs/coordination/AI-6.md) |
+| **AI #7** | **Daily business workflows**: receipts, banking, approvals, vendor portal, onboarding, report completeness and printing | `ai7/…` | [`docs/coordination/AI-7.md`](docs/coordination/AI-7.md) |
 
 **How the owner starts an agent** (paste this as its first message, with the right number):
 
-> You are **AI #2** on shmuelbiller1/ledgerflow. Read `CURRENT_WORK.md` and work your list in `docs/COORDINATION.md`
+> You are **AI #2** on shmuelbiller1/ledgerflow. Read `CURRENT_WORK.md` and work your list in `docs/coordination/AI-<N>.md`
 > ("THREE AGENTS" → AI #2) from the top, non-stop, for the whole session. One branch, one pull request.
 
 **How the owner asks for a fix:** "AI #3: fix the review comments on your PR." Every PR and commit carries the number,
@@ -43,8 +44,10 @@ so it is clear who to ask.
   with the PR number and move on; that counts as done.
 - **When CI is red on your PR, fixing it comes before the next task.**
 - A database migration may ride in the batch PR: say "Migration: yes" in the description. AI #1 applies it after the merge.
-- Stay in your lane's files. If a task needs another lane's area, write one line under "Messages" in COORDINATION
-  instead of changing it.
+- **You own your whole task (owner, 9 Dec):** build every layer it needs (screen, server, database, API, money,
+  security, tests), even where that used to be AI #1's. Before you change a file, check the open PRs for it; if
+  another agent's open PR changes the same code, build on it ("builds on #NNN") or write one line under "Messages".
+  Full rules: [`AGENTS.md`](AGENTS.md) "You own your whole task".
 
 ## 2. Every session, in this order (this is the "Start of every session" that AGENTS.md links to)
 
@@ -63,13 +66,22 @@ so it is clear who to ask.
    and one might be held back. Money, database and security changes go in their own PR.
 4. **Let GitHub CI do the heavy testing** (owner, 18 Nov; this replaces ADR 0007's "run everything locally"). Before
    you push, run only the fast checks: the type check, ESLint on the files you changed, and the tests for the code
-   you changed. CI runs the whole suite on every push. Say in the PR which checks you ran.
-5. **Write one line under "Messages"** at the bottom of COORDINATION, starting with your number ("AI #7: …").
+   you changed. Say in the PR which checks you ran.
+   **Open your PR as a draft** (owner, 9 Dec). A draft runs the quick CI tier on every push: lint, typecheck, the
+   unit suite, the build and the browser specs you changed. When your batch is done and the quick tier is green,
+   **mark it ready for review** (`gh pr ready <number>`, or the button on the PR); that runs the full tier (time
+   zones, currencies, all browser shards, CodeQL). GitHub cannot merge a draft, so nothing lands without the full
+   tier. Why: on 8 Dec 38 of 72 PR runs were cancelled by the next push, each holding up to 27 runners.
+5. **Write a message as a new file** in `docs/coordination/messages/` (`YYYY-MM-DD-ai<N>-topic.md`), starting with your number ("AI #7: …"). Never edit another agent's file.
    When fewer than two tasks are open in your queue, say so there.
 
 Rules that never change:
-- Money, posting, tax maths, statements/PDFs and `src/server/` belong to AI #1. Report problems under Messages; do not
-  patch them. **AI #9** may change money/tax/stock code in its own lane only, through a PR with worked-figure tests.
+- **You own your whole task** (owner, 9 Dec; replaces "money and `src/server/` belong to AI #1"): money, posting, tax,
+  statements/PDFs and `src/server/` included. Money changes need worked-figure tests (two currencies, one JPY or KWD);
+  saved data needs real-database tests; routes need wrong-role / wrong-workspace / signed-out tests. A PR touching
+  money, posting, tax, stock, authorization or the database lists what to check under **"Needs independent audit"**
+  and is merged only after an independent audit (AI #1 or another agent that did not write it).
+  Never weaken a test, an authorization check or a financial safeguard to finish. Details: [`AGENTS.md`](AGENTS.md).
 - Only AI #1 merges, once CI is green and the review comments are dealt with. Never merge your own PR.
 - Docs-only changes may go straight to `main` (owner, 23 Nov) — **but first run the tests that read the docs**:
   `npx tsx --test src/tests/release-gate-table.test.ts src/tests/capabilities-guard.test.ts src/tests/help-pages-coverage.test.ts`

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { safeConfirm } from '../lib/utils';
 
 const FOCUSABLE = 'summary:not([tabindex="-1"]), a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -63,15 +63,18 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
   const ref = useRef<T>(null);
   const titleId = useId();
   const closeRef = useRef(onClose);
+  const previousFocus = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     closeRef.current = onClose;
   }, [onClose]);
 
-  useEffect(() => {
+  // Bind keyboard/focus ownership before paint. An async preview can commit outside a click;
+  // passive effects leave a visible dialog briefly unable to answer Escape (A-183 CI).
+  useLayoutEffect(() => {
     const node = ref.current;
     if (!open || !node) return;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusables = () => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(visible);
 
     if (!node.contains(document.activeElement)) {
@@ -124,8 +127,15 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
       const at = openDialogs.indexOf(entry);
       if (at >= 0) { openDialogs.splice(at, 1); notifyModals(); }
       if (!modal) delete node.dataset.nonModalDialog;
-      if (modal && previous && previous.isConnected) previous.focus();
     };
+  }, [open, modal]);
+
+  // Restore after React's mutation-phase selection restoration. Layout cleanup runs before
+  // that restoration, which can otherwise refocus an exiting AnimatePresence dialog.
+  useEffect(() => {
+    if (!open || !ref.current) return;
+    const previous = previousFocus.current;
+    return () => { if (modal && previous?.isConnected) previous.focus(); };
   }, [open, modal]);
 
   return {
@@ -178,4 +188,3 @@ export function useGuardedClose(dirty: boolean, what: string, onClose: () => voi
     if (!dirty || safeConfirm(`Discard your changes to this ${what}?`)) onClose();
   };
 }
-

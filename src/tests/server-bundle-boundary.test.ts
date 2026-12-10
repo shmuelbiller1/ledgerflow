@@ -99,7 +99,12 @@ describe('Server and serverless bundle boundary isolation', () => {
     // bus, and signed webhook delivery service (~26 KB of server code) reached 3,901,767 B; 4.0 MB keeps the UI-leak guard role.
     // 3 Dec (#1142): main sat just under 4.0 MB; the C-56 facts command and service (~8 KB of server code) reached
     // 4,007,564 B. 4.1 MB keeps the UI-leak guard role; the browser-module and package checks above still catch a leak.
-    assert.ok(outputBytes > 0 && outputBytes < 4_100_000, `Unexpected server source bundle size: ${outputBytes} B`);
+    // 9 Dec (G-17): the vendor bill-upload links (two commands and a token service, ~10 KB of server code) reached
+    // 4,103,806 B. 4.2 MB keeps the UI-leak guard role; the browser-module and package checks above still catch a leak.
+    // 9 Dec (#1277): the C-99 entity-profiles command, service, route and model (~9 KB of server code, the whole
+    // feature) land under the same 4.2 MB (4,129,835 B with G-17); no other cut was as good as keeping the
+    // feature whole (owner, 8 Dec: cut first, raise only when there is no good place to cut).
+    assert.ok(outputBytes > 0 && outputBytes < 4_200_000, `Unexpected server source bundle size: ${outputBytes} B`);
   });
 
   test('Vercel serverless API source graph and minified self-contained bundle stay compact and isolated', () => {

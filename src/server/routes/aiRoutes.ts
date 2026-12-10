@@ -1,6 +1,6 @@
 import { errorMessage } from '../auth/requestUser';
 import express from "express";
-import { z } from "zod";
+import { z } from '../../lib/validation';
 import { verifyIdToken } from "../auth/supabaseAuth";
 import { AIBackendService } from "../services/aiBackendService";
 import { allowedPayload, type AiCallTrace } from "../services/aiGateway";

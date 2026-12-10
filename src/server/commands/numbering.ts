@@ -1,9 +1,12 @@
-import { z } from 'zod';
+import { ACCOUNTANTS } from './types';
+import { workspaceMissing } from './sharedRefusals';
+import { trimmedNonempty, integer, z } from '../../lib/validation';
 import { formatTzDate } from '../../lib/calendarDate';
 import {
   formatDocumentNumber,
   highestUsed,
   numberingAuditSummary,
+  numberingDocId,
   NUMBERED_TYPES,
   resolveSeries,
   updateNumberingInTransaction,
@@ -14,12 +17,16 @@ import {
 import type { CommandDefinition } from './types';
 
 export const numberingTypeInput = z.enum(NUMBERED_TYPES as unknown as [NumberedType, ...NumberedType[]]);
+export const numberingEntityInput = trimmedNonempty.max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -');
+export const numberingLanguageInput = z.enum(['en', 'he']);
 
-/** The same strict series shape accepted by the legacy PUT /numbering/:type endpoint. */
+/** The same strict series shape accepted by PUT /numbering/:type, plus optional A-131 entity & language scope. */
 export const numberingSeriesInput = z.object({
   prefix: z.string().max(20).regex(/^[\p{L}\p{N} _\-/.#]*$/u, 'Use letters, digits, spaces and - _ / . #'),
-  nextNumber: z.number().int().min(1).max(999_999_999),
-  padding: z.number().int().min(1).max(10),
+  nextNumber: integer.min(1).max(999_999_999),
+  padding: integer.min(1).max(10),
+  entityId: numberingEntityInput.optional(),
+  language: numberingLanguageInput.optional(),
 }).strict();
 
 export const numberingUpdateInput = numberingSeriesInput.extend({ type: numberingTypeInput }).strict();
@@ -28,7 +35,7 @@ type NumberingUpdateInput = z.output<typeof numberingUpdateInput>;
 export const numberingUpdateCommand: CommandDefinition<typeof numberingUpdateInput, NumberingUpdateResult> = {
   name: 'numbering.update', apiKeyScope: 'write:workspaces',
   input: numberingUpdateInput,
-  roles: ['owner', 'accountant'],
+  roles: ACCOUNTANTS,
   async handler(ctx, tx, input: NumberingUpdateInput) {
     return updateNumberingInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId,
@@ -39,8 +46,8 @@ export const numberingUpdateCommand: CommandDefinition<typeof numberingUpdateInp
   },
   async preview(ctx, input: NumberingUpdateInput) {
     const today = formatTzDate(new Date());
-    const stored = (await ctx.db.collection('numberingSeries').doc(`${ctx.workspaceId}_${input.type}`).get()).data();
-    const before = resolveSeries(input.type, stored, ctx.workspace, today);
+    const stored = (await ctx.db.collection('numberingSeries').doc(numberingDocId(ctx.workspaceId, input.type, input)).get()).data();
+    const before = resolveSeries(input.type, stored, ctx.workspace, today, input);
     const highestForNewPrefix = highestUsed(await usedDocumentNumbers(ctx.db, ctx.workspaceId, input.type), input.prefix);
     const proposed = { prefix: input.prefix, nextNumber: input.nextNumber, padding: input.padding };
     const collision = input.nextNumber <= highestForNewPrefix;
@@ -75,6 +82,8 @@ export const numberingUpdateCommand: CommandDefinition<typeof numberingUpdateInp
         prefix: result.before.prefix,
         nextNumber: result.before.nextNumber,
         padding: result.before.padding,
+        ...(result.series.entityId ? { entityId: result.series.entityId } : {}),
+        ...(result.series.language ? { language: result.series.language } : {}),
       },
     };
   },
@@ -88,7 +97,7 @@ export const numberingUpdateCommand: CommandDefinition<typeof numberingUpdateInp
       { code: 'ROLE_REQUIRED', when: 'The caller is not a workspace owner or accountant.', next: 'Ask an owner or accountant to change document numbering.' },
       { code: 'UNAUTHENTICATED', when: 'The request has no valid signed-in user or API key.', next: 'Sign in or use a valid API key.' },
       { code: 'NOT_A_MEMBER', when: 'The caller is not a member of this workspace.', next: 'Choose a workspace the caller belongs to.' },
-      { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },
+      workspaceMissing,
       { code: 'WORKSPACE_SCOPE', when: 'An API key is scoped to a different workspace.', next: 'Use a key scoped to this workspace.' },
       { code: 'INVALID_OPERATION_ID', when: 'The retry key is malformed.', next: 'Use an operation key of 1–128 letters, digits, underscores, dots, colons, or hyphens.' },
       { code: 'CONFLICT', when: 'An idempotency key was already used for a different numbering change.', next: 'Use a new idempotency key for a new change; reuse the old key only to retry the identical request.' },

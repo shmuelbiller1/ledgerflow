@@ -2,7 +2,7 @@ import { errorMessage, requestUser } from '../auth/requestUser';
 import express from "express";
 import type { DecodedIdToken } from "../auth/supabaseAuth";
 import type { DocumentData, Query } from "../db/firestore";
-import { z } from "zod";
+import { id200, nonempty, optionalText, optionalText200, z } from '../../lib/validation';
 import { getDb } from "../db/firestore";
 import { isOpenBill, isOpenInvoice, isPostable, lineAmount } from "../../lib/txFilters";
 import { ReportRangeSchema, WorkspaceIdSchema } from "../../schemas";
@@ -33,6 +33,7 @@ import { logSafe, logSafeDetail } from '../utils/logSafe';
 import { createOperationalReportRouter } from './operationalReportRoutes';
 import { createRegisteredReportRouter } from './registeredReportRoutes';
 import type { ReportOutput } from '../reports/registry';
+import { buildServerMigrationControls } from '../services/migrationVerificationService';
 import { reportReadScope } from '../reports/readScope';
 import { registerReportCacheInvalidator } from '../events/internalSubscribers';
 
@@ -205,6 +206,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       // CUR-1b: every report converts lines without a stored home amount into the books' own minor units
       // (¥ none, KWD three); without it the helpers assumed USD
       baseCurrency: String((ws as { currency?: string } | undefined)?.currency || 'USD'),
+      defaultAccountMappings: (ws as { defaultAccountMappings?: Record<string, string | undefined> } | undefined)?.defaultAccountMappings,
     };
   }
 
@@ -335,7 +337,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   reportRouter.get("/inventory-details", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
     const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-    const parsed = z.object({ workspaceId: z.string().min(1).max(200), startDate: day, endDate: day }).safeParse(req.query);
+    const parsed = z.object({ workspaceId: id200, startDate: day, endDate: day }).safeParse(req.query);
     if (!parsed.success || parsed.data.startDate > parsed.data.endDate) return sendError(res, "Say the workspace and the period (from before to)", 400);
     const q = parsed.data;
     try {
@@ -353,7 +355,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   /** W-09: how old the stock on hand is, item by item, from the stock-moves ledger (stockMoves.ts `stockAging`). */
   reportRouter.get("/stock-aging", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
-    const parsed = z.object({ workspaceId: z.string().min(1).max(200), asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).safeParse(req.query);
+    const parsed = z.object({ workspaceId: id200, asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).safeParse(req.query);
     if (!parsed.success) return sendError(res, "Say the workspace and the day (YYYY-MM-DD)", 400);
     const q = parsed.data;
     try {
@@ -399,14 +401,14 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   }
 
   reportRouter.get("/explain", async (req, res) => {
-    const parsed = z.object({ workspaceId: z.string().min(1), accountIds: z.string().min(1).max(4000), ...explainFilters }).safeParse(req.query);
+    const parsed = z.object({ workspaceId: nonempty, accountIds: nonempty.max(4000), ...explainFilters }).safeParse(req.query);
     if (!parsed.success) return sendError(res, "Say which accounts and which period", 400, parsed.error.issues);
     await sendExplanation(req as AuthenticatedRequest, res, { ...parsed.data, accountIds: parsed.data.accountIds.split(',').filter(Boolean) });
   });
 
   /** The same, with the accounts in the body: a total over a large chart of accounts does not fit in a link. Reads only. */
   reportRouter.post("/explain", async (req, res) => {
-    const parsed = z.object({ workspaceId: z.string().min(1).max(200), accountIds: z.array(z.string().min(1).max(200)).min(1).max(5000), ...explainFilters }).safeParse(req.body);
+    const parsed = z.object({ workspaceId: id200, accountIds: z.array(id200).min(1).max(5000), ...explainFilters }).safeParse(req.body);
     if (!parsed.success) return sendError(res, "Say which accounts and which period", 400, parsed.error.issues);
     await sendExplanation(req as AuthenticatedRequest, res, parsed.data);
   });
@@ -415,7 +417,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   reportRouter.get("/by-label", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
     const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-    const parsed = z.object({ workspaceId: z.string().min(1).max(200), dimensionId: z.string().min(1).max(100), startDate: day, endDate: day }).safeParse(req.query);
+    const parsed = z.object({ workspaceId: id200, dimensionId: nonempty.max(100), startDate: day, endDate: day }).safeParse(req.query);
     if (!parsed.success || parsed.data.startDate > parsed.data.endDate) return sendError(res, "Choose a label and the period (from before to)", 400);
     const q = parsed.data;
     try {
@@ -431,7 +433,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   /** W5-BS: the balance sheet of one label value at a date, and what has no value for that label (byLabel.ts). */
   reportRouter.get("/balance-sheet-by-label", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
-    const parsed = z.object({ workspaceId: z.string().min(1).max(200), dimensionId: z.string().min(1).max(100), value: z.string().min(1).max(200), endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).safeParse(req.query);
+    const parsed = z.object({ workspaceId: id200, dimensionId: nonempty.max(100), value: id200, endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).safeParse(req.query);
     if (!parsed.success) return sendError(res, "Choose a label, one of its values and the date", 400);
     const q = parsed.data;
     try {
@@ -452,7 +454,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   reportRouter.get("/group-summary", async (req, res) => {
     if (db.sandboxId) return sendError(res, "Group reports span multiple workspaces and are not available in a sandbox", 403);
     const parsed = z.object({
-      groupId: z.string().min(1).max(100), startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      groupId: nonempty.max(100), startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       // Z-17: translate into one currency, with rates as JSON { "EUR": { "closing": 1.1, "average": 1.08, "historical": 1.05 } }
       reportCurrency: z.string().regex(/^[A-Z]{3}$/).optional(), rates: z.string().max(5000).optional(),
       // Z-20: account by account as well
@@ -491,15 +493,44 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       return sendError(res, "Invalid parameters", 400, [{ path: ['asOfDate'], message: "Use YYYY-MM-DD" }]);
     }
 
+    const includeMigrationControls = req.query.includeMigrationControls === '1';
+
     try {
       // L-123: the opening (gross debits and credits) from balancesAsOf, then the entries of the day
       if (asOfDate) {
         const day = await getReportContext(authReq, workspaceId, asOfDate, asOfDate);
         const opening = await openingBefore(db, workspaceId, day.accounts, asOfDate, { gross: true });
-        if (opening) return res.json(withProvenance(computeTrialBalance(day.accounts, day.transactions, asOfDate, grossOf(opening), day.baseCurrency)));
+        if (opening) {
+          const tb = computeTrialBalance(day.accounts, day.transactions, asOfDate, grossOf(opening), day.baseCurrency);
+          if (includeMigrationControls) {
+            const migrationControls = await buildServerMigrationControls(
+              db,
+              workspaceId,
+              day.accounts,
+              tb.accounts,
+              day.baseCurrency,
+              asOfDate,
+              day.defaultAccountMappings,
+            );
+            return res.json(withProvenance({ ...tb, migrationControls }));
+          }
+          return res.json(withProvenance(tb));
+        }
       }
-      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, undefined, asOfDate);
+      const { accounts, transactions, baseCurrency, defaultAccountMappings } = await getReportContext(authReq, workspaceId, undefined, asOfDate);
       const tb = computeTrialBalance(accounts, transactions, asOfDate, undefined, baseCurrency);
+      if (includeMigrationControls) {
+        const migrationControls = await buildServerMigrationControls(
+          db,
+          workspaceId,
+          accounts,
+          tb.accounts,
+          baseCurrency,
+          asOfDate,
+          defaultAccountMappings,
+        );
+        return res.json(withProvenance({ ...tb, migrationControls }));
+      }
       res.json(withProvenance(tb));
     } catch (error) {
       reportError(res, error, 'Trial Balance Failure');
@@ -543,7 +574,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
 
   reportRouter.get("/budget-vs-actual", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
-    const result = WorkspaceIdSchema.extend({ month: z.string().optional() }).safeParse(req.query);
+    const result = WorkspaceIdSchema.extend({ month: optionalText }).safeParse(req.query);
     if (!result.success) return sendError(res, "Invalid parameters", 400, result.error.issues);
     const { workspaceId, month } = result.data;
 
@@ -620,7 +651,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
 
   reportRouter.get("/general-ledger", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
-    const result = ReportRangeSchema.extend({ accountId: z.string().optional() }).safeParse(req.query);
+    const result = ReportRangeSchema.extend({ accountId: optionalText }).safeParse(req.query);
     if (!result.success) return sendError(res, "Invalid parameters", 400, result.error.issues);
     const { workspaceId, startDate, endDate, accountId } = result.data;
 
@@ -644,19 +675,22 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     const authReq = req as AuthenticatedRequest;
     const result = WorkspaceIdSchema.extend({
       type: z.enum(['customer', 'vendor']),
-      contactId: z.string().min(1),
-      startDate: z.string().optional(),
-      endDate: z.string().optional()
+      contactId: nonempty,
+      startDate: optionalText,
+      endDate: optionalText,
+      // C-78: one entity label (statementByEntity.ts); left out = the whole account
+      entity: optionalText200
     }).safeParse(req.query);
     if (!result.success) return sendError(res, "Invalid parameters", 400, result.error.issues);
-    const { workspaceId, type, contactId, startDate, endDate } = result.data;
+    const { workspaceId, type, contactId, startDate, endDate, entity } = result.data;
 
     try {
       await authorizeWorkspace(authReq, workspaceId);
       // another workspace's contact answers like a missing one
-      const loaded = await loadStatement(db, workspaceId, contactId, { startDate, endDate }, type);
+      const loaded = await loadStatement(db, workspaceId, contactId, { startDate, endDate, entity }, type);
       if (!loaded) return sendError(res, "Contact not found", 404);
-      res.json(loaded.statement);
+      // C-78: a by-entity statement also says which entity and what posted money it leaves out (as the screen's note)
+      res.json(loaded.entity ? { ...loaded.statement, entity: loaded.entity } : loaded.statement);
     } catch (error) {
       if (error instanceof StatementScopeError) return sendError(res, error.message, 400);
       reportError(res, error, "Failed to generate Statement");

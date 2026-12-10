@@ -9,8 +9,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "minLength": 1,
       "description": "Name of the new project"
     },
-    "code": COMMAND_SCHEMA_PARTS.part26,
-    "description": COMMAND_SCHEMA_PARTS.part26,
+    "code": COMMAND_SCHEMA_PARTS.part27,
+    "description": COMMAND_SCHEMA_PARTS.part27,
     "budgetLimitCents": {
       "description": "Budget in whole cents; the legacy API also accepts a numeric string",
       "type": [
@@ -18,7 +18,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "string"
       ]
     },
-    "managerEmail": COMMAND_SCHEMA_PARTS.part26
+    "managerEmail": COMMAND_SCHEMA_PARTS.part27
   },
   "required": COMMAND_SCHEMA_PARTS.part3,
   "additionalProperties": false

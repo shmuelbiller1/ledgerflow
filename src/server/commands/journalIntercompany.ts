@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { WRITERS } from './types';
+import { nonempty, integer, optionalText, z } from '../../lib/validation';
 import { isDeepStrictEqual } from 'node:util';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { computeIntercompanyIdentityHash } from '../../lib/selfBalancingDimensions';
@@ -12,8 +13,8 @@ import { formatTzDate } from '../utils/formatTzDate';
 import type { CommandDefinition } from './types';
 
 export const intercompanyInput = z.object({
-  sourceWorkspaceId: z.string().min(1), targetWorkspaceId: z.string().min(1), amountCents: z.number().int(),
-  description: z.string().optional(), date: z.string().optional(), sourceAccountId: z.string().optional(), targetAccountId: z.string().optional(), targetAmountCents: z.number().int().optional(),
+  sourceWorkspaceId: nonempty, targetWorkspaceId: nonempty, amountCents: integer,
+  description: optionalText, date: optionalText, sourceAccountId: optionalText, targetAccountId: optionalText, targetAmountCents: integer.optional(),
 }).strict();
 type IntercompanyPrepared = Awaited<ReturnType<typeof prepareIntercompany>>;
 type IntercompanyResult = { sourceTxId: string; targetTxId: string; sharedIdentityHash: string; sourceName: string; targetName: string; sourceAmount: number; targetAmount: number };
@@ -42,8 +43,15 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
   const targetWsData = await authorizeTarget(ctx, targetWorkspaceId);
   // Z-19 (found by DA-09): companies in different currencies need the amount that arrives; it is
   // never converted with a guessed rate
-  const sourceCurrency = String(sourceWsData.currency || 'USD');
-  const targetCurrency = String(targetWsData.currency || 'USD');
+  // A workspace that cannot say what it keeps its books in is refused: guessing dollars here would
+  // decide a real transfer between companies for them.
+  const bookCurrency = (ws: { name?: string; currency?: string }) => {
+    const code = String(ws.currency || '').trim().toUpperCase();
+    if (!code) throw new HttpError(`${ws.name || 'That company'} has no currency set, so the transfer cannot say what its books are in.`, 409);
+    return code;
+  };
+  const sourceCurrency = bookCurrency(sourceWsData);
+  const targetCurrency = bookCurrency(targetWsData);
   let targetCents = amountCents;
   if (sourceCurrency !== targetCurrency) {
     if (typeof givenTargetCents !== 'number' || !Number.isSafeInteger(givenTargetCents) || givenTargetCents <= 0) {
@@ -120,7 +128,7 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
     date: effectiveSourceDate,
     description: description || `Intercompany Transfer to ${targetWsData.name}`,
     totalAmountCents: amountCents,
-    currency: sourceWsData.currency || 'USD',
+    currency: sourceCurrency,
     exchangeRate: 1,
     status: 'completed',
     type: 'actual',
@@ -149,7 +157,7 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
     date: date || formatTzDate(new Date(), targetWsData?.timezone),
     description: description || `Intercompany Receipt from ${sourceWsData.name}`,
     totalAmountCents: targetCents,
-    currency: targetWsData.currency || 'USD',
+    currency: targetCurrency,
     exchangeRate: 1,
     status: 'completed',
     type: 'actual',
@@ -183,7 +191,7 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
 }
 
 export const journalIntercompanyCommand: CommandDefinition<typeof intercompanyInput, IntercompanyResult, IntercompanyPrepared> = {
-  name: 'journal.intercompany', apiKeyScope: 'write:transactions', input: intercompanyInput, roles: ['owner', 'accountant', 'bookkeeper'], allowPlatformAdmin: true,
+  name: 'journal.intercompany', apiKeyScope: 'write:transactions', input: intercompanyInput, roles: WRITERS, allowPlatformAdmin: true,
   // ID-01 (audit PR #1002): a headerless retry of the same transfer replays instead of posting twice
   implicitIdempotency: true,
   async authorizeInput(ctx, input) {
@@ -204,7 +212,10 @@ export const journalIntercompanyCommand: CommandDefinition<typeof intercompanyIn
     const canonical = (docs: Array<{ id: string; data(): DocumentData }>) => docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.id).localeCompare(String(b.id)));
     const ordered = (rows: Array<DocumentData & { id: string }>) => [...rows].sort((a, b) => a.id.localeCompare(b.id));
     if (!isDeepStrictEqual(canonical(sourceChart.docs), ordered(p.sourceAccounts)) || !isDeepStrictEqual(canonical(targetChart.docs), ordered(p.targetAccounts))) throw new HttpError('The chart changed while the transfer was prepared. Reload and try again.', 409);
-    if ((ctx.workspace.currency || 'USD') !== (p.sourceWsData.currency || 'USD') || (targetWs.currency || 'USD') !== (p.targetWsData.currency || 'USD')) throw new HttpError('A workspace currency changed while the transfer was prepared. Reload and try again.', 409);
+    // the same two books, read again inside the commit: either currency changing fails the transfer;
+    // a currency that disappeared compares as '', which is also a change
+    const asIs = (ws: { currency?: string }) => String(ws.currency || '').trim().toUpperCase();
+    if (asIs(ctx.workspace) !== asIs(p.sourceWsData) || asIs(targetWs) !== asIs(p.targetWsData)) throw new HttpError('A workspace currency changed while the transfer was prepared. Reload and try again.', 409);
     for (const [entry, workspace] of [[p.validSource, ctx.workspace], [p.validTarget, targetWs]] as const) {
       const lock = postingLock(entry.date, workspace, ctx.actor);
       if (lock) throw new HttpError(lockMessage(entry.date, lock), 400);

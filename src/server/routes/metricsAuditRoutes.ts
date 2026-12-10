@@ -6,6 +6,14 @@ import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
 import express from "express";
 import { isPostable, lineAmount } from "../../lib/txFilters";
+
+/**
+ * A percentage from two integer minor-unit amounts: (part / whole) * 100, rounded to 2 places.
+ * A ratio, not money: both amounts are in the same currency's minor units, so the divisor cancels
+ * and no currency is needed (JPY, KWD and USD all give the same percentage).
+ */
+const percentOf = (part: number, whole: number): number => Number.parseFloat(((part / whole) * 100).toFixed(2));
+
 import { getDb } from "../db/firestore";
 
 import { deepAuditCommand } from '../commands/deepAudit';
@@ -75,7 +83,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
             mrrCents: calculatedMRR,
             ltvCents: null,
             churnPercentage: null,
-            grossMarginPercentage: totalRevenueCents > 0 ? Number.parseFloat(((totalRevenueCents - totalExpenseCents) / totalRevenueCents * 100).toFixed(2)) : null
+            grossMarginPercentage: totalRevenueCents > 0 ? percentOf(totalRevenueCents - totalExpenseCents, totalRevenueCents) : null
           }
         };
       } else if (businessType === 'realestate' || businessType === 'real_estate') {
@@ -95,7 +103,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
         const noiCents = rentalRevenue - totalExpenseCents;
         // AUP-29: capital invested is the recorded assets; with none recorded there is no cap rate (no invented baseline)
         const baseCapitalInvested = totalAssetsCents > 0 ? totalAssetsCents : null;
-        const capRate = baseCapitalInvested ? Number.parseFloat(((noiCents / baseCapitalInvested) * 100).toFixed(2)) : null;
+        const capRate = baseCapitalInvested ? percentOf(noiCents, baseCapitalInvested) : null;
 
         shiftingMetrics = {
           industryType: "Real Estate Property Management",
@@ -104,7 +112,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
             rentalRevenueCents,
             impliedCapitalInvestedCents: baseCapitalInvested,
             capRateRealizedPercentage: capRate,
-            expenseToIncomeRatioPercentage: totalRevenueCents > 0 ? Number.parseFloat((totalExpenseCents / totalRevenueCents * 100).toFixed(2)) : 0
+            expenseToIncomeRatioPercentage: totalRevenueCents > 0 ? percentOf(totalExpenseCents, totalRevenueCents) : 0
           }
         };
       } else if (businessType === 'retail' || businessType === 'manufacturing' || businessType === 'inventory') {
@@ -123,7 +131,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
         // margin are unknown (null), not "all revenue" / 100%; a COGS account with no postings is a real 0
         const hasCogsAccount = accounts.some(isCogsAccount);
         const grossProfitCents = hasCogsAccount ? totalRevenueCents - cogsCents : null;
-        const grossMargin = grossProfitCents !== null && totalRevenueCents > 0 ? Number.parseFloat((grossProfitCents / totalRevenueCents * 100).toFixed(2)) : null;
+        const grossMargin = grossProfitCents !== null && totalRevenueCents > 0 ? percentOf(grossProfitCents, totalRevenueCents) : null;
         
         // AUP-29: no assumed 40% COGS or invented inventory balance; a ratio without its inputs is not given
         const inventoryAccountVal = accounts.filter(a => a.name.toLowerCase().includes('inventory'))
@@ -145,7 +153,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
         const monthlyBurnRate = Math.round(totalExpenseCents / 12);
         const fireNestEggCents = monthlyBurnRate * 12 * 25;
         const netCashCents = totalRevenueCents - totalExpenseCents;
-        const savingsRate = totalRevenueCents > 0 ? Number.parseFloat((netCashCents / totalRevenueCents * 100).toFixed(2)) : 0;
+        const savingsRate = totalRevenueCents > 0 ? percentOf(netCashCents, totalRevenueCents) : 0;
 
         shiftingMetrics = {
           industryType: "General / Personal Portfolio",

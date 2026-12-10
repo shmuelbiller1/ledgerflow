@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { optionalNonempty, nonempty, positiveNumber, z } from '../../lib/validation';
 import type { Transaction, Workspace } from '../../types';
 import { buildSelfProvingEliminations, computeMultiEntityCloseStatus } from '../../lib/selfBalancingDimensions';
 import { isWorkspaceMemberData } from '../db/firestore';
@@ -7,11 +7,11 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
 
 const eliminateInput = z.object({
-  workspaceId: z.string().min(1).optional(),
-  entityWorkspaceIds: z.array(z.string().min(1)).min(1).max(50).describe('Entity books to verify along with the primary workspace'),
+  workspaceId: optionalNonempty,
+  entityWorkspaceIds: z.array(nonempty).min(1).max(50).describe('Entity books to verify along with the primary workspace'),
   asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'asOfDate must be YYYY-MM-DD').optional(),
   reportingCurrency: z.string().min(3).max(8).optional().describe('Currency for consolidated totals; defaults to the primary workspace’s currency'),
-  exchangeRates: z.record(z.string(), z.number().positive()).optional().describe('Positive rates for translating foreign entity books'),
+  exchangeRates: z.record(z.string(), positiveNumber).optional().describe('Positive rates for translating foreign entity books'),
 });
 type Input = z.output<typeof eliminateInput>;
 const roles = ['owner', 'accountant', 'bookkeeper'] as const;

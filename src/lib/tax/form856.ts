@@ -98,7 +98,8 @@ export function form856Rows(payments: Form856Payment[], year: string): Form856Ro
     rows.set(payment.contactId, row);
   }
   return [...rows.values()]
-    .map(row => ({ ...row, effectiveRatePercent: row.baseCents > 0 ? Math.round((row.withheldCents / row.baseCents) * 10_000) / 100 : 0 }))
+    // a ratio, not money: withheld ÷ base, as a percentage with two decimals
+    .map(row => ({ ...row, effectiveRatePercent: row.baseCents > 0 ? Math.round((row.withheldCents / row.baseCents) * 10_000) / 100 : 0 })) // currency-fixed: ratio (withheld ÷ base, as a percent, not money)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -130,7 +131,8 @@ export const FORM_856_CSV_HEADERS = ['Vendor', 'Tax id', 'Payments', 'Paid', 'Ba
 
 export function form856CsvRows(rows: Form856Row[]): Array<Array<string | number>> {
   return rows.map(r => [
-    r.name, r.taxId, r.payments, r.paidCents / 100, r.baseCents / 100, r.withheldCents / 100,
+    // currency-fixed: ILS (Form 856 is an Israeli filing, in shekels by law)
+    r.name, r.taxId, r.payments, r.paidCents / 100, r.baseCents / 100, r.withheldCents / 100, // currency-fixed: ILS (Form 856)
     r.effectiveRatePercent, r.certificates.join(' '), r.months.join(' '), r.missingCertificates,
   ]);
 }

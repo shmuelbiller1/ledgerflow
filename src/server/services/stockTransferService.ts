@@ -7,6 +7,8 @@
  */
 import type { Firestore, Transaction } from '../db/firestore';
 import { assertPeriodOpen } from '../db/firestore';
+import type { DimensionNode } from '../../types';
+import { isConsignorLocationNode, resolveLocationNode } from '../../lib/consignmentStock';
 import { stockByLocation, transferProblem, type StockMove } from '../../lib/stockMoves';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
@@ -34,6 +36,21 @@ export async function transferStockInTransaction(db: Firestore, t: Transaction, 
     const snap = await t.get(db.collection('inventory').doc(input.itemId));
     const item = snap.exists ? snap.data() : undefined;
     if (!item || item.workspaceId !== input.workspaceId) throw new StockAdjustmentError(404, `Item ${input.itemId} not found`);
+    if (input.from || input.to) {
+      const locNodes = (
+        await t.get(db.collection('dimensionNodes').where('workspaceId', '==', input.workspaceId).where('dimensionId', '==', 'location'))
+      ).docs.map(d => d.data() as unknown as DimensionNode);
+      for (const side of [input.from, input.to]) {
+        if (!side) continue;
+        const resolved = resolveLocationNode(side, locNodes);
+        if (isConsignorLocationNode(resolved)) {
+          throw new StockAdjustmentError(
+            400,
+            `Location ${resolved.description || resolved.id} holds supplier-owned stock — consigned stock cannot be moved with an owned stock transfer.`,
+          );
+        }
+      }
+    }
     const history = (await t.get(db.collection('stockMoves').where('workspaceId', '==', input.workspaceId).where('itemId', '==', input.itemId))).docs.map(d => d.data() as StockMove);
     // an item without a history keeps all its stock at no location
     const at = history.length ? stockByLocation(history) : new Map([['', Number(item.quantityAtHand) || 0]]);

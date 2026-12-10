@@ -1,4 +1,6 @@
-import { z } from 'zod';
+import { OWNERS } from './types';
+import { signInRequired } from './sharedRefusals';
+import { trimmedText, trimmedNonempty, nonempty, z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 
 /**
@@ -18,14 +20,23 @@ import type { CommandDefinition } from './types';
  * What it is **not**: a way to change someone else's profile (the row is `ctx.actor`'s), or a place to put a
  * workspace setting (`workspace.settings` owns those) or a role (`workspace.updaterole`).
  */
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => trimmedText.max(max);
+
+/**
+ * #1226: the first-month checklist's self-reported marks, carried on the person's own profile so they
+ * survive a new device. Bounded by construction — the five step ids are the only keys allowed, and a
+ * value is a boolean — so a profile row cannot be used as a general-purpose store. Keyed by workspace,
+ * because "the first invoice in this book" is not "the first invoice anywhere".
+ */
+export const FIRST_MONTH_STEP_IDS = ['bank', 'opening-balances', 'first-invoice', 'first-reconciliation', 'first-vat-report'] as const;
+const isFirstMonthStep = (key: string): boolean => (FIRST_MONTH_STEP_IDS as readonly string[]).includes(key);
 
 /** A notice toggle or a chosen digest hour: the screen's own scalars, kept scalar. */
-const prefValue = z.union([z.boolean(), z.number().finite(), z.string().trim().max(200)]);
+const prefValue = z.union([z.boolean(), z.number().finite(), trimmedText.max(200)]);
 
 export const userPreferencesInput = z.object({
   /** The notices this person wants; merged per key, so a save that mentions one does not clear the rest. */
-  notificationPrefs: z.record(z.string().trim().min(1).max(80), prefValue).optional(),
+  notificationPrefs: z.record(trimmedNonempty.max(80), prefValue).optional(),
   /**
    * One report's layout. `scopeKey` is what the client already computes for the report — the pair of person and
    * workspace — so the command does not guess it and two layouts in the same book cannot collide.
@@ -33,15 +44,28 @@ export const userPreferencesInput = z.object({
   reportPreferences: z.object({
     scopeKey: text(200).min(1),
     workspaceId: text(200).min(1),
-    preferences: z.record(z.string().trim().min(1).max(80), z.unknown()),
+    preferences: z.record(trimmedNonempty.max(80), z.unknown()),
   }).strict().optional(),
   /**
    * The person's whole screen setup (button order, pinned pages, columns, …: src/lib/layoutPreferences.ts),
    * replaced as one value so a reset on one device is a reset everywhere.
    */
   layoutPreferences: z.object({
-    values: z.record(z.string().min(1).max(1_000), z.string().max(20_000))
+    values: z.record(nonempty.max(1_000), z.string().max(20_000))
       .refine(v => Object.keys(v).length <= 300, 'At most 300 layout settings'),
+  }).strict().optional(),
+  /**
+   * #1226: one workspace's first-month checklist. Only the named steps are written (a mark or an
+   * unmark), so two devices marking two different steps both land; the other steps and the other
+   * workspaces' marks are carried over from the row this transaction read.
+   */
+  firstMonthProgress: z.object({
+    workspaceId: text(200).min(1),
+    // Only the five steps, each a boolean. (An enum-keyed record would demand all five on every save,
+    // which is the opposite of a per-step write: two devices must be able to mark two different steps.)
+    steps: z.record(text(60).min(1), z.boolean())
+      .refine(v => Object.keys(v).length > 0, 'Name at least one step')
+      .refine(v => Object.keys(v).every(isFirstMonthStep), 'Only the five first-month steps exist'),
   }).strict().optional(),
 }).strict();
 type UserPreferencesInput = z.output<typeof userPreferencesInput>;
@@ -51,11 +75,12 @@ export type UserPreferencesResult = { changed: string[] };
 export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInput, UserPreferencesResult> = {
   name: 'user.preferences', apiKeyScope: 'write:workspaces',
   input: userPreferencesInput,
-  roles: ['owner'],
+  roles: OWNERS,
   scope: 'person',
   peopleOnly: true,
   async handler(ctx, tx, input: UserPreferencesInput) {
-    if (input.notificationPrefs === undefined && input.reportPreferences === undefined && input.layoutPreferences === undefined) {
+    if (input.notificationPrefs === undefined && input.reportPreferences === undefined
+      && input.layoutPreferences === undefined && input.firstMonthProgress === undefined) {
       throw Object.assign(new Error(
         'Nothing was sent to save: name the notices you want, or one report’s layout.',
       ), { code: 'INVALID_INPUT' });
@@ -91,6 +116,26 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
       changed.push(`reportPreferences.${scopeKey}`);
     }
 
+    if (input.firstMonthProgress !== undefined) {
+      const { workspaceId, steps } = input.firstMonthProgress;
+      const existing = (current.firstMonthProgress || {}) as Record<string, unknown>;
+      const forBook = { ...((existing[workspaceId] || {}) as Record<string, unknown>) };
+      const before = { ...forBook };
+      for (const [step, done] of Object.entries(steps)) {
+        if (done) forBook[step] = true;
+        else delete forBook[step];
+      }
+      // Nothing to write when the marks are what is already stored: a double-tap on one device, or two
+      // devices marking the same step, must not rewrite the row and move its timestamp for no reason.
+      if (JSON.stringify(before) !== JSON.stringify(forBook)) {
+        patch.firstMonthProgress = { ...existing, [workspaceId]: forBook };
+        changed.push(`firstMonthProgress.${workspaceId}`);
+      }
+    }
+
+    // Nothing to write: a repeat of a mark already stored (a double-tap, or two devices marking the
+    // same step) leaves the row and its timestamp alone.
+    if (changed.length === 0) return { changed };
     if (snapshot.exists) tx.update(ref, patch);
     // a person whose profile row has never been written (a tab that signed in and went straight to a report) gets
     // the same skeleton `user.provision` writes, with their settings on it, rather than a NOT_FOUND for a row they
@@ -103,6 +148,12 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
     if (input.notificationPrefs) lines.push(`${Object.keys(input.notificationPrefs).length} notice setting(s)`);
     if (input.layoutPreferences) lines.push('your screen layout');
     if (input.reportPreferences) lines.push(`the layout of the report kept as “${input.reportPreferences.scopeKey}”`);
+    if (input.firstMonthProgress) {
+      const done = Object.entries(input.firstMonthProgress.steps).filter(([, v]) => v).map(([k]) => k);
+      lines.push(done.length
+        ? `first-month progress in this book: mark ${done.join(', ')} complete`
+        : `first-month progress in this book: unmark ${Object.keys(input.firstMonthProgress.steps).join(', ')}`);
+    }
     const snapshot = await ctx.db.collection('users').doc(ctx.actor).get();
     return {
       title: 'Change your own profile settings',
@@ -124,8 +175,8 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
     sentence: 'Save the signed-in person’s own notice settings and report layouts on their profile; do not use it to change a workspace setting or someone else’s profile.',
     example: { notificationPrefs: { emailDigest: true, digestHour: 8 } },
     refusals: [
-      { code: 'INVALID_INPUT', when: 'Nothing was named, or a notice is not a scalar or a report layout has no scope.', next: 'Send the notices, or one report’s scope key and layout.' },
-      { code: 'UNAUTHENTICATED', when: 'The request has no signed-in person.', next: 'Sign in and run the command again.' },
+      { code: 'INVALID_INPUT', when: 'Nothing was named, or a notice is not a scalar, a report layout has no scope, or a checklist step is not one of the five first-month steps.', next: 'Send the notices, one report’s scope key and layout, or one of the five steps.' },
+      signInRequired,
     ],
     next: [{ command: 'workspace.settings', label: 'Change a setting the whole workspace shares' }],
   },

@@ -14,12 +14,13 @@ import type { Bill, CreditNote, Invoice, Payment, VendorCredit } from '../../typ
 import { Labelled } from '../ui/Labelled';
 import { resolveStatementScope } from '../../lib/statementScope';
 import {
-  UNLABELLED_ENTITY,
-  entityLabelOf,
-  entityOptions,
+  creditSourceDocumentId,
   entityStatementNote,
   scopeStatementDocuments,
+  statementEntityChoices,
+  statementEntityDimension,
 } from '../../lib/statementByEntity';
+import EmailStatementsButton from '../sales/EmailStatementsButton';
 import { useReportText, fill } from './useReportText';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 
@@ -48,7 +49,8 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   /** A-72: which entity label the statement is for ('' = the whole account). */
   const [entity, setEntity] = useState<string>('');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const entityDimensionId = workspace?.dimensions?.find(d => d.isWorld)?.id || 'world';
+  // C-78: the same entity dimension the server statement, the PDF and e-mailed statements read
+  const entityDimensionId = statementEntityDimension(workspace);
   const [contactId, setContactId] = useState<string>('');
   const [startDate, setStartDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageStartDate || undefined, `${workspaceYearMonth().year}-01-01`);
   const [endDate, setEndDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageEndDate || undefined, getLocalDateISO());
@@ -87,29 +89,24 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
     };
   }, [selectedContact?.id, invoices, bills, creditNotes, vendorCredits, payments, type]);
 
-  /** The labels this contact's documents actually use, plus documents that carry none. */
-  const entityChoices = useMemo(() => {
-    const docs = [...contactDocuments.invoices, ...contactDocuments.bills, ...contactDocuments.credits];
-    const labels = entityOptions(docs, entityDimensionId);
-    // a credit that credits no document and carries no label is an unlabelled document too
-    const hasUnlabelled = docs.some(doc => !entityLabelOf(doc, entityDimensionId));
-    return [...labels, ...(hasUnlabelled ? [UNLABELLED_ENTITY] : [])];
-  }, [contactDocuments, entityDimensionId]);
+  /** The labels this contact's documents actually use, plus documents that carry none (the server accepts the same). */
+  const entityChoices = useMemo(
+    () => statementEntityChoices([...contactDocuments.invoices, ...contactDocuments.bills, ...contactDocuments.credits], entityDimensionId),
+    [contactDocuments, entityDimensionId],
+  );
 
   // A label that the newly chosen contact does not use falls back to the whole account, so a stale
   // choice can never show one contact's figures under another's name.
   const activeEntity = entity && entityChoices.includes(entity) ? entity : '';
 
   const scoped = useMemo(
-    () => scopeStatementDocuments(contactDocuments, activeEntity, entityDimensionId, {
-      // a credit note carries no labels of its own: it belongs to the invoice or bill it credits
-      creditSourceId: credit => {
-        const record = credit as unknown as { invoiceId?: string; billId?: string };
-        return record.invoiceId || record.billId;
-      },
-    }),
+    // a credit note carries no labels of its own: it belongs to the invoice or bill it credits
+    () => scopeStatementDocuments(contactDocuments, activeEntity, entityDimensionId, { creditSourceId: creditSourceDocumentId }),
     [contactDocuments, activeEntity, entityDimensionId],
   );
+
+  // C-78: the PDF, its preview and the e-mail carry the period and the entity on screen, so they show its figures
+  const pdfScope = scope ? { ...scope, ...(activeEntity ? { entity: activeEntity } : {}) } : null;
 
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const statementData = useMemo(() => {
@@ -152,27 +149,31 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {selectedContact && scope && (
+          {selectedContact && pdfScope && (
             <>
-              {/* A-72: the server PDF is the whole account, so it is off while one entity is chosen */}
+              {/* C-78: the server PDF is scoped to the entity chosen here, as the screen is */}
               <button
                 onClick={() => setIsPreviewOpen(true)}
-                disabled={Boolean(activeEntity)}
-                title={activeEntity ? reportText('r.the-pdf-covers-the-whole-account-choose-all-enti', 'The PDF covers the whole account; choose All entities to use it') : undefined}
                 className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 rounded-lg transition-colors border border-indigo-200 dark:border-indigo-800 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Eye className="w-4 h-4" />
                 {reportText('r.preview-pdf', 'Preview PDF')}
               </button>
               <button
-                onClick={() => downloadDocumentPdf('statement', selectedContact.id, currentWorkspaceId || 'default', `statement_${selectedContact.name || selectedContact.id}.pdf`, scope)}
-                disabled={Boolean(activeEntity)}
-                title={activeEntity ? reportText('r.the-pdf-covers-the-whole-account-choose-all-enti', 'The PDF covers the whole account; choose All entities to use it') : undefined}
+                onClick={() => downloadDocumentPdf('statement', selectedContact.id, currentWorkspaceId || 'default', `statement_${selectedContact.name || selectedContact.id}.pdf`, pdfScope)}
                 className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Download className="w-4 h-4" />
                 {reportText('r.download-pdf', 'Download PDF')}
               </button>
+              {type === 'customer' && (
+                <EmailStatementsButton
+                  scope={{ customerIds: [selectedContact.id], ...pdfScope }}
+                  label={reportText('r.email-statement', 'Email statement')}
+                  confirmText={reportText('r.email-this-statement-confirm', 'Email this statement (this period and entity) to the customer?')}
+                  className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold border border-[var(--line)] text-[var(--text)] hover:border-[var(--brass-line)] rounded-lg transition-colors disabled:opacity-50"
+                />
+              )}
             </>
           )}
           <button
@@ -378,7 +379,7 @@ columns={[
         </div>
       )}
 
-      {isPreviewOpen && selectedContact && scope && (
+      {isPreviewOpen && selectedContact && pdfScope && (
         <PdfPreviewModal
           isOpen={isPreviewOpen}
           onClose={() => setIsPreviewOpen(false)}
@@ -387,7 +388,7 @@ columns={[
           documentId={selectedContact.id}
           workspaceId={currentWorkspaceId || 'default'}
           filename={`statement_${selectedContact.name || selectedContact.id}.pdf`}
-          period={scope}
+          period={pdfScope}
         />
       )}
     </div>

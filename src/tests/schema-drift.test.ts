@@ -61,7 +61,9 @@ describe('Schema drift & index consistency guard (database rules)', () => {
       // PY-01 (audit #1002): owner opt-in to posting payroll, server-written (migration 20261123110000)
       'payrollPosting',
       // the plan's subscription as Stripe tells the server, server-written (migration 20261204100000)
-      'subscriptionStatus', 'planEndsAt', 'currentPeriodEnd', 'lastRenewedAt', 'lastDowngradedAt'
+      'subscriptionStatus', 'planEndsAt', 'currentPeriodEnd', 'lastRenewedAt', 'lastDowngradedAt',
+      // C-99: an entity's profile — legal name, tax ids, address, logo — server-written (migration 20261209120000)
+      'entityProfiles'
     ];
     for (const key of expectedWorkspaceKeys) {
       assert.ok(allowed.includes(key), `workspaces allowed fields missing '${key}'`);

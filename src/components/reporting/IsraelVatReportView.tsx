@@ -13,6 +13,7 @@ import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/u
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { printElementById } from '../../lib/printRoot';
+import TaxCapabilityNotice from './TaxCapabilityNotice';
 import { countedMixedBills, israelVatReturn, type IlVatDocument, type IlVatReturn } from '../../lib/tax/ilVatReturn';
 import { withEquipment } from '../../lib/tax/ilVatEquipment';
 import { ilVatRegistrations } from '../../lib/israelMonthJourney';
@@ -228,6 +229,8 @@ export function IsraelVatReportPanel({
     <section aria-label={reportText('r.israel-vat-report', 'Israel VAT Report')} className="p-4 space-y-4 min-w-0 max-w-5xl mx-auto">
       {/* H-7: print the VAT return without the application shell. */}
       <div id="israel-vat-return" data-print-root={embedded ? undefined : ''} className="space-y-4">
+      {/* C-55: printed alone, the return carries its capability line (the shell's badge is outside this sheet) */}
+      {!embedded && <TaxCapabilityNotice screenId="israel-vat-report" printOnly />}
       <div data-print-hide className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div className="flex items-center gap-3">
           <Receipt className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
@@ -254,7 +257,7 @@ export function IsraelVatReportPanel({
             disabled={!report || loading || partial || failedKeys.length > 0 || missingRegistration}
             onClick={() => {
               if (report) {
-                downloadCsv(`israel-vat-report-${report.startDate}-to-${report.endDate}.csv`, [...csvHeaders, 'Capability'], ilVatReportCsvRows(report).map(row => [...row, taxCapabilityCsvValue('israel-vat-report')]));
+                downloadCsv(`israel-vat-report-${report.startDate}-to-${report.endDate}.csv`, [...csvHeaders, 'Capability'], ilVatReportCsvRows(report, currency).map(row => [...row, taxCapabilityCsvValue('israel-vat-report')]));
               }
             }}
             className="min-h-11 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--panel)] text-sm flex items-center gap-2 disabled:opacity-50"

@@ -11,12 +11,12 @@ export function pgWorkspaceCommands() {
   assert.ok(connectionString, 'Only run against the test database');
   const db = new Firestore({ connectionString });
   return {
-    run(uid: string, workspaceId: string, name: string, input: Record<string, unknown>) {
+    run(uid: string, workspaceId: string, name: string, input: Record<string, unknown>, headers: Record<string, string> = {}) {
       const definition = commandRegistry.get(name);
       assert.ok(definition, `${name} must be registered`);
       const url = `/api/v1/commands/${name}`;
       const req = {
-        method: 'POST', url, originalUrl: url, headers: {}, params: {}, query: {},
+        method: 'POST', url, originalUrl: url, headers, params: {}, query: {},
         body: { workspaceId, input }, user: { uid, email: `${uid}@example.test`, aal: 'aal1' },
       } as unknown as Request;
       return runRegisteredCommand(req, { definition, workspaceId, input }, { getDb: () => db });

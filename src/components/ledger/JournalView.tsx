@@ -1,11 +1,12 @@
 import { RowTable } from '../ui/RowTable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Copy, Printer, Undo2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Copy, Paperclip, Printer, Undo2 } from 'lucide-react';
 import { JournalEntry } from '../../types';
 import { getLocalDateISO } from '../../lib/utils';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import PrintLayoutControl from '../reporting/PrintLayoutControl';
+import AttachmentsPanel from '../common/AttachmentsPanel';
 import { useReportText } from '../reporting/useReportText';
 
 /** A journal entry as the list shows it: what kind it is and how it relates to reversals. */
@@ -55,6 +56,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
   const [adjustingOnly, setAdjustingOnly] = useState(false);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  const [filesOpenId, setFilesOpenId] = useState<string | null>(null);
   const [reversing, setReversing] = useState<string | null>(null);
   const [reverseOn, setReverseOn] = useState(getLocalDateISO());
   const [reason, setReason] = useState('');
@@ -165,6 +167,16 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">reverses on {e.autoReverseOn}</span>}
                   </span>
                   <span className="font-mono font-semibold tabular-nums">{formatCurrency(debits(e))}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFilesOpenId(prev => (prev === e.id ? null : e.id))}
+                    aria-expanded={filesOpenId === e.id}
+                    aria-label={`Files for ${e.description || 'the entry'} on ${e.date}`}
+                    title="Attached files"
+                    className="p-1 text-[var(--muted)] hover:text-[var(--text)]"
+                  >
+                    <Paperclip className="w-4 h-4" aria-hidden="true" />
+                  </button>
                   {canEdit && e.kind === 'journal' && onDuplicate && (
                     <button type="button" onClick={() => onDuplicate(e)} title="A new entry with the same lines" aria-label={`Duplicate ${e.description || 'the entry'} of ${e.date}`}
                       className="p-1 text-[var(--muted)] hover:text-[var(--text)]"><Copy className="w-4 h-4" aria-hidden="true" /></button>
@@ -205,6 +217,17 @@ columns={[
 { header: reportText('r.credit', 'Credit'), headClassName: "text-right font-semibold", className: "text-right font-mono", cell: ({ line: l }) => (l.credit ? formatCurrency(l.credit) : '') }
 ]}
 />
+                )}
+                {filesOpenId === e.id && (
+                  <div className="ml-12 mr-4 mb-3 p-3 rounded-lg border border-[var(--line)] bg-[var(--panel)]">
+                    <AttachmentsPanel
+                      target={{
+                        collection: 'transactions',
+                        id: e.id,
+                        label: `Journal entry ${e.reference || e.description || e.date}`.trim(),
+                      }}
+                    />
+                  </div>
                 )}
               </li>
             );

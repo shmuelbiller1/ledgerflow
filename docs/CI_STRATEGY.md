@@ -15,6 +15,67 @@ In GitHub **Settings → Branches / Rules → Create ruleset** for `main`, requi
 
 Also prevent bypass by automated contributors and require branches to be up to date before merging, if the repository settings allow it. Branch protection is an owner setting and is **not** changed by this PR. Until it is enabled, a red GitHub Actions run may coexist with a merged commit.
 
+## Draft tier (owner, 9 Dec 2026)
+
+A **draft** pull request runs the quick tier on every push; marking it **ready for review** runs the full tier
+on the same commit, and every later push to a ready pull request runs the full tier again.
+
+| | Draft (quick) | Ready, `main`, by hand (full) |
+|---|---|---|
+| Lint, typecheck, database rules | yes | yes |
+| Unit suite (4 shards) and coverage gate | yes | yes |
+| Production build | when a bundle input changed | when a bundle input changed |
+| Browser tests | only the specs the change touched | all five shards (or the changed specs for a spec-only change) |
+| Time-zone and currency runs (12 jobs) | no | the unit tests the change reaches |
+| security-cross-engine | only when its spec changed | yes |
+| CodeQL, API fuzzing, SBOM | no | yes |
+
+Marking a draft ready does not repeat what already passed on that commit. A draft's runs have a concurrency
+group of their own, so marking it ready does not cancel the draft's run of the same commit (before 9 Dec it
+did, and the ready run then found nothing to reuse and ran everything again). The `reuse` job waits for that
+run to finish (up to 35 minutes); if its validate, all four unit shards and its build (when it ran) passed,
+the ready run's validate, unit shards and build report "skipped" and the coverage gate names that run, even
+if something else in the draft's run failed. The jobs the draft skipped (time zones, currencies, browsers)
+do not wait: they start at once. A push is a new commit, so it never reuses anything.
+
+GitHub cannot merge a draft, so every merge has passed the full tier. `scripts/ci-change-scope.mjs`
+(`applyTier`, `CI_TIER=quick`) decides; `node scripts/ci-change-scope.mjs --explain <files>` with
+`CI_TIER=quick` shows the quick plan.
+
+Why (measured 8 Dec, PR runs of CI): 72 runs, of which **38 were cancelled** by the next push to the same pull
+request, 12 failed and 22 passed. Every one of them started 27 jobs, about 140 runner-minutes, on a public
+repository that runs about 20 jobs at a time. Successful runs took a median of 21 minutes (11–49), most jobs
+waiting about 5 minutes for a runner. The intermediate pushes were the queue.
+
+## Nightly full tier and balanced browser shards (owner, 9 Dec 2026)
+
+**A push to main runs the quick set** (validate, the whole unit suite, the production build and its
+provenance record). The pull request that was merged already passed the full tier on itself merged with
+main, so a second full run on main only adds the case where another PR landed in between; the unit suite
+catches most of those. Each merge used to start about 27 jobs (about 140 runner-minutes) that queued in
+front of the open pull requests.
+
+**The full tier runs on main every night at 02:17 UTC** (`schedule`) and whenever someone presses
+Actions → CI → Run workflow. It has its own concurrency group, so a push to main does not cancel it. If
+it fails, the `nightly_report` job opens the issue "Nightly full CI failed on main" (or comments on the
+one already open) with the run and the failed jobs. **That issue is fixed before new work**: it is the
+first place a time-zone, currency or browser failure from a merge shows up.
+
+**Browser shards are balanced by measured time, not by test count.** `--shard=N/5` gave each shard the
+same number of tests, but on 9 Dec (run 48359703815) they held 36.8, 26.7, 23.7, 28.9 and 18.6 minutes of
+work: shard 1 took 10.5 minutes, shard 5 took 5.1, and the run waited for the slowest. Now each shard
+asks Playwright for the full list of chromium spec files, and `scripts/e2e-shard-plan.mjs` gives it its
+files from that list, longest first onto the lightest shard, weighted by `e2e/shard-timings.json`. On the
+same measurements every shard gets 26.9 minutes of work (about 7 minutes with four workers). Every listed
+file goes to exactly one shard (the five lists added up to all 1,188 tests in 169 files); a new spec with
+no measurement counts as the median. Refresh the timings now and then from a full run's
+`playwright-shard-N` artifacts:
+`node scripts/e2e-shard-plan.mjs --update-timings test-results/playwright-results-*.json`.
+
+**Measured and left alone:** the browser install takes 20 s per shard (42 s for three engines), mostly
+system packages a cache would not skip, and the cross-engine job takes about 2 minutes including its own
+45-second build; reusing the build job's output would make it wait for that job and finish later.
+
 ## What a change runs (measured 15 Nov 2026)
 
 One script decides, and the workflow only reads its outputs: `scripts/ci-change-scope.mjs` classifies

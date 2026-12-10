@@ -9,6 +9,8 @@ import { csvMoney, downloadCsv } from '../../lib/csvExport';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
+import { useUIStore } from '../../stores/useUIStore';
 import { suggestionsFrom } from '../../lib/inlineEdit';
 import { ACCOUNT_GROUP_INDENT_PX, accountGroupLayout, accountParentProblem, allowedParentAccounts, rowsInsideExpandedGroups } from '../../lib/accountGroups';
 import InlineEdit from '../ui/InlineEdit';
@@ -18,6 +20,11 @@ import { EmptyState } from '../ui/EmptyState';
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { saveChartAccount } from '../../lib/recordWrites';
 import { useReportText } from '../reporting/useReportText';
+import { useScopedRecord } from '../../hooks/useScopedRecord';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
+import { useLedgerStore } from '../../stores/useLedgerStore';
+import { isCollectionCapped } from '../../lib/ledgerCollections';
 
 /** Edit in place (I-22): one field of an account. System accounts keep their code (the database refuses it). */
 async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 'description' | 'category', value: string | number) {
@@ -54,7 +61,23 @@ interface ChartOfAccountsViewProps {
   onAddAccount?: () => void;
 }
 
-export default function ChartOfAccountsView({ accounts, searchTerm, formatCurrency, onDrillDown, onDeleteAccount, onAddAccount }: ChartOfAccountsViewProps) {
+export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm, formatCurrency, onDrillDown, onDeleteAccount, onAddAccount }: ChartOfAccountsViewProps) {
+  const requestedAccount = useUIStore(s => s.focusRecord?.type === 'account' ? s.focusRecord.id : null);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const actor = useAuthStore(s => s.user?.uid || '');
+  const guest = useAuthStore(s => s.isGuest && !s.user);
+  const loadedWorkspace = useDataNeedsStore(s => s.loadedWorkspaceId);
+  const loaded = useDataNeedsStore(s => s.loaded.accounts);
+  const failed = useDataNeedsStore(s => s.failed.accounts);
+  const retryAccounts = useDataNeedsStore(s => s.retry);
+  const capped = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'accounts'));
+  const current = !!workspaceId && loadedWorkspace === workspaceId && (guest || !!actor);
+  // Never use a previous book's rows to satisfy a link while the new book is loading.
+  const accounts = React.useMemo(() => requestedAccount ? (current && (loaded || guest) && !failed ? allAccounts.filter(a => a.workspaceId === workspaceId) : []) : allAccounts,
+    [allAccounts, requestedAccount, current, workspaceId, loaded, guest, failed]);
+  const listedAccount = requestedAccount ? accounts.find(a => a.id === requestedAccount) : undefined;
+  const direct = useScopedRecord<ChartAccount>({ enabled: Boolean(requestedAccount && current && loaded && !failed && capped && !listedAccount),
+    collection: 'chartAccounts', id: requestedAccount || '', workspaceId, sessionKey: guest ? 'guest' : actor });
   const reportText = useReportText();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [showOptionsId, setShowOptionsId] = useState<string | null>(null);
@@ -85,6 +108,26 @@ export default function ChartOfAccountsView({ accounts, searchTerm, formatCurren
     () => rowsInsideExpandedGroups(accountGroupLayout(listed, byCode).filter(row => row.kind === 'account'), expandedIds),
     [listed, expandedIds]
   );
+  const revealedAccount = React.useRef<string | null>(null);
+  const revealKey = requestedAccount ? JSON.stringify([workspaceId, actor, guest, requestedAccount]) : null;
+  React.useEffect(() => {
+    if (!requestedAccount || !revealKey) { revealedAccount.current = null; return; }
+    if (revealedAccount.current === revealKey) return;
+    const account = accounts.find(a => a.id === requestedAccount);
+    if (!account) return;
+    // Defer navigation until after this render; cleanup rejects a stale link or book.
+    let active = true;
+    const layout = accountGroupLayout(accounts, byCode).find(row => row.kind === 'account' && row.member.id === requestedAccount);
+    queueMicrotask(() => {
+      if (!active) return;
+      revealedAccount.current = revealKey;
+      if (account.isArchived) setShowArchived(true);
+      if (layout?.collapsedBy.length) setExpandedIds(previous => new Set([...previous, ...layout.collapsedBy]));
+    });
+    return () => { active = false; };
+  }, [requestedAccount, accounts, revealKey]);
+  const focusedAccount = useRecordFocus('account', { ready: (direct.status === 'found' && Boolean(direct.record)) || (searchTerm === '' && rows.some(row => row.member.id === requestedAccount)) });
+
   /** The parents this account may sit inside: archived accounts are not offered, a saved one stays shown. */
   const parentOptions = (account: ChartAccount) => {
     const allowed = allowedParentAccounts(accounts.filter(a => !a.isArchived), account);
@@ -103,6 +146,17 @@ export default function ChartOfAccountsView({ accounts, searchTerm, formatCurren
 
   return (
     <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/85 shadow-3xs overflow-hidden">
+      {capped && <p role="status" className="m-3 text-sm text-[var(--muted)]">Only part of the chart is loaded; the list and its export are incomplete.</p>}
+      {requestedAccount && (!current || (!loaded && !failed) || direct.status === 'loading') && <p role="status" className="m-3">Loading the linked account…</p>}
+      {requestedAccount && current && failed && <div role="status" className="m-3">The chart could not be loaded. <button type="button" onClick={() => retryAccounts('accounts')}>Try again</button></div>}
+      {requestedAccount && current && direct.status === 'error' && <div role="status" className="m-3">The linked account could not be checked. <button type="button" onClick={direct.retry}>Try again</button></div>}
+      {requestedAccount && current && !failed && (direct.status === 'missing' || (!!loaded && !capped && !listedAccount)) && <p role="status" className="m-3">That account was not found in these books.</p>}
+      {direct.status === 'found' && direct.record && <section id={recordElementId('account', direct.record.id)} aria-current="true" className="m-3 rounded-lg border border-[var(--brass-line)] p-4">
+        <p className="text-xs font-semibold">Linked account · outside the loaded chart</p>
+        <p className="font-bold">{direct.record.code} · {direct.record.name}</p>
+        <p className="text-sm">{direct.record.type}{direct.record.isArchived ? ' · Archived' : ''}</p>
+        <p className="text-sm text-[var(--muted)]">Balance and account actions are unavailable here because the chart is incomplete.</p>
+      </section>}
       {(archivedCount > 0 || listed.length > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-2 m-3">
           <div>
@@ -144,11 +198,12 @@ rows={(searchTerm === '' ? rows : accountGroupLayout(filteredFlat.map(account =>
 return { row, account, depth, hasChildren, isExpanded, parent }; })}
 rowKey={({ account }) => account.id}
 rowHeaderClassName={'font-normal text-start'}
-rowClassName={({ depth }) => cn(
+rowClassName={({ depth, account }) => cn(
           "group hover:bg-[var(--ink)] transition-colors cursor-pointer border-b border-[var(--line)]",
-          depth > 0 && "bg-[var(--ink)]/20"
+          depth > 0 && "bg-[var(--ink)]/20", focusedAccount === account.id && 'ring-2 ring-inset ring-[var(--brass)]'
         )}
-emptyRow={accounts.length === 0 ? <tr>
+rowProps={({ account }) => ({ id: recordElementId('account', account.id), 'aria-current': focusedAccount === account.id ? 'true' : undefined })}
+emptyRow={accounts.length === 0 && !requestedAccount && !capped ? <tr>
                 <td colSpan={6}>
                   <EmptyState
                     title="No accounts yet"

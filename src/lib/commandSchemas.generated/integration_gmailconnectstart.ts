@@ -9,7 +9,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "minLength": 1,
       "maxLength": 2048
     },
-    "displayName": COMMAND_SCHEMA_PARTS.part107
+    "displayName": COMMAND_SCHEMA_PARTS.part109
   },
   "required": [
     "callbackUrl"

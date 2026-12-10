@@ -7,7 +7,7 @@
  * Pure: the Stock history window and the nightly check read it.
  */
 
-export type StockMoveKind = 'sale' | 'sale-reversal' | 'return' | 'return-reversal' | 'purchase' | 'purchase-reversal' | 'purchase-return' | 'purchase-return-reversal' | 'opening' | 'adjustment' | 'count' | 'manual-cogs' | 'transfer-out' | 'transfer-in' | 'revaluation' | 'cost-repost' | 'landed-cost';
+export type StockMoveKind = 'sale' | 'sale-reversal' | 'return' | 'return-reversal' | 'purchase' | 'purchase-reversal' | 'purchase-return' | 'purchase-return-reversal' | 'opening' | 'adjustment' | 'count' | 'manual-cogs' | 'transfer-out' | 'transfer-in' | 'revaluation' | 'cost-repost' | 'landed-cost' | 'consignment-in' | 'consignment-return';
 
 export interface StockMove {
   id?: string;
@@ -27,7 +27,7 @@ export interface StockMove {
   /** M-21 step 2: a receipt's actual cost, beside the standard value it posted at (the average-cost basis) */
   actualValueCents?: number;
   transactionId?: string | null;
-  documentType?: 'invoice' | 'credit-note' | 'adjustment' | 'import' | 'delivery' | 'bill' | 'vendor-credit';
+  documentType?: 'invoice' | 'credit-note' | 'adjustment' | 'import' | 'delivery' | 'bill' | 'vendor-credit' | 'consignment';
   documentId?: string;
   /** the order the moves happened in: the time written, then the place in that write */
   seq: string;
@@ -37,6 +37,8 @@ export interface StockMove {
   documentLine?: number;
   /** DIM-2 phase 2: the vendor on a purchase or a return to the vendor, as the entry named it */
   vendorId?: string;
+  /** BF-05 phase 2: present on supplier-owned consigned stock moves (excluded from owned Inventory valuation & quantityAtHand) */
+  ownedBy?: { vendorId: string };
   /** DIM-2 phase 2: for units sent back to a vendor, the bill they came in on */
   sourceBillId?: string;
   /** DIM-2 phase 3: the customer the units went to (or came back from), as the entry named it */
@@ -76,7 +78,18 @@ export const STOCK_MOVE_LABEL: Record<StockMoveKind, string> = {
   'cost-repost': 'Cost corrected (repost)',
   // EG-6: freight, duty… landed on received goods (or its undo); no units move (quantity 0, the value change)
   'landed-cost': 'Landed cost added',
+  // BF-05 phase 2: supplier-owned consignment received or returned (never part of owned Inventory)
+  'consignment-in': 'Consignment received',
+  'consignment-return': 'Consignment returned',
 };
+
+/** BF-05 phase 2: true when a stock move belongs to a consignor supplier rather than owned Inventory. */
+export const isSupplierOwnedMove = (m: Pick<StockMove, 'ownedBy'> | null | undefined): boolean =>
+  Boolean(m?.ownedBy?.vendorId);
+
+/** BF-05 phase 2: strictly owned stock moves, excluding supplier-owned consignment movements. */
+export const ownedStockMoves = <T extends Pick<StockMove, 'ownedBy'>>(moves: T[]): T[] =>
+  (moves || []).filter(m => !isSupplierOwnedMove(m));
 
 /** W-01: the stock with no location (made before locations were used, or never placed). */
 export const NO_LOCATION = '';
@@ -122,7 +135,7 @@ export function datedMoves(moves: StockMove[]): StockMove[] {
  * history (made before W-02, or never moved) have nothing to explain.
  */
 export function stockHistoryProblem(item: { name?: string; quantityAtHand?: number }, moves: StockMove[]): string | null {
-  const ordered = orderedMoves(moves);
+  const ordered = orderedMoves(ownedStockMoves(moves));
   if (ordered.length === 0) return null;
   for (let i = 1; i < ordered.length; i += 1) {
     if (round6(ordered[i].quantityBefore) !== round6(ordered[i - 1].quantityAfter)) {
@@ -140,10 +153,11 @@ export function stockHistoryProblem(item: { name?: string; quantityAtHand?: numb
 /**
  * W-01: how many units are at each location, from the history. Stock the history starts with (from
  * before it was kept) and moves without a location count as "no location". The total is the item's
- * quantity on hand when the history explains it.
+ * quantity on hand when the history explains it. Supplier-owned consigned moves (`ownedBy.vendorId`)
+ * are excluded so owned stock and consigned stock never mix.
  */
 export function stockByLocation(moves: StockMove[]): Map<string, number> {
-  const ordered = orderedMoves(moves);
+  const ordered = orderedMoves(ownedStockMoves(moves));
   const at = new Map<string, number>();
   if (ordered.length === 0) return at;
   const add = (where: string, n: number) => at.set(where, round6((at.get(where) || 0) + n));
@@ -181,7 +195,7 @@ export interface ItemDetails {
  */
 export function itemDetails(moves: StockMove[], startDate: string, endDate: string): ItemDetails[] {
   const byItem = new Map<string, StockMove[]>();
-  for (const m of moves) byItem.set(m.itemId, [...(byItem.get(m.itemId) || []), m]);
+  for (const m of ownedStockMoves(moves)) byItem.set(m.itemId, [...(byItem.get(m.itemId) || []), m]);
   const out: ItemDetails[] = [];
   for (const [itemId, list] of byItem) {
     const ordered = datedMoves(list).filter(m => String(m.date).slice(0, 10) <= endDate);
@@ -263,7 +277,7 @@ const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:0
  */
 export function stockAging(moves: StockMove[], asOf: string): StockAge[] {
   const byItem = new Map<string, StockMove[]>();
-  for (const m of moves) byItem.set(m.itemId, [...(byItem.get(m.itemId) || []), m]);
+  for (const m of ownedStockMoves(moves)) byItem.set(m.itemId, [...(byItem.get(m.itemId) || []), m]);
   const out: StockAge[] = [];
   for (const [itemId, list] of byItem) {
     // the quantities of the day, from the whole history (a move written later but dated earlier counts on its date)

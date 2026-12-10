@@ -10,6 +10,7 @@ import {
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { writeServerAuditLog } from './auditLogService';
 import { notify } from './notificationService';
+import { commandStageId } from '../db/pg/commandStage';
 import { maskCardNumbers } from '../../lib/cardNumberMask';
 
 /**
@@ -56,7 +57,7 @@ export async function askQuery(
       throw new QueryError(409, `This entry already has ${MAX_OPEN_PER_ENTRY} open questions; close one first`);
     }
     const now = new Date().toISOString();
-    const id = `cq_${crypto.randomBytes(10).toString('hex')}`;
+    const id = commandStageId(db, 'clientQueries', () => `cq_${crypto.randomBytes(10).toString('hex')}`);
     const data: Omit<ClientQuery, 'id'> = {
       workspaceId: input.workspaceId,
       transactionId: input.transactionId,

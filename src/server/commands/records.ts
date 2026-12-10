@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { trimmedNonempty, trimmedLabel120, z } from '../../lib/validation';
+
 import { HttpError } from '../auth/requestUser';
 import { EDITABLE_RECORD_COLLECTIONS, editableRecordFields, sameRecordValue } from '../../lib/editableRecords';
 import { editableValueProblem, recordValueAt } from '../../lib/editableValues';
@@ -29,7 +30,7 @@ import type { CommandContext, CommandDefinition } from './types';
  * prices and the statuses of documents are absent from the table; those belong to the command that owns them
  * (`invoice.update`, `estimate.status`, `inventoryitem.field`, …).
  */
-const idSchema = z.string().trim().min(1).max(400).refine(id => !id.includes('/'), 'Id cannot contain a slash');
+const idSchema = trimmedNonempty.max(400).refine(id => !id.includes('/'), 'Id cannot contain a slash');
 
 /** A field's value: text, a planning amount, an on/off, a whole list (a label's aliases) or an explicit empty. */
 const fieldValue = z.union([
@@ -40,7 +41,7 @@ const fieldValue = z.union([
   z.array(z.string().max(400)).max(200),
 ]);
 const PROTOTYPE_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
-const fieldPath = z.string().trim().min(1).max(120)
+const fieldPath = trimmedLabel120
   .refine(path => path.split('.').every(part => !PROTOTYPE_SEGMENTS.has(part)), 'A field path cannot name a prototype key');
 
 export const recordFieldsInput = z.object({

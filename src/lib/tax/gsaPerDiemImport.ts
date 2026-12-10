@@ -58,7 +58,8 @@ const findColumn = (header: string[], test: (name: string) => boolean) => header
 function moneyCents(cell: string, what: string, row: number): number {
   const cleaned = cell.trim().replace(/^\$/, '').replace(/,/g, '');
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) throw new Error(`Row ${row}: the ${what} "${cell.trim()}" is not a dollar amount`);
-  const cents = Math.round(Number(cleaned) * 100);
+  // currency-fixed: USD (this is the GSA's own published per diem file, which is in US dollars)
+  const cents = Math.round(Number(cleaned) * 100); // currency-fixed: USD (GSA file)
   if (cents <= 0 || cents > 1_000_000) throw new Error(`Row ${row}: the ${what} "${cell.trim()}" is outside $0.01–$10,000 — check the file is the GSA per diem rates file`);
   return cents;
 }
@@ -177,7 +178,8 @@ export function readGsaPerDiemCsv(content: string, options: { fiscalYear?: numbe
       const existing = byKey.get(key);
       if (existing) {
         if (existing.mieCents !== mieCents) {
-          throw new Error(`Row ${rowNo}: ${destination}, ${state} has two different M&IE rates ($${(existing.mieCents / 100).toFixed(2)} and $${(mieCents / 100).toFixed(2)}) — the GSA file sets one M&IE per locality, so the file is not read`);
+          // currency-fixed: USD (the GSA file's own dollars, quoted back to the person)
+          throw new Error(`Row ${rowNo}: ${destination}, ${state} has two different M&IE rates ($${(existing.mieCents / 100).toFixed(2)} and $${(mieCents / 100).toFixed(2)}) — the GSA file sets one M&IE per locality, so the file is not read`); // currency-fixed: USD (GSA file)
         }
         existing.seasons.push(season);
       } else {
@@ -226,7 +228,8 @@ export function gsaLocalitiesToPerDiemRows(localities: GsaLocality[], retrieved:
   return localities.map(l => {
     const lodging = l.seasons.map(s => s.lodgingCents).filter((c): c is number => c !== null);
     const lodgingNote = lodging.length
-      ? ` Lodging is separate (cap $${(Math.min(...lodging) / 100).toFixed(0)}${Math.max(...lodging) !== Math.min(...lodging) ? `–$${(Math.max(...lodging) / 100).toFixed(0)} by season` : ''} a night).`
+      // currency-fixed: USD (the GSA's US lodging cap, quoted in dollars)
+      ? ` Lodging is separate (cap $${(Math.min(...lodging) / 100).toFixed(0)}${Math.max(...lodging) !== Math.min(...lodging) ? `–$${(Math.max(...lodging) / 100).toFixed(0)} by season` : ''} a night).` // currency-fixed: USD (GSA file)
       : ' Lodging is separate.';
     return {
       country: 'US',
@@ -236,6 +239,7 @@ export function gsaLocalitiesToPerDiemRows(localities: GsaLocality[], retrieved:
       validFrom: `${l.fiscalYear - 1}-10-01`,
       validTo: `${l.fiscalYear}-09-30`,
       source: { authority: 'U.S. General Services Administration', url: GSA_PER_DIEM_FILES_URL, retrieved, status: 'calculation' },
+      // currency-fixed: USD (GSA rates are dollars; the 75% first/last-day M&IE is too)
       note: `FY${l.fiscalYear} locality (${l.county}) read from the GSA per diem rates file.${lodgingNote} The first and last day of travel are 75% ($${((l.mieCents * 3 / 4) / 100).toFixed(2)}).`,
     };
   });
@@ -248,8 +252,9 @@ export function gsaLocalitiesCsvRows(localities: GsaLocality[], retrieved: strin
     const lodging = l.seasons.map(s => s.lodgingCents).filter((c): c is number => c !== null);
     return [
       String(l.fiscalYear), l.state, l.destination, l.county,
-      (l.mieCents / 100).toFixed(2),
-      lodging.length ? [...new Set(lodging)].map(c => (c / 100).toFixed(2)).join(' / ') : '',
+      // currency-fixed: USD (the GSA file's columns are dollars)
+      (l.mieCents / 100).toFixed(2), // currency-fixed: USD (GSA file)
+      lodging.length ? [...new Set(lodging)].map(c => (c / 100).toFixed(2)).join(' / ') : '', // currency-fixed: USD (GSA file)
       `U.S. General Services Administration, ${GSA_PER_DIEM_FILES_URL}`, retrieved,
     ];
   });

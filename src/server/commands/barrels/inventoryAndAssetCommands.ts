@@ -3,6 +3,7 @@ import { ASSET_COMMANDS, assetCostAdditionCommand } from '../assets';
 import {
   inventoryAdjustCommand,
   inventoryCogsCommand,
+  inventoryConsignmentMoveCommand,
   inventoryCountCommand,
   inventoryDeliverCommand,
   inventoryLandedCostCommand,
@@ -36,6 +37,7 @@ export const INVENTORY_AND_ASSET_COMMANDS: readonly AnyCommandDefinition[] = [
   inventoryReturnCommand,
   inventoryUndoDeliveryCommand,
   inventoryTransferCommand,
+  inventoryConsignmentMoveCommand,
   inventoryStockClosingCommand,
   inventoryLandedCostCommand,
   inventoryLandedCostUndoCommand,

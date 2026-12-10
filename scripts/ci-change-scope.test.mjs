@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import {
-  classifyChangedPaths, isDocsOnlyChangedPaths, planJobs, formatPlan, isBrowserSpecPath, isDocumentationPath, BUNDLE_INVARIANT_TESTS,
+  classifyChangedPaths, applyTier, isDocsOnlyChangedPaths, planJobs, formatPlan, isBrowserSpecPath, isDocumentationPath, BUNDLE_INVARIANT_TESTS,
 } from './ci-change-scope.mjs';
 
 const M = path => ({ status:'M', path });
@@ -62,7 +62,9 @@ const cases = [
 for (const [files, mode, docs, specs, build] of cases) {
   test('classifies ' + (files.map(f=>f.path).join(', ') || 'no paths'), () => {
     const result = classifyChangedPaths(files);
-    assert.deepEqual(result, { docs_only: docs, browser_mode: mode, targeted_specs: specs, build_mode: build });
+    const { docs_only, browser_mode, targeted_specs, build_mode, tier } = result;
+    assert.deepEqual({ docs_only, browser_mode, targeted_specs, build_mode }, { docs_only: docs, browser_mode: mode, targeted_specs: specs, build_mode: build });
+    assert.equal(tier, 'full', 'without CI_TIER every change runs the full tier');
     assert.equal(isDocsOnlyChangedPaths(files), docs);
   });
 }
@@ -74,7 +76,7 @@ test('CLI parses NUL-delimited Git change-status records', () => {
     assert.equal(run.status, 0, run.stderr);
     assert.equal(run.stdout, 'docs_only=' + docs + '\n' +
       'browser_mode=' + mode + '\n' + 'targeted_specs=' + JSON.stringify(specs) + '\n' +
-      'build_mode=' + build + '\n');
+      'build_mode=' + build + '\n' + 'tier=full\n');
   }
 });
 
@@ -104,9 +106,9 @@ test('the plan answers "what runs for this change" without reading the YAML', ()
   const docs = runs([M('docs/PLAN.md')]);
   assert.deepEqual([...docs].sort(), ['changes', 'docs_checks', 'e2e']);
   const unitOnly = runs([M('src/tests/posting.test.ts')]);
-  assert.deepEqual([...unitOnly].sort(), ['changes', 'e2e', 'timezones', 'unit', 'unit_gate', 'validate']);
+  assert.deepEqual([...unitOnly].sort(), ['changes', 'currencies', 'e2e', 'timezones', 'unit', 'unit_gate', 'validate']);
   const specOnly = runs([M('e2e/reports.spec.ts')]);
-  assert.deepEqual([...specOnly].sort(), ['changes', 'e2e', 'e2e_targeted', 'timezones', 'unit', 'unit_gate', 'validate']);
+  assert.deepEqual([...specOnly].sort(), ['changes', 'currencies', 'e2e', 'e2e_targeted', 'timezones', 'unit', 'unit_gate', 'validate']);
   const source = runs([M('src/App.tsx')]);
   for (const job of ['build', 'e2e_shards', 'unit', 'timezones', 'validate']) assert.ok(source.has(job), job);
   const text = formatPlan(classifyChangedPaths([M('src/App.tsx')]));
@@ -181,4 +183,96 @@ test('docs-only pushes to main skip CI, CodeQL and API fuzzing, and run the doc 
   for (const path of samples) {
     assert.equal(ignored.some(g => globMatches(g, path)), isDocumentationPath(path), path);
   }
+});
+
+test('a draft pull request runs the quick tier: no time-zone, currency or full browser runs', () => {
+  const runs = (files, tier) => new Set(planJobs(applyTier(classifyChangedPaths(files), tier))
+    .filter(step => step.runs).flatMap(step => step.jobs));
+  const source = runs([M('src/App.tsx')], 'quick');
+  for (const job of ['validate', 'unit', 'unit_gate', 'build', 'e2e']) assert.ok(source.has(job), job);
+  for (const job of ['timezones', 'currencies', 'e2e_shards', 'e2e_targeted', 'security_cross_engine']) assert.ok(!source.has(job), job);
+  // a draft that changes code and a spec still runs that spec
+  const withSpec = applyTier(classifyChangedPaths([M('src/App.tsx'), M('e2e/reports.spec.ts'), D('e2e/old.spec.ts')]), 'quick');
+  assert.equal(withSpec.browser_mode, 'targeted');
+  assert.deepEqual(withSpec.targeted_specs, ['e2e/reports.spec.ts']);
+  assert.ok(runs([M('src/App.tsx'), M('e2e/cross-engine-security.spec.ts')], 'quick').has('security_cross_engine'));
+  // docs stay docs, and the build decision does not change
+  assert.deepEqual([...runs([M('docs/PLAN.md')], 'quick')].sort(), ['changes', 'docs_checks', 'e2e']);
+  assert.equal(applyTier(classifyChangedPaths([M('src/App.tsx')]), 'quick').build_mode, 'full');
+  // anything but "quick" is the full tier, and an unreadable diff stays full
+  assert.equal(applyTier(classifyChangedPaths([M('src/App.tsx')]), 'nonsense').browser_mode, 'full');
+  assert.ok(runs([M('src/App.tsx')], undefined).has('timezones'));
+});
+
+test('the CLI reads CI_TIER for the quick tier', () => {
+  const cli = new URL('./ci-change-scope.mjs', import.meta.url);
+  const run = spawnSync(process.execPath, [cli.pathname], { input: 'M\0src/App.tsx\0M\0e2e/a.spec.ts\0', encoding: 'utf8', env: { ...process.env, CI_TIER: 'quick' } });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout, 'docs_only=false\nbrowser_mode=targeted\ntargeted_specs=["e2e/a.spec.ts"]\nbuild_mode=full\ntier=quick\n');
+});
+
+test('the workflow wires the tier: drafts are quick, and marking ready starts the full run', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /pull_request:\n(?:\s+#.*\n)*\s+types: \[opened, synchronize, reopened, ready_for_review\]/);
+  assert.match(workflow, /CI_TIER: \$\{\{ github\.event\.pull_request\.draft && 'quick' \|\| 'full' \}\}/);
+  for (const job of ['timezones', 'currencies']) {
+    const block = workflow.split(new RegExp(`^  ${job}:$`, 'm'))[1].split(/^ {2}[a-z_]+:$/m)[0];
+    assert.match(block, /needs\.changes\.outputs\.tier == 'full'/, `${job} waits for the full tier`);
+  }
+});
+
+test('marking a draft ready does not repeat what passed on the same commit', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const job = name => workflow.split(new RegExp(`^  ${name}:$`, 'm'))[1].split(/^ {2}[a-z_]+:$/m)[0];
+  const reuse = job('reuse');
+  // only on ready_for_review: a push is a new commit
+  assert.match(reuse, /if: \$\{\{ github\.event_name == 'pull_request' && github\.event\.action == 'ready_for_review' && needs\.changes\.outputs\.docs_only != 'true' \}\}/);
+  // the draft's run of this exact head commit is not cancelled by marking ready (a group of its own)...
+  assert.match(workflow, /group: ci-.*\$\{\{ github\.event\.pull_request\.draft && '-draft' \|\| '' \}\}/);
+  // ...so this job waits for it, then takes the jobs that passed in it even if something else there failed
+  assert.match(reuse, /head_sha=\$HEAD&event=pull_request&per_page=10/);
+  assert.doesNotMatch(reuse, /status=success/);
+  assert.match(reuse, /select\(\.id != \$SELF\)/);
+  assert.match(reuse, /\[ "\$STATUS" = completed \] && break/);
+  assert.match(reuse, /\[ "\$PASSED" = 5 \] && \{ \[ "\$BUILD" = success \]/);
+  assert.match(reuse, /continue-on-error: true/);
+  assert.match(reuse, /permissions:\n {6}actions: read/);
+  // what it stands in for; the runs the draft skipped do not wait for it
+  for (const name of ['validate', 'unit', 'build']) {
+    assert.match(job(name), /^    needs: \[changes, reuse\]$/m, name);
+    assert.match(job(name), /^    if: .*needs\.reuse\.outputs\.reuse_run == ''/m, name);
+  }
+  for (const name of ['timezones', 'currencies', 'e2e_shards', 'security_cross_engine']) {
+    assert.doesNotMatch(job(name), /reuse/, name);
+    assert.match(job(name), /^    needs: changes$/m, name);
+  }
+  assert.match(job('unit_gate'), /if \[ -n "\$REUSE_RUN" \]; then/);
+  assert.doesNotMatch(workflow, /needs\.changes\.outputs\.reuse_run/);
+});
+
+test('a push to main runs the quick set; the full tier runs nightly and by hand, and a nightly failure opens an issue', () => {
+  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  // the push branch comes before the "everything" branch for schedule and workflow_dispatch
+  const push = ci.indexOf(`if [ "$EVENT" = push ]; then`);
+  const other = ci.indexOf(`if [ "$EVENT" != pull_request ]; then`);
+  assert.ok(push > 0 && other > push, 'the push case is decided first');
+  assert.ok(ci.includes(String.raw`printf 'docs_only=false\nbrowser_mode=skip\ntargeted_specs=[]\nbuild_mode=full\ntier=quick\n'`), 'push: quick, no browsers, build runs');
+  assert.ok(ci.slice(other).includes(String.raw`printf 'docs_only=false\nbrowser_mode=full\ntargeted_specs=[]\nbuild_mode=full\ntier=full\n'`), 'nightly and by hand: everything');
+  assert.match(ci, /\n  schedule:\n(?:\s+#.*\n)*\s+- cron: '17 2 \* \* \*'/);
+  // a push to main must not cancel the nightly (or by-hand) full run
+  assert.match(ci, /group: ci-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}\$\{\{ \(github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\) && '-full' \|\| '' \}\}/);
+  // the quick tier skips time zones and currencies (they need tier == 'full'); browsers skip on browser_mode
+  for (const job of ['timezones', 'currencies']) {
+    const block = ci.slice(ci.indexOf(`\n  ${job}:`), ci.indexOf('\n  ', ci.indexOf(`\n  ${job}:`) + 4));
+    assert.ok(ci.slice(ci.indexOf(`\n  ${job}:`)).split('\n').slice(0, 6).join('\n').includes(`needs.changes.outputs.tier == 'full'`), `${job} needs the full tier ${block.length}`);
+  }
+  const report = ci.slice(ci.indexOf('\n  nightly_report:'));
+  assert.match(report, /if: \$\{\{ always\(\) && github\.event_name == 'schedule' && /);
+  assert.match(report, /permissions:\n\s+issues: write\n/);
+  for (const job of ['validate', 'unit', 'build', 'timezones', 'currencies', 'e2e_shards', 'e2e', 'security_cross_engine']) {
+    assert.match(report, new RegExp(`needs: \\[[^\\]]*\\b${job}\\b`), `the report waits for ${job}`);
+  }
+  // the only job that may write anything other than the build's provenance record
+  const writers = [...ci.matchAll(/^\s+(issues|contents|pull-requests|packages|actions): write$/gm)].map(m => m[1]);
+  assert.deepEqual(writers, ['issues']);
 });

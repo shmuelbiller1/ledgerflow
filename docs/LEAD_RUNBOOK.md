@@ -42,9 +42,12 @@ the test refuses any rise), push. Fix recipes:
 
 ## Rules that never change
 
-- **One owner for money.** Posting, tax calculation, payroll calculation and database changes belong
-  to the lead (or the money lane, when one is named in COORDINATION). Helper AIs never change how
-  money is calculated or posted; they build tables, screens, reports, imports and tests.
+- **Each agent owns its whole task; the lead checks it** (owner, 9 Dec 2026). An agent builds every
+  layer its task needs, posting, tax, payroll and database changes included, with worked-figure tests.
+  A PR that changes money, posting, tax, stock, authorization or the database lists what to check under
+  "Needs independent audit" and merges only after an audit by the lead or another agent that did not
+  write it. The lead keeps architecture, coordination, merging, live migrations and release integrity
+  (`AGENTS.md` "You own your whole task").
 - **Done means on a screen.** A library nobody can reach is not done.
 - **Main stays green.** A red main is fixed before anything else.
 - **No secrets in the repository; no real customer data in tests or issues.**
@@ -71,6 +74,6 @@ main; the lead merges it in step 2. Never fix a `money` issue unless you are the
 
 ## When the lead role moves to another AI
 
-Read, in order: this file, `CLAUDE.md` / `AGENTS.md`, `docs/PLAN.md`, the last 30 lines of
-`docs/COORDINATION.md` (Messages), `docs/FOR_YOU.md` sections A–B. Post one line under Messages:
+Read, in order: this file, `CLAUDE.md` / `AGENTS.md`, `docs/PLAN.md`, the newest files in
+`docs/coordination/messages/`, `docs/FOR_YOU.md` sections A–B. Write a message file there:
 "AI #N is lead from <date>". Keep the same files and rules; nothing here is Claude-specific.

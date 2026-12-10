@@ -20,7 +20,7 @@ import {
   updateBankLineCommandInput,
 } from '../../commands/reconciliations';
 import type { CommandExecutionOutcome, CommandInvocation } from '../../commands/types';
-import { z } from 'zod';
+import { z } from '../../../lib/validation';
 import { errorMessage, requestUser } from '../../auth/requestUser';
 import type { ExternalBankLine } from './helpers';
 

@@ -8,10 +8,10 @@ import { Firestore } from '../server/db/firestore';
 import type { UserRequest } from '../server/auth/requestUser';
 import { openSandbox, reviewSandbox } from '../server/commands/sandboxReview';
 
-const admitted = ['workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete'];
+const admitted = ['workspace.branding', 'workspace.brandingprofiles', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.openingbalances', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete', 'workspace.standardcosting'];
 test('only the individually reviewed workspace commands enter the sandbox', () => {
   assert.deepEqual(stepCommandNames().filter(name => name.startsWith('workspace.')), admitted);
-  for (const name of ['workspace.addmember', 'workspace.updaterole', 'workspace.restorebackup', 'workspace.openingbalances']) {
+  for (const name of ['workspace.addmember', 'workspace.updaterole', 'workspace.restorebackup']) {
     assert.throws(() => stepCommand(name), { code: 'SANDBOX_COMMAND_UNAVAILABLE' }, name);
   }
   const workspace = { uid: 'o', members: ['o', 'b', 'v'], roles: { b: 'bookkeeper', v: 'viewer' } };
@@ -58,16 +58,11 @@ describe('workspace steps use a real sandbox transaction', { skip: !url && 'LF_T
     assert.ok(!draftableCommands({ uid: a.owner.uid, members: [a.owner.uid] }, a.owner).some(command => command.name === 'journal.intercompany'));
   });
 
-  test('independent-transaction contact and template commands are not offered until they can draft safely', async t => {
+  test('independent-transaction contact commands are not offered until they can draft safely', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-nested-tx', tables: ['documents', 'customers'] });
     const calls = [
       ['contact.delete', { side: 'customer', id: f.id('customer') }],
       ['contact.merge', { side: 'customer', keepId: f.id('keep'), mergeId: f.id('duplicate') }],
-      ['journaltemplate.remove', { templateId: f.id('template') }],
-      ['journaltemplate.save', { name: 'Rent', lines: [
-        { accountId: f.id('bank'), debitCents: 100, creditCents: 0 },
-        { accountId: f.id('rent'), debitCents: 0, creditCents: 100 },
-      ] }],
     ] as const;
     for (const [command, input] of calls) await assert.rejects(f.add(command, input), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
     assert.equal((await f.change({ kind: 'review' })).steps.length, 0);

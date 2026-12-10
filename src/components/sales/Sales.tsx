@@ -156,7 +156,7 @@ export default function Sales() {
 
   const customerBalances = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const row of computeCustomerBalanceSummary(customers || [], invoices || [], payments || [], creditNotes || [], undefined, undefined, undefined, homeCurrency)) {
+    for (const row of computeCustomerBalanceSummary(customers || [], invoices || [], payments || [], creditNotes || [], homeCurrency)) {
       map[row.customerId] = row.balanceCents;
     }
     return map;
@@ -467,6 +467,7 @@ export default function Sales() {
       <>
         <InvoiceRecordPage
           invoiceId={focusedInvoiceId}
+          scopedLink
           onBack={() => clearFocusRecord()}
           onEdit={inv => { setNewInvoiceFor(inv); setIsInvoiceModalOpen(true); }}
           onSendEmail={inv => setEmailInvoice(inv)}

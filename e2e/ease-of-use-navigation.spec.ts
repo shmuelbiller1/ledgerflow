@@ -162,12 +162,29 @@ for (const width of [390, 1280])
           await expect(form).toBeVisible();
           await expect(nameField).toHaveValue("Unsaved contact");
           expect(page.url()).toBe(url);
+          // F-9: Escape on a dirty contact form asks before discarding; dismissing keeps the draft.
+          let stayPromptMessage = "";
+          page.once("dialog", (d) => {
+            stayPromptMessage = d.message();
+            void d.dismiss();
+          });
+          await page.keyboard.press("Escape");
+          expect(stayPromptMessage).toBe(
+            `Discard your changes to this ${action.toLowerCase()}?`,
+          );
+          await expect(form).toBeVisible();
+          await expect(nameField).toHaveValue("Unsaved contact");
         }
         // Global creation shortcuts must not replace an open form.
         await form.focus();
         await page.keyboard.press("n");
         await page.keyboard.press("b");
         await expect(form).toBeVisible();
+        if (width === 390 && ["Customer", "Vendor"].includes(action)) {
+          page.once("dialog", (d) => {
+            void d.accept();
+          });
+        }
         await page.keyboard.press("Escape");
         await expect(form).toHaveCount(0);
       }

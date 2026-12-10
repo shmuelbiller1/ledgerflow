@@ -24,6 +24,9 @@ import { cn } from '../../lib/utils';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
+import { useScopedRecord } from '../../hooks/useScopedRecord';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { LoadingState } from '../ui/LoadingState';
 import { EmptyState } from '../ui/EmptyState';
@@ -42,11 +45,25 @@ const FREQUENCIES: RecurringTransaction['frequency'][] = ['daily', 'weekly', 'mo
 
 export default function RecurringTransactionsView() {
   const reportText = useReportText();
-  const recurring = useLedgerStore(s => s.recurring);
+  const allRecurring = useLedgerStore(s => s.recurring);
+  const requestedId = useUIStore(s => s.focusRecord?.type === 'recurring' ? s.focusRecord.id : null);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const actor = useAuthStore(s => s.user?.uid || '');
+  const guest = useAuthStore(s => s.isGuest && !s.user);
+  const loadedWorkspace = useDataNeedsStore(s => s.loadedWorkspaceId);
+  const loaded = useDataNeedsStore(s => s.loaded.recurring);
+  const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.recurring));
+  const current = !!workspaceId && loadedWorkspace === workspaceId && (guest || !!actor);
+  const recurring = useMemo(() => requestedId ? (current ? allRecurring.filter(r => r.workspaceId === workspaceId) : []) : allRecurring,
+    [allRecurring, requestedId, current, workspaceId]);
+  const listed = requestedId ? recurring.find(r => r.id === requestedId) : undefined;
+  const direct = useScopedRecord<RecurringTransaction>({ enabled: Boolean(requestedId && current && loaded && capped && !listed),
+    collection: 'recurring', id: requestedId || '', workspaceId, sessionKey: guest ? 'guest' : actor });
+  const visibleRecurring = useMemo(() => direct.record ? [...recurring, direct.record] : recurring, [recurring, direct.record]);
   // I-23: a schedule's name suggests the names and payees the other schedules use, most used first
-  const scheduleNames = useMemo(() => suggestionsFrom(recurring || [], r => [r.description, r.payee]), [recurring]);
+  const scheduleNames = useMemo(() => suggestionsFrom(visibleRecurring, r => [r.description, r.payee]), [visibleRecurring]);
   const [searchTerm, setSearchTerm] = useState('');
-  const focusedId = useRecordFocus('recurring', { ready: recurring.length > 0, onFocus: () => setSearchTerm('') });
+  const focusedId = useRecordFocus('recurring', { ready: Boolean(requestedId && (listed || direct.record)), onFocus: () => setSearchTerm('') });
   const { loading } = useLedgerCollections('recurring');
   const dataHealth = useScreenDataHealth(['recurring']);
   const { updateEntity, deleteEntity } = useEntityOperations();
@@ -65,11 +82,11 @@ export default function RecurringTransactionsView() {
   };
 
   const filteredRecurring = useMemo(() => {
-    return recurring.filter(r => 
+    return visibleRecurring.filter(r =>
       r.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       r.payee?.toLowerCase().includes(searchTerm.toLowerCase())
     ).sort((a, b) => (a.nextOccurrence || '').localeCompare(b.nextOccurrence || ''));
-  }, [recurring, searchTerm]);
+  }, [visibleRecurring, searchTerm]);
 
   const getFrequencyLabel = (freq: string) => {
     switch (freq) {
@@ -95,6 +112,10 @@ export default function RecurringTransactionsView() {
     <div className="flex flex-col h-full bg-[var(--bg)]">
       <div className="px-6 pt-6">
         <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="these schedules" />
+        {capped && <p role="status" className="text-sm text-[var(--muted)]">Only part of the schedule list is loaded; the summary is unavailable.</p>}
+        {requestedId && (!current || direct.status === 'loading') && <p role="status">Loading the linked schedule…</p>}
+        {requestedId && current && direct.status === 'error' && <div role="status">The linked schedule could not be checked. <button type="button" onClick={direct.retry}>Try again</button></div>}
+        {requestedId && current && (direct.status === 'missing' || (!!loaded && !capped && !listed)) && <p role="status">That schedule was not found in these books.</p>}
       </div>
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between p-6 border-b border-[var(--line)] bg-[var(--surface)] gap-4">
@@ -127,7 +148,7 @@ export default function RecurringTransactionsView() {
       </div>
 
       {/* Stats Summary */}
-      {!loading && recurring.length === 0 && (
+      {!loading && !capped && !requestedId && recurring.length === 0 && (
         <div className="p-6">
           <EmptyState
             title="No recurring invoices or entries yet"
@@ -137,7 +158,7 @@ export default function RecurringTransactionsView() {
           />
         </div>
       )}
-      {recurring.length > 0 && (
+      {!capped && recurring.length > 0 && (
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-6 bg-[var(--bg)]">
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
           <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase font-bold tracking-wider mb-1">Active Rules</p>
@@ -163,7 +184,7 @@ export default function RecurringTransactionsView() {
       )}
 
       {/* Content: nothing scheduled is said once, above, with the action that fills it */}
-      {(!loading && recurring.length === 0) ? null : (
+      {(!loading && !capped && !requestedId && recurring.length === 0) ? null : (
       <div className="flex-1 overflow-auto p-6 pt-0">
         <div role="region" aria-label="Scrollable recurring templates" tabIndex={0} className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl overflow-x-auto shadow-sm">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
           <RowTable

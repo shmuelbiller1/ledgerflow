@@ -1,8 +1,8 @@
-import { z } from 'zod';
+import { id200, z } from '../../lib/validation';
 import { toGeminiDeclaration, type GeminiToolDeclaration } from '../../../assistant/gemini';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { RequestUser } from '../auth/requestUser';
-import { floMoneyDisplay, stepCommand, stepCommandNames, stepRisk } from '../commands/sandboxStepCommands';
+import { floBranding, floMoneyDisplay, floOpening, floRates, stepCommand, stepCommandNames, stepRisk } from '../commands/sandboxStepCommands';
 import type { AnyCommandDefinition, CommandDescription } from '../commands/types';
 import { dimensionNodeInput } from '../commands/dimensions';
 import { workspaceSettingsInput } from '../commands/workspaceSettingsPanel';
@@ -51,6 +51,18 @@ function floDefinition(command: AnyCommandDefinition): AnyCommandDefinition {
     describe = { sentence: 'Change only the workspace name, paymentTermDays, reportNotes or the complete moneyDisplay (locale and negativeStyle). Money display changes formatting, not the currency or stored amounts. Note deletion and other settings are unavailable through Flo.',
       example: { name: 'Example company', paymentTermDays: 30 }, refusals: subsetRefusal };
     input = safeSettings;
+  } else if (command.name === 'workspace.openingbalances') {
+    describe = { sentence: 'Propose posting up to 50 opening balances on their normal account sides; show the complete balanced entry and opening equity, then require two-step confirmation. Receivables and payables come from documents.', example: { date: '2026-01-01', balances: [{ accountId: 'account_cash', amountCents: 125000 }] }, refusals: subsetRefusal };
+    input = floOpening;
+  } else if (command.name === 'time.rates') {
+    describe = { sentence: 'Replace up to 50 hourly rates, with all old and new rates shown. Existing rates not included are removed.', example: { rates: { projects: { project_1: 9500 } } }, refusals: subsetRefusal };
+    input = z.object({ rates: floRates }).strict();
+  } else if (command.name === 'workspace.branding') {
+    describe = { sentence: 'Replace logo-free document branding; all old and new fields are reviewed. Use settings when a logo is present.', example: { branding: { color: '#1F6FEB', footer: 'Thank you' } }, refusals: subsetRefusal };
+    input = z.object({ branding: floBranding }).strict();
+  } else if (command.name === 'workspace.brandingprofiles') {
+    describe = { sentence: 'Replace one label’s logo-free document branding, preserving other labels; an empty branding removes that label override.', example: { label: 'property:north', branding: { footer: 'North' } }, refusals: subsetRefusal };
+    input = z.object({ label: id200, branding: floBranding }).strict();
   } else if (command.name === 'stages.move') {
     describe = { ...command.describe, sentence: 'Move an invoice or bill to a configured stage; clearing a stage is unavailable through Flo.' };
   }
@@ -104,7 +116,7 @@ export function defaultAssistantTools(commands: readonly AnyCommandDefinition[])
  */
 export const QUESTION_AREAS: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/\b(stages?|workflows?)\b/i, ['stages']],
-  [/\b(questions? about (?:an? |the )?(?:entry|transaction)|close (?:a |the )?question)\b/i, ['query']],
+  [/\b(questions? about (?:an? |the )?(?:entry|transaction)|(?:ask|reply|answer|close) (?:a |the )?question)\b/i, ['query']],
   [/\b(dimension|label value|label axis)\b/i, ['workspace']],
   [/\b(invoices?|invoic\w*|bill(ed)? (the |a )?(customer|client)|charge (the |a )?(customer|client)|write ?offs?|written off|bad debts?)\b/i, ['invoice', 'customer', 'creditnote']],
   [/\b(customers?|clients?)\b/i, ['customer', 'invoice', 'contact']],
@@ -114,7 +126,7 @@ export const QUESTION_AREAS: ReadonlyArray<readonly [RegExp, readonly string[]]>
   [/\b(estimates?|quotes?|quotations?)\b/i, ['estimate', 'customer']],
   [/\b(journals?|entries|entry|reclass\w*|recategori[sz]\w*|accruals?|reverse|reversal|intercompany)\b/i, ['journal', 'journaltemplate', 'chartaccount']],
   [/\b(accounts?|chart of accounts|ledger accounts?)\b/i, ['chartaccount']],
-  [/\b(modules?|screens? on|screens? off|workspace name|payment terms?|report notes?|budget (?:control|policy|enforcement)|restor(?:e|ing) (?:saved )?(?:csv |bank )?(?:maps?|layouts?)|column mappings?|import (?:mapping|layout)|finish (?:workspace )?setup)\b/i, ['workspace']],
+  [/\b(modules?|screens? on|screens? off|workspace name|payment terms?|opening balances?|report notes?|budget (?:control|policy|enforcement)|standard[- ]cost(?:ing)?|branding|brand|logo|restor(?:e|ing) (?:saved )?(?:csv |bank )?(?:maps?|layouts?)|column mappings?|import (?:mapping|layout)|finish (?:workspace )?setup)\b/i, ['workspace']],
   [/\b(inventory|stock|sku|items?|products?|units?|warehouses?|landed cost|cogs|returns?|rma|warrant(y|ies))\b/i, ['inventory', 'inventoryitem', 'rma', 'warranty']],
   [/\b(assets?|depreciat\w*|equipment|dispos\w*)\b/i, ['asset']],
   [/\b(bank lines?|bank transactions?|reconcil\w*|clearing)\b/i, ['reconciliations']],

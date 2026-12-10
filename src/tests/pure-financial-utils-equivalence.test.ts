@@ -215,7 +215,7 @@ describe('Pure financial, timezone, and CSV module equivalence', () => {
         status: 'sent',
       } as Invoice,
     ];
-    const custRows = computeCustomerBalanceSummary(customers, invoices, [], [], undefined, undefined, 'America/New_York');
+    const custRows = computeCustomerBalanceSummary(customers, invoices, [], [], 'USD', undefined, undefined, 'America/New_York');
     assert.equal(custRows.length, 1);
     assert.equal(custRows[0].balanceCents, 12500);
 
@@ -242,7 +242,7 @@ describe('Pure financial, timezone, and CSV module equivalence', () => {
         status: 'approved',
       } as Bill,
     ];
-    const vendRows = computeVendorBalanceSummary(vendors, bills, [], [], undefined, undefined, 'America/New_York');
+    const vendRows = computeVendorBalanceSummary(vendors, bills, [], [], 'USD', undefined, undefined, 'America/New_York');
     assert.equal(vendRows.length, 1);
     assert.equal(vendRows[0].balanceCents, 8400);
 
@@ -263,13 +263,13 @@ describe('Pure financial, timezone, and CSV module equivalence', () => {
       currentWorkspaceId: 'ws_equiv',
       workspaces: [makeWorkspace({ timezone: 'Pacific/Kiritimati' })],
     });
-    assert.equal(computeCustomerBalanceSummary(customers, [edgeInvoice], [], [])[0].balanceCents, 3300);
+    assert.equal(computeCustomerBalanceSummary(customers, [edgeInvoice], [], [], 'USD')[0].balanceCents, 3300);
     if (aheadDay > behindDay) {
       useAuthStore.setState({
         currentWorkspaceId: 'ws_equiv',
         workspaces: [makeWorkspace({ timezone: 'Pacific/Niue' })],
       });
-      assert.equal(computeCustomerBalanceSummary(customers, [edgeInvoice], [], [])[0].balanceCents, 0);
+      assert.equal(computeCustomerBalanceSummary(customers, [edgeInvoice], [], [], 'USD')[0].balanceCents, 0);
     }
   });
 

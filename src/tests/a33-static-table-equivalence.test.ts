@@ -4,6 +4,8 @@
  *
  * SHA-256 canonical JSON digests were computed directly from pre-compaction `main` (`133c405d7`)
  * so CI permanently proves the compacted representations expand to bit-for-bit identical runtime objects.
+ * Payroll export digests were separately captured from the merged f0310065 tree before the
+ * tuple-to-row representation change; they pin the full original exports, not recomputed tax figures.
  */
 import { createHash } from 'node:crypto';
 import { describe, test } from 'node:test';
@@ -14,6 +16,7 @@ import { CORE_BUSINESS_TEMPLATES } from '../lib/businessTemplatesCore';
 import { INDUSTRY_BUSINESS_TEMPLATES } from '../lib/businessTemplatesIndustry';
 import { EXTENDED_BUSINESS_TEMPLATES } from '../lib/businessTemplatesExtended';
 import { BUSINESS_TEMPLATES } from '../lib/businessTemplates';
+import { PAY_PERIODS_PER_YEAR, US_FEDERAL_WITHHOLDING_ANNUAL, US_FICA_FUTA_HISTORY } from '../lib/tax/usFederalPayroll';
 
 function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalize);
@@ -58,6 +61,13 @@ describe('A-33: compacted static tables preserve 100% runtime equivalence with p
     assert.equal(getIsoCurrency('KWD')?.minorUnitDigits, 3);
     assert.equal(getIsoCurrency('CLF')?.minorUnitDigits, 4);
     assert.equal(getIsoCurrency('XDR')?.minorUnitDigits, null);
+  });
+
+  test('compacted payroll bracket rows preserve the exact pre-compaction exported tables', () => {
+    const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    assert.equal(digest(US_FEDERAL_WITHHOLDING_ANNUAL), '6c23e496e2f2e0639dc3c6df316edb02c9b28f3043754981ebb27fd51a3ba948');
+    assert.equal(digest(US_FICA_FUTA_HISTORY), '5ee723e77e7cd2af1caf6c464ba9ef01a2ee9133646bd652b000206494a9ae8a');
+    assert.equal(digest(PAY_PERIODS_PER_YEAR), '6185d815344b33abda81fe06dc31c5ab1afe1a6928875016142ccdaa17ac30b1');
   });
 
   test('CORE, INDUSTRY, and EXTENDED business templates match canonical SHA-256 digests and merged template count', () => {

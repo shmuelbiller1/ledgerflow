@@ -56,10 +56,8 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
       invoices,
       payments,
       creditNotes,
-      asOfDate,
-      undefined,
-      undefined,
-      currency
+      currency,
+      asOfDate
     );
   }, [customers, invoices, payments, creditNotes, asOfDate, currency]);
   const customerRows = serverRows || localCustomerRows;

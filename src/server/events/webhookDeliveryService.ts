@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { z } from 'zod';
+import { z } from '../../lib/validation';
 import { BRAND } from '../../config/brand';
 import { SecurityService } from '../../services/securityService';
 import type { Firestore } from '../db/firestore';

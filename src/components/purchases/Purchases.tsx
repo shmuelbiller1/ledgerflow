@@ -14,7 +14,10 @@ import { ShoppingBag, Plus, DollarSign } from 'lucide-react';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import DocumentBulkBar from '../ui/DocumentBulkBar';
 import ListSavedFiltersMenu from '../ui/ListSavedFiltersMenu';
-import { useAuthStore } from '../../stores/useAuthStore';
+import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
+import { identityScope } from '../../lib/serverAction';
+import { db } from '../../firebase';
+import { doc, getDoc } from '../../lib/db/firestore';
 import type { Bill, Vendor } from '../../types';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
 import { formatCurrency, safeConfirm } from '../../lib/utils';
@@ -224,6 +227,21 @@ export default function Purchases() {
       if (!created) return;
       payee = { id: created.id, name: c.payeeName };
     }
+    // G-18: a receipt the person already snapped is this claim, not a second copy of it. Answering
+    // "who paid" is what turns the draft into a submitted claim; the same photo stays linked to it.
+    const snapped = c.receiptDocId ? bills.find(b => b.metadata?.expenseClaim && claimOf(b)?.state === 'draft' && b.metadata?.receiptDocId === c.receiptDocId) : undefined;
+    if (snapped) {
+      const submitted = claimBill({
+        payee, date: c.date, lines: c.lines, note: c.note, currency: homeCurrency, now: new Date().toISOString(),
+        submittedBy: currentUser?.uid || '', submittedByName: currentUser?.displayName || currentUser?.email || undefined,
+      });
+      await updateEntity('bills', snapped.id, {
+        vendorId: submitted.vendorId, vendorName: submitted.vendorName, date: submitted.date, dueDate: submitted.dueDate,
+        status: submitted.status, amountCents: submitted.amountCents, splits: submitted.splits,
+        metadata: { ...(snapped.metadata || {}), ...submitted.metadata, receiptDocId: snapped.metadata?.receiptDocId },
+      }, 'Expense claim submitted for approval');
+      return;
+    }
     await addEntity('bills', claimBill({
       payee, date: c.date, lines: c.lines, note: c.note, currency: homeCurrency, now: new Date().toISOString(),
       submittedBy: currentUser?.uid || '', submittedByName: currentUser?.displayName || currentUser?.email || undefined,
@@ -260,16 +278,26 @@ export default function Purchases() {
   const handleVoidBill = useCallback(async (b: Bill) => {
     // The row/page may be stale by the time the confirmation is answered. The server also
     // checks settlements, but do not start a reversal from a now-paid or submitted bill.
-    const current = useLedgerStore.getState().bills.find(row => row.id === b.id);
-    if (!canEditContacts || !current || !billMayBeVoided(current)) {
+    const workspaceId = useAuthStore.getState().currentWorkspaceId;
+    if (!canEditContacts || !workspaceId || b.workspaceId !== workspaceId) return;
+    const scope = identityScope(currentIdentity, () => useAuthStore.getState().currentWorkspaceId);
+    const readCurrent = async (): Promise<Bill | undefined> => {
+      const snapshot = await getDoc(doc(db, 'bills', b.id));
+      const data = snapshot.data();
+      return scope.isCurrent() && data?.workspaceId === workspaceId ? { ...data, id: b.id } as Bill : undefined;
+    };
+    let current: Bill | undefined;
+    try { current = await readCurrent(); } catch { toast.error('Could not check this bill. Try again before voiding.'); return; }
+    if (!scope.isCurrent() || !current || !billMayBeVoided(current)) {
       toast.error('This bill has changed or has a payment. Refresh it before voiding.');
       return;
     }
     const spread = current.prepaidSchedule ? ' Its spread over months is undone too.' : '';
     if (safeConfirm(`Void ${describeBill(current)}? It stays on record as void and its entries are reversed.${spread}`)) {
       if (current.prepaidSchedule && !(await undoSpread(current))) return;
-      const latest = useLedgerStore.getState().bills.find(row => row.id === b.id);
-      if (!latest || !billMayBeVoided(latest)) {
+      let latest: Bill | undefined;
+      try { latest = await readCurrent(); } catch { toast.error('Could not check this bill. Try again before voiding.'); return; }
+      if (!scope.isCurrent() || !latest || !billMayBeVoided(latest)) {
         toast.error('This bill has changed or has a payment. Refresh it before voiding.');
         return;
       }
@@ -479,7 +507,7 @@ export default function Purchases() {
 
   if (focusedBillId) {
     return <>
-      <BillRecordPage billId={focusedBillId} onBack={clearFocusRecord}
+      <BillRecordPage billId={focusedBillId} scopedLink onBack={clearFocusRecord}
         onEdit={openBillEditor}
         onPay={openBillPayment}
         onPreviewPdf={bill => setPreviewBill(bill)}
