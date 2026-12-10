@@ -102,7 +102,7 @@ test('draft marker commits with the overlay, and an interrupted execution is nev
   const { reviewSandbox } = await import('../server/commands/sandboxReview');
   const f = await sandboxFixture(db, t, { prefix: 'flo12crash' });
   const req = { user: f.owner } as UserRequest;
-  const binding = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, turnId: randomUUID() };
+  const binding = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, scope: 'sandbox' as const, turnId: randomUUID() };
   const question = 'Create all tasks for my review.';
   const claim = await claimTurn(db.pool, binding, question);
   assert.equal(claim.kind, 'claimed');
@@ -136,7 +136,7 @@ test('claim privacy, retention and closed-sandbox behavior', { skip: !url && 'LF
   const { claimTurn, completeTurn, readExecution } = await import('../server/services/assistantTurnExecution');
   const { cleanupSandboxes } = await import('../server/db/pg/sandboxHousekeeping');
   const f = await sandboxFixture(db, t, { prefix: 'flo12ttl' });
-  const binding = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, turnId: randomUUID() };
+  const binding = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, scope: 'sandbox' as const, turnId: randomUUID() };
   const claim = await claimTurn(db.pool, binding, 'Explain these books');
   assert.equal(claim.kind, 'claimed');
   if (claim.kind !== 'claimed') throw new Error('expected claim');
@@ -156,7 +156,7 @@ test('execution claims are server-only and participate in person and workspace e
   const { claimTurn, completeTurn } = await import('../server/services/assistantTurnExecution');
   const { forgetPerson, forgetWorkspace } = await import('../server/services/conversationStore');
   const f = await sandboxFixture(db, t, { prefix: 'flo12erase' });
-  const binding = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, turnId: randomUUID() };
+  const binding = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, scope: 'sandbox' as const, turnId: randomUUID() };
   const claim = await claimTurn(db.pool, binding, 'Please check this');
   assert.equal(claim.kind, 'claimed');
   if (claim.kind !== 'claimed') throw new Error('expected claim');
@@ -184,8 +184,8 @@ test('the same person cannot reuse a turn ID in another workspace', { skip: !url
     await db.doc(`workspaces/${otherWorkspace}`).delete();
   });
   const turnId = randomUUID();
-  const first = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, turnId };
-  const second = { workspaceId: otherWorkspace, userId: f.owner.uid, sandboxId: other.id, turnId };
+  const first = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: f.sandboxId, scope: 'sandbox' as const, turnId };
+  const second = { workspaceId: otherWorkspace, userId: f.owner.uid, sandboxId: other.id, scope: 'sandbox' as const, turnId };
   assert.equal((await claimTurn(db.pool, first, 'Check these books')).kind, 'claimed');
   assert.deepEqual(await claimTurn(db.pool, second, 'Check these books'), { kind: 'mismatch' });
   assert.equal(await readExecution(db.pool, second), null, 'another workspace cannot read the first workspace answer or status');
@@ -196,4 +196,54 @@ test('the same person cannot reuse a turn ID in another workspace', { skip: !url
   ]);
   assert.deepEqual(raced.map(result => result.kind).sort(), ['claimed', 'mismatch']);
   assert.equal((await db.pool.query('select 1 from assistant."turnExecutions" where user_id = $1 and turn_id = $2', [f.owner.uid, racedId])).rowCount, 1);
+});
+
+test('live-read turns claim in the live scope: deduplicated, replayable, and privacy-bound', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  // #1298-2: a live-read turn (no sandbox) must take the same durable claim as a draft turn, so a
+  // duplicated request replays the stored reply instead of running the model a second time.
+  const f = await sandboxFixture(db, t, { prefix: 'flo12live', workspace: { bypassBilling: true }, tables: ['billingLedgerTraces'] });
+  const otherWorkspace = f.id('other-live');
+  await db.doc(`workspaces/${otherWorkspace}`).create({ uid: f.owner.uid, members: [f.owner.uid], name: 'Other books', currency: 'USD' });
+  t.after(async () => { await db.doc(`workspaces/${otherWorkspace}`).delete(); });
+  let calls = 0;
+  const app = express(); app.use(express.json());
+  app.use('/api/v1/workspaces/:workspaceId/sandboxes', (req, _res, next) => { Object.assign(req, { user: { ...f.owner, aal: 'aal2' } }); next(); },
+    createSandboxPersonRouter(db, { turnRateLimit: (_req, _res, next) => next(), modelClient: () => ({ models: { generateContent: async () => { calls++; return { text: 'Here is the balance from your books.' }; } } }) }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/workspaces/${f.workspaceId}/sandboxes`;
+  const turn = async (workspaceId: string, body: Record<string, unknown>) => {
+    const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/workspaces/${workspaceId}/sandboxes/assistant/turn`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return { status: res.status, json: await res.json() as Record<string, unknown> };
+  };
+  const turnId = randomUUID(), question = 'What is my cash balance?';
+  const first = await turn(f.workspaceId, { question, turnId });
+  assert.equal(first.status, 200, JSON.stringify(first.json));
+  assert.equal(calls, 1);
+  // The claim is scoped 'live' with no sandbox: the person and workspace key it.
+  const row = await db.pool.query<{ scope: string; sandbox_id: string | null; state: string }>(
+    'select scope, sandbox_id, state from assistant."turnExecutions" where user_id = $1 and turn_id = $2', [f.owner.uid, turnId]);
+  assert.deepEqual(row.rows[0], { scope: 'live', sandbox_id: null, state: 'completed' });
+  // A replay of the same question and turn id returns the stored reply without a second model call.
+  const replay = await turn(f.workspaceId, { question, turnId });
+  assert.equal(replay.status, 200);
+  assert.deepEqual(replay.json, first.json);
+  assert.equal(calls, 1, 'replay does not call the provider');
+  // The reply is readable after a dropped connection, in the live scope.
+  const stored = await fetch(`${base}/assistant/turn/${turnId}`, { method: 'GET' });
+  assert.equal(stored.status, 200);
+  assert.deepEqual(await stored.json(), first.json);
+  // A different question with the same turn id is a mismatch, not a re-run.
+  assert.equal((await turn(f.workspaceId, { question: 'Different question', turnId })).json.code, 'TURN_MISMATCH');
+  assert.equal(calls, 1, 'a mismatch does not call the provider');
+  // The same turn id cannot be reused in another workspace by the same person.
+  assert.equal((await turn(otherWorkspace, { question, turnId })).json.code, 'TURN_MISMATCH');
+  // A turn without a turn id is a direct answer, unclaimed, as before.
+  const plain = await turn(f.workspaceId, { question });
+  assert.equal(plain.status, 200);
+  assert.equal(calls, 2, 'an unclaimed direct answer still runs');
+  assert.equal((await db.pool.query('select 1 from assistant."turnExecutions" where user_id = $1 and turn_id = $2 and scope = $3',
+    [f.owner.uid, turnId, 'live'])).rowCount, 1);
 });

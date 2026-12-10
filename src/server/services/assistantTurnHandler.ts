@@ -164,9 +164,16 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     const sandbox = await helpers.readableSandbox(live, req);
     const { workspaceId, workspace, user } = sandbox;
     let execution: TurnExecution | undefined;
-    if (!helpers.readOnly) {
+    // A live-read turn has no sandbox to bind to: it claims in the 'live' scope, keyed by the person and
+    // the workspace, so a repeated question replays the stored reply instead of running the model twice.
+    // Without a turnId a live read stays unclaimed (the answer returns directly, as before).
+    if (helpers.readOnly && turnId) {
+      const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: null, scope: 'live', turnId }, question);
+      if (claim.kind !== 'claimed') return sendClaim(res, claim);
+      execution = claim.execution;
+    } else if (!helpers.readOnly) {
       if (!turnId) throw new CommandRefusal('This draft needs a turn ID. Refresh and try again.', 400, 'TURN_ID_REQUIRED');
-      const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: sandbox.sandboxId, turnId }, question);
+      const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: sandbox.sandboxId, scope: 'sandbox', turnId }, question);
       if (claim.kind !== 'claimed') return sendClaim(res, claim);
       execution = claim.execution;
     }
@@ -344,8 +351,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
 
 /**
  * The reply of a turn whose connection dropped, for the person who asked, in the same workspace (and
- * draft) checks as the turn itself. Draft claims return an explicit pending or expired state; live reads
- * retain the older one-hour delivery-buffer behavior.
+ * draft) checks as the turn itself. Sandbox claims and live-read claims (the same durable store, a
+ * different scope) return an explicit pending or expired state; an unclaimed live read keeps the
+ * one-hour delivery buffer.
  */
 export function assistantTurnResultHandler<Sandbox extends { workspaceId: string; sandboxId: string; workspace: Record<string, unknown>; user: RequestUser }>(
   live: Firestore, helpers: Pick<TurnHelpers<Sandbox>, 'readableSandbox' | 'readOnly'>,
@@ -354,11 +362,10 @@ export function assistantTurnResultHandler<Sandbox extends { workspaceId: string
     const turnId = turnIdParam.safeParse(req.params.turnId);
     if (!turnId.success) throw new CommandRefusal('Unknown assistant turn', 400, 'INVALID_INPUT');
     const { workspaceId, user, sandboxId } = await helpers.readableSandbox(live, req);
-    if (!helpers.readOnly) {
-      const claim = await readExecution(live.pool, { workspaceId, userId: user.uid, sandboxId, turnId: turnId.data });
-      if (claim) return sendClaim(res, claim);
-      return res.status(404).json({ status: 'error', code: 'TURN_NOT_READY', message: 'This answer is not ready yet.' });
-    }
+    // A live-read turn claims with no sandbox: the same store is read in the 'live' scope.
+    const claim = await readExecution(live.pool, { workspaceId, userId: user.uid, turnId: turnId.data, sandboxId: helpers.readOnly ? null : sandboxId, scope: helpers.readOnly ? 'live' : 'sandbox' });
+    if (claim) return sendClaim(res, claim);
+    if (!helpers.readOnly) return res.status(404).json({ status: 'error', code: 'TURN_NOT_READY', message: 'This answer is not ready yet.' });
     const stored = await readTurnResult(live.pool, workspaceId, user.uid, turnId.data);
     if (!stored) return res.status(404).json({ status: 'error', code: 'TURN_NOT_READY', message: 'This answer is not ready yet.' });
     res.set('Cache-Control', 'no-store');

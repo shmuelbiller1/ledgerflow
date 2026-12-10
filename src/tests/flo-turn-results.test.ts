@@ -5,17 +5,32 @@ import { startFloTurnServer } from './helpers/floTurnServer';
 const TURN = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
 
 // A dropped connection (sleeping laptop, locked phone) must not lose Flo's answer: the server keeps the
-// finished reply under the browser's turn id for an hour, for the person who asked only.
+// finished reply under the browser's turn id for an hour, for the person who asked only. A live-read turn
+// claims its execution (scope 'live', no sandbox) and completes it in the durable turn store; the reply
+// after a drop replays that claim.
 test('Flo turn reply: kept by turn id, readable only by the person who asked, 404 until ready', async t => {
   const stored = new Map<string, unknown>();
+  const claims = new Map<string, { state: string; reply: unknown; status: number | null }>();
   const sqls: string[] = [];
   const query = async (sql: string, values: unknown[] = []) => {
     sqls.push(sql);
     if (sql.startsWith('select now()')) return { rows: [{ t: new Date() }] };
-    if (sql.includes('"turnResults"') && sql.startsWith('insert')) { stored.set(values.slice(0, 3).join('|'), JSON.parse(String(values[3]))); return { rows: [], rowCount: 1 }; }
-    if (sql.includes('"turnResults"') && sql.startsWith('select')) {
-      const reply = stored.get(values.slice(0, 3).join('|'));
-      return { rows: reply ? [{ reply }] : [] };
+    const executions = sql.includes('"turnExecutions"');
+    if (executions && sql.includes('count(*)')) return { rows: [{ n: 0 }] };
+    if (executions && sql.startsWith('select')) {
+      const row = claims.get(values.slice(0, 3).join('|'));
+      return { rows: row ? [{ sandbox_id: null, scope: 'live', request_hash: 'h', state: row.state, response_status: row.status, reply: row.reply, fresh: true }] : [] };
+    }
+    if (executions && sql.startsWith('insert')) {
+      claims.set(values.slice(0, 3).join('|'), { state: 'running', reply: null, status: null });
+      return { rows: [], rowCount: 1 };
+    }
+    if (executions && sql.startsWith('update')) {
+      const key = values.slice(0, 3).join('|');
+      const claim = claims.get(key);
+      if (claim) { claim.state = 'completed'; claim.status = values[6] as number; claim.reply = JSON.parse(String(values[7])); }
+      stored.set(key, claim?.reply ?? {});
+      return { rows: [], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
   };
@@ -31,7 +46,7 @@ test('Flo turn reply: kept by turn id, readable only by the person who asked, 40
     body: JSON.stringify({ question: 'Please explain what changed in my books this week', turnId: TURN }) });
   const answer = await sent.json() as Record<string, unknown>;
   assert.equal(sent.status, 200, JSON.stringify(answer));
-  assert.ok(sqls.some(s => s.includes('"turnResults"') && s.startsWith('insert')), 'kept with memory off');
+  assert.ok(sqls.some(s => s.includes('"turnExecutions"') && s.startsWith('insert')), 'the live-read turn claimed its execution');
 
   const again = await read('owner');
   assert.equal(again.status, 200);
@@ -42,11 +57,11 @@ test('Flo turn reply: kept by turn id, readable only by the person who asked, 40
   assert.equal((await read('owner', 'not-a-uuid')).status, 400);
 
   // a turn without an id (an older tab) still works and keeps nothing
-  const before = stored.size;
+  const before = claims.size;
   const plain = await fetch(`${base}/assistant/turn`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': 'owner' },
     body: JSON.stringify({ question: 'Please explain what changed in my books this week' }) });
   assert.equal(plain.status, 200);
-  assert.equal(stored.size, before);
+  assert.equal(claims.size, before);
   const bad = await fetch(`${base}/assistant/turn`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': 'owner' },
     body: JSON.stringify({ question: 'hi there', turnId: 'nope' }) });
   assert.equal(bad.status, 400);
