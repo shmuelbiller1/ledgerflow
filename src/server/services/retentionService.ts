@@ -12,7 +12,9 @@ import { writeServerAuditLog } from './auditLogService';
  *
  * G-17 step 4: a file a vendor sent through their upload link that staff rejected is deleted once its
  * `deleteAfter` has passed (`vendorupload.reject` sets it 30 days on). Only `source: 'vendor_portal'`
- * documents are touched; the rejected inbox row stays, with its reason, and a legal hold keeps the file.
+ * documents still linked to the vendor are touched: a file someone has since attached to a bill or an entry
+ * (`document.save`) is evidence and stays. The rejected inbox row stays, with its reason, and a legal hold
+ * keeps the file.
  */
 
 export class RetentionError extends Error {
@@ -117,14 +119,15 @@ export async function applyRetention(db: Firestore, now = new Date()): Promise<{
     result.errorLogs += await deleteAll(db, db.collection('errorLogs')
       .where('workspaceId', '==', doc.id).where('createdAt', '<', cutoff(settings.errorLogDays)));
     const vendorFiles = await deleteAll(db, db.collection('documents')
-      .where('workspaceId', '==', doc.id).where('source', '==', 'vendor_portal').where('deleteAfter', '<=', now.toISOString()));
+      .where('workspaceId', '==', doc.id).where('source', '==', 'vendor_portal').where('linkedCollection', '==', 'vendors')
+      .where('deleteAfter', '<=', now.toISOString()));
     if (vendorFiles) {
       result.rejectedVendorFiles += vendorFiles;
       await writeServerAuditLog({
         workspaceId: doc.id,
         uid: 'system:retention',
         action: 'VENDOR_UPLOAD_FILES_DELETED',
-        entityType: 'documents',
+        entityType: 'workspace',
         entityId: doc.id,
         details: { description: `Deleted ${vendorFiles} rejected vendor upload file${vendorFiles === 1 ? '' : 's'}, 30 days after rejection`, count: vendorFiles },
       }, { db });
