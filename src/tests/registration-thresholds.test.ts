@@ -283,3 +283,22 @@ test('ARCH-3: per-day facts in yen books — an Israeli entity counts only its s
     ['il-osek-patur-2026', 80_000, 120_000, 'currency-mismatch', null],
   ]);
 });
+
+test('ARCH-3: a sale on a day the entity’s facts conflict is undecided, not "did not meet"', () => {
+  const nodes = [entity('UKCO', 'UK Entity'), activityNode('UKTURN', 'UK VAT taxable turnover')];
+  // the entity says GB throughout; the activity label says IE until 31 March: on a February day the two dimensions conflict
+  const facts = { labels: {
+    'world:UKCO': [fact('country', 'GB')],
+    'activity:uk_vat_taxable_turnover': [{ ...fact('country', 'IE'), validTo: '2026-03-31' }],
+  } };
+  const transactions = [
+    sale('conflict-day', '2026-02-10', -2_000_000, { world: 'UKCO', activity: 'UKTURN' }),
+    sale('clear-day', '2026-05-10', -1_000_000, { world: 'UKCO', activity: 'UKTURN' }),
+  ];
+  const rows = registrationThresholdWatch({
+    accounts, transactions, facts, dimensionNodes: nodes,
+    entityDimensionId: 'world', activityDimensionId: 'activity', asOf: '2026-10-12', baseCurrency: 'GBP',
+  }).rows;
+  // counted £10,000; undecided £20,000; nothing "did not meet"; the three add up to the period's £30,000
+  assert.deepEqual(rows.map(row => [row.salesCents, row.undecidedCents, row.notCountedCents, row.remainingCents]), [[1_000_000, 2_000_000, 0, 8_000_000]]);
+});

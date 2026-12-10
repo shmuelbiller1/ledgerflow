@@ -44,6 +44,11 @@ export interface ThresholdAssessment {
    * meet the rule — for example before its country fact started. They are not in `salesCents`; shown, never dropped.
    */
   notCountedCents: number;
+  /**
+   * ARCH-3: posted sales in the period, with this activity, made on days when the entity's facts for the rule were in
+   * conflict or only declared where verification is needed (the rule was undecided or blocked then). Not in `salesCents`.
+   */
+  undecidedCents: number;
 }
 
 export interface RegistrationThresholdWatch {
@@ -333,24 +338,29 @@ export function registrationThresholdWatch(input: RegistrationThresholdWatchInpu
     const asOfRules = outcome.applied.map(({ rule }) => rule);
     // ARCH-3: the rules in force on the as-of date are the test (a past sale is measured against today's threshold),
     // but a sale counts toward one only if the entity's facts met it on the sale's own date. One evaluation per date.
-    const metOn = new Map<string, Set<string>>();
-    const rulesMetOn = (date: string): Set<string> => {
-      let met = metOn.get(date);
-      if (!met) {
+    const stateOn = new Map<string, Map<string, 'met' | 'undecided'>>();
+    const rulesOn = (date: string): Map<string, 'met' | 'undecided'> => {
+      let state = stateOn.get(date);
+      if (!state) {
         const then = evaluateRules(asOfRules, composeFacts(sources, dimensions, order, date), { date: asOf, scope: 'entity-period' });
-        met = new Set(then.applied.map(({ rule }) => rule.id));
-        metOn.set(date, met);
+        state = new Map<string, 'met' | 'undecided'>();
+        for (const { rule } of [...then.undecided, ...then.blocked]) state.set(rule.id, 'undecided');
+        for (const { rule } of then.applied) state.set(rule.id, 'met');
+        stateOn.set(date, state);
       }
-      return met;
+      return state;
     };
     for (const rule of asOfRules) {
       if (rule.effect.kind !== 'registration-threshold') continue;
       for (const window of windowsFor(rule.effect, asOf)) {
         let salesCents = 0;
         let notCountedCents = 0;
+        let undecidedCents = 0;
         for (const sale of groupSales) {
           if (sale.date < window.start || sale.date > window.end) continue;
-          if (rulesMetOn(sale.date).has(rule.id)) salesCents += sale.salesCents;
+          const state = rulesOn(sale.date).get(rule.id);
+          if (state === 'met') salesCents += sale.salesCents;
+          else if (state === 'undecided') undecidedCents += sale.salesCents;
           else notCountedCents += sale.salesCents;
         }
         const baseCurrency = input.baseCurrency?.toUpperCase();
@@ -377,6 +387,7 @@ export function registrationThresholdWatch(input: RegistrationThresholdWatchInpu
           remainingCents,
           result,
           notCountedCents,
+          undecidedCents,
         });
       }
     }
