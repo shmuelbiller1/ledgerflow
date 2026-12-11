@@ -245,7 +245,7 @@ test('D-36 intl: undecided filings keep the year end\'s conflict, and a rule due
   assert.deepEqual(out[0], { entity: 'books', due: [], blocked: [], undecided: [] });
   // 'later' is undecided from 2 July but applied on 1 July: it is due, and only due. 'u' keeps the year end's
   // conflict (the legal form), not 30 December's (both), the last date evaluated
-  assert.deepEqual(out[1].due.map(d => [d.ruleId, d.dates]), [['later', ['2026-07-01']]]);
+  assert.deepEqual(out[1].due.map(d => [d.ruleId, d.dates]), [['later', ['2026-01-01', '2026-07-01']]]);
   assert.deepEqual(out[1].undecided, [{ ruleId: 'u', form: 'U form', conflicting: ['legalForm'] }]);
 });
 

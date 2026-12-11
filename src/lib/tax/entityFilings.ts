@@ -6,6 +6,7 @@
  * conflict. Read-only. Pure.
  */
 import { byCodeUnit } from '../codeUnitOrder';
+import { addDaysYMD, civilDateParts } from '../calendarDate';
 import { composeFacts, type FactSources } from '../rules/facts';
 import { evaluateRules, type Rule } from '../rules/rules';
 import type { FilingEffect, TaxEffect } from '../rules/packs/shared';
@@ -48,13 +49,12 @@ export function factChangeDates(sources: FactSources, year: number): string[] {
   const dates = new Set<string>([first, last]);
   const all = [...(sources.books || []), ...Object.values(sources.labels || {}).flat()];
   for (const f of all) {
-    if (f.validFrom && f.validFrom.slice(0, 10) >= first && f.validFrom.slice(0, 10) <= last) dates.add(f.validFrom.slice(0, 10));
+    if (f.validFrom && civilDateParts(f.validFrom.slice(0, 10)) && f.validFrom.slice(0, 10) >= first && f.validFrom.slice(0, 10) <= last) dates.add(f.validFrom.slice(0, 10));
     if (f.validTo && f.validTo.slice(0, 10) >= first && f.validTo.slice(0, 10) <= last) {
       const end = f.validTo.slice(0, 10);
+      if (!civilDateParts(end)) continue;
       dates.add(end);
-      const next = new Date(end + 'T00:00:00Z');
-      next.setUTCDate(next.getUTCDate() + 1);
-      const nextDay = next.toISOString().slice(0, 10);
+      const nextDay = addDaysYMD(end, 1);
       if (nextDay <= last) dates.add(nextDay);
     }
   }

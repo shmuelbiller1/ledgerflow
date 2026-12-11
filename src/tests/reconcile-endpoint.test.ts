@@ -140,8 +140,18 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
       { id: 'accrual', type: 'updateTransaction', data: { status: 'reconciled' } },
       { id: 'w', type: 'updateBankLine', data: { status: 'matched', matchedTransactionId: 'accrual' } },
     ] } } as unknown as express.Request, twice.res, db as unknown as Firestore);
-    assert.equal(twice.statusCode, 400);
-    assert.match(String(twice.body?.error), /more than once/);
+    // RC1 rejects the forbidden journal rewrite even before the duplicate-operation check.
+    assert.equal(twice.statusCode, 409);
+    assert.match(String(twice.body?.error), /journal\.edit/);
+    const duplicateStatus = recordingResponse();
+    await handleReconcile({ user: { uid: 'user-owner' }, body: { workspaceId: 'ws-1', operations: [
+      { id: 'w', type: 'updateBankLine', data: { status: 'matched', matchedTransactionId: 'payment' } },
+      { id: 'payment', type: 'updateTransaction', data: { status: 'reconciled' } },
+      { id: 'payment', type: 'updateTransaction', data: { status: 'completed' } },
+    ] } } as unknown as express.Request, duplicateStatus.res, db as unknown as Firestore);
+    assert.equal(duplicateStatus.statusCode, 400);
+    assert.match(String(duplicateStatus.body?.error), /more than once/);
+    assert.equal(db.getDocData('transactions', 'payment').status, 'completed');
     assert.equal(db.getDocData('bankLines', 'w').status, 'pending');
     // Codex on #972: the screen's create-from-bank-line flow (expense debited, bank credited) still saves
     const created = recordingResponse();
