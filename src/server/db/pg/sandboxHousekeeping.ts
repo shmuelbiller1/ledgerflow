@@ -1,5 +1,5 @@
 import type { Firestore } from '../pgFirestore';
-import { LIVE_TOMBSTONE_RETENTION } from '../../services/assistantTurnExecution';
+import { LIVE_INTERRUPTED_WINDOW, LIVE_TOMBSTONE_RETENTION } from '../../services/assistantTurnExecution';
 
 /**
  * SBX-1 housekeeping: a sandbox expires 7 days after it opens (`expires_at`). Overlay rows of a
@@ -22,6 +22,13 @@ export async function cleanupSandboxes(db: Firestore, now = new Date()): Promise
   await db.pool.query(`update assistant."turnExecutions" set reply = null
     where scope = 'live' and state = 'completed' and reply is not null
     and completed_at < $1::timestamptz - interval '${LIVE_TOMBSTONE_RETENTION}'`, [now]);
+  // Bound interrupted live claims: a live claim still 'running' past this window was interrupted (the
+  // request was dropped) and will never complete. Mark it abandoned so it does not linger as a live
+  // 'running' record. The row is RETAINED (not deleted) so its turn ID key still blocks a late retry
+  // from re-running the model — an abandoned claim is refused as expired, never re-executed. The window
+  // is far longer than any provider call, so a claim that is still executing is never abandoned.
+  await db.pool.query(`update assistant."turnExecutions" set state = 'abandoned', abandoned_at = now()
+    where scope = 'live' and state = 'running' and created_at < $1::timestamptz - interval '${LIVE_INTERRUPTED_WINDOW}'`, [now]);
   const expired = await db.pool.query(`update sandbox.sandboxes set status = 'expired', overlay_bytes = 0
     where status = 'open' and expires_at <= $1`, [now]);
   const { rows: overlays } = await db.pool.query<{ table_name: string }>(`select table_name from information_schema.tables

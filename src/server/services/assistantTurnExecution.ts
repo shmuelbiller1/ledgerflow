@@ -14,7 +14,7 @@ export interface TurnExecution {
   sandboxId: string | null;
 }
 interface Existing {
-  sandbox_id: string | null; scope: TurnScope; request_hash: string; state: 'running' | 'completed';
+  sandbox_id: string | null; scope: TurnScope; request_hash: string; state: 'running' | 'completed' | 'abandoned';
   response_status: number | null; reply: Record<string, unknown> | null; fresh: boolean;
 }
 export type Claim = { kind: 'claimed'; execution: TurnExecution }
@@ -45,6 +45,14 @@ export const LIVE_LIMIT_WINDOW = '1 hour';
  */
 export const LIVE_TOMBSTONE_RETENTION = '7 days';
 
+/**
+ * A live claim still in 'running' after this window was interrupted (the request was dropped) and will
+ * never complete on its own. Housekeeping abandons it so it does not linger as a live 'running' record.
+ * The window is far longer than any provider call, so a claim that is still executing is never abandoned;
+ * the retained row still blocks its turn ID from re-running the model.
+ */
+export const LIVE_INTERRUPTED_WINDOW = '2 hours';
+
 /** Classify an already-claimed row against this request: mismatch, in-progress, replay, or expired. */
 function classifyExisting(old: Existing, binding: Omit<TurnExecution, 'attemptId'>, hash: string): Claim {
   return old.scope !== binding.scope
@@ -52,6 +60,7 @@ function classifyExisting(old: Existing, binding: Omit<TurnExecution, 'attemptId
     || old.request_hash !== hash
     ? { kind: 'mismatch' }
     : old.state === 'running' ? { kind: 'pending' }
+    : old.state === 'abandoned' ? { kind: 'expired' }
     : old.fresh && old.reply && old.response_status ? { kind: 'replay', reply: old.reply, status: old.response_status }
     : { kind: 'expired' };
 }
@@ -138,5 +147,6 @@ export async function readExecution(runner: Runner, binding: Omit<TurnExecution,
   [binding.workspaceId, binding.userId, binding.turnId, binding.sandboxId, binding.scope]);
   if (!old) return null;
   return old.state === 'running' ? { kind: 'pending' }
+    : old.state === 'abandoned' ? { kind: 'expired' }
     : old.fresh && old.reply && old.response_status ? { kind: 'replay', status: old.response_status, reply: old.reply } : { kind: 'expired' };
 }

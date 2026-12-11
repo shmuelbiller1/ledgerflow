@@ -427,3 +427,64 @@ test('tombstone cleanup compacts an aged live claim but never frees its turn ID 
   assert.equal(count.n, 1, 'exactly one row holds the turn ID after compaction');
   assert.ok(LIVE_TOMBSTONE_RETENTION, 'retention window is exported for the housekeeping bound');
 });
+
+test('an interrupted live claim is abandoned past the window, bounded and never re-run', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  // An interrupted live claim (claimed, request dropped, never completed) stays 'running' forever unless
+  // bounded. Housekeeping abandons it past the window so it does not linger as a live 'running' record,
+  // but RETAINS the row so its turn ID key still blocks a late retry from re-running the model.
+  const { claimTurn, LIVE_INTERRUPTED_WINDOW } = await import('../server/services/assistantTurnExecution');
+  const { cleanupSandboxes } = await import('../server/db/pg/sandboxHousekeeping');
+  const f = await sandboxFixture(db, t, { prefix: 'flo12abandon' });
+  t.after(async () => { await db.pool.query(`delete from assistant."turnExecutions" where workspace_id = $1 and scope = 'live'`, [f.workspaceId]).catch(() => undefined); });
+  const turnId = randomUUID();
+  // Claim a live execution and leave it 'running' (the request is interrupted before completion).
+  const claim = await claimTurn(db.pool, { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: null, scope: 'live', turnId }, 'What is my balance?');
+  assert.equal(claim.kind, 'claimed');
+  // Before the window: the claim is still running, a retry reports in-progress (not re-run).
+  const before = await claimTurn(db.pool, { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: null, scope: 'live', turnId }, 'What is my balance?');
+  assert.equal(before.kind, 'pending', 'an in-window interrupted claim reports in-progress, not re-run');
+  // Age the claim past the abandonment window and run housekeeping.
+  await db.pool.query(`update assistant."turnExecutions" set created_at = now() - interval '3 hours' where workspace_id = $1 and turn_id = $2 and scope = 'live'`, [f.workspaceId, turnId]);
+  await cleanupSandboxes(db, new Date(Date.now() + 4 * 60 * 60 * 1000));
+  // The claim is now an abandoned tombstone: bounded, retained, not 'running'.
+  const { rows: [abandoned] } = await db.pool.query<{ state: string; abandoned_at: Date | null; reply: unknown }>('select state, abandoned_at, reply from assistant."turnExecutions" where workspace_id = $1 and turn_id = $2 and scope = $3', [f.workspaceId, turnId, 'live']);
+  assert.equal(abandoned.state, 'abandoned', 'the interrupted claim is abandoned, not left running');
+  assert.ok(abandoned.abandoned_at, 'the abandoned claim is stamped');
+  assert.equal(abandoned.reply, null, 'the abandoned tombstone is bounded');
+  // A late retry is refused as expired — the model never runs again, and the row is retained.
+  const retry = await claimTurn(db.pool, { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: null, scope: 'live', turnId }, 'What is my balance?');
+  assert.equal(retry.kind, 'expired', 'an abandoned claim refuses the turn ID as expired, not re-executed');
+  const { rows: [count] } = await db.pool.query<{ n: number }>('select count(*)::int as n from assistant."turnExecutions" where user_id = $1 and turn_id = $2', [f.owner.uid, turnId]);
+  assert.equal(count.n, 1, 'exactly one row holds the turn ID after abandonment');
+  assert.ok(LIVE_INTERRUPTED_WINDOW, 'abandonment window is exported for the housekeeping bound');
+});
+
+test('a live-read TURN_UNCERTAIN failure is scope-aware (no draft to review)', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  // A live-read turn has no draft. If completion fails after the claim, the TURN_UNCERTAIN recovery must
+  // not tell the viewer to review a draft; it must point at a new question.
+  const f = await sandboxFixture(db, t, { prefix: 'flo12uncertain', workspace: { bypassBilling: true } });
+  let calls = 0;
+  const app = express(); app.use(express.json());
+  app.use('/api/v1/workspaces/:workspaceId/sandboxes', (req, _res, next) => { Object.assign(req, { user: { ...f.owner, aal: 'aal2' } }); next(); },
+    createSandboxPersonRouter(db, { turnRateLimit: (_req, _res, next) => next(), modelClient: () => ({ models: { generateContent: async () => { calls++; return { text: 'Here is the balance.' }; } } }) }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/workspaces/${f.workspaceId}/sandboxes`;
+  const turnId = randomUUID();
+  // Inject a reply-storage failure so completeTurn fails after the provider ran.
+  const originalQuery = db.pool.query;
+  db.pool.query = new Proxy(originalQuery, { apply(target, self, args) {
+    if (typeof args[0] === 'string' && args[0].includes("set state = 'completed'")) throw new Error('injected reply storage failure');
+    return Reflect.apply(target, self, args);
+  } });
+  t.after(() => { db.pool.query = originalQuery; });
+  const res = await fetch(`${base}/assistant/turn`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: 'What is my balance?', turnId }) });
+  db.pool.query = originalQuery;
+  const body = await res.json() as Record<string, unknown>;
+  assert.equal(res.status, 503, JSON.stringify(body));
+  assert.equal(body.code, 'TURN_UNCERTAIN');
+  assert.doesNotMatch(String(body.message), /Review the draft/, 'a live-read turn has no draft to review');
+  assert.match(String(body.message), /new question|fresh answer/i, 'the live-read recovery points at a new question');
+  assert.equal(calls, 1, 'the provider ran once and a failed completion never reruns it');
+});
