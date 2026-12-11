@@ -35,6 +35,14 @@ export function turnRequestHash(question: string): string {
  */
 export const LIVE_LIMIT_WINDOW = '1 hour';
 
+/**
+ * Live claims have no sandbox cascade, so their tombstones are retained for a bounded window before the
+ * daily housekeeping purges completed ones. Within this window a late retry still sees the marker and is
+ * refused as expired (not re-executed); after it, the row is gone and the table stays bounded. Open and
+ * interrupted live claims are never purged here (erasure handles those).
+ */
+export const LIVE_TOMBSTONE_RETENTION = '7 days';
+
 /** Classify an already-claimed row against this request: mismatch, in-progress, replay, or expired. */
 function classifyExisting(old: Existing, binding: Omit<TurnExecution, 'attemptId'>, hash: string): Claim {
   return old.scope !== binding.scope
@@ -59,6 +67,12 @@ export async function claimTurn(pool: Pool, binding: Omit<TurnExecution, 'attemp
         where id = $1 and workspace_id = $2 and person_id = $3 and status = 'open' and expires_at > statement_timestamp() for update`,
       [binding.sandboxId, binding.workspaceId, binding.userId]);
       if (!sandbox.length) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
+    } else {
+      // A live claim takes no sandbox row to lock, so serialize the limit check and insert per
+      // person/workspace: two concurrent requests with different turn IDs must not both read 999 and
+      // both insert (the unique index does not conflict for different IDs). Held through commit.
+      await client.query('select pg_advisory_xact_lock(hashtextextended($1, 0))',
+        [`turn-live-limit:${binding.workspaceId}:${binding.userId}`]);
     }
     const hash = turnRequestHash(question), attemptId = randomUUID();
     const selectClaim = () => client.query<Existing>(`select sandbox_id::text, scope, request_hash, state, response_status, reply,

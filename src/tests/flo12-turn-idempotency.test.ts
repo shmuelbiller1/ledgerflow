@@ -46,17 +46,23 @@ test('concurrent turn retries do not invoke a second provider or create a second
   const first = call(f.sandboxId, '/assistant/turn', { question, turnId });
   t.after(() => release());
   await onStart;
-  const pending = await call(f.sandboxId, '/assistant/turn', { question, turnId });
-  assert.equal(pending.status, 409);
-  assert.equal(pending.json.code, 'TURN_IN_PROGRESS');
-  assert.equal((await call(f.sandboxId, `/assistant/turn/${turnId}`)).json.code, 'TURN_IN_PROGRESS');
-  assert.equal((await call(f.sandboxId, '/assistant/turn', { question: 'Different question', turnId })).json.code, 'TURN_MISMATCH');
-  assert.equal((await call(second.id, '/assistant/turn', { question, turnId })).json.code, 'TURN_MISMATCH');
-  assert.equal((await call(second.id, `/assistant/turn/${turnId}`)).status, 404);
-  assert.equal(calls, 1);
-  release();
-  const completed = await first;
-  assert.equal(completed.status, 200, JSON.stringify(completed.json));
+  let completed!: Awaited<typeof first>;
+  try {
+    const pending = await call(f.sandboxId, '/assistant/turn', { question, turnId });
+    assert.equal(pending.status, 409);
+    assert.equal(pending.json.code, 'TURN_IN_PROGRESS');
+    assert.equal((await call(f.sandboxId, `/assistant/turn/${turnId}`)).json.code, 'TURN_IN_PROGRESS');
+    assert.equal((await call(f.sandboxId, '/assistant/turn', { question: 'Different question', turnId })).json.code, 'TURN_MISMATCH');
+    assert.equal((await call(second.id, '/assistant/turn', { question, turnId })).json.code, 'TURN_MISMATCH');
+    assert.equal((await call(second.id, `/assistant/turn/${turnId}`)).status, 404);
+    assert.equal(calls, 1);
+  } finally {
+    // Release the blocked provider and settle the first response before teardown, so cleanup completes
+    // even if an assertion above failed (the close hook would otherwise wait on the still-pending request).
+    release();
+    completed = await first;
+    assert.equal(completed.status, 200, JSON.stringify(completed.json));
+  }
   const billingCount = await f.count('billingLedgerTraces');
   const replay = await call(f.sandboxId, '/assistant/turn', { question, turnId });
   assert.equal(replay.status, 200);
@@ -279,4 +285,49 @@ test('the live-turn limit is renewable: only claims in the window count', { skip
   await db.pool.query(`update assistant."turnExecutions" set created_at = now() - interval '2 hours' where workspace_id = $1 and user_id = $2 and scope = 'live'`,
     [f.workspaceId, f.owner.uid]);
   assert.equal((await claimTurn(db.pool, binding(randomUUID()), 'q')).kind, 'claimed', 'the renewable limit resets');
+});
+
+test('concurrent live claims with different turn IDs respect the limit (serialized)', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  // Without serialization, two concurrent requests with different turn IDs could both read 999 and both
+  // insert (the unique index does not conflict for different IDs), admitting 1001. The advisory lock
+  // serializes the check+insert, so at most one is admitted and the total stays bounded.
+  const { claimTurn } = await import('../server/services/assistantTurnExecution');
+  const f = await sandboxFixture(db, t, { prefix: 'flo12lock' });
+  t.after(async () => { await db.pool.query(`delete from assistant."turnExecutions" where workspace_id = $1 and scope = 'live'`, [f.workspaceId]).catch(() => undefined); });
+  const binding = (turnId: string) => ({ workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: null, scope: 'live' as const, turnId });
+  await db.pool.query(`insert into assistant."turnExecutions" (workspace_id, user_id, turn_id, sandbox_id, scope, request_hash, attempt_id)
+    select $1, $2, gen_random_uuid(), null, 'live', $3, gen_random_uuid() from generate_series(1, 999)`,
+  [f.workspaceId, f.owner.uid, 'a'.repeat(64)]);
+  const results = await Promise.allSettled([
+    claimTurn(db.pool, binding(randomUUID()), 'q1'),
+    claimTurn(db.pool, binding(randomUUID()), 'q2'),
+  ]);
+  const accepted = results.filter(r => r.status === 'fulfilled' && r.value.kind === 'claimed').length;
+  const rejected = results.filter(r => r.status === 'rejected').length;
+  assert.equal(accepted + rejected, 2);
+  assert.ok(accepted <= 1, `at most one admitted, got ${accepted}`);
+  const { rows } = await db.pool.query<{ n: number }>('select count(*)::int as n from assistant."turnExecutions" where workspace_id = $1 and scope = $2', [f.workspaceId, 'live']);
+  assert.ok(rows[0].n <= 1000, `total bounded at 1000, got ${rows[0].n}`);
+});
+
+test('a reply larger than the reply column still completes the claim and delivers the full answer', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  // A huge provider answer would exceed the 65536-byte reply column and fail completeTurn (TURN_UNCERTAIN).
+  // The persisted reply is bounded; the caller still receives the full answer and the claim completes.
+  const f = await sandboxFixture(db, t, { prefix: 'flo12size', workspace: { bypassBilling: true } });
+  const huge = 'x'.repeat(80_000);
+  const app = express(); app.use(express.json());
+  app.use('/api/v1/workspaces/:workspaceId/sandboxes', (req, _res, next) => { Object.assign(req, { user: { ...f.owner, aal: 'aal2' } }); next(); },
+    createSandboxPersonRouter(db, { turnRateLimit: (_req, _res, next) => next(), modelClient: () => ({ models: { generateContent: async () => ({ text: huge }) } }) }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/workspaces/${f.workspaceId}/sandboxes`;
+  const turnId = randomUUID();
+  const res = await fetch(`${base}/assistant/turn`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: 'Give me a long answer.', turnId }) });
+  const body = await res.json() as Record<string, unknown>;
+  assert.equal(res.status, 200, JSON.stringify(body).slice(0, 200));
+  assert.equal(body.answer, huge, 'the caller still receives the full answer');
+  const row = await db.pool.query<{ state: string; reply: unknown }>('select state, reply from assistant."turnExecutions" where user_id = $1 and turn_id = $2 and scope = $3', [f.owner.uid, turnId, 'live']);
+  assert.equal(row.rows[0].state, 'completed', 'the claim completes instead of failing TURN_UNCERTAIN');
+  assert.ok(Buffer.byteLength(JSON.stringify(row.rows[0].reply ?? {})) <= 65536, 'the stored reply fits the column cap');
 });

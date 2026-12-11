@@ -144,15 +144,41 @@ export async function sameInLiveBooks(live: Firestore, draft: Firestore, workspa
   return kept;
 }
 
-function sendClaim(res: express.Response, claim: Exclude<Claim, { kind: 'claimed' }>) {
+function sendClaim(res: express.Response, claim: Exclude<Claim, { kind: 'claimed' }>, live: boolean) {
   res.set('Cache-Control', 'no-store');
   if (claim.kind === 'replay') return res.status(claim.status).json(claim.reply);
   if (claim.kind === 'mismatch') return res.status(409).json({ status: 'error', code: 'TURN_MISMATCH', message: 'This turn ID was already used for a different request or draft.' });
-  if (claim.kind === 'expired') return res.status(409).json({ status: 'error', code: 'TURN_EXPIRED', message: 'This answer has expired. Check the draft before starting a new turn.' });
-  return res.status(409).json({ status: 'error', code: 'TURN_IN_PROGRESS', message: 'This turn is in progress or was interrupted. Check the draft before starting another turn.' });
+  // A live-read turn has no draft to inspect; a sandbox turn does. Word the recovery path accordingly.
+  if (claim.kind === 'expired') return res.status(409).json({ status: 'error', code: 'TURN_EXPIRED', message: live
+    ? 'This answer has expired. Ask a new question to get a fresh answer.'
+    : 'This answer has expired. Check the draft before starting a new turn.' });
+  return res.status(409).json({ status: 'error', code: 'TURN_IN_PROGRESS', message: live
+    ? 'This turn is in progress or was interrupted. Ask a new question to start a fresh turn.'
+    : 'This turn is in progress or was interrupted. Check the draft before starting another turn.' });
 }
 
 const PROPOSE = /^propose_([a-z][a-z0-9]*)_([a-z][a-z0-9]*)$/;
+
+/** The turnExecutions.reply column caps at 65536 bytes; a huge provider answer must not fail completion. */
+const REPLY_BYTE_LIMIT = 65536;
+/** jsonb storage adds overhead over the JSON text, so bound the stored text below the column cap. */
+const REPLY_SAFE_LIMIT = REPLY_BYTE_LIMIT - 64;
+
+/**
+ * Produce a persisted copy of a turn reply that fits the reply column's byte cap. The caller still
+ * receives the full body; only what is durably stored is bounded, so a large answer completes the claim
+ * instead of failing with TURN_UNCERTAIN. Heavy metadata is dropped first, then the answer is truncated.
+ */
+function fitReplyBody(body: Record<string, unknown>): Record<string, unknown> {
+  const size = (b: Record<string, unknown>) => Buffer.byteLength(JSON.stringify(b));
+  if (size(body) <= REPLY_SAFE_LIMIT) return body;
+  const minimal = { status: body.status, answer: body.answer, path: body.path };
+  if (size(minimal) <= REPLY_SAFE_LIMIT) return minimal;
+  const answer = typeof body.answer === 'string' ? body.answer : '';
+  const wrapper = JSON.stringify({ status: body.status, answer: '', path: body.path });
+  const room = REPLY_SAFE_LIMIT - Buffer.byteLength(wrapper) - 4;
+  return { status: body.status, answer: answer.slice(0, Math.max(0, room)), path: body.path };
+}
 
 export function assistantTurnHandler<Sandbox extends { workspaceId: string; sandboxId: string; workspace: Record<string, unknown>; user: RequestUser }>(
   live: Firestore, helpers: TurnHelpers<Sandbox>, deps: TurnDependencies = {},
@@ -169,19 +195,19 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // Without a turnId a live read stays unclaimed (the answer returns directly, as before).
     if (helpers.readOnly && turnId) {
       const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: null, scope: 'live', turnId }, question);
-      if (claim.kind !== 'claimed') return sendClaim(res, claim);
+      if (claim.kind !== 'claimed') return sendClaim(res, claim, true);
       execution = claim.execution;
     } else if (!helpers.readOnly) {
       if (!turnId) throw new CommandRefusal('This draft needs a turn ID. Refresh and try again.', 400, 'TURN_ID_REQUIRED');
       const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: sandbox.sandboxId, scope: 'sandbox', turnId }, question);
-      if (claim.kind !== 'claimed') return sendClaim(res, claim);
+      if (claim.kind !== 'claimed') return sendClaim(res, claim, false);
       execution = claim.execution;
     }
     const runTurn = async () => {
     const reply = async (body: Record<string, unknown>, status = 200) => {
-      if (execution) await completeTurn(live.pool, execution, status, body);
+      if (execution) await completeTurn(live.pool, execution, status, fitReplyBody(body));
       else if (turnId) {
-        await saveTurnResult(live.pool, workspaceId, user.uid, turnId, body)
+        await saveTurnResult(live.pool, workspaceId, user.uid, turnId, fitReplyBody(body))
           .catch((err: unknown) => console.warn('[assistant] turn result save failed:', err instanceof Error ? err.message : String(err)));
       }
       return res.status(status).json(body);
@@ -364,7 +390,7 @@ export function assistantTurnResultHandler<Sandbox extends { workspaceId: string
     const { workspaceId, user, sandboxId } = await helpers.readableSandbox(live, req);
     // A live-read turn claims with no sandbox: the same store is read in the 'live' scope.
     const claim = await readExecution(live.pool, { workspaceId, userId: user.uid, turnId: turnId.data, sandboxId: helpers.readOnly ? null : sandboxId, scope: helpers.readOnly ? 'live' : 'sandbox' });
-    if (claim) return sendClaim(res, claim);
+    if (claim) return sendClaim(res, claim, helpers.readOnly === true);
     if (!helpers.readOnly) return res.status(404).json({ status: 'error', code: 'TURN_NOT_READY', message: 'This answer is not ready yet.' });
     const stored = await readTurnResult(live.pool, workspaceId, user.uid, turnId.data);
     if (!stored) return res.status(404).json({ status: 'error', code: 'TURN_NOT_READY', message: 'This answer is not ready yet.' });

@@ -1,4 +1,5 @@
 import type { Firestore } from '../pgFirestore';
+import { LIVE_TOMBSTONE_RETENTION } from '../../services/assistantTurnExecution';
 
 /**
  * SBX-1 housekeeping: a sandbox expires 7 days after it opens (`expires_at`). Overlay rows of a
@@ -12,6 +13,11 @@ export async function cleanupSandboxes(db: Firestore, now = new Date()): Promise
   // Answers have a one-hour delivery window; keep only the execution marker after it.
   await db.pool.query(`update assistant."turnExecutions" set reply = null
     where reply is not null and completed_at < $1::timestamptz - interval '1 hour'`, [now]);
+  // Live-read claims have no sandbox cascade to bound them. Purge completed tombstones past their
+  // retention so the table stays bounded; within retention a late retry is still refused as expired,
+  // never silently re-executed. Open and interrupted claims are left for erasure.
+  await db.pool.query(`delete from assistant."turnExecutions"
+    where scope = 'live' and state = 'completed' and completed_at < $1::timestamptz - interval '${LIVE_TOMBSTONE_RETENTION}'`, [now]);
   const expired = await db.pool.query(`update sandbox.sandboxes set status = 'expired', overlay_bytes = 0
     where status = 'open' and expires_at <= $1`, [now]);
   const { rows: overlays } = await db.pool.query<{ table_name: string }>(`select table_name from information_schema.tables
