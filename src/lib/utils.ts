@@ -15,6 +15,7 @@ import {
   parseDateInTimezone,
   parseLocalDate,
   workspaceYearMonth,
+  workspaceToday,
 } from './calendarDate';
 
 export { roundCents, calculateFXCents } from './cents';

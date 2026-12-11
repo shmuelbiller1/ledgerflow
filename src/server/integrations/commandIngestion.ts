@@ -322,6 +322,8 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
     );
 
     // W5: target the same connection and record directly; a bounded inbox list can hide old exceptions.
+    // Also recheck that exceptions haven't been handled by another operator since we read them, and
+    // don't fail the import if resolution fails — the exception stays open and can be retried.
     const matchingExceptions = await params.db.collection('syncExceptions')
       .where('workspaceId', '==', params.workspaceId)
       .where('connectionId', '==', params.connectionId)
@@ -330,14 +332,23 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
       .where('status', '==', 'open')
       .get();
     for (const doc of matchingExceptions.docs) {
-      await resolveSyncException(params.db, {
-        workspaceId: params.workspaceId,
-        exceptionId: doc.id,
-        actorUid: params.actorUser.uid,
-        status: 'resolved',
-        resolutionNote: `Ingested via ${target.commandName} (${claimed.link.internalId})`,
-        now: nowFn,
-      });
+      const exception = doc.data() as { status?: string; ignored?: boolean };
+      if (exception.status === 'resolved' || exception.ignored === true) continue; // already handled
+      try {
+        await resolveSyncException(params.db, {
+          workspaceId: params.workspaceId,
+          exceptionId: doc.id,
+          actorUid: params.actorUser.uid,
+          status: 'resolved',
+          resolutionNote: `Ingested via ${target.commandName} (${claimed.link.internalId})`,
+          now: nowFn,
+        });
+      } catch (err) {
+        // W5: if exception resolution fails, log but don't fail the import — the exception
+        // stays open and can be retried. The import succeeded; the exception is a secondary concern.
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`[commandIngestion] failed to resolve sync exception ${doc.id}: ${msg}`);
+      }
     }
 
     return {

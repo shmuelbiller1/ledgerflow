@@ -65,6 +65,23 @@ export function entityFilings(sources: FactSources, entities: string[], year: nu
   const yearEnd = `${year}-12-31`;
   const dates = factChangeDates(sources, year);
   const filingRules = rules.filter(r => r.scope === 'entity-period' && r.effect.kind === 'filing');
+  // F1: also examine filing rules' own validity dates — a rule active only during a middle
+  // period of the year (e.g. validFrom 2026-06-01, validTo 2026-12-31) must be evaluated on
+  // those boundary dates, not just on the fact change dates.
+  for (const r of filingRules) {
+    if (r.validFrom && r.validFrom >= `${year}-01-01` && r.validFrom <= `${year}-12-31`) {
+      dates.push(r.validFrom.slice(0, 10));
+    }
+    if (r.validTo && r.validTo >= `${year}-01-01` && r.validTo <= `${year}-12-31`) {
+      dates.push(r.validTo.slice(0, 10));
+      // the day after the rule ends is the first day of the next state
+      const vt = r.validTo.slice(0, 10);
+      const next = new Date(vt + 'T00:00:00Z');
+      next.setUTCDate(next.getUTCDate() + 1);
+      const nextStr = next.toISOString().slice(0, 10);
+      if (nextStr <= `${year}-12-31`) dates.push(nextStr);
+    }
+  }
   return ['books', ...entities].map(entity => {
     const { dimensions, order } = entitySelection(entity);
     const due = new Map<string, EntityFilings['due'][number]>();
