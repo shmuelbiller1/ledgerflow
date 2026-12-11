@@ -329,7 +329,10 @@ test('a reply larger than the reply column still completes the claim and deliver
   assert.equal(body.answer, huge, 'the caller still receives the full answer');
   const row = await db.pool.query<{ state: string; reply: unknown }>('select state, reply from assistant."turnExecutions" where user_id = $1 and turn_id = $2 and scope = $3', [f.owner.uid, turnId, 'live']);
   assert.equal(row.rows[0].state, 'completed', 'the claim completes instead of failing TURN_UNCERTAIN');
-  assert.ok(Buffer.byteLength(JSON.stringify(row.rows[0].reply ?? {})) <= 65536, 'the stored reply fits the column cap');
+  // Prove against the column's actual JSONB constraint (check pg_column_size(reply) <= 65536), not the
+  // JSON text length: jsonb on-disk size is what the constraint measures.
+  const { rows: [size] } = await db.pool.query<{ n: number }>('select pg_column_size(reply) as n from assistant."turnExecutions" where user_id = $1 and turn_id = $2 and scope = $3', [f.owner.uid, turnId, 'live']);
+  assert.ok(size.n <= 65536, `the stored reply fits the JSONB column cap (pg_column_size=${size.n})`);
 });
 
 test('a multibyte reply larger than the reply column still completes and is truncated by byte size', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
@@ -353,7 +356,74 @@ test('a multibyte reply larger than the reply column still completes and is trun
   assert.equal(body.answer, huge, 'the caller still receives the full answer');
   const row = await db.pool.query<{ state: string; reply: unknown }>('select state, reply from assistant."turnExecutions" where user_id = $1 and turn_id = $2 and scope = $3', [f.owner.uid, turnId, 'live']);
   assert.equal(row.rows[0].state, 'completed', 'the claim completes instead of failing TURN_UNCERTAIN');
-  const stored = JSON.stringify(row.rows[0].reply ?? {});
-  assert.ok(Buffer.byteLength(stored) <= 65536, `the stored reply fits the column cap (got ${Buffer.byteLength(stored)} bytes)`);
+  // Prove against the actual JSONB constraint (pg_column_size), which for multibyte text can differ from
+  // the JSON text length.
+  const { rows: [size] } = await db.pool.query<{ n: number }>('select pg_column_size(reply) as n from assistant."turnExecutions" where user_id = $1 and turn_id = $2 and scope = $3', [f.owner.uid, turnId, 'live']);
+  assert.ok(size.n <= 65536, `the stored reply fits the JSONB column cap (pg_column_size=${size.n})`);
   assert.ok(typeof row.rows[0].reply === 'object' && typeof (row.rows[0].reply as { answer?: string }).answer === 'string', 'the stored reply keeps the answer field');
+});
+
+test('a reply with large metadata, links and a multibyte answer is proven against the JSONB column cap', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  // The reply column constraint is check (pg_column_size(reply) <= 65536) on the jsonb value, not the JSON
+  // text length. A body carrying large usage/memory metadata, many links and a multibyte answer must be
+  // bounded so completeTurn succeeds and the stored jsonb fits the actual constraint — proven via pg_column_size.
+  const { claimTurn, completeTurn } = await import('../server/services/assistantTurnExecution');
+  const { fitReplyBody } = await import('../server/services/assistantTurnHandler');
+  const f = await sandboxFixture(db, t, { prefix: 'flo12jsonb' });
+  t.after(async () => { await db.pool.query(`delete from assistant."turnExecutions" where workspace_id = $1 and scope = 'live'`, [f.workspaceId]).catch(() => undefined); });
+  const turnId = randomUUID();
+  const claim = await claimTurn(db.pool, { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: null, scope: 'live', turnId }, 'Give me a full answer with links.');
+  assert.equal(claim.kind, 'claimed', 'the live claim is taken');
+  const execution = claim.execution;
+  const hugeAnswer = 'חיבור ארוך עם הסודות'.repeat(4_000);
+  const links = Array.from({ length: 500 }, (_, i) => ({ collection: 'transactions', id: `txn-${i}`, title: `A very long link title number ${i} `.repeat(5) }));
+  const body = {
+    status: 'success',
+    answer: hugeAnswer,
+    links,
+    memory: { messages: 200, compressed: false, historyTokens: 4096, summary: 'a long summary '.repeat(200) },
+    usage: { turns: 1, modelTurns: 1, inputTokens: 999999, outputTokens: 999999, costCents: 12345, credits: { used: 99999 } },
+    path: 'model',
+  };
+  // Precondition: the raw body is far over the byte cap, so it must be bounded before persisting.
+  assert.ok(Buffer.byteLength(JSON.stringify(body)) > 65_536, 'precondition: the raw body exceeds the cap');
+  await completeTurn(db.pool, execution, 200, fitReplyBody(body));
+  const { rows: [row] } = await db.pool.query<{ state: string; reply: unknown }>('select state, reply from assistant."turnExecutions" where user_id = $1 and turn_id = $2 and scope = $3', [f.owner.uid, turnId, 'live']);
+  assert.equal(row.state, 'completed', 'completeTurn succeeds with the bounded body (no constraint violation)');
+  const { rows: [size] } = await db.pool.query<{ n: number }>('select pg_column_size(reply) as n from assistant."turnExecutions" where user_id = $1 and turn_id = $2 and scope = $3', [f.owner.uid, turnId, 'live']);
+  assert.ok(size.n <= 65536, `the stored jsonb fits the actual column constraint (pg_column_size=${size.n})`);
+  const stored = row.reply as { status?: string; answer?: string; path?: string };
+  assert.equal(stored.status, 'success', 'the stored reply keeps the status');
+  assert.equal(stored.path, 'model', 'the stored reply keeps the path');
+  assert.equal(typeof stored.answer, 'string', 'the stored reply keeps a (bounded) answer');
+});
+
+test('tombstone cleanup compacts an aged live claim but never frees its turn ID for re-execution', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  // #1/#2: completing a live claim and later compacting its tombstone (past retention) must bound the row's
+  // data WITHOUT deleting it. Deleting would free the (workspace_id, user_id, turn_id) key, letting the
+  // same turn ID claim again and run the model a second time. The retained tombstone must keep the key
+  // occupied so a late retry is refused as expired, never re-executed.
+  const { claimTurn, completeTurn, LIVE_TOMBSTONE_RETENTION } = await import('../server/services/assistantTurnExecution');
+  const { cleanupSandboxes } = await import('../server/db/pg/sandboxHousekeeping');
+  const f = await sandboxFixture(db, t, { prefix: 'flo12tomb' });
+  t.after(async () => { await db.pool.query(`delete from assistant."turnExecutions" where workspace_id = $1 and scope = 'live'`, [f.workspaceId]).catch(() => undefined); });
+  const turnId = randomUUID();
+  const claim = await claimTurn(db.pool, { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: null, scope: 'live', turnId }, 'What is my balance?');
+  assert.equal(claim.kind, 'claimed');
+  await completeTurn(db.pool, claim.execution, 200, { status: 'success', answer: 'The balance is 1,000.', path: 'books' });
+  // Age the completed claim past the retention window, then run the daily housekeeping.
+  await db.pool.query(`update assistant."turnExecutions" set completed_at = now() - interval '10 days' where workspace_id = $1 and turn_id = $2 and scope = 'live'`, [f.workspaceId, turnId]);
+  // Move housekeeping's clock past the retention window so the claim is compacted.
+  await cleanupSandboxes(db, new Date(Date.now() + 11 * 24 * 60 * 60 * 1000));
+  // The row is retained (not deleted) and compacted: reply nulled, tiny.
+  const { rows: [tomb] } = await db.pool.query<{ state: string; reply: unknown; scope: string }>('select state, reply, scope from assistant."turnExecutions" where workspace_id = $1 and turn_id = $2 and scope = $3', [f.workspaceId, turnId, 'live']);
+  assert.equal(tomb.state, 'completed', 'the tombstone row is retained, not deleted');
+  assert.equal(tomb.reply, null, 'the tombstone is compacted: its heavy reply is gone');
+  // A late retry with the same turn ID is refused as expired — the model never runs again.
+  const retry = await claimTurn(db.pool, { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: null, scope: 'live', turnId }, 'What is my balance?');
+  assert.equal(retry.kind, 'expired', 'an aged tombstone refuses the turn ID as expired, not re-executed');
+  // The unique key still holds exactly one row for this turn ID (no duplicate execution record).
+  const { rows: [count] } = await db.pool.query<{ n: number }>('select count(*)::int as n from assistant."turnExecutions" where user_id = $1 and turn_id = $2', [f.owner.uid, turnId]);
+  assert.equal(count.n, 1, 'exactly one row holds the turn ID after compaction');
+  assert.ok(LIVE_TOMBSTONE_RETENTION, 'retention window is exported for the housekeeping bound');
 });

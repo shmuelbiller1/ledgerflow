@@ -99,8 +99,8 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
     en: { title: 'This turn is still running or was interrupted', remedy: 'Start a new turn; this one cannot be resumed.' },
     he: { title: 'הפעולה עדיין מתבצעת או שנקטעה', remedy: 'יש להתחיל פעולה חדשה; הפעולה הנוכחית לא dapat להתאמה מחדש.' } },
   TURN_UNCERTAIN: {
-    en: { title: 'The answer could not be confirmed', remedy: 'Changes may have been drafted. Check the draft before starting another turn.' },
-    he: { title: 'לא ניתן לאשר שהתשובה נשמרה', remedy: 'ייתכן שנוצרו שינויים בטיוטה. יש לבדוק אותה לפני שמתחילים פעולה נוספת.' } },
+    en: { title: 'The answer could not be confirmed', remedy: 'Start a new turn to get a fresh answer.' },
+    he: { title: 'לא ניתן לאשר שהתשובה נשמרה', remedy: 'יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.' } },
   TURN_EXPIRED: {
     en: { title: 'The saved answer has expired', remedy: 'Start a new turn to get a fresh answer.' },
     he: { title: 'פג תוקף התשובה השמורה', remedy: 'יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.' } },

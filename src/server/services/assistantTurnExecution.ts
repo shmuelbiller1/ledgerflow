@@ -36,10 +36,12 @@ export function turnRequestHash(question: string): string {
 export const LIVE_LIMIT_WINDOW = '1 hour';
 
 /**
- * Live claims have no sandbox cascade, so their tombstones are retained for a bounded window before the
- * daily housekeeping purges completed ones. Within this window a late retry still sees the marker and is
- * refused as expired (not re-executed); after it, the row is gone and the table stays bounded. Open and
- * interrupted live claims are never purged here (erasure handles those).
+ * Live claims have no sandbox cascade, so their tombstones must be bounded without ever freeing the
+ * (workspace_id, user_id, turn_id) key. Housekeeping compacts a completed live claim past this age to a
+ * minimal tombstone (reply nulled) and RETAINS the row, so the unique key still blocks a late retry from
+ * re-executing the expired turn ID. Deleting the row would let the same turn ID claim again — this window
+ * is the age at which the row is compacted, not deleted. Open and interrupted live claims are never
+ * compacted here (erasure handles those).
  */
 export const LIVE_TOMBSTONE_RETENTION = '7 days';
 
@@ -123,7 +125,10 @@ export async function completeTurn(runner: Runner, execution: TurnExecution, sta
   const result = await runner.query(`update assistant."turnExecutions" set state = 'completed', response_status = $7, reply = $8::jsonb, completed_at = now()
     where workspace_id = $1 and user_id = $2 and turn_id = $3 and sandbox_id is not distinct from $4 and scope = $5 and attempt_id = $6 and state = 'running'`,
   [execution.workspaceId, execution.userId, execution.turnId, execution.sandboxId, execution.scope, execution.attemptId, status, JSON.stringify(reply)]);
-  if (result.rowCount !== 1) throw new CommandRefusal('Turn execution is no longer active. Review the draft.', 409, 'TURN_INTERRUPTED');
+  // A live-read claim has no draft to review; only a sandbox turn can have drafted changes.
+  if (result.rowCount !== 1) throw new CommandRefusal(execution.scope === 'live'
+    ? 'The turn execution is no longer active. Start a new question to get a fresh answer.'
+    : 'Turn execution is no longer active. Review the draft.', 409, 'TURN_INTERRUPTED');
 }
 
 export async function readExecution(runner: Runner, binding: Omit<TurnExecution, 'attemptId'>): Promise<Exclude<Claim, { kind: 'claimed' }> | null> {

@@ -170,7 +170,7 @@ const REPLY_SAFE_LIMIT = REPLY_BYTE_LIMIT - 64;
  * instead of failing with TURN_UNCERTAIN. Heavy metadata is dropped first, then the answer is truncated
  * by encoded byte size (never by UTF-16 code units) so multibyte text cannot push the JSON over the cap.
  */
-function fitReplyBody(body: Record<string, unknown>): Record<string, unknown> {
+export function fitReplyBody(body: Record<string, unknown>): Record<string, unknown> {
   const size = (b: Record<string, unknown>) => Buffer.byteLength(JSON.stringify(b));
   if (size(body) <= REPLY_SAFE_LIMIT) return body;
   const minimal = { status: body.status, answer: body.answer, path: body.path };
@@ -378,7 +378,11 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     };
     try { return await runTurn(); }
     catch (error) {
-      if (execution) return res.status(503).json({ status: 'error', code: 'TURN_UNCERTAIN', message: 'The turn may have drafted changes. Review the draft before starting another turn.' });
+      // A live-read turn has no draft to inspect, so its TURN_UNCERTAIN recovery is scope-aware: the
+      // answer could not be confirmed, ask a new question. A sandbox turn may have drafted changes.
+      if (execution) return res.status(503).json({ status: 'error', code: 'TURN_UNCERTAIN', message: execution.scope === 'live'
+        ? 'The answer could not be confirmed. Start a new question to get a fresh answer.'
+        : 'The turn may have drafted changes. Review the draft before starting another turn.' });
       throw error;
     }
   };
