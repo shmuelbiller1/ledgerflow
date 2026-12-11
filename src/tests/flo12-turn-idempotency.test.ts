@@ -247,3 +247,36 @@ test('live-read turns claim in the live scope: deduplicated, replayable, and pri
   assert.equal((await db.pool.query('select 1 from assistant."turnExecutions" where user_id = $1 and turn_id = $2 and scope = $3',
     [f.owner.uid, turnId, 'live'])).rowCount, 1);
 });
+
+test('a concurrent identical live claim reports in-progress, not a terminal mismatch', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  // A live-read claim takes no sandbox lock, so two concurrent identical requests can both read no claim
+  // before one wins the insert. The loser must re-read the winner and report in-progress (recoverable),
+  // never a terminal TURN_MISMATCH for a request that actually matches.
+  const { claimTurn } = await import('../server/services/assistantTurnExecution');
+  const f = await sandboxFixture(db, t, { prefix: 'flo12race' });
+  const binding = { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: null, scope: 'live' as const, turnId: randomUUID() };
+  const question = 'What is my balance?';
+  const [a, b] = await Promise.all([claimTurn(db.pool, binding, question), claimTurn(db.pool, binding, question)]);
+  const kinds = [a.kind, b.kind].sort();
+  assert.deepEqual(kinds, ['claimed', 'pending'], `unexpected: ${kinds.join(', ')}`);
+  assert.ok(!kinds.includes('mismatch'), 'a matching concurrent retry is never a mismatch');
+});
+
+test('the live-turn limit is renewable: only claims in the window count', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  // Live claims have no sandbox to cascade from, so the limit must be renewable: only recent claims count,
+  // while older tombstones stay for deduplication. Otherwise a long-lived viewer locks out permanently.
+  const { claimTurn } = await import('../server/services/assistantTurnExecution');
+  const f = await sandboxFixture(db, t, { prefix: 'flo12limit' });
+  t.after(async () => { await db.pool.query(`delete from assistant."turnExecutions" where workspace_id = $1 and scope = 'live'`, [f.workspaceId]).catch(() => undefined); });
+  const binding = (turnId: string) => ({ workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: null, scope: 'live' as const, turnId });
+  // Fill the renewable window with 1,000 recent live claims.
+  await db.pool.query(`insert into assistant."turnExecutions" (workspace_id, user_id, turn_id, sandbox_id, scope, request_hash, attempt_id)
+    select $1, $2, gen_random_uuid(), null, 'live', $3, gen_random_uuid() from generate_series(1, 1000)`,
+  [f.workspaceId, f.owner.uid, 'a'.repeat(64)]);
+  // The next recent claim is refused at the limit.
+  await assert.rejects(claimTurn(db.pool, binding(randomUUID()), 'q'), { code: 'TURN_LIMIT' });
+  // Age every claim past the renewable window: the limit resets and a fresh claim is allowed again.
+  await db.pool.query(`update assistant."turnExecutions" set created_at = now() - interval '2 hours' where workspace_id = $1 and user_id = $2 and scope = 'live'`,
+    [f.workspaceId, f.owner.uid]);
+  assert.equal((await claimTurn(db.pool, binding(randomUUID()), 'q')).kind, 'claimed', 'the renewable limit resets');
+});

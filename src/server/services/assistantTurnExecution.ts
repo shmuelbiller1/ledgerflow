@@ -29,6 +29,24 @@ export function turnRequestHash(question: string): string {
 }
 
 /**
+ * Live-read claims have no sandbox whose deletion could cascade them away, so their row count is bounded
+ * by a renewable window instead of by sandbox lifetime: only claims created within this window count toward
+ * the limit, while older tombstones remain for deduplication. Keeps a long-lived viewer from locking out.
+ */
+export const LIVE_LIMIT_WINDOW = '1 hour';
+
+/** Classify an already-claimed row against this request: mismatch, in-progress, replay, or expired. */
+function classifyExisting(old: Existing, binding: Omit<TurnExecution, 'attemptId'>, hash: string): Claim {
+  return old.scope !== binding.scope
+    || old.sandbox_id !== (binding.sandboxId ? binding.sandboxId.toLowerCase() : null)
+    || old.request_hash !== hash
+    ? { kind: 'mismatch' }
+    : old.state === 'running' ? { kind: 'pending' }
+    : old.fresh && old.reply && old.response_status ? { kind: 'replay', reply: old.reply, status: old.response_status }
+    : { kind: 'expired' };
+}
+
+/**
  * Serialize the claim; for a sandbox turn, the sandbox row and its per-sandbox limit; for a live-read
  * turn, the person's per-workspace live claim limit. No model runs under a lock.
  */
@@ -43,20 +61,19 @@ export async function claimTurn(pool: Pool, binding: Omit<TurnExecution, 'attemp
       if (!sandbox.length) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
     }
     const hash = turnRequestHash(question), attemptId = randomUUID();
-    const { rows: [old] } = await client.query<Existing>(`select sandbox_id::text, scope, request_hash, state, response_status, reply,
+    const selectClaim = () => client.query<Existing>(`select sandbox_id::text, scope, request_hash, state, response_status, reply,
       completed_at >= now() - interval '1 hour' as fresh from assistant."turnExecutions"
       where workspace_id = $1 and user_id = $2 and turn_id = $3`, [binding.workspaceId, binding.userId, binding.turnId]);
+    const { rows: [old] } = await selectClaim();
     let result: Claim;
     if (old) {
-      result = old.scope !== binding.scope || old.sandbox_id !== (binding.sandboxId ? binding.sandboxId.toLowerCase() : null) || old.request_hash !== hash ? { kind: 'mismatch' }
-        : old.state === 'running' ? { kind: 'pending' }
-        : old.fresh && old.reply && old.response_status ? { kind: 'replay', reply: old.reply, status: old.response_status }
-        : { kind: 'expired' };
+      result = classifyExisting(old, binding, hash);
     } else {
-      // A live-read claim has no sandbox row to count against; the per-person limit keeps its rows bounded.
+      // A live-read claim has no sandbox row to count against; only claims within the renewable window
+      // count, so the limit resets as old tombstones age out while tombstones stay for deduplication.
       const { rows: [count] } = await client.query<{ n: number }>(binding.scope === 'sandbox'
         ? 'select count(*)::int as n from assistant."turnExecutions" where sandbox_id = $1'
-        : 'select count(*)::int as n from assistant."turnExecutions" where workspace_id = $1 and user_id = $2 and scope = $3',
+        : `select count(*)::int as n from assistant."turnExecutions" where workspace_id = $1 and user_id = $2 and scope = $3 and created_at > now() - interval '${LIVE_LIMIT_WINDOW}'`,
       binding.scope === 'sandbox' ? [binding.sandboxId] : [binding.workspaceId, binding.userId, binding.scope]);
       if (count.n >= 1000) throw new CommandRefusal(binding.scope === 'sandbox'
         ? 'This draft has reached its turn limit. Open a new draft.'
@@ -65,7 +82,14 @@ export async function claimTurn(pool: Pool, binding: Omit<TurnExecution, 'attemp
       const inserted = await client.query(`insert into assistant."turnExecutions" (workspace_id,user_id,turn_id,sandbox_id,scope,request_hash,attempt_id)
         values ($1,$2,$3,$4,$5,$6,$7) on conflict do nothing`,
       [binding.workspaceId, binding.userId, binding.turnId, binding.sandboxId, binding.scope, hash, attemptId]);
-      result = inserted.rowCount === 1 ? { kind: 'claimed', execution: { ...binding, attemptId } } : { kind: 'mismatch' };
+      if (inserted.rowCount === 1) {
+        result = { kind: 'claimed', execution: { ...binding, attemptId } };
+      } else {
+        // A concurrent claim won the insert. Re-read and classify it before responding, so an identical
+        // concurrent retry reports in-progress (recoverable) instead of a terminal mismatch.
+        const { rows: [winner] } = await selectClaim();
+        result = winner ? classifyExisting(winner, binding, hash) : { kind: 'mismatch' };
+      }
     }
     await client.query('commit');
     return result;
