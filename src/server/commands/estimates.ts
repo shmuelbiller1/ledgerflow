@@ -351,7 +351,10 @@ function quoteInvoiceProblems(ctx: Pick<CommandContext, 'workspaceId' | 'workspa
   const problems: string[] = [];
   if (String(invoice.status) !== 'draft') problems.push('it is not a draft');
   if (String(invoice.customerId || '') !== String(est.customerId || '')) problems.push('its customer is not the quote\'s');
-  if (String(invoice.currency) !== String(est.currency || ctx.workspace.currency || 'USD')) problems.push('its currency is not the quote\'s');
+  // A legacy quote names no currency: its amounts are the books' minor units, so the draft must
+  // carry the books' currency — never a made-up default (currency ratchet: no bare 'USD' here).
+  const quoteCurrency = String(est.currency || ctx.workspace.currency || '');
+  if (quoteCurrency && String(invoice.currency) !== quoteCurrency) problems.push('its currency is not the quote\'s');
   const linked = (invoice.metadata as Record<string, unknown> | undefined)?.convertedFromEstimateId;
   if (String(linked || '') !== String(est.id)) problems.push('it does not name this quote');
   return problems;

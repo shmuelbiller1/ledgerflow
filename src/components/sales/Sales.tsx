@@ -58,6 +58,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { inBackground } from '../../lib/inBackground';
 import { buildCustomerColumns, buildInvoiceColumns } from './salesColumns';
+import SalesSubTabs from './SalesSubTabs';
 import { runCommand } from '../../lib/runCommand';
 
 // #1333 P0.1: Estimates live in the ordinary Sales workflow. The screen is the existing
@@ -505,49 +506,16 @@ export default function Sales() {
 
       <PageHeader icon={<TrendingUp className="w-6 h-6 text-emerald-500" aria-hidden="true" />} title={salesText('title', 'Sales')}
         description={salesText('description', 'Invoices you send and the money customers owe you.')}>
-        <div className="flex items-center bg-[var(--surface)]/80 p-1 rounded-xl border border-[var(--line)] shadow-inner backdrop-blur-sm">
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('invoices')}
-            aria-pressed={subTab === 'invoices'}
-            className={cn(
-              'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-              subTab === 'invoices'
-                ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
-                : 'text-[var(--muted)] hover:text-[var(--text)]',
-            )}
-          >
-            {salesText('tab.invoices', 'Invoices')}
-          </button>
-          {estimatesModuleOn && (
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('estimates')}
-              aria-pressed={subTab === 'estimates'}
-              className={cn(
-                'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-                subTab === 'estimates'
-                  ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
-                  : 'text-[var(--muted)] hover:text-[var(--text)]',
-              )}
-            >
-              {salesText('tab.estimates', 'Estimates')}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('customers')}
-            aria-pressed={subTab === 'customers'}
-            className={cn(
-              'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-              subTab === 'customers'
-                ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
-                : 'text-[var(--muted)] hover:text-[var(--text)]',
-            )}
-          >
-            {salesText('tab.customers', 'Customers')}
-          </button>
-        </div>
+        <SalesSubTabs
+          active={subTab}
+          estimatesModuleOn={estimatesModuleOn}
+          labels={{
+            invoices: salesText('tab.invoices', 'Invoices'),
+            estimates: salesText('tab.estimates', 'Estimates'),
+            customers: salesText('tab.customers', 'Customers'),
+          }}
+          onSelect={setActiveSubTab}
+        />
         {subTab === 'invoices' && canEditContacts && (
           <button
             type="button"
