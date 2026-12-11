@@ -277,9 +277,9 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
     // parse the payload early to find the connected account
     let payload: Record<string, unknown>;
     try {
-      payload = JSON.parse(input.rawBody.toString('utf8')) as unknown;
-      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return { httpStatus: 400, body: { error: 'Webhook body must be a JSON object' } };
-      payload = payload as Record<string, unknown>;
+      const parsed = JSON.parse(input.rawBody.toString('utf8')) as unknown;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { httpStatus: 400, body: { error: 'Webhook body must be a JSON object' } };
+      payload = parsed as Record<string, unknown>;
     } catch {
       return { httpStatus: 400, body: { error: 'Malformed JSON webhook body' } };
     }
@@ -293,7 +293,7 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
     if (connSnap.empty) return INVALID_CONN;
     const rawConn = connSnap.docs[0].data() as IntegrationConnectionRecord;
     if (rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) return INVALID_CONN;
-    connection = { id: rawConn.id, workspaceId: rawConn.workspaceId, provider: rawConn.provider, displayName: rawConn.displayName, status: rawConn.status, scopes: rawConn.scopes, credentialLastFour: rawConn.credentialLastFour, syncCursor: rawConn.syncCursor, lastSyncedAt: rawConn.lastSyncedAt, lastError: rawConn.lastError, metadata: rawConn.metadata };
+    connection = { id: rawConn.id, workspaceId: rawConn.workspaceId, provider: rawConn.provider, displayName: rawConn.displayName, externalAccountId: rawConn.externalAccountId, status: rawConn.status, scopes: rawConn.scopes, credentialLastFour: rawConn.credentialLastFour, tokenExpiresAt: rawConn.tokenExpiresAt, syncCursor: rawConn.syncCursor, lastSyncedAt: rawConn.lastSyncedAt, lastError: rawConn.lastError, metadata: rawConn.metadata, createdBy: rawConn.createdBy, createdAt: rawConn.createdAt, updatedAt: rawConn.updatedAt };
     workspaceId = rawConn.workspaceId;
     // do not overwrite secret for Stripe — it is the platform secret
   } else {
