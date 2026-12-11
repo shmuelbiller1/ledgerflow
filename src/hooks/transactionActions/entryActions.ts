@@ -18,6 +18,7 @@ import type { RuleActions } from './ruleActions';
 import { ensureTransactionDimensionNodes } from '../../lib/dimensionNodeActions';
 import { UNDO_MS } from '../../lib/undoableChange';
 import { isDocumentEntry } from '../../lib/transactionEdits';
+import { isPostable } from '../../lib/txFilters';
 import { db } from '../../firebase';
 import { doc, getDoc } from '../../lib/db/firestore';
 import { resolveAccountRole } from '../../lib/accountUtils';
@@ -72,11 +73,17 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
     }
 
     // Core App Feature: Billing and Usage limits
+    // QT1 (#1337, PR-017): the quota is this month's manual journals, the figure the server meters (a count of
+    // every entry ever, postings included, refused a workspace its first manual journal). Blank drafts are not
+    // journal entries yet, so they do not exhaust it either; the server is still the authority.
     const checkQuota = useBillingStore.getState().checkQuota;
     const incrementTransaction = useBillingStore.getState().incrementTransaction;
     const currentWorkspace = useAuthStore.getState().getCurrentWorkspace();
     const transactions = useLedgerStore.getState().transactions;
-    if (!checkQuota(currentWorkspace?.plan, transactions?.length)) {
+    const month = new Date().toISOString().slice(0, 7);
+    const journalsThisMonth = (transactions || []).filter((tx: Transaction) =>
+      tx.type !== 'forecast' && tx.status !== 'draft' && isPostable(tx) && String(tx.createdAt || '').slice(0, 7) === month).length;
+    if (!checkQuota(currentWorkspace?.plan, journalsThisMonth)) {
       toast.error("Usage Limit Reached: Please upgrade your plan to record more transactions.");
       return false;
     }

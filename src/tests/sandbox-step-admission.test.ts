@@ -7,6 +7,7 @@ import { openSandbox, reviewSandbox, type SandboxReviewIntent } from '../server/
 import { stepCommand, stepCommandNames } from '../server/commands/sandboxStepCommands';
 import { Firestore } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
+import { MANUAL_JOURNAL_ENTRY_CLASS, MANUAL_JOURNAL_METADATA_KEY } from '../server/journalEntryClass';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const request = (user: RequestUser): UserRequest => ({ user } as UserRequest);
@@ -92,9 +93,12 @@ describe('SBX-1 step admission: the registry, high-risk acceptance and plan limi
     });
 
     test('a plan-metered step drafts without using the plan up; accept checks capacity against the live books', { timeout: 15_000 }, async t => {
-      const f = await setup(t, { apiQuotaMonthlyLimitCents: 100 }); // one ledger entry in total
+      const f = await setup(t, { apiQuotaMonthlyLimitCents: 100 }); // one journal entry this month
+      // QT1: the quota counts this month's manual journals (the marker a gated create stamps), not every ledger row
       await live.collection('transactions').doc(f.id('existing')).create({ workspaceId: f.workspaceId, uid: f.owner.uid, date: '2026-09-01',
-        description: 'Already there', type: 'journal', totalAmountCents: 100, lines: [{ accountId: f.id('fees'), amountCents: 100 }, { accountId: f.id('bank'), amountCents: -100 }] });
+        description: 'Already there', type: 'journal', totalAmountCents: 100, createdAt: new Date().toISOString(),
+        metadata: { [MANUAL_JOURNAL_METADATA_KEY]: MANUAL_JOURNAL_ENTRY_CLASS },
+        lines: [{ accountId: f.id('fees'), amountCents: 100 }, { accountId: f.id('bank'), amountCents: -100 }] });
       const drafted = await f.add('journal.create', f.journal);
       assert.equal(drafted.steps[0].state, 'pending');
       assert.equal(await f.count('transactions', f.draft), 2);

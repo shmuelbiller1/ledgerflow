@@ -40,7 +40,23 @@ export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput,
     return { workspaceId: ctx.workspaceId, memberUid: uid, members: memberList, changed };
   },
   async preview(_ctx, input) { return { title: 'Add a workspace member', lines: [input.memberUid || input.email!, 'The member list changes; no role is assigned'] }; },
-  audit() { return null; }, inverse() { return null; }, risk: 'normal',
+  // MB1: every actual membership grant is audited once, transactionally with the change. A no-op
+  // (the member was already present) or an idempotent replay returns null, so a retry never writes
+  // a second row; only a real change does. The lookup the owner used (email) is recorded so the grant
+  // is traceable, but no finer personal detail than the address they typed is logged.
+  audit(input, result) {
+    if (!result.changed) return null;
+    const details: Record<string, unknown> = { addedUid: result.memberUid, memberCount: result.members.length };
+    if (input && typeof input.email === 'string' && input.email) details.emailLookup = input.email;
+    return {
+      action: 'MEMBER_ADDED',
+      entityType: 'workspace',
+      entityId: result.workspaceId,
+      description: `Member ${result.memberUid} added to workspace`,
+      details,
+    };
+  },
+  inverse() { return null; }, risk: 'normal',
   describe: { sentence: 'Add a person to a workspace by user id or email; do not use it to assign a role, which is a separate action.', example: { memberUid: 'user_123' }, refusals: [
     ownerRoleRequired,
     { code: 'INVALID_INPUT', when: 'Neither user id nor email is given.', next: 'Send one of them.' },

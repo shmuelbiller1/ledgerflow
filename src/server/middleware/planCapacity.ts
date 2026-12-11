@@ -5,6 +5,7 @@ import { PLANS, planFor, type PlanLimits } from '../../lib/plans';
 import { aiCreditBalance, RESERVED_TURN_CREDITS, type AiCreditBalance } from '../../lib/aiCredits';
 import { getDb, requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
+import { currentMonthStartUtcIso, MANUAL_JOURNAL_ENTRY_CLASS, MANUAL_JOURNAL_METADATA_KEY } from '../journalEntryClass';
 
 export type MeteredResource =
   | 'entities'
@@ -70,7 +71,16 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
           return next();
         }
         const txCap = Math.floor(Number(wsData.apiQuotaMonthlyLimitCents) / 100);
-        const txCount = await countCollectionDocs(db.collection('transactions').where('workspaceId', '==', workspaceId));
+        // QT1: the quota is the number of manual journals created through the API this calendar month
+        // (UTC), not the all-time count of every ledger entry. Document postings (invoice/bill/credit-note/
+        // vendor-credit) and other automation are saved through their own paths and never carry the manual
+        // journal marker, so they are excluded by identity rather than by guessing from absent metadata.
+        const txCount = await countCollectionDocs(
+          db.collection('transactions')
+            .where('workspaceId', '==', workspaceId)
+            .where(`metadata.${MANUAL_JOURNAL_METADATA_KEY}`, '==', MANUAL_JOURNAL_ENTRY_CLASS)
+            .where('createdAt', '>=', currentMonthStartUtcIso()),
+        );
         const adding = Array.isArray(req.body?.transactions) ? Math.max(1, req.body.transactions.length) : 1;
         if (txCount + adding > txCap) {
           return res.status(402).json({
@@ -171,7 +181,11 @@ export interface WorkspaceUsage {
   plan: string;
   /** billing is not enforced for this workspace (no limits apply) */
   unlimited: boolean;
-  /** Ledger entries recorded (limit is null when uncapped, so automation is never penalized). */
+  /**
+   * This month's manual journal entries saved through the API, the figure the API quota enforces
+   * (QT1; limit is null when uncapped, so automation is never penalized). Document postings and the
+   * other automated entries are not counted.
+   */
   entries: { used: number; limit: number | null };
   entities: { used: number; limit: number };
   firmClients: { used: number; limit: number };
@@ -282,7 +296,15 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   const currentMonth = new Date().toISOString().slice(0, 7);
 
   const [txRes, groupRes, clientRes, unitRes, payRes] = await Promise.all([
-    db.pool.query(`select count(*)::int as n from ${db.tableSource('transactions')} where workspace_id = $1`, [workspaceId]),
+    // QT1: the same month-scoped, marker-scoped count the quota enforces, so the screen cannot show a
+    // workspace "over" a limit while its next manual journal is accepted (or the other way round)
+    db.pool.query(
+      `select count(*)::int as n from ${db.tableSource('transactions')}
+        where workspace_id = $1
+          and data->'metadata'->>$2 = $3
+          and left(data->>'createdAt', 7) = $4`,
+      [workspaceId, MANUAL_JOURNAL_METADATA_KEY, MANUAL_JOURNAL_ENTRY_CLASS, currentMonth],
+    ),
     ownerUid
       ? db.pool.query(
           `select coalesce(max(jsonb_array_length(coalesce(data->'workspaceIds', '[]'::jsonb))), 1)::int as n

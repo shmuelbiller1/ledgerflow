@@ -1,0 +1,132 @@
+/**
+ * W11 — the per-person daily limit on US sales-tax address lookups used to be a read-then-set:
+ * concurrent lookups each read `used` and wrote `used + 1`, so the 200/day cap could be passed and
+ * every request wrote a lower count back. The fix reserves the slot in a transaction BEFORE the (billable)
+ * network lookup and releases it only when the answer is not a new, billable rate. This suite pins:
+ *  - the cap holds after exactly 200 new lookups, with the 201st refused (sequential, in-memory);
+ *  - a cache hit and a non-new (refused) answer release the slot they reserved;
+ *  - a reservation that cannot be recorded refuses up front and makes NO billable call (no unmetered use);
+ *  - under true concurrency against a real database the count never exceeds the cap (CI, needs a DB).
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { lookupUsSalesTaxFor, ADDRESS_LOOKUPS_PER_DAY } from '../server/services/usTaxLive';
+import type { UsTaxDeps, UsTaxQuery } from '../server/services/usTaxService';
+import { MemoryDb } from './helpers/commandTestUtils';
+
+const today = () => new Date().toISOString().slice(0, 10);
+const freeAnswer = { status: 200, body: { rate: 0, parts: [{ name: 'TX', kind: 'state', rate: 0 }] }, retryAfter: null as string | null };
+const unsupported = { status: 422, body: { code: 'UNSUPPORTED_STATE' }, retryAfter: null as string | null };
+
+/** A free successful network answer, a cache that never hits, and an untouched paid budget. */
+function deps(overrides: Partial<UsTaxDeps> = {}): { calls: { get: number; takePaid: number }; deps: UsTaxDeps } {
+  const calls = { get: 0, takePaid: 0 };
+  const deps: UsTaxDeps = {
+    get: async () => { calls.get++; return freeAnswer as never; },
+    cache: { read: async () => undefined, write: async () => {} },
+    takePaid: async () => { calls.takePaid++; return false; },
+    apiKey: undefined,
+    now: () => Date.now(),
+    ...overrides,
+  };
+  return { calls, deps };
+}
+
+function query(seed: string): UsTaxQuery {
+  return { address: `1 Example St ${seed}, Austin, TX 78701`, state: 'TX', date: '2026-12-01' };
+}
+
+/** The per-person, per-day usage row: its id hashes the uid (and holds the UTC day), so the row is looked up by prefix. */
+function usageDoc(db: MemoryDb, _uid: string) {
+  const row = db.entries('external_api_cache').find(({ id }) => id.startsWith('opentaxrate_usage_'));
+  return row?.data;
+}
+
+describe('W11: the per-person daily address-lookup limit is atomic', () => {
+  it('reserves a slot before the lookup and refuses once the 200/day cap is reached', async () => {
+    const db = new MemoryDb();
+    const uid = 'user-w11-a';
+    const { deps: d } = deps();
+    let successes = 0;
+    let refusals = 0;
+    for (let i = 0; i < ADDRESS_LOOKUPS_PER_DAY + 5; i++) {
+      const answer = await lookupUsSalesTaxFor(query(String(i)), uid, d, db as never);
+      if (answer.ok === false && answer.reason === 'daily-limit') refusals++;
+      else successes++;
+    }
+    assert.equal(successes, ADDRESS_LOOKUPS_PER_DAY, 'exactly the cap number of new lookups succeed');
+    assert.equal(refusals, 5, 'every call past the cap is refused with daily-limit');
+    assert.equal(usageDoc(db, uid)?.count, ADDRESS_LOOKUPS_PER_DAY, 'the stored count equals the cap, never more');
+    assert.ok((usageDoc(db, uid)?.count as number) <= ADDRESS_LOOKUPS_PER_DAY);
+  });
+
+  it('releases the slot when the answer is not new (a cache hit makes no reservation at all)', async () => {
+    const db = new MemoryDb();
+    const uid = 'user-w11-b';
+    // First call: a real new lookup keeps its slot.
+    const { deps: d1 } = deps();
+    const first = await lookupUsSalesTaxFor(query('cache'), uid, d1, db as never);
+    assert.equal(first.ok, true);
+    assert.equal(usageDoc(db, uid)?.count, 1);
+
+    // A cache hit returns before any reservation: the count is unchanged.
+    const { deps: d2, calls: c2 } = deps({ cache: { read: async () => ({ ok: true, route: 'cache', rate: 0, components: [], state: 'TX' }), write: async () => {} } });
+    const cached = await lookupUsSalesTaxFor(query('cache'), uid, d2, db as never);
+    assert.equal(cached.ok, true);
+    assert.equal(cached.route, 'cache');
+    assert.equal(usageDoc(db, uid)?.count, 1, 'a cache hit reserves and releases nothing');
+    assert.equal(c2.get, 0, 'a cache hit never reaches the network');
+  });
+
+  it('releases the slot when the lookup is refused (no new rate kept)', async () => {
+    const db = new MemoryDb();
+    const uid = 'user-w11-c';
+    const { deps: d } = deps({ get: async () => { return unsupported as never; } });
+    const answer = await lookupUsSalesTaxFor(query('refused'), uid, d, db as never);
+    assert.equal(answer.ok, false, 'an unsupported-state answer is a refusal');
+    assert.equal(usageDoc(db, uid)?.count, 0, 'a refused lookup releases the slot it reserved');
+  });
+
+  it('refuses up front when the reservation cannot be recorded, and makes no billable call', async () => {
+    const db = new MemoryDb();
+    // Make every reservation throw, so no slot can be recorded.
+    const failingDb = Object.create(db) as MemoryDb;
+    (failingDb as unknown as { runTransaction: unknown }).runTransaction = async () => { throw new Error('connection reset'); };
+    const { calls, deps: d } = deps();
+    const answer = await lookupUsSalesTaxFor(query('boom'), 'user-w11-d', d, failingDb as never);
+    assert.equal(answer.ok, false);
+    assert.equal((answer as { reason?: string }).reason, 'daily-limit');
+    assert.equal(calls.get, 0, 'no network/billable call is made when the slot cannot be reserved');
+    assert.equal(calls.takePaid, 0, 'the shared paid budget is never touched for an unmetered lookup');
+  });
+});
+
+describe('W11: the cap holds under true concurrency (needs LF_TEST_DATABASE_URL)', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs LF_TEST_DATABASE_URL' }, () => {
+  it('concurrent new lookups never exceed the 200/day cap', { timeout: 60_000 }, async t => {
+    process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
+    // a free answer for every call: the cap, not the budget, is what is under test
+    const safeFetchMod = await import('../server/utils/safeFetch');
+    t.mock.method(safeFetchMod, 'safeFetch', async () => freeAnswer);
+    const { getDb } = await import('../server/db/firestore');
+    const db = getDb();
+    const uid = `user-w11-conc-${Date.now()}`;
+    const docId = `opentaxrate_usage_${uid}_${today()}`;
+    await db.collection('external_api_cache').doc(docId).delete().catch(() => undefined);
+
+    const N = ADDRESS_LOOKUPS_PER_DAY + 20;
+    const results = await Promise.all(Array.from({ length: N }, (_, i) => lookupUsSalesTaxFor(query(`conc-${i}-${Math.random()}`), uid)));
+
+    const okCount = results.filter(r => r.ok === true).length;
+    const refused = results.filter(r => r.ok === false && r.reason === 'daily-limit').length;
+    const stored = await db.collection('external_api_cache').doc(docId).get();
+    const storedCount = Number(stored.data()?.count || 0);
+
+    assert.ok(storedCount <= ADDRESS_LOOKUPS_PER_DAY, `the stored count (${storedCount}) never exceeds the cap`);
+    assert.equal(okCount, ADDRESS_LOOKUPS_PER_DAY, `exactly the cap number of lookups succeeded (got ${okCount})`);
+    assert.equal(refused, N - ADDRESS_LOOKUPS_PER_DAY, `${N - ADDRESS_LOOKUPS_PER_DAY} concurrent calls past the cap were refused`);
+    assert.equal(storedCount, okCount, 'the stored count equals the number that actually succeeded');
+
+    await db.collection('external_api_cache').doc(docId).delete().catch(() => undefined);
+    await (db as unknown as { terminate?: () => Promise<void> }).terminate?.();
+  });
+});
