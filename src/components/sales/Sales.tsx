@@ -59,6 +59,11 @@ import { inBackground } from '../../lib/inBackground';
 import { buildCustomerColumns, buildInvoiceColumns } from './salesColumns';
 import { runCommand } from '../../lib/runCommand';
 
+// #1333 P0.1: Estimates live in the ordinary Sales workflow. The screen is the existing
+// EstimatesView (same data, same route `estimates` still works for bookmarks and deep links),
+// lazy-loaded so the Sales chunk does not grow.
+const EstimatesTab = React.lazy(() => import('./EstimatesView'));
+
 /** EU-I3: the maker's "Bill to" becomes an existing customer of that name, or a new one the form creates on save. */
 function withCustomer(draft: Partial<Invoice>, customers: Customer[]): Partial<Invoice> {
   // the shared resolver: an exact name wins, a loose match counts only when it is the only one
@@ -97,7 +102,7 @@ export default function Sales() {
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const detailOpenerId = useDetailReturnFocus(selectedCustomerId);
 
-  const [activeSubTab, setActiveSubTab] = useState<'invoices' | 'customers'>('invoices');
+  const [activeSubTab, setActiveSubTab] = useState<'invoices' | 'customers' | 'estimates'>('invoices');
   // EU-I3: a draft from the free maker opens in the sample company or in the signed-in workspace that stashed it
   const sampleSession = useAuthStore(st => st.isGuest && !st.user);
   const signedInUid = useAuthStore(st => st.user?.uid);
@@ -507,6 +512,19 @@ export default function Sales() {
           </button>
           <button
             type="button"
+            onClick={() => setActiveSubTab('estimates')}
+            aria-pressed={activeSubTab === 'estimates'}
+            className={cn(
+              'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              activeSubTab === 'estimates'
+                ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
+                : 'text-[var(--muted)] hover:text-[var(--text)]',
+            )}
+          >
+            {salesText('tab.estimates', 'Estimates')}
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveSubTab('customers')}
             aria-pressed={activeSubTab === 'customers'}
             className={cn(
@@ -540,16 +558,20 @@ export default function Sales() {
             {salesText('action.openingInvoices', 'Opening invoices')}
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => (activeSubTab === 'invoices' ? setIsInvoiceModalOpen(true) : setIsCustomerModalOpen(true))}
-          className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-[var(--brass)] via-[#e5be6b] to-[var(--brass)] text-black rounded-xl text-xs font-bold hover:opacity-95 transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95"
-        >
-          <Plus aria-hidden="true" size={15} />
-          {activeSubTab === 'invoices' ? salesText('action.addInvoice', 'Add Invoice') : salesText('action.addCustomer', 'Add Customer')}
-        </button>
+        {/* The estimates view carries its own "New Estimate" action in its own header. */}
+        {activeSubTab !== 'estimates' && (
+          <button
+            type="button"
+            onClick={() => (activeSubTab === 'invoices' ? setIsInvoiceModalOpen(true) : setIsCustomerModalOpen(true))}
+            className="flex items-center gap-1.5 px-4 py-2 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-bold hover:bg-[var(--brass-hover)] transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95"
+          >
+            <Plus aria-hidden="true" size={15} />
+            {activeSubTab === 'invoices' ? salesText('action.addInvoice', 'Add Invoice') : salesText('action.addCustomer', 'Add Customer')}
+          </button>
+        )}
       </PageHeader>
 
+      {activeSubTab !== 'estimates' && (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <motion.div
           initial={{ y: 10 }}
@@ -604,6 +626,7 @@ export default function Sales() {
           </div>
         </motion.div>
       </div>
+      )}
 
       {activeSubTab === 'invoices' && (
         <div className="ledger-card p-3 sm:p-4 rounded-[32px] overflow-hidden">
@@ -782,6 +805,12 @@ export default function Sales() {
             )}
           />
         </div>
+      )}
+
+      {activeSubTab === 'estimates' && (
+        <React.Suspense fallback={<LoadingState what="estimates" />}>
+          <EstimatesTab />
+        </React.Suspense>
       )}
 
       {modals}

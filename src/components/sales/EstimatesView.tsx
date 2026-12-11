@@ -8,6 +8,7 @@ import { dueMilestones } from '../../lib/milestones';
 import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { Plus, ArrowRight, FileText, Eye, Download, Paperclip } from 'lucide-react';
@@ -54,6 +55,9 @@ const STAGE_STYLE: Record<OrderStage, string> = {
 function EstimatesView() {
   const user = useAuthStore(workspaceActor);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
+  // #1333 P0.2: "Open invoice" and the invoiced numbers on an order open the draft the conversion
+  // made, through the same record link every other screen uses (hash #sales/invoice/<id>).
+  const openRecord = useUIStore(s => s.openRecord);
   const [filesFor, setFilesFor] = useState<{ workspaceId: string; key: string } | null>(null);
   const filesWorkspaceId = currentWorkspaceId || '';
   const filesOpen = (key: string) => filesFor?.workspaceId === filesWorkspaceId && filesFor.key === key;
@@ -181,8 +185,13 @@ function EstimatesView() {
     return undefined;
   };
 
+  // #1333 P0.2/P0.4: one conversion at a time in this tab — a second click while the first is
+  // still writing cannot start a second invoice. The server-side idempotency (estimate already
+  // converted → same invoice back) is the authority; this is the visible half.
+  const [convertingId, setConvertingId] = useState<string | null>(null);
   const handleConvertToInvoice = async (est: EstimateRow) => {
-    if (!currentWorkspaceId || !user || est.status === 'converted') return;
+    if (!currentWorkspaceId || !user || est.status === 'converted' || convertingId) return;
+    setConvertingId(est.id);
 
     try {
       const invoiceNumber = await nextInvoiceNumber();
@@ -193,7 +202,9 @@ function EstimatesView() {
       const invData = {
         ...draft,
         number: invoiceNumber,
-        currency: est.currency || 'USD',
+        // the estimate's own currency, else the books' currency this screen already read once
+        // (workspaceCurrency: USD only for an old workspace with none set) — never a bare 'USD'
+        currency: est.currency || workspaceCurrency,
         metadata: { convertedFromEstimateId: est.id, convertedFromEstimateNumber: est.number || est.id } };
 
       const invRef = await addEntity('invoices', invData);
@@ -202,9 +213,11 @@ function EstimatesView() {
       await setEstimateStatus(currentWorkspaceId || '', est.id, 'converted', { convertedInvoiceId: invRef.id });
 
       const deposit = estimateDeposits(payments || [], est.id);
-      toast.success(`Estimate converted to draft invoice ${invoiceNumber}. Review it in Sales, then send it.${deposit.unappliedCents > 0 ? ` Its deposit of ${formatCurrency(deposit.unappliedCents)} is applied with "Apply deposit" once it is sent.` : ''}`);
+      toast.success(`Estimate converted to draft invoice ${invoiceNumber}. Open it from this row ("Open invoice") or from Sales → Invoices, then review and send it.${deposit.unappliedCents > 0 ? ` Its deposit of ${formatCurrency(deposit.unappliedCents)} is applied with "Apply deposit" once it is sent.` : ''}`);
     } catch (err) {
       toast.error((err as Error).message || 'Failed to convert estimate');
+    } finally {
+      setConvertingId(null);
     }
   };
 
@@ -240,7 +253,7 @@ function EstimatesView() {
     const invRef = await addEntity('invoices', {
       ...orderPartInvoice(est, progress, cents, partLabel(part, est, progress), part),
       number: invoiceNumber,
-      currency: est.currency || 'USD' });
+      currency: est.currency || workspaceCurrency });
     if (!invRef) return;
     const finished = progress.invoicedCents + cents >= progress.totalCents;
     if (finished) {
@@ -408,7 +421,11 @@ columns={[
                     {isOrder(est) && (
                       <div className="mt-1 text-xs text-[var(--muted)]">
                         {est.customerReference && <div>Customer ref {est.customerReference}</div>}
-                        {progress.invoices.length > 0 && <div>Invoiced {formatCurrency(progress.invoicedCents)} ({progress.invoices.map(inv => inv.number || inv.id).join(', ')})</div>}
+                        {progress.invoices.length > 0 && <div>Invoiced {formatCurrency(progress.invoicedCents)} ({progress.invoices.map((inv, i) => (
+                          <React.Fragment key={inv.id}>{i > 0 && ', '}<button type="button" onClick={() => openRecord({ type: 'invoice', id: inv.id })}
+                            className="underline decoration-dotted underline-offset-2 hover:text-[var(--brass)]"
+                            title={`Open invoice ${inv.number || inv.id}`}>{inv.number || inv.id}</button></React.Fragment>
+                        ))})</div>}
                         {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{formatCurrency(progress.leftCents)} left to invoice</div>}
                       </div>
                     )}</>) },
@@ -427,8 +444,9 @@ columns={[
                         <Paperclip className="w-4 h-4" aria-hidden="true" />
                       </button>
                       <button type="button" onClick={() => setPreviewEstimate(est)} aria-label={`Preview PDF for estimate ${est.number || est.id}`}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Preview PDF">
+                        className="inline-flex min-h-11 items-center justify-center gap-1 px-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Preview PDF">
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span className="text-xs font-semibold">Preview</span>
                       </button>
                       <button type="button" onClick={() => downloadDocumentPdf('estimate', est.id, currentWorkspaceId || 'default', `estimate_${est.number || est.id}.pdf`)} aria-label={`Download PDF for estimate ${est.number || est.id}`}
                         className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Download PDF">
@@ -472,10 +490,20 @@ columns={[
                         </button>
                       )}
                       {est.status !== 'converted' && !isOrder(est) && stage !== 'declined' && (
-                        <button type="button" onClick={() => handleConvertToInvoice(est)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors ms-1">
-                          <span>Convert</span>
+                        <button type="button" onClick={() => void handleConvertToInvoice(est)} disabled={convertingId !== null}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors ms-1 disabled:opacity-60 disabled:cursor-not-allowed"
+                          title="Create a draft invoice from this estimate — nothing is sent or posted until you review it">
+                          <span>{convertingId === est.id ? 'Converting…' : 'Convert to invoice'}</span>
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
+                        </button>
+                      )}
+                      {est.status === 'converted' && est.convertedInvoiceId && (
+                        <button type="button" onClick={() => openRecord({ type: 'invoice', id: est.convertedInvoiceId! })}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border border-emerald-600/40 text-emerald-700 dark:text-emerald-300 rounded-md hover:bg-emerald-500/10 ms-1"
+                          aria-label={`Open the draft invoice for estimate ${est.number || est.id}`}
+                          title="The draft invoice this estimate became: open it to review, edit and send">
+                          <FileText className="w-3 h-3" aria-hidden="true" />
+                          <span>Open invoice</span>
                         </button>
                       )}
                     </div>
@@ -499,7 +527,7 @@ columns={[
       {depositFor && <EstimateDepositDialog estimate={depositFor} onClose={() => setDepositFor(null)} />}
       {delivering && <OrderDeliveryDialog order={delivering} canWrite={canWrite} onClose={() => setDelivering(null)} />}
       {invoicing && (
-        <OrderInvoiceDialog estimate={invoicing} progress={orderProgress(invoicing, invoices || [])} currency={invoicing.currency || 'USD'}
+        <OrderInvoiceDialog estimate={invoicing} progress={orderProgress(invoicing, invoices || [])} currency={invoicing.currency || workspaceCurrency}
           onCreate={part => invoiceOrderPart(invoicing, part)} onClose={() => setInvoicing(null)} canWrite={canWrite} />
       )}
       {previewEstimate && (
