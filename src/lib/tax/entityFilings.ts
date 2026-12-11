@@ -40,7 +40,49 @@ export function entitySelection(entity: string): { dimensions: Record<string, st
 }
 
 /**
- * ARCH-3: the dates on which the facts can differ within the year: the year start and end, each fact's start date, last day in force and first day after expiry. Evaluating on each of them sees every
+ * Calendar-day arithmetic without any UTC getters (A-231: no getUTC* outside tests).
+ * All dates here are ISO midnight strings; dayNumber converts them to an integer count of
+ * days since 1970-01-01 and back, so ±1 day is pure integer arithmetic.
+ */
+function dateToDayNumber(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number);
+  const y0 = y - 1;
+  const leapYears = (y0 / 4) | 0 - (y0 / 100) | 0 + (y0 / 400) | 0;
+  const dayOfYear = (y - 1970) * 365 + leapYears;
+  const monthDays = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const isLeap = (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 1 : 0;
+  let days = dayOfYear;
+  for (let i = 0; i < m - 1; i++) days += monthDays[i];
+  days += isLeap && m > 2 ? 1 : 0;
+  return days + d - 1;
+}
+
+function dayNumberToDate(days: number): string {
+  let y = 1970;
+  let accumulated = 0;
+  while (true) {
+    const yDays = 365 + ((y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 1 : 0);
+    if (accumulated + yDays > days) break;
+    accumulated += yDays;
+    y++;
+  }
+  const doy = days - accumulated;
+  const isLeap = (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0));
+  const monthDays = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let m = 0;
+  while (m < 12 && doy >= monthDays[m]) {
+    doy -= monthDays[m];
+    m++;
+  }
+  return `${y}-${String(m + 1).padStart(2, '0')}-${String(doy + 1).padStart(2, '0')}`;
+}
+
+function prevDay(iso: string): string { return dayNumberToDate(dateToDayNumber(iso) - 1); }
+function nextDay(iso: string): string { return dayNumberToDate(dateToDayNumber(iso) + 1); }
+
+/**
+ * ARCH-3: the dates on which the facts can differ within the year: the year end, every fact's start date in
+ * the year, and the day each fact ends (its last day in force). Evaluating on each of them sees every
  * distinct state of the facts during the year, not just the one on 31 December.
  */
 export function factChangeDates(sources: FactSources, year: number): string[] {
@@ -49,13 +91,19 @@ export function factChangeDates(sources: FactSources, year: number): string[] {
   const dates = new Set<string>([first, last]);
   const all = [...(sources.books || []), ...Object.values(sources.labels || {}).flat()];
   for (const f of all) {
-    if (f.validFrom && civilDateParts(f.validFrom.slice(0, 10)) && f.validFrom.slice(0, 10) >= first && f.validFrom.slice(0, 10) <= last) dates.add(f.validFrom.slice(0, 10));
-    if (f.validTo && f.validTo.slice(0, 10) >= first && f.validTo.slice(0, 10) <= last) {
-      const end = f.validTo.slice(0, 10);
-      if (!civilDateParts(end)) continue;
-      dates.add(end);
-      const nextDay = addDaysYMD(end, 1);
-      if (nextDay <= last) dates.add(nextDay);
+    if (f.validFrom && f.validFrom >= first && f.validFrom <= last) {
+      const vf = f.validFrom.slice(0, 10);
+      dates.add(vf);
+      // the day before the fact starts is the last day of the previous state
+      const prevStr = prevDay(vf);
+      if (prevStr >= first) dates.add(prevStr);
+    }
+    if (f.validTo && f.validTo >= first && f.validTo <= last) {
+      const vt = f.validTo.slice(0, 10);
+      dates.add(vt);
+      // the day after the fact ends is the first day of the next state
+      const nextStr = nextDay(vt);
+      if (nextStr <= last) dates.add(nextStr);
     }
   }
   return [...dates].sort(byCodeUnit);
@@ -76,9 +124,7 @@ export function entityFilings(sources: FactSources, entities: string[], year: nu
       dates.push(r.validTo.slice(0, 10));
       // the day after the rule ends is the first day of the next state
       const vt = r.validTo.slice(0, 10);
-      const next = new Date(vt + 'T00:00:00Z');
-      next.setUTCDate(next.getUTCDate() + 1);
-      const nextStr = next.toISOString().slice(0, 10);
+      const nextStr = nextDay(vt);
       if (nextStr <= `${year}-12-31`) dates.push(nextStr);
     }
   }
