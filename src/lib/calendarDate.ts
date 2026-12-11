@@ -310,3 +310,14 @@ export function formatTzDate(d: Date = new Date(), timezone = 'UTC'): string {
     return d.toISOString().split('T')[0];
   }
 }
+
+/**
+ * The workspace's today in YYYY-MM-DD, computed in the workspace's timezone (or the browser's
+ * local zone when no workspace prefs are available). W-04: reports and filings should use the
+ * workspace's day, not the browser's local day, so a workspace in Auckland does not see a
+ * Jan-1 entry as Dec-31 on a UTC laptop.
+ */
+export function workspaceToday(): string {
+  const tz = readBrowserWorkspacePrefs()?.timezone ?? 'UTC';
+  return formatTzDate(new Date(), tz);
+}

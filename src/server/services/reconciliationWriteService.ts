@@ -340,7 +340,17 @@ export async function reconcileInTransaction(
         throw new ReconcileError(400, `Transaction ${op.id} belongs to a source document; lines cannot be rewritten during reconciliation.`);
       }
 
-      const safeData: Record<string, unknown> = { ...(op.data || {}) };
+      // RC1: reconciliation should change only reconciliation fields. Anything else (status, date,
+      // metadata, totalAmountCents, lines) must go through journal.edit, which enforces the document,
+      // posted-status and metadata/status locks. This is the same gate journal.edit applies.
+      const RECONCILE_FIELDS = new Set(['isCleared', 'reconciled', 'isReconciled', 'reconciledAt', 'clearedDate', 'reconciliationId', 'updatedAt']);
+      const safeData: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(op.data || {})) {
+        if (!RECONCILE_FIELDS.has(k)) {
+          throw new ReconcileError(409, `Reconciliation only clears or reconciles an entry; edit ${k} with journal.edit`);
+        }
+        safeData[k] = v;
+      }
       delete safeData.workspaceId;
       delete safeData.uid;
 

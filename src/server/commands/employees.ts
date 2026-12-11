@@ -156,17 +156,65 @@ export const employeeCreateCommand: CommandDefinition<typeof employeeCreateInput
   },
 };
 
+// Sensitive fields that need owner/accountant role and bank validation
+const BANK_FIELDS = ['bankRouting', 'bankAccount', 'bankAccountType'] as const;
+const PAY_FIELDS = ['salaryCents', 'hourlyRateCents'] as const;
+const SENSITIVE_FIELDS = [...BANK_FIELDS, ...PAY_FIELDS];
+
 export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput, EmployeeSaved> = {
   name: 'employee.update', apiKeyScope: 'write:workspaces',
   input: employeeUpdateInput,
   roles: ROLES,
+  async authorizeInput(ctx, input) {
+    // EM1: sensitive fields (bank account, routing, pay rates) need owner or accountant role
+    if (SENSITIVE_FIELDS.some(k => k in input)) {
+      if (!['owner', 'accountant'].includes(ctx.role)) {
+        throw new HttpError('Only owners and accountants can change bank details or pay rates; bookkeepers can edit other roster fields.', 403);
+      }
+    }
+  },
   async handler(ctx: CommandContext, tx, input: UpdateInput) {
-    const { ref } = await requireEmployee(ctx, tx as never, input.id);
+    const { ref, row } = await requireEmployee(ctx, tx as never, input.id);
     const { id: _id, ...fields } = input;
     const names = Object.keys(fields);
     if (names.length === 0) return { id: input.id, created: false, fields: [] };
+
+    // EM1: validate bank account when bank fields are sent
+    if (fields.bankAccount !== undefined || fields.bankRouting !== undefined) {
+      const current = {
+        bankRouting: String(row?.bankRouting ?? ''),
+        bankAccount: String(row?.bankAccount ?? ''),
+        bankAccountType: row?.bankAccountType as string | undefined,
+      };
+      const updated = {
+        bankRouting: fields.bankRouting !== undefined ? fields.bankRouting : current.bankRouting,
+        bankAccount: fields.bankAccount !== undefined ? fields.bankAccount : current.bankAccount,
+        bankAccountType: fields.bankAccountType !== undefined ? fields.bankAccountType : current.bankAccountType,
+      };
+      // basic ABA routing + account number validation (9-digit routing, 1-40 digit account)
+      if (updated.bankRouting && !/^\d{9}$/.test(updated.bankRouting)) {
+        throw new HttpError('Bank routing number must be 9 digits.', 400);
+      }
+      if (updated.bankAccount && !/^[0-9]{1,40}$/.test(updated.bankAccount)) {
+        throw new HttpError('Bank account number must be 1–40 digits.', 400);
+      }
+    }
+
     tx.update(ref, { ...fields, updatedAt: new Date().toISOString() });
-    return { id: input.id, created: false, fields: names };
+
+    // Return the masked bank account for audit (•••• last 4 digits)
+    const maskedBank = fields.bankAccount !== undefined
+      ? '••••' + String(fields.bankAccount).slice(-4)
+      : row?.bankAccount ? '••••' + String(row.bankAccount).slice(-4) : undefined;
+
+    return {
+      id: input.id,
+      created: false,
+      fields: names,
+      _maskedBankAccount: maskedBank,
+      _oldBankRouting: String(row?.bankRouting ?? ''),
+      _newBankRouting: fields.bankRouting !== undefined ? fields.bankRouting : undefined,
+    };
   },
   async preview(ctx: CommandContext, input: UpdateInput) {
     const snapshot = await ctx.db.collection('employees').doc(input.id).get();
@@ -179,13 +227,21 @@ export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput
       lines: Object.keys(input).filter(key => key !== 'id').map(key => `Sets ${key}`),
     };
   },
-  audit(_input: UpdateInput, result: EmployeeSaved) {
+  audit(input: UpdateInput, result: EmployeeSaved & { _maskedBankAccount?: string; _oldBankRouting?: string; _newBankRouting?: string }) {
+    const details: Record<string, unknown> = { fields: result.fields };
+    // EM1: include masked bank account and routing old/new in audit when bank fields changed
+    if (result._maskedBankAccount) {
+      details.bankAccount = result._maskedBankAccount;
+    }
+    if (result._oldBankRouting !== undefined || result._newBankRouting !== undefined) {
+      details.bankRouting = { from: result._oldBankRouting || null, to: result._newBankRouting || null };
+    }
     return {
       action: 'EMPLOYEE_UPDATED',
       entityType: 'employees',
       entityId: result.id,
       description: result.fields.length ? `Changed ${result.fields.join(', ')} on ${result.id}` : `Saved ${result.id} with no change`,
-      details: { fields: result.fields },
+      details,
     };
   },
   inverse() { return null; },
