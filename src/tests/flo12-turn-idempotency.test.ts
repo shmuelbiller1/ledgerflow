@@ -331,3 +331,29 @@ test('a reply larger than the reply column still completes the claim and deliver
   assert.equal(row.rows[0].state, 'completed', 'the claim completes instead of failing TURN_UNCERTAIN');
   assert.ok(Buffer.byteLength(JSON.stringify(row.rows[0].reply ?? {})) <= 65536, 'the stored reply fits the column cap');
 });
+
+test('a multibyte reply larger than the reply column still completes and is truncated by byte size', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  // Hebrew answers are 2 bytes per character in UTF-8 but 1 UTF-16 code unit, so truncating by code
+  // units would overflow the 65536-byte reply column. The persisted reply must be bounded by encoded
+  // bytes; the caller still receives the full answer and the claim completes (no TURN_UNCERTAIN).
+  const f = await sandboxFixture(db, t, { prefix: 'flo12mb', workspace: { bypassBilling: true } });
+  const huge = 'חיבור ארוךมาก'.repeat(3_000);
+  assert.ok(Buffer.byteLength(huge) > 65_536, 'precondition: the answer itself exceeds the byte cap');
+  const app = express(); app.use(express.json());
+  app.use('/api/v1/workspaces/:workspaceId/sandboxes', (req, _res, next) => { Object.assign(req, { user: { ...f.owner, aal: 'aal2' } }); next(); },
+    createSandboxPersonRouter(db, { turnRateLimit: (_req, _res, next) => next(), modelClient: () => ({ models: { generateContent: async () => ({ text: huge }) } }) }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/workspaces/${f.workspaceId}/sandboxes`;
+  const turnId = randomUUID();
+  const res = await fetch(`${base}/assistant/turn`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: 'Give me a long Hebrew answer.', turnId }) });
+  const body = await res.json() as Record<string, unknown>;
+  assert.equal(res.status, 200, JSON.stringify(body).slice(0, 200));
+  assert.equal(body.answer, huge, 'the caller still receives the full answer');
+  const row = await db.pool.query<{ state: string; reply: unknown }>('select state, reply from assistant."turnExecutions" where user_id = $1 and turn_id = $2 and scope = $3', [f.owner.uid, turnId, 'live']);
+  assert.equal(row.rows[0].state, 'completed', 'the claim completes instead of failing TURN_UNCERTAIN');
+  const stored = JSON.stringify(row.rows[0].reply ?? {});
+  assert.ok(Buffer.byteLength(stored) <= 65536, `the stored reply fits the column cap (got ${Buffer.byteLength(stored)} bytes)`);
+  assert.ok(typeof row.rows[0].reply === 'object' && typeof (row.rows[0].reply as { answer?: string }).answer === 'string', 'the stored reply keeps the answer field');
+});

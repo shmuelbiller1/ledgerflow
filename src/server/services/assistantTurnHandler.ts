@@ -167,7 +167,8 @@ const REPLY_SAFE_LIMIT = REPLY_BYTE_LIMIT - 64;
 /**
  * Produce a persisted copy of a turn reply that fits the reply column's byte cap. The caller still
  * receives the full body; only what is durably stored is bounded, so a large answer completes the claim
- * instead of failing with TURN_UNCERTAIN. Heavy metadata is dropped first, then the answer is truncated.
+ * instead of failing with TURN_UNCERTAIN. Heavy metadata is dropped first, then the answer is truncated
+ * by encoded byte size (never by UTF-16 code units) so multibyte text cannot push the JSON over the cap.
  */
 function fitReplyBody(body: Record<string, unknown>): Record<string, unknown> {
   const size = (b: Record<string, unknown>) => Buffer.byteLength(JSON.stringify(b));
@@ -175,9 +176,17 @@ function fitReplyBody(body: Record<string, unknown>): Record<string, unknown> {
   const minimal = { status: body.status, answer: body.answer, path: body.path };
   if (size(minimal) <= REPLY_SAFE_LIMIT) return minimal;
   const answer = typeof body.answer === 'string' ? body.answer : '';
-  const wrapper = JSON.stringify({ status: body.status, answer: '', path: body.path });
-  const room = REPLY_SAFE_LIMIT - Buffer.byteLength(wrapper) - 4;
-  return { status: body.status, answer: answer.slice(0, Math.max(0, room)), path: body.path };
+  // Truncate by encoded bytes, walking back so a multibyte run that crosses the boundary is not split
+  // mid-character and does not push the JSON past REPLY_SAFE_LIMIT.
+  let low = 0;
+  let high = answer.length;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    const candidate = { status: body.status, answer: answer.slice(0, mid), path: body.path };
+    if (size(candidate) <= REPLY_SAFE_LIMIT) low = mid;
+    else high = mid - 1;
+  }
+  return { status: body.status, answer: answer.slice(0, low), path: body.path };
 }
 
 export function assistantTurnHandler<Sandbox extends { workspaceId: string; sandboxId: string; workspace: Record<string, unknown>; user: RequestUser }>(
