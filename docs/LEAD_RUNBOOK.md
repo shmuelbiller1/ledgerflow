@@ -24,6 +24,12 @@ other AI (Codex, Arena, a new one) can take the lead role by following this file
 8. **Plan** (`docs/PLAN.md`) is brought up to date when a batch of work lands, and **`docs/RELEASE_GATE.md`**
    (the workflow table the release decision follows) is updated for every workflow touched.
 
+## Audit backlog reconciliation and risk-first queues
+
+Use the original audit checklists, not a new parallel backlog. The 11 December snapshot includes #1317, #1321, #1322, #1324, #1325, #1329 and #1332 (135 unchecked entries, overlapping windows and duplicate findings). Reconcile them against latest main, original acceptance criteria, merged diffs and current open PRs. #1081's checked items PR-017, PR-029 and PR-046 are specifically challenged by #1322; verify or reopen rather than trusting the tick. Assign one implementation owner per unique defect, preserve every original cross-reference and record independently verified evidence before closing. #1337 owns the delegated four administration defects; #1335 owns administration architecture, #1333 shared frontend work. Do not duplicate their patches.
+
+Refill each queue in risk order: wrong money/tenant access/authorization or irreversible external effects first; imminent date-bound failures (including #1324 TY1, reported for 1 Jan 2027) and blocked core customer workflows next; other correctness and presentation after. Recheck claimed severity against actual business impact, not the issue's label. Reprioritize existing tasks rather than adding new features while a known critical invariant in that same workflow is unverified. Keep unrelated safe work moving and avoid broad freeze. For recurring classes, prefer a focused shared guard and regression coverage using existing test infrastructure over repeated one-off patches. Record the canonical finding and its linked duplicates in the existing queues/issues. Keep the fast-local/full-CI policy; add no automatic workflow merely to count checklist rows.
+
 ## Fixing bug patterns fast
 
 `npx tsx scripts/bug-patterns.ts` rewrites `docs/BUG_PATTERNS.md`: every place one of the seven
