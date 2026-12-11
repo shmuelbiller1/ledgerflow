@@ -269,7 +269,6 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
   // connectionId. Use the platform secret and look up the connection by externalAccountId.
   let connection: PublicIntegrationConnection;
   let secret: string | undefined;
-  let workspaceId: string;
   if (providerRaw === 'stripe') {
     const platformSecret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET?.trim();
     if (!platformSecret) return { httpStatus: 401, body: { error: 'Stripe Connect webhook secret not configured' } };
@@ -294,7 +293,6 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
     const rawConn = connSnap.docs[0].data() as IntegrationConnectionRecord;
     if (rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) return INVALID_CONN;
     connection = { id: rawConn.id, workspaceId: rawConn.workspaceId, provider: rawConn.provider, displayName: rawConn.displayName, externalAccountId: rawConn.externalAccountId, status: rawConn.status, scopes: rawConn.scopes, credentialLastFour: rawConn.credentialLastFour, tokenExpiresAt: rawConn.tokenExpiresAt, syncCursor: rawConn.syncCursor, lastSyncedAt: rawConn.lastSyncedAt, lastError: rawConn.lastError, metadata: rawConn.metadata, createdBy: rawConn.createdBy, createdAt: rawConn.createdAt, updatedAt: rawConn.updatedAt };
-    workspaceId = rawConn.workspaceId;
     // do not overwrite secret for Stripe — it is the platform secret
   } else {
     const rawConn = (await input.db.collection('integrationConnections').doc(connectionId).get()).data() as IntegrationConnectionRecord | undefined;
