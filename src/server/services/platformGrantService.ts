@@ -1,0 +1,484 @@
+import type { Firestore, Transaction, Query } from '../db/firestore';
+import { writeAuditLogStrict } from '../http/serverKit';
+import {
+  platformGrantActive,
+  platformGrantCoversWorkspace,
+  grantPlanLevel,
+  type PlatformGrantActor,
+  type PlatformGrantKind,
+  type PlatformGrantLevel,
+  type PlatformGrantRecord,
+  type PlatformGrantScope,
+} from '../../lib/entitlements';
+import { planFor } from '../../lib/plans';
+
+/**
+ * Durable platform access grants (#1335 A5/C1): the one write path that gives or takes away
+ * complimentary and tester access.
+ *
+ * A grant is the authority; the workspace fields (`bypassBilling`, `bypassBillingGrantId`,
+ * `bypassBillingUntil`, `plan`, `planBeforeGrant`) are materialised copies the legacy gates read, so
+ * every existing enforcement point keeps working while agreeing with the resolver
+ * (src/lib/entitlements.ts). Stripe subscription facts are never touched here (A7).
+ *
+ * Every mutation is one transaction: grant row + covered workspace mirrors + audit rows commit
+ * together or not at all (C5). Revocation and expiry recompute the mirrors from the remaining
+ * active grants, so multiple grants and paid subscriptions fall back correctly (A3.5).
+ * All reads happen before the first write (the transaction runner requires it).
+ */
+
+const GRANT_ID_PREFIX = 'grant_';
+
+function httpError(status: number, message: string): Error {
+  return Object.assign(new Error(message), { status });
+}
+
+function grantFromDoc(id: string, data: Record<string, unknown>): PlatformGrantRecord {
+  return {
+    id,
+    uid: String(data.uid || ''),
+    ...(typeof data.email === 'string' ? { email: data.email } : {}),
+    kind: (data.kind === 'tester' ? 'tester' : 'complimentary') as PlatformGrantKind,
+    ...(data.level === 'full' || data.level === 'growth' || data.level === 'pro'
+      ? { level: data.level as PlatformGrantLevel }
+      : {}),
+    scope: (data.scope === 'selected_workspaces' ? 'selected_workspaces' : 'all_owned_workspaces') as PlatformGrantScope,
+    ...(Array.isArray(data.workspaceIds) ? { workspaceIds: data.workspaceIds.map(String) } : {}),
+    reason: String(data.reason || ''),
+    ...(typeof data.purpose === 'string' ? { purpose: data.purpose } : {}),
+    grantedBy: (data.grantedBy as PlatformGrantActor) || { uid: '', email: '' },
+    grantedAt: String(data.grantedAt || ''),
+    expiresAt: typeof data.expiresAt === 'string' ? data.expiresAt : null,
+    status: (data.status === 'revoked' ? 'revoked' : data.status === 'expired' ? 'expired' : 'active'),
+    revokedAt: typeof data.revokedAt === 'string' ? data.revokedAt : null,
+    revokedBy: (data.revokedBy as PlatformGrantActor | undefined) || null,
+    revokeReason: typeof data.revokeReason === 'string' ? data.revokeReason : null,
+  };
+}
+
+type Snap = { docs: Array<{ id: string; data: () => Record<string, unknown> }> };
+
+/** Run a query either on the plain database or inside a transaction (reads must use `t`). */
+async function readQuery(db: Firestore, q: Query<unknown>, t?: Transaction): Promise<Snap> {
+  return (t ? t.get(q as never) : q.get()) as Promise<Snap>;
+}
+
+/** Every grant record of one person, newest first. */
+export async function grantsForUser(db: Firestore, uid: string, t?: Transaction): Promise<PlatformGrantRecord[]> {
+  const snap = await readQuery(db, db.collection('platformGrants').where('uid', '==', uid), t);
+  return snap.docs
+    .map(d => grantFromDoc(d.id, d.data() || {}))
+    .sort((a, b) => (b.grantedAt || '').localeCompare(a.grantedAt || ''));
+}
+
+/** The grants that currently decide access for one person (active and unexpired). */
+export async function activeGrantsForUser(db: Firestore, uid: string, now = new Date(), t?: Transaction): Promise<PlatformGrantRecord[]> {
+  const all = await grantsForUser(db, uid, t);
+  return all.filter(g => platformGrantActive(g, now));
+}
+
+/**
+ * Do the workspaces of this owner currently bypass billing? One indexed read of the person's
+ * grants — the enforcement-side half of the resolver (A3.4), used by the capacity gates so a
+ * workspace created after the grant is still covered (A4).
+ */
+export async function ownerBillingBypassed(db: Firestore, ownerUid: string, now = new Date()): Promise<boolean> {
+  if (!ownerUid) return false;
+  const snap = await db.collection('platformGrants')
+    .where('uid', '==', ownerUid)
+    .where('status', '==', 'active')
+    .get();
+  return snap.docs.some(d => platformGrantActive(grantFromDoc(d.id, d.data() || {}), now));
+}
+
+/**
+ * The grant that currently gives one owner's workspace a billing bypass, if any — the query half of
+ * the resolver (A3.4/A4). Scope is checked against the workspace, so a selected-workspace grant only
+ * covers the workspaces it names.
+ */
+export async function activeCoveringGrant(
+  db: Firestore,
+  ownerUid: string,
+  workspaceId: string,
+  now = new Date(),
+  t?: Transaction,
+): Promise<PlatformGrantRecord | null> {
+  if (!ownerUid) return null;
+  const snap = await readQuery(db, db.collection('platformGrants')
+    .where('uid', '==', ownerUid)
+    .where('status', '==', 'active'), t);
+  const covering = snap.docs
+    .map(d => grantFromDoc(d.id, d.data() || {}))
+    .filter(g => platformGrantCoversWorkspace(g, { uid: ownerUid, id: workspaceId }, now))
+    .sort((a, b) => {
+      const ax = a.expiresAt ? Date.parse(a.expiresAt) : Number.POSITIVE_INFINITY;
+      const bx = b.expiresAt ? Date.parse(b.expiresAt) : Number.POSITIVE_INFINITY;
+      return bx - ax;
+    });
+  return covering[0] || null;
+}
+
+/**
+ * THE enforcement answer to "does this workspace bypass billing?" (A3: frontend, backend and gates
+ * agree). Fast path: the legacy `bypassBilling` flag with no grant behind it is trusted exactly as
+ * today (existing rows keep working). Otherwise the owner's active covering grant decides — so a
+ * revoked or expired grant stops bypassing even if a mirror write was missed, and a workspace
+ * created after the grant is covered (A4).
+ */
+export async function workspaceBillingBypassed(
+  db: Firestore,
+  wsData: Record<string, unknown>,
+  workspaceId?: string,
+  now = new Date(),
+  t?: Transaction,
+): Promise<boolean> {
+  const untilRaw = typeof wsData.bypassBillingUntil === 'string' ? wsData.bypassBillingUntil : '';
+  const until = untilRaw ? Date.parse(untilRaw) : null;
+  const flagFresh = wsData.bypassBilling === true && (until === null || (Number.isFinite(until) && until > now.getTime()));
+  const grantId = typeof wsData.bypassBillingGrantId === 'string' ? wsData.bypassBillingGrantId : '';
+  if (flagFresh && !grantId) return true;
+  const ownerUid = typeof wsData.uid === 'string' ? wsData.uid : '';
+  if (!ownerUid) return false;
+  return Boolean(await activeCoveringGrant(db, ownerUid, workspaceId || String(wsData.id || ''), now, t));
+}
+
+type OwnedWorkspace = { id: string; ref: ReturnType<ReturnType<Firestore['collection']>['doc']>; data: () => Record<string, unknown> };
+
+/**
+ * Workspaces a person owns: created by them, or co-owned through `roles` (same rule as ACC-1).
+ * Reads go through `t` when called inside a transaction.
+ */
+async function ownedWorkspaces(db: Firestore, uid: string, t?: Transaction): Promise<OwnedWorkspace[]> {
+  const [created, joined] = await Promise.all([
+    readQuery(db, db.collection('workspaces').where('uid', '==', uid), t),
+    readQuery(db, db.collection('workspaces').where('members', 'array-contains', uid), t),
+  ]);
+  const byId = new Map(created.docs.map(d => [d.id, d as unknown as OwnedWorkspace]));
+  for (const d of joined.docs) {
+    const roles = (d.data() || {}).roles as Record<string, unknown> | undefined;
+    if (roles?.[uid] === 'owner') byId.set(d.id, d as unknown as OwnedWorkspace);
+  }
+  return [...byId.values()];
+}
+
+function coveredWorkspaces(
+  owned: OwnedWorkspace[],
+  scope: PlatformGrantScope,
+  workspaceIds: string[] | undefined,
+): { covered: OwnedWorkspace[]; rejected: string[] } {
+  if (scope === 'all_owned_workspaces') return { covered: owned, rejected: [] };
+  const wanted = new Set((workspaceIds || []).map(String));
+  const ownedIds = new Set(owned.map(w => w.id));
+  const rejected = [...wanted].filter(id => !ownedIds.has(id));
+  return { covered: owned.filter(w => wanted.has(w.id)), rejected };
+}
+
+/**
+ * The mirror fields one workspace gets for an active grant. `planBeforeGrant` is recorded the first
+ * time a grant changes the plan, so revocation can restore what was there (A3.5, C6).
+ */
+function mirrorForGrant(
+  wsBefore: Record<string, unknown>,
+  grant: { id: string; kind: PlatformGrantKind; level?: PlatformGrantLevel; expiresAt?: string | null },
+  nowIso: string,
+): Record<string, unknown> {
+  const mirror: Record<string, unknown> = {
+    bypassBilling: true,
+    bypassBillingGrantId: grant.id,
+    bypassBillingUntil: grant.expiresAt ?? null,
+    updatedAt: nowIso,
+  };
+  const grantPlan = grant.kind === 'complimentary' ? grantPlanLevel(grant.level) : null;
+  if (grantPlan && planFor(String(wsBefore.plan) || undefined).id !== grantPlan) {
+    if (wsBefore.bypassBilling !== true && wsBefore.planBeforeGrant === undefined) {
+      mirror.planBeforeGrant = wsBefore.plan === undefined ? null : wsBefore.plan;
+    }
+    mirror.plan = grantPlan;
+  }
+  return mirror;
+}
+
+/** Clear the grant mirrors and put the plan back where it belongs (paid subscription, else free). */
+function mirrorForNoGrant(wsBefore: Record<string, unknown>): Record<string, unknown> {
+  const mirror: Record<string, unknown> = {
+    bypassBilling: false,
+    bypassBillingGrantId: null,
+    bypassBillingUntil: null,
+    updatedAt: new Date().toISOString(),
+  };
+  const subscriptionPlan = typeof wsBefore.subscriptionPlan === 'string' && wsBefore.subscriptionPlan
+    ? wsBefore.subscriptionPlan
+    : wsBefore.stripeSubscriptionId && typeof wsBefore.plan === 'string' ? wsBefore.plan : null;
+  if (wsBefore.planBeforeGrant !== undefined) {
+    mirror.plan = wsBefore.planBeforeGrant === null ? (subscriptionPlan || 'free') : wsBefore.planBeforeGrant;
+    mirror.planBeforeGrant = null;
+  } else if (wsBefore.bypassBilling === true && !wsBefore.stripeSubscriptionId) {
+    // a legacy bypass with no paid subscription falls back to Free, like the old "none" level
+    mirror.plan = 'free';
+  } else if (subscriptionPlan) {
+    mirror.plan = subscriptionPlan;
+  }
+  return mirror;
+}
+
+export interface CreateGrantInput {
+  uid: string;
+  email: string;
+  kind: PlatformGrantKind;
+  level?: PlatformGrantLevel;
+  scope?: PlatformGrantScope;
+  workspaceIds?: string[];
+  reason: string;
+  purpose?: string;
+  expiresAt?: string | null;
+}
+
+export interface CreateGrantResult {
+  grant: PlatformGrantRecord;
+  workspaces: { id: string; name: string }[];
+  /** True when the person owns nothing yet: the grant still covers future owned workspaces (A4). */
+  coversFutureWorkspaces: boolean;
+  /** Selected workspaces that are not owned by this person — reported, never silently skipped (C5). */
+  rejectedWorkspaceIds: string[];
+  stillBilled: string[];
+}
+
+/**
+ * Grant complimentary or tester access. One transaction: the grant row, every covered workspace's
+ * mirrors, and one audit row per workspace (plus the grant row itself) commit together.
+ */
+export async function createPlatformGrant(
+  db: Firestore,
+  actor: PlatformGrantActor,
+  input: CreateGrantInput,
+): Promise<CreateGrantResult> {
+  const reason = String(input.reason || '').trim();
+  if (!reason) throw httpError(400, 'A reason is required for every access grant');
+  if (input.kind === 'complimentary' && !input.level) {
+    throw httpError(400, 'Choose which plan level the complimentary grant gives');
+  }
+  if (input.expiresAt) {
+    const end = Date.parse(input.expiresAt);
+    if (!Number.isFinite(end)) throw httpError(400, 'Expiry must be a valid date');
+    if (end <= Date.now()) throw httpError(400, 'Expiry must be in the future');
+  }
+  const scope: PlatformGrantScope = input.scope || 'all_owned_workspaces';
+  if (scope === 'selected_workspaces' && !(input.workspaceIds || []).length) {
+    throw httpError(400, 'Select at least one workspace for a scoped grant');
+  }
+
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const grantId = `${GRANT_ID_PREFIX}${now.getTime().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  const grant: PlatformGrantRecord = {
+    id: grantId,
+    uid: input.uid,
+    email: input.email,
+    kind: input.kind,
+    ...(input.kind === 'complimentary' ? { level: input.level } : {}),
+    scope,
+    ...(scope === 'selected_workspaces' ? { workspaceIds: (input.workspaceIds || []).map(String) } : {}),
+    reason,
+    ...(input.purpose ? { purpose: String(input.purpose) } : {}),
+    grantedBy: actor,
+    grantedAt: nowIso,
+    expiresAt: input.expiresAt ?? null,
+    status: 'active',
+  };
+
+  // Validate the scope against the owned set before touching anything (A4, C5).
+  const owned = await ownedWorkspaces(db, input.uid);
+  const { covered, rejected } = coveredWorkspaces(owned, scope, input.workspaceIds);
+  if (scope === 'selected_workspaces' && rejected.length) {
+    throw httpError(400, `Not owned by this person: ${rejected.join(', ')}`);
+  }
+  if (scope === 'selected_workspaces' && covered.length === 0) {
+    throw httpError(409, 'This person owns none of the selected workspaces; nothing was changed');
+  }
+
+  const result: CreateGrantResult = {
+    grant,
+    workspaces: [],
+    coversFutureWorkspaces: scope === 'all_owned_workspaces' && covered.length === 0,
+    rejectedWorkspaceIds: rejected,
+    stillBilled: [],
+  };
+
+  await db.runTransaction(async t => {
+    result.workspaces = [];
+    result.stillBilled = [];
+    // reads first: the grant row must not exist, then the covered workspace rows
+    const existing = await t.get(db.collection('platformGrants').doc(grantId));
+    if (existing.exists) throw httpError(409, 'Grant already recorded');
+    const snaps = await Promise.all(covered.map(w => t.get(w.ref)));
+
+    t.set(db.collection('platformGrants').doc(grantId), { ...grant });
+    for (const [i, snap] of snaps.entries()) {
+      if (!snap.exists) continue;
+      const doc = covered[i];
+      const before = snap.data()!;
+      const update = mirrorForGrant(before, grant, nowIso);
+      t.update(doc.ref, update);
+      await writeAuditLogStrict(actor.uid, actor.email, 'ADMIN_ACCESS_GIVEN',
+        `Gave ${input.kind === 'tester' ? 'tester' : `complimentary (${input.level})`} access to ${input.email}: ${reason}`,
+        doc.id, before, { ...before, ...update }, t);
+      result.workspaces.push({ id: doc.id, name: String(before.name || doc.id) });
+      if (before.stripeSubscriptionId) result.stillBilled.push(String(before.name || doc.id));
+    }
+    await writeAuditLogStrict(actor.uid, actor.email, 'PLATFORM_GRANT_CREATED',
+      `${input.kind} grant for ${input.email}: ${reason}`, 'system',
+      null, { grantId, uid: input.uid, kind: input.kind, level: input.level ?? null, scope,
+        workspaceIds: grant.workspaceIds ?? null, expiresAt: grant.expiresAt ?? null }, t);
+  });
+  return result;
+}
+
+export interface RevokeGrantResult {
+  grant: PlatformGrantRecord;
+  workspaces: { id: string; name: string }[];
+  /** Another active grant still covers these workspaces, so their bypass stays on. */
+  stillBypassed: string[];
+}
+
+/**
+ * Revoke a grant (or sweep an expired one): the record flips status and every covered workspace's
+ * mirrors are recomputed from the person's remaining active grants — paid facts untouched (A7).
+ */
+async function endGrant(
+  db: Firestore,
+  actor: PlatformGrantActor | null,
+  grantId: string,
+  mode: 'revoked' | 'expired',
+  reason: string,
+  now: Date,
+): Promise<RevokeGrantResult> {
+  const nowIso = now.toISOString();
+  return db.runTransaction(async t => {
+    // reads first: the grant, the owned set, the remaining active grants, then the workspace rows
+    const ref = db.collection('platformGrants').doc(grantId);
+    const snap = await t.get(ref);
+    if (!snap.exists) throw httpError(404, 'No such access grant');
+    const grant = grantFromDoc(snap.id, snap.data() || {});
+    if (grant.status !== 'active') throw httpError(409, `This grant is already ${grant.status}`);
+
+    const owned = await ownedWorkspaces(db, grant.uid, t);
+    const { covered } = coveredWorkspaces(owned, grant.scope, grant.workspaceIds);
+    const remaining = (await activeGrantsForUser(db, grant.uid, now, t)).filter(g => g.id !== grantId);
+    const snaps = await Promise.all(covered.map(w => t.get(w.ref)));
+
+    const update: Record<string, unknown> = { status: mode, updatedAt: nowIso };
+    if (mode === 'revoked') {
+      update.revokedAt = nowIso;
+      update.revokedBy = actor;
+      update.revokeReason = reason;
+    }
+    t.update(ref, update);
+    const after: PlatformGrantRecord = { ...grant, status: mode };
+
+    const outcome: RevokeGrantResult = { grant: after, workspaces: [], stillBypassed: [] };
+    for (const [i, snap2] of snaps.entries()) {
+      if (!snap2.exists) continue;
+      const doc = covered[i];
+      const before = snap2.data()!;
+      if (before.bypassBilling !== true && before.bypassBillingGrantId === undefined) continue;
+      const stillCovering = remaining.find(g => platformGrantCoversWorkspace(g, { uid: grant.uid, id: doc.id }, now));
+      const update2: Record<string, unknown> = stillCovering
+        ? { bypassBilling: true, bypassBillingGrantId: stillCovering.id,
+            bypassBillingUntil: stillCovering.expiresAt ?? null, updatedAt: nowIso }
+        : mirrorForNoGrant(before);
+      t.update(doc.ref, update2);
+      await writeAuditLogStrict(actor?.uid || 'system', actor?.email || '', 'PLATFORM_GRANT_REVOKED',
+        `${mode === 'expired' ? 'Expired' : 'Revoked'} grant ${grantId} for ${grant.email || grant.uid}${reason ? `: ${reason}` : ''}`,
+        doc.id, before, { ...before, ...update2 }, t);
+      outcome.workspaces.push({ id: doc.id, name: String(before.name || doc.id) });
+      if (stillCovering) outcome.stillBypassed.push(String(before.name || doc.id));
+    }
+    await writeAuditLogStrict(actor?.uid || 'system', actor?.email || '', 'PLATFORM_GRANT_REVOKED',
+      `${mode === 'expired' ? 'Expired' : 'Revoked'} ${grant.kind} grant for ${grant.email || grant.uid}${reason ? `: ${reason}` : ''}`,
+      'system', { grant }, { ...grant, status: mode, revokeReason: reason }, t);
+    return outcome;
+  });
+}
+
+/** Revoke an active grant with a reason (B3: extend/expire/revoke are explicit, audited actions). */
+export async function revokePlatformGrant(
+  db: Firestore,
+  actor: PlatformGrantActor,
+  grantId: string,
+  reason: string,
+): Promise<RevokeGrantResult> {
+  const trimmed = String(reason || '').trim();
+  if (!trimmed) throw httpError(400, 'A reason is required to revoke access');
+  return endGrant(db, actor, grantId, 'revoked', trimmed, new Date());
+}
+
+/** Replace a grant's expiry (extend, or bring it forward). Past expiries are refused, not swept here. */
+export async function extendPlatformGrant(
+  db: Firestore,
+  actor: PlatformGrantActor,
+  grantId: string,
+  expiresAt: string | null,
+): Promise<PlatformGrantRecord> {
+  const end = expiresAt ? Date.parse(expiresAt) : null;
+  if (expiresAt && (!Number.isFinite(end) || end! <= Date.now())) {
+    throw httpError(400, 'The new expiry must be a valid future date (or null for no expiry)');
+  }
+  return db.runTransaction(async t => {
+    const ref = db.collection('platformGrants').doc(grantId);
+    const snap = await t.get(ref);
+    if (!snap.exists) throw httpError(404, 'No such access grant');
+    const grant = grantFromDoc(snap.id, snap.data() || {});
+    if (grant.status !== 'active') throw httpError(409, `This grant is already ${grant.status}`);
+
+    const owned = await ownedWorkspaces(db, grant.uid, t);
+    const { covered } = coveredWorkspaces(owned, grant.scope, grant.workspaceIds);
+    const snaps = await Promise.all(covered.map(w => t.get(w.ref)));
+
+    const nowIso = new Date().toISOString();
+    t.update(ref, { expiresAt, updatedAt: nowIso });
+    const after: PlatformGrantRecord = { ...grant, expiresAt };
+    for (const [i, snap2] of snaps.entries()) {
+      if (!snap2.exists) continue;
+      const doc = covered[i];
+      const before = snap2.data()!;
+      if (before.bypassBillingGrantId !== grantId) continue;
+      t.update(doc.ref, { bypassBillingUntil: expiresAt, updatedAt: nowIso });
+      await writeAuditLogStrict(actor.uid, actor.email, 'PLATFORM_GRANT_EXTENDED',
+        `Extended grant ${grantId} for ${grant.email || grant.uid} to ${expiresAt || 'no expiry'}`,
+        doc.id, { bypassBillingUntil: before.bypassBillingUntil ?? null }, { bypassBillingUntil: expiresAt }, t);
+    }
+    await writeAuditLogStrict(actor.uid, actor.email, 'PLATFORM_GRANT_EXTENDED',
+      `Extended grant ${grantId} for ${grant.email || grant.uid} to ${expiresAt || 'no expiry'}`,
+      'system', { expiresAt: grant.expiresAt ?? null }, { expiresAt }, t);
+    return after;
+  });
+}
+
+/**
+ * Sweep grants whose expiry has passed: flip them to `expired` and recompute the mirrors, so a
+ * timed grant really ends without an operator noticing (A5). Returns what changed; safe to run
+ * often and from a cron (cronRoutes) — each expired grant is one transaction.
+ */
+export async function expireDuePlatformGrants(db: Firestore, now = new Date()): Promise<{ expired: string[]; workspaces: string[] }> {
+  const snap = await db.collection('platformGrants').where('status', '==', 'active').get();
+  const due = snap.docs
+    .map(d => grantFromDoc(d.id, d.data() || {}))
+    .filter(g => g.expiresAt && Date.parse(g.expiresAt) <= now.getTime());
+  const expired: string[] = [];
+  const workspaces: string[] = [];
+  for (const g of due) {
+    const r = await endGrant(db, null, g.id, 'expired', 'expiry reached', now);
+    expired.push(g.id);
+    workspaces.push(...r.workspaces.map(w => w.id));
+  }
+  return { expired, workspaces };
+}
+
+/** Grant rows (all, or one person's), newest first — the admin list behind B3. */
+export async function listPlatformGrants(db: Firestore, uid?: string): Promise<PlatformGrantRecord[]> {
+  if (uid) return grantsForUser(db, uid);
+  const snap = await db.collection('platformGrants').limit(200).get();
+  return snap.docs
+    .map(d => grantFromDoc(d.id, d.data() || {}))
+    .sort((a, b) => (b.grantedAt || '').localeCompare(a.grantedAt || ''));
+}

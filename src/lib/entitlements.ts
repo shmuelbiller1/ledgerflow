@@ -1,0 +1,282 @@
+/**
+ * The one effective-entitlement model (issue #1335, A2–A7).
+ *
+ * Platform administration used to live in four overlapping places: the workspace `bypassBilling` /
+ * `plan` fields written by GiveAccess, the `PUT /api/v1/admin/users/:userId` role route, Stripe
+ * webhooks writing `plan`/`subscriptionStatus`, and per-user `customLimit` fields nothing enforced.
+ * This module defines the concepts separately and resolves them into one answer per workspace, so
+ * the admin screens, the customer billing screens and the server's capacity gates agree.
+ *
+ * ## The concepts (never conflate them)
+ * 1. **Verified identity** — Supabase auth: email confirmation, ban/suspension, MFA, providers.
+ * 2. **Platform admin privilege** — `users.role === 'admin'` + the `admins` index + the `admin`
+ *    sign-in claim. Never implied by plan, tester status or workspace roles.
+ * 3. **Workspace membership role** — owner/member roles inside one workspace (`workspaces.roles`).
+ * 4. **Commercial paid subscription** — Stripe facts only: `stripeSubscriptionId`,
+ *    `subscriptionStatus`, `subscriptionPlan`, `planEndsAt`, `paymentStatus`. Stripe is the
+ *    authority for whether money is owed; an entitlement grant can never claim charges stopped.
+ * 5. **Complimentary entitlement** — a durable `platformGrants` record (kind `complimentary` or
+ *    `tester`) with actor, reason, scope, dates and revocation history (A5).
+ * 6. **Operational suspension** — `users.accountStatus === 'suspended'`: blocks the person, never
+ *    deletes books and never touches billing facts.
+ * 7. **Usage/credit grants** — workspace `aiCreditsGranted(+Month)`, `computeCreditBalance`, and
+ *    explicit per-workspace limit overrides (`maxSeats`, `maxEntities`, …).
+ *
+ * ## Precedence when resolving one workspace (A3)
+ * 1. **Suspension first**: a suspended account has no access regardless of plan or grant. Billing
+ *    facts are untouched (E3: suspension never deletes books as a side effect).
+ * 2. **Stripe facts win for money**: `paid.*` reflects the stored Stripe state and is never
+ *    overwritten by a grant (A7, C3).
+ * 3. **An active covering grant wins for access**: `billingBypassed` is true while a complimentary
+ *    or tester grant covering this workspace is active (not revoked, not expired). A complimentary
+ *    grant also raises the plan meter to its level (`full` → enterprise); a tester grant leaves the
+ *    plan meter alone and never implies admin rights.
+ * 4. **Mirror fields must agree with grants**: `bypassBilling`, `bypassBillingGrantId` and
+ *    `bypassBillingUntil` on the workspace are materialised copies the legacy gates read. When they
+ *    disagree with the grant records the *grants* win and the disagreement is reported in
+ *    `discrepancies` — surfaced, not hidden (C5).
+ * 5. **Expiry and revocation**: `expiresAt <= now` or `status !== 'active'` makes a grant inert,
+ *    whatever the mirror still says. Multiple grants: any covering active grant bypasses billing;
+ *    the reported grant is the one that lasts longest (latest `expiresAt`, then newest).
+ * 6. **Plan without a grant** comes from the workspace `plan` field — written by Stripe (paid) or
+ *    by an explicit audited plan override; `planSource` says which.
+ * 7. **No invented defaults**: a workspace with nothing set resolves to the Free plan with no
+ *    bypass, exactly as the gates behave today.
+ */
+import { planFor, type PlanId } from './plans';
+
+// ---------------------------------------------------------------------------
+// Durable platform grants (collection: platformGrants)
+// ---------------------------------------------------------------------------
+
+/** What the grant gives: complimentary access is a gift of access; tester is a labelled cohort. */
+export type PlatformGrantKind = 'complimentary' | 'tester';
+export type PlatformGrantStatus = 'active' | 'revoked' | 'expired';
+/** The access level a complimentary grant maps to. `full` is the historical name for enterprise. */
+export type PlatformGrantLevel = 'full' | 'growth' | 'pro';
+export type PlatformGrantScope = 'all_owned_workspaces' | 'selected_workspaces';
+
+export interface PlatformGrantActor { uid: string; email: string }
+
+export interface PlatformGrantRecord {
+  id: string;
+  uid: string;
+  /** Denormalised at grant time so the directory can search without a second lookup. */
+  email?: string;
+  kind: PlatformGrantKind;
+  /** Complimentary grants only: which plan meter they raise. */
+  level?: PlatformGrantLevel;
+  scope: PlatformGrantScope;
+  /** Present when scope is `selected_workspaces`. */
+  workspaceIds?: string[];
+  /** Why this grant exists — required, shown in the audit trail. */
+  reason: string;
+  /** Tester purpose / cohort note (E7); optional, never a substitute for `reason`. */
+  purpose?: string;
+  grantedBy: PlatformGrantActor;
+  grantedAt: string;
+  /** ISO timestamp, or null for a grant with no expiry. */
+  expiresAt?: string | null;
+  status: PlatformGrantStatus;
+  revokedAt?: string | null;
+  revokedBy?: PlatformGrantActor | null;
+  revokeReason?: string | null;
+}
+
+/** The plan meter a complimentary grant raises a workspace to. */
+export function grantPlanLevel(level: PlatformGrantLevel | undefined): PlanId | null {
+  if (level === 'full' || level === 'pro' || level === 'growth') return level === 'full' ? 'enterprise' : level;
+  return null;
+}
+
+/** A grant counts only while active and unexpired (A5: expiry is part of the record). */
+export function platformGrantActive(grant: Pick<PlatformGrantRecord, 'status' | 'expiresAt'>, now: Date): boolean {
+  if (grant.status !== 'active') return false;
+  if (!grant.expiresAt) return true;
+  const end = Date.parse(grant.expiresAt);
+  return Number.isFinite(end) ? end > now.getTime() : true;
+}
+
+/** Does this grant cover that workspace of that owner? Future workspaces are covered by scope. */
+export function platformGrantCoversWorkspace(
+  grant: PlatformGrantRecord,
+  workspace: { uid?: unknown; id?: string },
+  now: Date,
+): boolean {
+  if (!platformGrantActive(grant, now)) return false;
+  if (grant.uid !== workspace.uid) return false;
+  if (grant.scope === 'all_owned_workspaces') return true;
+  return Array.isArray(grant.workspaceIds) && Boolean(workspace.id) && grant.workspaceIds.includes(String(workspace.id));
+}
+
+// ---------------------------------------------------------------------------
+// The resolver
+// ---------------------------------------------------------------------------
+
+/** The Stripe-side facts of one workspace, exactly as stored (A7). */
+export interface PaidSubscriptionFacts {
+  subscribed: boolean;
+  subscriptionId: string | null;
+  /** Stripe's status for the subscription (active, past_due, canceled, …). */
+  status: string | null;
+  /** The plan the subscription pays for, recorded by the webhook from the price (C3). */
+  subscriptionPlan: string | null;
+  planEndsAt: string | null;
+  paymentStatus: string | null;
+}
+
+/** What one workspace actually is, after precedence (A3). */
+export interface EffectiveEntitlement {
+  /** Suspension blocks access; it says nothing about money (E3). */
+  suspended: boolean;
+  /** Whether ordinary access is allowed at all. */
+  accessEnabled: boolean;
+  /** No platform charges/seat/API/credit gates apply while true (the legacy `bypassBilling`). */
+  billingBypassed: boolean;
+  effectivePlan: PlanId;
+  planSource: 'paid_subscription' | 'platform_grant' | 'plan_override' | 'legacy_bypass' | 'default_free';
+  /** True while a covering tester grant is active (label only: never admin, never other books). */
+  tester: boolean;
+  /** The grant that decided access, if any. */
+  grant: { id: string; kind: PlatformGrantKind; level?: PlatformGrantLevel; expiresAt: string | null } | null;
+  paid: PaidSubscriptionFacts;
+  /** Human-readable provenance for every value that has a source (B2 "show source of each"). */
+  sources: string[];
+  /** Mirror-versus-grant disagreements found while resolving (C5: reported, not hidden). */
+  discrepancies: string[];
+}
+
+/** The workspace fields the resolver reads (a subset of the stored document). */
+export interface EntitlementWorkspaceInput {
+  id?: string;
+  uid?: unknown;
+  plan?: unknown;
+  bypassBilling?: unknown;
+  bypassBillingGrantId?: unknown;
+  bypassBillingUntil?: unknown;
+  planBeforeGrant?: unknown;
+  stripeSubscriptionId?: unknown;
+  subscriptionStatus?: unknown;
+  subscriptionPlan?: unknown;
+  planEndsAt?: unknown;
+  paymentStatus?: unknown;
+  /** Operational suspension recorded on the owning person's profile (E3). */
+  accountStatus?: unknown;
+}
+
+function str(v: unknown): string | null {
+  return typeof v === 'string' && v ? v : null;
+}
+
+function paidFacts(ws: EntitlementWorkspaceInput): PaidSubscriptionFacts {
+  const subscriptionId = str(ws.stripeSubscriptionId);
+  return {
+    subscribed: Boolean(subscriptionId),
+    subscriptionId,
+    status: str(ws.subscriptionStatus),
+    subscriptionPlan: str(ws.subscriptionPlan) || (subscriptionId ? str(ws.plan) : null),
+    planEndsAt: str(ws.planEndsAt),
+    paymentStatus: str(ws.paymentStatus),
+  };
+}
+
+/**
+ * Resolve one workspace. `ownerGrants` must be the grant records of the workspace's owner
+ * (`ws.uid`); pass `[]` when unknown — the mirror fields are then the only evidence.
+ */
+export function resolveEffectiveEntitlement(
+  ws: EntitlementWorkspaceInput,
+  ownerGrants: PlatformGrantRecord[],
+  now: Date = new Date(),
+): EffectiveEntitlement {
+  const paid = paidFacts(ws);
+  const sources: string[] = [];
+  const discrepancies: string[] = [];
+
+  const suspended = ws.accountStatus === 'suspended';
+  if (suspended) sources.push('account suspended by a platform operator');
+
+  // The covering grants, longest-lasting first: any one of them bypasses billing (A3.5).
+  const covering = ownerGrants
+    .filter(g => platformGrantCoversWorkspace(g, { uid: ws.uid, id: ws.id }, now))
+    .sort((a, b) => {
+      const ax = a.expiresAt ? Date.parse(a.expiresAt) : Number.POSITIVE_INFINITY;
+      const bx = b.expiresAt ? Date.parse(b.expiresAt) : Number.POSITIVE_INFINITY;
+      return bx - ax || (b.grantedAt || '').localeCompare(a.grantedAt || '');
+    });
+  const grant = covering[0] || null;
+
+  // Mirror disagreement detection (C5): the stored bypass flag vs. the grant records.
+  const mirrorSaysBypass = ws.bypassBilling === true;
+  const mirrorGrantId = str(ws.bypassBillingGrantId);
+  const mirrorUntil = str(ws.bypassBillingUntil);
+  const mirrorExpired = Boolean(mirrorUntil && Date.parse(mirrorUntil) <= now.getTime());
+  if (mirrorGrantId) {
+    const mirrored = ownerGrants.find(g => g.id === mirrorGrantId);
+    if (!mirrored) {
+      discrepancies.push(`workspace bypass flag points at grant ${mirrorGrantId}, which no longer exists`);
+    } else if (!platformGrantActive(mirrored, now)) {
+      discrepancies.push(`workspace bypass flag follows grant ${mirrorGrantId}, which is ${mirrored.status}`);
+    } else if (mirrorExpired) {
+      discrepancies.push(`workspace bypass flag expired at ${mirrorUntil} but was not cleared`);
+    }
+  } else if (mirrorSaysBypass && ownerGrants.length === 0) {
+    discrepancies.push('workspace has legacy bypassBilling with no grant record (pre-#1335 access)');
+  }
+
+  const billingBypassed = grant ? true : (mirrorSaysBypass && !mirrorExpired && !mirrorGrantId);
+  const tester = Boolean(grant && grant.kind === 'tester');
+
+  // Plan meter: a complimentary grant raises it; otherwise the stored plan stands.
+  let effectivePlan: PlanId;
+  let planSource: EffectiveEntitlement['planSource'];
+  const grantPlan = grant && grant.kind === 'complimentary' ? grantPlanLevel(grant.level) : null;
+  const storedPlan = planFor(str(ws.plan) || undefined).id;
+  if (grantPlan) {
+    effectivePlan = grantPlan;
+    planSource = 'platform_grant';
+    sources.push(`complimentary grant ${grant!.id} (${grant!.level})`);
+  } else if (grant) {
+    effectivePlan = storedPlan;
+    planSource = 'platform_grant';
+    sources.push(`tester grant ${grant!.id} (plan meter unchanged)`);
+  } else if (mirrorSaysBypass && !mirrorExpired && !mirrorGrantId) {
+    effectivePlan = storedPlan;
+    planSource = 'legacy_bypass';
+    sources.push('legacy bypassBilling flag (no grant record)');
+  } else if (paid.subscribed && paid.subscriptionPlan && storedPlan === planFor(paid.subscriptionPlan).id) {
+    effectivePlan = storedPlan;
+    planSource = 'paid_subscription';
+    sources.push(`Stripe subscription ${paid.subscriptionId} (${paid.status || 'unknown'})`);
+  } else if (str(ws.planBeforeGrant)) {
+    effectivePlan = storedPlan;
+    planSource = 'plan_override';
+    sources.push(`explicit plan override (was ${String(ws.planBeforeGrant)})`);
+  } else if (storedPlan !== 'free') {
+    effectivePlan = storedPlan;
+    planSource = paid.subscribed ? 'paid_subscription' : 'plan_override';
+    sources.push(paid.subscribed ? `plan from Stripe (${paid.status || 'unknown'})` : 'stored plan value');
+  } else {
+    effectivePlan = 'free';
+    planSource = 'default_free';
+    sources.push('free plan (no subscription, no grant)');
+  }
+  if (paid.subscribed && billingBypassed) {
+    sources.push('still billed: the Stripe subscription is retained while complimentary access applies (A7)');
+  }
+
+  return {
+    suspended,
+    accessEnabled: !suspended,
+    billingBypassed,
+    effectivePlan,
+    planSource,
+    tester,
+    grant: grant
+      ? { id: grant.id, kind: grant.kind, ...(grant.level ? { level: grant.level } : {}), expiresAt: grant.expiresAt ?? null }
+      : null,
+    paid,
+    sources,
+    discrepancies,
+  };
+}

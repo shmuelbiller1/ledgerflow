@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import type { Firestore } from '../db/firestore';
 import { calculateWorkspaceCharges } from '../http/serverKit';
 import { incrementShardedCounter } from './shardedCounterService';
+import { workspaceBillingBypassed } from './platformGrantService';
 
 /** The per-call fields of a billing trace row; a route may add its own (model, tokens, cost…). */
 export interface UsageTrace {
@@ -51,7 +52,10 @@ export async function chargeUsageAndTrace(params: ChargeUsageParams): Promise<Ch
     wsData = wsDoc.data() || {};
   }
 
-  const { credits: weightScore, cents: deltaCents } = calculateWorkspaceCharges(wsData, baseWeight, baseCents, isCustomKeyUsed);
+  // #1335 A3: charges follow the one bypass answer (legacy flag or an active covering grant)
+  const bypassed = await workspaceBillingBypassed(db, wsData, workspaceId);
+  const { credits: weightScore, cents: deltaCents } = calculateWorkspaceCharges(
+    bypassed ? { ...wsData, bypassBilling: true } : wsData, baseWeight, baseCents, isCustomKeyUsed);
 
   const usedCents = typeof wsData.apiQuotaTotalCentsUsed === 'number' ? wsData.apiQuotaTotalCentsUsed : 0;
   const hardness = typeof wsData.computeHardnessScore === 'number' ? wsData.computeHardnessScore : 0;

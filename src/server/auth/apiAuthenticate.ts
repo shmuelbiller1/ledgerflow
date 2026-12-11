@@ -8,6 +8,7 @@ import { apiKeyLimit, apiKeyRateLimiter } from "../middleware/rateLimiters";
 import type { AuthenticatedRequest, AuthUser } from "../http/serverKit";
 import { commandRegistry } from "../commands/defaultRegistry";
 import type { CommandRegistry } from "../commands/registry";
+import { workspaceBillingBypassed } from "../services/platformGrantService";
 
 import { BRAND_NAME } from '../../config/brand';
 
@@ -159,7 +160,8 @@ export const apiAuthenticate = async (req: express.Request, res: express.Respons
       try {
         const wsRef = db.collection("workspaces").doc(workspaceIdPattern);
         const wsData = (await wsRef.get()).data() || {};
-        const bypass = wsData.bypassBilling === true || globalAdminConfig.bypassBilling === true;
+        const bypass = globalAdminConfig.bypassBilling === true
+          || await workspaceBillingBypassed(db, wsData, workspaceIdPattern);
         const baseline = wsData.computeCreditBalance !== undefined ? wsData.computeCreditBalance : 100000;
         const currentCredit = await getShardedCounterValue(db, workspaceIdPattern, 'computeCreditBalance', baseline);
         
