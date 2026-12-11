@@ -20,6 +20,11 @@
 Never: merge your own PR (AI #1 merges); skip, disable or quarantine a test; weaken a test, an authorization
 check, a financial safeguard or an architectural boundary to finish a task.
 
+
+### Owner-approved performance-size policy (10 Dec 2026, PR #1336)
+
+The owner explicitly requested a separate performance-policy change after #1334 was blocked by 3.9 KiB of total lazy-loaded JavaScript. This is not permission to loosen a failing test in a feature PR. The only size-policy changes approved here are those in [docs/perf.md](docs/perf.md): strict 360 KiB startup static closure, 300 KiB largest JavaScript chunk, 60 KiB total CSS; advisory 4096 KiB total JavaScript and review warnings for growth of at least 200 KiB against an available exact-base build; strict internal artifact ceilings of 5,000,000 B standalone source, 10,000,000 B minified API and 30 MiB filtered deployment context. Preserve the artifact-existence, forbidden-import, dependency-isolation, package, offline, security, accounting, and latency gates. All other no-weakening rules remain in force. Further changes to these thresholds or enforcement require explicit owner approval and independent review in a dedicated policy PR.
+
 ### You own your whole task (owner, 9 Dec 2026)
 
 This replaces the old rule that money, posting, tax maths, statements and `src/server/` belong to AI #1 and that

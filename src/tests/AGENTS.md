@@ -1,6 +1,6 @@
 # Verification evidence
 
-Read root AGENTS.md and the current required checks in docs/COORDINATION.md. Do not weaken gates, raise warning caps, alter established money expectations, or skip failing tests to finish a task.
+Read root AGENTS.md and the current required checks in docs/COORDINATION.md. Do not weaken gates, raise warning caps, alter established money expectations, or skip failing tests to finish a task. The owner's specific performance-size policy change in #1336 is documented in [root AGENTS.md](../../AGENTS.md) and [docs/perf.md](../../docs/perf.md). It supersedes the former numerical artifact-size ceilings only as specified there; all other gates and the prohibition on future ad hoc relaxation remain unchanged.
 
 Use independent hand-number fixtures for financial/time transformations: fiscal starts, leap days, partial periods, opening balances, FX, zero denominators and reversals. Preserve existing inputs/expected values during refactors. Add tests only where they establish a useful behavior or boundary, rather than mirroring the code.
 
