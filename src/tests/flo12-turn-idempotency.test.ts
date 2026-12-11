@@ -411,10 +411,11 @@ test('tombstone cleanup compacts an aged live claim but never frees its turn ID 
   const claim = await claimTurn(db.pool, { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: null, scope: 'live', turnId }, 'What is my balance?');
   assert.equal(claim.kind, 'claimed');
   await completeTurn(db.pool, claim.execution, 200, { status: 'success', answer: 'The balance is 1,000.', path: 'books' });
-  // Age the completed claim past the retention window, then run the daily housekeeping.
+  // Age the completed claim past the retention window, then run the daily housekeeping at the current
+  // time. The claim's timestamp is in the past, so the retention compaction fires for it; other tests'
+  // fresh sandboxes (expires_at in the future) are untouched, keeping this test isolated in a shared DB.
   await db.pool.query(`update assistant."turnExecutions" set completed_at = now() - interval '10 days' where workspace_id = $1 and turn_id = $2 and scope = 'live'`, [f.workspaceId, turnId]);
-  // Move housekeeping's clock past the retention window so the claim is compacted.
-  await cleanupSandboxes(db, new Date(Date.now() + 11 * 24 * 60 * 60 * 1000));
+  await cleanupSandboxes(db, new Date());
   // The row is retained (not deleted) and compacted: reply nulled, tiny.
   const { rows: [tomb] } = await db.pool.query<{ state: string; reply: unknown; scope: string }>('select state, reply, scope from assistant."turnExecutions" where workspace_id = $1 and turn_id = $2 and scope = $3', [f.workspaceId, turnId, 'live']);
   assert.equal(tomb.state, 'completed', 'the tombstone row is retained, not deleted');
@@ -443,9 +444,10 @@ test('an interrupted live claim is abandoned past the window, bounded and never 
   // Before the window: the claim is still running, a retry reports in-progress (not re-run).
   const before = await claimTurn(db.pool, { workspaceId: f.workspaceId, userId: f.owner.uid, sandboxId: null, scope: 'live', turnId }, 'What is my balance?');
   assert.equal(before.kind, 'pending', 'an in-window interrupted claim reports in-progress, not re-run');
-  // Age the claim past the abandonment window and run housekeeping.
+  // Age the claim past the abandonment window and run housekeeping at the current time. The claim's
+  // created_at is in the past, so the abandonment fires for it; other tests' fresh sandboxes are untouched.
   await db.pool.query(`update assistant."turnExecutions" set created_at = now() - interval '3 hours' where workspace_id = $1 and turn_id = $2 and scope = 'live'`, [f.workspaceId, turnId]);
-  await cleanupSandboxes(db, new Date(Date.now() + 4 * 60 * 60 * 1000));
+  await cleanupSandboxes(db, new Date());
   // The claim is now an abandoned tombstone: bounded, retained, not 'running'.
   const { rows: [abandoned] } = await db.pool.query<{ state: string; abandoned_at: Date | null; reply: unknown }>('select state, abandoned_at, reply from assistant."turnExecutions" where workspace_id = $1 and turn_id = $2 and scope = $3', [f.workspaceId, turnId, 'live']);
   assert.equal(abandoned.state, 'abandoned', 'the interrupted claim is abandoned, not left running');
