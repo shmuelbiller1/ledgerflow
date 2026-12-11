@@ -22,6 +22,7 @@ function makeTransaction(overrides: Record<string, unknown> = {}): Transaction {
     date: '2026-03-15',
     status: 'completed',
     type: 'actual',
+    description: 'test transaction',
     currency: 'USD',
     totalAmountCents: 50000,
     lines: [
