@@ -332,7 +332,7 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
     }>(
       `select a.id::text as uid, a.email, a.created_at
          from auth.users a
-         left join public."users" u on u.id = a.id::text
+         left join ${db.tableSource('users')} u on u.id = a.id::text
         where u.id is null and a.deleted_at is null
         order by a.created_at desc
         limit $1`,

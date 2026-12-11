@@ -91,7 +91,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         limit: limitRaw,
         startAfter,
       });
-      const countRow = await db.pool.query<{ profiles: string }>('select count(*)::text as profiles from public."users"');
+      const countRow = await db.pool.query<{ profiles: string }>(
+        `select count(*)::text as profiles from ${db.tableSource('users')}`);
       res.json({
         status: 'success',
         users: page.users,
