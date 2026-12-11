@@ -82,6 +82,10 @@
     --line: #20414B; --grid: rgba(120, 170, 175, 0.06);
     --text: #DEE8E6; --muted: #87A0A2; --faint: #7E989B;
     --brass: #D6A852; --brass-soft: rgba(214, 168, 82, 0.14); --brass-line: rgba(214, 168, 82, 0.4);
+    /* #1333 P0.5: the foreground that belongs on a --brass fill (and its hover shade), so no
+       button hardcodes black or white against a theme-dependent brass (black on light brass
+       #7A550E is 3.13:1; white on dark brass is 1.9:1 — each theme picks the readable one). */
+    --on-brass: #000000; --brass-hover: #E5BE6B;
     --pos: #49B67F; --neg: #DE6E52;
     --w-personal: #6488AC; --w-charity: #63977B; --w-book: #9E7EBA; --w-estate: #BE7392;
     /* D-52: chart palette (src/lib/chartPalette.ts); each ≥ 3:1 on --panel and --elevated (chart-palette.test.ts) */
@@ -96,6 +100,9 @@
     --line: #D4DEDB; --grid: rgba(20, 60, 64, 0.05);
     --text: #0E2229; --muted: #4D6564; --faint: #4F6469;
     --brass: #7A550E; --brass-soft: rgba(122, 85, 14, 0.10); --brass-line: rgba(122, 85, 14, 0.35);
+    /* #1333 P0.5: white on light brass is 6.7:1; the hover shade darkens instead of lightening
+       so the white foreground stays readable under the pointer. */
+    --on-brass: #FFFFFF; --brass-hover: #66470C;
     --pos: #17754A; --neg: #A9412C; /* ≥ 4.5:1 on surface and ink (were 4.06 / 4.41) */
     --w-personal: #4E6E92; --w-charity: #3F7C5E; --w-book: #7E5DA0; --w-estate: #A5537A;
     --chart-1: #2F6DB3; --chart-2: #A86500; --chart-3: #1F7F52; --chart-4: #B8432B;
@@ -117,7 +124,7 @@
   }
 
   body {
-    @apply bg-[var(--ink)] text-[var(--text)] font-sans antialiased selection:bg-[var(--brass)] selection:text-black;
+    @apply bg-[var(--ink)] text-[var(--text)] font-sans antialiased selection:bg-[var(--brass)] selection:text-[var(--on-brass)];
     font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
     background-image:
       linear-gradient(var(--grid) 1px, transparent 1px),
@@ -158,7 +165,7 @@
   .typing-indicator span:nth-child(3) { animation-delay: 0.2s; }
   
   .btn-primary {
-    @apply h-9 px-5 bg-[var(--brass)] text-black font-semibold text-[0.8125rem]
+    @apply h-9 px-5 bg-[var(--brass)] text-[var(--on-brass)] font-semibold text-[0.8125rem]
            hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center gap-2
            disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-sm;
   }
@@ -166,6 +173,19 @@
     @apply h-9 px-5 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] font-medium text-[0.8125rem]
            hover:bg-[var(--elevated)] active:scale-[0.98] transition-all flex items-center justify-center gap-2
            disabled:opacity-50 disabled:cursor-not-allowed rounded-lg;
+  }
+  /* #1333 P0.7: one theme-aware look for every native file picker button (Send feedback's
+     screenshot, attachments, imports). The browser's default grey button was the "unclear
+     screenshot upload control" a tester reported; the input keeps its native behaviour and
+     accessible name, only its visible button is styled. */
+  input[type="file"]::file-selector-button {
+    @apply me-3 min-h-11 px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] text-[0.8125rem] font-semibold cursor-pointer transition-colors;
+  }
+  input[type="file"]::file-selector-button:hover:not(:disabled) {
+    @apply bg-[var(--elevated)] border-[var(--brass-line)];
+  }
+  input[type="file"]::file-selector-button:disabled {
+    @apply opacity-50 cursor-not-allowed;
   }
   
   .input-field {
@@ -274,7 +294,7 @@
     --bg: #FFFFFF; --ink: #FFFFFF; --surface: #FFFFFF; --panel: #FFFFFF; --elevated: #FFFFFF;
     --line: #BFC8C6; --grid: transparent;
     --text: #0E2229; --muted: #3F5655; --faint: #4F6469;
-    --brass: #7A550E; --pos: #0E2229; --neg: #0E2229;
+    --brass: #7A550E; --on-brass: #FFFFFF; --brass-hover: #66470C; --pos: #0E2229; --neg: #0E2229;
     /* D-52: charts print in the light palette (the dark one is pale on paper) */
     --chart-1: #2F6DB3; --chart-2: #A86500; --chart-3: #1F7F52; --chart-4: #B8432B;
     --chart-5: #7650A8; --chart-6: #11797E; --chart-7: #B0447A; --chart-8: #7D6B12;

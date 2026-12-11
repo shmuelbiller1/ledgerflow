@@ -46,11 +46,14 @@ export default function AsyncButton({
   };
 
   const variants = {
-    primary: "bg-[var(--brass)] hover:bg-[#e5be6b] text-black border-[var(--brass-line)] shadow-xs",
-    secondary: "bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] hover:text-white",
+    // #1333 P0.5: foregrounds come from the theme's semantic pair (--on-brass on --brass), never
+    // a hardcoded black/white that one theme renders unreadable (secondary hover was white on the
+    // light theme's white --elevated: a nominal 1:1).
+    primary: "bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] border-[var(--brass-line)] shadow-xs",
+    secondary: "bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)]",
     danger: "bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20",
     ghost: "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] border border-transparent",
-    outline: "border-2 border-[var(--brass)] text-[var(--brass)] hover:bg-[var(--brass)] hover:text-black"
+    outline: "border-2 border-[var(--brass)] text-[var(--brass)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)]"
   };
 
   const sizes = {
