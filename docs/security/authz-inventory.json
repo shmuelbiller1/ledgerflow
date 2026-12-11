@@ -22544,7 +22544,7 @@
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "b9b225f994ea83f27cc824b4bf23f860503d992cb95996fecd09284749147a08",
+      "fingerprint": "1744cbce0ea5496e8dfdfb4aadbc594e058bd61478c6ce27f2d817c2157d9dce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22566,6 +22566,7 @@
       },
       "relatedTests": [
         "src/tests/journal-edit-commands.test.ts",
+        "src/tests/qt1-journal-create-marker.test.ts",
         "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec2e-sec10-completion.test.ts"
       ],
@@ -22577,7 +22578,7 @@
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "b9b225f994ea83f27cc824b4bf23f860503d992cb95996fecd09284749147a08",
+      "fingerprint": "1744cbce0ea5496e8dfdfb4aadbc594e058bd61478c6ce27f2d817c2157d9dce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22599,6 +22600,7 @@
       },
       "relatedTests": [
         "src/tests/journal-edit-commands.test.ts",
+        "src/tests/qt1-journal-create-marker.test.ts",
         "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec2e-sec10-completion.test.ts"
       ],

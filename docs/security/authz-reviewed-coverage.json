@@ -13301,7 +13301,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.delete#1",
-      "fingerprint": "b9b225f994ea83f27cc824b4bf23f860503d992cb95996fecd09284749147a08",
+      "fingerprint": "1744cbce0ea5496e8dfdfb4aadbc594e058bd61478c6ce27f2d817c2157d9dce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13325,14 +13325,14 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/journal-edit-commands.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "b9b225f994ea83f27cc824b4bf23f860503d992cb95996fecd09284749147a08",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. QT1 (#1337, #1340): journal.edit keeps a stored manual-journal marker when a partial or full edit rewrites metadata, so an edit cannot drop a counted entry out of the API quota. Authorization, role gates and the document/revaluation locks are unchanged.",
+      "reviewedAtRevision": "ff2d50aa1346ae67ce93e75a360aab54b39f63bb",
+      "reviewedFingerprint": "1744cbce0ea5496e8dfdfb4aadbc594e058bd61478c6ce27f2d817c2157d9dce",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.edit#1",
-      "fingerprint": "b9b225f994ea83f27cc824b4bf23f860503d992cb95996fecd09284749147a08",
+      "fingerprint": "1744cbce0ea5496e8dfdfb4aadbc594e058bd61478c6ce27f2d817c2157d9dce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13356,9 +13356,9 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/journal-edit-commands.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "b9b225f994ea83f27cc824b4bf23f860503d992cb95996fecd09284749147a08",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. QT1 (#1337, #1340): journal.edit keeps a stored manual-journal marker when a partial or full edit rewrites metadata, so an edit cannot drop a counted entry out of the API quota. Authorization, role gates and the document/revaluation locks are unchanged.",
+      "reviewedAtRevision": "ff2d50aa1346ae67ce93e75a360aab54b39f63bb",
+      "reviewedFingerprint": "1744cbce0ea5496e8dfdfb4aadbc594e058bd61478c6ce27f2d817c2157d9dce",
       "reviewedPolicy": "command-workspace"
     },
     {

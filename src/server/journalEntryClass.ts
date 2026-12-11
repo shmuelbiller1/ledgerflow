@@ -31,3 +31,15 @@ export function isManualJournal(entry: object | null | undefined): boolean {
 export function currentMonthStartUtcIso(now = new Date()): string {
   return `${now.toISOString().slice(0, 7)}-01T00:00:00.000Z`;
 }
+
+/**
+ * The entry an edit saves, with a stored marker kept: `journal.edit` writes `metadata` as one whole field,
+ * so an edit that sends its own metadata would otherwise erase the marker and quietly drop the entry out of
+ * the quota. Like the marker on create, this is the server's to keep — the client cannot un-mark an entry.
+ */
+export function keepManualJournalMarker<T extends object>(current: object | null | undefined, next: T): T {
+  if (!isManualJournal(current)) return next;
+  const metadata = (next as { metadata?: Record<string, unknown> }).metadata;
+  if (!metadata || isManualJournal(next)) return next;
+  return { ...next, metadata: { ...metadata, [MANUAL_JOURNAL_METADATA_KEY]: MANUAL_JOURNAL_ENTRY_CLASS } };
+}

@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { journalCreateCommand } from '../server/commands/ledger';
+import { journalEditCommand } from '../server/commands/journalEdit';
 import { runRegisteredCommand, withLegacyInputIdempotencyHash } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 import { isManualJournal, MANUAL_JOURNAL_ENTRY_CLASS, MANUAL_JOURNAL_METADATA_KEY } from '../server/journalEntryClass';
@@ -53,4 +54,27 @@ test('QT1: document postings cannot be created here, so they never enter the quo
   assert.equal(refused.ok, false);
   if (!refused.ok) assert.equal(refused.status, 400);
   assert.equal(db.read('transactions/entry-3'), undefined);
+});
+
+test('QT1: an edit cannot un-mark a saved manual journal, so it cannot escape the quota', async () => {
+  const db = setup();
+  const created = await run(db, journal('entry-4'));
+  assert.equal(created.ok, true, !created.ok ? created.message : '');
+  // A partial edit that rewrites metadata without the marker, and a full rewrite that omits it.
+  const partial = await runRegisteredCommand(
+    fakeRequest(owner, { id: 'entry-4', partialUpdate: { metadata: { note: 'edited' } } }),
+    { definition: withLegacyInputIdempotencyHash(journalEditCommand), workspaceId, input: { id: 'entry-4', partialUpdate: { metadata: { note: 'edited' } } } },
+    runnerDependencies(db));
+  assert.equal(partial.ok, true, !partial.ok ? partial.message : '');
+  const afterPartial = db.read('transactions/entry-4') as { metadata?: Record<string, unknown> } | undefined;
+  assert.equal(afterPartial?.metadata?.[MANUAL_JOURNAL_METADATA_KEY], MANUAL_JOURNAL_ENTRY_CLASS, 'the partial edit keeps the marker');
+  assert.equal(afterPartial?.metadata?.note, 'edited', 'the client\'s own metadata still lands');
+
+  const full = await runRegisteredCommand(
+    fakeRequest(owner, { id: 'entry-4', transaction: journal('entry-4').transaction }),
+    { definition: withLegacyInputIdempotencyHash(journalEditCommand), workspaceId, input: { id: 'entry-4', transaction: journal('entry-4').transaction } },
+    runnerDependencies(db));
+  assert.equal(full.ok, true, !full.ok ? full.message : '');
+  const afterFull = db.read('transactions/entry-4') as { metadata?: Record<string, unknown> } | undefined;
+  assert.equal(afterFull?.metadata?.[MANUAL_JOURNAL_METADATA_KEY], MANUAL_JOURNAL_ENTRY_CLASS, 'a full rewrite keeps the marker too');
 });
