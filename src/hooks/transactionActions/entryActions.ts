@@ -18,7 +18,7 @@ import type { RuleActions } from './ruleActions';
 import { ensureTransactionDimensionNodes } from '../../lib/dimensionNodeActions';
 import { UNDO_MS } from '../../lib/undoableChange';
 import { isDocumentEntry } from '../../lib/transactionEdits';
-import { isPostable } from '../../lib/txFilters';
+import { countMonthJournals } from '../../lib/monthJournals';
 import { db } from '../../firebase';
 import { doc, getDoc } from '../../lib/db/firestore';
 import { resolveAccountRole } from '../../lib/accountUtils';
@@ -80,9 +80,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
     const incrementTransaction = useBillingStore.getState().incrementTransaction;
     const currentWorkspace = useAuthStore.getState().getCurrentWorkspace();
     const transactions = useLedgerStore.getState().transactions;
-    const month = new Date().toISOString().slice(0, 7);
-    const journalsThisMonth = (transactions || []).filter((tx: Transaction) =>
-      tx.type !== 'forecast' && tx.status !== 'draft' && isPostable(tx) && String(tx.createdAt || '').slice(0, 7) === month).length;
+    const journalsThisMonth = countMonthJournals(transactions || [], new Date());
     if (!checkQuota(currentWorkspace?.plan, journalsThisMonth)) {
       toast.error("Usage Limit Reached: Please upgrade your plan to record more transactions.");
       return false;
