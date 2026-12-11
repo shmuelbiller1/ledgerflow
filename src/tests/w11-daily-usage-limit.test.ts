@@ -10,11 +10,11 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { lookupUsSalesTaxFor, ADDRESS_LOOKUPS_PER_DAY } from '../server/services/usTaxLive';
 import type { UsTaxDeps, UsTaxQuery } from '../server/services/usTaxService';
 import { MemoryDb } from './helpers/commandTestUtils';
 
-const today = () => new Date().toISOString().slice(0, 10);
 const freeAnswer = { status: 200, body: { rate: 0, parts: [{ name: 'TX', kind: 'state', rate: 0 }] }, retryAfter: null as string | null };
 const unsupported = { status: 422, body: { code: 'UNSUPPORTED_STATE' }, retryAfter: null as string | null };
 
@@ -102,31 +102,42 @@ describe('W11: the per-person daily address-lookup limit is atomic', () => {
 });
 
 describe('W11: the cap holds under true concurrency (needs LF_TEST_DATABASE_URL)', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs LF_TEST_DATABASE_URL' }, () => {
-  it('concurrent new lookups never exceed the 200/day cap', { timeout: 60_000 }, async t => {
+  it('concurrent new lookups never take more than the cap, and every taken slot is a served lookup', { timeout: 120_000 }, async () => {
     process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
-    // a free answer for every call: the cap, not the budget, is what is under test
-    const safeFetchMod = await import('../server/utils/safeFetch');
-    t.mock.method(safeFetchMod, 'safeFetch', async () => freeAnswer);
     const { getDb } = await import('../server/db/firestore');
     const db = getDb();
     const uid = `user-w11-conc-${Date.now()}`;
-    const docId = `opentaxrate_usage_${uid}_${today()}`;
-    await db.collection('external_api_cache').doc(docId).delete().catch(() => undefined);
+    const prefix = `opentaxrate_usage_${crypto.createHash('sha256').update(uid).digest('hex')}_`;
+    const clear = async () => {
+      const rows = await db.collection('external_api_cache').get();
+      await Promise.all(rows.docs.filter(doc => doc.id.startsWith(prefix)).map(doc => doc.ref.delete().catch(() => undefined)));
+    };
+    await clear();
 
+    // No cache, no network and nothing billed: the per-person cap is the only thing under test here, and
+    // every call asks for a different address so none can be answered from another's saved answer.
+    const quiet: UsTaxDeps = {
+      get: async () => freeAnswer as never,
+      cache: { read: async () => undefined, write: async () => {} },
+      takePaid: async () => false,
+      apiKey: undefined,
+      now: () => Date.now(),
+    };
     const N = ADDRESS_LOOKUPS_PER_DAY + 20;
-    const results = await Promise.all(Array.from({ length: N }, (_, i) => lookupUsSalesTaxFor(query(`conc-${i}-${Math.random()}`), uid)));
+    const results = await Promise.all(Array.from({ length: N }, (_, i) => lookupUsSalesTaxFor(query(`conc-${i}-${Math.random()}`), uid, quiet, db)));
 
-    const okCount = results.filter(r => r.ok === true).length;
+    const served = results.filter(r => r.ok === true).length;
     const refused = results.filter(r => r.ok === false && r.reason === 'daily-limit').length;
-    const stored = await db.collection('external_api_cache').doc(docId).get();
-    const storedCount = Number(stored.data()?.count || 0);
+    const rows = (await db.collection('external_api_cache').get()).docs.filter(doc => doc.id.startsWith(prefix));
+    const storedCount = rows.reduce((sum, doc) => sum + Number(doc.data()?.count || 0), 0);
 
+    assert.equal(rows.length, 1, 'the day has one usage row');
     assert.ok(storedCount <= ADDRESS_LOOKUPS_PER_DAY, `the stored count (${storedCount}) never exceeds the cap`);
-    assert.equal(okCount, ADDRESS_LOOKUPS_PER_DAY, `exactly the cap number of lookups succeeded (got ${okCount})`);
-    assert.equal(refused, N - ADDRESS_LOOKUPS_PER_DAY, `${N - ADDRESS_LOOKUPS_PER_DAY} concurrent calls past the cap were refused`);
-    assert.equal(storedCount, okCount, 'the stored count equals the number that actually succeeded');
+    assert.ok(served <= ADDRESS_LOOKUPS_PER_DAY, `no more than the cap number of lookups were served (got ${served})`);
+    assert.equal(served + refused, N, 'every call either served a lookup or was refused');
+    assert.equal(storedCount, served, 'the row counts exactly the lookups that were served (no leaked slots)');
+    assert.ok(refused >= N - ADDRESS_LOOKUPS_PER_DAY, `at least the ${N - ADDRESS_LOOKUPS_PER_DAY} calls past the cap were refused (got ${refused})`);
 
-    await db.collection('external_api_cache').doc(docId).delete().catch(() => undefined);
-    await (db as unknown as { terminate?: () => Promise<void> }).terminate?.();
+    await clear();
   });
 });

@@ -22544,7 +22544,7 @@
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "1744cbce0ea5496e8dfdfb4aadbc594e058bd61478c6ce27f2d817c2157d9dce",
+      "fingerprint": "f141c71f11ab5f4e86d95f3c798df69f751948c9476bce9404dfc98172d6c573",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22578,7 +22578,7 @@
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "1744cbce0ea5496e8dfdfb4aadbc594e058bd61478c6ce27f2d817c2157d9dce",
+      "fingerprint": "f141c71f11ab5f4e86d95f3c798df69f751948c9476bce9404dfc98172d6c573",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -49123,8 +49123,7 @@
       "relatedTests": [
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
-        "src/tests/security-sec5-keys-stepup-outbound.test.ts",
-        "src/tests/w11-daily-usage-limit.test.ts"
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },

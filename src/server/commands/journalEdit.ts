@@ -77,12 +77,12 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       if (['lines', 'amountCents', 'totalAmountCents', 'workspaceId', 'date', 'uid'].some(key => partial[key] !== undefined)) fail('Restricted fields cannot be modified via partialUpdate. Use a full transaction update instead.');
       const allowed = ['draft', 'pending', 'certified', 'void', 'reconciled', 'completed', 'failed', 'flagged', 'reviewed', 'overdue', 'approved'];
       if (partial.status && !allowed.includes(String(partial.status))) fail(`Invalid status '${partial.status}'.`);
-      const safe = { ...partial }; delete safe.workspaceId; delete safe.uid; delete safe.id; delete safe.expectedUpdatedAt;
-      // QT1: a partial update replaces `metadata` whole, so a stored manual-journal marker is put back (the
-      // quota counts it; an edit must not be able to drop the entry out of the count)
-      const patched = keepManualJournalMarker(current, safe);
-      const after = auditSnapshot({ ...current, ...patched } as Partial<Entry>);
-      ledgerUpdateFields(tx, ref, { ...patched, updatedAt: FieldValue.serverTimestamp() });
+      let safe = { ...partial }; delete safe.workspaceId; delete safe.uid; delete safe.id; delete safe.expectedUpdatedAt;
+      // QT1: a partial update replaces `metadata` whole, so a stored manual-journal marker is put back before the
+      // entry is audited and written (the quota counts it; an edit must not drop the entry out of the count)
+      safe = keepManualJournalMarker(current, safe);
+      const after = auditSnapshot({ ...current, ...safe } as Partial<Entry>);
+      ledgerUpdateFields(tx, ref, { ...safe, updatedAt: FieldValue.serverTimestamp() });
       return { transactionId: input.id, before, after, partial: true };
     }
     const prepared = ctx.prepared as EditPrepared;
