@@ -48968,7 +48968,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurnHandler.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurnHandler.ts",
-      "line": 320,
+      "line": 329,
       "operation": "client.models.generateContent",
       "fingerprint": "5743ebae0e94b745e697e15bf6e976e690787c75fb6ca0801cf958453e742ad0",
       "policy": "outbound-unreviewed",
