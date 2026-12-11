@@ -20,7 +20,7 @@ import {
   type OutcomeViewerEntry,
 } from '../../lib/rules/outcomeViewer';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
-import { getLocalDateISO, workspaceYearMonth, workspaceToday } from '../../lib/utils';
+import { workspaceYearMonth, workspaceToday } from '../../lib/utils';
 import { LoadingState } from '../ui/LoadingState';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { usePagedRows } from '../../hooks/usePagedRows';
