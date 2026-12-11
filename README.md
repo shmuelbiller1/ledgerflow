@@ -5,7 +5,9 @@
 LedgerFlow is **source-available, not open source**. It is licensed under the [PolyForm Strict License 1.0.0](LICENSE.md), which permits limited noncommercial use but does **not** permit distribution, modifications, or commercial deployment. Commercial use, resale, managed hosting, or other public business offerings require separate written permission from the copyright holder. The public repository is not permission to commercialize LedgerFlow.
 
 
-LedgerFlow is double-entry bookkeeping for small businesses and their accountants, built with TypeScript, React 19 and Vite. It covers the main path: books, bank, money in and out, labels, payments, reconciliation (LedgerFlow suggests matches, a person confirms), reports that explain each figure, period close, and backup and restore. Several companies can be grouped and seen side by side; full consolidation is not there yet.
+LedgerFlow is double-entry bookkeeping for small businesses and their accountants, built with TypeScript, React 19 and Vite, in English and Hebrew. It covers the main path: books, bank, money in and out, labels, payments, reconciliation (LedgerFlow suggests matches, a person confirms), reports that explain each figure, period close, and backup and restore. Several companies can be grouped and seen side by side; full consolidation is not there yet.
+
+**What changed, by date:** in the app under Help → What's new (the same list feeds the Overview card); the source is [`src/content/whats-new.json`](src/content/whats-new.json).
 
 **What works today, with its limits and the tests behind it: [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md).** Where this README says more than that table, the table is right.
 
@@ -13,14 +15,17 @@ LedgerFlow is double-entry bookkeeping for small businesses and their accountant
 
 ## 🛠 Tech Stack & Environment
 
-- **Frontend:** React `^19.0.0`, Vite `^6.2.0`, TypeScript `~5.8.2`, Tailwind CSS `^4.1.14`
-- **State Management:** Zustand `^5.0.14`
-- **Database & Auth:** Supabase — Postgres with row level security, Supabase Auth (email + password, Google, authenticator-app two-step login), Realtime. The app keeps a Firestore-style data API on top (`src/lib/db/` in the browser, `src/server/db/pgFirestore.ts` on the server).
-- **Backend Server:** Express `^5.2.1`, Node.js (TypeScript via `tsx` and bundled with `esbuild`)
+- **Runtime:** Node.js `24.x` (`engines` in `package.json`)
+- **Frontend:** React `^19.0.0`, Vite `^6.4.6`, TypeScript `~5.9.3`, Tailwind CSS `^4.1.14`
+- **State Management:** Zustand `^5.1.0`
+- **Database & Auth:** Supabase — Postgres with row level security, Supabase Auth (email + password, Google, passkeys, authenticator-app two-step login), Realtime. The app keeps a Firestore-style data API on top (`src/lib/db/` in the browser, `src/server/db/pgFirestore.ts` on the server).
+- **Backend Server:** Express `^5.3.0`, Node.js (TypeScript via `tsx` and bundled with `esbuild`)
 - **Payments & Billing:** Stripe `^22.2.1`
 - **Banking Integrations:** Plaid `^42.2.0`, `react-plaid-link` `^4.1.1`
-- **Document Generation:** PDFKit `^0.20.2` (custom native PDF stream engine with `/api/v1/workspaces/:workspaceId/documents/:type/:id/pdf`)
-- **Visualization:** Recharts `^2.15.1`, D3 `^7.9.0`
+- **Document Generation:** PDFKit `0.20.2`, pinned (custom native PDF stream engine with `/api/v1/workspaces/:workspaceId/documents/:type/:id/pdf`)
+- **Email:** Resend (`RESEND_API_KEY`)
+- **AI (optional):** the Flo assistant and receipt reading call a model from the server: Google Gemini through `@google/genai` (`GEMINI_API_KEY`), or an OpenAI-compatible endpoint
+- **Visualization:** Recharts `^2.15.1`, `d3-shape` `^3.2.1` and `d3-hierarchy` `^3.1.3`
 - **Animations:** Motion `^12.23.24` (`motion/react`)
 
 ---
@@ -41,7 +46,7 @@ LedgerFlow strictly separates data, computation, and rendering into three decoup
 
 ### Layer 3: Dynamic Views, Registries & Plugins (`src/config/registry.tsx`)
 - Views are modular React components registered lazily in `VIEW_COMPONENTS` and categorized under `NAV_GROUPS`.
-- Zero-configuration plugin discovery via `src/plugins/` using `import.meta.glob`.
+- Zero-configuration plugin discovery via `src/plugins/*.tsx` using `import.meta.glob` (`src/config/pluginDiscovery.ts`); no plugins ship today.
 - Interactive operational documentation available via the Help Guide (`help` tab / top-bar `?` icon).
 
 ---
@@ -69,7 +74,7 @@ LedgerFlow strictly separates data, computation, and rendering into three decoup
 
 5. **Banking & Zero-Variance Reconciliation:**
    - Bank feeds via Plaid (needs Plaid credentials and a check per bank).
-   - Bank statement imports (CSV, OFX, QBO).
+   - Bank statement imports (CSV, OFX/QFX, QBO, MT940, CAMT.053).
    - Zero-variance statement balancing before finalizing reconciliation statements.
 
 6. **Financial Statements & Analytics:**
@@ -123,7 +128,7 @@ npm run scaffold:algo <name>
 
 ### 🔒 Security & Verification Standards
 
-- **Server-Side API Keys:** All third-party secrets (`GEMINI_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, Plaid credentials) reside exclusively server-side.
+- **Server-Side API Keys:** All third-party secrets (`GEMINI_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, Plaid, Resend and Composio credentials, `SUPABASE_SERVICE_ROLE_KEY`) reside exclusively server-side (see `.env.example`).
 - **Data Encryption:** Sensitive fields are encrypted using AES-256-GCM.
 - **PII Scrubbing:** Automated sanitization of SSNs, credit card numbers, and secret tokens in logs.
 - **Role-Based Access Control:** Postgres row level security (`supabase/migrations/`, tested by `supabase/tests/rls.test.sql`) enforces workspace boundaries, roles, allowed fields, closed-period write lockdown and two-step login.

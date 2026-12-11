@@ -2,6 +2,35 @@
   "about": "Q-4: the in-app What's new panel reads this list (src/lib/whatsNew.ts). It lives under src/ because the app bundles it, and CI keeps docs/ out of the build (scripts/ci-build-inputs.test.mjs). Newest first. Each release has a unique id, a real ISO date, and the same number of items in English and Hebrew, with one Help topic per item in tags (src/lib/changelogTags.ts). Help → What's new lists these releases too (src/lib/changelogEntries.ts), so there is one history: add new releases here, not there. Describe only what has shipped (docs/CAPABILITIES.md). A new id is shown once to each person, who can dismiss it.",
   "releases": [
     {
+      "id": "2026-12-10-saved-filters-facts-entity-profile",
+      "date": "2026-12-10",
+      "tags": ["Controls", "Accessibility", "Controls", "Tax preview", "Banking", "Onboarding", "Controls"],
+      "en": {
+        "title": "Saved filters, keyboard suggestions, and entity profiles",
+        "items": [
+          "Save the filters you use on a list and choose them again later. Each person keeps up to 20 saved filters on each list.",
+          "Every choice field shows a suggestion list you can use from the keyboard, best match first. Tab takes the first choice that starts with what you typed.",
+          "Each entity has a profile page with its legal name, tax identification numbers, registered address and logo.",
+          "Settings → Facts keeps the facts about your books and labels, each marked Declared or Verified. The filings calendar and the registration-threshold watch read them.",
+          "Bank-import rules can set a line's project, class and location.",
+          "Classes, locations and tracking categories from QuickBooks and Xero come in as line labels.",
+          "Create a draft credit note from an invoice in one click, and review it before you issue it."
+        ]
+      },
+      "he": {
+        "title": "מסננים שמורים, הצעות מהמקלדת ודפי פרופיל לישויות",
+        "items": [
+          "שמרו את המסננים שאתם משתמשים בהם ברשימה, ובחרו בהם שוב מאוחר יותר. כל אדם שומר עד 20 מסננים בכל רשימה.",
+          "כל שדה בחירה מציג רשימת הצעות שאפשר להפעיל מהמקלדת, ההתאמה הטובה ביותר ראשונה. Tab בוחר באפשרות הראשונה שמתחילה במה שהקלדתם.",
+          "לכל ישות יש דף פרופיל עם השם המשפטי, מספרי הזיהוי לצורכי מס, הכתובת הרשומה והלוגו.",
+          "הגדרות ← עובדות שומר את העובדות על הספרים ועל התוויות, וכל אחת מסומנת כ״הוצהרה״ או כ״אומתה״. לוח ההגשות ומעקב סף הרישום קוראים אותן.",
+          "כללי ייבוא מהבנק יכולים לקבוע לשורה פרויקט, סיווג ומיקום.",
+          "סיווגים, מיקומים וקטגוריות מעקב מ־QuickBooks ומ־Xero נכנסים כתוויות שורה.",
+          "יוצרים טיוטת הודעת זיכוי מחשבונית בלחיצה אחת, ובודקים אותה לפני ההנפקה."
+        ]
+      }
+    },
+    {
       "id": "2026-12-06-bill-approvals-charts",
       "date": "2026-12-06",
       "tags": ["Controls", "Controls", "Reports"],
@@ -23,21 +52,218 @@
       }
     },
     {
-      "id": "2026-12-02-readable-text-safer-forms",
-      "date": "2026-12-02",
-      "tags": ["Accessibility", "Controls"],
+      "id": "2026-12-05-edit-in-place-suggestions",
+      "date": "2026-12-05",
+      "tags": ["Controls", "Controls", "Controls", "Controls", "Reports", "Controls", "Accessibility", "Tax preview"],
       "en": {
-        "title": "Easier-to-read text and safer forms",
+        "title": "Edit right in the list, and fields that remember",
         "items": [
-          "All text follows the Text size setting, and nothing is smaller than 12 pixels.",
-          "Invoices, bills and journal entries warn you before you leave with unsaved changes."
+          "Change details right in the list, without opening a form: a draft invoice's date, a bank line's note, price lists, split rules, rules, scheduled report recipients and API key names.",
+          "Fields suggest what you have used before: class, location and tags, an invoice's reference and memo, report recipients, custom fields, bin locations and schedule names.",
+          "A new bill falls due the way the vendor's latest bill did.",
+          "An invoice line for a stock item can carry serial numbers and a lot.",
+          "The profit and loss and the balance sheet can show the same period across a group of books.",
+          "Owners are alerted when an API key is created, someone is made an owner, two-step login stops being required, or a large export is downloaded.",
+          "You can speak to Flo instead of typing, in browsers that support voice input.",
+          "A tax screen used past the last date its tax tables cover says the tables need updating."
         ]
       },
       "he": {
-        "title": "טקסט קריא יותר וטפסים בטוחים יותר",
+        "title": "עריכה ישירות ברשימה, ושדות שזוכרים",
+        "items": [
+          "משנים פרטים ישירות ברשימה, בלי לפתוח טופס: תאריך של טיוטת חשבונית, הערה לשורת בנק, מחירונים, כללי פיצול, כללים, נמעני דוחות מתוזמנים ושמות מפתחות API.",
+          "שדות מציעים את מה שכבר השתמשתם בו: סיווג, מיקום ותגיות, אסמכתה והערה בחשבונית, נמעני דוחות, שדות מותאמים, מיקומי מדף ושמות תזמונים.",
+          "חשבונית ספק חדשה מקבלת מועד תשלום כמו החשבונית האחרונה של אותו ספק.",
+          "שורת חשבונית של פריט מלאי יכולה לכלול מספרים סידוריים ומספר אצווה.",
+          "דוח רווח והפסד והמאזן יכולים להציג את אותה תקופה עבור קבוצת ספרים.",
+          "בעלים מקבלים התראה כשנוצר מפתח API, כשמישהו הופך לבעלים, כשאימות דו־שלבי מפסיק להיות חובה, או כשמורד ייצוא גדול.",
+          "אפשר לדבר עם Flo במקום להקליד, בדפדפנים שתומכים בקלט קולי.",
+          "מסך מס שמשמש אחרי התאריך האחרון שטבלאות המס שלו מכסות מציין שהטבלאות צריכות עדכון."
+        ]
+      }
+    },
+    {
+      "id": "2026-12-02-readable-text-safer-forms",
+      "date": "2026-12-02",
+      "tags": ["Accessibility", "Controls", "Controls", "Banking", "Tax preview"],
+      "en": {
+        "title": "Easier-to-read text, safer forms, and bank files in any currency",
+        "items": [
+          "All text follows the Text size setting, and nothing is smaller than 12 pixels.",
+          "Invoices, bills and journal entries warn you before you leave with unsaved changes.",
+          "Lists refresh by themselves after a lost connection comes back, and an error from the server shows a reference you can quote to support.",
+          "Bank statement CSV files are read in your books’ currency, so yen (no decimals) and dinars (three decimals) import exactly; an amount that could be read two ways is refused instead of guessed.",
+          "EC Sales List and Intrastat reports (read-only)."
+        ]
+      },
+      "he": {
+        "title": "טקסט קריא יותר, טפסים בטוחים יותר וקובצי בנק בכל מטבע",
         "items": [
           "כל הטקסט עוקב אחרי הגדרת גודל הטקסט, ושום דבר אינו קטן מ־12 פיקסלים.",
-          "חשבוניות, חשבוניות ספק ופקודות יומן מזהירות לפני שיוצאים עם שינויים שלא נשמרו."
+          "חשבוניות, חשבוניות ספק ופקודות יומן מזהירות לפני שיוצאים עם שינויים שלא נשמרו.",
+          "רשימות מתרעננות מעצמן כשחיבור שאבד חוזר, ושגיאה מהשרת מציגה מספר אסמכתה שאפשר למסור לתמיכה.",
+          "קובצי CSV של דפי בנק נקראים במטבע הספרים, כך שין (בלי ספרות עשרוניות) ודינר (שלוש ספרות) מיובאים במדויק; סכום שאפשר לקרוא בשתי דרכים נדחה במקום לנחש.",
+          "דוחות EC Sales List ו־Intrastat (לקריאה בלבד)."
+        ]
+      }
+    },
+    {
+      "id": "2026-12-01-flo-answers-from-your-books",
+      "date": "2026-12-01",
+      "tags": ["Controls", "Controls", "Controls"],
+      "en": {
+        "title": "Flo, the assistant, shows where each answer comes from",
+        "items": [
+          "The assistant is now called Flo, and each answer is marked as coming from your books or from AI.",
+          "Flo checks every amount in an answer against your books before showing it.",
+          "AI answers can be turned off in Settings → AI assistant. Flo then answers from your books only, and nothing is charged."
+        ]
+      },
+      "he": {
+        "title": "Flo, העוזר, מראה מאיפה כל תשובה מגיעה",
+        "items": [
+          "העוזר נקרא עכשיו Flo, וכל תשובה מסומנת אם היא מגיעה מהספרים שלכם או מ־AI.",
+          "Flo בודק כל סכום בתשובה מול הספרים לפני שהוא מציג אותה.",
+          "אפשר לכבות תשובות AI בהגדרות ← עוזר AI. אז Flo עונה רק מהספרים, ולא נגבה דבר."
+        ]
+      }
+    },
+    {
+      "id": "2026-11-24-hebrew-reports-sessions",
+      "date": "2026-11-24",
+      "tags": ["Accessibility", "Controls", "Controls", "Controls", "Tax preview", "Banking", "Reports"],
+      "en": {
+        "title": "Every report in Hebrew, and more control over sign-ins",
+        "items": [
+          "Every report can be read in Hebrew.",
+          "See where your account is signed in and sign out a single device. You get a notice when your account signs in from a new network.",
+          "The access review shows when each person last signed in and whether two-step login covers them.",
+          "Restoring a workspace backup asks you to confirm first, and browser crash reports are sent only with your consent.",
+          "Israel: produce the uniform file (קובץ אחיד) from your books, and check a PCN874 file on its own validation screen.",
+          "Unmatched bank lines can be sorted by age, counted from the statement date, not the import date.",
+          "Report CSV exports write money in each currency's own decimals."
+        ]
+      },
+      "he": {
+        "title": "כל הדוחות בעברית, ויותר שליטה בכניסות",
+        "items": [
+          "את כל הדוחות אפשר לקרוא בעברית.",
+          "רואים איפה החשבון שלכם מחובר, ומנתקים מכשיר אחד. כשהחשבון נכנס מרשת חדשה מקבלים הודעה.",
+          "סקירת ההרשאות מציגה מתי כל אדם נכנס לאחרונה, והאם הוא מוגן באימות דו־שלבי.",
+          "שחזור גיבוי של סביבת עבודה מבקש אישור קודם, ודוחות קריסה מהדפדפן נשלחים רק בהסכמתכם.",
+          "ישראל: מפיקים את הקובץ האחיד מהספרים, ובודקים קובץ PCN874 במסך בדיקה משלו.",
+          "אפשר למיין שורות בנק שלא הותאמו לפי גיל, שנספר מתאריך הדף ולא מתאריך הייבוא.",
+          "ייצוא CSV של דוחות כותב סכומים בספרות העשרוניות של כל מטבע."
+        ]
+      }
+    },
+    {
+      "id": "2026-11-17-faster-lists-labels-hebrew",
+      "date": "2026-11-17",
+      "tags": ["Reports", "Controls", "Controls", "Reports", "Controls", "Accessibility", "Onboarding", "Controls"],
+      "en": {
+        "title": "Faster lists, label trees, and Hebrew screens",
+        "items": [
+          "Payments, the general ledger and the account register open in under a second, and paged lists print every row.",
+          "The Reverse button on the ledger list posts a reversing entry; it never un-posts the original.",
+          "Choose a bundle on an invoice and it becomes its parts, each on its own line.",
+          "Choose the day a scheduled report is sent: a weekday for weekly reports, a day of the month for monthly ones.",
+          "Labels can have parents and children, such as Region → Property → Unit.",
+          "The Purchases and Bank screens and the most-used reports are in Hebrew, and you can drag the All tools and Insights buttons into your own order.",
+          "Import your chart of accounts, contacts and products from Odoo.",
+          "The app no longer reloads by itself while you have unsaved work."
+        ]
+      },
+      "he": {
+        "title": "רשימות מהירות יותר, עצי תוויות ומסכים בעברית",
+        "items": [
+          "תשלומים, ספר החשבונות הראשי וכרטסת החשבון נפתחים בפחות משנייה, ורשימות עם עמודים מודפסות במלואן.",
+          "כפתור הביטול ברשימת היומן רושם פקודת היפוך, ולעולם אינו מבטל את רישום המקור.",
+          "בוחרים מארז בחשבונית, והוא מתפרק לרכיביו, כל אחד בשורה משלו.",
+          "בוחרים באיזה יום נשלח דוח מתוזמן: יום בשבוע לדוח שבועי, יום בחודש לדוח חודשי.",
+          "לתוויות יכולים להיות הורים וילדים, למשל אזור ← נכס ← יחידה.",
+          "מסכי הרכש והבנק והדוחות הנפוצים זמינים בעברית, ואפשר לגרור את כפתורי כל הכלים והתובנות לסדר משלכם.",
+          "מייבאים מ־Odoo את לוח החשבונות, אנשי הקשר והמוצרים.",
+          "האפליקציה כבר לא נטענת מחדש מעצמה כשיש לכם עבודה שלא נשמרה."
+        ]
+      }
+    },
+    {
+      "id": "2026-11-10-passkeys-standard-cost",
+      "date": "2026-11-10",
+      "tags": ["Controls", "Reports", "Accessibility", "Controls"],
+      "en": {
+        "title": "Passkeys, standard cost, and screens that fit",
+        "items": [
+          "Sign in with a passkey (your fingerprint, face or device PIN) instead of a password.",
+          "Give a stock item a standard cost, and see how far its actual cost is from it in the Standard cost variance report.",
+          "The reconciliation screen fits on a desktop and a phone, the Overview guide is compact, and the backup reminder and demo notice share one slim line.",
+          "Rules give the same result whatever order they are listed in."
+        ]
+      },
+      "he": {
+        "title": "מפתחות גישה, עלות תקן ומסכים שמתאימים לגודל",
+        "items": [
+          "נכנסים עם מפתח גישה (טביעת אצבע, זיהוי פנים או קוד המכשיר) במקום סיסמה.",
+          "קובעים לפריט מלאי עלות תקן, ורואים בדוח סטיית עלות תקן כמה העלות בפועל רחוקה ממנה.",
+          "מסך ההתאמות מתאים למחשב ולטלפון, המדריך בסקירה קומפקטי, ותזכורת הגיבוי והודעת ההדגמה חולקות שורה דקה אחת.",
+          "כללים נותנים אותה תוצאה בלי קשר לסדר שבו הם מופיעים."
+        ]
+      }
+    },
+    {
+      "id": "2026-11-03-amounts-payments-contacts",
+      "date": "2026-11-03",
+      "tags": ["Controls", "Banking", "Controls", "Controls", "Controls", "Tax preview", "Reports"],
+      "en": {
+        "title": "Safer amounts, payment defaults, and linked contacts",
+        "items": [
+          "Amounts typed with a decimal comma (12,50) are read as 12.50, (100) is read as minus 100, and text that is not an amount is refused instead of being saved as zero.",
+          "Connected banks sync by themselves when Plaid says new transactions are ready.",
+          "Set a default account for each payment method, so receiving a payment picks it for you.",
+          "Link a customer and a vendor that are the same business, and see what you owe each other side by side.",
+          "Group customers with default payment terms, and keep your own list of payment types.",
+          "Choose how tax is rounded: half up, half to even, or down.",
+          "In large books, reports such as Sales by item, Expense by category, Profitability and Sales trends take their figures from the server, so nothing is left out when the screen has not loaded every record."
+        ]
+      },
+      "he": {
+        "title": "סכומים בטוחים יותר, ברירות מחדל לתשלום ואנשי קשר מקושרים",
+        "items": [
+          "סכום שמוקלד עם פסיק עשרוני (12,50) נקרא כ־12.50, ‏(100) נקרא כמינוס 100, וטקסט שאינו סכום נדחה במקום להישמר כאפס.",
+          "בנקים מחוברים מסתנכרנים מעצמם כש־Plaid מודיע שיש תנועות חדשות.",
+          "קובעים חשבון ברירת מחדל לכל אמצעי תשלום, כך שקבלת תשלום בוחרת אותו בשבילכם.",
+          "מקשרים לקוח וספק שהם אותו עסק, ורואים זה לצד זה מה כל צד חייב לשני.",
+          "מקבצים לקוחות עם תנאי תשלום ברירת מחדל, ושומרים רשימה משלכם של סוגי תשלום.",
+          "בוחרים איך לעגל מס: חצי כלפי מעלה, חצי לזוגי, או כלפי מטה.",
+          "בספרים גדולים, דוחות כמו מכירות לפי פריט, הוצאות לפי קטגוריה, רווחיות ומגמות מכירה מקבלים את הנתונים מהשרת, כך ששום דבר לא נשמט כשהמסך לא טען את כל הרשומות."
+        ]
+      }
+    },
+    {
+      "id": "2026-10-27-currencies-credit-limits-imports",
+      "date": "2026-10-27",
+      "tags": ["Controls", "Controls", "Banking", "Onboarding", "Onboarding", "Reports"],
+      "en": {
+        "title": "Yen and dinars, credit limits, and moving your books in",
+        "items": [
+          "Amounts in currencies without decimals (yen) or with three (dinars) are typed, converted and shown in their own decimals.",
+          "An invoice that would take a customer over their credit limit is stopped with the reason. Someone allowed to can issue it anyway, with a written reason.",
+          "Bank rules run on the server and suggest how to book imported lines. Nothing is posted until you accept it.",
+          "Bring in your open invoices and bills when you switch over: preview the CSV file, then confirm.",
+          "Import lists from Xero, Wave, Zoho Books and Sage 50, and export lists in QuickBooks IIF format.",
+          "Print the profit and loss, balance sheet and trial balance on A4 or US Letter paper."
+        ]
+      },
+      "he": {
+        "title": "ין ודינר, מסגרות אשראי והעברת הספרים",
+        "items": [
+          "סכומים במטבעות בלי ספרות עשרוניות (ין) או עם שלוש (דינר) מוקלדים, מומרים ומוצגים בספרות העשרוניות שלהם.",
+          "חשבונית שתעביר לקוח את מסגרת האשראי שלו נעצרת עם הסיבה. מי שמורשה יכול להנפיק אותה בכל זאת, עם נימוק בכתב.",
+          "כללי הבנק רצים בשרת ומציעים איך לרשום שורות שיובאו. שום דבר לא נרשם עד שאתם מאשרים.",
+          "מעבירים חשבוניות וחשבוניות ספק פתוחות במעבר: צופים בקובץ ה־CSV ואז מאשרים.",
+          "מייבאים רשימות מ־Xero, ‏Wave, ‏Zoho Books ו־Sage 50, ומייצאים רשימות בפורמט IIF של QuickBooks.",
+          "מדפיסים את דוח רווח והפסד, המאזן ומאזן הבוחן על נייר A4 או US Letter."
         ]
       }
     }
