@@ -5,9 +5,9 @@
 1. **Find your row** in the table in [`CURRENT_WORK.md`](CURRENT_WORK.md) §1. It gives your lane, your branch
    prefix and your active queue file. The authoritative ordered queue is `docs/coordination/AI-<N>.md`
    (index: [`docs/COORDINATION.md`](docs/COORDINATION.md); AI #1's is [`docs/TRACKER.md`](docs/TRACKER.md)).
-   If your number has no active row, ask AI #1 to assign one; do not pick from a historical queue.
+   An explicit owner-assigned GitHub issue is your active assignment for its stated scope, even if not yet in the queue. Record it and coordinate overlaps. If neither an active row nor an explicit assignment exists, ask AI #1; do not pick from a historical queue.
 2. **Check your own open PRs** (any PR titled or branched with your number). Fix what was sent back; never redo work already in a PR.
-3. **Keep your queue true:** tick `[x]` every item that is already done, with the PR or commit.
+3. **Keep your queue true:** tick `[x]` only when the item's acceptance criteria have verified evidence, with the PR or commit. Mark candidate or incomplete work `[~]` and name its gaps.
 4. **Work through your queue, top to bottom, on one branch and one PR for the session** (one commit per task;
    money, database and security changes in their own PR), from the latest `main`, into `shmuelbiller1/ledgerflow`
    `main`. Before pushing, run the fast checks only (type check, ESLint and tests for what you changed); GitHub CI
@@ -59,6 +59,34 @@ features that wait for another agent to finish them.
 8. **Group related changes into one batch** so CI runs fewer times (one branch and one PR per session; money,
    database and security changes still in their own PR).
 9. **Fix every valid review finding yourself**, and answer the ones that are not valid with the reason.
+
+### Cross-system correctness: evidence before completion
+
+Applies to every agent, including the lead, and explicitly assigned GitHub issues as well as queue tasks. Do not optimize for completed task counts, green tests or closed review threads instead of correct customer outcomes.
+
+**Before editing — trace the contract, not just the file.**
+1. Reproduce the reported problem at a pinned revision, or record what evidence establishes it and what cannot be reproduced. Use the Code Atlas impact results as a starting point, then inspect actual callers, schemas, alternate entry points, jobs, exports, sandbox/live paths, UI and stored data.
+2. Identify the authoritative owner of each affected value or operation (file/function/table) and trace producer → transport/validation → calculation or transaction → consumers. Search for existing helpers and policy owners before writing a new one. Extend the existing owner; never introduce a parallel date, money, quota, permission, report, status or write system to fix a test. A necessary architectural replacement needs a coordinated migration and retirement plan, not two permanent authorities.
+3. Record invariants, paths that might disagree and how to test the disagreement. Do not invent quota units, billing rules, access scope, tax treatment, retention or currency defaults. An unknown material policy blocks that part pending the owner's decision; continue independent tasks instead of guessing.
+
+**While implementing — one authoritative answer across relevant paths.**
+- Every supplied financial filter (labels/dimensions, dates, basis, currency, posting status, workspace, sandbox/live) must be applied correctly or explicitly refused. Never silently drop, broaden or reinterpret a filter. Disclose actual scope, completeness, opening-balance and partial-data limitations. Reports, explanations, exports and Flo must agree for the same supported request.
+- Distinguish identity, roles, paid subscriptions, grants and operational restrictions. Use one effective policy for enforcement, billing, display and audit. Stale mirrors cannot override authoritative revocation or expiry. Browser caches must not block permitted actions based on incomplete data.
+- A count/check before a transaction is not an atomic guarantee. Enforce metered and financial invariants at the commit boundary across all admitted paths, including batches and sandbox acceptance. Use stable operation identity and durable authoritative usage/lineage, not editable metadata as immutable history.
+- Preserve operation identity and relevant payload across ambiguous responses, retries and applicable reload/reopen paths. Distinguish committed, refused, partial and unknown outcomes. Retries must not repeat committed actions or overwrite newer operator decisions. Disclose failed secondary operations and provide a recovery path.
+- Examine pre-deployment records, expiry/revocation, month/year rollover, leap dates, legacy currency fields, migrations and cache invalidation where affected. Reuse central calendar/currency helpers; test independently derived expected values.
+
+**Before marking done — demonstrate the contract.**
+- Add targeted regression evidence through the real affected boundary. Use deliberately different figures in separate properties/projects/workspaces/periods so ignored filters cannot pass accidentally. Assert exact independent expected results and refusals, not just HTTP 200, component visibility, mock query shape or a method call.
+- Exercise relevant alternate paths and negative cases: wrong scope/role, concurrent final-slot writes, retries/lost responses, stale or incomplete client state, expired/overlapping grants, legacy rows and failed secondary writes. Test persisted results, usage and audit records with real PostgreSQL for persistence, concurrency and tenant boundaries. Reuse targeted harnesses; skipped or mock-only tests are not real-boundary verification.
+- Reproduce the original regression (prefer red-before/green-after where feasible). Record tests actually executed, results, omissions and revision/environment. Keep fast local checks and full GitHub CI; do not run unrelated heavy suites locally.
+- Before ready-for-review, inspect the current diff as a skeptical consumer and recheck review findings. If an affected path is unverified or a required policy decision is missing, keep the item partial and identify the blocker. Continue independent work.
+
+**Evidence in every functional PR:** include a compact "Contract and verification" section with one row per changed contract:
+`Task | authoritative owner | affected producers/consumers | invariant and negative case | test/evidence and status`.
+List actual commands/results and unresolved gaps. Say why a boundary is not applicable where appropriate. Docs-only changes do not require financial tests. This is an evidence requirement, not a request for a new registry or duplicate checklist.
+
+**Independent review:** green CI is necessary, never sufficient. An independent qualified reviewer checks the actual current revision and contract evidence for sensitive changes, including financial reporting, entitlement/billing, quota and retry correctness. A resolved thread or author's reply alone does not establish correctness; recheck material fixes and dependent PR integration. Do not close an original audit item merely because a helper exists or a candidate PR is open.
 
 **AI #1 still** sets the architecture, coordinates the agents, reviews independently, merges, applies migrations
 to the live database after the merge, keeps releases sound and settles conflicts between agents. An independent
@@ -143,4 +171,4 @@ Read [Developer workflows](docs/DEVELOPER_WORKFLOWS.md) for persistence, inline 
 
 **A red check is fixed at once (owner, 7 Dec):** when any check on your PR turns red (tests, browser shards, SonarCloud, CodeQL, ratchets), read its log and start fixing it right away; do not wait for the rest of CI to finish, since your fix will rerun it anyway. Reproduce and pass it locally before you push. Never skip or loosen a check.
 
-**Resolve every comment yourself:** after every push, read every bot and human comment on your PR (Gitar, Codex, CodeRabbit, SonarCloud, CodeQL, people): fix real findings, reply on each thread, and resolve it yourself. Ask for a merge only when CI is green and nothing is open. See `docs/COORDINATION.md` "Rules for every helper AI".
+**Resolve every comment yourself:** after every push, read every bot and human comment on your PR (Gitar, Codex, CodeRabbit, SonarCloud, CodeQL, people): fix real findings, reply on each thread, and resolve it yourself. Ask for a merge only when CI is green, required contract evidence is complete, material fixes have independent verification where required, and nothing is open. See `docs/COORDINATION.md` "Rules for every helper AI".

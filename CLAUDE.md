@@ -4,8 +4,7 @@
 
 Owner's rule (27 Oct): anything that can turn CI red (code, tests, migrations, workflows, config) goes on
 a branch with a pull request into `main`. Let CI run, read CodeRabbit's comments and fix what is real, and
-merge it yourself once CI is green. Also merge other AIs' PRs once they are green and the review comments
-are dealt with. Apply a migration to the live database only after its PR is merged. Docs-only changes (docs/, *.md, and model-test
+merge only when the lead's review and contract evidence requirements are satisfied as well as CI. Merge other AIs' PRs only when current-head CI, review threads and independent verification required by AGENTS.md and docs/LEAD_RUNBOOK.md are satisfied. Apply a migration to the live database only after its PR is merged. Docs-only changes (docs/, *.md, and model-test
 results in docs/eval/) go straight to `main` with no pull request and no waiting for CI; this holds for every AI
 that can push to this repository, not only AI #1 (owner, 23 Nov). A red Vercel preview (deployment protection) does not block a merge.
 
@@ -16,8 +15,7 @@ that can push to this repository, not only AI #1 (owner, 23 Nov). A red Vercel p
 The owner can't watch all day. Whenever a session starts, resumes, or gets a message like
 "Continue from where you left off" or the scheduled restart: **start working immediately** on the
 next open item in `docs/TRACKER.md` (finish any uncommitted work first). Never answer with only a
-status or "no response". Don't wait for the owner's confirmation: put open questions in
-`docs/FOR_YOU.md` with the default you used, and keep going with the next item.
+status or "no response". For ordinary reversible choices put open questions in `docs/FOR_YOU.md` with the default used. Do not guess material financial, security, billing, access, quota or retention policy; block only that part and continue independent work. Apply AGENTS.md “Cross-system correctness: evidence before completion” to your tasks and every independent review.
 
 Tools that need the owner's approval (the Supabase connector, unless it is set to "Always allow")
 stop the whole session until someone answers; on 26–28 Sept that cost 2½ days. Call them only to

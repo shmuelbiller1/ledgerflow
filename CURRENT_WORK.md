@@ -24,6 +24,8 @@ full text in the agent's own file, `docs/coordination/AI-<N>.md` (search `docs/c
 
 > You are **AI #2** on shmuelbiller1/ledgerflow. Read `AGENTS.md`, `CURRENT_WORK.md` and your active queue in
 > `docs/coordination/AI-2.md`. Work its ordered tasks from the top, non-stop, for the whole session. One branch, one pull request.
+> An explicitly assigned GitHub issue defines the active task scope; coordinate with the queue owner.
+> Follow AGENTS.md “Cross-system correctness: evidence before completion”: trace authoritative owners and affected consumers, reuse existing systems, prove real end-to-end invariants and failure cases, and record contract evidence before marking done. Never guess material business policy; block only that part and continue independent work.
 
 **How the owner asks for a fix:** "AI #3: fix the review comments on your PR." Every PR and commit carries the number,
 so it is clear who to ask.
@@ -39,7 +41,7 @@ so it is clear who to ask.
 - **Push every 3 to 5 tasks**, not after each one. CI cancels the older run when you push again
   (`cancel-in-progress`), so only your newest push is tested; there is no queue to wait for.
 - **Do not stop to ask.** Work the whole session (up to 3 hours). A question for the owner goes in the PR description
-  under "Questions for the owner", with the default you used, and you carry on.
+  under "Questions for the owner". For ordinary reversible choices state the default used. For material financial, security, billing, access, quota or retention policy do not invent a default: block the affected part and continue independent work.
 - **Before you start a task, check it is not already done on `main`** (many were finished on 2–4 Dec). If it is, tick it
   with the PR number and move on; that counts as done.
 - **When CI is red on your PR, fixing it comes before the next task.**
@@ -59,7 +61,7 @@ so it is clear who to ask.
    "AIs that work from the fork". If `origin` is `shmuelbiller1/ledgerflow`, push your branch there.
 1. **Your open PRs first.** Fix what AI #1 sent back (push to the same branch). A task in an open PR is not free to
    start again; if your next task needs that code, branch from that PR and say "builds on #NNN".
-2. **Keep your queue true.** Tick `[x]` what is done, with the PR or commit; `[~]` with what is left; strike out
+2. **Keep your queue true.** Tick `[x]` only what has verified acceptance evidence, with the PR or commit; `[~]` for candidate or incomplete work with remaining gaps; strike out
    duplicates and say where they live.
 3. **Work through your queue, top to bottom, on one branch and one PR for the session** (owner, 18 Nov): one commit
    per task, keep pushing to the same PR until the batch is done. Split only when two parts touch unrelated areas
@@ -67,6 +69,7 @@ so it is clear who to ask.
 4. **Let GitHub CI do the heavy testing** (owner, 18 Nov; this replaces ADR 0007's "run everything locally"). Before
    you push, run only the fast checks: the type check, ESLint on the files you changed, and the tests for the code
    you changed. Say in the PR which checks you ran.
+   Record the compact Contract and verification section required by AGENTS.md; a mock or unrelated green suite is not proof of a cross-system contract.
    **Open your PR as a draft** (owner, 9 Dec). A draft runs the quick CI tier on every push: lint, typecheck, the
    unit suite, the build and the browser specs you changed. When your batch is done and the quick tier is green,
    **mark it ready for review** (`gh pr ready <number>`, or the button on the PR); that runs the full tier (time
