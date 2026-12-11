@@ -21,7 +21,7 @@ function makeTransaction(overrides: Record<string, unknown> = {}): Transaction {
     uid: 'test-actor',
     date: '2026-03-15',
     status: 'completed',
-    type: 'sale',
+    type: 'actual',
     currency: 'USD',
     totalAmountCents: 50000,
     lines: [
@@ -228,7 +228,7 @@ test('RC1: ledgerRewrite preserves existing transaction data when only reconcili
   assert.equal(merged.date, '2026-03-15', 'date preserved');
   assert.equal(merged.totalAmountCents, 50000, 'amount preserved');
   assert.deepEqual(merged.lines, existingTx.lines, 'lines preserved');
-  assert.equal(merged.metadata.invoiceId, 'inv-1', 'metadata preserved');
+  assert.equal(merged.metadata?.invoiceId, 'inv-1', 'metadata preserved');
 
   // Reconciliation fields are updated
   assert.equal(merged.isCleared, true, 'isCleared updated');
