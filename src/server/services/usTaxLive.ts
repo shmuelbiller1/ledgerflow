@@ -3,6 +3,7 @@
  * (/api/v1/tax/address-rate) and Flo's read-only lookup_us_sales_tax tool both call lookupUsSalesTaxFor,
  * so they share one cache, one per-person daily limit and one paid budget.
  */
+import type { Firestore } from '../db/firestore';
 import { getDb } from '../db/firestore';
 import { safeFetch } from '../utils/safeFetch';
 import { OPENTAXRATE_HOST } from './openTaxRate';
@@ -20,7 +21,7 @@ const openTaxRateGet: UsTaxDeps['get'] = async (path, apiKey) => {
 };
 
 /** New (not cached) address lookups one person may make per day; the free tier is shared by every user. */
-const ADDRESS_LOOKUPS_PER_DAY = 200;
+export const ADDRESS_LOOKUPS_PER_DAY = 200;
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The shared tax service wired to the database: the invoice screen and Flo both use this. */
@@ -58,18 +59,50 @@ export function usTaxDeps(): UsTaxDeps {
 
 
 /** One lookup for one person: a saved answer is free; a new one counts against their daily limit. */
-export async function lookupUsSalesTaxFor(q: UsTaxQuery, uid: string): Promise<UsTaxAnswer | { ok: false; reason: 'daily-limit'; message: string }> {
-  const deps = usTaxDeps();
+const DAILY_LIMIT_MESSAGE = `The daily limit of ${ADDRESS_LOOKUPS_PER_DAY} new address lookups is reached; addresses looked up before still answer. Try again tomorrow.`;
+
+export async function lookupUsSalesTaxFor(
+  q: UsTaxQuery,
+  uid: string,
+  deps: UsTaxDeps = usTaxDeps(),
+  store: Firestore = getDb(),
+): Promise<UsTaxAnswer | { ok: false; reason: 'daily-limit'; message: string }> {
   const cached = await deps.cache.read(usTaxCacheKey(q)).catch(() => undefined);
   if (cached) return { ...(cached as UsTaxAnswer & { ok: true }), route: 'cache' };
-  const usageRef = getDb().collection('external_api_cache').doc(`opentaxrate_usage_${urlKey(uid)}_${today()}`);
-  const used = Number((await usageRef.get()).data()?.count || 0);
-  if (used >= ADDRESS_LOOKUPS_PER_DAY) {
-    return { ok: false, reason: 'daily-limit', message: `The daily limit of ${ADDRESS_LOOKUPS_PER_DAY} new address lookups is reached; addresses looked up before still answer. Try again tomorrow.` };
+
+  const usageRef = store.collection('external_api_cache').doc(`opentaxrate_usage_${urlKey(uid)}_${today()}`);
+
+  // W11: take the per-person daily slot atomically BEFORE the (billable) network lookup, so concurrent
+  // requests cannot all read the old count and pass the 200/day cap. A slot we cannot record (the cap is
+  // reached, or the write cannot be made) refuses up front — no lookup runs and nothing is consumed
+  // unmetered, and the shared paid budget is never touched for a lookup we did not count.
+  let reserved: boolean;
+  try {
+    reserved = await store.runTransaction(async t => {
+      const snap = await t.get(usageRef);
+      const count = Number((snap.data() as { count?: unknown } | undefined)?.count || 0);
+      if (count >= ADDRESS_LOOKUPS_PER_DAY) return false;
+      t.set(usageRef, { timestamp: Date.now(), count: count + 1 });
+      return true;
+    });
+  } catch (err) {
+    console.error('[usTaxLive] daily usage reservation failed:', err);
+    return { ok: false, reason: 'daily-limit', message: DAILY_LIMIT_MESSAGE };
   }
+  if (!reserved) {
+    return { ok: false, reason: 'daily-limit', message: DAILY_LIMIT_MESSAGE };
+  }
+
   const answer = await lookupUsSalesTax(q, deps);
-  if (answer.ok && answer.route !== 'cache') {
-    await usageRef.set({ timestamp: Date.now(), count: used + 1 }).catch((err: unknown) => console.error('Usage save error:', err));
+  // Give the slot back when the answer was not a new, billable lookup (a cache hit inside the service,
+  // or a refusal): only a genuinely new rate keeps the slot it reserved.
+  if (!(answer.ok && answer.route !== 'cache')) {
+    await store.runTransaction(async t => {
+      const snap = await t.get(usageRef);
+      const data = snap.data() as { count?: unknown; timestamp?: unknown } | undefined;
+      const count = Number(data?.count || 0);
+      if (count > 0) t.set(usageRef, { timestamp: typeof data?.timestamp === 'number' ? data.timestamp : Date.now(), count: count - 1 });
+    }).catch((err: unknown) => console.error('[usTaxLive] daily usage release failed:', err));
   }
   return answer;
 }

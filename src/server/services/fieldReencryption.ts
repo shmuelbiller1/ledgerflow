@@ -109,14 +109,20 @@ export async function reencryptEncryptedFields(db: Firestore, options: Reencrypt
               continue;
             } catch (err) {
               const message = (err as Error)?.message || '';
-              if (!message.includes(MISMATCH)) {
+              if (message.includes(MISMATCH)) {
+                // A mismatch is not a failure of this run: the rotation wrote an already-current
+                // blob, which the next (idempotent) run simply skips — but it is counted so the
+                // operator sees that this document changed hands mid-run. A mismatch and a genuine
+                // failure are mutually exclusive outcomes; never reporting one as the other.
+                perTarget.concurrent++; report.concurrent++;
+              } else {
+                // A genuine commit/decrypt failure (serialization conflict, lost connection, …):
+                // counted as failed only, not as concurrent — a concurrent rotation neither caused
+                // nor explains it, so an operator reading `concurrent > 0` must know the run raced,
+                // and one reading `failed > 0` must know it actually failed.
                 perTarget.failed++;
                 report.failed.push({ collection: target.collection, documentId: doc.id, error: `commit failed: ${message.slice(0, 200)}` });
               }
-              // A mismatch is not a failure of this run: the rotation wrote an already-current
-              // blob, which the next (idempotent) run simply skips — but it is counted so the
-              // operator sees that this document changed hands mid-run.
-              perTarget.concurrent++; report.concurrent++;
               continue;
             }
           }

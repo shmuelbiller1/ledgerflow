@@ -11,6 +11,7 @@ import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarn
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { HttpError } from '../auth/requestUser';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
+import { asManualJournal } from '../journalEntryClass';
 import type { CommandContext, CommandDefinition } from './types';
 
 const JournalEntryInputSchema = TransactionSchema.extend({
@@ -71,11 +72,13 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
       const budgetWarnings = enforceBudgetControl(wsNow, prepared.planned);
       const ref = ctx.db.collection('transactions').doc(prepared.transaction.id);
       if ((await tx.get(ref)).exists) throw new HttpError('Duplicate request processing: Transaction ID already exists', 409);
-      ledgerCreate(tx, ref, {
+      // QT1: the API transaction quota counts the entries these gated creates save, so the entry is stamped
+      // here (the server's marker, never the client's) and nowhere else in the ledger
+      ledgerCreate(tx, ref, asManualJournal({
         ...prepared.transaction,
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
-      });
+      }));
       return { transaction: prepared.transaction, budgetWarnings };
     } catch (error) {
       if (error instanceof BudgetBlocked) throw Object.assign(new HttpError(error.message, 409), { code: 'OVER_BUDGET' });

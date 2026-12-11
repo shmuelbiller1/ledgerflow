@@ -9,6 +9,13 @@ function setup() { const db = new MemoryDb(); seedWorkspace(db, workspaceId, { m
 function run(db: MemoryDb, definition: AnyCommandDefinition, input: unknown, key?: string, user = owner, legacyRoute = false) {
   return runRegisteredCommand(fakeRequest(user, input, key), { definition, workspaceId, input, legacyRoute }, runnerDependencies(db));
 }
+/** The same run, with the audit rows the command writes kept (the default harness only counts them). */
+async function runAudited(db: MemoryDb, definition: AnyCommandDefinition, input: unknown, key?: string, user = owner) {
+  const written: Array<{ action: string; entityType: string; entityId: string; details: Record<string, unknown> }> = [];
+  const outcome = await runRegisteredCommand(fakeRequest(user, input, key), { definition, workspaceId, input },
+    { ...runnerDependencies(db), auditWriter: async entry => { written.push(entry as never); return 'audit-test'; } });
+  return { outcome, written };
+}
 
 test('workspace API commands expose examples, roles and previews', async () => {
   for (const command of WORKSPACE_API_COMMANDS) assert.equal(command.input.safeParse(command.describe.example).success, true, command.name);
@@ -35,6 +42,43 @@ test('membership changes, refuses last owner and viewer, and replays without wri
   assert.deepEqual(db.read(`workspaces/${workspaceId}`)?.roles, {});
   const changedTarget = await run(db, withLegacyInputIdempotencyHash(workspaceMemberRemoveCommand), { memberUid: 'new-user' }, 'remove-1');
   assert.equal(changedTarget.ok, false); if (!changedTarget.ok) assert.equal(changedTarget.status, 409);
+});
+
+test('MB1: a new membership writes one MEMBER_ADDED audit row; retries and no-ops do not duplicate it', async () => {
+  const db = setup();
+  const added = await runAudited(db, workspaceMemberAddCommand, { memberUid: 'new-user' }, 'add-audit-1');
+  assert.equal(added.outcome.ok, true);
+  const rows = (written: typeof added.written) => written.filter(row => row.action === 'MEMBER_ADDED');
+  assert.equal(rows(added.written).length, 1, 'exactly one MEMBER_ADDED row for the new grant');
+  const row = rows(added.written)[0];
+  assert.equal(row.entityId, workspaceId);
+  assert.equal(row.entityType, 'workspace');
+  assert.equal(row.details.addedUid, 'new-user');
+  assert.equal(row.details.memberCount, 3, 'the resulting member count (owner, staff, new-user) is recorded');
+  assert.match(String(row.details.description), /Member new-user added/);
+
+  // An idempotent replay (same key) must not write a second audit row: the grant is unchanged.
+  const replay = await runAudited(db, workspaceMemberAddCommand, { memberUid: 'new-user' }, 'add-audit-1');
+  assert.equal(replay.outcome.ok && replay.outcome.replayed, true);
+  assert.equal(rows(replay.written).length, 0, 'a replay writes no second audit entry');
+
+  // A no-op add (the member is already present) writes no audit row.
+  const noop = await runAudited(db, workspaceMemberAddCommand, { memberUid: 'new-user' }, 'add-audit-2');
+  assert.equal(noop.outcome.ok, true);
+  assert.equal(rows(noop.written).length, 0, 'a no-op add writes no audit row');
+
+  // An add by email records the lookup the owner used (the lookup itself needs the auth backend, so the
+  // summary is read here from the command the runner would call).
+  const byEmail = workspaceMemberAddCommand.audit({ email: 'added-by-email@example.test' },
+    { workspaceId, memberUid: 'found-user', members: [owner.uid, 'staff', 'found-user'], changed: true });
+  assert.equal(byEmail?.action, 'MEMBER_ADDED');
+  assert.equal(byEmail?.details?.emailLookup, 'added-by-email@example.test');
+  assert.equal(byEmail?.details?.addedUid, 'found-user', 'the person the lookup found is the one recorded');
+
+  // A viewer cannot add a member and writes no audit row (negative role test).
+  const forbidden = await runAudited(db, workspaceMemberAddCommand, { memberUid: 'intruder' }, 'add-audit-4', { uid: 'staff', email: 'staff@example.test' });
+  assert.equal(forbidden.outcome.ok, false); if (!forbidden.outcome.ok) assert.equal(forbidden.outcome.status, 403);
+  assert.equal(rows(forbidden.written).length, 0, 'a refused add writes no audit row');
 });
 
 test('restore runs in the command transaction, preserves other workspaces and replays', async () => {

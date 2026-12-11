@@ -54,7 +54,9 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.deepEqual(body.usage, {
       plan: 'growth',
       unlimited: false,
-      entries: { used: 3, limit: null },
+      // QT1: only the month's manually written entries count (none of the three seeded rows is one; the
+      // quota middleware counts the same way, so the screen and the refusal agree)
+      entries: { used: 0, limit: null },
       entities: { used: 1, limit: 1 },
       firmClients: { used: 1, limit: 5 },
       rentalUnits: { used: 0, limit: 15 },
@@ -91,7 +93,7 @@ describe('Settings → Billing: usage', () => {
     render(<UsagePanel />);
     await waitFor(() => assert.ok(screen.getByText('Usage on the Free plan')));
     assert.equal(calls[0].url, '/api/v1/workspaces/component-workspace/usage');
-    assert.ok(screen.getByText(/420 entries recorded · Unlimited entries/));
+    assert.ok(screen.getByText(/420 journal entries this month · Unlimited entries/));
     assert.equal(screen.getAllByRole('alert').length, 3, 'entities, rental units and seats reached');
     assert.match(screen.getAllByRole('alert')[0].textContent || '', /new companies are refused/);
     assert.ok(screen.getByText('Near the limit.'), 'storage at 82%');

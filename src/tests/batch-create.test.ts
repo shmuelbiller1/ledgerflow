@@ -9,6 +9,7 @@ import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
+import { MANUAL_JOURNAL_ENTRY_CLASS, MANUAL_JOURNAL_METADATA_KEY } from '../server/journalEntryClass';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 
@@ -78,5 +79,39 @@ describe('Batch create (database)', { skip: !url && 'LF_TEST_DATABASE_URL not se
     const res = await send([entry('2026-10-06', 100), entry('2026-10-07', 100)]);
     assert.equal(res.status, 402, '3 + 2 is over a limit of 4');
     assert.equal((await send([entry('2026-10-06', 100)])).status, 200, '3 + 1 fits');
+  });
+
+  /**
+   * QT1 (#1337, PR-017). The quota is this month's manual journals saved by these gated paths, not every
+   * ledger entry ever: document postings, the other automated entries and last month's entries do not
+   * consume it, and the count the refusal uses is the count the usage screen shows.
+   */
+  test('the quota counts this month\'s manual journals only: postings, automation and last month do not consume it', async () => {
+    const now = new Date();
+    const month = now.toISOString().slice(0, 7);
+    const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15)).toISOString();
+    const seeded = async (id: string, fields: Record<string, unknown>) => {
+      await db.collection('transactions').doc(`${ws}_${id}`).create({ workspaceId: ws, uid: 'owner-1', status: 'completed', currency: 'USD',
+        date: `${month}-01`, totalAmountCents: 100, createdAt: now.toISOString(),
+        lines: [{ accountId: acc('bank'), amountCents: 100 }, { accountId: acc('sales'), amountCents: -100 }], ...fields });
+    };
+    // ten manual journals last month: outside the window, so they do not count
+    for (let i = 0; i < 10; i++) await seeded(`last${i}`, { createdAt: lastMonth, metadata: { [MANUAL_JOURNAL_METADATA_KEY]: MANUAL_JOURNAL_ENTRY_CLASS } });
+    // four document postings and one automated run this month: not saved by a gated journal create
+    for (const key of ['invoiceId', 'billId', 'creditNoteId', 'vendorCreditId']) await seeded(`post${key}`, { metadata: { type: 'invoice-accrual', [key]: `doc-${key}` } });
+    await seeded('auto', { metadata: { type: 'payroll-import' } });
+
+    // the four entries the earlier batches saved this month are the whole usage; five is the quota
+    await db.collection('workspaces').doc(ws).update({ apiQuotaMonthlyLimitCents: 500 });
+    const monthManualJournals = async () => (await db.collection('transactions').where('workspaceId', '==', ws).get()).docs
+      .filter(doc => doc.data().metadata?.[MANUAL_JOURNAL_METADATA_KEY] === MANUAL_JOURNAL_ENTRY_CLASS && String(doc.data().createdAt ?? '').slice(0, 7) === month).length;
+    assert.equal(await monthManualJournals(), 4, 'the earlier batches are this month\'s four');
+    assert.equal(await count(), 19, 'four manual journals, ten last month, four postings and one automated run');
+    assert.equal((await send([entry(`${month}-02`, 100)])).status, 200, 'the ten last-month entries and the five non-quota rows do not count, so the fifth fits');
+    const refused = await send([entry(`${month}-03`, 100)]);
+    assert.equal(refused.status, 402, 'the sixth this month is over the five-entry quota');
+    assert.match(String(refused.body.message), /\(5\/5\)/);
+    assert.equal(await monthManualJournals(), 5);
+    assert.equal(await count(), 20, 'only the allowed entry was written');
   });
 });

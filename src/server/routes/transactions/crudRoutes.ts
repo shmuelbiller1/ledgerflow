@@ -23,6 +23,7 @@ import { enforceDoubleEntrySafety, ifMatchVersion } from './helpers';
 import { FieldsError, parseFields, pickFields } from '../../http/sparseFields';
 import { refusedLabels, refusedLabelsMessage } from '../../../lib/requiredLabels';
 import { documentPostedByServer } from '../../services/serverPostedDocuments';
+import { asManualJournal } from '../../journalEntryClass';
 
 function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>): { status: number; body: unknown } {
   const error = outcome.error as { currentTransaction?: unknown; missingLabels?: unknown } | undefined;
@@ -193,11 +194,12 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         throw new HttpError('Duplicate request processing: Transaction ID already exists', 409);
       }
 
-      ledgerCreate(t, txRef, { 
-        ...validatedTx, 
-        createdAt: FieldValue.serverTimestamp(), 
-        updatedAt: FieldValue.serverTimestamp() 
-      });
+      // QT1: a gated journal create stamps the entry, so the API quota counts what it saved
+      ledgerCreate(t, txRef, asManualJournal({
+        ...validatedTx,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      }));
       await writeServerAuditLog({
         workspaceId: validatedTx.workspaceId,
         uid: user.uid,
@@ -257,7 +259,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         if ((await t.get(db.collection('transactions').doc(id))).exists) throw new HttpError(`Entry ${index}: an entry with the id ${id} already exists`, 409);
       }
       for (const tx of prepared) {
-        ledgerCreate(t, db.collection('transactions').doc(tx.id), { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+        ledgerCreate(t, db.collection('transactions').doc(tx.id), asManualJournal({ ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));
       }
       await writeServerAuditLog({
         workspaceId,
