@@ -11,8 +11,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Transaction } from '../model/ledger';
 import { ReconcileError } from '../server/services/reconciliationWriteService';
-import { ledgerRewrite } from '../server/services/ledgerDoor';
-
 // Helper: build a minimal transaction row for testing
 function makeTransaction(overrides: Record<string, unknown> = {}): Transaction {
   return {
@@ -40,8 +38,6 @@ function makeTransaction(overrides: Record<string, unknown> = {}): Transaction {
 }
 
 test('RC1: reconciliation updateTransaction allowlist refuses document-protection fields', () => {
-  const tx = makeTransaction();
-
   // RC1 allowlist: only reconciliation fields are permitted
   const RECONCILE_FIELDS = new Set(['isCleared', 'reconciled', 'isReconciled', 'reconciledAt', 'clearedDate', 'reconciliationId', 'updatedAt']);
 

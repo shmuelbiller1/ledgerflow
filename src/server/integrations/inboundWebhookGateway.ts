@@ -305,7 +305,6 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
       const dec = await getIntegrationCredentials(input.db, rawConn.workspaceId, connectionId);
       connection = dec.connection;
       secret = dec.credentials.webhookSecret;
-      workspaceId = rawConn.workspaceId;
     } catch {
       return INVALID_CONN;
     }
