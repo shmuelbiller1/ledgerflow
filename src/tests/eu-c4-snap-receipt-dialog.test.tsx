@@ -77,14 +77,14 @@ describe('EU-C4: Snap a receipt', () => {
   });
 
   test('the signed-in receipt flow links the original file through document.save', async (t) => {
-    const writes: Array<{ command: string; workspaceId: string; input: Record<string, unknown>; status: number }> = [];
+    const writes: Array<{ command: string; workspaceId: string; input: Record<string, unknown>; operationId: string | null; status: number }> = [];
     const documentId = 'saved-receipt';
     t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
       const command = String(url).split('/').at(-1) ?? '';
       if (!['document.save', 'bill.create'].includes(command)) return Response.json({ status: 'success', data: {} });
       const body = JSON.parse(String(init?.body)) as { workspaceId: string; input: Record<string, unknown> };
       const status = command === 'document.save' && !documentSaveInput.safeParse(body.input).success ? 400 : 200;
-      writes.push({ command, ...body, status });
+      writes.push({ command, ...body, operationId: new Headers(init?.headers).get('Idempotency-Key'), status });
       return status === 200
         ? Response.json({ status: 'success', data: command === 'document.save' ? { id: documentId } : { transactions: [] } })
         : Response.json({ status: 'error', message: 'Document save input refused' }, { status });
@@ -99,8 +99,10 @@ describe('EU-C4: Snap a receipt', () => {
     ]);
     assert.equal(writes[0].input.id, undefined, 'a new file uses the server-assigned ID');
     assert.equal(writes[0].input.uid, undefined, 'ownership stays with the signed-in session');
+    assert.ok(writes[0].operationId, 'the document-create command is idempotent');
     const bill = writes[1].input.bill as { id: string; status: string; amountCents: number; metadata: { receiptDocId: string } };
     assert.deepEqual([bill.status, bill.amountCents, bill.metadata.receiptDocId], ['draft', 4_250, documentId]);
+    assert.equal(writes[1].operationId, writes[0].operationId, 'the receipt workflow reuses the operation ID across its separately scoped commands');
     assert.deepEqual(writes[2].input, {
       id: documentId, linkedCollection: 'bills', linkedId: bill.id, linkedLabel: 'Corner Hardware receipt (draft)',
     });
@@ -113,14 +115,78 @@ describe('EU-C4: Snap a receipt', () => {
     assert.deepEqual(options, ['Choose a vendor', 'Corner Hardware']);
   });
 
-  test('a refused bill keeps the dialog open and says the photo is in Documents', async () => {
-    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls, { saveBill: 'the database refused it' })} />);
+  test('a refused bill can be retried without duplicating the photo or bill identity', async () => {
+    const identities: unknown[] = [];
+    const bills: unknown[] = [];
+    let attempts = 0;
+    const writes: ReceiptWrites = {
+      saveDocument: async (...args) => { calls.push(['saveDocument', args]); return 'doc-retry'; },
+      saveBill: async (bill, identity) => {
+        calls.push(['saveBill', [bill, identity]]);
+        bills.push(bill);
+        identities.push(identity);
+        attempts++;
+        if (attempts === 1) throw new Error('the database refused it');
+        return 'bill-retry';
+      },
+      linkDocument: async (...args) => { calls.push(['linkDocument', args]); },
+    };
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={writes} />);
     await fillIn();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
     const alert = await screen.findByRole('alert');
-    assert.equal(alert.textContent, 'The photo is saved in Documents, but the database refused it. Open Documents to try again.');
+    assert.equal(alert.textContent, 'The photo is saved in Documents, but the database refused it. Retry the draft save; the same photo and draft identity will be reused.');
     assert.equal(closed, 0);
-    assert.deepEqual(calls.map(([name]) => name), ['saveDocument', 'saveBill']);
+    assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).disabled, true, 'the payload is frozen for an idempotent retry');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry draft save' })); });
+    await waitFor(() => assert.equal(closed, 1));
+    assert.deepEqual(calls.map(([name]) => name), ['saveDocument', 'saveBill', 'saveBill', 'linkDocument']);
+    assert.equal(identities[0], identities[1], 'the stable command identity is reused on retry');
+    assert.equal((identities[0] as { id: string }).id.length > 0, true);
+    assert.deepEqual(bills[0], bills[1], 'the retried bill payload is unchanged');
+  });
+
+  test('a refused photo save stops before a bill; its idempotency key is reused on retry', async () => {
+    let photos = 0;
+    let bills = 0;
+    const photoOperationIds: Array<string | undefined> = [];
+    const writes: ReceiptWrites = {
+      saveDocument: async (_data, operationId) => { photos++; photoOperationIds.push(operationId); if (photos === 1) throw new Error('storage refused the photo'); return 'doc-after-retry'; },
+      saveBill: async () => { bills++; return 'bill-after-retry'; },
+      linkDocument: async () => {},
+    };
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={writes} />);
+    await fillIn();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
+    assert.equal((await screen.findByRole('alert')).textContent, 'Not saved: storage refused the photo. Retry with the same receipt details; the photo save will be replayed safely.');
+    assert.equal(closed, 0);
+    assert.equal(bills, 0, 'a refusal before attachment persistence never creates a bill');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry draft save' })); });
+    await waitFor(() => assert.equal(closed, 1));
+    assert.equal(photos, 2);
+    assert.equal(photoOperationIds[0], photoOperationIds[1], 'the photo create is replayable after an uncertain response');
+    assert.equal(bills, 1);
+  });
+
+  test('a duplicate click while a save is pending makes only one draft request', async () => {
+    let finishBill: (id: string) => void = () => {};
+    let billAttempts = 0;
+    const writes = { ...stubWrites(calls), saveBill: () => {
+      billAttempts++;
+      return new Promise<string>(resolve => { finishBill = resolve; });
+    } } as ReceiptWrites;
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={writes} />);
+    await fillIn();
+    const saveButton = screen.getByRole('button', { name: 'Save draft' });
+    await act(async () => {
+      fireEvent.click(saveButton);
+      fireEvent.click(saveButton);
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    await waitFor(() => assert.equal(billAttempts, 1));
+    assert.deepEqual(calls.map(([name]) => name), ['saveDocument']);
+    await act(async () => { finishBill('bill-1'); });
+    await waitFor(() => assert.equal(closed, 1));
   });
 
   test('switching workspace drops the receipt instead of saving it into the other books', async () => {

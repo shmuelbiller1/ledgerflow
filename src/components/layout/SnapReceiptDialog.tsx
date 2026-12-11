@@ -37,9 +37,17 @@ function readAsDataUrl(file: File): Promise<string> {
 }
 
 /** The writes this dialog makes. Injectable so a component test can stub the database boundary. */
+export interface ReceiptSaveIdentity {
+  /** Stable across a retry so an uncertain response cannot create a second bill. */
+  id: string;
+  operationId: string;
+  timestamp: string;
+  postingDay: string;
+}
+
 export interface ReceiptWrites {
-  saveDocument(data: Record<string, unknown>): Promise<string>;
-  saveBill(bill: ReturnType<typeof receiptDraftBill> | ReturnType<typeof receiptClaimDraft>): Promise<string | null>;
+  saveDocument(data: Record<string, unknown>, operationId?: string): Promise<string>;
+  saveBill(bill: ReturnType<typeof receiptDraftBill> | ReturnType<typeof receiptClaimDraft>, identity?: ReceiptSaveIdentity): Promise<string | null>;
   linkDocument(docId: string, link: { linkedCollection: 'bills'; linkedId: string; linkedLabel: string }): Promise<void>;
 }
 
@@ -47,6 +55,9 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
   // while a save is under way the dialog stays open, so its result always shows here (no second
   // save of the same receipt because the first one's outcome was never seen)
   const savingRef = useRef(false);
+  const receiptDocumentId = useRef<string | null>(null);
+  const receiptDocumentPayload = useRef<Record<string, unknown> | null>(null);
+  const billSaveIdentity = useRef<ReceiptSaveIdentity | null>(null);
   const requestClose = () => { if (!savingRef.current) onClose(); };
   const { dialogProps, titleId } = useDialog(requestClose, true);
   // the signed-in person, or the sample company's local editor (the same actor addEntity uses)
@@ -56,8 +67,8 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
   useLedgerCollections('vendors');
   const { addEntity } = useEntityOperations();
   const io: ReceiptWrites = writes || {
-    saveDocument: async data => (await saveDocument(workspace?.id || '', data)).id,
-    saveBill: async bill => (await addEntity('bills', bill))?.id ?? null,
+    saveDocument: async (data, operationId) => (await saveDocument(workspace?.id || '', data, operationId ? { operationId } : undefined)).id,
+    saveBill: async (bill, identity) => (await addEntity('bills', bill, undefined, identity))?.id ?? null,
     linkDocument: async (docId, link) => { await saveDocument(workspace?.id || '', { id: docId, ...link }); },
   };
   const ids = { photo: useId(), vendor: useId(), amount: useId(), date: useId() };
@@ -71,6 +82,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
   const [purpose, setPurpose] = useState<'business' | 'reimbursement'>('business');
   const [busy, setBusy] = useState<'' | 'reading' | 'saving'>('');
   const [error, setError] = useState('');
+  const [retryingDraft, setRetryingDraft] = useState(false);
   // the photo on screen now: a reading that finishes after the photo was replaced is stale
   const currentPhoto = useRef<File | null>(null);
   // the book's own currency, the same chain every other screen uses (#1081), not a silent dollar
@@ -96,6 +108,14 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
     if (!picked) return;
     if (!picked.type.startsWith('image/')) { setError('Choose a photo of the receipt.'); return; }
     if (picked.size > MAX_RECEIPT_BYTES) { setError('This photo is larger than 700 KB. Take it again at a lower resolution.'); return; }
+    if (currentPhoto.current !== picked) {
+      // A replacement photo starts a new capture attempt; retries for the current image keep the
+      // same document and bill identities so an uncertain network response cannot duplicate them.
+      receiptDocumentId.current = null;
+      receiptDocumentPayload.current = null;
+      billSaveIdentity.current = null;
+      setRetryingDraft(false);
+    }
     currentPhoto.current = picked;
     try {
       const url = await readAsDataUrl(picked);
@@ -138,34 +158,47 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         : receiptDraftProblem({ vendorId, amountCents, date, receiptDocId: 'pending' });
 
   const save = async () => {
-    if (problem || !file || amountCents === null) return;
+    if (savingRef.current || problem || !file || amountCents === null) return;
     if (purpose === 'business' && !vendor) return;
     if (!user || !workspace?.id) { setError('Sign in to save receipts.'); return; }
     setBusy('saving');
     savingRef.current = true;
     setError('');
-    let receiptDocId = '';
+    let receiptDocId = receiptDocumentId.current || '';
     try {
-      receiptDocId = await io.saveDocument({
-        uid: user.uid,
-        workspaceId: workspace.id,
-        name: receiptFileName(date, file.name),
-        fileUrl: preview,
-        mimeType: file.type,
-        sizeBytes: file.size,
-        tags: ['Receipt'],
-        createdAt: new Date().toISOString(),
-      });
+      const uuid = () => globalThis.crypto.randomUUID();
+      const identity = billSaveIdentity.current || {
+        id: uuid(),
+        operationId: uuid().replaceAll('-', ''),
+        timestamp: new Date().toISOString(),
+        postingDay: getLocalDateISO(),
+      };
+      billSaveIdentity.current = identity;
+      if (!receiptDocId) {
+        const payload = receiptDocumentPayload.current || {
+          uid: user.uid,
+          workspaceId: workspace.id,
+          name: receiptFileName(date, file.name),
+          fileUrl: preview,
+          mimeType: file.type,
+          sizeBytes: file.size,
+          tags: ['Receipt'],
+          createdAt: identity.timestamp,
+        };
+        receiptDocumentPayload.current = payload;
+        receiptDocId = await io.saveDocument(payload, identity.operationId);
+        receiptDocumentId.current = receiptDocId;
+      }
       // G-18: a reimbursement is not a payable to a vendor yet — the person who paid has not been
       // named — so it is saved as a claim draft in Purchases → Expense claims, still unposted.
       const billId = purpose === 'reimbursement'
         ? await io.saveBill(receiptClaimDraft({
             amountCents, date, currency, receiptDocId,
-            createdBy: user.uid, now: new Date().toISOString(),
-          }))
+            createdBy: user.uid, now: identity.timestamp,
+          }), identity)
         : await io.saveBill(receiptDraftBill({
             vendorId: vendor!.id, vendorName: vendor!.name, amountCents, date, currency, receiptDocId,
-          }));
+          }), identity);
       if (!billId) throw new Error('the draft bill was not saved');
       // the bill exists now: a failed link must not invite a second save (and a second bill)
       try {
@@ -177,14 +210,15 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
           ? 'Receipt saved as an expense claim draft. Say who paid in Purchases to submit it.'
           : 'Receipt saved as a draft bill. Nothing is posted until it is approved.');
       } catch (linkErr) {
-        if (mounted.current) toast.warning(`Receipt saved as a draft bill, but the photo could not be linked to it (${linkErr instanceof Error ? linkErr.message : String(linkErr)}). The photo is in Documents.`);
+        if (mounted.current) toast.warning(`Receipt saved as a ${purpose === 'reimbursement' ? 'claim' : 'bill'} draft, but the photo could not be linked to it (${linkErr instanceof Error ? linkErr.message : String(linkErr)}). The photo is in Documents.`);
       }
       if (mounted.current) onClose();
     } catch (err) {
       const why = err instanceof Error ? err.message : String(err);
+      setRetryingDraft(true);
       setError(receiptDocId
-        ? `The photo is saved in Documents, but ${why}. Open Documents to try again.`
-        : `Not saved: ${why}.`);
+        ? `The photo is saved in Documents, but ${why}. Retry the draft save; the same photo and draft identity will be reused.`
+        : `Not saved: ${why}. Retry with the same receipt details; the photo save will be replayed safely.`);
     } finally {
       savingRef.current = false;
       setBusy('');
@@ -205,10 +239,10 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
             ? <img src={preview} alt="Snapped receipt" className="max-h-40 rounded-lg object-contain" />
             : <><Camera aria-hidden="true" size={18} /> Take or choose a photo</>}
         </label>
-        <input id={ids.photo} data-testid="snap-receipt-photo" type="file" accept="image/*" capture="environment" className="sr-only"
+        <input id={ids.photo} data-testid="snap-receipt-photo" type="file" accept="image/*" capture="environment" disabled={busy === 'saving'} className="sr-only"
           onChange={e => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
         {file && (
-          <button type="button" disabled={busy !== ''} onClick={() => void readIt()} className="w-full min-h-11 rounded-xl border border-[var(--line)] text-sm disabled:opacity-50">
+          <button type="button" disabled={busy !== '' || retryingDraft} onClick={() => void readIt()} className="w-full min-h-11 rounded-xl border border-[var(--line)] text-sm disabled:opacity-50">
             {busy === 'reading' ? 'Reading…' : 'Read the amount and date for me'}
           </button>
         )}
@@ -216,11 +250,11 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
           <legend className="text-sm font-medium">Who paid for it?</legend>
           <div className="grid grid-cols-2 gap-2">
             <label className={`min-h-11 flex items-center gap-2 rounded-lg border px-2 text-sm ${purpose === 'business' ? 'border-[var(--text)] font-semibold' : 'border-[var(--line)]'}`}>
-              <input type="radio" name="receipt-purpose" value="business" checked={purpose === 'business'} onChange={() => setPurpose('business')} />
+              <input type="radio" name="receipt-purpose" value="business" checked={purpose === 'business'} disabled={busy !== '' || retryingDraft} onChange={() => setPurpose('business')} />
               The business
             </label>
             <label className={`min-h-11 flex items-center gap-2 rounded-lg border px-2 text-sm ${purpose === 'reimbursement' ? 'border-[var(--text)] font-semibold' : 'border-[var(--line)]'}`}>
-              <input type="radio" name="receipt-purpose" value="reimbursement" checked={purpose === 'reimbursement'} onChange={() => setPurpose('reimbursement')} />
+              <input type="radio" name="receipt-purpose" value="reimbursement" checked={purpose === 'reimbursement'} disabled={busy !== '' || retryingDraft} onChange={() => setPurpose('reimbursement')} />
               I did, to be paid back
             </label>
           </div>
@@ -228,9 +262,9 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         <div className={purpose === 'reimbursement' ? 'hidden' : 'space-y-1'}>
           <div className="flex items-center justify-between gap-2">
             <label htmlFor={ids.vendor} className="text-sm font-medium">Vendor</label>
-            {vendorId && <RelatedRecordEditButton target={{ kind: 'vendors', id: vendorId }} />}
+            {vendorId && !retryingDraft && <RelatedRecordEditButton target={{ kind: 'vendors', id: vendorId }} />}
           </div>
-          <select id={ids.vendor} value={vendorId} onChange={e => setVendorId(e.target.value)} className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
+          <select id={ids.vendor} value={vendorId} disabled={busy !== '' || retryingDraft} onChange={e => setVendorId(e.target.value)} className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
             <option value="">Choose a vendor</option>
             {vendors.filter(v => !isArchivedParty(v) && v.status !== 'blocked').map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>
@@ -238,11 +272,11 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
             <label htmlFor={ids.amount} className="text-sm font-medium">Amount</label>
-            <input id={ids.amount} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+            <input id={ids.amount} inputMode="decimal" value={amount} disabled={busy !== '' || retryingDraft} onChange={e => setAmount(e.target.value)} placeholder="0.00" className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
           </div>
           <div className="space-y-1">
             <label htmlFor={ids.date} className="text-sm font-medium">Date</label>
-            <input id={ids.date} type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+            <input id={ids.date} type="date" value={date} disabled={busy !== '' || retryingDraft} onChange={e => setDate(e.target.value)} className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
           </div>
         </div>
         {(error || problem) && <p role={error ? 'alert' : undefined} className="text-sm text-[var(--muted)]">{error || problem}</p>}
@@ -250,7 +284,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
           ? 'Saved as an expense claim draft with the photo attached. Nothing is claimed or posted until you say who paid and it is approved.'
           : 'Saved as a draft bill with the photo attached. Nothing is posted until it is approved; match it to the bank payment later.'}</p>
         <button type="button" disabled={Boolean(problem) || busy !== ''} onClick={() => void save()} className="w-full min-h-11 rounded-xl bg-[var(--text)] text-[var(--surface)] font-semibold disabled:opacity-50">
-          {busy === 'saving' ? 'Saving…' : purpose === 'reimbursement' ? 'Save claim draft' : 'Save draft'}
+          {busy === 'saving' ? 'Saving…' : retryingDraft ? 'Retry draft save' : purpose === 'reimbursement' ? 'Save claim draft' : 'Save draft'}
         </button>
       </div>
     </div>,
