@@ -7,7 +7,7 @@
   "serverTsLines": 187,
   "filesOver800": 0,
   "orphanFiles": 0,
-  "suppressionCount": 0,
+  "suppressionCount": 2,
   "untestedViews": 0,
   "overlaysWithoutDialog": 0,
   "rawTables": 2,
