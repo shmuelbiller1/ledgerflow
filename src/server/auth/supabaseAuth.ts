@@ -19,6 +19,7 @@ import { getDb } from '../db/firestore';
 import { trimEndChar } from '../../lib/textShape';
 
 // Same as firebase-admin's DecodedIdToken: routes read extra claims directly.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ClaimAny = any;
 
 export interface DecodedIdToken {
