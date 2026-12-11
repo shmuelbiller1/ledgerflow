@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Transaction } from '../../types';
+import type { Transaction } from '../model/ledger';
 import { ReconcileError } from '../server/services/reconciliationWriteService';
 import { ledgerRewrite } from '../server/services/ledgerDoor';
 
