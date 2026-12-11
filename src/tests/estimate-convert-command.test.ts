@@ -56,8 +56,18 @@ function buildWholeInvoice(est: Row, number = 'INV-1001'): Record<string, unknow
   };
 }
 
-function runConvert(db: MemoryDb, input: unknown, user = owner, deps?: CommandRunnerDependencies) {
-  return runRegisteredCommand(fakeRequest(user, { workspaceId, input }), { definition: estimateConvertCommand, workspaceId, input },
+/** Serialize commits the way PostgreSQL's SERIALIZABLE isolation does: transactions run one at a time. */
+class SerialDb extends MemoryDb {
+  private tail: Promise<unknown> = Promise.resolve();
+  override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
+    const next = this.tail.then(() => super.runTransaction(handler));
+    this.tail = next.catch(() => undefined);
+    return next as Promise<T>;
+  }
+}
+
+function runConvert(db: MemoryDb, input: unknown, user = owner, deps?: CommandRunnerDependencies, operationId?: string) {
+  return runRegisteredCommand(fakeRequest(user, { workspaceId, input }, operationId), { definition: estimateConvertCommand, workspaceId, input },
     deps ?? runnerDependencies(db));
 }
 
@@ -97,16 +107,8 @@ test('a repeat — a second click or a retry with a fresh number — returns the
 });
 
 test('two screens converting at once: the loser gets the winner\'s invoice, and no second one exists', async () => {
-  // Serialize commits the way PostgreSQL's SERIALIZABLE isolation does: both prepares may see the
-  // open quote; only the in-transaction re-read decides, and the loser returns the winner's invoice.
-  class SerialDb extends MemoryDb {
-    private tail: Promise<unknown> = Promise.resolve();
-    override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
-      const next = this.tail.then(() => super.runTransaction(handler));
-      this.tail = next.catch(() => undefined);
-      return next as Promise<T>;
-    }
-  }
+  // Both prepares may see the open quote; only the in-transaction re-read decides, and the loser
+  // returns the winner's invoice (SerialDb above commits the way SERIALIZABLE isolation does).
   const db = new SerialDb();
   seedBooks(db, workspaceId);
   db.seed('estimates/est_1', quote());
@@ -243,4 +245,40 @@ test('part billing refuses a part asked for on something that is not an accepted
   assert.equal(refused.ok, false);
   if (!refused.ok) assert.equal(refused.code, 'CONFLICT');
   assert.equal(db.entries('invoices').length, 0);
+});
+
+test('one operation id bills one part: concurrent tabs and a lost response replay, never a second invoice', async () => {
+  // #1333 P1: the tab derives the operation id from the order and what it has billed so far, so two
+  // screens at the same point — or a resend after a lost response — are the SAME attempt: the second
+  // replays the first result (the hash ignores the draft's per-tab stamps) instead of billing twice.
+  const db = new SerialDb();
+  seedBooks(db, workspaceId);
+  const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  db.seed('estimates/est_1', order);
+  const operationId = 'estconv_est_1_p100000_i0';
+  const billPart = (draftId: string) => {
+    const progress = orderProgress(order as unknown as Estimate, []);
+    const draft = orderPartInvoice(order as unknown as Estimate, progress, 100_000, 'Part 1 of order EST-1042');
+    return runConvert(db, {
+      id: 'est_1',
+      invoice: { ...draft, id: draftId, number: 'INV-Q1', currency: 'USD' },
+      postingDay: '2026-12-11',
+      partCents: 100_000,
+    }, owner, undefined, operationId);
+  };
+
+  // two tabs click at the same moment: different draft ids, same logical request, same operation id
+  const outcomes = await Promise.all([billPart('inv_tab_a'), billPart('inv_tab_b')]);
+  assert.equal(outcomes.filter(outcome => outcome.ok).length, 2, JSON.stringify(outcomes));
+  const results = outcomes.map(outcome => (outcome as { data: { invoiceId: string }; replayed?: boolean }).data.invoiceId);
+  assert.equal(results[0], results[1], 'both callers leave holding the same invoice');
+  assert.equal(outcomes.filter(outcome => (outcome as { replayed?: boolean }).replayed).length, 1, 'exactly one execution, one replay');
+  assert.equal(db.entries('invoices').length, 1, 'one part, one invoice');
+
+  // a lost response: the tab resends the very same attempt later
+  const resend = await billPart('inv_tab_c');
+  assert.equal(resend.ok, true, JSON.stringify(resend));
+  assert.equal((resend as { replayed?: boolean }).replayed, true, 'the resend replays the stored result');
+  assert.equal((resend as { data: { invoiceId: string } }).data.invoiceId, results[0]);
+  assert.equal(db.entries('invoices').length, 1, 'the resend wrote nothing new');
 });

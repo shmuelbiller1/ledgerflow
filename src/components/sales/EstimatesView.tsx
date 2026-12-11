@@ -257,7 +257,10 @@ function EstimatesView() {
       const converted = await convertEstimate(est, {
         ...orderPartInvoice(est, progress, cents, partLabel(part, est, progress), part),
         number: invoiceNumber,
-        currency: est.currency || workspaceCurrency }, { partCents: cents });
+        currency: est.currency || workspaceCurrency },
+        // stable across tabs and retries at this same point: the order, this part, and what the
+        // order has billed so far — the server replays it rather than invoicing the same remainder twice
+        { partCents: cents, operationId: `estconv_${est.id}_p${cents}_i${progress.invoicedCents}` });
       const finished = progress.invoicedCents + cents >= progress.totalCents;
       toast.success(`Draft invoice ${converted.invoiceNumber} for ${formatCurrency(cents, est.currency)} created${finished ? ': the order is fully invoiced' : `; ${formatCurrency(progress.leftCents - cents, est.currency)} left on the order`}. Review it in Sales, then send it.`);
     } catch (err) {

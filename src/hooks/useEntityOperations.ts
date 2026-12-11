@@ -395,7 +395,9 @@ export function useEntityOperations() {
   const convertEstimate = async (
     est: Estimate,
     invoiceDraft: Record<string, unknown>,
-    options: { partCents?: number } = {},
+    // operationId: the caller derives a STABLE id for the same logical attempt (order + part +
+    // billed-so-far), so a second tab or a resend replays the first result instead of billing twice.
+    options: { partCents?: number; operationId?: string } = {},
   ): Promise<{ estimateId: string; invoiceId: string; invoiceNumber: string; created: boolean }> => {
     if (!user || !currentWorkspaceId) throw new Error('Sign in before converting a quote.');
     const sampleSession = guestSession();
@@ -420,7 +422,7 @@ export function useEntityOperations() {
         ...(options.partCents !== undefined ? { partCents: options.partCents } : {}),
         ...(override ? { creditLimitOverride: override } : {}),
       },
-      { sampleSession, localRecord: finalData, operationId: attempt.operationId },
+      { sampleSession, localRecord: finalData, operationId: options.operationId ?? attempt.operationId },
     );
     if (typeof result.cogsPendingReason === 'string') toast.warning(result.cogsPendingReason);
     if (finalData.customerId) void syncEntityBalance('customers', String(finalData.customerId), sampleSession);

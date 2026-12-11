@@ -403,6 +403,27 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
   roles: ROLES,
   // the same period lock invoice.create runs on, against the same date path
   dated: 'invoice.date',
+  // Two screens at the same point send the same logical request under one operation id (the tab
+  // derives it from the order and what it has billed so far). Hash only the deciding fields — not
+  // the draft's stamps, which differ per tab — so the second attempt replays the first result
+  // instead of being refused as "the same id for a different request".
+  idempotencyHash(_ctx, input) {
+    return JSON.stringify({
+      id: input.id,
+      partCents: input.partCents ?? null,
+      postingDay: input.postingDay,
+      creditLimitOverride: input.creditLimitOverride ?? null,
+      invoice: {
+        amountCents: input.invoice.amountCents,
+        currency: input.invoice.currency ?? null,
+        customerId: input.invoice.customerId ?? null,
+        number: input.invoice.number ?? null,
+        status: input.invoice.status ?? null,
+        metadata: input.invoice.metadata ?? null,
+        items: (input.invoice.items ?? []).map(item => [item.description, item.quantity, item.rateCents, item.amountCents]),
+      },
+    });
+  },
   resolveDate(ctx, input) {
     return invoiceCreateCommand.resolveDate!(ctx, invoiceCreateArgs(input));
   },

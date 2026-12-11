@@ -241,6 +241,35 @@ describe('On the estimates screen', () => {
     assert.doesNotMatch(document.body.textContent || '', /#EST-12/);
     assert.match(document.body.textContent || '', /#EST-13/);
   });
+
+  // #1333 P1: a legacy quote carries no currency. In a JPY or KWD book the draft must come out
+  // labelled with the books' currency and the estimate's OWN minor units — relabelled, never rescaled.
+  for (const [book, total, lineSpecs] of [
+    ['JPY', 123_456, [['Delivery', 1, 80_000], ['Install', 1, 43_456]]],
+    ['KWD', 98_765, [['Delivery', 1, 50_000], ['Install', 1, 48_765]]],
+  ] as const) {
+    test(`a legacy quote with no currency converts in a ${book} book without rescaling its minor units`, async () => {
+      setComponentWorkspace('owner', book);
+      const legacyQuote = order({
+        orderedAt: undefined, status: 'sent', amountCents: total,
+        lines: lineSpecs.map(([description, quantity, unitPriceCents]) => ({ description, quantity, unitPriceCents, amountCents: unitPriceCents })),
+      });
+      useLedgerStore.setState({ estimates: [legacyQuote], invoices: [], payments: [], customers: [] });
+      const calls = stubServer(`INV-${book}`);
+      render(<EstimatesView />);
+      fireEvent.click(screen.getByRole('button', { name: 'Convert to invoice' }));
+      await waitFor(() => assert.ok(written(calls, 'invoices').length, 'one estimate.convert carries the draft'));
+      const drafts = written(calls, 'invoices');
+      assert.equal(drafts.length, 1, 'one request, one draft');
+      const draft = drafts[0];
+      assert.equal(draft.currency, book, 'the draft is labelled with the books currency');
+      assert.equal(draft.amountCents, total, 'the total is the estimate’s own minor units');
+      assert.equal((draft.items as Array<{ amountCents: number }>).reduce((sum, item) => sum + item.amountCents, 0), total,
+        'line totals add up untouched');
+      assert.deepEqual((draft.items as Array<{ quantity: number; rateCents: number; amountCents: number }>).map(i => [i.quantity, i.rateCents, i.amountCents]),
+        lineSpecs.map(([, quantity, rateCents]) => [quantity, rateCents, rateCents]), 'every line is copied, not converted');
+    });
+  }
 });
 
 
