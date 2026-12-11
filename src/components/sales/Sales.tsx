@@ -43,6 +43,7 @@ import { computeCustomerBalanceSummary, toBaseCents } from '../../server/reports
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useRegisterRecurringInvoice } from './useRegisterRecurringInvoice';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { isModuleOn } from '../../lib/modules';
 import InlineEdit from '../ui/InlineEdit';
 import InlineAdd from '../ui/InlineAdd';
 import DocumentBulkBar from '../ui/DocumentBulkBar';
@@ -103,6 +104,14 @@ export default function Sales() {
   const detailOpenerId = useDetailReturnFocus(selectedCustomerId);
 
   const [activeSubTab, setActiveSubTab] = useState<'invoices' | 'customers' | 'estimates'>('invoices');
+  // #1333 CodeRabbit: the Estimates sub-tab obeys the BB-07 switch like every other estimates screen
+  // (the daily rail and page search already hide via isTabVisible); a workspace that turns the module
+  // off mid-session must not keep an unreachable sub-tab selected.
+  const workspaceModules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
+  const estimatesModuleOn = isModuleOn(workspaceModules, 'estimates');
+  // Module turned off mid-session: read through to invoices rather than keeping a sub-tab
+  // that no longer exists (no effect, no cascading render — eslint's setState rule).
+  const subTab = activeSubTab === 'estimates' && !estimatesModuleOn ? 'invoices' : activeSubTab;
   // EU-I3: a draft from the free maker opens in the sample company or in the signed-in workspace that stashed it
   const sampleSession = useAuthStore(st => st.isGuest && !st.user);
   const signedInUid = useAuthStore(st => st.user?.uid);
@@ -500,36 +509,38 @@ export default function Sales() {
           <button
             type="button"
             onClick={() => setActiveSubTab('invoices')}
-            aria-pressed={activeSubTab === 'invoices'}
+            aria-pressed={subTab === 'invoices'}
             className={cn(
               'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-              activeSubTab === 'invoices'
+              subTab === 'invoices'
                 ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
                 : 'text-[var(--muted)] hover:text-[var(--text)]',
             )}
           >
             {salesText('tab.invoices', 'Invoices')}
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('estimates')}
-            aria-pressed={activeSubTab === 'estimates'}
-            className={cn(
-              'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-              activeSubTab === 'estimates'
-                ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
-                : 'text-[var(--muted)] hover:text-[var(--text)]',
-            )}
-          >
-            {salesText('tab.estimates', 'Estimates')}
-          </button>
+          {estimatesModuleOn && (
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('estimates')}
+              aria-pressed={subTab === 'estimates'}
+              className={cn(
+                'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+                subTab === 'estimates'
+                  ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]',
+              )}
+            >
+              {salesText('tab.estimates', 'Estimates')}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setActiveSubTab('customers')}
-            aria-pressed={activeSubTab === 'customers'}
+            aria-pressed={subTab === 'customers'}
             className={cn(
               'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-              activeSubTab === 'customers'
+              subTab === 'customers'
                 ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
                 : 'text-[var(--muted)] hover:text-[var(--text)]',
             )}
@@ -537,7 +548,7 @@ export default function Sales() {
             {salesText('tab.customers', 'Customers')}
           </button>
         </div>
-        {activeSubTab === 'invoices' && canEditContacts && (
+        {subTab === 'invoices' && canEditContacts && (
           <button
             type="button"
             onClick={() => { setReceiptMode(true); setIsInvoiceModalOpen(true); }}
@@ -548,7 +559,7 @@ export default function Sales() {
             {salesText('action.saleReceipt', 'Sale receipt')}
           </button>
         )}
-        {activeSubTab === 'invoices' && canEditContacts && (
+        {subTab === 'invoices' && canEditContacts && (
           <button
             type="button"
             onClick={() => setOpeningOpen(true)}
@@ -559,19 +570,19 @@ export default function Sales() {
           </button>
         )}
         {/* The estimates view carries its own "New Estimate" action in its own header. */}
-        {activeSubTab !== 'estimates' && (
+        {subTab !== 'estimates' && (
           <button
             type="button"
-            onClick={() => (activeSubTab === 'invoices' ? setIsInvoiceModalOpen(true) : setIsCustomerModalOpen(true))}
+            onClick={() => (subTab === 'invoices' ? setIsInvoiceModalOpen(true) : setIsCustomerModalOpen(true))}
             className="flex items-center gap-1.5 px-4 py-2 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-bold hover:bg-[var(--brass-hover)] transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95"
           >
             <Plus aria-hidden="true" size={15} />
-            {activeSubTab === 'invoices' ? salesText('action.addInvoice', 'Add Invoice') : salesText('action.addCustomer', 'Add Customer')}
+            {subTab === 'invoices' ? salesText('action.addInvoice', 'Add Invoice') : salesText('action.addCustomer', 'Add Customer')}
           </button>
         )}
       </PageHeader>
 
-      {activeSubTab !== 'estimates' && (
+      {subTab !== 'estimates' && (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <motion.div
           initial={{ y: 10 }}
@@ -628,7 +639,7 @@ export default function Sales() {
       </div>
       )}
 
-      {activeSubTab === 'invoices' && (
+      {subTab === 'invoices' && (
         <div className="ledger-card p-3 sm:p-4 rounded-[32px] overflow-hidden">
           <TanStackDataGrid
             dir={language === 'he' ? 'rtl' : 'ltr'}
@@ -705,7 +716,7 @@ export default function Sales() {
         </div>
       )}
 
-      {activeSubTab === 'customers' && (
+      {subTab === 'customers' && (
         <div className="ledger-card p-3 sm:p-4 rounded-[32px] overflow-hidden space-y-4">
           {customers.length > 0 && (
             <div className="space-y-2">
@@ -807,7 +818,7 @@ export default function Sales() {
         </div>
       )}
 
-      {activeSubTab === 'estimates' && (
+      {estimatesModuleOn && subTab === 'estimates' && (
         <React.Suspense fallback={<LoadingState what="estimates" />}>
           <EstimatesTab />
         </React.Suspense>

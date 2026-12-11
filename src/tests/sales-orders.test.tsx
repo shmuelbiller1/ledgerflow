@@ -126,6 +126,14 @@ describe('On the estimates screen', () => {
       const input = (body.input || {}) as Row;
       return [{ ...input, orderedAt: input.status === 'accepted' ? 'stamped-by-server' : input.orderedAt }];
     }
+    // P0.4: quote-to-invoice is ONE command; its input carries the invoice it makes, and never a
+    // status — the server re-reads the order and flips it in the same transaction.
+    if (c.url.endsWith('/api/v1/commands/estimate.convert')) {
+      const input = (body.input || {}) as Row;
+      if (table === 'invoices' && input.invoice) return [input.invoice as Row];
+      if (table === 'estimates') return [input];
+      return [];
+    }
     if (c.url.endsWith('/transactions/bulk')) return body.entityMutation?.collection === table ? [body.entityMutation.data] : [];
     return /\/rpc\/lf_\w+/.test(c.url) && body.p_table === table ? [(body.p_set || body.p_data)!] : [];
   });
@@ -173,8 +181,12 @@ describe('On the estimates screen', () => {
     render(<EstimatesView />);
     fireEvent.click(screen.getByRole('button', { name: 'Invoice order EST-12' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $600.01 invoice' })); });
-    await waitFor(() => assert.ok(written(calls, 'estimates').some(d => d.status === 'converted')));
-    assert.ok(written(calls, 'invoices').some(d => d.amountCents === 60001));
+    await waitFor(() => assert.ok(written(calls, 'invoices').some(d => d.amountCents === 60001)));
+    // one estimate.convert carries the invoice and the finish; the server re-reads the order and
+    // flips it there (estimate-convert-command.test.ts asserts the flip itself)
+    const convert = calls.find(c => c.url.endsWith('/api/v1/commands/estimate.convert'));
+    assert.ok(convert, 'the rest of the order goes through estimate.convert');
+    assert.equal(((convert!.body as { input?: { partCents?: number } }).input || {}).partCents, 60001, 'the rest, as cents');
   });
 
   test('leaving the order invoice with a part chosen asks first (I-07)', () => {

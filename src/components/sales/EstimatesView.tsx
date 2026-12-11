@@ -66,7 +66,7 @@ function EstimatesView() {
   );
   // quotes are in the workspace's currency (they were all saved as USD)
   const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
-  const { addEntity } = useEntityOperations();
+  const { convertEstimate } = useEntityOperations();
 
   const estimates = useLedgerStore(s => s.estimates);
   const customers = useLedgerStore(s => s.customers);
@@ -197,23 +197,24 @@ function EstimatesView() {
       const invoiceNumber = await nextInvoiceNumber();
       if (!invoiceNumber) return;
 
-      // the draft invoice (src/lib/estimateConverter.ts, tested); addEntity sets id, uid and workspace
+      // the draft invoice (src/lib/estimateConverter.ts, tested); convertEstimate stamps id, uid and workspace
       const { id: _id, uid: _uid, workspaceId: _workspaceId, ...draft } = convertEstimateToInvoice(est);
-      const invData = {
+      // #1333 P0.4: ONE request — the server creates the invoice and marks the quote converted in one
+      // transaction, and a repeat finds the invoice that exists instead of making a second one.
+      const converted = await convertEstimate(est, {
         ...draft,
         number: invoiceNumber,
         // the estimate's own currency, else the books' currency this screen already read once
         // (workspaceCurrency: USD only for an old workspace with none set) — never a bare 'USD'
         currency: est.currency || workspaceCurrency,
-        metadata: { convertedFromEstimateId: est.id, convertedFromEstimateNumber: est.number || est.id } };
-
-      const invRef = await addEntity('invoices', invData);
-      if (!invRef) return; // addEntity already showed what went wrong
-
-      await setEstimateStatus(currentWorkspaceId || '', est.id, 'converted', { convertedInvoiceId: invRef.id });
+        metadata: { convertedFromEstimateId: est.id, convertedFromEstimateNumber: est.number || est.id } });
+      if (!converted.created) {
+        toast.info(`This quote was already converted to invoice ${converted.invoiceNumber}.`);
+        return;
+      }
 
       const deposit = estimateDeposits(payments || [], est.id);
-      toast.success(`Estimate converted to draft invoice ${invoiceNumber}. Open it from this row ("Open invoice") or from Sales → Invoices, then review and send it.${deposit.unappliedCents > 0 ? ` Its deposit of ${formatCurrency(deposit.unappliedCents)} is applied with "Apply deposit" once it is sent.` : ''}`);
+      toast.success(`Estimate converted to draft invoice ${invoiceNumber}. Open it from this row ("Open invoice") or from Sales → Invoices, then review and send it.${deposit.unappliedCents > 0 ? ` Its deposit of ${formatCurrency(deposit.unappliedCents, est.currency)} is applied with "Apply deposit" once it is sent.` : ''}`);
     } catch (err) {
       toast.error((err as Error).message || 'Failed to convert estimate');
     } finally {
@@ -245,21 +246,23 @@ function EstimatesView() {
   };
 
   const invoiceOrderPart = async (est: EstimateRow, chosen: OrderPart) => {
-    const progress = orderProgress(est, invoices || []);
-    const part = resolvePart(chosen, est, progress);
-    const cents = partCents(part, progress, est);
-    const invoiceNumber = await nextInvoiceNumber();
-    if (!invoiceNumber) return;
-    const invRef = await addEntity('invoices', {
-      ...orderPartInvoice(est, progress, cents, partLabel(part, est, progress), part),
-      number: invoiceNumber,
-      currency: est.currency || workspaceCurrency });
-    if (!invRef) return;
-    const finished = progress.invoicedCents + cents >= progress.totalCents;
-    if (finished) {
-      await setEstimateStatus(currentWorkspaceId || '', est.id, 'converted', { convertedInvoiceId: invRef.id });
+    try {
+      const progress = orderProgress(est, invoices || []);
+      const part = resolvePart(chosen, est, progress);
+      const cents = partCents(part, progress, est);
+      const invoiceNumber = await nextInvoiceNumber();
+      if (!invoiceNumber) return;
+      // #1333 P0.4: the part invoice and the order's final stage (when this part finishes it) travel in
+      // one request; the server re-reads what is left on the order, so a repeat cannot bill past it.
+      const converted = await convertEstimate(est, {
+        ...orderPartInvoice(est, progress, cents, partLabel(part, est, progress), part),
+        number: invoiceNumber,
+        currency: est.currency || workspaceCurrency }, { partCents: cents });
+      const finished = progress.invoicedCents + cents >= progress.totalCents;
+      toast.success(`Draft invoice ${converted.invoiceNumber} for ${formatCurrency(cents, est.currency)} created${finished ? ': the order is fully invoiced' : `; ${formatCurrency(progress.leftCents - cents, est.currency)} left on the order`}. Review it in Sales, then send it.`);
+    } catch (err) {
+      toast.error((err as Error).message || 'The part invoice could not be created');
     }
-    toast.success(`Draft invoice ${invoiceNumber} for ${formatCurrency(cents)} created${finished ? ': the order is fully invoiced' : `; ${formatCurrency(progress.leftCents - cents)} left on the order`}. Review it in Sales, then send it.`);
   };
 
   return (
@@ -421,20 +424,20 @@ columns={[
                     {isOrder(est) && (
                       <div className="mt-1 text-xs text-[var(--muted)]">
                         {est.customerReference && <div>Customer ref {est.customerReference}</div>}
-                        {progress.invoices.length > 0 && <div>Invoiced {formatCurrency(progress.invoicedCents)} ({progress.invoices.map((inv, i) => (
+                        {progress.invoices.length > 0 && <div>Invoiced {formatCurrency(progress.invoicedCents, est.currency)} ({progress.invoices.map((inv, i) => (
                           <React.Fragment key={inv.id}>{i > 0 && ', '}<button type="button" onClick={() => openRecord({ type: 'invoice', id: inv.id })}
                             className="underline decoration-dotted underline-offset-2 hover:text-[var(--brass)]"
                             title={`Open invoice ${inv.number || inv.id}`}>{inv.number || inv.id}</button></React.Fragment>
                         ))})</div>}
-                        {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{formatCurrency(progress.leftCents)} left to invoice</div>}
+                        {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{formatCurrency(progress.leftCents, est.currency)} left to invoice</div>}
                       </div>
                     )}</>) },
-{ id: 'amount', header: "Amount", accessorFn: ({ est }) => est.amountCents, cell: ({ row: { original: { est } } }) => (<div className="text-end tabular-nums">{<>{formatCurrency(est.amountCents)}
+{ id: 'amount', header: "Amount", accessorFn: ({ est }) => est.amountCents, cell: ({ row: { original: { est } } }) => (<div className="text-end tabular-nums">{<>{formatCurrency(est.amountCents, est.currency)}
                     {(() => {
                       const deposit = estimateDeposits(payments || [], est.id);
                       return deposit.receivedCents > 0 ? (
                         <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                          Deposit received {formatCurrency(deposit.receivedCents)}{deposit.unappliedCents > 0 && est.status === 'converted' ? ' · apply it on the invoice' : ''}
+                          Deposit received {formatCurrency(deposit.receivedCents, est.currency)}{deposit.unappliedCents > 0 && est.status === 'converted' ? ' · apply it on the invoice' : ''}
                         </div>
                       ) : null;
                     })()}</>}</div>) },

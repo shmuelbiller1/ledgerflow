@@ -4005,6 +4005,353 @@
       }
     },
     {
+      "name": "propose_estimate_convert",
+      "description": "Propose estimate.convert for review; never apply it to the live books. Create the draft invoice a quote becomes — or one part of an accepted order — and move the quote through the one-way door to converted in the same transaction; do not use it to change a quote's terms (estimate.save does) or to re-stage a quote (estimate.status does).\nExample input: {\"id\":\"est_1\",\"invoice\":{\"number\":\"INV-1001\",\"customerId\":\"cust_1\",\"customerName\":\"Acme\",\"date\":\"2026-12-11\",\"dueDate\":\"2027-01-10\",\"status\":\"draft\",\"amountCents\":250000,\"amountPaidCents\":0,\"currency\":\"USD\",\"items\":[{\"description\":\"Three chairs\",\"quantity\":3,\"rateCents\":83333,\"amountCents\":249999}],\"metadata\":{\"convertedFromEstimateId\":\"est_1\",\"convertedFromEstimateNumber\":\"EST-1042\"}},\"postingDay\":\"2026-12-11\"}\nCONFLICT: The quote is already converted — a second click, a retry, or two screens at once — or it is declined; a part is asked for on something that is not an accepted order, or for more cents than the order has left. Open the invoice the first conversion made; a declined quote becomes a new quote, not an invoice, and a part is billed only while the order has something left.\nINVALID_INPUT: The invoice is not what it claims to be: another customer, currency or lines, a status other than draft, a total that is not the quote's or the part named, or it does not name the quote. Build it from the row's Convert to invoice or Invoice actions so the server receives the quote's own figures.\nNOT_FOUND: The quote is not in the selected workspace. Reload the quotes and choose one in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to convert it.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "invoice": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "uid": {
+                "type": "string"
+              },
+              "workspaceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "customerId": {
+                "type": "string"
+              },
+              "customerName": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "vendorId": {
+                "type": "string"
+              },
+              "number": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "amountCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "amountPaidCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "settledByRecordsCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "exchangeRate": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "pending",
+                  "paid",
+                  "partially_paid",
+                  "overdue",
+                  "sent",
+                  "approved",
+                  "rejected",
+                  "invoiced",
+                  "void",
+                  "cancelled"
+                ]
+              },
+              "date": {
+                "type": "string"
+              },
+              "dueDate": {
+                "type": "string"
+              },
+              "paymentToken": {
+                "type": "string"
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "taxRate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "taxAmountCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                }
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "metadata": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              "isLocked": {
+                "type": "boolean"
+              },
+              "lockedAt": {
+                "type": "string"
+              },
+              "reversalEventId": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "recurring",
+                  "progress",
+                  "estimate",
+                  "quote",
+                  "change-order",
+                  "time-materials"
+                ]
+              },
+              "recurringInterval": {
+                "type": "string",
+                "enum": [
+                  "monthly",
+                  "weekly",
+                  "yearly"
+                ]
+              },
+              "paymentTerms": {
+                "type": "string",
+                "maxLength": 50
+              },
+              "progressPercentage": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "milestone": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "paymentDate": {
+                "type": "string"
+              },
+              "paidAt": {
+                "type": "string"
+              },
+              "posted": {
+                "type": "boolean"
+              },
+              "approval": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "awaiting",
+                      "approved",
+                      "rejected"
+                    ]
+                  },
+                  "thresholdCents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "requestedAt": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "requestedBy": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "decidedAt": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "decidedBy": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "state",
+                  "thresholdCents"
+                ],
+                "additionalProperties": false
+              },
+              "discountCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "retainageCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "depositCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "taxInclusive": {
+                "type": "boolean"
+              },
+              "taxCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "salesTaxCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "taxVersion": {
+                "type": "number",
+                "const": 2
+              },
+              "lineSumCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "taxCodeId": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "taxTreatment": {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "zero_rated",
+                  "exempt",
+                  "reverse_charge",
+                  "out_of_scope"
+                ]
+              },
+              "taxBreakdown": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "rate": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "taxCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "rate",
+                    "taxCents"
+                  ]
+                }
+              },
+              "pricesIncludeTax": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "postingDay": {
+            "type": "string"
+          },
+          "creditLimitOverride": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "partCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "invoice",
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_estimate_dropship",
       "description": "Propose estimate.dropship for review; never apply it to the live books. Place one vendor purchase order for a sales order drop-ship lines; the units ship direct, never entering stock.\nExample input: {\"id\":\"est_1\",\"vendorId\":\"vendor_1\"}\nCONFLICT: Not an accepted order, or a drop-ship order exists. Accept it first, or use the existing one.\nINVALID_INPUT: No drop-ship lines, or a line lacks quantity or amount. Mark lines to drop-ship, with prices.\nNOT_FOUND: The order or vendor is not in this workspace. Choose ones here.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper.",
       "parametersJsonSchema": {

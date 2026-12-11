@@ -7,6 +7,7 @@ const schemaPart4 = ["nodes"] as const;
 const schemaPart5 = ["owner"] as const;
 const schemaPart6 = ["linkId"] as const;
 const schemaPart7 = ["reason"] as const;
+const schemaPart_bf96a156ec8a05adcf328491819b37e30d9b3d23c77d355d00116fd1578a9523 = ["status"] as const;
 const schemaPart8 = ["taskId"] as const;
 const schemaPart9 = ["weight"] as const;
 const schemaPart10 = ["assetId"] as const;
@@ -943,6 +944,60 @@ const schemaPart321 = {
 } as const;
 const schemaPart322 = { "type": "object", "properties": schemaPart321, "required": schemaPart47 } as const;
 const schemaPart323 = { "minItems": 2, "maxItems": 100, "type": "array", "items": schemaPart322 } as const;
+const schemaPart_c8c820ffcf2c8e7b1a53f1f51c2a6885e68d8cd54015f0a09126638fd8a4635d = {
+  "id": schemaPart112,
+  "uid": schemaPart27,
+  "workspaceId": schemaPart112,
+  "customerId": schemaPart27,
+  "customerName": schemaPart64,
+  "vendorId": schemaPart27,
+  "number": schemaPart62,
+  "amountCents": schemaPart144,
+  "amountPaidCents": schemaPart144,
+  "settledByRecordsCents": schemaPart144,
+  "currency": schemaPart55,
+  "exchangeRate": schemaPart83,
+  "status": schemaPart237,
+  "date": schemaPart27,
+  "dueDate": schemaPart27,
+  "paymentToken": schemaPart27,
+  "notes": schemaPart74,
+  "taxRate": schemaPart92,
+  "taxAmountCents": schemaPart144,
+  "lines": schemaPart197,
+  "items": schemaPart197,
+  "tags": schemaPart88,
+  "metadata": schemaPart169,
+  "isLocked": schemaPart30,
+  "lockedAt": schemaPart27,
+  "reversalEventId": schemaPart27,
+  "type": schemaPart207,
+  "recurringInterval": schemaPart136,
+  "paymentTerms": schemaPart58,
+  "progressPercentage": schemaPart92,
+  "milestone": schemaPart64,
+  "paymentDate": schemaPart27,
+  "paidAt": schemaPart27,
+  "posted": schemaPart30,
+  "approval": schemaPart307,
+  "discountCents": schemaPart144,
+  "retainageCents": schemaPart144,
+  "depositCents": schemaPart144,
+  "taxInclusive": schemaPart30,
+  "taxCents": schemaPart144,
+  "salesTaxCents": schemaPart144,
+  "taxVersion": schemaPart48,
+  "lineSumCents": schemaPart166,
+  "taxCodeId": schemaPart64,
+  "taxTreatment": schemaPart183,
+  "taxBreakdown": schemaPart293,
+  "pricesIncludeTax": schemaPart30
+} as const;
+const schemaPart_56cb67f5f12510c94fa71a503c7517bc2e66f23a45d29eb25fbae27eb84cec33 = {
+  "type": "object",
+  "properties": schemaPart_c8c820ffcf2c8e7b1a53f1f51c2a6885e68d8cd54015f0a09126638fd8a4635d,
+  "required": schemaPart_bf96a156ec8a05adcf328491819b37e30d9b3d23c77d355d00116fd1578a9523
+} as const;
 
 export const COMMAND_SCHEMA_PARTS = {
   part0: schemaPart0,
@@ -953,6 +1008,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part5: schemaPart5,
   part6: schemaPart6,
   part7: schemaPart7,
+  part_bf96a156ec8a05adcf328491819b37e30d9b3d23c77d355d00116fd1578a9523: schemaPart_bf96a156ec8a05adcf328491819b37e30d9b3d23c77d355d00116fd1578a9523,
   part8: schemaPart8,
   part9: schemaPart9,
   part10: schemaPart10,
@@ -1284,4 +1340,6 @@ export const COMMAND_SCHEMA_PARTS = {
   part321: schemaPart321,
   part322: schemaPart322,
   part323: schemaPart323,
+  part_c8c820ffcf2c8e7b1a53f1f51c2a6885e68d8cd54015f0a09126638fd8a4635d: schemaPart_c8c820ffcf2c8e7b1a53f1f51c2a6885e68d8cd54015f0a09126638fd8a4635d,
+  part_56cb67f5f12510c94fa71a503c7517bc2e66f23a45d29eb25fbae27eb84cec33: schemaPart_56cb67f5f12510c94fa71a503c7517bc2e66f23a45d29eb25fbae27eb84cec33,
 } as const;

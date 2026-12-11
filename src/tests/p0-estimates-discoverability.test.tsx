@@ -86,21 +86,23 @@ test('a converted estimate opens the draft invoice it became through the record 
   assert.equal(screen.queryByRole('button', { name: /Convert to invoice/ }), null);
 });
 
-test('the conversion action cannot fire twice: one invoice.create while a conversion is in flight', async () => {
+test('the conversion is one request that cannot fire twice: a single estimate.convert while it is in flight', async () => {
   markComponentCollectionsLoaded('customers', 'estimates', 'payments', 'invoices');
   useLedgerStore.setState({ estimates: [estimate()] });
   const requests: string[] = [];
-  let releaseInvoiceCreate: (() => void) | undefined;
+  let releaseConvert: (() => void) | undefined;
   const realFetch = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     requests.push(url);
     if (url.endsWith('/next-number')) return new Response(JSON.stringify({ number: 'INV-42' }), { status: 200 });
-    if (url.includes('/commands/invoice.create')) {
-      await new Promise<void>(resolve => { releaseInvoiceCreate = resolve; });
-      return new Response(JSON.stringify({ id: 'inv-new' }), { status: 200 });
+    if (url.includes('/commands/estimate.convert')) {
+      await new Promise<void>(resolve => { releaseConvert = resolve; });
+      return new Response(JSON.stringify({
+        status: 'ok', command: 'estimate.convert', replayed: false,
+        data: { estimateId: 'est-1', invoiceId: 'inv-new', invoiceNumber: 'INV-42', created: true },
+      }), { status: 200 });
     }
-    if (url.includes('/commands/estimate.status')) return new Response(JSON.stringify({ id: 'est-1', status: 'converted' }), { status: 200 });
     return new Response(JSON.stringify({}), { status: 200 });
   }) as typeof fetch;
   try {
@@ -110,10 +112,14 @@ test('the conversion action cannot fire twice: one invoice.create while a conver
     await waitFor(() => assert.match(convert.textContent || '', /Converting/));
     assert.equal(convert.disabled, true, 'a second click cannot start a second conversion');
     fireEvent.click(convert);
-    releaseInvoiceCreate?.();
-    await waitFor(() => assert.equal(requests.filter(url => url.includes('/commands/invoice.create')).length, 1,
-      'exactly one invoice.create per conversion'));
-    await waitFor(() => assert.equal(requests.filter(url => url.includes('/commands/estimate.status')).length, 1));
+    releaseConvert?.();
+    // the invoice and the quote's stage travel in ONE request — the two-write sequence is gone
+    await waitFor(() => assert.equal(requests.filter(url => url.includes('/commands/estimate.convert')).length, 1,
+      'exactly one estimate.convert per conversion'));
+    assert.equal(requests.filter(url => url.includes('/commands/invoice.create')).length, 0,
+      'the separate invoice.create write no longer exists');
+    assert.equal(requests.filter(url => url.includes('/commands/estimate.status')).length, 0,
+      'the separate estimate.status write no longer exists');
     // the busy state clears; the row still reads from the store, which the app's subscription updates
     await waitFor(() => assert.equal(convert.disabled, false));
   } finally {

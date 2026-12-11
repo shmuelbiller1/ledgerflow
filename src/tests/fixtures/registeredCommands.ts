@@ -66,6 +66,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'employee.update',
   'entrylink.create',
   'entrylink.remove',
+  'estimate.convert',
   'estimate.dropship',
   'estimate.save',
   'estimate.signlink',

@@ -62,8 +62,8 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {
         const { useUIStore } = await import(/* @vite-ignore */ modulePath) as typeof import('../src/stores/useUIStore');
         useUIStore.getState().setSidebarOpen(false);
       });
-      const reports = nav.getByRole('button', { name: labels[5], exact: true });
-      await expect(reports).toHaveAttribute('title', labels[5]);
+      const reports = nav.getByRole('button', { name: labels[6], exact: true });
+      await expect(reports).toHaveAttribute('title', labels[6]);
       await tabTo(page, reports); await page.keyboard.press('Enter'); await expect(page).toHaveURL(/#reports$/);
       await expect(reports).toHaveAttribute('aria-current', 'page');
     }
