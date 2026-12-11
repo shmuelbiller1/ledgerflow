@@ -175,8 +175,15 @@ test('phone touch swipe scrolls the sidebar; a long press then drag reorders wit
     // Reset to a known visual state, then hold on Reports before dragging it above Sales.
     // Put both buttons fully inside the list, away from the 44px edge-scroll zone.
     // Otherwise simply holding Reports near the bottom intentionally scrolls the list.
-    await scroller.evaluate(element => { element.scrollTop = 48; });
-    await daily.locator('[data-reorder-item="reports"]').scrollIntoViewIfNeeded();
+    // With the ninth daily item (Estimates & Quotes) Reports sits a row lower, so park it at a
+    // fixed distance above the bottom edge instead of letting scrollIntoView align it to the edge.
+    await scroller.evaluate(element => {
+      const reports = element.querySelector('[data-reorder-item="reports"]');
+      if (!reports) throw new Error('Expected a Reports reorder item in the daily list');
+      const box = element.getBoundingClientRect();
+      const row = reports.getBoundingClientRect();
+      element.scrollTop += (row.top - box.top) - (element.clientHeight - 100);
+    });
     const from = await center(daily.locator('[data-reorder-item="reports"]'));
     const target = await center(daily.locator('[data-reorder-item="sales"]'));
     const scrollBeforeHold = await scroller.evaluate(element => element.scrollTop);
