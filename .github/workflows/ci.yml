@@ -552,6 +552,7 @@ jobs:
     # (id-token) and the right to store the record (attestations); nothing here writes code.
     permissions:
       contents: read
+      actions: read
       id-token: write
       attestations: write
     steps:
@@ -591,11 +592,35 @@ jobs:
             dist/index.html
             build/server.cjs
             build/api.cjs
-      # D-27: the built client is measured against perf/budgets.json, and an exceeded budget fails
-      # this job. --require-dist makes a missing build an error instead of a silent skip. Bytes, not
-      # a stopwatch: see the script header for exactly what is measured.
+      # Reuse an existing trusted main build measurement rather than build the base again per PR.
+      - name: Read exact-base performance measurements
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf-base"
+          if RUN=$(gh run list --workflow ci.yml --commit "$BASE_SHA" --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty'); then
+            if [ -n "$RUN" ]; then
+              gh run download "$RUN" --name perf-budget-measurements --dir "$RUNNER_TEMP/perf-base" || echo "Exact-base performance artifact unavailable"
+            fi
+          fi
+      # D-27: strict startup/static closure, single chunk and CSS; total deferred JS is advisory.
       - name: Performance budgets (built bundle)
-        run: node scripts/check-perf-budgets.mjs --require-dist
+        run: |
+          args=()
+          if [ -f "$RUNNER_TEMP/perf-base/measurements.json" ]; then
+            args+=("--baseline=$RUNNER_TEMP/perf-base/measurements.json")
+          fi
+          node scripts/check-perf-budgets.mjs --require-dist --require-manifest --report="$RUNNER_TEMP/measurements.json" "${args[@]}"
+      - name: Publish main performance measurements
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: perf-budget-measurements
+          path: ${{ runner.temp }}/measurements.json
+          if-no-files-found: error
+          retention-days: 30
       # D-62: what opening each screen first downloads on top of the first load, as a table in the job summary
       - name: Bundle size per route (D-62)
         run: node scripts/route-bundle-report.mjs --markdown --top 30 >> "$GITHUB_STEP_SUMMARY"
