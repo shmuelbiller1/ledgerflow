@@ -196,6 +196,8 @@ export interface Employee {
   hourlyRateCents?: number;
   /** the workspace member whose approved time pays this employee */
   timeUid?: string;
+  /** Written by the employee commands (src/server/commands/employees.ts). */
+  updatedAt?: string;
 }
 
 export interface PayRun {
