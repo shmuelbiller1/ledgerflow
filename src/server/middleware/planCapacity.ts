@@ -250,7 +250,11 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
       modelTurns: Number(workspace.maxAssistantModelTurns || 0) || limits.assistantModelTurnsPerMonth,
       costCents: Number(workspace.maxAssistantCents || 0) || limits.assistantCentsPerMonth,
     },
-    credits: withBypassUnlimited(aiCreditBalance(workspace, Number(row?.legacy_cents ?? 0), now, Number(row?.credits ?? 0)), bypassed),
+    // The balance must see the ONE bypass answer (A3), not the raw mirror: a stale
+    // `bypassBilling: true` left behind by an expired grant would keep credits unlimited (review).
+    credits: withBypassUnlimited(
+      aiCreditBalance({ ...workspace, bypassBilling: bypassed }, Number(row?.legacy_cents ?? 0), now, Number(row?.credits ?? 0)),
+      bypassed),
   };
 }
 

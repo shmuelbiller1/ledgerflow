@@ -48,8 +48,11 @@ describe('Route Contract Guard Suite (§0c Route Contract)', () => {
 
     // Admin routes are registered directly on the app, not under a router prefix. Inspect their
     // actual registrations rather than allowing every path under /admin or allow-listing callers.
-    const adminSource = fs.readFileSync(path.join(srcDir, 'server/routes/adminRoutes.ts'), 'utf8');
-    const adminGetRoutes = new Set(Array.from(adminSource.matchAll(/app\.get\(\s*["'](\/api\/v1\/admin\/[^"']+)["']/g), match => match[1]));
+    // #1335: the user directory moved to adminDirectoryRoutes.ts — both files are registrations.
+    const adminSources = ['adminRoutes.ts', 'adminDirectoryRoutes.ts']
+      .map(file => fs.readFileSync(path.join(srcDir, 'server/routes', file), 'utf8'));
+    const adminGetRoutes = new Set(adminSources.flatMap(source =>
+      Array.from(source.matchAll(/app\.get\(\s*["'](\/api\/v1\/admin\/[^"']+)["']/g), match => match[1])));
 
     // Known server route prefixes
     const knownRoutePrefixes = [

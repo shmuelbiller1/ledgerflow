@@ -65,6 +65,1704 @@
       "privilegedConnection": "UNKNOWN: network candidate only; provider credentials are a separate privilege boundary"
     }
   },
+  "runtimeRoutes": [
+    {
+      "method": "GET",
+      "path": "/api/activity-feed"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ai/process"
+    },
+    {
+      "method": "GET",
+      "path": "/api/cron/daily"
+    },
+    {
+      "method": "POST",
+      "path": "/api/csp-report"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/csp-report/summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/csp-report/summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/balance-sheet"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/balance-sheet-by-label"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/budget-actual-periods"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/budget-vs-actual"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/by-label"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/cash-flow"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/explain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/explain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/general-ledger"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/group-summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/inventory-details"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/party-aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/party-balances"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/payment-methods"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/pl"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/profit-and-loss"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/registry"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/registry/:reportId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/statement"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/stock-aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/trial-balance"
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload-bank-csv"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/archive"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/groups"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/account/groups"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/account/groups/:id"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/account/groups/:id"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/account/groups/:id/lines"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/account/groups/:id/rates"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/account/groups/:id/share"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/account/groups/:id/share/:uid"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/my-data"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/notification-email"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/account/notification-email"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/practice"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/recovery-codes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/account/recovery-codes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/account/recovery-codes/use"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/account/two-step"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/audit-logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/error-logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/give-access"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/global-config"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/global-config"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/integrity/orphan-scan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/platform-grants"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/platform-grants"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/platform-grants/:grantId/extend"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/platform-grants/:grantId/revoke"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/telemetry"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users/:userId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/users/:userId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users/:userId/identity"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/users/:userId/identity/reconcile"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/users/:userId/reactivate"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/users/:userId/revoke-sessions"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/users/:userId/role"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/users/:userId/suspend"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/workspaces/:workspaceId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/process"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/audit/deep"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit/jobs/:job_id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/audit"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/auth/delete-account"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/login-audits"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/password-sign-in"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/revoke-sessions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/sessions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/workspaces/:workspaceId/member-security"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/activity"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/asset-register"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/chart-exploration"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/closed-through"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/customer-gross-profit"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/customer-lifetime-value"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/depreciation-ledger"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/entry-query"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/entry-years"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/expense-by-category"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/general-ledger"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/income-by-source"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/item-group-margin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/monthly-averages"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/profitability"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/purchase-trends"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/registration-threshold"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/sales-by-item"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/sales-trends"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/spread-waterfall"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/tag-breakdown"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/top-lines"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/balances/transactions-by-reference"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bank/map"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/checkout"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/portal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/record-compute"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/billing/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/billing/verify-session"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/brain/analyze"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/brain/classify"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/brain/classify-batch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commands/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/commands/:name"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commands/:name"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/commands/:name/preview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consolidation/close-status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/consolidation/eliminate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/currency/:endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/documents/:type/:id/pdf"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/documents/:type/:id/pdf"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/documents/:type/:id/post"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/documents/zip"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email-events/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/forensics/anomaly-scan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/fx/rate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/fx/rates/:base"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/integrations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/adjust"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/cogs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/count"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/deliveries"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/inventory/deliveries/:deliveryId/note"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/deliveries/:deliveryId/undo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/deliveries/returns"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/landed-cost/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/landed-cost/:entryId/undo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/revalue"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/inventory/stock-closing"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/stock-closing"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/inventory/stock-policy"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/inventory/transfer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invites/:token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/invites/:token/accept"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invoices/public/:token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/invoices/public/:token/pay"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invoices/public/estimate/:token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/invoices/public/estimate/:token/sign"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invoices/public/portal/:token"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/keys/:keyId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/keys/provision"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/keys/revoke/:keyId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/label-transactions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lease/capitalize"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lease/rent-roll"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lease/trust-reconciliation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ledger"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ledger"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ledger/diagnostics"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ledger/match"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/amortization"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/depreciation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/inventory/eoq"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/inventory/wac"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/kpi"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/temporal"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/math/valuation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/metrics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/metrics/summary"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/open-items/confirm"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/open-items/preview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/openapi.json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/:paymentId/apply"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/:paymentId/void"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/credits/apply"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/credits/auto-apply"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/credits/refund"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/deposits"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/payout-run"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/payments/volume-summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plaid/banks"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plaid/create_link_token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plaid/disconnect"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plaid/exchange_public_token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plaid/reconnected"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plaid/sync"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/registration-status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/vendor-upload/:token"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/balance-sheet"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/balance-sheet-by-label"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/budget-actual-periods"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/budget-vs-actual"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/by-label"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/cash-flow"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/explain"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/reports/explain"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/general-ledger"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/group-summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/inventory-details"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/party-aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/party-balances"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/payment-methods"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/pl"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/profit-and-loss"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/registry"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/registry/:reportId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/statement"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/stock-aging"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/trial-balance"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/repost/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repost/queue"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/revenue/recognize"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sandboxes/:sandboxId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sandboxes/:sandboxId/commands"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sandboxes/:sandboxId/records/:collection"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sandboxes/:sandboxId/records/:collection/:recordId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sandboxes/:sandboxId/steps"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/sandboxes/:sandboxId/steps/:stepId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/sandboxes/:sandboxId/steps/:stepId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sandboxes/:sandboxId/steps/batch"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/sandboxes/:sandboxId/steps/order"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sandboxes/:sandboxId/tools"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sandboxes/:sandboxId/tools/:tool"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/schedule/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/support/tickets/:id/messages"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/support/tickets/:id/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/system/recurring/process"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/system/telemetry/errors/digest"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tax/:endpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tax/address-rate"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/telemetry/errors"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/transactions/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/transactions/:id"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/transactions/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/:id/reverse"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/transactions/bank-lines/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/bank-lines/:id/pay"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/bank-lines/:id/split"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/bank-lines/apply-rules"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/batch"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/batch-create"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/bulk"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/close-month"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/close-year"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/intercompany/post"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/migrate-dimensions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/period-balances/rebuild"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/transactions/period-closings"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/recategorize"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/reconcile"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/reconciliation/clear"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/reconciliation/complete"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/reconciliation/match"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/transactions/reconciliation/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/reset"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/revaluation/preview"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/revaluation/run"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/revaluation/undo"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/user/ai-key"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/ai-key"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/ai-key-status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/webhooks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/alerts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/allocation-rules/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/apply-template"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/approval-delegate/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/disposal/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/disposal/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/in-service/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/in-service/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/transfer/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/transfer/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/attachments/:attachmentId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/audit-chain/verify"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/bills/:billId/spread"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/bills/:billId/spread/undo"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/branding-profiles/"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/branding/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/branding/preview"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/budget-control/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/cancel-deletion"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/chart-accounts/merge"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/chart-accounts/merge/preview"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/contacts/:side/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/contacts/merge"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/customer-groups/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/emails/invoices/:invoiceId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/emails/log/:documentId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/emails/statements"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/entity-profiles/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/entry-links/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/entry-links/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/entry-links/:linkId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/estimates/:estimateId/sign-link/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/eu-reports/ec-sales-list"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/eu-reports/intrastat"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/export"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/facts/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/import-maps"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/import-records"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/import-records/:batchId/undo"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/incoming-events/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/invites"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/invites"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/invites/:inviteId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/spread"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/spread/undo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/write-off"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/write-off/reverse"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/journal-templates/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/journal-templates/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/journal-templates/:templateId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/members"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/members"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/members/:memberUid"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/modules"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/modules/records"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/next-number"
+    },
+    {
+      "method": "_ALL",
+      "path": "/api/v1/workspaces/:workspaceId/next-number"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/numbering/"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/numbering/:type"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/opening-balances"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/approve"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/payslips/:employeeId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/reject"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/approval"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/imports/"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/pay-runs/posting"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/payment-ledger/backfill"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/payment-types/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/periods/:month/balance-check"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/:month/close"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/:month/depreciation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/:month/reopen"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/:month/sign-off"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/periods/close-steps"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/relock"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/periods/unlock"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/price-lists/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/queries/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/queries/:queryId/close"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/queries/:queryId/reply"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/receipt-follow-up/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/report-schedules/:scheduleId/send-now"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/report-schedules/preview"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/restore"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/retention"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/return-authorizations/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/return-authorizations/:rmaId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/role-dashboards/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/roles"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/roles"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/roles/:uid"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/sales-reps/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/accept"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/assistant/turn"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/assistant/turn/:turnId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/commands"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/records/:collection"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/records/:collection/:recordId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/reject"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId/undo"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/batch"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/order"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/token"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/tools"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/tools/:tool"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn/:turnId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/memory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/memory/export"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/sandboxes/remembered"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/security/two-person"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/security/two-step"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/setup-complete"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/stages/"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/stages/"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/stages/sets"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/tags/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/tags/change"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/:taskId"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/:taskId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/watching"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/watching"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/tasks/watching/:watchId"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/tax-profiles/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/tax-returns/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/tax-returns/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/tax-returns/preview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/time/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/time/"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/:workspaceId/time/:entryId"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/time/:entryId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/time/invoiced"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/time/move"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/:workspaceId/time/rates"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/usage"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/usage/assistant-turns"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhook/plaid"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhook/stripe"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/:provider"
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/export"
+    }
+  ],
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -10613,6 +12311,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -10895,6 +12595,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -10970,6 +12671,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -11252,6 +12955,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -11327,6 +13031,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -11609,6 +13315,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -11684,6 +13391,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -11966,6 +13675,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -12041,6 +13751,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -12323,6 +14035,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -12398,6 +14111,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -12680,6 +14395,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -12755,6 +14471,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -13037,6 +14755,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -13112,6 +14831,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -13394,6 +15115,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -13469,6 +15191,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -13751,6 +15475,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -13826,6 +15551,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -14108,6 +15835,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -15091,6 +16819,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -15373,6 +17103,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -15448,6 +17179,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -15730,6 +17463,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -15805,6 +17539,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -16087,6 +17823,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -16162,6 +17899,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -16444,6 +18183,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -16519,6 +18259,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -16801,6 +18543,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -16876,6 +18619,8 @@
       "relatedTests": [
         "src/tests/a123-sales-rep-group-rates.test.tsx",
         "src/tests/acc1-give-access.test.ts",
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
         "src/tests/advance-payments.test.ts",
@@ -17158,6 +18903,7 @@
         "src/tests/security-sec0-keyring-rotation.test.ts",
         "src/tests/security-sec13-forbidden-status.test.ts",
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -22490,7 +24236,7 @@
       "operation": "invite.accept",
       "source": "src/server/commands/invites.ts",
       "line": 1,
-      "fingerprint": "e90b64bf6f6da73e726ba2f1d50509b5e109174072237e4a4a5e3cf3d56794e4",
+      "fingerprint": "25b04b130ee0998245cb0a1e7b9cca44f564fe3815d8012c952218a6099e29f6",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -26435,7 +28181,7 @@
       "operation": "workspace.applytemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26467,7 +28213,7 @@
       "operation": "workspace.importrecords",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26501,7 +28247,7 @@
       "operation": "workspace.invite",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26533,7 +28279,7 @@
       "operation": "workspace.savetemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26565,7 +28311,7 @@
       "operation": "workspace.scheduledeletion",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26599,7 +28345,7 @@
       "operation": "workspace.undoimport",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26633,7 +28379,7 @@
       "operation": "workspace.updaterole",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27643,7 +29389,7 @@
       "id": "cron-endpoint:src/server/jobs/jobRegistry.ts:'daily'#1",
       "kind": "cron-endpoint",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 40,
+      "line": 41,
       "operation": "'daily'",
       "fingerprint": "e837bd73b311a3d24d506219180051f14c5c707d4a3583bd7e0fd77c490a73eb",
       "policy": "job-privileged",
@@ -27679,6 +29425,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -27741,6 +29488,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -27803,6 +29551,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -27866,6 +29615,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -27929,6 +29679,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -27992,6 +29743,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28054,6 +29806,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28117,6 +29870,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28180,6 +29934,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28243,6 +29998,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28306,6 +30062,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28369,6 +30126,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28431,6 +30189,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28494,6 +30253,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28556,6 +30316,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28619,6 +30380,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28682,6 +30444,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28744,6 +30507,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28807,6 +30571,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28870,6 +30635,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28933,6 +30699,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -28996,6 +30763,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29059,6 +30827,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29122,6 +30891,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29185,6 +30955,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29248,6 +31019,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29311,6 +31083,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29374,6 +31147,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29434,6 +31208,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29496,6 +31271,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29558,6 +31334,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29621,6 +31398,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29684,6 +31462,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -29747,6 +31526,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/action-buttons.test.tsx",
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/aup01-branding-profiles.test.ts",
@@ -35256,10 +37036,277 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/platform-grants'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 209,
+      "operation": "app.get '/api/v1/admin/platform-grants'",
+      "fingerprint": "d6517e31611217835c5d5a8e63c4bdd28005e0bce584c35532ac7cad622e4c9a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/platform-grants'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 70,
+      "operation": "app.get '/api/v1/admin/users'",
+      "fingerprint": "fb20f47230135939119f717d46347ec04afd565f124058a91d62a205fd6fc6ca",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/users'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users/:userId'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 109,
+      "operation": "app.get '/api/v1/admin/users/:userId'",
+      "fingerprint": "2eb9eea3289beab0242428a669144ec853fa10bbef1645483a760cb7f09364e1",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/users/:userId'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users/:userId/identity'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 122,
+      "operation": "app.get '/api/v1/admin/users/:userId/identity'",
+      "fingerprint": "6e4e227bf8c9b8b57d5e8af25b2cf03ed7eab5949c92dea968cc486095366261",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/users/:userId/identity'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 223,
+      "operation": "app.post '/api/v1/admin/platform-grants'",
+      "fingerprint": "e6d2449f2ef7b39bf24c13d0be2320ec5b57ba56910bb2f7a15cf1437bcbf1f9",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/platform-grants'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants/:grantId/extend'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 274,
+      "operation": "app.post '/api/v1/admin/platform-grants/:grantId/extend'",
+      "fingerprint": "71e805724070be5daa671b5c447d19d80a1d3789e19b9919f0b635ed31b6fba1",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/platform-grants/:grantId/extend'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants/:grantId/revoke'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 260,
+      "operation": "app.post '/api/v1/admin/platform-grants/:grantId/revoke'",
+      "fingerprint": "1aaf5735c74ba9c22fe7a6709fc97178a14213dab97a571c940d8ebc60c8f62c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/platform-grants/:grantId/revoke'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/identity/reconcile'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 142,
+      "operation": "app.post '/api/v1/admin/users/:userId/identity/reconcile'",
+      "fingerprint": "7afb8785ef66a6d0128fe6462bd44aee1d4a41d26d98d145d18fed652e8ee1ae",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/users/:userId/identity/reconcile'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/reactivate'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 172,
+      "operation": "app.post '/api/v1/admin/users/:userId/reactivate'",
+      "fingerprint": "e7cf40c2ebda9877859d59533da059b4083289b79bd9d498c1b39e93f5a1355c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/users/:userId/reactivate'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/revoke-sessions'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 186,
+      "operation": "app.post '/api/v1/admin/users/:userId/revoke-sessions'",
+      "fingerprint": "7b7ce1813f28d73b737c996b3196000c05f7d347a502417c142bce343498c839",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/users/:userId/revoke-sessions'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "RevokeSessionsBody.parse",
+          "authAdmin.revokeRefreshTokens"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/suspend'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 157,
+      "operation": "app.post '/api/v1/admin/users/:userId/suspend'",
+      "fingerprint": "b9a5abefdf16398c0953ed75cd8fcfb528b52f3e8e97b8f6eee50437867ee5e9",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/users/:userId/suspend'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/audit-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 320,
+      "line": 322,
       "operation": "app.get \"/api/v1/admin/audit-logs\"",
       "fingerprint": "8eb17cfdefb4afa82fad235e9d54944fb4951c4bfc6b35c9c7db27872d9ff5bb",
       "policy": "route-unreviewed",
@@ -35283,7 +37330,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 344,
+      "line": 346,
       "operation": "app.get \"/api/v1/admin/error-logs\"",
       "fingerprint": "746a99efc60de69c211ba54dd67c7ef54dff65f5de2f95f0048f93dbf1f43ad0",
       "policy": "route-unreviewed",
@@ -35307,7 +37354,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/global-config\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 389,
+      "line": 391,
       "operation": "app.get \"/api/v1/admin/global-config\"",
       "fingerprint": "8661404fcd807a06d3270e63163f6a55bf3c445c89ac701a0ac641ebc6d302e6",
       "policy": "route-unreviewed",
@@ -35331,7 +37378,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/telemetry\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 39,
+      "line": 42,
       "operation": "app.get \"/api/v1/admin/telemetry\"",
       "fingerprint": "7eb36b80e16b48d59128e2fc79d06c05e22532c8abce0669baf5650f5db33a8f",
       "policy": "route-unreviewed",
@@ -35352,34 +37399,10 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/users\"#1",
-      "kind": "express-route",
-      "source": "src/server/routes/adminRoutes.ts",
-      "line": 206,
-      "operation": "app.get \"/api/v1/admin/users\"",
-      "fingerprint": "fe9563f8b8acba6f6124288fc29e2abf96ef6ed3a2813bfef2b0535b37f5e980",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "\"/api/v1/admin/users\"",
-        "middleware": [
-          "authenticate",
-          "requireAdmin"
-        ],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "relatedTests": [
-        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
-      ],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/integrity/orphan-scan\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 455,
+      "line": 457,
       "operation": "app.post \"/api/v1/admin/integrity/orphan-scan\"",
       "fingerprint": "105f266fb8be1a0037acff0b91e5953d05e6ed440718395628b3d0d068c95ee5",
       "policy": "route-unreviewed",
@@ -35403,7 +37426,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/recurring/process\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 362,
+      "line": 364,
       "operation": "app.post \"/api/v1/system/recurring/process\"",
       "fingerprint": "a53584061d415ce63aacc7ff712898e15f01bb4f04e0975aae81e08741735a6c",
       "policy": "route-unreviewed",
@@ -35426,7 +37449,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/telemetry/errors/digest\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 374,
+      "line": 376,
       "operation": "app.post \"/api/v1/system/telemetry/errors/digest\"",
       "fingerprint": "5f1328047e813c81ef8c2a6c3016d70479c1276358238d7317c2d9ab278ad6a4",
       "policy": "route-unreviewed",
@@ -35449,7 +37472,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/global-config\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 400,
+      "line": 402,
       "operation": "app.put \"/api/v1/admin/global-config\"",
       "fingerprint": "f0e66dc82233be24b9746e194f954bc24238bb0b8256042f4bf55d7346ec1797",
       "policy": "route-unreviewed",
@@ -35475,7 +37498,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/workspaces/:workspaceId\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 147,
+      "line": 150,
       "operation": "app.put \"/api/v1/admin/workspaces/:workspaceId\"",
       "fingerprint": "37d3c5aa78af00e41868bd7f8b3d687766946f6bccc97f1eee7388b63f47dafb",
       "policy": "route-unreviewed",
@@ -35501,9 +37524,9 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 226,
+      "line": 212,
       "operation": "app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]",
-      "fingerprint": "5a5b571c2a50db8f48dd71756e8019642e8e5510a7338f03d55b467a0e8f1049",
+      "fingerprint": "16eeb67801c1b04be9825c1e7ce5a39b361655db1e2260c1b4bc3b601a2ff010",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
@@ -35513,8 +37536,10 @@
           "requireAdmin"
         ],
         "guardCallCandidates": [
-          "authAdmin.setCustomUserClaims",
-          "deriveScopedOperationKey"
+          "assertPlatformAdminRoleAllowed",
+          "authAdmin.getUser",
+          "deriveScopedOperationKey",
+          "stagePlatformAdminRole"
         ],
         "pathResolution": "expression-needs-expansion",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -35528,9 +37553,9 @@
       "id": "express-route:src/server/routes/aiRoutes.ts:aiRouter.post \"/process\"#1",
       "kind": "express-route",
       "source": "src/server/routes/aiRoutes.ts",
-      "line": 68,
+      "line": 69,
       "operation": "aiRouter.post \"/process\"",
-      "fingerprint": "157637f69371528ecc8a7dd79ab4adda212047adac51fc645fee36896ebcc2e0",
+      "fingerprint": "373197aa2b075821cfdeb76b83261206bafc783dbdd51f93d49e874cbc2f37fd",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -36722,9 +38747,9 @@
       "id": "express-route:src/server/routes/brainRoutes.ts:app.post \"/api/v1/brain/analyze\"#1",
       "kind": "express-route",
       "source": "src/server/routes/brainRoutes.ts",
-      "line": 23,
+      "line": 24,
       "operation": "app.post \"/api/v1/brain/analyze\"",
-      "fingerprint": "cca44e1e946168b957ce06039a31bd4ca6259744d1a62fccdab1b72e59ad7c62",
+      "fingerprint": "a1caa2fd0b3d8d955f56e23acf685990bdfa904bc487ff6a0c6e23af7b25ab63",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -36749,7 +38774,7 @@
       "id": "express-route:src/server/routes/brainRoutes.ts:app.post \"/api/v1/brain/classify\"#1",
       "kind": "express-route",
       "source": "src/server/routes/brainRoutes.ts",
-      "line": 212,
+      "line": 213,
       "operation": "app.post \"/api/v1/brain/classify\"",
       "fingerprint": "e4e129410f435e80407d361fce3bfd37f8416e72d5df0f3bee8a1b2f7406148e",
       "policy": "route-unreviewed",
@@ -38080,9 +40105,9 @@
       "id": "express-route:src/server/routes/giveAccessRoutes.ts:app.post \"/api/v1/admin/give-access\"#1",
       "kind": "express-route",
       "source": "src/server/routes/giveAccessRoutes.ts",
-      "line": 169,
+      "line": 127,
       "operation": "app.post \"/api/v1/admin/give-access\"",
-      "fingerprint": "2f0760621849d9f91780ab351558b28ecf225b4ff9eb8453b339840eb6b7e303",
+      "fingerprint": "42e481d49ebda61c66fffcd58f3deef8cdc42f651b4ee7c4534380e38e630fe1",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -38094,7 +40119,6 @@
         "guardCallCandidates": [
           "GiveAccessSchema.parse",
           "authAdmin.getUserByEmail",
-          "authAdmin.setCustomUserClaims",
           "giveAccess"
         ],
         "pathResolution": "literal-local-path",
@@ -47976,6 +50000,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/pq3-hs256-callers.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -47988,7 +50013,7 @@
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:decodeProtectedHeader#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
-      "line": 197,
+      "line": 242,
       "operation": "decodeProtectedHeader",
       "fingerprint": "0c5499ac800261bda5cfa452a31c4ca061a4e26da077bb5d4d3b0f0d90a5968c",
       "policy": "outbound-unreviewed",
@@ -47997,6 +50022,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/pq3-hs256-callers.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -48009,7 +50035,7 @@
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:jwtVerify#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
-      "line": 202,
+      "line": 247,
       "operation": "jwtVerify",
       "fingerprint": "2ee5f4fddfd27ba782bd5ca723a522124ca63e50cb9053899475677dfcc5e126",
       "policy": "outbound-unreviewed",
@@ -48018,6 +50044,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/pq3-hs256-callers.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -48030,7 +50057,7 @@
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:jwtVerify#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
-      "line": 207,
+      "line": 252,
       "operation": "jwtVerify",
       "fingerprint": "3eafee071ec3cc4355226739476061c01245ea1ad4f27cc9a542c1ec73a4d3b2",
       "policy": "outbound-unreviewed",
@@ -48039,6 +50066,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/pq3-hs256-callers.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -48233,7 +50261,7 @@
       "id": "outbound-call-candidate:src/server/routes/brainRoutes.ts:genAI.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/brainRoutes.ts",
-      "line": 130,
+      "line": 131,
       "operation": "genAI.models.generateContent",
       "fingerprint": "1fad2e89a43ddfa2309a788e696bd7def389e339e6ac59f5c6ece0cfa1a71004",
       "policy": "outbound-unreviewed",
@@ -49147,7 +51175,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'assetReminders'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 70,
+      "line": 71,
       "operation": "'assetReminders'",
       "fingerprint": "e0ce74d6cf2f707f41162824dcde24dbc6b51ca90762821f0f72a06af79fda67",
       "policy": "job-privileged",
@@ -49168,7 +51196,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'bookAlerts'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 69,
+      "line": 70,
       "operation": "'bookAlerts'",
       "fingerprint": "716deaa12298125227957234d318462479fff268cf921ffd953fd2687af4d7a4",
       "policy": "job-privileged",
@@ -49189,7 +51217,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'errorDigest'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 63,
+      "line": 64,
       "operation": "'errorDigest'",
       "fingerprint": "6795d610ffbfef9820ed051c4ee0560390c0c86b177c587bc1ea615dd378fed5",
       "policy": "job-privileged",
@@ -49210,7 +51238,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'integrationSync'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 77,
+      "line": 78,
       "operation": "'integrationSync'",
       "fingerprint": "c5b9cf6c0d011685cdd1d05665f7c1ba110222da1117eeaf7586cc4435a085b4",
       "policy": "job-privileged",
@@ -49231,7 +51259,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'ledgerHealth'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 68,
+      "line": 69,
       "operation": "'ledgerHealth'",
       "fingerprint": "3ea7632341b254d2bcfbf6a1c7a15c1ffc5124519e58de42ba451156c1dcc1ce",
       "policy": "job-privileged",
@@ -49252,7 +51280,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'maintenance'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 58,
+      "line": 59,
       "operation": "'maintenance'",
       "fingerprint": "5d9799a361a108cd19bf5a036d932cb990f45ee786b0c4f48a22bb5e1360fe00",
       "policy": "job-privileged",
@@ -49273,7 +51301,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'notificationDigest'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 72,
+      "line": 73,
       "operation": "'notificationDigest'",
       "fingerprint": "0cdcd012d7ad65caee8c5f79991e88fd0859859caf171e27783e759da476a93a",
       "policy": "job-privileged",
@@ -49294,7 +51322,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'notifications'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 64,
+      "line": 65,
       "operation": "'notifications'",
       "fingerprint": "1922044c12b985aab5491763a2f446364be2cb6cc4c5fd9e98cce9106e5d617d",
       "policy": "job-privileged",
@@ -49315,7 +51343,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'outboxSweep'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 73,
+      "line": 74,
       "operation": "'outboxSweep'",
       "fingerprint": "dd6b85c22ef7915751b3e26c1946e48364ff65a42e805dd8ee968e2bafb9dab3",
       "policy": "job-privileged",
@@ -49334,10 +51362,31 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'platformGrantExpiry'#1",
+      "kind": "scheduled-job",
+      "source": "src/server/jobs/jobRegistry.ts",
+      "line": 81,
+      "operation": "'platformGrantExpiry'",
+      "fingerprint": "64dc4285078e3435cbf007d3b1e94becbbc9a113756faf011d074b8a3c181ed3",
+      "policy": "job-privileged",
+      "details": {
+        "id": "'platformGrantExpiry'",
+        "cron": "'daily'",
+        "run": "runDailyPlatformGrantExpiry"
+      },
+      "relatedTests": [
+        "src/tests/aud05-job-registry.test.ts",
+        "src/tests/job-schedule.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'recurring'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 59,
+      "line": 60,
       "operation": "'recurring'",
       "fingerprint": "ce3751c9b89bdfcecda5455b356cb4b939714fad98b4a7a93fe3f948bf8df1af",
       "policy": "job-privileged",
@@ -49359,7 +51408,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'reminders'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 65,
+      "line": 66,
       "operation": "'reminders'",
       "fingerprint": "9220ffc821e944f487bfd38fe34a28ddd61447fca349e8a1a4a55cd8b9829b34",
       "policy": "job-privileged",
@@ -49380,7 +51429,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'retention'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 78,
+      "line": 79,
       "operation": "'retention'",
       "fingerprint": "c7ea4ae9322eb3e8aaf16d9c8d45825f932340e57f30711c784e49df1d1297a8",
       "policy": "job-privileged",
@@ -49401,7 +51450,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'scheduledReports'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 67,
+      "line": 68,
       "operation": "'scheduledReports'",
       "fingerprint": "4904cfd3245eb5fe553637b11a4d330d24cf7cf6327b861d2be7ce34610b7884",
       "policy": "job-privileged",
@@ -49422,7 +51471,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'statements'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 66,
+      "line": 67,
       "operation": "'statements'",
       "fingerprint": "fe3626cf893a97f5907c4a9878debbbd2e4001f279593a0fb60430c59e34cdf1",
       "policy": "job-privileged",
@@ -49443,7 +51492,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'watches'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 71,
+      "line": 72,
       "operation": "'watches'",
       "fingerprint": "4da1bbc8d9d22bc5d5ddd41eab35b3e7ca9b843b377557ba34832cf4f3a8e28a",
       "policy": "job-privileged",
@@ -50629,1664 +52678,6 @@
       },
       "relatedTests": [],
       "evidence": "SOURCE_PATTERN"
-    }
-  ],
-  "runtimeRoutes": [
-    {
-      "method": "GET",
-      "path": "/api/activity-feed"
-    },
-    {
-      "method": "POST",
-      "path": "/api/ai/process"
-    },
-    {
-      "method": "GET",
-      "path": "/api/cron/daily"
-    },
-    {
-      "method": "POST",
-      "path": "/api/csp-report"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/csp-report/summary"
-    },
-    {
-      "method": "GET",
-      "path": "/api/csp-report/summary"
-    },
-    {
-      "method": "GET",
-      "path": "/api/health"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/balance-sheet"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/balance-sheet-by-label"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/budget-actual-periods"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/budget-vs-actual"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/by-label"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/cash-flow"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/explain"
-    },
-    {
-      "method": "POST",
-      "path": "/api/reports/explain"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/general-ledger"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/group-summary"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/inventory-details"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/party-aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/party-balances"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/payment-methods"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/pl"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/profit-and-loss"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/registry"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/registry/:reportId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/statement"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/stock-aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/reports/trial-balance"
-    },
-    {
-      "method": "POST",
-      "path": "/api/upload-bank-csv"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/archive"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/groups"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/account/groups"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/account/groups/:id"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/account/groups/:id"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/account/groups/:id/lines"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/account/groups/:id/rates"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/account/groups/:id/share"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/account/groups/:id/share/:uid"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/my-data"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/notification-email"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/account/notification-email"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/practice"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/recovery-codes"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/account/recovery-codes"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/account/recovery-codes/use"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/account/two-step"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/admin/audit-logs"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/admin/error-logs"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/admin/give-access"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/admin/global-config"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/admin/global-config"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/admin/integrity/orphan-scan"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/admin/telemetry"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/admin/users"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/admin/users/:userId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/admin/users/:userId/role"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/admin/workspaces/:workspaceId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/ai/process"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/audit/deep"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/audit/jobs/:job_id"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/auth/audit"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/auth/delete-account"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/auth/login-audits"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/auth/password-sign-in"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/auth/revoke-sessions"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/auth/sessions"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/auth/workspaces/:workspaceId/member-security"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/activity"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/asset-register"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/chart-exploration"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/closed-through"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/customer-gross-profit"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/customer-lifetime-value"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/depreciation-ledger"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/entry-query"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/entry-years"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/expense-by-category"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/general-ledger"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/income-by-source"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/item-group-margin"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/monthly-averages"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/profitability"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/purchase-trends"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/registration-threshold"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/sales-by-item"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/sales-trends"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/spread-waterfall"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/tag-breakdown"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/top-lines"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/balances/transactions-by-reference"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/bank/map"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/billing/checkout"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/billing/portal"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/billing/record-compute"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/billing/status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/billing/verify-session"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/brain/analyze"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/brain/classify"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/brain/classify-batch"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/commands/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/commands/:name"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/commands/:name"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/commands/:name/preview"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/consolidation/close-status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/consolidation/eliminate"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/currency/:endpoint"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/documents/:type/:id/pdf"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/documents/:type/:id/pdf"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/documents/:type/:id/post"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/documents/zip"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/email-events/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/forensics/anomaly-scan"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/fx/rate"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/fx/rates/:base"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/integrations"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/adjust"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/cogs"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/count"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/deliveries"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/inventory/deliveries/:deliveryId/note"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/deliveries/:deliveryId/undo"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/deliveries/returns"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/landed-cost/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/landed-cost/:entryId/undo"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/revalue"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/inventory/stock-closing"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/stock-closing"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/inventory/stock-policy"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/inventory/transfer"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/invites/:token"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/invites/:token/accept"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/invoices/public/:token"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/invoices/public/:token/pay"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/invoices/public/estimate/:token"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/invoices/public/estimate/:token/sign"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/invoices/public/portal/:token"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/keys/:keyId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/keys/provision"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/keys/revoke/:keyId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/label-transactions"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/lease/capitalize"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/lease/rent-roll"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/lease/trust-reconciliation"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/ledger"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/ledger"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/ledger/diagnostics"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/ledger/match"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/logs"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/amortization"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/depreciation"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/inventory/eoq"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/inventory/wac"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/kpi"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/temporal"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/math/valuation"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/metrics"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/metrics/summary"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/open-items/confirm"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/open-items/preview"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/openapi.json"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/:paymentId/apply"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/:paymentId/void"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/credits/apply"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/credits/auto-apply"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/credits/refund"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/deposits"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/payments/payout-run"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/payments/volume-summary"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/plaid/banks"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/plaid/create_link_token"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/plaid/disconnect"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/plaid/exchange_public_token"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/plaid/reconnected"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/plaid/sync"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/projects"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/projects"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/public/registration-status"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/public/status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/public/vendor-upload/:token"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/balance-sheet"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/balance-sheet-by-label"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/budget-actual-periods"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/budget-vs-actual"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/by-label"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/cash-flow"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/explain"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/reports/explain"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/general-ledger"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/group-summary"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/inventory-details"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/party-aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/party-balances"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/payment-methods"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/pl"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/profit-and-loss"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/registry"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/registry/:reportId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/statement"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/stock-aging"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/reports/trial-balance"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/repost/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/repost/queue"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/revenue/recognize"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/sandboxes/:sandboxId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/sandboxes/:sandboxId/commands"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/sandboxes/:sandboxId/records/:collection"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/sandboxes/:sandboxId/records/:collection/:recordId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/sandboxes/:sandboxId/steps"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/sandboxes/:sandboxId/steps/:stepId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/sandboxes/:sandboxId/steps/:stepId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/sandboxes/:sandboxId/steps/batch"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/sandboxes/:sandboxId/steps/order"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/sandboxes/:sandboxId/tools"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/sandboxes/:sandboxId/tools/:tool"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/schedule/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/support/tickets/:id/messages"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/support/tickets/:id/status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/system/recurring/process"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/system/telemetry/errors/digest"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/tax/:endpoint"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/tax/address-rate"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/telemetry/errors"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/transactions/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/transactions/:id"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/transactions/:id"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/:id/reverse"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/transactions/bank-lines/:id"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/bank-lines/:id/pay"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/bank-lines/:id/split"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/bank-lines/apply-rules"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/batch"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/batch-create"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/bulk"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/close-month"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/close-year"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/intercompany/post"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/migrate-dimensions"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/period-balances/rebuild"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/transactions/period-closings"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/recategorize"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/reconcile"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/reconciliation/clear"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/reconciliation/complete"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/reconciliation/match"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/transactions/reconciliation/status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/reset"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/revaluation/preview"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/revaluation/run"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/transactions/revaluation/undo"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/user/ai-key"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/user/ai-key"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/user/ai-key-status"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/webhooks"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/alerts"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/allocation-rules/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/apply-template"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/approval-delegate/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/disposal/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/disposal/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/in-service/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/in-service/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/transfer/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/assets/:assetId/transfer/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/attachments/:attachmentId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/audit-chain/verify"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/bills/:billId/spread"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/bills/:billId/spread/undo"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/branding-profiles/"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/branding/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/branding/preview"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/budget-control/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/cancel-deletion"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/chart-accounts/merge"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/chart-accounts/merge/preview"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/contacts/:side/:id"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/contacts/merge"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/customer-groups/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/emails/invoices/:invoiceId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/emails/log/:documentId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/emails/statements"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/entity-profiles/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/entry-links/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/entry-links/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/entry-links/:linkId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/estimates/:estimateId/sign-link/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/eu-reports/ec-sales-list"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/eu-reports/intrastat"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/export"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/facts/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/import-maps"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/import-records"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/import-records/:batchId/undo"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/incoming-events/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/invites"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/invites"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/invites/:inviteId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/spread"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/spread/undo"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/write-off"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/invoices/:invoiceId/write-off/reverse"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/journal-templates/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/journal-templates/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/journal-templates/:templateId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/members"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/members"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/members/:memberUid"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/modules"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/modules/records"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/next-number"
-    },
-    {
-      "method": "_ALL",
-      "path": "/api/v1/workspaces/:workspaceId/next-number"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/numbering/"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/numbering/:type"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/opening-balances"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/approve"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/payslips/:employeeId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/:payRunId/reject"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/approval"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/imports/"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/pay-runs/posting"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/payment-ledger/backfill"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/payment-types/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/periods/:month/balance-check"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/:month/close"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/:month/depreciation"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/:month/reopen"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/:month/sign-off"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/periods/close-steps"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/relock"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/periods/unlock"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/price-lists/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/queries/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/queries/:queryId/close"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/queries/:queryId/reply"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/receipt-follow-up/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/report-schedules/:scheduleId/send-now"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/report-schedules/preview"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/restore"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/retention"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/return-authorizations/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/return-authorizations/:rmaId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/role-dashboards/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/roles"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/roles"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/workspaces/:workspaceId/roles/:uid"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/sales-reps/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/accept"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/assistant/turn"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/assistant/turn/:turnId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/commands"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/records/:collection"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/records/:collection/:recordId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/reject"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId/undo"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/batch"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/order"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/token"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/tools"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/tools/:tool"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/assistant/turn/:turnId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/memory"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/memory/export"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/sandboxes/remembered"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/security/two-person"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/security/two-step"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/setup-complete"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/stages/"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/stages/"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/stages/sets"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/tags/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/tags/change"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/:taskId"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/:taskId"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/watching"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/watching"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/tasks/watching/:watchId"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/tax-profiles/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/tax-returns/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/tax-returns/"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/tax-returns/preview"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/time/"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/time/"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/v1/workspaces/:workspaceId/time/:entryId"
-    },
-    {
-      "method": "PATCH",
-      "path": "/api/v1/workspaces/:workspaceId/time/:entryId"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/time/invoiced"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/time/move"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/time/rates"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/usage"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/workspaces/:workspaceId/usage/assistant-turns"
-    },
-    {
-      "method": "POST",
-      "path": "/api/webhook/plaid"
-    },
-    {
-      "method": "POST",
-      "path": "/api/webhook/stripe"
-    },
-    {
-      "method": "POST",
-      "path": "/api/webhooks/:provider"
-    },
-    {
-      "method": "GET",
-      "path": "/api/workspaces/:workspaceId/export"
     }
   ]
 }

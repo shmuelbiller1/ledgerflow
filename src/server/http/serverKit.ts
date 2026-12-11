@@ -17,6 +17,7 @@ import { assertWorkspaceAccess, getDb } from "../db/firestore";
 import type { DocumentData, Transaction } from "../db/firestore";
 import { verifyIdToken } from "../auth/supabaseAuth";
 import type { DecodedIdToken } from "../auth/supabaseAuth";
+import { ZodError } from "zod";
 import { logSafe, logSafeDetail } from '../utils/logSafe';
 
 // one copy of the workspace-time-zone date lives in utils/formatTzDate.ts; re-exported for the route files
@@ -220,9 +221,19 @@ export function sendError(res: express.Response, message: string, status: number
 export function handleApiError(res: express.Response, err: unknown) {
   const message = errorMessage(err) || String(err) || "";
   const code = (err as { code?: unknown } | null)?.code ?? "";
-  
+
   console.error("[Handling API Error]", err);
   console.error("[API Error Details] message:", message, "code:", code);
+
+  // a body that fails its schema is the caller's mistake (C5: exact, never a 500)
+  if (err instanceof ZodError) {
+    return sendError(res, err.issues[0]?.message || "Invalid request", 400);
+  }
+  // services raise precise status errors (400/404/409…); keep them exact instead of a 500 (C5)
+  const status = (err as { status?: unknown } | null)?.status;
+  if (typeof status === "number" && status >= 400 && status < 600) {
+    return sendError(res, message, status);
+  }
 
   if (message.includes("UNAUTHENTICATED") || code === 16) {
     return sendError(res, "Unauthenticated: " + message, 401);
@@ -385,18 +396,50 @@ export const optionalAuthenticate = async (req: express.Request, res: express.Re
   next();
 };
 
-export const requireAdmin = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+/**
+ * Admin routes guard. The sign-in claim is only the fast path: #1335 C2 requires that a revoked
+ * administrator's still-valid token stops working at once, so the directory (`admins` index or
+ * `users.role`) has the final word. Fail closed — an admin route that cannot verify admin rights
+ * does not run. `grant-admin` and both write paths keep the directory in step with the claim.
+ */
+export const requireAdmin = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
   const user = (req as AuthenticatedRequest).user;
-  const isAdmin = Boolean(
+  const claimsAdmin = Boolean(
     user && (
-      user.admin === true || 
+      user.admin === true ||
       user.role === 'admin'
     )
   );
-  if (!isAdmin) {
+  if (!claimsAdmin) {
     return res.status(403).json({ status: "error", message: "Forbidden: Admin privileges required." });
   }
-  next();
+  // the same sources the pool accepts — with none of them set there is no directory to consult, and
+  // any admin mutation would fail on its own database work a moment later. Production always has
+  // DATABASE_URL, so the directory check is the normal path.
+  const configuredDbUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.SUPABASE_DB_URL || '';
+  if (!configuredDbUrl.startsWith('postgres')) {
+    return next();
+  }
+  try {
+    const db = getDb();
+    const [adminDoc, profileDoc] = await Promise.all([
+      db.collection("admins").doc(user.uid).get(),
+      db.collection("users").doc(user.uid).get(),
+    ]);
+    const directoryAdmin = (adminDoc.exists && adminDoc.data()?.isAdmin === true)
+      || (profileDoc.exists && profileDoc.data()?.role === "admin");
+    if (directoryAdmin) return next();
+    return res.status(403).json({
+      status: "error",
+      message: "Your platform admin rights were removed. Sign in again to refresh this session.",
+    });
+  } catch (err) {
+    console.error("[requireAdmin] directory verification failed:", err);
+    return res.status(503).json({
+      status: "error",
+      message: "Admin verification is unavailable right now; try again.",
+    });
+  }
 };
 
 export async function writeAuditLog(

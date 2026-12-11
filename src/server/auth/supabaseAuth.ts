@@ -15,7 +15,7 @@ import { SIGNIN_TOKEN_ALGORITHMS } from './signingPolicy';
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify } from 'jose';
 import type { JWTPayload, JWTVerifyGetKey } from 'jose';
 import { SUPABASE_PROJECT as supabaseConfig } from '../../config/supabaseProject';
-import { getDb } from '../db/firestore';
+import { getDb, FirestoreError } from '../db/firestore';
 import { trimEndChar } from '../../lib/textShape';
 
 // Same as firebase-admin's DecodedIdToken: routes read extra claims directly.
@@ -127,6 +127,51 @@ export async function hasVerifiedAuthenticator(uid: string, opts: { fresh?: bool
 const LIVE_SESSION_TTL_MS = 5_000;
 const liveSessionCache = new Map<string, { uid: string; until: number }>();
 
+// #1335 E3: a suspended person's tokens stop working even before they expire. The ban lives on the
+// auth row (`banned_until`, set by setUserBanned); the answer is cached for 30 seconds only, and the
+// suspension path also deletes the person's sessions, which the check above refuses at once.
+const BANNED_TTL_MS = 30_000;
+const bannedCache = new Map<string, { banned: boolean; until: number }>();
+
+/** Whether the auth provider has this account suspended (banned). Missing rows are not banned. */
+export async function authUserBanned(uid: string): Promise<boolean> {
+  const hit = bannedCache.get(uid);
+  if (hit && hit.until > Date.now()) return hit.banned;
+  let banned: boolean;
+  try {
+    const result = await getDb().pool.query<{ banned: boolean }>(
+      'select coalesce(banned_until > now(), false) as banned from auth.users where id = $1::uuid and deleted_at is null',
+      [uid]);
+    banned = result.rows[0]?.banned === true;
+  } catch (err) {
+    // No database configured at all (middleware-boundary environments): there is no ban to consult.
+    // A real database error propagates, like the other per-token checks in this file.
+    if (!(err instanceof FirestoreError && err.code === 14)) throw err;
+    return false;
+  }
+  if (bannedCache.size > 10_000) bannedCache.clear();
+  bannedCache.set(uid, { banned, until: Date.now() + BANNED_TTL_MS });
+  return banned;
+}
+
+/** Suspend or reactivate at the auth provider: new sign-ins and outstanding tokens are refused (E3). */
+async function setUserBanned(uid: string, banned: boolean): Promise<void> {
+  if (!UUID.test(uid)) throw notFound(`uid ${uid}`);
+  const result = await getDb().pool.query(
+    `update auth.users
+        set banned_until = case when $2::boolean then now() + interval '100 years' else null end,
+            updated_at = now()
+      where id = $1::uuid`,
+    [uid, banned]);
+  if (result.rowCount === 0) throw notFound(`uid ${uid}`);
+  bannedCache.delete(uid);
+}
+
+/** Forget a cached ban answer immediately (after a suspend/reactivate write). */
+export function forgetBannedUser(uid: string): void {
+  bannedCache.delete(uid);
+}
+
 async function sessionStillSignedIn(uid: string, sessionId: string): Promise<boolean> {
   const hit = liveSessionCache.get(sessionId);
   if (hit && hit.uid === uid && hit.until > Date.now()) return true;
@@ -220,6 +265,11 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
 
   if (typeof payload.session_id === 'string' && !(await sessionStillSignedIn(payload.sub, payload.session_id))) {
     throw new AuthError('auth/session-revoked', 'This device was signed out; sign in again');
+  }
+
+  // #1335 E3: a suspended account cannot keep using an unexpired token.
+  if (await authUserBanned(payload.sub)) {
+    throw new AuthError('auth/user-disabled', 'This account has been suspended by the platform team');
   }
 
   const appMeta = (payload.app_metadata || {}) as Record<string, unknown>;
@@ -379,4 +429,7 @@ export const authAdmin = {
   setCustomUserClaims,
   revokeRefreshTokens,
   deleteUser,
+  setUserBanned,
+  authUserBanned,
+  forgetBannedUser,
 };

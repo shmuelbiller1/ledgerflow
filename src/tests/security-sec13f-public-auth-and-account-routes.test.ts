@@ -69,6 +69,18 @@ import {
 } from './helpers/sec13RouteMatrix';
 
 async function mintAnonJwt(uid: string, admin = false): Promise<string> {
+  const configuredDbUrl = process.env.LF_TEST_DATABASE_URL || process.env.DATABASE_URL || '';
+  if (admin && configuredDbUrl.startsWith('postgres')) {
+    // #1335 C2: admin rights are verified against the directory — the fixture writes the rows a
+    // real administrator has (fixed uid, so repeated runs merge instead of accumulating).
+    try {
+      const { getDb } = await import('../server/db/firestore');
+      const now = new Date().toISOString();
+      const db = getDb();
+      await db.collection('users').doc(uid).set({ uid, email: `${uid}@sec13.test`, role: 'admin', updatedAt: now }, { merge: true });
+      await db.collection('admins').doc(uid).set({ uid, email: `${uid}@sec13.test`, isAdmin: true, updatedAt: now }, { merge: true });
+    } catch { /* no usable database: the claims fast path is the only path */ }
+  }
   return new SignJWT({
     is_anonymous: true,
     aal: 'aal2',

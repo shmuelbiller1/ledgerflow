@@ -52,10 +52,12 @@ export async function chargeUsageAndTrace(params: ChargeUsageParams): Promise<Ch
     wsData = wsDoc.data() || {};
   }
 
-  // #1335 A3: charges follow the one bypass answer (legacy flag or an active covering grant)
+  // #1335 A3: charges follow the one bypass answer (legacy flag or an active covering grant).
+  // BOTH branches pass it explicitly: a stale `bypassBilling: true` mirror left behind by an
+  // expired grant must not zero the charge while the resolver says billing applies (review P1).
   const bypassed = await workspaceBillingBypassed(db, wsData, workspaceId);
   const { credits: weightScore, cents: deltaCents } = calculateWorkspaceCharges(
-    bypassed ? { ...wsData, bypassBilling: true } : wsData, baseWeight, baseCents, isCustomKeyUsed);
+    { ...wsData, bypassBilling: bypassed }, baseWeight, baseCents, isCustomKeyUsed);
 
   const usedCents = typeof wsData.apiQuotaTotalCentsUsed === 'number' ? wsData.apiQuotaTotalCentsUsed : 0;
   const hardness = typeof wsData.computeHardnessScore === 'number' ? wsData.computeHardnessScore : 0;

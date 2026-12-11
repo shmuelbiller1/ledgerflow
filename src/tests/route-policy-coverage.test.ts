@@ -230,6 +230,10 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
         parentFile: 'adminRoutes.ts',
         mountCheck: 'registerGiveAccessRoutes(app)',
       },
+      'adminDirectoryRoutes.ts': {
+        parentFile: 'adminRoutes.ts',
+        mountCheck: 'registerAdminDirectoryRoutes(app)',
+      },
       'documentPostRoutes.ts': {
         parentFile: 'documentRoutes.ts',
         mountCheck: 'documentRouter.use(documentPostRouter)',

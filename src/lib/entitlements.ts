@@ -36,8 +36,8 @@
  *    disagree with the grant records the *grants* win and the disagreement is reported in
  *    `discrepancies` — surfaced, not hidden (C5).
  * 5. **Expiry and revocation**: `expiresAt <= now` or `status !== 'active'` makes a grant inert,
- *    whatever the mirror still says. Multiple grants: any covering active grant bypasses billing;
- *    the reported grant is the one that lasts longest (latest `expiresAt`, then newest).
+ *    whatever the mirror still says. With several grants, every covering active grant bypasses
+ *    billing; the reported grant is the one that lasts longest (latest `expiresAt`, then newest).
  * 6. **Plan without a grant** comes from the workspace `plan` field — written by Stripe (paid) or
  *    by an explicit audited plan override; `planSource` says which.
  * 7. **No invented defaults**: a workspace with nothing set resolves to the Free plan with no
@@ -89,12 +89,30 @@ export function grantPlanLevel(level: PlatformGrantLevel | undefined): PlanId | 
   return null;
 }
 
-/** A grant counts only while active and unexpired (A5: expiry is part of the record). */
+/**
+ * A grant counts only while active and unexpired (A5: expiry is part of the record).
+ * A malformed nonempty expiry is treated as **inactive**, never as "no expiry": a corrupted
+ * legacy/imported record must not silently become indefinite access (review P2).
+ */
 export function platformGrantActive(grant: Pick<PlatformGrantRecord, 'status' | 'expiresAt'>, now: Date): boolean {
   if (grant.status !== 'active') return false;
   if (!grant.expiresAt) return true;
   const end = Date.parse(grant.expiresAt);
-  return Number.isFinite(end) ? end > now.getTime() : true;
+  return Number.isFinite(end) && end > now.getTime();
+}
+
+/** Plan rank for choosing the strongest complimentary grant when several cover one workspace. */
+const PLAN_RANK: Record<string, number> = { free: 0, growth: 1, pro: 2, enterprise: 3 };
+
+/** The strongest plan meter among the given covering grants (null when none is complimentary). */
+export function bestGrantPlan(grants: PlatformGrantRecord[]): PlanId | null {
+  let best: PlanId | null = null;
+  for (const g of grants) {
+    if (g.kind !== 'complimentary') continue;
+    const plan = grantPlanLevel(g.level);
+    if (plan && (!best || PLAN_RANK[plan] > PLAN_RANK[best])) best = plan;
+  }
+  return best;
 }
 
 /** Does this grant cover that workspace of that owner? Future workspaces are covered by scope. */
@@ -174,7 +192,9 @@ function paidFacts(ws: EntitlementWorkspaceInput): PaidSubscriptionFacts {
     subscribed: Boolean(subscriptionId),
     subscriptionId,
     status: str(ws.subscriptionStatus),
-    subscriptionPlan: str(ws.subscriptionPlan) || (subscriptionId ? str(ws.plan) : null),
+    // Only the field the Stripe lifecycle writes is authoritative: `plan` is the effective meter
+    // and a grant may have raised it, so falling back to it would report the grant plan as Stripe's.
+    subscriptionPlan: str(ws.subscriptionPlan),
     planEndsAt: str(ws.planEndsAt),
     paymentStatus: str(ws.paymentStatus),
   };
@@ -196,7 +216,7 @@ export function resolveEffectiveEntitlement(
   const suspended = ws.accountStatus === 'suspended';
   if (suspended) sources.push('account suspended by a platform operator');
 
-  // The covering grants, longest-lasting first: any one of them bypasses billing (A3.5).
+  // The covering grants, longest-lasting first — each one of them bypasses billing (A3.5).
   const covering = ownerGrants
     .filter(g => platformGrantCoversWorkspace(g, { uid: ws.uid, id: ws.id }, now))
     .sort((a, b) => {
@@ -205,6 +225,13 @@ export function resolveEffectiveEntitlement(
       return bx - ax || (b.grantedAt || '').localeCompare(a.grantedAt || '');
     });
   const grant = covering[0] || null;
+
+  // A corrupted expiry is inert, but never silently (review P2): surface it.
+  for (const g of ownerGrants) {
+    if (g.status === 'active' && g.expiresAt && !Number.isFinite(Date.parse(g.expiresAt))) {
+      discrepancies.push(`grant ${g.id} has a malformed expiry (${g.expiresAt}) and is treated as inactive`);
+    }
+  }
 
   // Mirror disagreement detection (C5): the stored bypass flag vs. the grant records.
   const mirrorSaysBypass = ws.bypassBilling === true;
@@ -224,18 +251,37 @@ export function resolveEffectiveEntitlement(
     discrepancies.push('workspace has legacy bypassBilling with no grant record (pre-#1335 access)');
   }
 
-  const billingBypassed = grant ? true : (mirrorSaysBypass && !mirrorExpired && !mirrorGrantId);
-  const tester = Boolean(grant && grant.kind === 'tester');
+  // The expected mirror is the deciding grant's: flag, id and expiry must all match it (C5).
+  if (grant) {
+    if (!mirrorSaysBypass) {
+      discrepancies.push(`active grant ${grant.id} covers this workspace but the bypass mirror is off`);
+    } else if (!mirrorGrantId) {
+      discrepancies.push(`bypass mirror is on without the grant id of the deciding grant ${grant.id}`);
+    } else if (mirrorGrantId !== grant.id) {
+      discrepancies.push(`bypass mirror follows grant ${mirrorGrantId} while grant ${grant.id} decides access`);
+    } else {
+      const expectedUntil = grant.expiresAt ?? null;
+      if ((mirrorUntil || null) !== expectedUntil) {
+        discrepancies.push(`bypass mirror expires at ${mirrorUntil || 'never'} but grant ${grant.id} ends at ${expectedUntil || 'never'}`);
+      }
+    }
+  }
 
-  // Plan meter: a complimentary grant raises it; otherwise the stored plan stands.
+  const billingBypassed = grant ? true : (mirrorSaysBypass && !mirrorExpired && !mirrorGrantId);
+  // The tester label follows every active covering grant, not just the one that decides access:
+  // a permanent complimentary grant may win the tie-break while a tester grant still applies.
+  const tester = covering.some(g => g.kind === 'tester');
+
+  // Plan meter: the strongest complimentary grant raises it; otherwise the stored plan stands.
   let effectivePlan: PlanId;
   let planSource: EffectiveEntitlement['planSource'];
-  const grantPlan = grant && grant.kind === 'complimentary' ? grantPlanLevel(grant.level) : null;
+  const grantPlan = bestGrantPlan(covering);
   const storedPlan = planFor(str(ws.plan) || undefined).id;
   if (grantPlan) {
     effectivePlan = grantPlan;
     planSource = 'platform_grant';
-    sources.push(`complimentary grant ${grant!.id} (${grant!.level})`);
+    const sourceGrant = covering.find(g => g.kind === 'complimentary' && grantPlanLevel(g.level) === grantPlan);
+    sources.push(`complimentary grant ${sourceGrant?.id ?? grant?.id ?? 'unknown'} (${grantPlan})`);
   } else if (grant) {
     effectivePlan = storedPlan;
     planSource = 'platform_grant';

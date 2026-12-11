@@ -1,0 +1,311 @@
+import express from 'express';
+import { z } from 'zod';
+import { authenticate, requireAdmin, handleApiError, sendError } from '../http/serverKit';
+import type { AuthenticatedRequest } from '../http/serverKit';
+import { getDb } from '../db/firestore';
+import { authAdmin } from '../auth/supabaseAuth';
+import { writeServerAuditLog } from '../services/auditLogService';
+import {
+  directoryUserDetail,
+  listDirectoryUsers,
+} from '../services/adminDirectoryService';
+import {
+  createPlatformGrant,
+  extendPlatformGrant,
+  listPlatformGrants,
+  revokePlatformGrant,
+} from '../services/platformGrantService';
+import {
+  adminIdentityStatus,
+  reactivatePlatformUser,
+  reconcileAdminIdentity,
+  suspendPlatformUser,
+} from '../services/adminIdentityService';
+
+/**
+ * The rest of the one admin directory (#1335 B1–B4, C1, E1–E3, E5, E7, E8): the read side
+ * (complete directory with search/filters/keyset paging, per-user detail with drift, identity
+ * status) and the reviewed lifecycle/grant operations. Every write goes through the shared
+ * services — this file only validates input, resolves the actor/target and shapes responses, so
+ * the panel, the routes and the enforcement gates cannot disagree (C1).
+ */
+
+const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PLAN_IDS = ['free', 'growth', 'pro', 'enterprise'] as const;
+
+const reasonField = z.string().trim().min(8, 'A reason of at least 8 characters is required');
+
+const SuspendBody = z.object({ reason: reasonField });
+const RevokeSessionsBody = z.object({ reason: reasonField });
+
+const GrantCreateBody = z.object({
+  email: z.string().trim().toLowerCase().email().optional(),
+  uid: z.string().trim().optional(),
+  kind: z.enum(['tester', 'complimentary']),
+  level: z.enum(['full']).optional(),
+  scope: z.enum(['all_owned_workspaces', 'selected_workspaces']).default('all_owned_workspaces'),
+  workspaceIds: z.array(z.string().min(1)).optional(),
+  durationDays: z.number().int().min(1).max(3650).optional(),
+  expiresAt: z.string().datetime().optional(),
+  reason: reasonField,
+  purpose: z.string().trim().max(500).optional(),
+}).superRefine((val, ctx) => {
+  if (!val.email && !val.uid) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['email'], message: 'Provide the email or user id of the person' });
+  }
+  if (val.scope === 'selected_workspaces' && !(val.workspaceIds && val.workspaceIds.length > 0)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['workspaceIds'], message: 'Select at least one workspace' });
+  }
+  if (val.kind === 'complimentary' && !val.level) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['level'], message: 'A complimentary grant needs its level (full)' });
+  }
+});
+
+const GrantExtendBody = z.object({ expiresAt: z.string().datetime(), reason: reasonField });
+const GrantRevokeBody = z.object({ reason: reasonField });
+
+export function registerAdminDirectoryRoutes(app: express.Express): void {
+  // B1/E1: the complete directory — search, filters, stable keyset paging, counts, orphans listed
+  // with an explicit state instead of being silently omitted.
+  app.get('/api/v1/admin/users', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const db = getDb();
+      const roleParam = String(req.query.role || '');
+      const statusParam = String(req.query.status || '');
+      const grantParam = String(req.query.grant || '');
+      const planParam = String(req.query.plan || '');
+      if (roleParam && roleParam !== 'admin' && roleParam !== 'client') return sendError(res, 'Invalid role filter', 400);
+      if (statusParam && statusParam !== 'active' && statusParam !== 'suspended') return sendError(res, 'Invalid status filter', 400);
+      if (grantParam && grantParam !== 'active' && grantParam !== 'none') return sendError(res, 'Invalid grant filter', 400);
+      if (planParam && !(PLAN_IDS as readonly string[]).includes(planParam)) return sendError(res, 'Invalid plan filter', 400);
+      const limitRaw = Number(req.query.limit ?? 50);
+      if (!Number.isFinite(limitRaw) || limitRaw < 1 || limitRaw > 100) return sendError(res, 'limit must be between 1 and 100', 400);
+      const startAfter = typeof req.query.startAfter === 'string' && req.query.startAfter ? req.query.startAfter : undefined;
+
+      const page = await listDirectoryUsers(db, {
+        search: typeof req.query.search === 'string' ? req.query.search : undefined,
+        role: (roleParam || undefined) as 'admin' | 'client' | undefined,
+        status: (statusParam || undefined) as 'active' | 'suspended' | undefined,
+        grant: (grantParam || undefined) as 'active' | 'none' | undefined,
+        plan: (planParam || undefined) as typeof PLAN_IDS[number] | undefined,
+        limit: limitRaw,
+        startAfter,
+      });
+      const countRow = await db.pool.query<{ profiles: string }>('select count(*)::text as profiles from public."users"');
+      res.json({
+        status: 'success',
+        users: page.users,
+        orphaned: page.orphaned,
+        counts: { profiles: Number(countRow.rows[0]?.profiles || 0), orphaned: page.orphaned.length },
+        ...(page.nextStartAfter ? { nextStartAfter: page.nextStartAfter } : {}),
+      });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // B2/E7/E8/E9: one person's identity, role, grants, workspaces, effective entitlements and the
+  // drift between sources. Deliberately carries no transactions or private customer documents.
+  app.get('/api/v1/admin/users/:userId', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params as Record<string, string>;
+      if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
+      const detail = await directoryUserDetail(getDb(), userId);
+      if (!detail) return sendError(res, 'No account uses this id', 404);
+      res.json({ status: 'success', data: detail });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // C2: show claims/profile/index agreement; reconcile repairs the claim projection only.
+  app.get('/api/v1/admin/users/:userId/identity', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params as Record<string, string>;
+      if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
+      const status = await adminIdentityStatus(getDb(), userId);
+      const directoryAdmin = status.role === 'admin' || status.index;
+      res.json({
+        status: 'success',
+        data: {
+          ...status,
+          directoryAdmin,
+          claimSyncNeeded: status.claim !== directoryAdmin,
+          needsReview: !status.consistent,
+        },
+      });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post('/api/v1/admin/users/:userId/identity/reconcile', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params as Record<string, string>;
+      if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
+      const authReq = req as AuthenticatedRequest;
+      const result = await reconcileAdminIdentity(getDb(),
+        { uid: authReq.user.uid, email: authReq.user.email || '' }, userId);
+      res.json({ status: 'success', data: result });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // E3/E5: reviewed suspend/reactivate with session + token enforcement, and standalone session
+  // revocation for compromised-account containment. Suspension never touches books or data.
+  app.post('/api/v1/admin/users/:userId/suspend', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params as Record<string, string>;
+      if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
+      const body = SuspendBody.parse(req.body);
+      const authReq = req as AuthenticatedRequest;
+      const target = await resolveTarget(userId);
+      const result = await suspendPlatformUser(getDb(),
+        { uid: authReq.user.uid, email: authReq.user.email || '' }, target, body.reason);
+      res.json({ status: 'success', data: result });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post('/api/v1/admin/users/:userId/reactivate', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params as Record<string, string>;
+      if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
+      const authReq = req as AuthenticatedRequest;
+      const target = await resolveTarget(userId);
+      const result = await reactivatePlatformUser(getDb(),
+        { uid: authReq.user.uid, email: authReq.user.email || '' }, target);
+      res.json({ status: 'success', data: result });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post('/api/v1/admin/users/:userId/revoke-sessions', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params as Record<string, string>;
+      if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
+      const body = RevokeSessionsBody.parse(req.body);
+      const authReq = req as AuthenticatedRequest;
+      if (userId === authReq.user.uid) return sendError(res, 'You cannot revoke your own sessions from this screen', 400);
+      const db = getDb();
+      const target = await resolveTarget(userId);
+      await authAdmin.revokeRefreshTokens(userId);
+      await writeServerAuditLog({
+        workspaceId: 'system', uid: authReq.user.uid, email: authReq.user.email || '',
+        action: 'AUTH_SESSIONS_REVOKED', entityType: 'user', entityId: userId,
+        details: { description: `Revoked all sessions for ${target.email || userId}: ${body.reason}`, before: null, after: null },
+      }, { db });
+      res.json({ status: 'success', data: { uid: userId, revoked: true } });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // B3/D2: the grant ledger — list, create (explicit scope and expiry), revoke, extend. The
+  // service validates scope against ownership at commit and reports zero-workspace outcomes.
+  app.get('/api/v1/admin/platform-grants', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const db = getDb();
+      const uid = typeof req.query.uid === 'string' && req.query.uid ? req.query.uid : undefined;
+      if (uid && !USER_ID.test(uid)) return sendError(res, 'Invalid user id', 400);
+      const includeEnded = String(req.query.includeEnded || '') === 'true';
+      let grants = await listPlatformGrants(db, uid);
+      if (!includeEnded) grants = grants.filter(g => g.status === 'active');
+      res.json({ status: 'success', data: grants.slice(0, 200) });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post('/api/v1/admin/platform-grants', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const body = GrantCreateBody.parse(req.body);
+      const authReq = req as AuthenticatedRequest;
+      const db = getDb();
+      const target = body.uid
+        ? await resolveTarget(body.uid)
+        : await resolveTargetByEmail(body.email!);
+      if (!target) return sendError(res, 'No account uses this email', 404);
+
+      let expiresAt: string | null = null;
+      if (body.durationDays) {
+        // whole days in UTC (the ISO scale) — no calendar arithmetic the quality ratchet forbids
+        expiresAt = new Date(Date.now() + body.durationDays * 86_400_000).toISOString();
+      } else if (body.expiresAt) {
+        expiresAt = new Date(body.expiresAt).toISOString();
+      }
+
+      const result = await createPlatformGrant(db,
+        { uid: authReq.user.uid, email: authReq.user.email || '' },
+        {
+          uid: target.uid,
+          email: target.email || '',
+          kind: body.kind,
+          ...(body.level ? { level: body.level } : {}),
+          scope: body.scope,
+          ...(body.scope === 'selected_workspaces' ? { workspaceIds: body.workspaceIds } : {}),
+          reason: body.reason,
+          ...(body.purpose ? { purpose: body.purpose } : {}),
+          expiresAt,
+        });
+      res.json({ status: 'success', data: result });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post('/api/v1/admin/platform-grants/:grantId/revoke', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const { grantId } = req.params as Record<string, string>;
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(grantId)) return sendError(res, 'Invalid grant id', 400);
+      const body = GrantRevokeBody.parse(req.body);
+      const authReq = req as AuthenticatedRequest;
+      const result = await revokePlatformGrant(getDb(),
+        { uid: authReq.user.uid, email: authReq.user.email || '' }, grantId, body.reason);
+      res.json({ status: 'success', data: result });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post('/api/v1/admin/platform-grants/:grantId/extend', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const { grantId } = req.params as Record<string, string>;
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(grantId)) return sendError(res, 'Invalid grant id', 400);
+      const body = GrantExtendBody.parse(req.body);
+      const authReq = req as AuthenticatedRequest;
+      const result = await extendPlatformGrant(getDb(),
+        { uid: authReq.user.uid, email: authReq.user.email || '' },
+        grantId, new Date(body.expiresAt).toISOString(), body.reason);
+      res.json({ status: 'success', data: result });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+}
+
+/** Directory identity for a user id: profile first, auth row as the fallback (E1: never invented). */
+async function resolveTarget(userId: string): Promise<{ uid: string; email: string }> {
+  const db = getDb();
+  const profile = await db.collection('users').doc(userId).get();
+  const profileEmail = profile.exists ? String(profile.data()?.email || '') : '';
+  try {
+    const authUser = await authAdmin.getUser(userId);
+    return { uid: userId, email: profileEmail || authUser.email || '' };
+  } catch {
+    return { uid: userId, email: profileEmail };
+  }
+}
+
+async function resolveTargetByEmail(email: string): Promise<{ uid: string; email: string } | null> {
+  try {
+    const user = await authAdmin.getUserByEmail(email);
+    return { uid: user.uid, email };
+  } catch (err) {
+    if ((err as { code?: string })?.code === 'auth/user-not-found') return null;
+    throw err;
+  }
+}
