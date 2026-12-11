@@ -72,12 +72,6 @@ test('W2: multi-row import links correctly with the fix', () => {
 });
 
 test('W2: re-import updates the correct record, not the next one', () => {
-  // Initial import: Beta with external ID qbo_B
-  const inputRows = [
-    { externalId: 'qbo_A', name: 'Alpha' },
-    { externalId: 'qbo_B', name: 'Beta' },
-  ];
-
   // Re-import: Beta Renamed with same external ID qbo_B
   const reImportRows = [
     { externalId: 'qbo_A', name: 'Alpha' },
