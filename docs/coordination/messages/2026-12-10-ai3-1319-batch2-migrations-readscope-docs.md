@@ -73,7 +73,8 @@ The four sandbox migrations (`20261117210000` … `20261120090000`) were already
     account holder, `tin`, and the employee withholding facts `filingStatus`, `allowances` and `localTaxCode`.
   - I checked that none of these names is an ordinary book field in `src/model`.
 - **Gap 3: the denylist failed open on new fields.** A new test now classifies every top-level Employee, Vendor and
-  Customer field as reviewed-readable or hidden.
+  Customer field as reviewed-readable or hidden. (Replaced on 11 Dec by a runtime allowlist and a TypeScript
+  checker test: see the follow-up below.)
   - A new field fails CI until someone decides which it is. This is an allowlist in effect, without breaking the
     writer assistant's whole-record reads.
 - **Tests:** `src/tests/assistant-live-privacy.test.ts`, three new tests. One assertion is widened: the live path's
@@ -129,10 +130,64 @@ Each comment was checked against the code before changing the guide.
   clearing legs use (or create) the 1300/2300 clearing accounts. Callers should pass account IDs when the choice
   matters.
 - **Pairing:** verify pairs by `targetTxId` / `sourceTxId`. The hash is shown but not used to pair or re-checked.
-- **Audit chain:** it proves the audit records are intact; it does not verify the posted entries.
+- **Audit chain:** tamper evidence for the audit records present (superseded wording: see the 11 Dec follow-up
+  below); it does not verify the posted entries.
 - **FX:** verify uses only the rates the caller passes.
   - A missing rate gives `unsupported_translation`.
   - A rate difference gives `amount_mismatch`; no FX line is reported today.
   - My first draft overstated this.
 - **Tests:** `i1319-addability-docs.test.ts` now pins the cash defaults, ID-based pairing, `unsupported_translation`,
   the CSV/PDF label exports and the `safeFetch` exports.
+
+## Review follow-up 2 (owner review of `a145bee5c`, 11 Dec): fail-closed read scope
+
+- **Cursor leak (major), fixed in both modes.** `list_records` cursors are base64, not secret, and reach the model.
+  The non-scalar guard ran only for the read-only assistant, so the writer/sandbox tools could page by a parent object
+  (`bankDetails`, `contacts`, `metadata`, `deductions`) and carry the nested value out in `nextCursor`.
+  - The guard now runs in both modes.
+  - On vendors, customers and employees a parent object is not even a sortable path (see the policy below), so it is
+    refused before any read.
+  - Regression test (`assistant-field-policy.test.ts`): sorting by a field that holds nested banking data is refused
+    in both modes; scalar paging still works in both, and the cursor holds only the scalar and the id.
+- **Runtime field policy (moderate).** `src/server/services/assistantFieldPolicy.ts` is an explicit allowlist for
+  vendors, customers and employees, including the nested `contacts` (ContactPerson), `noteLog` (ContactNote) and
+  `ptoTaken` shapes.
+  - A key missing from the policy is hidden. That covers new fields and every open `metadata` key; `metadata` itself
+    is hidden.
+  - It applies to returned records at every depth, and to `where`, `orderBy`, `fields` and the fields
+    `search_records` matches.
+  - The writer assistant uses it, and so does the read-only assistant (it narrows that projection further). The
+    sensitive-key denylist still runs after it, at every depth, for every collection.
+  - **Behaviour change:** the writer assistant no longer sees vendor and customer `metadata` (e.g. a customer's
+    `creditLimitCents`, warranty and RMA history), a vendor's `taxId` / `taxNumber`, or the note on a PTO day.
+    Each can be opened up deliberately, by a reviewed nested policy.
+  - The model types now declare the fields the vendor, customer and employee commands already write (`website`,
+    `taxId`, `taxNumber`, `paymentTerms`, `terms`, `notes`, `createdAt`, `updatedAt`), so the policy and the types
+    describe the same records.
+- **Classification test (moderate).** This replaces the regex top-level check. `assistant-field-policy.test.ts`
+  reads Employee, Vendor and Customer with the TypeScript checker (`typescript` compiler API). It covers inherited
+  properties, referenced interfaces, arrays of objects and open index signatures, and fails when:
+  - a property has no decision;
+  - a `'read'` property holds an object;
+  - an open index signature is anywhere other than `'hide'`;
+  - the policy names a property the type does not have.
+
+  A self-test runs the checker on a small in-memory program (with `extends`, a nested interface and an index
+  signature) to show it catches each case.
+- **Credential names (moderate).** The credential pattern is now matched only on the key with case and separators
+  removed, like the other sensitive keys. So `api_key`, `API-KEY`, `access_code`, `pass_code`, `refresh_token` and
+  `sign_link` are hidden, in addition to the camelCase forms.
+  - I checked every property name in `src/model`, `src/types.ts` and `src/lib/contacts.ts`: none becomes newly
+    hidden.
+- **Audit-chain wording (minor).** `docs/MULTI_ENTITY_INTERCOMPANY.md` now calls the chain tamper evidence for the
+  records present: an edit, or a gap between records that are present, fails.
+  - It is not proof the history is complete: the verifier accepts an empty log, and records cut from the end still
+    verify. No trusted external head hash is kept.
+  - `i1319-addability-docs.test.ts` pins both the wording and that verifier behaviour.
+- **Migration caveat for the role-based privacy review (#1029 / AI #1).** In
+  `20261209180000_vendor_portal_links_and_uploads` (applied to `sbxxbbscuwmlkvcvkbxi`, rated good by the owner), any
+  authenticated workspace member can read the vendor portal link and vendor upload tables.
+  - This matches the other workspace tables today, and token hashes are stored rather than raw tokens.
+  - It should be narrowed together with the member-level vendor RLS rows when role-based read scopes land.
+  - No DB change is made here.
+

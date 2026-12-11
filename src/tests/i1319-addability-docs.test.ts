@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { chainAuditEntries, verifyAuditHashChain } from '../lib/auditHashChain';
 
 const root = process.cwd();
 const GUIDES = ['docs/EXTENDING_TAX_BANKS_INTEGRATIONS.md', 'docs/MULTI_ENTITY_INTERCOMPANY.md'];
@@ -60,4 +61,18 @@ test('the intercompany guide matches the command: a cross-currency transfer need
   assert.match(pairing, /status = 'unsupported_translation'/, 'a missing rate blocks the pair');
   const screen = fs.readFileSync(path.join(root, 'src/components/finance/IntercompanyManager.tsx'), 'utf8');
   assert.match(screen, /targetAmountCents: target\.cents/, 'the screen sends the arriving amount');
+});
+
+// review on #1330: the audit chain is tamper evidence for the records present, not proof the history is complete
+test('the intercompany guide describes the audit chain as tamper evidence, the way the verifier behaves', () => {
+  const guide = fs.readFileSync(path.join(root, 'docs/MULTI_ENTITY_INTERCOMPANY.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(guide, /\*\*tamper evidence\*\*/);
+  assert.match(guide, /not proof that the history is complete/);
+  assert.doesNotMatch(guide, /proves the \*\*audit records\*\* were not changed or removed/);
+  const chain = chainAuditEntries([1, 2, 3].map(n => ({ id: `a${n}`, workspaceId: 'w', action: 'post', timestamp: `2026-12-0${n}T00:00:00.000Z` })));
+  assert.equal(verifyAuditHashChain(chain).valid, true);
+  assert.equal(verifyAuditHashChain([chain[0], { ...chain[1], action: 'edited' }, chain[2]]).valid, false, 'an edited record fails');
+  assert.equal(verifyAuditHashChain([chain[0], chain[2]]).valid, false, 'a gap between present records fails');
+  assert.equal(verifyAuditHashChain(chain.slice(0, 2)).valid, true, 'records cut from the end still verify');
+  assert.equal(verifyAuditHashChain([]).valid, true, 'an empty log verifies');
 });
