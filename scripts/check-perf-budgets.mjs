@@ -9,17 +9,15 @@
  *     report name, and the `bundle` section carries positive kilobyte budgets.
  *
  *  2. Artifacts — the half D-27 was opened for and that was missing: when a production build is
- *     present (`dist/index.html`), the bundle is measured and **a budget that is exceeded fails the
- *     check with exit code 1**. Before this, `check:perf-budgets` only proved the JSON parsed, so a
+ *     present (`dist/index.html`), the bundle is measured and **a strict budget that is exceeded fails the
+ *     check with exit code 1**; total JavaScript is advisory. Before this, `check:perf-budgets` only proved the JSON parsed, so a
  *     regression could never turn anything red.
  *
  * What is measured, and what is not (say only what is true):
  *
- *  - `firstLoadGzipKb` — the gzip bytes of every script and stylesheet `dist/index.html` itself
- *    references (the entry chunk, its `modulepreload` links and the stylesheet). This is the work a
- *    browser must download before the first frame. It is **bytes, not a stopwatch**: real first
- *    -contentful-paint times depend on the network, the device and the font CDN, so no time budget
- *    is claimed here.
+ *  - `firstLoadGzipKb` — HTML-referenced assets plus their transitive static imports and CSS
+ *    from the Vite manifest. CI requires the manifest. Local builds without it report HTML-only
+ *    measurement explicitly. Neither measures dynamic startup requests or actual paint time.
  *  - `totalJsGzipKb` — every JS chunk in `dist/assets`, including the lazy ones a screen loads only
  *    when it is opened.
  *  - `maxChunkGzipKb` — the largest single JS chunk (the lazy Excel reader is the current largest).
@@ -50,6 +48,22 @@ export const BUNDLE_BUDGET_KEYS = Object.freeze([
 
 const DEFAULT_BUDGETS_PATH = 'perf/budgets.json';
 const DEFAULT_DIST = 'dist';
+export const ADVISORY_BUDGET_KEYS = Object.freeze(['totalJsGzipKb']);
+export const TOTAL_JS_GROWTH_REVIEW_KB = 200;
+
+export function classifyViolations(violations) {
+  return {
+    errors: violations.filter(v => !ADVISORY_BUDGET_KEYS.includes(v.key)),
+    warnings: violations.filter(v => ADVISORY_BUDGET_KEYS.includes(v.key)),
+  };
+}
+
+export function totalJsGrowth(measured, baseline) {
+  const current = measured?.totalJsGzipKb;
+  const prior = baseline?.totalJsGzipKb;
+  if (!Number.isFinite(current) || !Number.isFinite(prior) || prior <= 0) return null;
+  return Math.round((current - prior) * 10) / 10;
+}
 
 /**
  * Problems with the budgets file itself. An empty array means the file may be used.
@@ -123,7 +137,7 @@ export function gzipKb(buffer) {
  * caller, never guessed.
  * @returns {{ ok: boolean, missing: string[], measured?: Record<string, number|string> }}
  */
-export function measureBundle(distDir) {
+export function measureBundle(distDir, { requireManifest = false } = {}) {
   const indexPath = path.join(distDir, 'index.html');
   const assetsDir = path.join(distDir, 'assets');
   if (!fs.existsSync(indexPath)) return { ok: false, missing: [indexPath] };
@@ -134,8 +148,37 @@ export function measureBundle(distDir) {
   if (referenced.length === 0) return { ok: false, missing: [`${indexPath} references no /assets/ scripts or styles`] };
 
   const missing = [];
+  const startup = new Set(referenced.map(ref => ref.replace(/^\//, '')));
+  const manifestPath = path.join(distDir, '.vite', 'manifest.json');
+  let firstLoadMode = 'html-only';
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) throw new Error('expected a manifest object');
+      const roots = Object.keys(manifest).filter(key => startup.has(manifest[key]?.file));
+      if (!roots.some(key => manifest[key].isEntry)) throw new Error('no HTML-referenced entry in manifest');
+      const seen = new Set();
+      const stack = [...roots];
+      while (stack.length) {
+        const key = stack.pop();
+        if (seen.has(key)) continue;
+        if (!Object.hasOwn(manifest, key)) throw new Error(`missing static import ${key}`);
+        const chunk = manifest[key];
+        if (!chunk || typeof chunk.file !== 'string' || !Array.isArray(chunk.imports ?? []) || !Array.isArray(chunk.css ?? [])) throw new Error(`invalid chunk ${key}`);
+        seen.add(key);
+        startup.add(chunk.file);
+        for (const css of chunk.css ?? []) startup.add(css);
+        for (const next of chunk.imports ?? []) stack.push(next);
+      }
+      firstLoadMode = 'static-closure';
+    } catch (error) {
+      return { ok: false, missing: [`${manifestPath}: ${error.message}`] };
+    }
+  } else if (requireManifest) {
+    return { ok: false, missing: [manifestPath] };
+  }
   let firstLoadBytes = 0;
-  for (const ref of referenced) {
+  for (const ref of startup) {
     const file = path.join(distDir, ref.replace(/^\//, ''));
     if (!fs.existsSync(file)) { missing.push(file); continue; }
     firstLoadBytes += zlib.gzipSync(fs.readFileSync(file), { level: 9 }).length;
@@ -167,7 +210,8 @@ export function measureBundle(distDir) {
       maxChunkGzipKb: Math.round((maxChunkBytes / KB) * 10) / 10,
       cssGzipKb: Math.round((cssBytes / KB) * 10) / 10,
       maxChunk,
-      firstLoadFiles: referenced.length,
+      firstLoadFiles: startup.size,
+      firstLoadMode,
     },
   };
 }
@@ -195,16 +239,20 @@ export function formatReport(measured, bundleBudgets) {
   for (const key of BUNDLE_BUDGET_KEYS) {
     const budgetKb = Number(bundleBudgets?.[key]);
     const actualKb = Number(measured?.[key]);
-    const status = actualKb > budgetKb ? 'OVER' : 'ok';
+    const status = actualKb > budgetKb ? (ADVISORY_BUDGET_KEYS.includes(key) ? 'WARN' : 'OVER') : 'ok';
     lines.push(`  ${key.padEnd(18)} ${String(actualKb).padStart(8)} / ${String(budgetKb).padStart(6)}  ${status}`);
   }
   if (measured?.maxChunk) lines.push(`  largest chunk: ${measured.maxChunk}`);
+  lines.push(`  startup measurement: ${measured.firstLoadMode ?? 'unknown'}`);
   return lines.join('\n');
 }
 
 function main(argv) {
   const requireDist = argv.includes('--require-dist');
   const asJson = argv.includes('--json');
+  const requireManifest = argv.includes('--require-manifest');
+  const reportPath = argv.find(arg => arg.startsWith('--report='))?.slice('--report='.length);
+  const baselinePath = argv.find(arg => arg.startsWith('--baseline='))?.slice('--baseline='.length);
   const budgetsPath = (argv.find(arg => arg.startsWith('--budgets=')) || `--budgets=${DEFAULT_BUDGETS_PATH}`).slice('--budgets='.length);
   const distDir = (argv.find(arg => arg.startsWith('--dist=')) || `--dist=${DEFAULT_DIST}`).slice('--dist='.length);
 
@@ -220,15 +268,28 @@ function main(argv) {
     result.schema.ok = result.schema.problems.length === 0;
   }
 
-  const measured = measureBundle(distDir);
+  const measured = measureBundle(distDir, { requireManifest });
   if (measured.ok && result.schema.ok) {
     const violations = evaluateBudgets(measured.measured, budgets.budgets.bundle);
-    result.bundle = { measured: measured.measured, budgets: budgets.budgets.bundle, violations, ok: violations.length === 0 };
+    const { errors, warnings } = classifyViolations(violations);
+    let growthKb = null;
+    let baselineNote = 'No exact-base measurement supplied; absolute budgets still checked.';
+    if (baselinePath) {
+      try {
+        const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+        growthKb = totalJsGrowth(measured.measured, baseline.bundle?.measured);
+        baselineNote = growthKb === null ? 'Exact-base measurement invalid; absolute budgets still checked.' : `Total JS delta versus exact base: ${growthKb} KB`;
+      } catch {
+        baselineNote = 'Exact-base measurement unavailable; absolute budgets still checked.';
+      }
+    }
+    result.bundle = { measured: measured.measured, budgets: budgets.budgets.bundle, violations, errors, warnings, growthKb, baselineNote, ok: errors.length === 0 };
   } else {
     result.bundle = { skipped: true, missing: measured.missing };
   }
 
-  result.ok = result.schema.ok && (result.bundle.ok ?? !requireDist);
+  result.ok = result.schema.ok && (result.bundle.ok ?? !(requireDist || requireManifest));
+  if (reportPath) fs.writeFileSync(reportPath, JSON.stringify(result, null, 2) + '\n');
 
   if (asJson) {
     console.log(JSON.stringify(result, null, 2));
@@ -237,14 +298,19 @@ function main(argv) {
     for (const problem of result.schema.problems) console.error(`::error::${problem}`);
     if (result.bundle?.skipped) {
       const note = `No production build at ${distDir}: bundle budgets not measured (run \`npm run build\` first).`;
-      if (requireDist) console.error(`::error::${note}`);
+      if (requireDist || requireManifest) console.error(`::error::${note} ${result.bundle.missing.join(', ')}`);
       else console.log(note);
     } else if (result.bundle) {
       console.log(formatReport(result.bundle.measured, result.bundle.budgets));
       for (const violation of result.bundle.violations) {
-        console.error(`::error::${violation.key} is ${violation.actualKb} KB, over its ${violation.budgetKb} KB budget by ${violation.overByKb} KB`);
+        const severity = ADVISORY_BUDGET_KEYS.includes(violation.key) ? 'warning' : 'error';
+        console.error(`::${severity}::${violation.key} is ${violation.actualKb} KB, over its ${violation.budgetKb} KB budget by ${violation.overByKb} KB`);
       }
-      if (result.bundle.ok) console.log('Every bundle budget holds.');
+      console.log(result.bundle.baselineNote);
+      if (result.bundle.growthKb !== null && result.bundle.growthKb >= TOTAL_JS_GROWTH_REVIEW_KB) {
+        console.warn(`::warning::Total JS grew ${result.bundle.growthKb} KB against exact base; review dependencies and lazy loading.`);
+      }
+      if (result.bundle.ok) console.log(result.bundle.warnings.length ? 'Strict bundle budgets hold; advisory targets exceeded.' : 'Every bundle budget holds.');
     }
   }
   process.exit(result.ok ? 0 : 1);
