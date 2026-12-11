@@ -73,13 +73,13 @@ test('D-36 rules-tools: a Texas seller\'s August invoices — place, channel, su
     invoices: [
       // the shirt is under the $100 clothing cap (active); the consulting line has no category, so the
       // holiday's unmapped school-supplies band might fit its $25.00 unit price (5,000 / 2): blocked
-      { id: 'i1', invoiceNumber: 'INV-1', customerName: 'Local', customerId: 'c-us', date: '2026-08-08T10:00:00Z', metadata: { taxPlace: { country: 'US', state: 'TX', city: 'Austin', county: 'Travis' }, channel: 'marketplace', supplyKind: 'goods' },
+      { id: 'i1', status: 'sent', invoiceNumber: 'INV-1', customerName: 'Local', customerId: 'c-us', date: '2026-08-08T10:00:00Z', metadata: { taxPlace: { country: 'US', state: 'TX', city: 'Austin', county: 'Travis' }, channel: 'marketplace', supplyKind: 'goods' },
         items: [{ itemId: 'it-shirt', rateCents: 9999 }, { description: 'Consulting', supplyKind: 'services', amountCents: 5000, quantity: 2 }] },
       // a German buyer with a checked VAT number: an export, so the domestic US rules (us-tx, hol-tx) are left out
-      { id: 'i2', customerId: 'c-de', issueDate: '2026-08-09', items: [] },
-      { id: 'i3', date: '2026-07-31' },
-      { id: 'i4', date: '2026-09-01' },
-      { id: 'i5' },
+      { id: 'i2', status: 'sent', customerId: 'c-de', issueDate: '2026-08-09', items: [] },
+      { id: 'i3', status: 'sent', date: '2026-07-31' },
+      { id: 'i4', status: 'sent', date: '2026-09-01' },
+      { id: 'i5', status: 'sent' },
     ],
     rules: RULES,
   });
@@ -135,7 +135,7 @@ test('D-36 rules-tools: a Texas seller\'s August invoices — place, channel, su
 });
 
 test('D-36 rules-tools: Texas and Florida back-to-school caps, below, at and above, by band and by category', () => {
-  const one = (id: string, date: string, line: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ id, date, items: [line], ...extra });
+  const one = (id: string, date: string, line: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ id, status: 'sent', date, items: [line], ...extra });
   const fl = { metadata: { taxPlace: { country: 'US', state: 'FL' } } };
   const entries = evaluateWorkspaceRuleOutcomes({
     startDate: '2026-01-01', endDate: '2026-12-31', bookCurrency: 'USD',
@@ -182,11 +182,11 @@ test('D-36 rules-tools: an Eilat seller — Tel Aviv clears the Eilat district, 
     profiles: { books: { name: 'Eilat', place: { country: 'IL', city: 'Eilat', district: 'eilat' } } },
     customers: [{ id: 'c1', taxId: ' 123 ' }, { id: 'c2', metadata: { taxPlace: { country: 'US', state: 'NY' }, taxId: 'X9', vatVerifiedBy: 'vies' } }],
     invoices: [
-      { id: 'tlv', date: '2026-05-02', metadata: { taxPlace: { country: 'il', city: 'Tel Aviv' } }, customerId: 'c1' },
-      { id: 'eil', date: '2026-05-02', shippingAddress: { city: 'Eilat' } },
-      { id: 'ny', date: '2026-05-02', customerId: 'c2' },
+      { id: 'tlv', status: 'sent', date: '2026-05-02', metadata: { taxPlace: { country: 'il', city: 'Tel Aviv' } }, customerId: 'c1' },
+      { id: 'eil', status: 'sent', date: '2026-05-02', shippingAddress: { city: 'Eilat' } },
+      { id: 'ny', status: 'sent', date: '2026-05-02', customerId: 'c2' },
       // a blank invoice place is passed over for the shipping address; "north" is no VAT area
-      { id: 'blank-place', date: '2026-05-02', metadata: { taxPlace: { country: ' ', city: '' } }, shippingAddress: { county: 'Haifa', district: 'north' } },
+      { id: 'blank-place', status: 'sent', date: '2026-05-02', metadata: { taxPlace: { country: ' ', city: '' } }, shippingAddress: { county: 'Haifa', district: 'north' } },
     ],
     rules: RULES,
   });
@@ -223,8 +223,8 @@ test('D-36 rules-tools: a US place with a district, a place with only a state, a
     startDate: '2026-05-01', endDate: '2026-05-31',
     profiles: { books: { name: 'NY', place: { country: 'US', state: 'NY', county: 'Kings' } } },
     invoices: [
-      { id: 'mta', date: '2026-05-02', metadata: { taxPlace: { country: 'US', district: 'mta' } } },
-      { id: 'ca-only', date: '2026-05-02', metadata: { taxPlace: { region: 'CA' } as never } },
+      { id: 'mta', status: 'sent', date: '2026-05-02', metadata: { taxPlace: { country: 'US', district: 'mta' } } },
+      { id: 'ca-only', status: 'sent', date: '2026-05-02', metadata: { taxPlace: { region: 'CA' } as never } },
     ],
     rules: RULES,
   });
@@ -243,7 +243,7 @@ test('D-36 rules-tools: a US place with a district, a place with only a state, a
   ]);
   const none = evaluateWorkspaceRuleOutcomes({
     startDate: '2026-05-01', endDate: '2026-05-31',
-    invoices: [{ id: 'x', date: '2026-05-02', metadata: { taxPlace: { country: 'DE', city: 'Berlin' } } }],
+    invoices: [{ id: 'x', status: 'sent', date: '2026-05-02', metadata: { taxPlace: { country: 'DE', city: 'Berlin' } } }],
     rules: RULES,
   });
   assert.deepEqual(none.map(e => [e.id, view(e).facts, view(e).items]), [
@@ -272,14 +272,14 @@ test('D-36 rules-tools: Texas purchase bills — use tax by item taxability, ven
     bills: [
       // groceries are exempt in Texas (no use tax), a desk with no category is general goods (taxable), clothing
       // is taxable, and an unknown category or a missing item cannot be told: blocked
-      { id: 'b1', billNumber: 'BN-1', vendorName: 'Acme', vendorId: 'v1', date: '2026-06-02', taxRate: 0, amountCents: 1000,
+      { id: 'b1', status: 'approved', billNumber: 'BN-1', vendorName: 'Acme', vendorId: 'v1', date: '2026-06-02', taxRate: 0, amountCents: 1000,
         items: [{ itemId: 'food' }, { itemId: 'desk', supplyKind: 'services', paymentType: 'services' }, { itemId: 'odd' }, { taxCategory: 'clothing' }, { itemId: 'missing' }] },
       // 5.00 of tax on the bill: the seller collected it, so no use tax; the bill's own facts beat the vendor's
-      { id: 'b2', vendorId: 'v1', date: '2026-06-03', taxAmountCents: 500, amountCents: 1000, metadata: { payeeResidence: 'resident', paymentType: 'goods', supplyKind: 'services' } },
-      { id: 'b3', issueDate: '2026-06-04', amountCents: 1000, metadata: { taxCollectedBySeller: 'no' }, splits: [{ description: 'x' }], items: [{ itemId: 'food' }] },
-      { id: 'b4', date: '2026-06-04', amountCents: 1000, taxCents: 0 },
-      { id: 'b5', date: '2026-06-04', amountCents: 1000, salesTaxCents: 0, splits: [] },
-      { id: 'b6', date: '2026-07-01', amountCents: 1000 },
+      { id: 'b2', status: 'approved', vendorId: 'v1', date: '2026-06-03', taxAmountCents: 500, amountCents: 1000, metadata: { payeeResidence: 'resident', paymentType: 'goods', supplyKind: 'services' } },
+      { id: 'b3', status: 'approved', issueDate: '2026-06-04', amountCents: 1000, metadata: { taxCollectedBySeller: 'no' }, splits: [{ description: 'x' }], items: [{ itemId: 'food' }] },
+      { id: 'b4', status: 'approved', date: '2026-06-04', amountCents: 1000, taxCents: 0 },
+      { id: 'b5', status: 'approved', date: '2026-06-04', amountCents: 1000, salesTaxCents: 0, splits: [] },
+      { id: 'b6', status: 'approved', date: '2026-07-01', amountCents: 1000 },
     ],
     rules: BILL_RULES,
   });
@@ -351,7 +351,7 @@ test('D-36 rules-tools: label entities, lines in other dimensions merged for dis
     } },
     items: [{ id: 'sh', name: 'Shirt', productTaxCategory: 'clothing' }],
     invoices: [{
-      id: 'm', number: 'M-1', date: '2026-06-05', dimensions: { branch: 'b1' },
+      id: 'm', status: 'sent', number: 'M-1', date: '2026-06-05', dimensions: { branch: 'b1' },
       items: [
         { itemId: 'sh', rateCents: 1 },
         { description: 'Shirt', dimensions: { branch: 'b2' }, rateCents: 1 },
@@ -399,7 +399,7 @@ test('D-36 rules-tools: one rule displaced on two lines by two rules lists both;
     startDate: '2026-06-01', endDate: '2026-06-30',
     extraFacts: { books: [{ attribute: 'country', value: 'US' }, { attribute: 'state', value: 'TX' }] },
     customers: [{ id: 'c', vatNumber: 'V1', metadata: { vatVerifiedAt: '2026-01-01' } }],
-    invoices: [{ id: 'd', date: '2026-06-05', customerName: 'Pat', customerId: 'c', items: [{ taxCategory: 'clothing' }, { taxCategory: 'groceries' }] }],
+    invoices: [{ id: 'd', status: 'sent', date: '2026-06-05', customerName: 'Pat', customerId: 'c', items: [{ taxCategory: 'clothing' }, { taxCategory: 'groceries' }] }],
     rules: [RULES[0], RULES[7], ov('ov-cl', 'clothing'), ov('ov-gr', 'groceries')],
   });
   assert.deepEqual(entries.map(view), [
@@ -507,4 +507,16 @@ test('D-36 rules-tools: bill use tax needs a US buyer in the rule\'s state, tax 
   assert.deepEqual(tn.activeRules.map(r => r.effect), [{ kind: 'use-tax', state: 'TN', stateName: 'TN', rate: 0.04, note: '' }]);
   // unclear (software as a service in Texas) is not taxable: blocked until someone decides
   assert.deepEqual(ids(selectBillLineRules(rules, facts('US', 'TX', 'no'), '2026-06-10', 'saas')), [['plain'], ['from', 'to', 'open']]);
+});
+
+// W8: only documents with counted statuses contribute to the rule outcome report.
+test('rule outcomes exclude draft, void, rejected and missing-status documents', () => {
+  const date = '2026-06-15';
+  const entries = evaluateWorkspaceRuleOutcomes({
+    startDate: '2026-06-01', endDate: '2026-06-30', bookCurrency: 'USD',
+    invoices: [{ id: 'sent', date, status: 'sent' }, { id: 'draft', date, status: 'draft' }, { id: 'void', date, status: 'void' }, { id: 'missing', date }],
+    bills: [{ id: 'approved', date, status: 'approved' }, { id: 'rejected', date, status: 'rejected' }, { id: 'draft', date, status: 'draft' }, { id: 'missing', date }],
+    rules: [],
+  });
+  assert.deepEqual(entries.map(e => e.id).sort(), ['bill:approved', 'invoice:sent']);
 });

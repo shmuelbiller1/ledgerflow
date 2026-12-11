@@ -70,12 +70,12 @@ test('D-36 rules-tools: lines whose labels conflict — candidates merged across
     extraFacts: { books: [{ attribute: 'activity', value: 'retail' }], labels: { 'branch:b1': [{ attribute: 'activity', value: 'online' }], 'branch:xregion=y': [{ attribute: 'activity', value: 'odd' }] } },
     invoices: [
       // b1 and r disagree on the state and the accounting method; b3 and r on the state. TX from b1 and TX from b3 are two candidates
-      { id: 'c1', date: '2026-06-10', items: [{ dimensions: { branch: 'b1', region: 'r' } }, { dimensions: { branch: 'b3', region: 'r' } }] },
+      { id: 'c1', status: 'sent', date: '2026-06-10', items: [{ dimensions: { branch: 'b1', region: 'r' } }, { dimensions: { branch: 'b3', region: 'r' } }] },
       // the document's branch and the line's region both count
-      { id: 'c2', date: '2026-06-10', dimensions: { branch: 'b1' }, items: [{ dimensions: { region: 'r2' } }] },
+      { id: 'c2', status: 'sent', date: '2026-06-10', dimensions: { branch: 'b1' }, items: [{ dimensions: { region: 'r2' } }] },
       // two lines in different single labels are composed apart
-      { id: 'c3', date: '2026-06-10', items: [{ dimensions: { branch: 'b3' } }, { dimensions: { branch: 'b1' } }] },
-      { id: 'c4', date: '2026-06-10', items: [{ dimensions: { branch: 'x', region: 'y' } }, { dimensions: { branch: 'xregion=y' } }] },
+      { id: 'c3', status: 'sent', date: '2026-06-10', items: [{ dimensions: { branch: 'b3' } }, { dimensions: { branch: 'b1' } }] },
+      { id: 'c4', status: 'sent', date: '2026-06-10', items: [{ dimensions: { branch: 'x', region: 'y' } }, { dimensions: { branch: 'xregion=y' } }] },
     ],
     rules: [rate('tx', 'line', [is('state', 'TX')]), rate('both', 'line', [is('state', 'TX'), is('accountingMethod', 'cash')]), rate('city', 'line', [is('city', 'Austin')])],
   });
@@ -139,8 +139,8 @@ test('D-36 rules-tools: an invoice\'s own place clears the labels\' state confli
     startDate: '2026-06-01', endDate: '2026-06-30', dimensionOrder: ['branch', 'region'],
     profiles: { books: { name: 'B', place: { country: 'US' } }, labels: LABELS },
     invoices: [
-      { id: 'p1', date: '2026-06-10', dimensions: { branch: 'b1', region: 'r' }, metadata: { taxPlace: { country: ' us ', state: 'TX', county: ' Travis ', city: ' Austin ', district: ' mta ' } } },
-      { id: 'p2', date: '2026-06-10', dimensions: { branch: 'b1', region: 'r' } },
+      { id: 'p1', status: 'sent', date: '2026-06-10', dimensions: { branch: 'b1', region: 'r' }, metadata: { taxPlace: { country: ' us ', state: 'TX', county: ' Travis ', city: ' Austin ', district: ' mta ' } } },
+      { id: 'p2', status: 'sent', date: '2026-06-10', dimensions: { branch: 'b1', region: 'r' } },
     ],
     rules: [rate('travis', 'line', [is('county', 'Travis')]), rate('austin', 'line', [is('city', 'Austin')]), rate('mta', 'line', [is('district', 'mta')]), rate('m', 'line', [is('accountingMethod', 'cash')])],
   });
@@ -179,7 +179,7 @@ test('D-36 rules-tools: an invoice\'s own place clears the labels\' state confli
   const padded = evaluateWorkspaceRuleOutcomes({
     startDate: '2026-06-01', endDate: '2026-06-30',
     extraFacts: { books: [{ attribute: 'country', value: ' us ' }, { attribute: 'state', value: 'NY' }] },
-    invoices: [{ id: 'p3', date: '2026-06-10', metadata: { taxPlace: { country: 'US', state: 'TX' } } }],
+    invoices: [{ id: 'p3', status: 'sent', date: '2026-06-10', metadata: { taxPlace: { country: 'US', state: 'TX' } } }],
     rules: [],
   });
   assert.deepEqual(padded.map(facts), [
@@ -194,7 +194,7 @@ test('D-36 rules-tools: entities in name order; the first dimension wins by defa
     startDate: '2026-06-01', endDate: '2026-06-30',
     extraFacts: { books: [{ attribute: 'country', value: 'US' }], labels },
     // "world" comes first unless an order is given, then the label dimensions as they were added
-    invoices: [{ id: 'w', date: '2026-06-10', dimensions: { branch: 'b1', world: 'w' } }],
+    invoices: [{ id: 'w', status: 'sent', date: '2026-06-10', dimensions: { branch: 'b1', world: 'w' } }],
     rules: [],
   });
   assert.deepEqual(a.map(e => [e.id, e.label, facts(e)]), [
@@ -219,7 +219,7 @@ test('D-36 rules-tools: two rules displaced and two blocked in one entry, a rule
     startDate: '2026-06-01', endDate: '2026-06-30', dimensionOrder: ['branch', 'region'],
     profiles: { books: { name: 'B', place: { country: 'US' } }, labels: LABELS },
     customers: [{ id: 'c', vatNumber: 'V', country: 'US' }],
-    invoices: [{ id: 'x', date: '2026-06-10', customerId: 'c', dimensions: { branch: 'b1', region: 'r' }, metadata: { channel: 'web' } }],
+    invoices: [{ id: 'x', status: 'sent', date: '2026-06-10', customerId: 'c', dimensions: { branch: 'b1', region: 'r' }, metadata: { channel: 'web' } }],
     rules: [
       rate('r1', 'document', []), rate('r2', 'document', []), ov('top', 'document', ['r1', 'r2']),
       rate('v1', 'document', [], { requiresVerified: ['buyerVatStatus', 'buyerCountry'] }), rate('v2', 'document', [is('channel', 'web')], { requiresVerified: ['channel'] }),
@@ -265,10 +265,10 @@ test('D-36 rules-tools: holiday rules never apply to a document; an export leave
     items: [{ id: 'svc', name: 'Consulting', type: 'service' }, { id: 'tee', name: 'Tee', itemType: 'inventory', taxCategory: 'clothing' }],
     invoices: [
       // " usd " books: a line with no currency is in dollars, so the $50 shirt fits the Texas cap
-      { id: 'h1', date: '2026-08-08', items: [{ description: 'Tee', rateCents: 5000 }] },
-      { id: 'h2', date: '2026-08-08', items: [{ description: 'Consulting', rateCents: 5000 }] },
-      { id: 'ex', date: '2026-08-08', customerId: 'de' },
-      { id: 'dom', date: '2026-08-08' },
+      { id: 'h1', status: 'sent', date: '2026-08-08', items: [{ description: 'Tee', rateCents: 5000 }] },
+      { id: 'h2', status: 'sent', date: '2026-08-08', items: [{ description: 'Consulting', rateCents: 5000 }] },
+      { id: 'ex', status: 'sent', date: '2026-08-08', customerId: 'de' },
+      { id: 'dom', status: 'sent', date: '2026-08-08' },
     ],
     rules: [
       { ...rate('hol-doc', 'document', []), effect: { kind: 'sales-tax-holiday', holiday: 'tx-back-to-school-2026' } } as unknown as Rule<TaxEffect>,
@@ -313,15 +313,15 @@ test('D-36 rules-tools: a label\'s category and the line\'s are a set; the first
     startDate: '2026-06-01', endDate: '2026-06-30',
     extraFacts: { books: [{ attribute: 'country', value: 'US' }], labels: { 'branch:b1': [{ attribute: 'productCategory', value: 'clothing', evidence: { kind: 'authority', ref: 'r', verifiedBy: 'me', verifiedAt: '2026-01-01' } }] } },
     invoices: [
-      { id: 'first', date: '2026-06-01', dimensions: { branch: 'b1' }, items: [{ taxCategory: 'clothing' }, { taxCategory: 'books' }] },
-      { id: 'last', date: '2026-06-30', dimensions: { branch: 'b1' }, items: [{ taxCategory: 'clothing' }] },
-      { id: 'before', date: '2026-05-31' },
+      { id: 'first', status: 'sent', date: '2026-06-01', dimensions: { branch: 'b1' }, items: [{ taxCategory: 'clothing' }, { taxCategory: 'books' }] },
+      { id: 'last', status: 'sent', date: '2026-06-30', dimensions: { branch: 'b1' }, items: [{ taxCategory: 'clothing' }] },
+      { id: 'before', status: 'sent', date: '2026-05-31' },
     ],
     bills: [
-      { id: 'b-first', date: '2026-06-01', amountCents: 100, items: [] },
-      { id: 'b-last', date: '2026-06-30T23:00:00Z', amountCents: 100, taxAmountCents: Number.NaN },
-      { id: 'b-before', date: '2026-05-31', amountCents: 100 },
-      { id: 'b-after', date: '2026-07-01', amountCents: 100 },
+      { id: 'b-first', status: 'approved', date: '2026-06-01', amountCents: 100, items: [] },
+      { id: 'b-last', status: 'approved', date: '2026-06-30T23:00:00Z', amountCents: 100, taxAmountCents: Number.NaN },
+      { id: 'b-before', status: 'approved', date: '2026-05-31', amountCents: 100 },
+      { id: 'b-after', status: 'approved', date: '2026-07-01', amountCents: 100 },
     ],
     rules: [rate('cl', 'line', [is('productCategory', 'clothing')], { requiresVerified: ['productCategory'] })],
   });

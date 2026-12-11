@@ -146,3 +146,46 @@ export function normalizeImporterProvider(raw?: string): IntegrationProvider {
   }
   return 'csv_import';
 }
+
+/**
+ * W2: safe discrepancy check for external entity links imported with the old (buggy) implementation.
+ *
+ * The old implementation used r.row - 1 instead of r.row - 2, causing each row's external ID to be
+ * linked to the NEXT row's record. This function identifies links where the external ID doesn't match
+ * the record's expected external ID, flagging them for manual review rather than auto-repair.
+ *
+ * @param links - the external entity links to check
+ * @param expectedExternalId - a function that returns the expected external ID for a given internal ID
+ * @returns an array of discrepancies, each with the link ID, external ID, internal ID, expected external ID, and linked internal ID
+ */
+export interface ExternalLinkDiscrepancy {
+  linkId: string;
+  externalId: string;
+  internalId: string;
+  expectedExternalId: string | null;
+  linkedInternalId: string;
+}
+
+/**
+ * Check external entity links for discrepancies (W2 regression).
+ * This is a READ-ONLY check that flags incorrect links without modifying them.
+ */
+export function findExternalLinkDiscrepancies(
+  links: ExternalEntityLinkRecord[],
+  expectedExternalId: (internalId: string) => string | null,
+): ExternalLinkDiscrepancy[] {
+  const discrepancies: ExternalLinkDiscrepancy[] = [];
+  for (const link of links) {
+    const expected = expectedExternalId(link.internalId);
+    if (expected !== null && link.externalId !== expected) {
+      discrepancies.push({
+        linkId: link.id,
+        externalId: link.externalId,
+        internalId: link.internalId,
+        expectedExternalId: expected,
+        linkedInternalId: link.internalId,
+      });
+    }
+  }
+  return discrepancies;
+}

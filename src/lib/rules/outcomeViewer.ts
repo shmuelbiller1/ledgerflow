@@ -5,6 +5,7 @@
  * applied, displaced, blocked, and undecided rules alongside official authority sources.
  */
 import { calculateDocumentTax, type DocumentTaxInput } from '../documentMath';
+import { COUNTED_SALES, COUNTED_PURCHASES } from '../taxCodes';
 import { ilVatAreaFacts } from '../tax/ilVat';
 import { documentEntityLabels } from '../tax/ilVatReturn';
 import { placeState, type TaxPlace, type TaxProfiles } from '../tax/profile';
@@ -443,6 +444,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
 
   // 2. Sales invoices in period
   for (const inv of input.invoices || []) {
+    if (!COUNTED_SALES.has(String(inv.status))) continue;
     const date = String(inv.date || inv.issueDate || '').slice(0, 10);
     if (!date || date < input.startDate || date > input.endDate) continue;
     const customer = inv.customerId ? customerMap.get(inv.customerId) : undefined;
@@ -554,6 +556,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
 
   // 3. Purchase bills in period
   for (const bill of input.bills || []) {
+    if (!COUNTED_PURCHASES.has(String(bill.status))) continue;
     const date = String(bill.date || bill.issueDate || '').slice(0, 10);
     if (!date || date < input.startDate || date > input.endDate) continue;
     const vendor = bill.vendorId ? vendorMap.get(bill.vendorId) : undefined;

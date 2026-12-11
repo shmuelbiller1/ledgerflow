@@ -20,7 +20,7 @@ import {
   type OutcomeViewerEntry,
 } from '../../lib/rules/outcomeViewer';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
-import { getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
+import { workspaceYearMonth, workspaceToday } from '../../lib/utils';
 import { LoadingState } from '../ui/LoadingState';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { usePagedRows } from '../../hooks/usePagedRows';
@@ -74,7 +74,7 @@ export default function RuleOutcomeViewerReportView({
     pageStartDate,
     () => `${workspaceYearMonth().year}-01-01`,
   );
-  const [endDate, setEndDate] = usePageSyncedState(pageEndDate || '', pageEndDate, getLocalDateISO);
+  const [endDate, setEndDate] = usePageSyncedState(pageEndDate || '', pageEndDate, workspaceToday);
   const [kindFilter, setKindFilter] = useState<'all' | 'entity' | 'invoice' | 'bill'>('all');
 
   const dimensionOrder = useMemo(() => {

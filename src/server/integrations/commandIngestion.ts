@@ -13,7 +13,6 @@ import {
   type ExternalLinkEntityType,
 } from './externalLinks';
 import {
-  listSyncExceptions,
   quarantineSyncException,
   resolveSyncException,
   type SyncExceptionReasonCode,
@@ -322,17 +321,33 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
       }),
     );
 
-    const openList = await listSyncExceptions(params.db, params.workspaceId, { status: 'open', connectionId: params.connectionId, limit: 50 });
-    for (const exc of openList) {
-      if (exc.entityType === params.entityType && exc.externalId === params.externalId) {
+    // W5: target the same connection and record directly; a bounded inbox list can hide old exceptions.
+    // Also recheck that exceptions haven't been handled by another operator since we read them, and
+    // don't fail the import if resolution fails — the exception stays open and can be retried.
+    const matchingExceptions = await params.db.collection('syncExceptions')
+      .where('workspaceId', '==', params.workspaceId)
+      .where('connectionId', '==', params.connectionId)
+      .where('entityType', '==', params.entityType)
+      .where('externalId', '==', params.externalId)
+      .where('status', '==', 'open')
+      .get();
+    for (const doc of matchingExceptions.docs) {
+      const exception = doc.data() as { status?: string; ignored?: boolean };
+      if (exception.status === 'resolved' || exception.ignored === true) continue; // already handled
+      try {
         await resolveSyncException(params.db, {
           workspaceId: params.workspaceId,
-          exceptionId: exc.id,
+          exceptionId: doc.id,
           actorUid: params.actorUser.uid,
           status: 'resolved',
           resolutionNote: `Ingested via ${target.commandName} (${claimed.link.internalId})`,
           now: nowFn,
         });
+      } catch (err) {
+        // W5: if exception resolution fails, log but don't fail the import — the exception
+        // stays open and can be retried. The import succeeded; the exception is a secondary concern.
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`[commandIngestion] failed to resolve sync exception ${doc.id}: ${msg}`);
       }
     }
 

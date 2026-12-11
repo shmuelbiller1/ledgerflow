@@ -264,19 +264,48 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
   const connectionId = input.connectionId.trim();
   if (!isSupportedWebhookProvider(providerRaw) || !connectionId) return INVALID_CONN;
 
-  const rawConn = (await input.db.collection('integrationConnections').doc(connectionId).get()).data() as IntegrationConnectionRecord | undefined;
-  if (!rawConn || rawConn.provider !== providerRaw || rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) {
-    return INVALID_CONN;
-  }
-
+  // W1: Stripe Connect webhooks are signed with one platform endpoint secret for all connected
+  // accounts, and the event's payload.account identifies the connected account — not the URL's
+  // connectionId. Use the platform secret and look up the connection by externalAccountId.
   let connection: PublicIntegrationConnection;
   let secret: string | undefined;
-  try {
-    const dec = await getIntegrationCredentials(input.db, rawConn.workspaceId, connectionId);
-    connection = dec.connection;
-    secret = dec.credentials.webhookSecret;
-  } catch {
-    return INVALID_CONN;
+  if (providerRaw === 'stripe') {
+    const platformSecret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET?.trim();
+    if (!platformSecret) return { httpStatus: 401, body: { error: 'Stripe Connect webhook secret not configured' } };
+    secret = platformSecret;
+    // parse the payload early to find the connected account
+    let payload: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(input.rawBody.toString('utf8')) as unknown;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { httpStatus: 400, body: { error: 'Webhook body must be a JSON object' } };
+      payload = parsed as Record<string, unknown>;
+    } catch {
+      return { httpStatus: 400, body: { error: 'Malformed JSON webhook body' } };
+    }
+    const externalAccountId = String(payload.account ?? payload.connected_account ?? payload.connectedAccount ?? '');
+    if (!externalAccountId) return INVALID_CONN;
+    // find the connection for this Stripe provider with this external account id
+    const connSnap = await input.db.collection('integrationConnections')
+      .where('provider', '==', 'stripe')
+      .where('externalAccountId', '==', externalAccountId)
+      .limit(1).get();
+    if (connSnap.empty) return INVALID_CONN;
+    const rawConn = connSnap.docs[0].data() as IntegrationConnectionRecord;
+    if (rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) return INVALID_CONN;
+    connection = { id: rawConn.id, workspaceId: rawConn.workspaceId, provider: rawConn.provider, displayName: rawConn.displayName, externalAccountId: rawConn.externalAccountId, status: rawConn.status, scopes: rawConn.scopes, credentialLastFour: rawConn.credentialLastFour, tokenExpiresAt: rawConn.tokenExpiresAt, syncCursor: rawConn.syncCursor, lastSyncedAt: rawConn.lastSyncedAt, lastError: rawConn.lastError, metadata: rawConn.metadata, createdBy: rawConn.createdBy, createdAt: rawConn.createdAt, updatedAt: rawConn.updatedAt };
+    // do not overwrite secret for Stripe — it is the platform secret
+  } else {
+    const rawConn = (await input.db.collection('integrationConnections').doc(connectionId).get()).data() as IntegrationConnectionRecord | undefined;
+    if (!rawConn || rawConn.provider !== providerRaw || rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) {
+      return INVALID_CONN;
+    }
+    try {
+      const dec = await getIntegrationCredentials(input.db, rawConn.workspaceId, connectionId);
+      connection = dec.connection;
+      secret = dec.credentials.webhookSecret;
+    } catch {
+      return INVALID_CONN;
+    }
   }
 
   const nowFn = input.now ?? (() => new Date());
