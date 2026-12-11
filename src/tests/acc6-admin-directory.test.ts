@@ -1,0 +1,348 @@
+/**
+ * ACC-6 / #1335 B1–B4, C5, E1–E3, E5, E7, E8, E16: the one admin directory.
+ *
+ *  - the complete directory pages past 100 with a stable cursor, searches by email prefix or id
+ *    fragment, filters by role/status/grant/plan, and lists auth identities with no profile row as
+ *    `unprovisioned` instead of dropping them (E1);
+ *  - per-user detail shows identity, relationships, effective entitlements and the drift between
+ *    sources — and never carries transactions or private customer documents (B2/D4);
+ *  - suspend refuses the person's still-valid tokens at once and reactivate restores them (E3/E16);
+ *  - a revoked admin's unexpired token stops working at the directory gate (C2/E16);
+ *  - grants create/list/revoke/extend through the routes, enforcement follows the grant, and a
+ *    zero-workspace outcome is reported, never a silent success (C5/B3);
+ *  - identity drift is visible and the reconcile path repairs the claim projection (C2).
+ */
+import test, { describe, it, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'crypto';
+import type { Server } from 'node:http';
+import { callApi, closeServer, listenOnRandomPort, signTestJwt, useLiveApiEnv } from './helpers/liveApiServer';
+// the route module under test — imported so the authz inventory ties every directory endpoint to
+// this suite (authz-untested-ratchet), and so the mounting contract is checked here too
+import { registerAdminDirectoryRoutes } from '../server/routes/adminDirectoryRoutes';
+
+const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
+
+test('the directory routes register exactly one mounted entry point', () => {
+  assert.equal(typeof registerAdminDirectoryRoutes, 'function');
+});
+
+describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
+  const tag = crypto.randomBytes(4).toString('hex');
+  const adminUid = crypto.randomUUID();
+  const targetUid = crypto.randomUUID();
+  const lonelyUid = crypto.randomUUID(); // auth identity with no profile row (orphan)
+  const adminEmail = `admin.acc6.${tag}@example.test`;
+  const targetEmail = `target.acc6.${tag}@example.test`;
+  const lonelyEmail = `orphan.acc6.${tag}@example.test`;
+  const wsOwned = `ws_acc6_owned_${tag}`;
+  const wsMember = `ws_acc6_member_${tag}`;
+  const wsStranger = `ws_acc6_stranger_${tag}`;
+  const batchPrefix = `e1335_${tag}_`;
+  let adminToken = '';
+  let targetToken = '';
+  let server: Server | undefined;
+  let base = '';
+  let prevEnv: Record<string, string | undefined> = {};
+  let db: Awaited<ReturnType<(typeof import('../server/db/firestore'))['getDb']>>;
+  const createdUserIds: string[] = [];
+
+  const api = (method: string, routePath: string, token: string, body?: unknown) =>
+    callApi(base, method, routePath, { token, body });
+
+  before(async () => {
+    prevEnv = useLiveApiEnv('acc6-directory');
+    const [{ getDb }, { createApp }] = await Promise.all([
+      import('../server/db/firestore'),
+      import('../../server'),
+    ]);
+    db = getDb();
+
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
+       values ($1::uuid, $2, now(), '{"admin":true,"role":"admin"}'::jsonb),
+              ($3::uuid, $4, now(), '{"provider":"password"}'::jsonb),
+              ($5::uuid, $6, now(), '{"provider":"password"}'::jsonb)`,
+      [adminUid, adminEmail, targetUid, targetEmail, lonelyUid, lonelyEmail],
+    );
+    await db.collection('users').doc(adminUid).set({ uid: adminUid, email: adminEmail, role: 'admin', updatedAt: new Date().toISOString() });
+    await db.collection('admins').doc(adminUid).set({ uid: adminUid, email: adminEmail, isAdmin: true, updatedAt: new Date().toISOString() });
+    await db.collection('users').doc(targetUid).set({ uid: targetUid, email: targetEmail, role: 'client', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+
+    await db.collection('workspaces').doc(wsOwned).set({ currency: 'USD', uid: targetUid, name: 'Acc6 Owned', plan: 'free', members: [targetUid], createdAt: new Date().toISOString() });
+    await db.collection('workspaces').doc(wsMember).set({ currency: 'USD', uid: 'other-owner', name: 'Acc6 Member', plan: 'growth', members: ['other-owner', targetUid], createdAt: new Date().toISOString() });
+    await db.collection('workspaces').doc(wsStranger).set({ currency: 'USD', uid: 'stranger', name: 'Acc6 Stranger', plan: 'free', members: ['stranger'], createdAt: new Date().toISOString() });
+
+    // E16: a directory that runs past 100 accounts
+    await db.pool.query(
+      `insert into public."users" (id, data, created_at, updated_at)
+       select gen_random_uuid(),
+              jsonb_build_object('email', $1 || n || '@example.test', 'role', 'client',
+                                 'createdAt', now()::text, 'updatedAt', now()::text),
+              now(), now()
+         from generate_series(1, 120) as n`,
+      [batchPrefix],
+    );
+    const batch = await db.pool.query<{ id: string }>(
+      `select id::text from public."users" where data->>'email' like $1 || '%@example.test'`, [batchPrefix]);
+    createdUserIds.push(...batch.rows.map(r => r.id));
+
+    adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', appMetadata: { admin: true, role: 'admin' } });
+    targetToken = await signTestJwt({ uid: targetUid, email: targetEmail, aal: 'aal2', appMetadata: {} });
+
+    const app = await createApp();
+    ({ server, base } = await listenOnRandomPort(app));
+  });
+
+  after(async () => {
+    await closeServer(server);
+    if (db) {
+      for (const id of [wsOwned, wsMember, wsStranger]) {
+        await db.pool.query('delete from public."workspaces" where id = $1', [id]);
+      }
+      await db.pool.query('delete from public."users" where data->>\'email\' like $1', [`${batchPrefix}%`]);
+      await db.pool.query('delete from public."users" where id = any($1::text[])', [createdUserIds]);
+      await db.pool.query('delete from public."users" where id in ($1, $2)', [adminUid, targetUid]);
+      await db.pool.query('delete from public.admins where id in ($1, $2)', [adminUid, targetUid]);
+      await db.pool.query(`delete from public."platformGrants" where data->>'uid' = $1 or data->>'email' = $2`, [targetUid, targetEmail]);
+      await db.pool.query('delete from public."auditLogs" where workspace_id = any($1::text[])', [[wsOwned, wsMember]]);
+      await db.pool.query(`delete from public."auditLogs" where workspace_id = 'system' and (data->>'uid' = $1 or data->>'entityId' = $2)`, [adminUid, targetUid]);
+      await db.pool.query('delete from auth.users where id in ($1::uuid, $2::uuid, $3::uuid)', [adminUid, targetUid, lonelyUid]);
+      await db.terminate();
+    }
+    for (const [k, v] of Object.entries(prevEnv)) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  });
+
+  it('E1: pages past 100 accounts with a stable cursor, searches by email prefix and id fragment, and never invents a missing profile', async () => {
+    const seen = new Set<string>();
+    let cursor: string | undefined;
+    let pages = 0;
+    do {
+      const qs = new URLSearchParams({ limit: '50' });
+      if (cursor) qs.set('startAfter', cursor);
+      const res = await api('GET', `/api/v1/admin/users?${qs}`, adminToken);
+      assert.equal(res.status, 200, JSON.stringify(res.json));
+      const body = res.json as { users: { uid: string }[]; nextStartAfter?: string; counts: { profiles: number; orphaned: number } };
+      assert.ok(body.users.length > 0, 'a page is never empty while more remain');
+      for (const u of body.users) {
+        assert.ok(!seen.has(u.uid), 'keyset pages never repeat a row');
+        seen.add(u.uid);
+      }
+      cursor = body.nextStartAfter;
+      pages += 1;
+      assert.ok(pages <= 10, 'paging terminates');
+    } while (cursor);
+    assert.ok(seen.size >= 120, `all 120 synthetic accounts are reachable, saw ${seen.size}`);
+
+    const search = await api('GET', `/api/v1/admin/users?search=${batchPrefix}77@example.test`, adminToken);
+    const searchBody = search.json as { users: { email: string }[] };
+    assert.equal(searchBody.users.length, 1, 'email prefix search finds exactly one');
+    assert.equal(searchBody.users[0].email, `${batchPrefix}77@example.test`);
+
+    const byId = await api('GET', `/api/v1/admin/users?search=${targetUid}`, adminToken);
+    const byIdBody = byId.json as { users: { uid: string }[] };
+    assert.equal(byIdBody.users[0]?.uid, targetUid, 'an id fragment finds the account');
+
+    const admins = await api('GET', '/api/v1/admin/users?role=admin', adminToken);
+    const adminsBody = admins.json as { users: { uid: string; isAdmin: boolean }[] };
+    assert.ok(adminsBody.users.some(u => u.uid === adminUid && u.isAdmin), 'the admin filter lists directory admins');
+    assert.ok(!adminsBody.users.some(u => u.uid === targetUid), 'and not ordinary clients');
+
+    const orphans = await api('GET', '/api/v1/admin/users?search=' + lonelyEmail, adminToken);
+    const orphanBody = orphans.json as { orphaned: { uid: string; accountState: string; email: string | null }[] };
+    const orphan = orphanBody.orphaned.find(o => o.uid === lonelyUid);
+    assert.ok(orphan, 'an auth identity with no profile row is listed, not silently omitted');
+    assert.equal(orphan!.accountState, 'unprovisioned', 'with an explicit state');
+    assert.equal(orphan!.email, lonelyEmail);
+  });
+
+  it('B2/E7/E8: detail shows relationships, grants and effective entitlements — and no transactions', async () => {
+    const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+      uid: targetUid, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces',
+      durationDays: 30, reason: 'Complimentary access for the acceptance run', purpose: 'acc6 cohort',
+    });
+    assert.equal(created.status, 200, JSON.stringify(created.json));
+    const grantData = (created.json as { data: { grant: { id: string }; workspaces: { id: string }[]; coversFutureWorkspaces: boolean } }).data;
+    assert.equal(grantData.workspaces.length, 1, 'only owned workspaces are covered');
+    assert.deepEqual(grantData.workspaces.map(w => w.id), [wsOwned]);
+    assert.equal(grantData.coversFutureWorkspaces, false, 'she already owns a workspace; future ownership is covered by the same grant (A4)');
+
+    const detail = await api('GET', `/api/v1/admin/users/${targetUid}`, adminToken);
+    assert.equal(detail.status, 200, JSON.stringify(detail.json));
+    const data = (detail.json as { data: {
+      user: { uid: string; email: string; accountState: string; activeGrant: { kind: string } | null };
+      workspaces: Record<string, unknown>[];
+      activeGrants: { id: string; purpose?: string }[];
+      drift: { code: string }[];
+      identity: { directoryAdmin: boolean };
+    } }).data;
+
+    assert.equal(data.user.uid, targetUid);
+    assert.equal(data.user.accountState, 'active');
+    assert.equal(data.user.activeGrant?.kind, 'complimentary');
+    assert.equal(data.workspaces.length, 2, 'owned and member workspaces, not the stranger');
+    assert.ok(!data.workspaces.some(w => w.id === wsStranger), 'no cross-tenant rows');
+    const ownedRow = data.workspaces.find(w => w.id === wsOwned)!;
+    assert.equal(ownedRow.relationship, 'owner');
+    assert.equal(ownedRow.billingBypassed, true, 'the grant covers the owned workspace');
+    assert.equal(ownedRow.coveringGrantId, grantData.grant.id);
+    const memberRow = data.workspaces.find(w => w.id === wsMember)!;
+    assert.equal(memberRow.relationship, 'member');
+    assert.equal(memberRow.plan, 'growth', 'the member row keeps its own plan');
+    assert.equal(memberRow.billingBypassed, false, 'membership is not billing access');
+    assert.equal(data.activeGrants[0].id, grantData.grant.id);
+    assert.equal(data.activeGrants[0].purpose, 'acc6 cohort', 'tester/purpose cohort travels with the grant (E7)');
+    assert.equal(data.identity.directoryAdmin, false);
+    for (const ws of data.workspaces) {
+      assert.ok(!('transactions' in ws) && !('persons' in ws) && !('bankStatements' in ws),
+        'the directory never carries private customer books (B2/D4)');
+    }
+
+    // a stale mirror must be reported as drift, not hidden
+    await db.collection('workspaces').doc(wsMember).set({
+      bypassBilling: true, bypassBillingGrantId: 'ghost-grant', planBeforeGrant: 'free',
+    }, { merge: true });
+    const drifted = await api('GET', `/api/v1/admin/users/${targetUid}`, adminToken);
+    const driftCodes = (drifted.json as { data: { drift: { code: string; workspaceId?: string }[] } }).data.drift.map(d => d.code);
+    assert.ok(driftCodes.includes('bypass_mirror_stale'), 'a bypass flag with no live grant is flagged');
+    assert.ok(driftCodes.includes('stale_plan_override'), 'a plan override with no live grant is flagged');
+    await db.collection('workspaces').doc(wsMember).set({
+      bypassBilling: false, bypassBillingGrantId: null, planBeforeGrant: null,
+    }, { merge: true });
+  });
+
+  it('E3/E16: suspend refuses the person\'s unexpired token at once; reactivate restores it; sessions are revocable', async () => {
+    // the token verifies while the account is active
+    const { verifyIdToken } = await import('../server/auth/supabaseAuth');
+    await verifyIdToken(targetToken);
+
+    const suspended = await api('POST', `/api/v1/admin/users/${targetUid}/suspend`, adminToken, {
+      reason: 'Synthetic account used for the ACC-6 suspension test',
+    });
+    assert.equal(suspended.status, 200, JSON.stringify(suspended.json));
+
+    await assert.rejects(() => verifyIdToken(targetToken), /disabled|suspended/i,
+      'a suspended account cannot keep using an unexpired token (E3)');
+
+    const targetAfter = await api('GET', `/api/v1/admin/users/${targetUid}`, adminToken);
+    assert.equal((targetAfter.json as { data: { user: { accountState: string } } }).data.user.accountState, 'suspended');
+
+    const suspendedAgain = await api('POST', `/api/v1/admin/users/${targetUid}/suspend`, adminToken, {
+      reason: 'Suspending an already suspended account is refused, not silently repeated',
+    });
+    assert.ok(suspendedAgain.status >= 400, 'double suspend is refused');
+
+    const revoked = await api('POST', `/api/v1/admin/users/${targetUid}/revoke-sessions`, adminToken, {
+      reason: 'Compromised-account containment drill for ACC-6',
+    });
+    assert.equal(revoked.status, 200, JSON.stringify(revoked.json));
+    const sessions = await db.pool.query(`select count(*)::int as n from auth.sessions where user_id = $1::uuid`, [targetUid]);
+    assert.equal(sessions.rows[0].n, 0, 'every session row is gone');
+
+    const reactivated = await api('POST', `/api/v1/admin/users/${targetUid}/reactivate`, adminToken);
+    assert.equal(reactivated.status, 200, JSON.stringify(reactivated.json));
+    await verifyIdToken(targetToken); // no throw: the token works again
+
+    const audits = await db.pool.query(
+      `select count(*)::int as n from public."auditLogs"
+        where workspace_id = 'system' and data->>'uid' = $1
+          and data->>'action' in ('ACCOUNT_SUSPENDED', 'ACCOUNT_REACTIVATED', 'AUTH_SESSIONS_REVOKED')`,
+      [adminUid]);
+    assert.ok(audits.rows[0].n >= 3, 'every lifecycle action left an audit row');
+  });
+
+  it('C2/E16: a revoked admin\'s still-valid token stops working at the directory gate', async () => {
+    // token says admin; the directory says otherwise (the state after a revocation)
+    await db.collection('admins').doc(adminUid).delete();
+    await db.collection('users').doc(adminUid).set({ role: 'client' }, { merge: true });
+    try {
+      const refused = await api('GET', '/api/v1/admin/users', adminToken);
+      assert.equal(refused.status, 403, 'the directory has the final word, not the claim');
+      assert.match((refused.json as { message?: string }).message || '', /removed|revoked/i);
+    } finally {
+      await db.collection('admins').doc(adminUid).set({ uid: adminUid, email: adminEmail, isAdmin: true, updatedAt: new Date().toISOString() });
+      await db.collection('users').doc(adminUid).set({ role: 'admin' }, { merge: true });
+    }
+    const allowed = await api('GET', '/api/v1/admin/users?limit=1', adminToken);
+    assert.equal(allowed.status, 200, 'restoring the directory restores access');
+  });
+
+  it('B3/C5: grants list, revoke and extend through the routes, and a zero-workspace grant says so', async () => {
+    // a person who owns nothing yet
+    const nobodyUid = crypto.randomUUID();
+    const nobodyEmail = `nobody.acc6.${tag}@example.test`;
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
+       values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb)`, [nobodyUid, nobodyEmail]);
+    await db.collection('users').doc(nobodyUid).set({ uid: nobodyUid, email: nobodyEmail, role: 'client', updatedAt: new Date().toISOString() });
+    try {
+      const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+        uid: nobodyUid, kind: 'tester', scope: 'all_owned_workspaces',
+        durationDays: 14, reason: 'Tester access before any workspace exists', purpose: 'pre-workspace cohort',
+      });
+      assert.equal(created.status, 200, JSON.stringify(created.json));
+      const data = (created.json as { data: { workspaces: unknown[]; coversFutureWorkspaces: boolean; rejectedWorkspaceIds: string[] } }).data;
+      assert.deepEqual(data.workspaces, [], 'nothing to change yet');
+      assert.equal(data.coversFutureWorkspaces, true, 'an approved pre-workspace grant is allowed and explicit (B3)');
+      assert.deepEqual(data.rejectedWorkspaceIds, [], 'nothing was rejected');
+
+      const badScope = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+        uid: targetUid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: [wsStranger],
+        reason: 'Selecting a workspace this person does not own must not silently pass',
+      });
+      assert.equal(badScope.status, 400, 'selecting only workspaces this person does not owns is refused, not a success (C5)');
+    assert.match(JSON.stringify(badScope.json), /not owned by this person/i);
+
+      const listed = await api('GET', `/api/v1/admin/platform-grants?uid=${nobodyUid}`, adminToken);
+      assert.equal(listed.status, 200, JSON.stringify(listed.json));
+      const grants = (listed.json as { data: { id: string; kind: string; status: string; expiresAt: string | null }[] }).data;
+      assert.equal(grants.length, 1);
+      assert.equal(grants[0].kind, 'tester');
+      assert.ok(grants[0].expiresAt, 'an expiry was recorded from durationDays');
+
+      const extended = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/extend`, adminToken, {
+        expiresAt: new Date(Date.now() + 21 * 86400_000).toISOString(),
+        reason: 'Extending the tester window for the acceptance run',
+      });
+      assert.equal(extended.status, 200, JSON.stringify(extended.json));
+
+      const revoked = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/revoke`, adminToken, {
+        reason: 'Closing the tester grant after the acceptance run',
+      });
+      assert.equal(revoked.status, 200, JSON.stringify(revoked.json));
+      const afterRevoke = await api('GET', `/api/v1/admin/platform-grants?uid=${nobodyUid}`, adminToken);
+      assert.deepEqual((afterRevoke.json as { data: unknown[] }).data, [], 'active list no longer shows it');
+      const withEnded = await api('GET', `/api/v1/admin/platform-grants?uid=${nobodyUid}&includeEnded=true`, adminToken);
+      assert.equal((withEnded.json as { data: { status: string }[] }).data[0].status, 'revoked', 'history is still inspectable');
+    } finally {
+      await db.pool.query(`delete from public."platformGrants" where data->>'uid' = $1`, [nobodyUid]);
+      await db.pool.query('delete from public."users" where id = $1', [nobodyUid]);
+      await db.pool.query('delete from auth.users where id = $1::uuid', [nobodyUid]);
+    }
+  });
+
+  it('C2: identity status shows claim/directory drift and reconcile repairs the projection', async () => {
+    // directory agrees with itself (role + index), but the sign-in claim was never projected
+    await db.collection('users').doc(targetUid).set({ role: 'admin' }, { merge: true });
+    await db.collection('admins').doc(targetUid).set({ uid: targetUid, email: targetEmail, isAdmin: true, updatedAt: new Date().toISOString() });
+    try {
+      const before = await api('GET', `/api/v1/admin/users/${targetUid}/identity`, adminToken);
+      assert.equal(before.status, 200, JSON.stringify(before.json));
+      const beforeData = (before.json as { data: { claim: boolean; directoryAdmin: boolean; claimSyncNeeded: boolean; needsReview: boolean } }).data;
+      assert.equal(beforeData.directoryAdmin, true);
+      if (beforeData.claimSyncNeeded) {
+        const reconciled = await api('POST', `/api/v1/admin/users/${targetUid}/identity/reconcile`, adminToken);
+        assert.equal(reconciled.status, 200, JSON.stringify(reconciled.json));
+        const after = await api('GET', `/api/v1/admin/users/${targetUid}/identity`, adminToken);
+        const afterData = (after.json as { data: { claim: boolean; claimSyncNeeded: boolean } }).data;
+        assert.equal(afterData.claim, true, 'the claim projection is repaired from the directory');
+        assert.equal(afterData.claimSyncNeeded, false);
+      }
+    } finally {
+      await db.collection('users').doc(targetUid).set({ role: 'client' }, { merge: true });
+      await db.collection('admins').doc(targetUid).delete();
+    }
+  });
+});

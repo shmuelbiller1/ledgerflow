@@ -13269,7 +13269,7 @@
     },
     {
       "id": "command:src/server/commands/invites.ts:invite.accept#1",
-      "fingerprint": "e90b64bf6f6da73e726ba2f1d50509b5e109174072237e4a4a5e3cf3d56794e4",
+      "fingerprint": "25b04b130ee0998245cb0a1e7b9cca44f564fe3815d8012c952218a6099e29f6",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16276,7 +16276,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.applytemplate#1",
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16306,7 +16306,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.importrecords#1",
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16337,7 +16337,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.invite#1",
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16366,7 +16366,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.savetemplate#1",
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16396,7 +16396,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.scheduledeletion#1",
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16425,7 +16425,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.undoimport#1",
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16456,7 +16456,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.updaterole#1",
-      "fingerprint": "08826b7c878fcc8ecd612ec0a31a078cbad4f86fa2c5897b54ef89f5a69ace53",
+      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20361,12 +20361,12 @@
       "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
     },
     {
-      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/users\"#1",
-      "fingerprint": "fe9563f8b8acba6f6124288fc29e2abf96ef6ed3a2813bfef2b0535b37f5e980",
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users'#1",
+      "fingerprint": "b7302a8b6d15e902d27c9db7776367cda314c286f066b7406ffd970b4100e92f",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
-        "pathExpression": "\"/api/v1/admin/users\"",
+        "pathExpression": "'/api/v1/admin/users'",
         "middleware": [
           "authenticate",
           "requireAdmin"
@@ -20490,7 +20490,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]#1",
-      "fingerprint": "5a5b571c2a50db8f48dd71756e8019642e8e5510a7338f03d55b467a0e8f1049",
+      "fingerprint": "16eeb67801c1b04be9825c1e7ce5a39b361655db1e2260c1b4bc3b601a2ff010",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
@@ -20500,8 +20500,10 @@
           "requireAdmin"
         ],
         "guardCallCandidates": [
-          "authAdmin.setCustomUserClaims",
-          "deriveScopedOperationKey"
+          "assertPlatformAdminRoleAllowed",
+          "authAdmin.getUser",
+          "deriveScopedOperationKey",
+          "stagePlatformAdminRole"
         ],
         "pathResolution": "expression-needs-expansion",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -20514,7 +20516,7 @@
     },
     {
       "id": "express-route:src/server/routes/aiRoutes.ts:aiRouter.post \"/process\"#1",
-      "fingerprint": "157637f69371528ecc8a7dd79ab4adda212047adac51fc645fee36896ebcc2e0",
+      "fingerprint": "373197aa2b075821cfdeb76b83261206bafc783dbdd51f93d49e874cbc2f37fd",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21570,7 +21572,7 @@
     },
     {
       "id": "express-route:src/server/routes/brainRoutes.ts:app.post \"/api/v1/brain/analyze\"#1",
-      "fingerprint": "cca44e1e946168b957ce06039a31bd4ca6259744d1a62fccdab1b72e59ad7c62",
+      "fingerprint": "a1caa2fd0b3d8d955f56e23acf685990bdfa904bc487ff6a0c6e23af7b25ab63",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -22636,7 +22638,7 @@
     },
     {
       "id": "express-route:src/server/routes/giveAccessRoutes.ts:app.post \"/api/v1/admin/give-access\"#1",
-      "fingerprint": "2f0760621849d9f91780ab351558b28ecf225b4ff9eb8453b339840eb6b7e303",
+      "fingerprint": "42e481d49ebda61c66fffcd58f3deef8cdc42f651b4ee7c4534380e38e630fe1",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -22648,7 +22650,6 @@
         "guardCallCandidates": [
           "GiveAccessSchema.parse",
           "authAdmin.getUserByEmail",
-          "authAdmin.setCustomUserClaims",
           "giveAccess"
         ],
         "pathResolution": "literal-local-path",

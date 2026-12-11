@@ -60,6 +60,10 @@ describe('S-26: platform-admin audit completeness', { skip: !hasDb && 'needs LF_
     });
 
     adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', appMetadata: { admin: true, role: 'admin' } });
+    // #1335 C2: requireAdmin verifies the directory (users.role + admins index), which every real
+    // admin has (grant-admin and both write paths keep it in step) — the actor needs those rows too.
+    await db.collection('users').doc(adminUid).set({ uid: adminUid, email: adminEmail, role: 'admin', updatedAt: new Date().toISOString() });
+    await db.collection('admins').doc(adminUid).set({ uid: adminUid, email: adminEmail, isAdmin: true, updatedAt: new Date().toISOString() });
 
     const app = await createApp();
     ({ server, base } = await listenOnRandomPort(app));
@@ -100,12 +104,16 @@ describe('S-26: platform-admin audit completeness', { skip: !hasDb && 'needs LF_
 
   it('S-26 #943: admin and give-access mutations use the strict audit writer', () => {
     const adminRoutes = fs.readFileSync(path.join(process.cwd(), 'src/server/routes/adminRoutes.ts'), 'utf8');
-    const giveAccessRoutes = fs.readFileSync(path.join(process.cwd(), 'src/server/routes/giveAccessRoutes.ts'), 'utf8');
+    // #1335 C1: give-access is an adapter; its mutations live in the shared services, which must
+    // keep using the strict writer (the audit row commits with the privilege change or not at all).
+    const grantService = fs.readFileSync(path.join(process.cwd(), 'src/server/services/platformGrantService.ts'), 'utf8');
+    const identityService = fs.readFileSync(path.join(process.cwd(), 'src/server/services/adminIdentityService.ts'), 'utf8');
     const grantAdmin = fs.readFileSync(path.join(process.cwd(), 'scripts/grant-admin.ts'), 'utf8');
 
     assert.match(adminRoutes, /writeAuditLogStrict\(/);
     assert.doesNotMatch(adminRoutes, /await writeAuditLog\(/);
-    assert.equal(giveAccessRoutes.includes('writeAuditLogStrict'), true);
+    assert.equal(grantService.includes('writeAuditLogStrict'), true);
+    assert.equal(identityService.includes('writeAuditLogStrict'), true);
     assert.equal(grantAdmin.includes('writeServerAuditLog'), true);
   });
 

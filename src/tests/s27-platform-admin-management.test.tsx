@@ -98,9 +98,10 @@ describe('S-27: GiveAccessSchema + listPlatformAdmins + giveAccess revoke/grant'
     const afterRevoke = await listPlatformAdmins(db as unknown as Firestore);
     assert.deepEqual(afterRevoke.map(a => a.email), ['founder@ledgerflow.test']);
 
-    // Strict audit rows written for workspace grant + admin grant + admin revoke = 3 rows
+    // Strict audit rows: workspace grant + the durable grant record (#1335 A5) + admin grant +
+    // admin revoke = 4 rows
     const audits = db.entries('auditLogs').map(e => e.data);
-    assert.equal(audits.length, 3);
+    assert.equal(audits.length, 4);
     assert.ok(audits.some(a => a.action === 'ADMIN_USER_UPDATED' && String((a.details as { description?: string })?.description || a.details).includes('Removed platform admin rights from dana@ledgerflow.test')));
   });
 });

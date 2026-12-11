@@ -18,7 +18,9 @@ import {
   requestPayloadHash,
 } from "../utils/idempotency";
 import { requireSystemJobOrAdmin } from "../auth/systemJobAuth";
-import { listPlatformAdmins, registerGiveAccessRoutes } from "./giveAccessRoutes";
+import { registerGiveAccessRoutes } from "./giveAccessRoutes";
+import { registerAdminDirectoryRoutes } from "./adminDirectoryRoutes";
+import { assertPlatformAdminRoleAllowed, assertNotLastPlatformAdmin, stagePlatformAdminRole, syncAdminClaims } from "../services/adminIdentityService";
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -36,6 +38,7 @@ async function auditManualTrigger(req: express.Request, action: string, details:
 export function registerAdminRoutes(app: express.Express, ctx: ServerContext): void {
   const { apiLogs } = ctx;
   registerGiveAccessRoutes(app); // ACC-1
+  registerAdminDirectoryRoutes(app); // #1335 B1/B2/E1: the one user directory
   app.get("/api/v1/admin/telemetry", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
       const db = getDb();
@@ -203,25 +206,8 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
   });
 
   // --- Global Default Pricing and Billing Overrides ---
-  app.get("/api/v1/admin/users", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
-    try {
-      const db = getDb();
-      if (req.query.role === "admin") {
-        const users = await listPlatformAdmins(db);
-        return res.json({ status: "success", users });
-      }
-      const usersSnap = await db.collection("users").limit(100).get();
-      const users = usersSnap.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
-      
-      res.json({
-        status: "success",
-        users
-      });
-    } catch (err) {
-      console.error("[Admin] List users failed:", err);
-      sendError(res, "Could not load users.", 500);
-    }
-  });
+  // #1335 B1/E1: GET /api/v1/admin/users moved to adminDirectoryRoutes (registered below) — the
+  // complete directory with search, filters, keyset paging and counts has exactly one read path.
 
   app.put(["/api/v1/admin/users/:userId", "/api/v1/admin/users/:userId/role"], authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
@@ -238,47 +224,73 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       const validated = AdminUserUpdateSchema.parse(req.body);
       const authReq = req as AuthenticatedRequest;
       const db = getDb();
+
+      // Role changes go through the one identity service (#1335 C1): directory transaction
+      // (profile + admins index + audit row), then the sign-in claim projection (C2).
+      if (validated.role !== undefined) {
+        const profileEmail = String((await db.collection("users").doc(userId).get()).data()?.email || '');
+        let previousClaims: Record<string, unknown> = {};
+        let target = { uid: userId, email: profileEmail };
+        try {
+          const authUser = await authAdmin.getUser(userId);
+          previousClaims = authUser.customClaims || {};
+          target = { uid: userId, email: profileEmail || authUser.email || '' };
+        } catch { /* no auth row yet: the directory still records the role */ }
+        const actor = { uid: authReq.user.uid, email: authReq.user.email || '' };
+        const opts = validated.role === 'admin' ? { makeAdmin: true } : { removeAdmin: true };
+        try {
+          assertPlatformAdminRoleAllowed(actor, target, opts);
+          if (opts.removeAdmin) await assertNotLastPlatformAdmin(db, target);
+          const roleKeyOpId = extractCanonicalOperationId(req);
+          const roleScopedKey = roleKeyOpId
+            ? deriveScopedOperationKey('system', 'ADMIN_USER_UPDATED', `${userId}:${roleKeyOpId}`)
+            : undefined;
+          const roleMutation = (t: Transaction) => stagePlatformAdminRole(db, t, actor, target, opts);
+          const role = roleScopedKey
+            ? await executeIdempotent(roleScopedKey, {
+                actor: authReq.user.uid,
+                workspaceId: 'system',
+                operationType: 'ADMIN_USER_UPDATED',
+                payloadHash: requestPayloadHash({ userId, role: validated.role }),
+              }, roleMutation)
+            : await db.runTransaction(roleMutation);
+          const claimsError = await syncAdminClaims(userId, previousClaims, opts);
+          if (claimsError) return sendError(res, claimsError, 502);
+          return res.json({ status: "success", data: { userId, role: validated.role, madeAdmin: role.madeAdmin, removedAdmin: role.removedAdmin } });
+        } catch (err) {
+          if ((err as { status?: number }).status) return handleApiError(res, err);
+          throw err;
+        }
+      }
+
+      // Non-role profile fields (legacy per-user limits, kept for compatibility): one audited update.
       const rawOpId = extractCanonicalOperationId(req);
-      const scopedKey = rawOpId 
+      const scopedKey = rawOpId
         ? deriveScopedOperationKey('system', 'ADMIN_USER_UPDATED', `${userId}:${rawOpId}`)
         : undefined;
-
-      // #943: the admins list follows the role in the same transaction as the profile and its audit row
-      const syncAdmins = (t: Transaction, email: unknown) => {
-        if (validated.role === undefined) return;
-        const adminRef = db.collection("admins").doc(userId);
-        if (validated.role === 'admin') {
-          t.set(adminRef, { uid: userId, email: typeof email === 'string' ? email : '', isAdmin: true, updatedAt: new Date().toISOString() }, { merge: true });
-        } else {
-          t.delete(adminRef);
-        }
-      };
 
       const performMutation = async (t: Transaction) => {
         const userRef = db.collection("users").doc(userId);
         const userSnap = await t.get(userRef);
         if (!userSnap.exists) {
-          // If user document doesn't exist yet, create or initialize it
           const updateData = {
             ...validated,
-            role: validated.role || 'client',
+            role: 'client',
             updatedAt: new Date().toISOString()
           };
           t.set(userRef, updateData, { merge: true });
-          syncAdmins(t, undefined);
           // the grant is logged in the same transaction: no audit row, no privilege change (#826)
           await writeAuditLogStrict(authReq.user.uid, authReq.user.email!, "ADMIN_USER_UPDATED", `Created user ${userId}`, 'system', {}, updateData, t);
-          return { auditResult: { userId, ...updateData }, before: {}, roleChanged: true, newRole: validated.role };
+          return { auditResult: { userId, ...updateData }, before: {}, roleChanged: false, newRole: undefined };
         }
-        
+
         const before = userSnap.data()!;
         const updateData = {
           ...validated,
           updatedAt: new Date().toISOString()
         };
-        
+
         t.update(userRef, updateData);
-        syncAdmins(t, before.email);
 
         const auditResult = { userId, ...before, ...updateData };
 
@@ -286,7 +298,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         await writeAuditLogStrict(authReq.user.uid, authReq.user.email!, "ADMIN_USER_UPDATED", `Updated user ${userId}`, 'system',
           before, { ...before, ...updateData }, t);
 
-        return { auditResult, before, roleChanged: validated.role && validated.role !== before.role, newRole: validated.role };
+        return { auditResult, before, roleChanged: false, newRole: undefined };
       };
 
       let mutationOutput;
@@ -301,17 +313,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         mutationOutput = await db.runTransaction(performMutation);
       }
 
-      // Update custom claims
-      if (validated.role) {
-        try {
-          await authAdmin.setCustomUserClaims(userId, { admin: validated.role === 'admin' });
-        } catch (claimsErr) {
-          console.error("[Admin User Update] Sign-in role not updated:", claimsErr);
-          return sendError(res, 'The role was saved but the sign-in role was not updated; save it again.', 502);
-        }
-      }
-
-      res.json({ status: "success", data: mutationOutput?.auditResult || { userId, role: validated.role } });
+      res.json({ status: "success", data: mutationOutput?.auditResult || { userId } });
     } catch (err) {
       handleApiError(res, err);
     }

@@ -1,19 +1,33 @@
 import express from "express";
 import { trimmedText, optionalBool, z } from '../../lib/validation';
-import { authenticate, requireAdmin, writeAuditLogStrict, handleApiError, sendError } from "../http/serverKit";
+import { authenticate, requireAdmin, handleApiError, sendError } from "../http/serverKit";
 import type { AuthenticatedRequest } from "../http/serverKit";
 import { getDb } from "../db/firestore";
 import type { Firestore } from "../db/firestore";
 import { authAdmin } from "../auth/supabaseAuth";
+import {
+  applyPlanOverride,
+  createPlatformGrant,
+} from "../services/platformGrantService";
+import {
+  listPlatformAdmins,
+  nextAdminCustomClaims,
+  setPlatformAdminRole,
+  syncAdminClaims,
+} from "../services/adminIdentityService";
 
 import { BRAND_NAME } from '../../config/brand';
+
 /**
- * ACC-1 (owner, 13 Oct): "Give access". A platform admin types a person's email and picks a level; every
- * workspace that person owns gets it, each with an audit line. Optionally the person is made a platform admin.
- *   full   → free access with no limits (bypassBilling), on the Enterprise plan
- *   pro / growth → that plan, paid as usual (bypassBilling off)
- *   tester → free access with no limits (the audit line says "tester")
- *   none   → back to the Free plan, free access taken away
+ * ACC-1 (owner, 13 Oct): "Give access". A platform admin types a person's email and picks a level.
+ * #1335 (C1): this route is now a compatibility adapter over the one authoritative services —
+ *   full / tester → a durable platform grant (platformGrantService), which materialises the
+ *                    workspace fields every legacy gate reads (bypassBilling / plan);
+ *   pro / growth / none → an explicit plan override (applyPlanOverride), which also revokes any
+ *                    active grant so the two can never disagree;
+ *   makeAdmin / removeAdmin → the platform-admin directory write (adminIdentityService), then the
+ *                    sign-in claim projection (reported, never required for the directory to hold).
+ *   Every workspace change keeps its audit line; a paid Stripe subscription is never cancelled here.
  */
 export const GiveAccessSchema = z.object({
   email: trimmedText.toLowerCase().email(),
@@ -30,51 +44,9 @@ export const GiveAccessSchema = z.object({
 });
 export type AccessLevel = NonNullable<z.infer<typeof GiveAccessSchema>["level"]>;
 
-export async function listPlatformAdmins(
-  db: Firestore,
-): Promise<Array<{ uid: string; email: string; role: "admin"; updatedAt?: string }>> {
-  const [adminsSnap, roleUsersSnap] = await Promise.all([
-    db.collection("admins").where("isAdmin", "==", true).limit(200).get(),
-    db.collection("users").where("role", "==", "admin").limit(200).get(),
-  ]);
-  const byUid = new Map<string, { uid: string; email: string; role: "admin"; updatedAt?: string }>();
-  for (const doc of roleUsersSnap.docs) {
-    if (doc.id === "globalConfig") continue;
-    const d = doc.data() || {};
-    byUid.set(doc.id, {
-      uid: doc.id,
-      email: typeof d.email === "string" ? d.email : "",
-      role: "admin",
-      ...(typeof d.updatedAt === "string" ? { updatedAt: d.updatedAt } : {}),
-    });
-  }
-  const missingEmailUids: string[] = [];
-  for (const doc of adminsSnap.docs) {
-    if (doc.id === "globalConfig") continue;
-    const d = doc.data() || {};
-    if (d.isAdmin === false) continue;
-    const prev = byUid.get(doc.id);
-    const email = typeof d.email === "string" && d.email ? d.email : prev?.email || "";
-    const updatedAt = typeof d.updatedAt === "string" ? d.updatedAt : prev?.updatedAt;
-    byUid.set(doc.id, {
-      uid: doc.id,
-      email,
-      role: "admin",
-      ...(updatedAt ? { updatedAt } : {}),
-    });
-    if (!email) missingEmailUids.push(doc.id);
-  }
-  if (missingEmailUids.length > 0) {
-    const userDocs = await db.getAll(...missingEmailUids.map(uid => db.collection("users").doc(uid)));
-    for (const u of userDocs) {
-      if (!u.exists) continue;
-      const entry = byUid.get(u.id);
-      const email = u.data()?.email;
-      if (entry && typeof email === "string" && email) entry.email = email;
-    }
-  }
-  return [...byUid.values()].sort((a, b) => (a.email || a.uid).localeCompare(b.email || b.uid));
-}
+// The directory listing and the claim projection live with the other identity services (#1335 C1);
+// re-exported here because existing callers and tests import them from this module.
+export { listPlatformAdmins, nextAdminCustomClaims };
 
 export function workspaceFieldsFor(level: AccessLevel): Record<string, unknown> {
   switch (level) {
@@ -86,83 +58,69 @@ export function workspaceFieldsFor(level: AccessLevel): Record<string, unknown> 
   }
 }
 
+export interface GiveAccessResult {
+  workspaces: { id: string; name: string }[];
+  madeAdmin: boolean;
+  removedAdmin: boolean;
+  stillBilled: string[];
+  /** The access change failed after (or without) a role change that did apply — exact, never silent (C5). */
+  adminError?: string;
+}
+
+/**
+ * Give or take access, then optionally the platform-admin role. The access change runs first and
+ * must succeed before the role change is attempted, so a failure aborts with nothing half-done; a
+ * role change that fails after the access change is reported in `adminError` (the access change
+ * stands and says so). The directory (role + admins index + audit) commits in one transaction; the
+ * sign-in claim is a projection synced afterwards by the route (C2).
+ */
 export async function giveAccess(
   db: Firestore,
   actor: { uid: string; email: string },
   target: { uid: string; email: string },
   input: { level?: AccessLevel; makeAdmin?: boolean; removeAdmin?: boolean },
-): Promise<{ workspaces: { id: string; name: string }[]; madeAdmin: boolean; removedAdmin: boolean; stillBilled: string[] }> {
+): Promise<GiveAccessResult> {
   if (input.removeAdmin && actor.uid === target.uid) {
     throw Object.assign(new Error("You cannot remove your own platform admin rights"), { status: 400 });
   }
-  // owners are the creator (uid) and anyone given the owner role (Codex on #460); ordinary members are left alone
-  let ownedDocs = new Map<string, { id: string; ref: ReturnType<ReturnType<Firestore["collection"]>["doc"]>; data: () => Record<string, unknown> }>();
-  if (input.level) {
-    const [created, joined] = await Promise.all([
-      db.collection("workspaces").where("uid", "==", target.uid).get(),
-      db.collection("workspaces").where("members", "array-contains", target.uid).get(),
-    ]);
-    ownedDocs = new Map(created.docs.map(d => [d.id, d]));
-    for (const d of joined.docs) {
-      const roles = d.data().roles as Record<string, unknown> | undefined;
-      if (roles?.[target.uid] === "owner") ownedDocs.set(d.id, d);
-    }
-  }
-  const owned = { docs: [...ownedDocs.values()] };
-  const fields = input.level ? workspaceFieldsFor(input.level) : null;
-  const now = new Date().toISOString();
-  const changed: { id: string; name: string }[] = [];
-  const stillBilled: string[] = [];
-  // one transaction: every workspace and the admin role change together, or none do (CodeRabbit on #460)
-  await db.runTransaction(async t => {
-    const userRef = db.collection("users").doc(target.uid);
-    const userBefore = (input.makeAdmin || input.removeAdmin) ? (await t.get(userRef)).data() || {} : {};
-    const snaps = fields ? await Promise.all(owned.docs.map(doc => t.get(doc.ref))) : [];
-    changed.length = 0;
-    stillBilled.length = 0;
-    if (fields && input.level) {
-      for (const [i, snap] of snaps.entries()) {
-        if (!snap.exists) continue;
-        const doc = owned.docs[i];
-        const before = snap.data()!;
-        // only fields the database rules already know (lf_guard, Codex on #460); who and when are in the audit line
-        const update = { ...fields, updatedAt: now };
-        t.update(doc.ref, update);
-        await writeAuditLogStrict(actor.uid, actor.email, "ADMIN_ACCESS_GIVEN",
-          `Gave ${input.level} access to ${target.email}`, doc.id, before, { ...before, ...update }, t);
-        changed.push({ id: doc.id, name: String(before.name || doc.id) });
-        // a paid Stripe subscription is not cancelled here: free access is reported as still billed (Codex on #460)
-        if (fields.bypassBilling === true && before.stripeSubscriptionId) stillBilled.push(String(before.name || doc.id));
-      }
-    }
-    if (input.makeAdmin) {
-      t.set(userRef, { email: target.email, role: "admin", updatedAt: now }, { merge: true });
-      // #943 (Gitar): the admins list follows the role, in the same transaction
-      t.set(db.collection("admins").doc(target.uid), { uid: target.uid, email: target.email, isAdmin: true, updatedAt: now }, { merge: true });
-      await writeAuditLogStrict(actor.uid, actor.email, "ADMIN_USER_UPDATED",
-        `Made ${target.email} a platform admin`, "system", userBefore, { ...userBefore, email: target.email, role: "admin" }, t);
-    } else if (input.removeAdmin) {
-      t.set(userRef, { email: target.email, role: "client", updatedAt: now }, { merge: true });
-      t.delete(db.collection("admins").doc(target.uid));
-      await writeAuditLogStrict(actor.uid, actor.email, "ADMIN_USER_UPDATED",
-        `Removed platform admin rights from ${target.email}`, "system", userBefore, { ...userBefore, email: target.email, role: "client" }, t);
-    }
-  });
-  return { workspaces: changed, madeAdmin: !!input.makeAdmin, removedAdmin: !!input.removeAdmin, stillBilled };
-}
 
-/** Compute updated Supabase custom claims (`app_metadata`) for platform-admin grant or revocation. */
-export function nextAdminCustomClaims(
-  previousClaims: Record<string, unknown>,
-  opts: { makeAdmin?: boolean; removeAdmin?: boolean },
-): Record<string, unknown> {
-  const nextClaims: Record<string, unknown> = { ...previousClaims, admin: Boolean(opts.makeAdmin) };
-  if (opts.makeAdmin) {
-    nextClaims.role = "admin";
-  } else if (opts.removeAdmin && nextClaims.role === "admin") {
-    delete nextClaims.role;
+  const result: GiveAccessResult = { workspaces: [], madeAdmin: false, removedAdmin: false, stillBilled: [] };
+
+  // 1. Access level (a failure here aborts before any role change)
+  if (input.level === "full" || input.level === "tester") {
+    const granted = await createPlatformGrant(db, actor, {
+      uid: target.uid,
+      email: target.email,
+      kind: input.level === "tester" ? "tester" : "complimentary",
+      ...(input.level === "full" ? { level: "full" as const } : {}),
+      scope: "all_owned_workspaces",
+      reason: `Give access: ${input.level}`,
+    });
+    result.workspaces = granted.workspaces;
+    result.stillBilled = granted.stillBilled;
+  } else if (input.level) {
+    const fields = workspaceFieldsFor(input.level);
+    const overridden = await applyPlanOverride(db, actor, target,
+      { bypassBilling: fields.bypassBilling === true, plan: String(fields.plan || "free") },
+      `Give access: ${input.level}`);
+    result.workspaces = overridden.workspaces;
   }
-  return nextClaims;
+
+  // 2. Platform-admin directory (its own atomic transaction; a failure is reported, access stands)
+  if (input.makeAdmin || input.removeAdmin) {
+    try {
+      const role = await setPlatformAdminRole(db, actor, target, {
+        makeAdmin: input.makeAdmin, removeAdmin: input.removeAdmin,
+      });
+      result.madeAdmin = role.madeAdmin;
+      result.removedAdmin = role.removedAdmin;
+    } catch (err) {
+      result.madeAdmin = false;
+      result.removedAdmin = false;
+      result.adminError = err instanceof Error ? err.message : "Platform admin rights could not be changed";
+    }
+  }
+  return result;
 }
 
 export function registerGiveAccessRoutes(app: express.Express): void {
@@ -184,52 +142,20 @@ export function registerGiveAccessRoutes(app: express.Express): void {
       if (input.removeAdmin && target.uid === authReq.user.uid) {
         return sendError(res, "You cannot remove your own platform admin rights", 400);
       }
-      // the admin claim is what requireAdmin reads, so it is set first; a failure is reported, not hidden (Codex on #460)
-      let adminError: string | undefined;
-      const claimChanging = Boolean(input.makeAdmin || input.removeAdmin);
-      if (claimChanging) {
-        try {
-          await authAdmin.setCustomUserClaims(
-            target.uid,
-            nextAdminCustomClaims(previousClaims, { makeAdmin: input.makeAdmin, removeAdmin: input.removeAdmin }),
-          );
-        } catch (err) {
-          console.warn("[Give access] admin claim:", err);
-          if (input.removeAdmin && !input.level) {
-            return sendError(res, "The sign-in admin claim could not be removed. Try again.", 502);
-          }
-          adminError = input.makeAdmin
-            ? "Access was given, but the admin rights could not be set. Try again."
-            : "Access was updated, but the admin rights could not be removed. Try again.";
-        }
-      }
-      let result;
-      try {
-        result = await giveAccess(
-          getDb(),
-          { uid: authReq.user.uid, email: authReq.user.email || "" },
-          target,
-          {
-            ...input,
-            makeAdmin: input.makeAdmin && !adminError,
-            removeAdmin: input.removeAdmin && !adminError,
-          },
-        );
-      } catch (err) {
-        // the database work failed: take back the admin claim set above, so claim and records agree (CodeRabbit on #460)
-        if (claimChanging && !adminError) {
-          // put back exactly what they had (an existing admin stays one); try three times, and if it still fails
-          // say so plainly: the person may now hold admin rights that must be removed by hand (CodeRabbit on #460)
-          let restored = false;
-          for (let attempt = 0; attempt < 3 && !restored; attempt++) {
-            try { await authAdmin.setCustomUserClaims(target.uid, previousClaims); restored = true; }
-            catch (undoErr) { console.error(`[Give access] taking back the admin claim, attempt ${attempt + 1}:`, undoErr); }
-          }
-          if (!restored) {
-            return sendError(res, `Access was not saved, and the admin rights change for ${target.email} could not be rolled back. Check the user list now.`, 500);
-          }
-        }
-        throw err;
+
+      // directory first (giveAccess), then the claim projection — a claim failure is reported and
+      // repaired on retry; requireAdmin reads the directory, so access is never left inconsistent (C2)
+      const result = await giveAccess(
+        getDb(),
+        { uid: authReq.user.uid, email: authReq.user.email || "" },
+        target,
+        input,
+      );
+      let adminError = result.adminError;
+      if (!adminError && (input.makeAdmin || input.removeAdmin) && (result.madeAdmin || result.removedAdmin)) {
+        adminError = await syncAdminClaims(target.uid, previousClaims, {
+          makeAdmin: input.makeAdmin, removeAdmin: input.removeAdmin,
+        });
       }
       res.json({ status: "success", ...result, ...(adminError ? { adminError } : {}) });
     } catch (err) {

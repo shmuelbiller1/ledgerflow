@@ -42,6 +42,7 @@ export const DAILY_JOBS: DailyJobDescriptor[] = [
   { id: 'outboxSweep', name: 'Queued updates for connected tools', what: 'Updates waiting to reach connected tools are tried again in order, and any address that keeps refusing them is set aside for an owner to check.' },
   { id: 'integrationSync', name: 'Syncing connected accounts', what: 'New records from connected accounts are pulled in order from the saved place, and anything that needs an account match is held for review.' },
   { id: 'retention', name: 'What you asked to keep for less time', what: 'Email receipts, error logs and other records past the retention period each workspace sets are pruned.' },
+  { id: 'platformGrantExpiry', name: 'Access grants that ran out', what: 'A complimentary or tester grant whose end date has passed is closed and the workspace goes back to the plan it had before the grant. Access itself already stops on the end date; this is the bookkeeping that follows.' },
 ];
 
 /** The row the daily run writes for itself (jobRuns/daily_latest). */

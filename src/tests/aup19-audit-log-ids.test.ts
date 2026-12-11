@@ -15,11 +15,18 @@ describe('AUP-19: admin audit logs carry ids', { skip: !enabled && 'requires LF_
   before(async () => {
     app = await startOwnerApp('aup19-audit-ids', ws);
     adminToken = await signTestJwt({ uid: app.owner, email: `${app.owner}@example.test`, aal: 'aal2', appMetadata: { admin: true }, userMetadata: { email_verified: true } });
+    // #1335 C2: requireAdmin verifies the directory, not just the claim — the fixture admin needs the rows.
+    await app.db.collection('users').doc(app.owner).set({ uid: app.owner, email: `${app.owner}@example.test`, role: 'admin', updatedAt: new Date().toISOString() }, { merge: true });
+    await app.db.collection('admins').doc(app.owner).set({ uid: app.owner, email: `${app.owner}@example.test`, isAdmin: true, updatedAt: new Date().toISOString() });
     // an older row: no id inside it
     await app.db.collection('auditLogs').doc(`${ws}_old`).set({ workspaceId: ws, action: 'OLD_ACTION', userId: app.owner, timestamp: '2026-01-01T00:00:00.000Z' });
     await app.db.collection('auditLogs').doc(`${ws}_new`).set({ workspaceId: ws, action: 'NEW_ACTION', userId: app.owner, timestamp: '2026-02-01T00:00:00.000Z' });
   });
-  after(async () => { await app.db.pool.query('delete from public."auditLogs" where workspace_id = $1', [ws]); await app?.stop(); });
+  after(async () => {
+    await app.db.pool.query('delete from public."auditLogs" where workspace_id = $1', [ws]);
+    await app?.db.collection('admins').doc(app.owner).delete().catch(() => {});
+    await app?.stop();
+  });
 
   it('every returned row has a string id, including the row stored without one', async () => {
     const r = await callApi(app.base, 'GET', `/api/v1/admin/audit-logs?workspaceId=${ws}`, { token: adminToken });

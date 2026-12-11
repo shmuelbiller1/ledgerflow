@@ -757,6 +757,12 @@ describe('S-8 / S-38 / S-39: tenant BOLA, role escalation, and PostgreSQL RLS is
       );
     }
     const adminToken = await mintJwt(adminUid, `s26_${adminUid.slice(0, 8)}_${tag}@s38.test`, { app_metadata: { admin: true } });
+    // #1335 C2: requireAdmin verifies the directory — the acting admin needs the rows grant-admin writes
+    const { getDb } = await import('../server/db/firestore');
+    const adminDb = getDb();
+    const now = new Date().toISOString();
+    await adminDb.collection('users').doc(adminUid).set({ uid: adminUid, email: `s26_${adminUid.slice(0, 8)}_${tag}@s38.test`, role: 'admin', updatedAt: now }, { merge: true });
+    await adminDb.collection('admins').doc(adminUid).set({ uid: adminUid, email: `s26_${adminUid.slice(0, 8)}_${tag}@s38.test`, isAdmin: true, updatedAt: now }, { merge: true });
     const res = await api('PUT', `/api/v1/admin/users/${targetUid}/role`, adminToken, { role: 'admin' });
     assert.equal(res.status, 200, res.text);
     const logged = await db.pool.query<{ c: number }>(
