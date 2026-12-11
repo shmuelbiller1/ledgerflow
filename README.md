@@ -7,7 +7,7 @@ LedgerFlow is **source-available, not open source**. It is licensed under the [P
 
 LedgerFlow is double-entry bookkeeping for small businesses and their accountants, built with TypeScript, React 19 and Vite, in English and Hebrew. It covers the main path: books, bank, money in and out, labels, payments, reconciliation (LedgerFlow suggests matches, a person confirms), reports that explain each figure, period close, and backup and restore. Several companies can be grouped and seen side by side; full consolidation is not there yet.
 
-**What changed, by date:** in the app under Help → What's new (the same list feeds the Overview card); the source is [`src/content/whats-new.json`](src/content/whats-new.json).
+**What changed, by date:** in the app under Help → What's new, newest first. Recent releases, in English and Hebrew, are in [`src/content/whats-new.json`](src/content/whats-new.json) (the newest one also shows on the Overview card); earlier weeks, in English, are in [`src/lib/changelogEntries.ts`](src/lib/changelogEntries.ts).
 
 **What works today, with its limits and the tests behind it: [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md).** Where this README says more than that table, the table is right.
 
