@@ -32,7 +32,7 @@ import {
 import { postingToday } from '../services/ledgerPost/postingCore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import type { Customer, Invoice } from '../types';
+import type { Customer, Estimate, Invoice } from '../types';
 
 interface EntityInput {
   customerId?: string;
@@ -386,6 +386,55 @@ export function useEntityOperations() {
     }
   };
 
+  /**
+   * #1333 P0.4: the quote's conversion in one request — the draft invoice the screen built (the whole
+   * quote's, or one part of an accepted order) and the quote's stage travel together and the server
+   * commits both in one transaction, so a failure between the two writes — or a double click, or a second
+   * screen — cannot leave two invoices on one quote; a repeat finds the invoice that exists and returns it.
+   */
+  const convertEstimate = async (
+    est: Estimate,
+    invoiceDraft: Record<string, unknown>,
+    // operationId: the caller derives a STABLE id for the same logical attempt (order + part +
+    // billed-so-far), so a second tab or a resend replays the first result instead of billing twice.
+    options: { partCents?: number; operationId?: string } = {},
+  ): Promise<{ estimateId: string; invoiceId: string; invoiceNumber: string; created: boolean }> => {
+    if (!user || !currentWorkspaceId) throw new Error('Sign in before converting a quote.');
+    const sampleSession = guestSession();
+    const attempt = newSaveAttemptIdentity(doc(collection(db, 'invoices')).id);
+    // id, uid, workspace, clock and the approval stamp — what addEntity used to add around the document
+    const finalData: Record<string, unknown> = {
+      ...invoiceDraft,
+      id: attempt.id,
+      uid: user.uid,
+      workspaceId: currentWorkspaceId,
+      createdAt: attempt.timestamp,
+      ...approvalStamp(invoiceDraft as unknown as Invoice, false, attempt.timestamp),
+    };
+    const { document, override } = documentDataAndOverride(finalData);
+    const result = await runDocumentCommand(
+      'estimate.convert',
+      currentWorkspaceId,
+      {
+        id: est.id,
+        invoice: document,
+        postingDay: attempt.postingDay,
+        ...(options.partCents !== undefined ? { partCents: options.partCents } : {}),
+        ...(override ? { creditLimitOverride: override } : {}),
+      },
+      { sampleSession, localRecord: finalData, operationId: options.operationId ?? attempt.operationId },
+    );
+    if (typeof result.cogsPendingReason === 'string') toast.warning(result.cogsPendingReason);
+    if (finalData.customerId) void syncEntityBalance('customers', String(finalData.customerId), sampleSession);
+    const invoiceNumber = typeof invoiceDraft.number === 'string' ? invoiceDraft.number : '';
+    return {
+      estimateId: String(result.estimateId || est.id),
+      invoiceId: String(result.invoiceId || attempt.id),
+      invoiceNumber: String(result.invoiceNumber || invoiceNumber),
+      created: result.created !== false,
+    };
+  };
+
   const sendInvoiceEmail = async (id: string, invoiceData: InvoiceForEmail) => {
     if (!currentWorkspaceId) return false;
     if (currentWorkspaceId === SAMPLE_WORKSPACE_ID || useAuthStore.getState().isGuest) {
@@ -601,6 +650,7 @@ export function useEntityOperations() {
 
   return {
     addEntity,
+    convertEstimate,
     updateEntity,
     deleteEntity,
     sendInvoiceEmail,

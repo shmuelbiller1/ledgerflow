@@ -25,6 +25,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
   const [busy, setBusy] = useState(false);
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [savedTicket, setSavedTicket] = useState<string | null>(null);
   const ticketRef = useRef<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -35,7 +36,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
     if (!screenshot || feedbackScreenshotProblem(screenshot)) return;
     let cancelled = false;
     void readAsDataUrl(screenshot).then(url => { if (!cancelled) setPreview({ file: screenshot, url }); })
-      .catch(() => { if (!cancelled) setError('Could not preview the screenshot. Choose another image or remove it.'); });
+      .catch(() => { if (!cancelled) { setPreviewFailed(true); setError('Could not preview the screenshot. Choose another image or remove it.'); } });
     return () => { cancelled = true; };
   }, [screenshot]);
   const inputId = useId();
@@ -92,12 +93,17 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
           <label htmlFor={`${inputId}-screenshot`} className="block">Add a screenshot (optional)</label>
           <input ref={fileInput} id={`${inputId}-screenshot`} type="file" accept="image/png,image/jpeg,image/webp" aria-describedby={`${inputId}-file-help`}
             className="w-full min-h-11 file:min-h-11 max-w-full" disabled={busy || !uid || !workspaceId}
-            onChange={event => { setScreenshot(event.target.files?.[0] || null); setPreview(null); setError(''); }} />
+            onChange={event => { setScreenshot(event.target.files?.[0] || null); setPreview(null); setPreviewFailed(false); setError(''); }} />
           <p id={`${inputId}-file-help`} className="text-sm">PNG, JPEG or WebP, up to {formatBytes(MAX_ATTACHMENT_BYTES)}. Attached when you send.</p>
           {screenshot && <>
-            <p className="break-all text-sm"><bdi dir="auto">{screenshot.name}</bdi></p>
-            <button type="button" className="btn-secondary min-h-11" disabled={busy} onClick={() => { setScreenshot(null); setPreview(null); setError(''); if (fileInput.current) fileInput.current.value = ''; }}>Remove screenshot</button>
-            {feedbackScreenshotProblem(screenshot) ? <p role="alert">{feedbackScreenshotProblem(screenshot)}</p> : preview?.file === screenshot && <img src={preview.url} alt="Selected screenshot preview" className="max-h-32 max-w-full object-contain" />}
+            <p className="break-all text-sm"><bdi dir="auto">{screenshot.name}</bdi> <span className="text-[var(--muted)]">({formatBytes(screenshot.size)} — attached when you send)</span></p>
+            {/* #1333 P0.7: choose, see, replace and remove without guessing which control does what;
+                the native input (and its themed ::file-selector-button above) stays the real picker. */}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-secondary min-h-11" disabled={busy || !uid || !workspaceId} onClick={() => fileInput.current?.click()}>Replace screenshot</button>
+              <button type="button" className="btn-secondary min-h-11" disabled={busy} onClick={() => { setScreenshot(null); setPreview(null); setError(''); if (fileInput.current) fileInput.current.value = ''; }}>Remove screenshot</button>
+            </div>
+            {feedbackScreenshotProblem(screenshot) ? <p role="alert">{feedbackScreenshotProblem(screenshot)}</p> : preview?.file === screenshot ? <img src={preview.url} alt="Selected screenshot preview" className="max-h-32 max-w-full object-contain" /> : previewFailed ? null : <p role="status" className="text-sm">Preparing the preview…</p>}
           </>}
         </div>
         {savedTicket && <p role="status">Feedback saved. The screenshot is not attached yet; retry or finish without it.</p>}

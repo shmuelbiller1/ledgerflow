@@ -51,7 +51,7 @@ function parseTheme(css: string, selector: string): Theme {
   const match = css.match(new RegExp(`${selector.replace(/[.*]/g, (m) => `\\${m}`)}[^:}\\n]*\\{([^}]*)\\}`));
   if (!match) throw new Error(`theme block ${selector} not found in index.css`);
   const out: Theme = {};
-  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|text|muted|faint|brass|pos|neg):\s*(#[0-9A-Fa-f]{6})/g)) {
+  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|text|muted|faint|brass-hover|on-brass|brass|pos|neg):\s*(#[0-9A-Fa-f]{6})/g)) {
     out[decl[1]] = decl[2].toUpperCase();
   }
   return out;
@@ -102,6 +102,34 @@ describe('theme background/foreground pairs (A-260)', () => {
       assert.ok(contrastRatio(theme.brass, chip) >= AA_NORMAL_TEXT - 0.005);
     });
   }
+
+  // #1333 P0.5: the foreground on a --brass fill is a token of its own (--on-brass), so a button
+  // never hardcodes black or white against a theme-dependent brass: black on light #7A550E was
+  // 3.13:1, white on the light theme's white --elevated hover was a nominal 1:1.
+  describe('#1333 P0.5: the semantic pair on a brass fill', () => {
+    for (const themeName of ['dark', 'light'] as const) {
+      test(`${themeName}: --on-brass on --brass and on --brass-hover meets AA`, () => {
+        const theme = themes[themeName];
+        assert.ok(theme['on-brass'], `${themeName} defines --on-brass`);
+        assert.ok(theme['brass-hover'], `${themeName} defines --brass-hover`);
+        assert.ok(contrastRatio(theme['on-brass'], theme.brass) >= AA_NORMAL_TEXT - 0.005,
+          `${themeName}: on-brass on brass ${contrastRatio(theme['on-brass'], theme.brass).toFixed(2)}`);
+        assert.ok(contrastRatio(theme['on-brass'], theme['brass-hover']) >= AA_NORMAL_TEXT - 0.005,
+          `${themeName}: on-brass on brass-hover ${contrastRatio(theme['on-brass'], theme['brass-hover']).toFixed(2)}`);
+      });
+    }
+
+    test('AsyncButton paints its variants with the semantic pair, never a hardcoded white/black', () => {
+      const source = readFileSync(new URL('../components/ui/AsyncButton.tsx', import.meta.url), 'utf8');
+      assert.ok(!source.includes('hover:text-white'), 'secondary hover must not turn white on the light theme');
+      assert.ok(!/text-black/.test(source), 'a brass fill takes --on-brass, not text-black');
+      assert.ok(source.includes('var(--on-brass)'), 'primary/outline use --on-brass');
+    });
+
+    test('.btn-primary paints its label with --on-brass', () => {
+      assert.match(css, /\.btn-primary \{[^}]*text-\[var\(--on-brass\)\]/s);
+    });
+  });
 
   test('every pair used as text meets AA or is one of the two documented offenders', () => {
     const offenders = new Set(['faint/elevated', 'neg/elevated']);

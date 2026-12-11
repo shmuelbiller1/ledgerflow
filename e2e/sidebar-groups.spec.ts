@@ -23,7 +23,8 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {
     if (width < 1024) { await tabTo(page, opener); await page.keyboard.press('Enter'); }
     const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
     const daily = nav.getByRole('navigation', { name: 'Daily tools', exact: true });
-    const labels = he ? ['סקירה', 'לסקירה', 'מכירות', 'רכישות', 'בנק', 'דוחות', 'הגדרות'] : ['Overview', 'To review', 'Sales', 'Purchases', 'Bank', 'Reports', 'Settings'];
+    // #1333 P0.1: Estimates & Quotes is an everyday Sales tool, so it sits in the daily list after Sales
+    const labels = he ? ['סקירה', 'לסקירה', 'מכירות', 'הצעות מחיר', 'רכישות', 'בנק', 'דוחות', 'הגדרות'] : ['Overview', 'To review', 'Sales', 'Estimates & Quotes', 'Purchases', 'Bank', 'Reports', 'Settings'];
     await expect(daily.getByRole('button')).toHaveCount(labels.length);
     for (const label of labels) {
       const button = daily.getByRole('button', { name: label, exact: true });
@@ -61,8 +62,8 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {
         const { useUIStore } = await import(/* @vite-ignore */ modulePath) as typeof import('../src/stores/useUIStore');
         useUIStore.getState().setSidebarOpen(false);
       });
-      const reports = nav.getByRole('button', { name: labels[5], exact: true });
-      await expect(reports).toHaveAttribute('title', labels[5]);
+      const reports = nav.getByRole('button', { name: labels[6], exact: true });
+      await expect(reports).toHaveAttribute('title', labels[6]);
       await tabTo(page, reports); await page.keyboard.press('Enter'); await expect(page).toHaveURL(/#reports$/);
       await expect(reports).toHaveAttribute('aria-current', 'page');
     }

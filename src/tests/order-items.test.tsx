@@ -143,6 +143,13 @@ describe('On the estimates screen', () => {
       const input = (body.input || {}) as Row;
       return table === 'estimates' ? [input] : [];
     }
+    // P0.4: quote-to-invoice is ONE command; its input carries the invoice it makes, never a status
+    if (c.url.endsWith('/api/v1/commands/estimate.convert')) {
+      const input = (body.input || {}) as Row;
+      if (table === 'invoices' && input.invoice) return [input.invoice as Row];
+      if (table === 'estimates') return [input];
+      return [];
+    }
     const commandName = c.url.endsWith('/api/v1/commands/invoice.create') ? 'invoice' : c.url.endsWith('/api/v1/commands/bill.create') ? 'bill' : null;
     if (commandName && `${commandName}s` === table) {
       const document = commandName === 'invoice' ? body.input?.invoice : body.input?.bill;

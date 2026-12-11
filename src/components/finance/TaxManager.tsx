@@ -155,7 +155,7 @@ function TaxRateForm({ initial, onSave, onCancel, onDirtyChange }: { initial: Ta
       </fieldset>
       <div className="pt-4 flex gap-3 border-t border-[var(--line)]">
         <button type="button" onClick={onCancel} className="flex-1 py-3 border border-[var(--line)] rounded-xl font-semibold">Cancel</button>
-        <AsyncButton type="submit" loadingText="Saving…" className="flex-[2] py-3 bg-[var(--brass)] text-[var(--ink)] rounded-xl font-bold">Save</AsyncButton>
+        <AsyncButton type="submit" loadingText="Saving…" className="flex-[2] py-3 bg-[var(--brass)] hover:bg-[var(--brass)] hover:opacity-90 text-[var(--ink)] rounded-xl font-bold">Save</AsyncButton>
       </div>
     </form>
   );

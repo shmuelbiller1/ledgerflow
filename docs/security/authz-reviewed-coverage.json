@@ -12108,8 +12108,36 @@
       "reviewedPolicy": "command-workspace"
     },
     {
+      "id": "command:src/server/commands/estimates.ts:estimate.convert#1",
+      "fingerprint": "39d4206219f5c969d36cb843918e5a7bbb67e2f8bc848f75e5f54aa108a37939",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "invoice.date",
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/estimate-convert-command.test.ts"
+      ],
+      "assertions": "One request creates the draft invoice and marks the quote converted; a repeat or a concurrent second screen returns the invoice that exists with no second invoice; declined, mismatched figures and viewers are refused; a part stops at what the order has left and the finishing part closes it.",
+      "reviewedAtRevision": "81e25f847de2207f64ff4050b66678628b20b0b8"
+    },
+    {
       "id": "command:src/server/commands/estimates.ts:estimate.dropship#1",
-      "fingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "fingerprint": "39d4206219f5c969d36cb843918e5a7bbb67e2f8bc848f75e5f54aa108a37939",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12140,7 +12168,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.save#1",
-      "fingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "fingerprint": "39d4206219f5c969d36cb843918e5a7bbb67e2f8bc848f75e5f54aa108a37939",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12171,7 +12199,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.status#1",
-      "fingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "fingerprint": "39d4206219f5c969d36cb843918e5a7bbb67e2f8bc848f75e5f54aa108a37939",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15910,68 +15938,6 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/vendors.ts:vendor.create#1",
-      "fingerprint": "cf39bde0982be14a3c488d8b210d5aae4c22aacbfe34a0d2c102ec5facc6b561",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:vendors",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "tests": [
-        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/commands-generated.test.ts"
-      ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:vendors, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "cf39bde0982be14a3c488d8b210d5aae4c22aacbfe34a0d2c102ec5facc6b561",
-      "reviewedPolicy": "command-workspace"
-    },
-    {
-      "id": "command:src/server/commands/vendors.ts:vendor.update#1",
-      "fingerprint": "cf39bde0982be14a3c488d8b210d5aae4c22aacbfe34a0d2c102ec5facc6b561",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:vendors",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "tests": [
-        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/bill-record-page.test.tsx"
-      ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:vendors, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "cf39bde0982be14a3c488d8b210d5aae4c22aacbfe34a0d2c102ec5facc6b561",
-      "reviewedPolicy": "command-workspace"
-    },
-    {
       "id": "command:src/server/commands/vendorUploads.ts:vendorupload.accept#1",
       "fingerprint": "f2ba79d1d2ff44612513ddf72d216479d9c04e5870eba0b49fb16625251ab17f",
       "policy": "command-workspace",
@@ -16035,6 +16001,68 @@
       "assertions": "SEC-13(n): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], peopleOnly: true, scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), disallowed role ([viewer] -> 403 ROLE_REQUIRED), workspace and wrong-scope API keys on run+preview (403), foreign-workspace uploadId (404 NOT_FOUND), and already-decided upload replay (409 CONFLICT); stamps deleteAfter only when document.workspaceId matches ctx.workspaceId.",
       "reviewedAtRevision": "7547063ef2c1f98a54b9df87d3ab3ae51cfbd491",
       "reviewedFingerprint": "f2ba79d1d2ff44612513ddf72d216479d9c04e5870eba0b49fb16625251ab17f",
+      "reviewedPolicy": "command-workspace"
+    },
+    {
+      "id": "command:src/server/commands/vendors.ts:vendor.create#1",
+      "fingerprint": "cf39bde0982be14a3c488d8b210d5aae4c22aacbfe34a0d2c102ec5facc6b561",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:vendors",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/commands-generated.test.ts"
+      ],
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:vendors, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
+      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedFingerprint": "cf39bde0982be14a3c488d8b210d5aae4c22aacbfe34a0d2c102ec5facc6b561",
+      "reviewedPolicy": "command-workspace"
+    },
+    {
+      "id": "command:src/server/commands/vendors.ts:vendor.update#1",
+      "fingerprint": "cf39bde0982be14a3c488d8b210d5aae4c22aacbfe34a0d2c102ec5facc6b561",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:vendors",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/bill-record-page.test.tsx"
+      ],
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:vendors, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
+      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedFingerprint": "cf39bde0982be14a3c488d8b210d5aae4c22aacbfe34a0d2c102ec5facc6b561",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -17357,27 +17385,6 @@
       "reviewedPolicy": "job-privileged"
     },
     {
-      "id": "express-mount:server.ts:app.use '/api'#1",
-      "fingerprint": "a2be9650546c79412c7fe07313e81fe95cd74befd1d08d9fba286c432456fc9f",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "USE",
-        "pathExpression": "'/api'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
-        "src/tests/authz-inventory.test.ts"
-      ],
-      "assertions": "SEC-13(k): API-wide guard/limiter/CSRF/404 barrier mount (app.use '/api') in server.ts (JSON 404 barrier) enforces rate limiting, CSRF origin/X-Requested-With checks, or terminal /api JSON 404 isolation before SPA static fallback; verified against createApp() in security-sec13k.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "a2be9650546c79412c7fe07313e81fe95cd74befd1d08d9fba286c432456fc9f",
-      "reviewedPolicy": "route-unreviewed"
-    },
-    {
       "id": "express-mount:server.ts:app.use \"/api\"#1",
       "fingerprint": "a5221e390163a675f4e523175d1b4eb722057dfda1f903a64f4fac5ec5b2aeb5",
       "policy": "route-unreviewed",
@@ -18040,6 +18047,27 @@
       "assertions": "SEC-13(k): authenticated/role-gated Express mount (app.use \"/api/v1/workspaces\") in server.ts (apiAuthenticate, workspaceRouter) enforces session/API-key authentication and workspace role inheritance across child routes; verified end-to-end against createApp() in security-sec13k and SEC-13 route matrices.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "ba635419dd808160e2926fcbc77ea44ed6f996302785e8fc9b342bda4271c8c9",
+      "reviewedPolicy": "route-unreviewed"
+    },
+    {
+      "id": "express-mount:server.ts:app.use '/api'#1",
+      "fingerprint": "a2be9650546c79412c7fe07313e81fe95cd74befd1d08d9fba286c432456fc9f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/api'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/authz-inventory.test.ts"
+      ],
+      "assertions": "SEC-13(k): API-wide guard/limiter/CSRF/404 barrier mount (app.use '/api') in server.ts (JSON 404 barrier) enforces rate limiting, CSRF origin/X-Requested-With checks, or terminal /api JSON 404 isolation before SPA static fallback; verified against createApp() in security-sec13k.",
+      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedFingerprint": "a2be9650546c79412c7fe07313e81fe95cd74befd1d08d9fba286c432456fc9f",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -19058,31 +19086,6 @@
       "reviewedPolicy": "route-unreviewed"
     },
     {
-      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/branding-profiles'#1",
-      "fingerprint": "c6a44ccde9bd7750f5d9b6c0a865fbd2f4a928f613d46d0b227d48b57894cb2d",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "USE",
-        "pathExpression": "'/:workspaceId/branding-profiles'",
-        "middleware": [
-          "requireWorkspaceRole(['owner', 'accountant'])",
-          "brandingProfilesRouter"
-        ],
-        "guardCallCandidates": [
-          "requireWorkspaceRole"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
-      ],
-      "assertions": "SEC-13(k): authenticated/role-gated Express mount (workspaceRouter.use '/:workspaceId/branding-profiles') in src/server/routes/workspaceRoutes.ts (requireWorkspaceRole(['owner', 'accountant']), brandingProfilesRouter) enforces session/API-key authentication and workspace role inheritance across child routes; verified end-to-end against createApp() in security-sec13k and SEC-13 route matrices.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "c6a44ccde9bd7750f5d9b6c0a865fbd2f4a928f613d46d0b227d48b57894cb2d",
-      "reviewedPolicy": "route-unreviewed"
-    },
-    {
       "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/branding'#1",
       "fingerprint": "f52a04efe9b7660633a0ec5bf26e3d0a4e8d34561c245e5b49e23bde19ccdae3",
       "policy": "route-unreviewed",
@@ -19105,6 +19108,31 @@
       "assertions": "SEC-13(k): authenticated/role-gated Express mount (workspaceRouter.use '/:workspaceId/branding') in src/server/routes/workspaceRoutes.ts (requireWorkspaceRole(['owner', 'accountant']), brandingRouter) enforces session/API-key authentication and workspace role inheritance across child routes; verified end-to-end against createApp() in security-sec13k and SEC-13 route matrices.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "f52a04efe9b7660633a0ec5bf26e3d0a4e8d34561c245e5b49e23bde19ccdae3",
+      "reviewedPolicy": "route-unreviewed"
+    },
+    {
+      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/branding-profiles'#1",
+      "fingerprint": "c6a44ccde9bd7750f5d9b6c0a865fbd2f4a928f613d46d0b227d48b57894cb2d",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/branding-profiles'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant'])",
+          "brandingProfilesRouter"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+      ],
+      "assertions": "SEC-13(k): authenticated/role-gated Express mount (workspaceRouter.use '/:workspaceId/branding-profiles') in src/server/routes/workspaceRoutes.ts (requireWorkspaceRole(['owner', 'accountant']), brandingProfilesRouter) enforces session/API-key authentication and workspace role inheritance across child routes; verified end-to-end against createApp() in security-sec13k and SEC-13 route matrices.",
+      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedFingerprint": "c6a44ccde9bd7750f5d9b6c0a865fbd2f4a928f613d46d0b227d48b57894cb2d",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -21699,6 +21727,26 @@
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
+      "id": "express-route:src/server/routes/clientQueryRoutes.ts:clientQueryRouter.post '/'#1",
+      "fingerprint": "6e5f6b30c92b2dc3d8877e5cfb5cac2cae8cc583288a3b530d481bfe1479aadc",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+      ],
+      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
+      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+    },
+    {
       "id": "express-route:src/server/routes/clientQueryRoutes.ts:clientQueryRouter.post '/:queryId/close'#1",
       "fingerprint": "742b852bc83bd23ddf8d2827bd3da92826700285b7c92c165d19e5e6bfdc28fa",
       "policy": "route-unreviewed",
@@ -21739,24 +21787,25 @@
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
-      "id": "express-route:src/server/routes/clientQueryRoutes.ts:clientQueryRouter.post '/'#1",
-      "fingerprint": "6e5f6b30c92b2dc3d8877e5cfb5cac2cae8cc583288a3b530d481bfe1479aadc",
+      "id": "express-route:src/server/routes/commandRoutes.ts:router.get '/'#1",
+      "fingerprint": "d3c9766f7e917184832cf5239ef4eab19ade53c53bd0be8aa39d409bd10aba47",
       "policy": "route-unreviewed",
       "details": {
-        "method": "POST",
+        "method": "GET",
         "pathExpression": "'/'",
         "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/account-commands.test.ts"
       ],
-      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
+      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedFingerprint": "d3c9766f7e917184832cf5239ef4eab19ade53c53bd0be8aa39d409bd10aba47",
+      "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/commandRoutes.ts:router.get '/:name'#1",
@@ -21777,27 +21826,6 @@
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "d75f85d47c9786b536047427a4878f77c5f0b2778a818cced3175d1c4a5351a2",
-      "reviewedPolicy": "route-unreviewed"
-    },
-    {
-      "id": "express-route:src/server/routes/commandRoutes.ts:router.get '/'#1",
-      "fingerprint": "d3c9766f7e917184832cf5239ef4eab19ade53c53bd0be8aa39d409bd10aba47",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
-        "src/tests/account-commands.test.ts"
-      ],
-      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "d3c9766f7e917184832cf5239ef4eab19ade53c53bd0be8aa39d409bd10aba47",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -23127,12 +23155,12 @@
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
-      "id": "express-route:src/server/routes/landedCostRoutes.ts:landedCostRouter.post '/:entryId/undo'#1",
-      "fingerprint": "29615cf4cd0071b650d49314ed6f7df453fa856642e4c8bfd10e9b529c365548",
+      "id": "express-route:src/server/routes/landedCostRoutes.ts:landedCostRouter.post '/'#1",
+      "fingerprint": "af99d9d7740b2bfbcaa4ad618f0dc2054f0cbecea1413771fb57e5f2f7ecd927",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/:entryId/undo'",
+        "pathExpression": "'/'",
         "middleware": [
           "membersGate(['owner', 'accountant'])"
         ],
@@ -23150,12 +23178,12 @@
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
-      "id": "express-route:src/server/routes/landedCostRoutes.ts:landedCostRouter.post '/'#1",
-      "fingerprint": "af99d9d7740b2bfbcaa4ad618f0dc2054f0cbecea1413771fb57e5f2f7ecd927",
+      "id": "express-route:src/server/routes/landedCostRoutes.ts:landedCostRouter.post '/:entryId/undo'#1",
+      "fingerprint": "29615cf4cd0071b650d49314ed6f7df453fa856642e4c8bfd10e9b529c365548",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/'",
+        "pathExpression": "'/:entryId/undo'",
         "middleware": [
           "membersGate(['owner', 'accountant'])"
         ],
@@ -23725,6 +23753,144 @@
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
+      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.delete '/:payRunId'#1",
+      "fingerprint": "1defc6b59f6cdca4c7ebd252687fcca2506008ba2f862cd7e55df2494b62bb71",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/:payRunId'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
+      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
+      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+    },
+    {
+      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.get '/:payRunId/payslips/:employeeId'#1",
+      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:payRunId/payslips/:employeeId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
+      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
+      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+    },
+    {
+      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/'#1",
+      "fingerprint": "1b37fdccf18f76935a71f080ddc4a15c60690c3ea31db5fb5bc10feaf9f783d3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
+      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
+      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+    },
+    {
+      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/approve'#1",
+      "fingerprint": "0cbf5fccd22d99bd221ea3ae1e7e6088f9ebdaaba4a8de168d5b4cf4e8ad2ec1",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:payRunId/approve'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
+      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
+      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+    },
+    {
+      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/reject'#1",
+      "fingerprint": "3e92696114aabe74fad107a32dd0f0b6a540b1782cec4151fa0480b5fca20e20",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:payRunId/reject'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
+      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
+      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+    },
+    {
+      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.put '/approval'#1",
+      "fingerprint": "5f26494cb7f8dd85ceddeb019f6fff64a10bf1e289569f2d3bca7e2c887f463f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "'/approval'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
+      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
+      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+    },
+    {
+      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.put '/posting'#1",
+      "fingerprint": "38c66aed50f6f4bfc27b3c1d7dbc69c0ce3fc13a2487a1dd090a07156dbcebc7",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "'/posting'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
+      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
+      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+    },
+    {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
       "fingerprint": "78a83af36f538988b6106d04fc84f9c2c6708200f0bc25303872fa06f102e1d9",
       "policy": "route-unreviewed",
@@ -23746,6 +23912,24 @@
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "78a83af36f538988b6106d04fc84f9c2c6708200f0bc25303872fa06f102e1d9",
       "reviewedPolicy": "route-unreviewed"
+    },
+    {
+      "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/'#1",
+      "fingerprint": "a485c6ea9a14a29f7fc17f2af3a37bbac78991b1ea68b0ae7a3ecf5b3d37d41f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec2b-money-ai-read.test.ts"
+      ],
+      "assertions": "SEC-2b: A owner paying B via B envelope refused; B invoice allocated inside A envelope refused; viewer 403; B payments/transactions/audit/outbox counts unchanged by independent reads; own invoice payment succeeds through the same legacy route.",
+      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/:paymentId/apply'#1",
@@ -23786,24 +23970,6 @@
       ],
       "assertions": "SEC-2b: B payment void under A envelope is 404 with B payment row unchanged; own payment void succeeds and the applied document goes due again (independent read).",
       "reviewedAtRevision": "b608dcf2ad3b42a3dc8a7b4a3c6b5a2c138d7662"
-    },
-    {
-      "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/'#1",
-      "fingerprint": "a485c6ea9a14a29f7fc17f2af3a37bbac78991b1ea68b0ae7a3ecf5b3d37d41f",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec2b-money-ai-read.test.ts"
-      ],
-      "assertions": "SEC-2b: A owner paying B via B envelope refused; B invoice allocated inside A envelope refused; viewer 403; B payments/transactions/audit/outbox counts unchanged by independent reads; own invoice payment succeeds through the same legacy route.",
-      "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/credits/apply'#1",
@@ -23924,144 +24090,6 @@
       "details": {
         "method": "POST",
         "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13c-money-routes.test.ts"
-      ],
-      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.delete '/:payRunId'#1",
-      "fingerprint": "1defc6b59f6cdca4c7ebd252687fcca2506008ba2f862cd7e55df2494b62bb71",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "DELETE",
-        "pathExpression": "'/:payRunId'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13c-money-routes.test.ts"
-      ],
-      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.get '/:payRunId/payslips/:employeeId'#1",
-      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/:payRunId/payslips/:employeeId'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13c-money-routes.test.ts"
-      ],
-      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/approve'#1",
-      "fingerprint": "0cbf5fccd22d99bd221ea3ae1e7e6088f9ebdaaba4a8de168d5b4cf4e8ad2ec1",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/:payRunId/approve'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13c-money-routes.test.ts"
-      ],
-      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/reject'#1",
-      "fingerprint": "3e92696114aabe74fad107a32dd0f0b6a540b1782cec4151fa0480b5fca20e20",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/:payRunId/reject'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13c-money-routes.test.ts"
-      ],
-      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/'#1",
-      "fingerprint": "1b37fdccf18f76935a71f080ddc4a15c60690c3ea31db5fb5bc10feaf9f783d3",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13c-money-routes.test.ts"
-      ],
-      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.put '/approval'#1",
-      "fingerprint": "5f26494cb7f8dd85ceddeb019f6fff64a10bf1e289569f2d3bca7e2c887f463f",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PUT",
-        "pathExpression": "'/approval'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13c-money-routes.test.ts"
-      ],
-      "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.put '/posting'#1",
-      "fingerprint": "38c66aed50f6f4bfc27b3c1d7dbc69c0ce3fc13a2487a1dd090a07156dbcebc7",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PUT",
-        "pathExpression": "'/posting'",
         "middleware": [],
         "guardCallCandidates": [
           "executeCommand"
@@ -24704,27 +24732,6 @@
       "reviewedPolicy": "route-unreviewed"
     },
     {
-      "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/balance-sheet-by-label\"#1",
-      "fingerprint": "10756b5d7c72c07b68e6d2803e3f7e2da0cc434a53439a57a5d1d45c8b85a745",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "\"/balance-sheet-by-label\"",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/af007-report-cache-bound.test.ts"
-      ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "10756b5d7c72c07b68e6d2803e3f7e2da0cc434a53439a57a5d1d45c8b85a745",
-      "reviewedPolicy": "route-unreviewed"
-    },
-    {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/balance-sheet\"#1",
       "fingerprint": "88a3e6778f3fd364f22216f69716abf151e56c93e8c760cf5ffb01b07249108e",
       "policy": "route-unreviewed",
@@ -24746,6 +24753,27 @@
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "88a3e6778f3fd364f22216f69716abf151e56c93e8c760cf5ffb01b07249108e",
+      "reviewedPolicy": "route-unreviewed"
+    },
+    {
+      "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/balance-sheet-by-label\"#1",
+      "fingerprint": "10756b5d7c72c07b68e6d2803e3f7e2da0cc434a53439a57a5d1d45c8b85a745",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/balance-sheet-by-label\"",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
+        "src/tests/af007-report-cache-bound.test.ts"
+      ],
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
+      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedFingerprint": "10756b5d7c72c07b68e6d2803e3f7e2da0cc434a53439a57a5d1d45c8b85a745",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -25104,12 +25132,12 @@
       "reviewedPolicy": "route-unreviewed"
     },
     {
-      "id": "express-route:src/server/routes/returnAuthorizationRoutes.ts:returnAuthorizationRouter.post '/:rmaId'#1",
-      "fingerprint": "305b1ba0b1ae643a4d23a5ec302b2ab6afab22fec0c1e9f4d3786b4aa0ad0be8",
+      "id": "express-route:src/server/routes/returnAuthorizationRoutes.ts:returnAuthorizationRouter.post '/'#1",
+      "fingerprint": "837522ef58866a21fad56fa390d9d04867664aac81f7597d79cb6b9c501d4684",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/:rmaId'",
+        "pathExpression": "'/'",
         "middleware": [],
         "guardCallCandidates": [
           "executeCommand"
@@ -25124,12 +25152,12 @@
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
-      "id": "express-route:src/server/routes/returnAuthorizationRoutes.ts:returnAuthorizationRouter.post '/'#1",
-      "fingerprint": "837522ef58866a21fad56fa390d9d04867664aac81f7597d79cb6b9c501d4684",
+      "id": "express-route:src/server/routes/returnAuthorizationRoutes.ts:returnAuthorizationRouter.post '/:rmaId'#1",
+      "fingerprint": "305b1ba0b1ae643a4d23a5ec302b2ab6afab22fec0c1e9f4d3786b4aa0ad0be8",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/'",
+        "pathExpression": "'/:rmaId'",
         "middleware": [],
         "guardCallCandidates": [
           "executeCommand"
@@ -25190,6 +25218,32 @@
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "c311b8a6b6582c2fba102d1853aefbb75182a93bca189c444a73525843f38096",
+      "reviewedPolicy": "route-unreviewed"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/'#1",
+      "fingerprint": "a0814d94812b74e4f092f0698f085e9aacb596f5674eb7b928c8083b052f5b9a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/'",
+        "middleware": [
+          "guarded(async (req, res) => { const user = requestUser(req); const workspaceId = param(req, 'workspaceId'); if (!user?.uid) throw new CommandRefusal('Sign in required', 401, 'UNAUTHENTICATED'); if (user.usedApiKeyId || user.developerWorkspaceId) throw new CommandRefusal('Only a signed-in person can list sandboxes', 403, 'PERSON_ONLY'); const workspace = (await live.collection('workspaces').doc(workspaceId).get()).data(); if (!workspace || !isWorkspaceMemberData(workspace, { uid: user.uid }, workspaceId)) throw new CommandRefusal('You are not a member of these books', 403, 'FORBIDDEN'); res.json({ sandboxes: await listOpenSandboxes(live.pool, workspaceId, user.uid) }); })"
+        ],
+        "guardCallCandidates": [
+          "isWorkspaceMemberData",
+          "listOpenSandboxes"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
+        "src/tests/assistant-speed-sbx2.test.ts"
+      ],
+      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
+      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedFingerprint": "a0814d94812b74e4f092f0698f085e9aacb596f5674eb7b928c8083b052f5b9a",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -25338,32 +25392,6 @@
       "reviewedPolicy": "route-unreviewed"
     },
     {
-      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/'#1",
-      "fingerprint": "a0814d94812b74e4f092f0698f085e9aacb596f5674eb7b928c8083b052f5b9a",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/'",
-        "middleware": [
-          "guarded(async (req, res) => { const user = requestUser(req); const workspaceId = param(req, 'workspaceId'); if (!user?.uid) throw new CommandRefusal('Sign in required', 401, 'UNAUTHENTICATED'); if (user.usedApiKeyId || user.developerWorkspaceId) throw new CommandRefusal('Only a signed-in person can list sandboxes', 403, 'PERSON_ONLY'); const workspace = (await live.collection('workspaces').doc(workspaceId).get()).data(); if (!workspace || !isWorkspaceMemberData(workspace, { uid: user.uid }, workspaceId)) throw new CommandRefusal('You are not a member of these books', 403, 'FORBIDDEN'); res.json({ sandboxes: await listOpenSandboxes(live.pool, workspaceId, user.uid) }); })"
-        ],
-        "guardCallCandidates": [
-          "isWorkspaceMemberData",
-          "listOpenSandboxes"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
-        "src/tests/assistant-speed-sbx2.test.ts"
-      ],
-      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "a0814d94812b74e4f092f0698f085e9aacb596f5674eb7b928c8083b052f5b9a",
-      "reviewedPolicy": "route-unreviewed"
-    },
-    {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/assistant/turn/:turnId'#1",
       "fingerprint": "fa38254be6618f8ae10572b16358fc384b2049504dd9426224e1dca49ae4e289",
       "policy": "route-unreviewed",
@@ -25461,6 +25489,29 @@
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "123ab1593bf114d04315f2d8923470c62882f054d90b26a0e46a237e13a6a9bf",
       "reviewedPolicy": "route-unreviewed"
+    },
+    {
+      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/'#1",
+      "fingerprint": "f32a71d18864053d3c61e51dccf6d0fd872e61d4a46a68e8c1a99f3011f7e85f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [
+          "guarded(async (req, res) => { const workspaceId = param(req, 'workspaceId'); const sandbox = await openSandbox(req, workspaceId, live); const assistant = await tokenFor(live, req, workspaceId, sandbox.id); res.status(201).json({ sandbox, assistant }); })"
+        ],
+        "guardCallCandidates": [
+          "openSandbox",
+          "tokenFor"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec4-sandbox-agents.test.ts"
+      ],
+      "assertions": "SEC-4 (DEF-135): person opens sandboxes (positive), a guessed id is 404 and a malformed one 400, B's sandbox is invisible under A's path and A's own sandbox does not open B's books (403 ROLE_REQUIRED); assistant tokens cannot open sandboxes; refusal leaves no financial/audit/outbox row.",
+      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/accept'#1",
@@ -25653,29 +25704,6 @@
       ],
       "assertions": "SEC-2b: assistant-token tools get_record/search_records never surface B rows (404 for B id, zero matches for B secret name) while own ids answer 200; B rows unchanged.",
       "reviewedAtRevision": "c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65"
-    },
-    {
-      "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/'#1",
-      "fingerprint": "f32a71d18864053d3c61e51dccf6d0fd872e61d4a46a68e8c1a99f3011f7e85f",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [
-          "guarded(async (req, res) => { const workspaceId = param(req, 'workspaceId'); const sandbox = await openSandbox(req, workspaceId, live); const assistant = await tokenFor(live, req, workspaceId, sandbox.id); res.status(201).json({ sandbox, assistant }); })"
-        ],
-        "guardCallCandidates": [
-          "openSandbox",
-          "tokenFor"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/security-sec4-sandbox-agents.test.ts"
-      ],
-      "assertions": "SEC-4 (DEF-135): person opens sandboxes (positive), a guessed id is 404 and a malformed one 400, B's sandbox is invisible under A's path and A's own sandbox does not open B's books (403 ROLE_REQUIRED); assistant tokens cannot open sandboxes; refusal leaves no financial/audit/outbox row.",
-      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/assistant/turn'#1",
@@ -28169,22 +28197,6 @@
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
-      "id": "outbound-call-candidate:src/components/platform/settings/BrandingSettings.tsx:fetch#1",
-      "fingerprint": "bb4eb0f5076b5d6730b765fb277bb300499adedaf6350290f4ab59b44fe3d721",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/branding/preview`",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
-      ],
-      "assertions": "SEC-13(l): browser fetch helper/call (fetch in src/components/platform/settings/BrandingSettings.tsx) runs in the user agent against same-origin /api routes or explicit user-initiated download/preview URLs with timeout/abort handling and never embeds server secrets or service-role keys; verified in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "bb4eb0f5076b5d6730b765fb277bb300499adedaf6350290f4ab59b44fe3d721",
-      "reviewedPolicy": "outbound-unreviewed"
-    },
-    {
       "id": "outbound-call-candidate:src/components/platform/SystemCommandCenterShared.tsx:fetch#1",
       "fingerprint": "beab7b121056a47fc12bb48d5c6659c63221a97213186abec545ae37c4b402cb",
       "policy": "outbound-unreviewed",
@@ -28198,6 +28210,22 @@
       "assertions": "SEC-13(l): browser fetch helper/call (fetch in src/components/platform/SystemCommandCenterShared.tsx) runs in the user agent against same-origin /api routes or explicit user-initiated download/preview URLs with timeout/abort handling and never embeds server secrets or service-role keys; verified in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "beab7b121056a47fc12bb48d5c6659c63221a97213186abec545ae37c4b402cb",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/components/platform/settings/BrandingSettings.tsx:fetch#1",
+      "fingerprint": "bb4eb0f5076b5d6730b765fb277bb300499adedaf6350290f4ab59b44fe3d721",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/branding/preview`",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
+      ],
+      "assertions": "SEC-13(l): browser fetch helper/call (fetch in src/components/platform/settings/BrandingSettings.tsx) runs in the user agent against same-origin /api routes or explicit user-initiated download/preview URLs with timeout/abort handling and never embeds server secrets or service-role keys; verified in security-sec13l.",
+      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedFingerprint": "bb4eb0f5076b5d6730b765fb277bb300499adedaf6350290f4ab59b44fe3d721",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
@@ -29189,6 +29217,40 @@
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
+      "id": "outbound-call-candidate:src/server/services/FxService.ts:safeFetch#1",
+      "fingerprint": "df32ccc42226b9bfe65cf4c7bb0989d2491e5d604b7b2391366fcafcf14e204f",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
+      "assertions": "SEC-13(l): server HTTP egress (safeFetch in src/server/services/FxService.ts) routes through safeFetch pinned-DNS SSRF protection (blocking private/loopback/link-local/metadata IPv4+IPv6, NAT64/6to4, non-HTTPS/unapproved hosts, redirects, oversized bodies, and command-stage execution) as verified in security-sec13l.",
+      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedFingerprint": "df32ccc42226b9bfe65cf4c7bb0989d2491e5d604b7b2391366fcafcf14e204f",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/FxService.ts:this.transport#1",
+      "fingerprint": "92e6a7406cb121295835a8757a26af19611b153c6602209d7d2787ece0c3b5a8",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
+      "assertions": "SEC-13(l): server HTTP egress (this.transport in src/server/services/FxService.ts) routes through safeFetch pinned-DNS SSRF protection (blocking private/loopback/link-local/metadata IPv4+IPv6, NAT64/6to4, non-HTTPS/unapproved hosts, redirects, oversized bodies, and command-stage execution) as verified in security-sec13l.",
+      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedFingerprint": "92e6a7406cb121295835a8757a26af19611b153c6602209d7d2787ece0c3b5a8",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
       "id": "outbound-call-candidate:src/server/services/aiBackendService.ts:ai.models.generateContent#1",
       "fingerprint": "4305a741c554a10a68816c834b57070f7374a02c0bbdec2e98d532e672cee043",
       "policy": "outbound-unreviewed",
@@ -29475,40 +29537,6 @@
       "assertions": "SEC-13(l): official vendor SDK call (client.models.generateContent in src/server/services/assistantTurnHandler.ts) communicates exclusively with fixed provider API endpoints (Stripe, Plaid, or Google Gemini) outside transaction command stages using server-managed credentials; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "5743ebae0e94b745e697e15bf6e976e690787c75fb6ca0801cf958453e742ad0",
-      "reviewedPolicy": "outbound-unreviewed"
-    },
-    {
-      "id": "outbound-call-candidate:src/server/services/FxService.ts:safeFetch#1",
-      "fingerprint": "df32ccc42226b9bfe65cf4c7bb0989d2491e5d604b7b2391366fcafcf14e204f",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "url",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
-      ],
-      "assertions": "SEC-13(l): server HTTP egress (safeFetch in src/server/services/FxService.ts) routes through safeFetch pinned-DNS SSRF protection (blocking private/loopback/link-local/metadata IPv4+IPv6, NAT64/6to4, non-HTTPS/unapproved hosts, redirects, oversized bodies, and command-stage execution) as verified in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "df32ccc42226b9bfe65cf4c7bb0989d2491e5d604b7b2391366fcafcf14e204f",
-      "reviewedPolicy": "outbound-unreviewed"
-    },
-    {
-      "id": "outbound-call-candidate:src/server/services/FxService.ts:this.transport#1",
-      "fingerprint": "92e6a7406cb121295835a8757a26af19611b153c6602209d7d2787ece0c3b5a8",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "url",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
-      ],
-      "assertions": "SEC-13(l): server HTTP egress (this.transport in src/server/services/FxService.ts) routes through safeFetch pinned-DNS SSRF protection (blocking private/loopback/link-local/metadata IPv4+IPv6, NAT64/6to4, non-HTTPS/unapproved hosts, redirects, oversized bodies, and command-stage execution) as verified in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "92e6a7406cb121295835a8757a26af19611b153c6602209d7d2787ece0c3b5a8",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
@@ -30097,24 +30125,6 @@
       "deploymentVerified": false
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20260924190000_init.sql:public.lf_guard_special#1",
-      "fingerprint": "3775423bc83cd6959f8c42b6e50d5dd9844e9409dfe9d7d0241842ff5697d29d",
-      "policy": "sql-unreviewed",
-      "details": {
-        "securityDefiner": true,
-        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
-      },
-      "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
-        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
-      ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_guard_special (supabase/migrations/20260924190000_init.sql:271), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "3775423bc83cd6959f8c42b6e50d5dd9844e9409dfe9d7d0241842ff5697d29d",
-      "reviewedPolicy": "sql-unreviewed",
-      "deploymentVerified": false
-    },
-    {
       "id": "sql-function-definition:supabase/migrations/20260924190000_init.sql:public.lf_guard#1",
       "fingerprint": "71e4a553030047e901627bf002f43117f21d913268572f1367d9eb4e2535ecaa",
       "policy": "sql-unreviewed",
@@ -30129,6 +30139,24 @@
       "assertions": "SEC-13(l): historical SQL declaration public.lf_guard (supabase/migrations/20260924190000_init.sql:185), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "71e4a553030047e901627bf002f43117f21d913268572f1367d9eb4e2535ecaa",
+      "reviewedPolicy": "sql-unreviewed",
+      "deploymentVerified": false
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20260924190000_init.sql:public.lf_guard_special#1",
+      "fingerprint": "3775423bc83cd6959f8c42b6e50d5dd9844e9409dfe9d7d0241842ff5697d29d",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
+      ],
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_guard_special (supabase/migrations/20260924190000_init.sql:271), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedFingerprint": "3775423bc83cd6959f8c42b6e50d5dd9844e9409dfe9d7d0241842ff5697d29d",
       "reviewedPolicy": "sql-unreviewed",
       "deploymentVerified": false
     },
@@ -30205,24 +30233,6 @@
       "deploymentVerified": false
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20260924190000_init.sql:public.lf_set_path#1",
-      "fingerprint": "8a36c5b76ba37e597abcc68f27f09be1ee8d3240295fc0f9ef2118a19ed2fb68",
-      "policy": "sql-unreviewed",
-      "details": {
-        "securityDefiner": false,
-        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
-      },
-      "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
-        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
-      ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_set_path (supabase/migrations/20260924190000_init.sql:525); SECURITY INVOKER pure JSONB/validation helper with pinned search_path (no privilege elevation or cross-tenant table access). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "8a36c5b76ba37e597abcc68f27f09be1ee8d3240295fc0f9ef2118a19ed2fb68",
-      "reviewedPolicy": "sql-unreviewed",
-      "deploymentVerified": false
-    },
-    {
       "id": "sql-function-definition:supabase/migrations/20260924190000_init.sql:public.lf_set#1",
       "fingerprint": "282633be6c9ea8b5aab0efb1d9e86bdfb97ebdffcaf95f7060bbb5e4a19080f7",
       "policy": "sql-unreviewed",
@@ -30237,6 +30247,24 @@
       "assertions": "SEC-13(l): historical SQL declaration public.lf_set (supabase/migrations/20260924190000_init.sql:650), superseded by a later migration in the chain; SECURITY INVOKER write RPC (anon EXECUTE revoked; executes under caller privileges where CMD-1 revokes direct table INSERT/UPDATE/DELETE from authenticated) with pinned search_path = public. Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "282633be6c9ea8b5aab0efb1d9e86bdfb97ebdffcaf95f7060bbb5e4a19080f7",
+      "reviewedPolicy": "sql-unreviewed",
+      "deploymentVerified": false
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20260924190000_init.sql:public.lf_set_path#1",
+      "fingerprint": "8a36c5b76ba37e597abcc68f27f09be1ee8d3240295fc0f9ef2118a19ed2fb68",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
+      ],
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_set_path (supabase/migrations/20260924190000_init.sql:525); SECURITY INVOKER pure JSONB/validation helper with pinned search_path (no privilege elevation or cross-tenant table access). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedFingerprint": "8a36c5b76ba37e597abcc68f27f09be1ee8d3240295fc0f9ef2118a19ed2fb68",
       "reviewedPolicy": "sql-unreviewed",
       "deploymentVerified": false
     },
@@ -31231,24 +31259,6 @@
       "deploymentVerified": false
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:public.lf_extract_transaction_lines_in#1",
-      "fingerprint": "dc42029aa4f5b4e1f78334eecae79fc83c0df581d4ed2d125ea1f4e74a3e8961",
-      "policy": "sql-unreviewed",
-      "details": {
-        "securityDefiner": false,
-        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
-      },
-      "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
-        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
-      ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_extract_transaction_lines_in (supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:15); internal/maintenance routine (SECURITY INVOKER) with EXECUTE explicitly revoked from PUBLIC, anon, and authenticated and pinned search_path. Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "dc42029aa4f5b4e1f78334eecae79fc83c0df581d4ed2d125ea1f4e74a3e8961",
-      "reviewedPolicy": "sql-unreviewed",
-      "deploymentVerified": false
-    },
-    {
       "id": "sql-function-definition:supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:public.lf_extract_transaction_lines#1",
       "fingerprint": "28b88f17405b92f8070c0ebb0e81a97148fafe373ef7621edaee0711bd7f19ab",
       "policy": "sql-unreviewed",
@@ -31263,6 +31273,24 @@
       "assertions": "SEC-13(l): active final SQL declaration public.lf_extract_transaction_lines (supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:162); internal/maintenance routine (SECURITY INVOKER) with EXECUTE explicitly revoked from PUBLIC, anon, and authenticated and pinned search_path. Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "28b88f17405b92f8070c0ebb0e81a97148fafe373ef7621edaee0711bd7f19ab",
+      "reviewedPolicy": "sql-unreviewed",
+      "deploymentVerified": false
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:public.lf_extract_transaction_lines_in#1",
+      "fingerprint": "dc42029aa4f5b4e1f78334eecae79fc83c0df581d4ed2d125ea1f4e74a3e8961",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
+      ],
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_extract_transaction_lines_in (supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:15); internal/maintenance routine (SECURITY INVOKER) with EXECUTE explicitly revoked from PUBLIC, anon, and authenticated and pinned search_path. Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedFingerprint": "dc42029aa4f5b4e1f78334eecae79fc83c0df581d4ed2d125ea1f4e74a3e8961",
       "reviewedPolicy": "sql-unreviewed",
       "deploymentVerified": false
     },

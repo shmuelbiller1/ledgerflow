@@ -936,6 +936,35 @@ jobs:
           if (result.error) throw result.error;
           process.exitCode = result.status ?? 1;
           NODE
+      # On failure, name the failed tests as annotations: the job log lives on blob storage that
+      # reviewers cannot always fetch, while annotations surface straight on the PR (#1333).
+      - name: Annotate failed changed specs
+        if: failure()
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = process.env.PLAYWRIGHT_JSON_OUTPUT_NAME || 'test-results/playwright-results.json';
+          if (!fs.existsSync(file)) {
+            console.log(`::error::No Playwright JSON report at ${file} (the run may have died before reporting)`);
+            process.exit(0);
+          }
+          const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const specs = [];
+          const walk = suite => {
+            for (const child of suite.suites || []) walk(child);
+            for (const spec of suite.specs || []) specs.push(spec);
+          };
+          for (const suite of report.suites || []) walk(suite);
+          const failed = specs.filter(spec => (spec.tests || []).some(test =>
+            test.status === 'unexpected' || (test.results || []).some(result => result.status !== 'passed')));
+          if (failed.length === 0) console.log('::error::Playwright failed without marking a spec unexpected (runner or setup failure)');
+          for (const spec of failed) {
+            const title = typeof spec.titlePath === 'function' ? spec.titlePath().join(' > ') : String(spec.title);
+            const where = spec.file || 'unknown spec';
+            console.log(`::error file=${where},title=${title}::${title} failed`);
+            console.log(`${where}: ${title}`);
+          }
+          NODE
       - name: Upload changed-spec browser reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

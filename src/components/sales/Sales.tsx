@@ -43,6 +43,7 @@ import { computeCustomerBalanceSummary, toBaseCents } from '../../server/reports
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useRegisterRecurringInvoice } from './useRegisterRecurringInvoice';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { isModuleOn } from '../../lib/modules';
 import InlineEdit from '../ui/InlineEdit';
 import InlineAdd from '../ui/InlineAdd';
 import DocumentBulkBar from '../ui/DocumentBulkBar';
@@ -57,7 +58,13 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { inBackground } from '../../lib/inBackground';
 import { buildCustomerColumns, buildInvoiceColumns } from './salesColumns';
+import SalesSubTabs from './SalesSubTabs';
 import { runCommand } from '../../lib/runCommand';
+
+// #1333 P0.1: Estimates live in the ordinary Sales workflow. The screen is the existing
+// EstimatesView (same data, same route `estimates` still works for bookmarks and deep links),
+// lazy-loaded so the Sales chunk does not grow.
+const EstimatesTab = React.lazy(() => import('./EstimatesView'));
 
 /** EU-I3: the maker's "Bill to" becomes an existing customer of that name, or a new one the form creates on save. */
 function withCustomer(draft: Partial<Invoice>, customers: Customer[]): Partial<Invoice> {
@@ -97,7 +104,15 @@ export default function Sales() {
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const detailOpenerId = useDetailReturnFocus(selectedCustomerId);
 
-  const [activeSubTab, setActiveSubTab] = useState<'invoices' | 'customers'>('invoices');
+  const [activeSubTab, setActiveSubTab] = useState<'invoices' | 'customers' | 'estimates'>('invoices');
+  // #1333 CodeRabbit: the Estimates sub-tab obeys the BB-07 switch like every other estimates screen
+  // (the daily rail and page search already hide via isTabVisible); a workspace that turns the module
+  // off mid-session must not keep an unreachable sub-tab selected.
+  const workspaceModules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
+  const estimatesModuleOn = isModuleOn(workspaceModules, 'estimates');
+  // Module turned off mid-session: read through to invoices rather than keeping a sub-tab
+  // that no longer exists (no effect, no cascading render — eslint's setState rule).
+  const subTab = activeSubTab === 'estimates' && !estimatesModuleOn ? 'invoices' : activeSubTab;
   // EU-I3: a draft from the free maker opens in the sample company or in the signed-in workspace that stashed it
   const sampleSession = useAuthStore(st => st.isGuest && !st.user);
   const signedInUid = useAuthStore(st => st.user?.uid);
@@ -491,35 +506,17 @@ export default function Sales() {
 
       <PageHeader icon={<TrendingUp className="w-6 h-6 text-emerald-500" aria-hidden="true" />} title={salesText('title', 'Sales')}
         description={salesText('description', 'Invoices you send and the money customers owe you.')}>
-        <div className="flex items-center bg-[var(--surface)]/80 p-1 rounded-xl border border-[var(--line)] shadow-inner backdrop-blur-sm">
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('invoices')}
-            aria-pressed={activeSubTab === 'invoices'}
-            className={cn(
-              'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-              activeSubTab === 'invoices'
-                ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
-                : 'text-[var(--muted)] hover:text-[var(--text)]',
-            )}
-          >
-            {salesText('tab.invoices', 'Invoices')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('customers')}
-            aria-pressed={activeSubTab === 'customers'}
-            className={cn(
-              'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-              activeSubTab === 'customers'
-                ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
-                : 'text-[var(--muted)] hover:text-[var(--text)]',
-            )}
-          >
-            {salesText('tab.customers', 'Customers')}
-          </button>
-        </div>
-        {activeSubTab === 'invoices' && canEditContacts && (
+        <SalesSubTabs
+          active={subTab}
+          estimatesModuleOn={estimatesModuleOn}
+          labels={{
+            invoices: salesText('tab.invoices', 'Invoices'),
+            estimates: salesText('tab.estimates', 'Estimates'),
+            customers: salesText('tab.customers', 'Customers'),
+          }}
+          onSelect={setActiveSubTab}
+        />
+        {subTab === 'invoices' && canEditContacts && (
           <button
             type="button"
             onClick={() => { setReceiptMode(true); setIsInvoiceModalOpen(true); }}
@@ -530,7 +527,7 @@ export default function Sales() {
             {salesText('action.saleReceipt', 'Sale receipt')}
           </button>
         )}
-        {activeSubTab === 'invoices' && canEditContacts && (
+        {subTab === 'invoices' && canEditContacts && (
           <button
             type="button"
             onClick={() => setOpeningOpen(true)}
@@ -540,16 +537,20 @@ export default function Sales() {
             {salesText('action.openingInvoices', 'Opening invoices')}
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => (activeSubTab === 'invoices' ? setIsInvoiceModalOpen(true) : setIsCustomerModalOpen(true))}
-          className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-[var(--brass)] via-[#e5be6b] to-[var(--brass)] text-black rounded-xl text-xs font-bold hover:opacity-95 transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95"
-        >
-          <Plus aria-hidden="true" size={15} />
-          {activeSubTab === 'invoices' ? salesText('action.addInvoice', 'Add Invoice') : salesText('action.addCustomer', 'Add Customer')}
-        </button>
+        {/* The estimates view carries its own "New Estimate" action in its own header. */}
+        {subTab !== 'estimates' && (
+          <button
+            type="button"
+            onClick={() => (subTab === 'invoices' ? setIsInvoiceModalOpen(true) : setIsCustomerModalOpen(true))}
+            className="flex items-center gap-1.5 px-4 py-2 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-bold hover:bg-[var(--brass-hover)] transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95"
+          >
+            <Plus aria-hidden="true" size={15} />
+            {subTab === 'invoices' ? salesText('action.addInvoice', 'Add Invoice') : salesText('action.addCustomer', 'Add Customer')}
+          </button>
+        )}
       </PageHeader>
 
+      {subTab !== 'estimates' && (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <motion.div
           initial={{ y: 10 }}
@@ -604,8 +605,9 @@ export default function Sales() {
           </div>
         </motion.div>
       </div>
+      )}
 
-      {activeSubTab === 'invoices' && (
+      {subTab === 'invoices' && (
         <div className="ledger-card p-3 sm:p-4 rounded-[32px] overflow-hidden">
           <TanStackDataGrid
             dir={language === 'he' ? 'rtl' : 'ltr'}
@@ -682,7 +684,7 @@ export default function Sales() {
         </div>
       )}
 
-      {activeSubTab === 'customers' && (
+      {subTab === 'customers' && (
         <div className="ledger-card p-3 sm:p-4 rounded-[32px] overflow-hidden space-y-4">
           {customers.length > 0 && (
             <div className="space-y-2">
@@ -782,6 +784,12 @@ export default function Sales() {
             )}
           />
         </div>
+      )}
+
+      {estimatesModuleOn && subTab === 'estimates' && (
+        <React.Suspense fallback={<LoadingState what="estimates" />}>
+          <EstimatesTab />
+        </React.Suspense>
       )}
 
       {modals}

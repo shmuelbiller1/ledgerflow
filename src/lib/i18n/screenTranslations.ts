@@ -75,6 +75,7 @@ export const MAIN_SCREEN_TRANSLATIONS: readonly ScreenTranslationBundle[] = [
       { key: 'title', en: 'Sales', he: 'מכירות' },
       { key: 'description', en: 'Invoices you send and the money customers owe you.', he: 'חשבוניות ששלחת והכספים שהלקוחות חייבים לך.' },
       { key: 'tab.invoices', en: 'Invoices', he: 'חשבוניות' },
+      { key: 'tab.estimates', en: 'Estimates', he: 'הצעות מחיר' },
       { key: 'tab.customers', en: 'Customers', he: 'לקוחות' },
       { key: 'action.addInvoice', en: 'Add Invoice', he: 'הוספת חשבונית' },
       { key: 'action.addCustomer', en: 'Add Customer', he: 'הוספת לקוח' },
