@@ -73,10 +73,18 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     const uid = randomUUID();
     const email = `${uid.slice(0, 8)}@example.test`;
     await db.pool.query('insert into auth.users (id, email, email_confirmed_at) values ($1, $2, $3)', [uid, email, options.confirmed === false ? null : new Date()]);
+    if (options.admin === true) {
+      // #1335 C2: requireAdmin consults the directory (`admins` index / `users.role`), so an admin
+      // fixture needs the row the claim alone no longer proves.
+      await db.collection('users').doc(uid).set({ uid, email, role: 'admin', updatedAt: new Date().toISOString() });
+      await db.collection('admins').doc(uid).set({ uid, email, isAdmin: true, updatedAt: new Date().toISOString() });
+    }
     t.after(async () => {
       await db.pool.query('delete from auth.sessions where user_id = $1', [uid]);
       await db.pool.query('delete from public."loginAudits" where data->>\'uid\' = $1', [uid]);
       await db.pool.query('delete from public."idempotencyKeys" where workspace_id = $1', [`person:${uid}`]);
+      await db.collection('admins').doc(uid).delete().catch(() => {});
+      await db.collection('users').doc(uid).delete().catch(() => {});
       await db.pool.query('delete from auth.users where id = $1', [uid]);
     });
     const token = await new SignJWT({ role: 'authenticated', email, aal: options.aal ?? 'aal2', app_metadata: { provider: 'email', admin: options.admin === true } })
