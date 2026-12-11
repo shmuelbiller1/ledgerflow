@@ -196,8 +196,8 @@ const hebrew = {
   'The assistant model is not configured. Questions the books answer directly still work.': 'מודל העוזר אינו מוגדר. שאלות שהספרים עונים עליהן ישירות עדיין עובדות.',
   'This workspace has used its assistant allowance for this month. Questions the books answer directly (balances, totals, an invoice by number) still work. To ask the assistant more this month, upgrade the plan in Settings → Billing & Plan; the allowance resets on the 1st.': 'סביבת העבודה ניצלה החודש את מכסת העוזר הכלולה בתוכנית. שאלות שהספרים עונים עליהן ישירות (יתרות, סכומים, חשבונית לפי מספר) עדיין עובדות. כדי לשאול את העוזר עוד החודש, שדרגו את התוכנית בהגדרות ← חיוב ותוכנית; המכסה מתחדשת ב-1 לחודש.',
   'The turn may have drafted changes. Review the draft before starting another turn.': 'ייתכן שנוצרו שינויים בטיוטה. יש לבדוק את הטיוטה לפני שמתחילים פעולה נוספת.',
-  'This turn is in progress or was interrupted. Check the draft before starting another turn.': 'הפעולה עדיין מתבצעת או שנקטעה. יש לבדוק את הטיוטה לפני שמתחילים פעולה נוספת.',
-  'This answer has expired. Check the draft before starting a new turn.': 'פג תוקף התשובה. יש לבדוק את הטיוטה לפני שמתחילים פעולה חדשה.',
+  'This turn is in progress or was interrupted. Start a new turn.': 'הפעולה עדיין מתבצעת או שנקטעה. יש להתחיל פעולה חדשה.',
+  'This answer has expired. Start a new turn to get a fresh answer.': 'פג תוקף התשובה. יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.',
   'This turn ID was already used for a different request or draft.': 'מזהה הפעולה כבר שימש לבקשה או לטיוטה אחרת. יש לבדוק את הטיוטה לפני שממשיכים.',
   'This draft needs a turn ID. Refresh and try again.': 'נדרש מזהה לפעולה בטיוטה. יש לרענן את האפליקציה ולנסות שוב.',
   'This draft has reached its turn limit. Open a new draft.': 'הטיוטה הגיעה למגבלת הפעולות. יש לבדוק אותה לפני שפותחים טיוטה חדשה.',
@@ -231,8 +231,8 @@ export function useAssistantText(): AssistantText {
 /** The refusals the assistant's server sends, by code; their own wording is English only. */
 const REFUSALS: Record<string, AssistantString> = {
   TURN_UNCERTAIN: 'The turn may have drafted changes. Review the draft before starting another turn.',
-  TURN_IN_PROGRESS: 'This turn is in progress or was interrupted. Check the draft before starting another turn.',
-  TURN_EXPIRED: 'This answer has expired. Check the draft before starting a new turn.',
+  TURN_IN_PROGRESS: 'This turn is in progress or was interrupted. Start a new turn.',
+  TURN_EXPIRED: 'This answer has expired. Start a new turn to get a fresh answer.',
   TURN_MISMATCH: 'This turn ID was already used for a different request or draft.',
   TURN_ID_REQUIRED: 'This draft needs a turn ID. Refresh and try again.',
   TURN_LIMIT: 'This draft has reached its turn limit. Open a new draft.',

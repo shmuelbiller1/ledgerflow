@@ -96,14 +96,14 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
     en: { title: 'This answer is not ready', remedy: 'Wait for the assistant to finish.' },
     he: { title: 'התשובה עדיין לא מוכנה', remedy: 'יש להמתין לסיום פעולת העוזר.' } },
   TURN_IN_PROGRESS: {
-    en: { title: 'This turn is still running or was interrupted', remedy: 'Check the draft before starting another turn.' },
-    he: { title: 'הפעולה עדיין מתבצעת או שנקטעה', remedy: 'יש לבדוק את הטיוטה לפני שמתחילים פעולה נוספת.' } },
+    en: { title: 'This turn is still running or was interrupted', remedy: 'Start a new turn; this one cannot be resumed.' },
+    he: { title: 'הפעולה עדיין מתבצעת או שנקטעה', remedy: 'יש להתחיל פעולה חדשה; הפעולה הנוכחית לא dapat להתאמה מחדש.' } },
   TURN_UNCERTAIN: {
     en: { title: 'The answer could not be confirmed', remedy: 'Changes may have been drafted. Check the draft before starting another turn.' },
     he: { title: 'לא ניתן לאשר שהתשובה נשמרה', remedy: 'ייתכן שנוצרו שינויים בטיוטה. יש לבדוק אותה לפני שמתחילים פעולה נוספת.' } },
   TURN_EXPIRED: {
-    en: { title: 'The saved answer has expired', remedy: 'Check the draft before starting another turn.' },
-    he: { title: 'פג תוקף התשובה השמורה', remedy: 'יש לבדוק את הטיוטה לפני שמתחילים פעולה נוספת.' } },
+    en: { title: 'The saved answer has expired', remedy: 'Start a new turn to get a fresh answer.' },
+    he: { title: 'פג תוקף התשובה השמורה', remedy: 'יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.' } },
   TURN_MISMATCH: {
     en: { title: 'This turn ID belongs to another request', remedy: 'Check the draft before starting another turn.' },
     he: { title: 'מזהה הפעולה שייך לבקשה אחרת', remedy: 'יש לבדוק את הטיוטה לפני שמתחילים פעולה נוספת.' } },
