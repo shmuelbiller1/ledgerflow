@@ -44,7 +44,7 @@ Every finding gives the file and line, what happens, and a reproduction. Command
 | PR-014 | Low | Tax profile | `src/lib/tax/profile.ts:118` | When the seller profile is assembled, a blank `city`, `postalCode` or `district` is filled in from a less specific profile even when that profile is in a different state. Example: a TX branch with no city inherits `Los Angeles 90012` from the books. |
 | PR-015 | Medium | Reports | `src/server/reports/itemReports.ts:114` | Sales by Item adds `line.amountCents` as entered. On a tax-inclusive invoice that figure includes VAT, but the posting books revenue net of tax: ₪118.00 shown against ₪100.00 booked. Credit notes are not read at all. The same function feeds five other margin and profitability reports. |
 | PR-016 | Low | Security (latent) | `src/server/utils/safeFetch.ts:82-109` | The SSRF guard lets IPv4-mapped and other embedded-IPv4 IPv6 literals through: `http://[::ffff:127.0.0.1]/` and `[::ffff:169.254.169.254]` reached a loopback-only service in a live test. No current caller passes a user-supplied URL; every call sets `allowedHostnames`. |
-| PR-017 | Low | Billing | `src/server/middleware/planCapacity.ts:66-83` | The "monthly" API quota in dollars is enforced as a cap on the count of every ledger entry ever made, counting invoice and payment postings too, while only manual journals are refused. Extended: the company, rental-unit, firm-client and 500 MB storage plan limits are never enforced (no command declares those capacities). |
+| PR-017 | Low | Billing | `src/server/middleware/planCapacity.ts:66-83` | **Fixed in #1340 (issue #1337).** The "monthly" API quota in dollars was enforced as a cap on the count of every ledger entry ever made, counting invoice and payment postings too, while only manual journals were refused. It now counts this UTC month's manual journals, by the server's `metadata.entryClass = 'manual'` marker (`src/server/journalEntryClass.ts`), and the usage screen and client hint read the same figure. Still open: the quota is a dollar figure divided by 100 into an entry count (money vs. entries is a product decision). Extended, still open: the company, rental-unit, firm-client and 500 MB storage plan limits are never enforced (no command declares those capacities). |
 | PR-018 | Low | Security (defense in depth) | `src/server/http/origins.ts:26-48`, `securityMiddleware.ts:17-22,52-56` | The CORS and CSRF origin allowlist trusts every subdomain of shared hosting (`*.web.app`, `*.run.app`, `*.googleusercontent.com`, …) and any private-LAN origin. `NGINX_PORT` (common on ordinary nginx hosts) switches off frame protection. Impact is limited because auth is bearer-only, with no cookies. |
 | PR-019 | Low | Security (information) | `src/server/utils/legacyCommandRoute.ts:46`, `assetCommandRoute.ts:28`, `ledgerBatchCommandRoute.ts:33,61`, `commandResponses.ts:25`, `journalDocumentAnswer.ts:9`, `legacyPostingAnswer.ts:19`; **public, unauthenticated:** `customerPortalRoutes.ts:44`, `estimateSignRoutes.ts:20` (portal view, estimate view and sign), `invitePublicRoutes.ts` (lookup and accept 500s) | Seven legacy response adapters, and four token-bearer public routes reachable without signing in, put the raw internal `error.message` back into 500 responses, which `errorOutcome` had replaced with a generic message. |
 | PR-020 | Low | Access control | RLS `member_read` on `estimates`, `invoices`, `customers` (jsonb `data`) | The public-link credentials `signToken`, `paymentToken` and `portalToken` can be read by every member, viewers included. A viewer can use `/estimate/<token>/sign` to accept an estimate as the customer: status becomes `accepted` and `orderedBy: 'customer'`, which a viewer cannot otherwise do. |
@@ -232,7 +232,19 @@ Today every caller passes a fixed host plus `allowedHostnames` (FX, OpenTaxRate,
 
 Fix direction: parse the address and test the embedded IPv4 for `::ffff:0:0/96`, `::/96`, `64:ff9b::/96` and `2002::/16`. Better still, check the address the socket actually connects to.
 
-## PR-017: API transaction quota is a lifetime entry count against a monthly dollar figure (Low)
+## PR-017: API transaction quota is a lifetime entry count against a monthly dollar figure (Low) — counting fixed in #1340
+
+**Status (11 Dec 2026):** the counting is fixed in draft #1340 (issue #1337, task QT1). The quota now counts
+this UTC month's manually written journal entries, identified by a server-written marker
+(`metadata.entryClass = 'manual'`, `src/server/journalEntryClass.ts`) stamped by the three gated paths
+(`journal.create`, `POST /transactions`, `POST /transactions/batch-create`); document postings and other
+automated entries carry no marker and are not counted. `workspaceUsage().entries` reads the same month +
+marker count, so the billing screen and the refusal agree. Tests: `qt1-monthly-api-quota.test.ts`,
+`qt1-journal-create-marker.test.ts`, and the database cases in `batch-create.test.ts` /
+`sandbox-step-admission.test.ts`. Still open, as noted below: what the dollar figure means (money vs.
+entries), which commands are gated, and the unenforced entity/rental/firm-client/storage limits.
+
+## PR-017 (original report): API transaction quota is a lifetime entry count against a monthly dollar figure (Low)
 
 The admin UI labels `apiQuotaMonthlyLimitCents` "Quota ($)" (`SystemTelemetryPanel.tsx:406`, `WorkspacePolicyDialog.tsx:312`). `requirePlanCapacity('transactions')` turns it into `txCap = floor(cents / 100)` and compares that with `count(*)` of every `transactions` row in the workspace, with no month filter.
 
