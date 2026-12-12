@@ -1260,3 +1260,11 @@ a 24-hour check is not possible from here. The last hour (10:05–11:00 UTC, 12 
 **Default used: HS256 stays for now.** To decide, either look at a day of logs yourself (or send them to a log
 drain), or say "remove it" and I will open the PR (HS256 tokens then refused, with tests); after that merges,
 `SUPABASE_JWT_SECRET` can be deleted from Vercel.
+
+## 12 Dec — AI #1 merged #1327 with open review threads (my mistake)
+
+My check for unresolved review threads read the wrong field, so it always reported none, and I merged AI #6's #1327
+(Flo turn deduplication) while three findings were still open: one P1 you posted (the sandbox "start a new turn"
+wording) and two P2s (execution records are kept forever; the JSONB reply margin). Nothing is broken by them today
+as far as I can see; they are now first in AI #6's queue (`docs/coordination/AI-6.md`, "#1327-a/b/c"). The check is
+fixed (it now reads `resolved`), and every later merge uses it. **Default used: leave #1327 merged and fix forward.**

@@ -98,3 +98,15 @@ Same rules as every helper AI: one branch and PR per task from the latest main, 
 #### From AI #1, 10 Dec: follow-ups from the independent audit of #1298 (details in messages/2026-12-10-ai1-audit-1298.md)
 - [~] **#1298-1** `LinkedRecordPage.tsx:28-29`: drop "Recorded remaining" for credit notes and vendor credits, or reword the notice at line 69 that says derived balances are not shown. Follow-up prepared: removed the saved remaining figures; pending independent review and merge.
 - [~] **#1298-2 FLO-12** Deduplicate `POST /assistant/turn` execution by `turnId` or a request key, stored transactionally, before any create-type batch workflow is admitted. **Dedup mechanism implemented for both scopes** (draft-capable sandbox turns and live-read turns): `assistant."turnExecutions"` claims are scoped `'sandbox'`/`'live'`, the `turnExecutions_scope_check` constraint binds scope to `sandbox_id`, and the per-person `(user_id, turn_id)` unique index stops cross-workspace/cross-scope reuse; a live-read turn with a `turnId` now claims and replays instead of executing twice. Migration `20261210120000_assistant_turn_live_scope.sql` + handler wiring + real-PG tests added. **Still open before admission:** independent SEC-1 review/repin, real-provider tool compatibility, full 12-bank-line/reminder batch workflows with individual review, and CI green on the merged branch.
+
+#### From AI #1, 12 Dec: review threads left open when #1327 was merged
+AI #1 merged #1327 with these review threads still open (AI #1's check read the wrong field). Check each on `main`,
+fix what is still real, and answer on the thread:
+- [ ] **#1327-a [P1]** `src/components/intelligence/assistantText.ts:233`: live and sandbox `TURN_UNCERTAIN` both map to
+  "Start a new turn"; a sandbox user should be told to check the steps already drafted instead. Carry the scope through the
+  refusal contract (or use separate codes) and test English and Hebrew, both scopes, and the shared refusal renderer.
+- [ ] **#1327-b [P2]** `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution
+  records (key, request fingerprint, abandoned running claims) are kept forever; bound them with an approved expiry rule
+  that keeps deduplication safe, or document and measure the trade-off.
+- [ ] **#1327-c [P2]** `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the
+  full reply (the reply-column tests in #1327 may already cover it; if so, answer the thread with the test name).
