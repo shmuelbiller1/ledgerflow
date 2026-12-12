@@ -31,7 +31,7 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
   null cost shown as "not priced". Tests for cross-workspace and role refusal.
 - [x] **FLO-11 (#1207)** ✅ #1217 — a workspace-scoped read tool for Flo: find a record by number or name and return a safe link.
   Tests: found, not found, other workspace refused.
-- [~] **FLO-15 (#1204)** — saved lists (#1220), reconciliation, book alerts and month-end/period (high-risk, two-step, unlock refused) (#1225) done; next areas: admit Flo's ordinary actions to sandbox drafts, one area at a time (sandboxStepCommands.ts),
+- [~] **FLO-15 (#1204)** — saved lists (#1220), reconciliation, book alerts and month-end/period (high-risk, two-step, unlock refused) (#1225) done; payroll (#1342: pay run and undo, high-risk, two-step; preview shows date, people, totals and entry; approve/reject, switches and file import stay out) done; next areas: admit Flo's ordinary actions to sandbox drafts, one area at a time (sandboxStepCommands.ts),
   each with a draft-and-replay test; money/payroll/period areas need worked-figure tests and two-step confirmation.
   The never list stays closed.
 - [x] **B-5 (#1207)** ✅ #1220 — bank lines record `source` and `importBatchId` on the server; file/row kept as reported; read contract in `docs/design/B-5-bank-line-provenance.md`. Follow-up: record the accepted rule at match time.
