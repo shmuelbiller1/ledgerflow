@@ -28,10 +28,10 @@ describe('FLO-15 payroll against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_
   before(() => { live = new Firestore({ connectionString: url, max: 4 }); });
   after(() => live.terminate());
 
-  async function setup(t: TestContext) {
+  async function setup(t: TestContext, workspace: Record<string, unknown> = {}) {
     const f = await sandboxFixture(live, t, {
       prefix: 'flo15pay',
-      workspace: { payrollPosting: true },
+      workspace: { payrollPosting: true, ...workspace },
       tables: ['payRuns', 'employees', 'notifications', 'outboxEvents'],
     });
     for (const [key, name, type] of [['wages', 'Wages', 'expense'], ['ptax', 'Payroll tax', 'expense'], ['liab', 'Payroll liabilities', 'liability']]) {
@@ -52,6 +52,17 @@ describe('FLO-15 payroll against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_
     const drafted = await f.add('payroll.run', run(f));
     const step = stepOf(drafted, 'payroll.run');
     assert.equal(step.state, 'pending');
+    // the person confirms a posting they can see: the date, the people, every total in its currency and the entry
+    const preview = step.preview as { lines: string[]; effectiveDate?: string; accounts?: Array<{ accountId: string; amountCents: number }>; postingBasis?: string; ledgerHash?: string };
+    assert.equal(preview.effectiveDate, '2026-10-01');
+    assert.match(preview.lines[0], /Pay date 2026-10-01; 1 person/);
+    assert.match(preview.lines[1], /Gross \$6,000\.00.*withheld \$0\.00.*net paid \$6,000\.00.*total cost \$6,000\.00/);
+    assert.ok(preview.lines.some(line => line.includes(f.id('wages')) && line.includes('$6,000.00')), 'the wages debit line is shown');
+    assert.ok(preview.lines.some(line => line.includes(f.id('bank')) && line.includes('-$6,000.00')), 'the bank credit line is shown');
+    assert.deepEqual(Object.fromEntries((preview.accounts ?? []).filter(a => a.amountCents !== 0).map(a => [a.accountId, a.amountCents])),
+      { [f.id('wages')]: 600_000, [f.id('bank')]: -600_000 });
+    assert.equal(typeof preview.postingBasis, 'string', 'the reviewed figures are fingerprinted');
+    assert.equal(typeof preview.ledgerHash, 'string');
     assert.equal(await f.count('transactions'), 0, 'the draft posts nothing to the live books');
     assert.equal(await f.count('payRuns'), 0, 'and saves no live pay run');
 
@@ -69,6 +80,32 @@ describe('FLO-15 payroll against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_
       .filter(line => line.amountCents !== 0).map(line => [line.accountId, line.amountCents]));
     // USD 6,000.00 = 600_000 cents: wages debit, bank credit, nothing withheld for a contractor
     assert.deepEqual(by, { [f.id('wages')]: 600_000, [f.id('bank')]: -600_000 });
+
+    // undoing that run is drafted with the run and the entry it voids in view, and voids nothing until accepted
+    const [runRow] = (await live.collection('payRuns').where('workspaceId', '==', f.workspaceId).get()).docs;
+    const undo = await f.add('payroll.undo', { payRunId: runRow.id });
+    const undoStep = stepOf(undo, 'payroll.undo');
+    const undoPreview = undoStep.preview as { lines: string[]; effectiveDate?: string; accounts?: Array<{ accountId: string; amountCents: number }> };
+    assert.equal(undoPreview.effectiveDate, '2026-10-01');
+    assert.match(undoPreview.lines[0], /Undo the pay run of 2026-10-01: its entry is voided/);
+    assert.match(undoPreview.lines[1], /Gross \$6,000\.00.*net paid \$6,000\.00/);
+    assert.ok(undoPreview.lines.some(line => line.includes(f.id('bank')) && line.includes('-$6,000.00')), 'the voided bank line is shown');
+    assert.equal((await f.data(`transactions/${String(runs[0].transactionId)}`))?.status, 'completed', 'the draft voids nothing live');
+  });
+
+  test('with approval required, a drafted run says it will wait, notifies nobody, and accepted saves it to wait', { timeout: 25_000 }, async t => {
+    const f = await setup(t, { twoPersonRule: true });
+    const drafted = await f.add('payroll.run', run(f));
+    const step = stepOf(drafted, 'payroll.run');
+    const preview = step.preview as { lines: string[]; effects: Array<{ kind: string; action: string }> };
+    assert.ok(preview.lines.some(line => /nothing is posted/.test(line)), preview.lines.join(' | '));
+    assert.deepEqual(preview.effects, [{ kind: 'notification', action: 'payroll.approval_requested' }], 'the notification is an intended effect');
+    assert.equal(await f.count('notifications'), 0, 'drafting notifies nobody');
+    const accepted = await f.change({ kind: 'accept', revision: drafted.revision, stepIds: [step.id], confirmHighRisk: step.id }, f.confirmed);
+    assert.equal(accepted.outcome, 'accepted');
+    const runs = (await live.collection('payRuns').where('workspaceId', '==', f.workspaceId).get()).docs.map(d => d.data());
+    assert.deepEqual(runs.map(row => row.status), ['awaiting_approval']);
+    assert.equal(await f.count('transactions'), 0, 'nothing posted until an owner approves it');
   });
 
   test('undoing a run that was never posted is refused while drafting and leaves nothing', { timeout: 20_000 }, async t => {
