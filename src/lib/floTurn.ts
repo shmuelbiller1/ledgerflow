@@ -25,7 +25,7 @@ export const RECOVERY_ATTEMPTS = 60;
 
 /** The connection dropped before the answer arrived: no answer at all, or an answer cut off mid-way. */
 export function isDroppedConnection(error: unknown): boolean {
-  if (error instanceof ServerCommandError) return error.accepted;
+  if (error instanceof ServerCommandError) return error.accepted || (error.status === 408 && (error.body as { code?: unknown } | undefined)?.code === 'REQUEST_TIMEOUT_CHECK_FIRST');
   return error instanceof TypeError; // what fetch throws when the network goes away
 }
 
@@ -51,7 +51,8 @@ export async function sendFloTurn<T>(path: string, question: string, deps: FloTu
       try {
         return await run<T>({ path: `${path}/${encodeURIComponent(turnId)}` });
       } catch (retryError) {
-        const notReady = retryError instanceof ServerCommandError && retryError.status === 404;
+        const notReady = retryError instanceof ServerCommandError && (retryError.status === 404 ||
+          (retryError.status === 409 && (retryError.body as { code?: unknown } | undefined)?.code === 'TURN_IN_PROGRESS'));
         if (!notReady && !isDroppedConnection(retryError)) throw retryError;
       }
     }

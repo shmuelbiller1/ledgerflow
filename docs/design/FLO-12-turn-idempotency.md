@@ -1,6 +1,6 @@
 # FLO-12: turn execution and draft idempotency — implementation plan
 
-**Status: proposed; not implemented or reviewed.** A finished-result delivery buffer is not an execution lock. A second POST with the same turn ID currently calls the model again, and either `add` or `add-batch` can append another set of review steps. The revision gate prevents replaying an already-accepted review, but does not prevent duplicated drafts. Do not admit create-type batch workflows on the strength of that gate.
+**Status: draft implementation for sandbox and live-read turns; not independently reviewed.** A finished-result delivery buffer is not an execution lock. Before this change a second POST with the same turn ID could call the model again, and either `add` or `add-batch` could append another set of review steps. The revision gate prevents replaying an already-accepted review, but does not prevent duplicated drafts. Do not admit create-type batch workflows on the strength of that gate.
 
 ## Contract
 
@@ -26,3 +26,9 @@ The existing `assistant."turnResults"` is keyed only by workspace, person and tu
 - Inject rollback inside a multi-step draft and immediately after its commit; assert the marker and writes are atomic. Check replay after the answer retention window while the sandbox remains open, closed/expired sandbox rejection, cleanup and erasure, database outage, and old clients without IDs.
 - Exercise both individual proposal tools and the 12-bank-line batch, without accepting or posting real money. Test recovery and understandable interrupted states in the browser. Real-provider compatibility and reminder workflow evidence are separate requirements, not proved by the mock.
 - Independent security/financial review and green CI before enabling create-type batches or marking the item complete.
+
+## Draft-capable implementation in progress
+
+A first implementation uses `assistant."turnExecutions"`, prevents the same person reusing a turn ID across workspaces, and checks its opaque attempt inside the same transaction as every model-proposed sandbox add. It is **not independently reviewed**. Running/abandoned claims are never taken over; a completed reply is replayed for one hour and the marker survives while the sandbox exists. Cleanup scrubs expired reply bodies on the daily maintenance run, and erasure removes the claim.
+
+The claim is scoped: a draft-capable sandbox turn claims with `scope = 'sandbox'` and its `sandbox_id`; a live-read turn (the server-owned read-only route, which has no sandbox) claims with `scope = 'live'` and `sandbox_id = null`, keyed by the person and workspace. The `turnExecutions_scope_check` constraint keeps the two mutually consistent, and the per-person `(user_id, turn_id)` unique index prevents a live-read and a sandbox turn (or two workspaces) sharing one turn ID. A live-read turn with a `turnId` therefore takes the same durable claim — a repeated request replays the stored reply instead of running the model twice — closing the gap where live reads retained the older one-hour delivery buffer and could execute twice. A live-read turn without a `turnId` still answers directly and claims nothing, as before. Full FLO-12, real-provider proof, reminder workflows, an unmocked browser-to-PostgreSQL failure journey and independent audit remain open; the phone-width browser with a stubbed API shows the warning and draft without reposting.

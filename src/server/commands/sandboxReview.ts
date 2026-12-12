@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { markTurnDraft, type TurnExecution } from '../services/assistantTurnExecution';
 import { recordOutcome } from '../services/rememberedDecisions';
 import type { Request } from 'express';
 import { assistantClaims } from '../auth/assistantToken';
@@ -245,7 +246,7 @@ async function editDraft(batch: SandboxBatch, actor: ReviewActor, all: StoredSte
 
 /** One serializable transaction owns the selection, all accepted ledger writes, and the remaining
  * overlay. A failed selection queues no delivery. Only the winning attempt can run callbacks. */
-export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxReviewIntent, db: Firestore = getDb()): Promise<SandboxReview> {
+export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxReviewIntent, db: Firestore = getDb(), execution?: TurnExecution): Promise<SandboxReview> {
   const user = person(req);
   let id: string;
   try { id = validateSandboxId(scope.sandboxId); }
@@ -259,6 +260,12 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     const workspace = await requireLiveAccess(batch, user, binding.workspaceId);
     const actor = { user, workspace, workspaceId: binding.workspaceId, sandboxId: id };
     if (!await lockBinding(batch.runner, binding)) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
+    if (execution) {
+      if ((intent.kind !== 'add' && intent.kind !== 'add-batch') || execution.workspaceId !== binding.workspaceId || execution.userId !== user.uid || execution.sandboxId !== id) {
+        throw new CommandRefusal('Invalid turn binding', 403, 'TURN_BINDING');
+      }
+      await markTurnDraft(batch.runner, execution);
+    }
     const all = await stepsOf(batch.runner, id);
     const current = response(id, all);
     const callbacks: CommandAfterCommit[] = [];

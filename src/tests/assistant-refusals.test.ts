@@ -63,3 +63,19 @@ for (const { code, english, hebrewMarker } of cases) {
     assert.ok(!shown.includes('Questions the books answer directly') && !shown.includes('Try again in a moment') && !shown.includes('Open it again from Assistant drafts') && !shown.includes('model is not configured'), `English leaked into Hebrew text: ${shown}`);
   });
 }
+
+test('turn-recovery refusals give a clear Hebrew next step that never leaks the raw code', () => {
+  // TURN_IN_PROGRESS, TURN_EXPIRED and TURN_UNCERTAIN can occur for live-read turns that have no
+  // draft, so their next step is scope-neutral ("start a new turn"). TURN_MISMATCH is a draft-recovery
+  // code and still points at the draft. None may leak the raw machine code.
+  for (const code of ['TURN_IN_PROGRESS', 'TURN_EXPIRED', 'TURN_UNCERTAIN']) {
+    const shown = assistantErrorText(new ServerCommandError(409, 'internal', { code }), assistantTextIn('he'), 'he', 'The assistant could not answer.');
+    assert.match(shown, /פעולה חדשה/, code);
+    assert.doesNotMatch(shown, /internal/, code);
+  }
+  for (const code of ['TURN_MISMATCH']) {
+    const shown = assistantErrorText(new ServerCommandError(409, 'internal', { code }), assistantTextIn('he'), 'he', 'The assistant could not answer.');
+    assert.match(shown, /טיוטה/, code);
+    assert.doesNotMatch(shown, /internal/, code);
+  }
+});

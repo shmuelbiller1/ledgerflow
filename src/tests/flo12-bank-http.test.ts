@@ -1,5 +1,6 @@
 /** Full person-facing turn and review route, against PostgreSQL with a mocked provider only. */
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
@@ -38,11 +39,16 @@ test('FLO-12 HTTP turn drafts twelve JPY bank matches, then a person accepts the
     const response = await fetch(`${base}${path}`, { method, headers: { 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
     return { status: response.status, json: await response.json() as Record<string, unknown> };
   };
-  const turn = await call('POST', '/assistant/turn', { question: 'Match all 12 bank lines.' });
+  const turnId = randomUUID();
+  const turn = await call('POST', '/assistant/turn', { question: 'Match all 12 bank lines.', turnId });
   assert.equal(turn.status, 200, JSON.stringify(turn.json));
   assert.match(JSON.stringify(calls[0].config), /propose_batch/);
   const review = await call('GET', '');
   assert.equal(review.status, 200, JSON.stringify(review.json));
+  const replay = await call('POST', '/assistant/turn', { question: 'Match all 12 bank lines.', turnId });
+  assert.equal(replay.status, 200);
+  assert.deepEqual(replay.json, turn.json);
+  assert.equal(calls.length, 2, 'replay does not invoke the provider again');
   const stored = review.json.steps as Array<{ id: string; state: string }>;
   assert.equal(stored.length, 12);
   assert.equal(new Set(stored.map(step => step.id)).size, 12);

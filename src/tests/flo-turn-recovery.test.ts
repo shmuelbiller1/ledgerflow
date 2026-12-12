@@ -57,3 +57,15 @@ test('an answer cut off mid-way counts as a dropped connection; recovery gives u
   await assert.rejects(sendFloTurn('/p', 'q', { run, newId: () => ID, wait: noWait, active: () => true }), cut);
   assert.equal(calls.length, 1 + RECOVERY_ATTEMPTS);
 });
+
+test('a request deadline recovers by turn ID and waits for an in-progress claim', async () => {
+  const timeout = new ServerCommandError(408, 'Check before trying again', { code: 'REQUEST_TIMEOUT_CHECK_FIRST' });
+  const { run, calls } = fakeRun([
+    () => { throw timeout; },
+    () => { throw new ServerCommandError(409, 'in progress', { code: 'TURN_IN_PROGRESS' }); },
+    () => answer,
+  ]);
+  assert.deepEqual(await sendFloTurn('/p', 'q', { run, newId: () => ID, wait: noWait }), answer);
+  assert.deepEqual(calls.map(call => call.method ?? 'GET'), ['POST', 'GET', 'GET']);
+  assert.equal(isDroppedConnection(new ServerCommandError(408, 'other', { code: 'OTHER' })), false);
+});

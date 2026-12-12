@@ -195,6 +195,12 @@ const hebrew = {
   'The assistant is busy for this workspace. Try again in a moment.': 'העוזר עסוק כרגע בסביבת העבודה הזו. נסו שוב בעוד רגע.',
   'The assistant model is not configured. Questions the books answer directly still work.': 'מודל העוזר אינו מוגדר. שאלות שהספרים עונים עליהן ישירות עדיין עובדות.',
   'This workspace has used its assistant allowance for this month. Questions the books answer directly (balances, totals, an invoice by number) still work. To ask the assistant more this month, upgrade the plan in Settings → Billing & Plan; the allowance resets on the 1st.': 'סביבת העבודה ניצלה החודש את מכסת העוזר הכלולה בתוכנית. שאלות שהספרים עונים עליהן ישירות (יתרות, סכומים, חשבונית לפי מספר) עדיין עובדות. כדי לשאול את העוזר עוד החודש, שדרגו את התוכנית בהגדרות ← חיוב ותוכנית; המכסה מתחדשת ב-1 לחודש.',
+  'The answer could not be confirmed. Start a new turn to get a fresh answer.': 'לא ניתן לאשר שהתשובה נשמרה. יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.',
+  'This turn is in progress or was interrupted. Start a new turn.': 'הפעולה עדיין מתבצעת או שנקטעה. יש להתחיל פעולה חדשה.',
+  'This answer has expired. Start a new turn to get a fresh answer.': 'פג תוקף התשובה. יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.',
+  'This turn ID was already used for a different request or draft.': 'מזהה הפעולה כבר שימש לבקשה או לטיוטה אחרת. יש לבדוק את הטיוטה לפני שממשיכים.',
+  'This draft needs a turn ID. Refresh and try again.': 'נדרש מזהה לפעולה בטיוטה. יש לרענן את האפליקציה ולנסות שוב.',
+  'This draft has reached its turn limit. Open a new draft.': 'הטיוטה הגיעה למגבלת הפעולות. יש לבדוק אותה לפני שפותחים טיוטה חדשה.',
   'Stop voice input': 'הפסקת קלט קולי',
   // not "your question": that is the question box's own name, and a second match breaks finding it by label
   'Speak a question': 'דברו את השאלה',
@@ -224,6 +230,12 @@ export function useAssistantText(): AssistantText {
 
 /** The refusals the assistant's server sends, by code; their own wording is English only. */
 const REFUSALS: Record<string, AssistantString> = {
+  TURN_UNCERTAIN: 'The answer could not be confirmed. Start a new turn to get a fresh answer.',
+  TURN_IN_PROGRESS: 'This turn is in progress or was interrupted. Start a new turn.',
+  TURN_EXPIRED: 'This answer has expired. Start a new turn to get a fresh answer.',
+  TURN_MISMATCH: 'This turn ID was already used for a different request or draft.',
+  TURN_ID_REQUIRED: 'This draft needs a turn ID. Refresh and try again.',
+  TURN_LIMIT: 'This draft has reached its turn limit. Open a new draft.',
   ASSISTANT_BUSY: 'The assistant is busy for this workspace. Try again in a moment.',
   ASSISTANT_MODEL_UNAVAILABLE: 'The assistant model is not configured. Questions the books answer directly still work.',
   ASSISTANT_LIMIT_REACHED: 'This workspace has used its assistant allowance for this month. Questions the books answer directly (balances, totals, an invoice by number) still work. To ask the assistant more this month, upgrade the plan in Settings → Billing & Plan; the allowance resets on the 1st.',
