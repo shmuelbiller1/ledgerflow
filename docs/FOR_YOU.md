@@ -1251,3 +1251,12 @@ Two-step login is on for your accounts (you, 3 Dec). The GitHub ruleset "protect
 ## SEC-12 alerts are live (3 Dec); one gap needs a Supabase setting later
 You now get an in-app alert (the bell, top right) when an API key is created, someone is made an owner, two-step login stops being required, or someone downloads a large export (a full backup, or more than 1,000 rows). You also hear about your own actions, so a stolen login still shows up. At most one alert of each kind per hour; every event is in the audit log.
 **Update 4 Dec (#1157):** removing a two-step code is now caught at the next sign-in (or the "set up two-step" check) and alerts the person and every workspace owner. **Still not covered:** wrong two-step codes, and failed sign-ins that go straight to Supabase, never reach our server. Catching them needs a Supabase "auth hook". **Default: not built yet**; it is worth doing before paying customers. Nothing is needed from you now.
+
+## 12 Dec — PQ-3 step 2 (removing the old HS256 sign-in path) cannot be checked yet
+
+The plan was: look at the last 24 hours of production logs for "[auth] PQ-3" (a sign-in that still used the old
+HS256 tokens) and remove that path if there were none. The Vercel plan keeps runtime logs for only **1 hour**, so
+a 24-hour check is not possible from here. The last hour (10:05–11:00 UTC, 12 Dec) had none, which is not enough.
+**Default used: HS256 stays for now.** To decide, either look at a day of logs yourself (or send them to a log
+drain), or say "remove it" and I will open the PR (HS256 tokens then refused, with tests); after that merges,
+`SUPABASE_JWT_SECRET` can be deleted from Vercel.
