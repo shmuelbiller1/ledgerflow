@@ -35,7 +35,7 @@ import type { AnyCommandDefinition, CommandAuditSummary, CommandRisk } from './t
 const STEP_AREAS: ReadonlySet<string> = new Set([
   'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document',
   'employee', 'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan',
-  'payment', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
+  'payment', 'payroll', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
 ]);
 /** Full replacement of display preferences, not a partial patch or a change to currency. */
@@ -70,6 +70,7 @@ const EXTRA_STEPS: ReadonlySet<string> = new Set([
  */
 const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
   'period.balancesrebuild', 'period.close', 'period.depreciation', 'period.fxrevaluation', 'period.fxrevaluationundo',
+  'payroll.run', 'payroll.undo',
   'period.reopen', 'period.yearclose', 'query.ask', 'query.reply', 'workspace.budgetcontrol', 'workspace.openingbalances', 'workspace.standardcosting', 'workspace.restoremaps',
 ]);
 
@@ -89,7 +90,11 @@ export function stepRisk(name: string): CommandRisk {
 //    door and again in the Flo boundary test; every other period command is admitted, and the seven that change
 //    posted figures or lock the books are `risk: 'high'`, so the acceptance gate takes each alone, after the
 //    person confirms, from a two-step sign-in (the checklist and a sign-off are `normal`: they change no figure);
-//  - payroll.*: payroll is its own high-risk area with worked-figure tests still to come;
+//  - payroll (FLO-15): a pay run and its undo post or void the payroll entry, so both are `risk: 'high'` and
+//    are taken alone, after the person confirms, from a two-step sign-in (worked figures in
+//    flo15-payroll-steps.test.ts). Approving or sending back a run is the two-person rule's own decision by a
+//    signed-in person; the approval and estimated-posting switches are controls; the provider file import
+//    reads a file the person uploads: all five stay out;
 //  - reportschedule.send and integration.sync/stripeconnect*: an email or a provider call leaves the sandbox;
 //  - journal.intercompany: posts to two workspaces and is not a workspace-scoped sandbox step;
 //  - contact.merge/delete start their own transaction and cannot draft inside the stage;
@@ -114,6 +119,7 @@ export function stepRisk(name: string): CommandRisk {
 //  - vendorupload.accept/reject (G-17): deciding on a file someone outside sent is a signed-in person's call.
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
+  'payroll.approve', 'payroll.reject', 'payroll.approval', 'payroll.posting', 'payroll.import',
   // Supplier-owned stock needs its own independent assistant-admission review.
   'inventory.consignmentmove']);
 
