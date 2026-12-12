@@ -13,6 +13,7 @@ import { assertCommandCommitAccess, CommandRefusal, enforcePlanCapacity, handleP
 import { commandRegistry } from './defaultRegistry';
 import { importMapRestoreInput } from './importMaps';
 import { requestPayloadHash } from '../utils/idempotency';
+import { formatMoney } from '../../lib/moneyFormat';
 import type { AnyCommandDefinition, CommandAuditSummary, CommandRisk } from './types';
 
 /**
@@ -35,7 +36,7 @@ import type { AnyCommandDefinition, CommandAuditSummary, CommandRisk } from './t
 const STEP_AREAS: ReadonlySet<string> = new Set([
   'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document',
   'employee', 'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan',
-  'payment', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
+  'payment', 'payroll', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
 ]);
 /** Full replacement of display preferences, not a partial patch or a change to currency. */
@@ -70,6 +71,7 @@ const EXTRA_STEPS: ReadonlySet<string> = new Set([
  */
 const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
   'period.balancesrebuild', 'period.close', 'period.depreciation', 'period.fxrevaluation', 'period.fxrevaluationundo',
+  'payroll.run', 'payroll.undo',
   'period.reopen', 'period.yearclose', 'query.ask', 'query.reply', 'workspace.budgetcontrol', 'workspace.openingbalances', 'workspace.standardcosting', 'workspace.restoremaps',
 ]);
 
@@ -89,7 +91,11 @@ export function stepRisk(name: string): CommandRisk {
 //    door and again in the Flo boundary test; every other period command is admitted, and the seven that change
 //    posted figures or lock the books are `risk: 'high'`, so the acceptance gate takes each alone, after the
 //    person confirms, from a two-step sign-in (the checklist and a sign-off are `normal`: they change no figure);
-//  - payroll.*: payroll is its own high-risk area with worked-figure tests still to come;
+//  - payroll (FLO-15): a pay run and its undo post or void the payroll entry, so both are `risk: 'high'` and
+//    are taken alone, after the person confirms, from a two-step sign-in (worked figures in
+//    flo15-payroll-steps.test.ts). Approving or sending back a run is the two-person rule's own decision by a
+//    signed-in person; the approval and estimated-posting switches are controls; the provider file import
+//    reads a file the person uploads: all five stay out;
 //  - reportschedule.send and integration.sync/stripeconnect*: an email or a provider call leaves the sandbox;
 //  - journal.intercompany: posts to two workspaces and is not a workspace-scoped sandbox step;
 //  - contact.merge/delete start their own transaction and cannot draft inside the stage;
@@ -114,6 +120,7 @@ export function stepRisk(name: string): CommandRisk {
 //  - vendorupload.accept/reject (G-17): deciding on a file someone outside sent is a signed-in person's call.
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
+  'payroll.approve', 'payroll.reject', 'payroll.approval', 'payroll.posting', 'payroll.import',
   // Supplier-owned stock needs its own independent assistant-admission review.
   'inventory.consignmentmove']);
 
@@ -304,9 +311,47 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
       throw new CommandRefusal('This template contains unsupported fields; inspect it on the template screen first', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
   }
+  const payroll = payrollView(command.name, result);
   const inverse = db.sandboxId ? null : command.inverse?.(input, result) ?? null;
   // Undo executes immediately: it cannot bypass the admission list or high-risk confirmation.
-  return { result, summary, date, input, beforeQuery, beforeSettings, costingAccount, inverse: inverse && safeSandboxInverse(inverse.command) ? inverse : null };
+  return { result, summary, date, input, beforeQuery, beforeSettings, costingAccount, inverse: inverse && safeSandboxInverse(inverse.command) ? inverse : null, payroll };
+}
+
+interface PayrollView { run: Record<string, unknown>; entry?: Record<string, unknown> }
+
+/**
+ * FLO-15 payroll: neither pay-run command writes an audit summary the review can read, so the review is built from
+ * what the payroll service returns: the run's date, people and totals and the entry it posted (or voids). The person
+ * then confirms a posting whose date, people, totals and entry lines they can see, and those figures are fingerprinted.
+ */
+function payrollView(name: string, result: unknown): PayrollView | undefined {
+  if (name !== 'payroll.run' && name !== 'payroll.undo') return undefined;
+  const saved = object(result) ?? {};
+  return { run: saved, entry: object(saved.ledgerTransaction) };
+}
+
+function payrollLines(command: string, saved: Record<string, unknown> | undefined, view: PayrollView): string[] {
+  const run = view.run;
+  const entry = view.entry;
+  // the entry's own currency, or the one an awaiting run reports; never a guessed one
+  const currency = typeof entry?.currency === 'string' ? entry.currency : typeof saved?.currency === 'string' ? saved.currency : undefined;
+  const money = (value: unknown) => typeof value === 'number' && currency ? formatMoney(value, currency) : `${String(value)} (minor units, currency not recorded)`;
+  const people = typeof run.employeeCount === 'number' ? run.employeeCount : Array.isArray(run.employees) ? run.employees.length : undefined;
+  const totals = [`Gross ${money(run.grossCents)}`, `pre-tax deductions ${money(run.deductionsCents)}`, `withheld ${money(run.withheldCents)}`,
+    `employer tax ${money(run.employerTaxCents)}`, `net paid ${money(run.netCents)}`, `total cost ${money(run.totalAmountCents ?? run.costCents)}`].join('; ');
+  const entryLines = Array.isArray(entry?.lines) ? entry.lines.map(object).map(line =>
+    `Entry line: ${JSON.stringify(line?.accountName ?? '')} (${JSON.stringify(line?.accountId)}) ${money(line?.amountCents)}; positive is debit, negative is credit`) : [];
+  if (command === 'payroll.run') {
+    return [
+      `Pay date ${String(run.date)}; ${String(people)} ${people === 1 ? 'person' : 'people'}; schedule ${String(run.schedule ?? 'all')}`,
+      totals,
+      ...(run.awaitingApproval !== true
+        ? [`Posts one entry on ${String(entry?.date)}:`, ...entryLines]
+        : ['Approval is required here: the run is saved to wait for an owner and nothing is posted; the owner is notified after acceptance.']),
+    ];
+  }
+  if (saved?.withdrawn === true) return [`Withdraw the run of ${String(run.date)} that waits for approval; nothing was posted, so nothing is voided.`];
+  return [`Undo the pay run of ${String(run.date)}: its entry is voided`, totals, ...entryLines];
 }
 
 function object(value: unknown): Record<string, unknown> | undefined {
@@ -334,7 +379,7 @@ async function checkExplicitLinks(command: string, input: unknown, db: Firestore
 }
 
 function describeStep(command: string, input: unknown, result: unknown, beforeQuery: unknown, beforeSettings: unknown, costingAccount: unknown, summary: CommandAuditSummary | null,
-  effects: EffectIntent[], date: string | undefined, draft: boolean): Omit<StepPreview, 'allocatedIds'> {
+  effects: EffectIntent[], date: string | undefined, draft: boolean, payroll?: PayrollView): Omit<StepPreview, 'allocatedIds'> {
   const saved = object(result);
   const number = command === 'payment.receive' ? object(saved?.payment)?.number : undefined;
   const provisionalNumber = draft && typeof number === 'string' && number ? number : undefined;
@@ -506,6 +551,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     'Receivables and payables come from unpaid invoices and bills, not this entry. This posts to the ledger and cannot be undone by Flo.',
   ] : [];
 
+  const payLines = payroll ? payrollLines(command, saved, payroll) : [];
   const transactions = Array.isArray(saved?.transactions) ? saved.transactions : [saved?.ledgerTransaction];
   const ledger = transactions.map(object).filter(row => row !== undefined).map(row => ({
     id: row.id, date: row.date, currency: row.currency, exchangeRate: row.exchangeRate,
@@ -530,15 +576,19 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
       })),
     })
     : command === 'workspace.openingbalances' ? requestPayloadHash({ date: object(input)?.date, currency: object(beforeSettings)?.currency,
-      lines: openingRows, debits: saved?.debitsCents, credits: saved?.creditsCents, equity: saved?.equityCents, transactionId: saved?.transactionId }) : undefined;
+      lines: openingRows, debits: saved?.debitsCents, credits: saved?.creditsCents, equity: saved?.equityCents, transactionId: saved?.transactionId })
+    // a pay run decides its own people and amounts from the employees and time on file: the reviewed date, run
+    // status and every total are part of the fingerprint, so a changed salary needs a fresh review
+    : payroll ? requestPayloadHash({ lines: payLines, awaiting: payroll.run.awaitingApproval === true, withdrawn: payroll.run.withdrawn === true }) : undefined;
   return {
     title: summary?.description || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),
     ...(postingBasis ? { postingBasis } : {}),
-    ...(date ? { effectiveDate: date } : {}),
+    ...(date ?? (typeof payroll?.run.date === 'string' ? payroll.run.date : undefined)
+      ? { effectiveDate: date ?? String(payroll?.run.date) } : {}),
     ...(provisionalNumber ? { provisionalNumber } : {}),
     ...(accounts.length ? { accounts } : {}),
   };
@@ -548,7 +598,7 @@ export async function prepareDraftStep(actor: StepActor, db: Firestore, tx: Tran
   const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, () => {
     refuseSandboxEffect('Draft commands must describe effects rather than queue arbitrary callbacks');
   }));
-  return { input: value.input, preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, true) };
+  return { input: value.input, preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, true, value.payroll) };
 }
 
 export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Transaction, command: AnyCommandDefinition,
@@ -563,5 +613,5 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
     await enforcePlanCapacity(request, actor.workspaceId, command.capacity, db, input);
   }
   const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
-  return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false), inverse: value.inverse };
+  return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll), inverse: value.inverse };
 }
