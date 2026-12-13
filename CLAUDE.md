@@ -8,6 +8,15 @@ merge only when the lead's review and contract evidence requirements are satisfi
 results in docs/eval/) go straight to `main` with no pull request and no waiting for CI; this holds for every AI
 that can push to this repository, not only AI #1 (owner, 23 Nov). A red Vercel preview (deployment protection) does not block a merge.
 
+**AI #1's main job is reviewing (owner, 13 Dec).** Watch every open PR from the other AIs and audit it as it
+changes: read the diff, run what looks wrong, and leave one review comment per round with what you checked and found
+(blocking problems first). Merge a PR only when it is ready, green and you have checked it. Your own building work comes
+after the review queue is clear.
+
+**Start each PR from a clean branch, if you can (owner, 13 Dec).** After your PR merges, reset your branch to the
+latest `main` (a force-with-lease push is fine when the branch holds only merged work), so old commits never cause
+conflicts. If your setup cannot do that, carry on as before: this never blocks you.
+
 **Before any merge, review it yourself (owner, 13 Dec).** Green CI, no bot comments and no open threads are not
 enough: read the diff, check the risky parts (money and currency, dates, security, concurrency, migrations), run
 anything suspicious, and leave a review comment with what you checked and found. Count open threads from the

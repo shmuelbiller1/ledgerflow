@@ -1287,3 +1287,13 @@ The read I would use is `SHOPIFY_GET_ORDERS_WITH_FILTERS` (filters by `processed
 Each day's sales would become a **draft** for review in the shop's own currency; nothing posts by itself.
 **Default used: Shopify waits until you say "shopify app ready"**; until then I build nothing that needs it. Gmail
 (#1264) is unaffected.
+
+## 13 Dec — cash flow by label: a mixed entry is refused, not split (PR #1349, RCC-1)
+
+One bank receipt of 10,000 can belong to two labels inside the same entry, for example 6,000 for House 1 and 4,000
+for House 2, while the bank line itself carries no label. Should the cash flow filtered to "House 1" then:
+- **refuse** and say this entry can't be split by label (what #1349 does), or
+- **pro-rate** it: show 6,000 to House 1, in proportion to the labelled lines?
+
+The P&L by label already splits such entries; the question is only about the cash flow.
+**Default used: refuse.** It never shows a figure that was guessed. Say "rcc1 pro-rate" if you want the split instead.
