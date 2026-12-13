@@ -1,7 +1,7 @@
 import { isForbidden } from '../http/serverKit';
 import { errorMessage, requestUser } from "../auth/requestUser";
 import { apiLogsForWorkspace } from "../http/apiRequestLog";
-import { sendError, authorizeWorkspace, authenticate, upload, uploadedFilePath } from "../http/serverKit";
+import { sendError, authorizeWorkspace, authenticate, upload, uploadedFilePath, responseRequestId } from "../http/serverKit";
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
 import express from "express";
@@ -108,25 +108,21 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
       // For `auto`, pre-scan every date cell to decide the order before parsing any row.
       let resolvedDateOrder: 'us' | 'day' = 'us';
       if (dateOrder === 'auto') {
-        const dmySnippet = /^(\d{1,2})[/|-](\d{1,2})[/|-](\d{2,4})$/;
-        let sawDayFirst = false;
-        let sawAny = false;
-        for (const r of records) {
-          const raw = dateKey ? (r[dateKey] || '') : '';
-          const m = raw.trim().match(dmySnippet);
-          if (m) {
-            sawAny = true;
-            if (Number.parseInt(m[1], 10) > 12) { sawDayFirst = true; break; }
-          }
-        }
-        if (sawDayFirst) {
-          resolvedDateOrder = 'day';
-        } else if (sawAny) {
-          // all first parts ≤ 12 — ambiguous: refuse the whole file
+        const found = detectDateOrder(dateKey ? records.map(r => r[dateKey] || '') : []);
+        if (found === 'ambiguous') {
+          // every d/m date could be read either way: refuse the whole file, with a code the screen can recognise
+          // (#1316 M2) so it asks for the order instead of mistaking this for a row error
           if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-          return sendError(res, 'Ambiguous date order: every date in this file could be read as month-first or day-first. Pass dateOrder="us" or dateOrder="day" to choose.', 422);
+          const requestId = responseRequestId(res);
+          return res.status(422).json({
+            status: 'error',
+            code: 'DATE_ORDER_AMBIGUOUS',
+            message: 'Ambiguous date order: every date in this file could be read as month-first or day-first. Pass dateOrder="us" or dateOrder="day" to choose.',
+            ...(requestId ? { requestId } : {}),
+          });
         }
-        // no ambiguous dates at all — fall through with `us` (ISO dates don't need an order)
+        // no d/m dates at all (ISO dates don't need an order) reads with `us`, which never comes into play
+        resolvedDateOrder = found === 'day' ? 'day' : 'us';
       } else {
         resolvedDateOrder = dateOrder;
       }
@@ -211,4 +207,26 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
       sendError(res, "Failed to parse CSV", 500, error);
     }
   });
+}
+
+/**
+ * PR-033 / #1316 M2: the order of `d/m/yyyy`-style dates, worked out from the file itself.
+ * A first part above 12 can only be a day (day-first); a second part above 12 can only be a day (month-first,
+ * e.g. 03/14/2026). When both appear, day-first wins, as before, and the month-first rows are then refused by name
+ * as unreadable dates. A file whose d/m dates all have both parts at or below 12 is `ambiguous`; one with no d/m
+ * dates is `none`.
+ */
+export function detectDateOrder(cells: readonly string[]): 'day' | 'us' | 'ambiguous' | 'none' {
+  const dmy = /^(\d{1,2})[/|-](\d{1,2})[/|-](\d{2,4})$/;
+  let sawAny = false;
+  let sawMonthFirst = false;
+  for (const cell of cells) {
+    const m = cell.trim().match(dmy);
+    if (!m) continue;
+    sawAny = true;
+    if (Number.parseInt(m[1], 10) > 12) return 'day';
+    if (Number.parseInt(m[2], 10) > 12) sawMonthFirst = true;
+  }
+  if (sawMonthFirst) return 'us';
+  return sawAny ? 'ambiguous' : 'none';
 }

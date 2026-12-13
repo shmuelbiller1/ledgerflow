@@ -6,6 +6,7 @@ import type { ChartAccount, DimensionDefinition, DimensionNode } from '../../typ
 import { FieldPath, type Firestore, type Query } from '../db/firestore';
 import { parseFields, pickFields } from '../http/sparseFields';
 import { CommandRefusal } from '../utils/commandExecutor';
+import { applyFieldPolicy, fieldPolicyFor, isReadablePath } from './assistantFieldPolicy';
 
 /**
  * The assistant's read tools (CMD-1 "Tools for the assistant", built here on the sandbox handle as
@@ -45,9 +46,34 @@ const LIVE_RECORD_FIELDS = new Set([
 const LIVE_TYPE_FIELDS: Readonly<Record<string, readonly string[]>> = {
   purchaseOrders: ['poNumber'], fixedAssets: ['assetTag'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
 };
-const liveFields = (collection: string) => new Set([...LIVE_RECORD_FIELDS, ...(LIVE_TYPE_FIELDS[collection] ?? [])]);
-const LIVE_SENSITIVE_KEY = /^(?:bankdetails|bankrouting|bankaccount|bankaccountnumber|routingcode|routingnumber|accountnumber|iban|swift|swiftcode|bic|taxid|taxnumber|vatnumber|ein|businessnumber|contacttaxid|salarycents|hourlyratecents|pretaxdeductionscents|deductions)$/i;
-const isLiveSensitive = (key: string) => HIDDEN_KEY.test(key) || LIVE_SENSITIVE_KEY.test(key.replace(/[^a-z0-9]/gi, ''));
+// On a person/party collection the live projection is narrowed by that collection's field policy as well.
+const liveFields = (collection: string) => {
+  const policy = fieldPolicyFor(collection);
+  return new Set([...LIVE_RECORD_FIELDS, ...(LIVE_TYPE_FIELDS[collection] ?? [])].filter(field => !policy || isReadablePath(field, policy)));
+};
+// #1029 / #1319 Phase 4: pay, direct deposit, banking, tax and personal identity keys (compared with case and
+// separators removed). Withholding facts (filing status, allowances, local tax code) and national identity
+// numbers are personal data the books do not need the model to see.
+const LIVE_SENSITIVE_KEY = new RegExp('^(?:' + [
+  'bankdetails', 'bankrouting', 'bankaccount', 'bankaccountnumber', 'routingcode', 'routingnumber', 'accountnumber', 'accountholder',
+  'accountholdername', 'sortcode', 'iban', 'swift', 'swiftcode', 'bic',
+  'taxid', 'taxnumber', 'vatnumber', 'ein', 'tin', 'businessnumber', 'contacttaxid',
+  'salarycents', 'hourlyratecents', 'pretaxdeductionscents', 'deductions', 'filingstatus', 'allowances', 'localtaxcode',
+  'ssn', 'socialsecuritynumber', 'sin', 'nationalid', 'nationalidnumber', 'idnumber', 'passport', 'passportnumber',
+  'dateofbirth', 'birthdate', 'dob',
+].join('|') + ')$', 'i');
+// Both patterns are tested on the key with case and separators (`_`, `-`, `.`, spaces, …) removed, so `api_key`,
+// `access-code` and `PASS_CODE` are hidden like `apiKey`, `accessCode` and `passcode`. Removing characters never
+// turns a match into a miss, so this is strictly wider than testing the raw key.
+const normalizedKey = (key: string) => key.replace(/[^a-z0-9]/gi, '');
+const isLiveSensitive = (key: string) => {
+  const normalized = normalizedKey(key);
+  return HIDDEN_KEY.test(normalized) || LIVE_SENSITIVE_KEY.test(normalized);
+};
+/** True when a read tool never returns this key (credentials and links, or the sensitive keys above). */
+export const isSensitiveKey = isLiveSensitive;
+/** A dotted field path is unreadable when any of its segments is: filters and sort orders on it would leak it. */
+const isSensitivePath = (path: string) => path.split('.').some(isLiveSensitive);
 
 /** Extra best-effort protection for report responses; arbitrary user-authored text is not classified. */
 export function redactLiveReport(value: unknown): unknown {
@@ -72,6 +98,19 @@ function liveField(field: string, collection: string) {
   if (!liveFields(collection).has(field)) refuse('That field is not available in the read-only assistant');
 }
 
+/**
+ * What the writer/sandbox tools return for one record: the person/party field policy first (an allowlist, see
+ * assistantFieldPolicy.ts), then the sensitive-key denylist at every depth for every collection.
+ */
+function sandboxRecord(record: Record<string, unknown>, collection: string): Record<string, unknown> {
+  const policy = fieldPolicyFor(collection);
+  return redact(policy ? applyFieldPolicy(record, policy) : record);
+}
+function sandboxField(field: string, collection: string) {
+  const policy = fieldPolicyFor(collection);
+  if (policy && !isReadablePath(field, policy)) refuse('That field is not readable');
+}
+
 const MAX_LIMIT = 100;
 const SEARCH_SCAN = 500;
 
@@ -92,7 +131,9 @@ export function redact<T>(value: T): T {
 
 const collectionSchema = z.enum(READ_COLLECTIONS);
 const fieldName = trimmedNonempty.max(120).regex(/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/, 'Not a field name')
-  .refine(f => !HIDDEN_KEY.test(f), 'That field is not readable');
+  // #1029: a field the result strips cannot be filtered, sorted or selected either — `where salaryCents > n`
+  // with `count` would otherwise read a hidden value back one comparison at a time.
+  .refine(f => !isSensitivePath(f), 'That field is not readable');
 const scalar = z.union([z.string().max(1000), z.number().finite(), z.boolean(), z.null()]);
 const whereSchema = z.object({
   field: fieldName,
@@ -171,12 +212,11 @@ function fieldValue(record: Record<string, unknown>, path: string): unknown {
 
 export async function listRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox') {
   const input = listRecordsInput.parse(raw);
-  if (policy === 'live-assistant') {
-    liveCollection(input.collection);
-    for (const filter of input.where ?? []) liveField(filter.field, input.collection);
-    if (input.orderBy) liveField(input.orderBy.field, input.collection);
-    for (const field of input.fields ?? []) liveField(field, input.collection);
-  }
+  const checkField = policy === 'live-assistant' ? liveField : sandboxField;
+  if (policy === 'live-assistant') liveCollection(input.collection);
+  for (const filter of input.where ?? []) checkField(filter.field, input.collection);
+  if (input.orderBy) checkField(input.orderBy.field, input.collection);
+  for (const field of input.fields ?? []) checkField(field, input.collection);
   let query: Query = db.collection(input.collection).where('workspaceId', '==', workspaceId);
   for (const filter of input.where ?? []) {
     if (filter.field === 'workspaceId') continue;
@@ -192,14 +232,15 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
   const rows = snap.docs.slice(0, input.limit).map(doc => ({ ...doc.data(), id: doc.id }) as Record<string, unknown>);
   const last = rows.at(-1);
   const cursorValue = last && orderField !== 'id' ? fieldValue(last, orderField) ?? null : null;
-  // Cursors are only base64-encoded, not secret: never put a nested value into one.
-  if (policy === 'live-assistant' && snap.docs.length > input.limit && !liveScalar(cursorValue)) {
-    refuse('Cannot page by a non-scalar field in the read-only assistant');
+  // Cursors are only base64-encoded, not secret, and they reach the model: never put a nested value into one, in
+  // either mode. A scalar here is on a path the checks above allowed, so the record itself shows the same value.
+  if (snap.docs.length > input.limit && !liveScalar(cursorValue)) {
+    refuse(policy === 'live-assistant' ? 'Cannot page by a non-scalar field in the read-only assistant' : 'Cannot page by a non-scalar field');
   }
   const nextCursor = snap.docs.length > input.limit && last
     ? encodeCursor(orderField === 'id' ? [last.id] : [cursorValue, last.id]) : null;
   const fields = parseFields(input.fields?.join(','));
-  return { collection: input.collection, records: pickFields(policy === 'live-assistant' ? rows.map(row => liveRecord(row, input.collection)) : redact(rows), fields), nextCursor, ...(total !== undefined ? { total } : {}) };
+  return { collection: input.collection, records: pickFields(rows.map(row => (policy === 'live-assistant' ? liveRecord(row, input.collection) : sandboxRecord(row, input.collection))), fields), nextCursor, ...(total !== undefined ? { total } : {}) };
 }
 
 export async function getRecord(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox') {
@@ -209,7 +250,7 @@ export async function getRecord(db: Firestore, workspaceId: string, raw: unknown
   const doc = await db.collection(input.collection).doc(input.id).get();
   const data = doc.data();
   if (!doc.exists || data?.workspaceId !== workspaceId) refuse('No such record in these books', 404, 'NOT_FOUND');
-  return { collection: input.collection, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, input.collection) : redact({ ...data, id: doc.id }) };
+  return { collection: input.collection, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, input.collection) : sandboxRecord({ ...data, id: doc.id }, input.collection) };
 }
 
 const norm = (s: unknown) => (typeof s === 'string' ? s.normalize('NFC').toLocaleLowerCase() : typeof s === 'number' ? String(s) : '');
@@ -222,13 +263,15 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   for (const collection of input.collections) {
     if (matches.length >= input.limit) break;
     const snap = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(SEARCH_SCAN).get();
+    // matching a hidden field would say what is in it, so only readable fields are searched
     const availableFields = policy === 'live-assistant' ? liveFields(collection) : null;
-    const searchFields = availableFields ? SEARCH_FIELDS.filter(field => availableFields.has(field)) : SEARCH_FIELDS;
+    const fieldPolicy = fieldPolicyFor(collection);
+    const searchFields = SEARCH_FIELDS.filter(field => (availableFields ? availableFields.has(field) : !fieldPolicy || isReadablePath(field, fieldPolicy)));
     for (const doc of snap.docs) {
       const data = doc.data() as Record<string, unknown>;
       const field = searchFields.find(name => norm(data[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
       if (!field) continue;
-      matches.push({ collection, id: doc.id, matched: field, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, collection) : redact({ ...data, id: doc.id }) });
+      matches.push({ collection, id: doc.id, matched: field, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, collection) : sandboxRecord({ ...data, id: doc.id }, collection) });
       if (matches.length >= input.limit) break;
     }
   }

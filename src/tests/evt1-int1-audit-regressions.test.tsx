@@ -158,7 +158,7 @@ describe('PR #1078 Codex & Independent Review Regressions (#1–#14)', () => {
     await flushScheduledOutboxDrains();
 
     assert.equal(outcome.ok, true);
-    if (outcome.ok) assert.deepEqual(outcome.data, { payRunId: 'pr_waiting_1', withdrawn: true });
+    if (outcome.ok) assert.deepEqual(outcome.data, { payRunId: 'pr_waiting_1', withdrawn: true, date: '2026-11-15' });
     assert.equal((db.read('payRuns/pr_waiting_1') as { status?: string })?.status, 'withdrawn');
     assert.equal(db.entries('outboxEvents').length, 0);
 
