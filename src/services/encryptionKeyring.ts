@@ -53,11 +53,13 @@ export function currentKeyVersion(): number {
   // migrated, so version discovery must skip retired numbers instead of stopping at the first
   // miss (a stop would silently fall back to the legacy SYSTEM_SALT-derived key). Versions are
   // discovered from the environment's own names, so any V<N> is honoured, not a fixed ceiling.
+  // Only exact FIELD_ENCRYPTION_KEY_V<N> names count: _PENDING, _OLD, etc. are not version
+  // variables and must be ignored (L4: a staged _PENDING does not make v3 current).
   let highest = LEGACY_KEY_VERSION;
   for (const [name, value] of Object.entries(process.env)) {
     if (value === undefined || value === '') continue;
     if (name === 'FIELD_ENCRYPTION_KEY') highest = Math.max(highest, FIRST_VERSIONED_KEY);
-    else if (name.startsWith('FIELD_ENCRYPTION_KEY_V')) {
+    else if (/^FIELD_ENCRYPTION_KEY_V(\d+)$/.test(name)) {
       const n = Number.parseInt(name.slice('FIELD_ENCRYPTION_KEY_V'.length), 10);
       if (Number.isFinite(n) && n >= FIRST_VERSIONED_KEY) highest = Math.max(highest, n);
     }

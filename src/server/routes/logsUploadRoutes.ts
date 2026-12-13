@@ -212,3 +212,19 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
     }
   });
 }
+
+/** Detect the date order from a list of date strings: 'day' (day-first), 'us' (month-first/US), 'ambiguous', or 'none'. */
+export function detectDateOrder(cells: readonly string[]): 'day' | 'us' | 'ambiguous' | 'none' {
+  const dmy = /^(\d{1,2})[/|-](\d{1,2})[/|-](\d{2,4})$/;
+  let sawAny = false;
+  let sawMonthFirst = false;
+  for (const cell of cells) {
+    const m = cell.trim().match(dmy);
+    if (!m) continue;
+    sawAny = true;
+    if (Number.parseInt(m[1], 10) > 12) return 'day';
+    if (Number.parseInt(m[2], 10) > 12) sawMonthFirst = true;
+  }
+  if (sawMonthFirst) return 'us';
+  return sawAny ? 'ambiguous' : 'none';
+}

@@ -63,15 +63,22 @@ function gmailAuthConfigId(): string {
   return id;
 }
 
-function assertSafeCallbackUrl(raw: string): string {
+export function assertSafeCallbackUrl(raw: string): string {
   let parsed: URL;
   try {
     parsed = new URL(raw);
   } catch {
     throw httpErr('callbackUrl must be a valid URL', 400, 'INVALID_INPUT');
   }
+  const appUrl = process.env.APP_URL || '';
+  const appOrigin = appUrl ? new URL(appUrl).origin : '';
   const localHttp = parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+  // In production, only HTTPS or localhost (for development) is allowed
   if (parsed.protocol !== 'https:' && !localHttp) throw httpErr('callbackUrl must use HTTPS', 400, 'INVALID_INPUT');
+  // In production, localhost HTTP is not a safe callback URL
+  if (process.env.NODE_ENV === 'production' && localHttp) throw httpErr('callbackUrl must use HTTPS in production', 400, 'INVALID_INPUT');
+  // Only the app's own origin or localhost (in non-production) is a safe callback URL
+  if (appOrigin && parsed.origin !== appOrigin && !localHttp) throw httpErr('callbackUrl must be this app\'s own origin', 400, 'INVALID_INPUT');
   return parsed.toString();
 }
 
