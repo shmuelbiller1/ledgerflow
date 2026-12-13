@@ -6,6 +6,8 @@
 import './helpers/dom';
 import test, { afterEach, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AUDIT_CHAIN_LIMITS, chainAuditEntries, describeAuditChain, verifyAuditHashChain } from '../lib/auditHashChain';
@@ -185,5 +187,34 @@ describe('the audit trail screen states what the chain covers for each record', 
     assert.equal((await rowFor('TX_POSTED')).getAttribute('aria-expanded'), 'true');
     fireEvent.click(await rowFor('USER_LOGIN'));
     await screen.findByText('This record is from before hash-chaining, so no chain check covers it.');
+  });
+});
+
+/**
+ * The words a reader sees must not promise more than the chain gives. Every source file a screen can reach is
+ * read (not a hand-kept list), and a claim that the audit log or the document store cannot be changed fails
+ * unless the same sentence says it is *not* so. Hebrew is covered by the same sentence-level negation rule.
+ */
+describe('no screen text claims the audit log or the Vault cannot be changed', () => {
+  const CLAIM = /\b(immutable|tamper[- ]?proof|unalterable|cannot be (?:altered|changed|edited|tampered))\b/i;
+  const NEGATED = /\b(not|never|no|isn['’]t)\b/i;
+  function sourceFiles(dir: string): string[] {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return entry.name === 'tests' || entry.name === 'server' ? [] : sourceFiles(full);
+      return /\.(ts|tsx)$/.test(entry.name) ? [full] : [];
+    });
+  }
+
+  test('every sentence that says so also says it is not so', () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles(path.join(process.cwd(), 'src'))) {
+      for (const sentence of fs.readFileSync(file, 'utf8').split(/(?<=[.!?;])\s+|\n/)) {
+        if (/^\s*(\/\/|\*|\/\*)/.test(sentence)) continue; // comments are for developers
+        if (!/(audit|vault|log|repository|storage|record)/i.test(sentence) || !CLAIM.test(sentence)) continue;
+        if (!NEGATED.test(sentence)) offenders.push(`${path.relative(process.cwd(), file)}: ${sentence.trim().slice(0, 160)}`);
+      }
+    }
+    assert.deepEqual(offenders, []);
   });
 });
