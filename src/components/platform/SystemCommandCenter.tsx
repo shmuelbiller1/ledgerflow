@@ -1,6 +1,6 @@
 import { useDialog } from '../../hooks/useDialog';
 import { SystemCommandCenterView } from './SystemCommandCenterView';
-import React, { useState, useEffect, useId } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
 
 import { toast } from 'sonner';
 
@@ -67,6 +67,8 @@ function useSystemCommandCenterModel() {
   // accepts the fields for API compatibility.
   const [userFormState, setUserFormState] = useState({ role: 'client' });
   const [suspendingUid, setSuspendingUid] = useState<string | null>(null);
+  /** Monotonic id so a slow suspend/reactivate response can never apply over a newer action. */
+  const suspendSeq = useRef(0);
 
   const [formState, setFormState] = useState({
     plan: 'sandbox',
@@ -263,16 +265,17 @@ function useSystemCommandCenterModel() {
   // #1335 E15: the explicit account operations that replace the old "God Mode"/"Restrict" presets.
   // Each one confirms first, then reports the server's effective result (sessions revoked, sign-in
   // blocked) and refreshes the list so the before/after is visible on the row.
-  const handleSuspendUser = async (u: AdminUser) => {
-    if (suspendingUid) return;
+  const handleSuspendUser = async (u: AdminUser): Promise<boolean> => {
+    const requestId = ++suspendSeq.current;
+    if (suspendingUid) return false;
     const reason = window.prompt(
       `Suspend ${u.email || u.uid}? Their sessions are deleted and their sign-in tokens stop working immediately. ` +
       'Enter a reason (at least 8 characters); books and data are never touched.');
-    if (reason === null) return;
+    if (reason === null) return false;
     const trimmed = reason.trim();
     if (trimmed.length < 8) {
       toast.error('A reason of at least 8 characters is required to suspend an account.');
-      return;
+      return false;
     }
     setSuspendingUid(u.uid);
     try {
@@ -281,25 +284,30 @@ function useSystemCommandCenterModel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: trimmed })
       });
-      const data = await res.json().catch(() => null);
+      const data = await res.json();
       if (!res.ok || !data || data.status !== 'success') {
         throw new Error(data?.message || `Suspension returned HTTP ${res.status}.`);
       }
+      // A newer suspend/reactivate started while this one was in flight: drop the stale tail.
+      if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
       toast.success(
         `Suspended — sessions ${result.sessionsRevoked ? 'revoked' : 'revocation FAILED'}, ` +
         `sign-in ${result.authBanned ? 'blocked' : 'ban FAILED'} (accountStatus: ${result.accountStatus || 'suspended'})`);
       await fetchUsersData();
+      return true;
     } catch (err) {
       toast.error(errorMessage(err));
+      return false;
     } finally {
-      setSuspendingUid(null);
+      if (requestId === suspendSeq.current) setSuspendingUid(null);
     }
   };
 
-  const handleReactivateUser = async (u: AdminUser) => {
-    if (suspendingUid) return;
-    if (!window.confirm(`Reactivate ${u.email || u.uid}? Their account can sign in again; grants and roles are unchanged.`)) return;
+  const handleReactivateUser = async (u: AdminUser): Promise<boolean> => {
+    const requestId = ++suspendSeq.current;
+    if (suspendingUid) return false;
+    if (!window.confirm(`Reactivate ${u.email || u.uid}? Their account can sign in again; grants and roles are unchanged.`)) return false;
     setSuspendingUid(u.uid);
     try {
       const res = await fetchWithAuth(`/api/v1/admin/users/${u.uid}/reactivate`, {
@@ -307,17 +315,20 @@ function useSystemCommandCenterModel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({})
       });
-      const data = await res.json().catch(() => null);
+      const data = await res.json();
       if (!res.ok || !data || data.status !== 'success') {
         throw new Error(data?.message || `Reactivation returned HTTP ${res.status}.`);
       }
+      if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
       toast.success(`Reactivated — accountStatus: ${result.accountStatus || 'active'}`);
       await fetchUsersData();
+      return true;
     } catch (err) {
       toast.error(errorMessage(err));
+      return false;
     } finally {
-      setSuspendingUid(null);
+      if (requestId === suspendSeq.current) setSuspendingUid(null);
     }
   };
 
