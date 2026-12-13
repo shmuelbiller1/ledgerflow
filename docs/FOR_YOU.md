@@ -1268,3 +1268,17 @@ My check for unresolved review threads read the wrong field, so it always report
 wording) and two P2s (execution records are kept forever; the JSONB reply margin). Nothing is broken by them today
 as far as I can see; they are now first in AI #6's queue (`docs/coordination/AI-6.md`, "#1327-a/b/c"). The check is
 fixed (it now reads `resolved`), and every later merge uses it. **Default used: leave #1327 merged and fix forward.**
+
+## 13 Dec — INT-1 Shopify needs your own Shopify app (Composio has none for Shopify)
+
+Composio's Shopify page (checked 13 Dec) says sign-in is OAuth only and **"Composio-managed OAuth available? No"**,
+unlike Gmail. To connect a shop you would:
+1. Create a free app in the Shopify Dev Dashboard, with read-only order access (`read_orders`; `read_all_orders` if
+   you want more than the last 60 days).
+2. Set its redirect URL to `https://backend.composio.dev/api/v1/auth-apps/add`.
+3. Put its Client ID and Secret into a Composio auth config for Shopify (in the Composio dashboard, not in chat).
+
+The read I would use is `SHOPIFY_GET_ORDERS_WITH_FILTERS` (filters by `processed_at_min/max`, pages by `page_info`).
+Each day's sales would become a **draft** for review in the shop's own currency; nothing posts by itself.
+**Default used: Shopify waits until you say "shopify app ready"**; until then I build nothing that needs it. Gmail
+(#1264) is unaffected.
