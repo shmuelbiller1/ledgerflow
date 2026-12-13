@@ -8,6 +8,8 @@ import zlib from 'node:zlib';
 import {
   BUNDLE_BUDGET_KEYS,
   evaluateBudgets,
+  classifyViolations,
+  totalJsGrowth,
   gzipKb,
   measureBundle,
   validateBudgets,
@@ -65,6 +67,50 @@ describe('D-27 performance budgets', () => {
       budgets,
     );
     assert.deepEqual(violations, [{ key: 'totalJsGzipKb', budgetKb: 1000, actualKb: 1000.4, overByKb: 0.4 }]);
+  });
+
+  it('reports advisory total JS growth without weakening strict limits', () => {
+    const budgets = { firstLoadGzipKb: 360, totalJsGzipKb: 4096, maxChunkGzipKb: 300, cssGzipKb: 60 };
+    const measured = { ...budgets, totalJsGzipKb: 4096.1, firstLoadGzipKb: 360.1, maxChunkGzipKb: 300.1, cssGzipKb: 60.1 };
+    const { errors, warnings } = classifyViolations(evaluateBudgets(measured, budgets));
+    assert.deepEqual(errors.map(v => v.key), ['firstLoadGzipKb', 'maxChunkGzipKb', 'cssGzipKb']);
+    assert.deepEqual(warnings.map(v => v.key), ['totalJsGzipKb']);
+    assert.equal(totalJsGrowth({ totalJsGzipKb: 3313.9 }, { totalJsGzipKb: 3307.7 }), 6.2);
+    assert.equal(totalJsGrowth(measured), null);
+  });
+
+  it('counts the transitive static closure once, not dynamic imports, and refuses a broken manifest', () => {
+    const dist = tempDist({
+      'index.html': '<script type="module" src="/assets/app.js"></script><link href="/assets/style.css" rel="stylesheet">',
+      'assets/app.js': 'a'.repeat(1000),
+      'assets/shared.js': 'b'.repeat(2000),
+      'assets/deep.js': 'c'.repeat(3000),
+      'assets/style.css': 'body{color:red}',
+      'assets/lazy.js': 'd'.repeat(4000),
+    });
+    const manifest = {
+      'index.html': { file: 'assets/app.js', isEntry: true, imports: ['shared'], dynamicImports: ['lazy'], css: ['assets/style.css'] },
+      shared: { file: 'assets/shared.js', imports: ['deep'], css: ['assets/style.css'] },
+      deep: { file: 'assets/deep.js', imports: ['shared'] },
+      lazy: { file: 'assets/lazy.js', isDynamicEntry: true },
+    };
+    try {
+      assert.equal(measureBundle(dist, { requireManifest: true }).ok, false);
+      fs.mkdirSync(path.join(dist, '.vite'));
+      const file = path.join(dist, '.vite/manifest.json');
+      fs.writeFileSync(file, JSON.stringify(manifest));
+      const result = measureBundle(dist, { requireManifest: true });
+      assert.equal(result.ok, true);
+      assert.equal(result.measured?.firstLoadMode, 'static-closure');
+      assert.equal(result.measured?.firstLoadFiles, 4);
+      const bytes = ['app.js', 'shared.js', 'deep.js', 'style.css'].reduce((sum, name) =>
+        sum + zlib.gzipSync(fs.readFileSync(path.join(dist, 'assets', name)), { level: 9 }).length, 0);
+      assert.equal(result.measured?.firstLoadGzipKb, Math.round(bytes / 1024 * 10) / 10);
+      fs.writeFileSync(file, JSON.stringify({ ...manifest, deep: { ...manifest.deep, imports: ['missing'] } }));
+      assert.equal(measureBundle(dist, { requireManifest: true }).ok, false);
+    } finally {
+      fs.rmSync(dist, { recursive: true, force: true });
+    }
   });
 
   it('holds a measurement that lands exactly on its budget (the boundary is inclusive)', () => {
