@@ -126,7 +126,7 @@
     },
     {
       "name": "list_records",
-      "description": "List records in the current sandbox books with the supplied filters, fields and paging.",
+      "description": "List records in the current sandbox books with the supplied filters, fields and paging. Never add up listed amounts to answer a total, balance or report figure: use run_report, ask_books or explain_number, which apply the books' own rules (labels and their shares, currency, voided entries, dates).",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -401,7 +401,7 @@
     },
     {
       "name": "calculate",
-      "description": "Calculate with the exact numbers provided by books tools or the person. Put several calculations in `expressions` to do them in one call.",
+      "description": "Calculate with the exact numbers provided by books tools or the person. Do not use it to total records into a books figure (a balance, a report line, a label total): read that figure from run_report, ask_books or explain_number. Put several calculations in `expressions` to do them in one call.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
