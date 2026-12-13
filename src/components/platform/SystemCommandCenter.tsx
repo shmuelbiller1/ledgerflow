@@ -60,11 +60,13 @@ function useSystemCommandCenterModel() {
   const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit'>('workspaces');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [savingUser, setSavingUser] = useState(false);
-  const [userFormState, setUserFormState] = useState({
-    role: 'client',
-    customLimit: 0,
-    computeCreditLimit: 0
-  });
+  // #1335 E15: the editor only carries operations that are actually enforced (role; suspension and
+  // reactivate live in handleSuspendUser/handleReactivateUser). The legacy per-user limit fields
+  // were traced: PUT accepted them but nothing on the server ever read them, so editing them was
+  // theatre and the presets silently wrote 1e9 or 1. Removed from the UI; the PUT schema still
+  // accepts the fields for API compatibility.
+  const [userFormState, setUserFormState] = useState({ role: 'client' });
+  const [suspendingUid, setSuspendingUid] = useState<string | null>(null);
 
   const [formState, setFormState] = useState({
     plan: 'sandbox',
@@ -224,11 +226,7 @@ function useSystemCommandCenterModel() {
 
   const startEditingUser = (u: AdminUser) => {
     setEditingUser(u);
-    setUserFormState({
-      role: u.role || 'client',
-      customLimit: u.customLimit || 0,
-      computeCreditLimit: u.computeCreditLimit || 0
-    });
+    setUserFormState({ role: u.role || 'client' });
   };
 
   const handleSaveUser = async (e: React.FormEvent) => {
@@ -236,11 +234,8 @@ function useSystemCommandCenterModel() {
     if (!editingUser) return;
     setSavingUser(true);
     try {
-      const payload = {
-        role: userFormState.role as 'client' | 'admin',
-        customLimit: userFormState.customLimit ? Number(userFormState.customLimit) : null,
-        computeCreditLimit: userFormState.computeCreditLimit ? Number(userFormState.computeCreditLimit) : null
-      };
+      // E15: role only — never silently write (or clear) limit fields nothing enforces.
+      const payload = { role: userFormState.role as 'client' | 'admin' };
 
       const res = await fetchWithAuth(`/api/v1/admin/users/${editingUser.uid}`, {
         method: 'PUT',
@@ -255,13 +250,74 @@ function useSystemCommandCenterModel() {
 
       toast.success('User updated successfully');
 
-      // Re-fetch users instantly
+      // Re-fetch users instantly so the row shows the confirmed after-state.
       await fetchUsersData();
       setEditingUser(null);
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
       setSavingUser(false);
+    }
+  };
+
+  // #1335 E15: the explicit account operations that replace the old "God Mode"/"Restrict" presets.
+  // Each one confirms first, then reports the server's effective result (sessions revoked, sign-in
+  // blocked) and refreshes the list so the before/after is visible on the row.
+  const handleSuspendUser = async (u: AdminUser) => {
+    if (suspendingUid) return;
+    const reason = window.prompt(
+      `Suspend ${u.email || u.uid}? Their sessions are deleted and their sign-in tokens stop working immediately. ` +
+      'Enter a reason (at least 8 characters); books and data are never touched.');
+    if (reason === null) return;
+    const trimmed = reason.trim();
+    if (trimmed.length < 8) {
+      toast.error('A reason of at least 8 characters is required to suspend an account.');
+      return;
+    }
+    setSuspendingUid(u.uid);
+    try {
+      const res = await fetchWithAuth(`/api/v1/admin/users/${u.uid}/suspend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: trimmed })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || data.status !== 'success') {
+        throw new Error(data?.message || `Suspension returned HTTP ${res.status}.`);
+      }
+      const result = data.data || {};
+      toast.success(
+        `Suspended — sessions ${result.sessionsRevoked ? 'revoked' : 'revocation FAILED'}, ` +
+        `sign-in ${result.authBanned ? 'blocked' : 'ban FAILED'} (accountStatus: ${result.accountStatus || 'suspended'})`);
+      await fetchUsersData();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setSuspendingUid(null);
+    }
+  };
+
+  const handleReactivateUser = async (u: AdminUser) => {
+    if (suspendingUid) return;
+    if (!window.confirm(`Reactivate ${u.email || u.uid}? Their account can sign in again; grants and roles are unchanged.`)) return;
+    setSuspendingUid(u.uid);
+    try {
+      const res = await fetchWithAuth(`/api/v1/admin/users/${u.uid}/reactivate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || data.status !== 'success') {
+        throw new Error(data?.message || `Reactivation returned HTTP ${res.status}.`);
+      }
+      const result = data.data || {};
+      toast.success(`Reactivated — accountStatus: ${result.accountStatus || 'active'}`);
+      await fetchUsersData();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setSuspendingUid(null);
     }
   };
 
@@ -374,7 +430,7 @@ function useSystemCommandCenterModel() {
 
   useAuthStore(s => s.isAdmin);
 
-  return { overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors };
+  return { overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors, suspendingUid, handleSuspendUser, handleReactivateUser };
 }
 
 export type SystemCommandCenterModel = ReturnType<typeof useSystemCommandCenterModel>;

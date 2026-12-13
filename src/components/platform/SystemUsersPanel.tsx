@@ -10,11 +10,14 @@ import type { ColumnDef } from '@tanstack/react-table';
 
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel }) {
- const { formatPlatformUsdQuota, formId, usersList, usersError, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, startEditingUser, handleSaveUser } = model;
+ const { usersList, usersError, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, startEditingUser, handleSaveUser, suspendingUid, handleSuspendUser, handleReactivateUser } = model;
 
   /**
-   * One row per platform user: who they are, their role, the two limits (or "System Default" when
-   * none is set), and Modify. The user names the row; Modify keeps opening the same editor.
+   * One row per platform user: who they are, their role, their directory state, and the explicit
+   * operations — Modify (role), Suspend/Reactivate (#1335 E3/E5). The old "Custom Limit"/"Compute
+   * Limit" columns and the "Unlimit (God Mode)"/"Restrict" presets are gone: the server never
+   * enforced those per-user fields (E15 trace — no reader exists), so showing or editing them
+   * implied limits that did nothing.
    */
   const columns: ColumnDef<(typeof usersList)[number], unknown>[] = [
     { id: 'user', accessorFn: row => `${row.email || 'Unknown Email'} ${row.uid}`, header: 'User Details', cell: info => {
@@ -32,23 +35,54 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
         info.getValue() === 'admin' ? 'bg-[#0047AB]/10 text-[#0047AB] border-[#0047AB]/20' : 'bg-slate-100 text-slate-600 border-[var(--line)]',
       )}>{String(info.getValue())}</span>
     ) },
-    { id: 'customLimit', accessorFn: row => row.customLimit ?? 0, header: 'Custom Limit ($)', cell: info => {
-      const row = info.row.original as (typeof usersList)[number];
-      return <span className="text-xs font-mono font-bold">{row.customLimit ? formatPlatformUsdQuota(row.customLimit) : 'System Default'}</span>;
+    { id: 'status', accessorFn: row => row.accountState || 'active', header: 'Status', cell: info => {
+      const state = String(info.getValue());
+      const styles: Record<string, string> = {
+        active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        suspended: 'bg-rose-50 text-rose-700 border-rose-200',
+        unprovisioned: 'bg-amber-50 text-amber-700 border-amber-200',
+        deleted: 'bg-slate-100 text-slate-500 border-slate-200',
+      };
+      return <span className={cn(
+        'text-xs font-black tracking-widest uppercase px-2 py-0.5 rounded-full border',
+        styles[state] || styles.deleted,
+      )}>{state}</span>;
     } },
-    { id: 'computeLimit', accessorFn: row => row.computeCreditLimit ?? 0, header: 'Compute Limit (Cr)', cell: info => {
+    { id: 'actions', header: 'Actions', cell: info => {
       const row = info.row.original as (typeof usersList)[number];
-      return <span className="text-xs font-mono font-bold">{row.computeCreditLimit ? row.computeCreditLimit.toLocaleString() : 'System Default'}</span>;
+      const busy = suspendingUid !== null;
+      const state = row.accountState || 'active';
+      return (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => startEditingUser(row)}
+            className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-slate-600 hover:bg-[var(--ink)] transition-all"
+          >
+            Modify
+          </button>
+          {state === 'suspended' ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleReactivateUser(row)}
+              className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-all disabled:opacity-50"
+            >
+              Reactivate
+            </button>
+          ) : state === 'active' ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleSuspendUser(row)}
+              className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-all disabled:opacity-50"
+            >
+              Suspend
+            </button>
+          ) : null}
+        </div>
+      );
     } },
-    { id: 'actions', header: 'Actions', cell: info => (
-      <button
-        type="button"
-        onClick={() => startEditingUser(info.row.original as (typeof usersList)[number])}
-        className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-slate-600 hover:bg-[var(--ink)] transition-all"
-      >
-        Modify
-      </button>
-    ) },
   ];
  return (<div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
               <div className="xl:col-span-2 space-y-8">
@@ -67,11 +101,11 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                     columns={columns}
                     rowHeaderColumn="user"
                     pageSize={25}
-                    searchPlaceholder="Search users, roles and limits..."
+                    searchPlaceholder="Search users, roles and status..."
                     searchLabel="Search platform users"
                     columnScope="platform-users"
                     columnLabel="Platform users columns"
-                    columnNames={['User Details', 'Role', 'Custom Limit ($)', 'Compute Limit (Cr)', 'Actions']}
+                    columnNames={['User Details', 'Role', 'Status', 'Actions']}
                     emptyState={<EmptyState title="No user records yet" description="Users appear here when they sign in to this deployment." />}
                     filteredEmptyState={<EmptyState title="No user matches your search" description="Try another email, role or id." />}
                   />}
@@ -114,49 +148,11 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                             </select>
                           </Labelled>
                         </div>
-                        <div>
-                          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Custom Monetary Limit (Cents)">
-                            <input
-                              type="number"
-                              value={userFormState.customLimit}
-                              onChange={e => setUserFormState(prev => ({ ...prev, customLimit: Number(e.target.value) }))}
-                              className="w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[#0047AB] outline-none transition-all"
-                              placeholder="0 = Use System Default"
-                            />
-                          </Labelled>
-                        </div>
-                        <div>
-                          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Compute Credit Ceiling">
-                            <input
-                              type="number"
-                              value={userFormState.computeCreditLimit}
-                              onChange={e => setUserFormState(prev => ({ ...prev, computeCreditLimit: Number(e.target.value) }))}
-                              className="w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[#0047AB] outline-none transition-all"
-                              placeholder="0 = Use System Default"
-                            />
-                          </Labelled>
-                        </div>
-                        <div role="group" aria-labelledby={`${formId}-quick-actions`}>
-                          <div id={`${formId}-quick-actions`} className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5">
-                            Quick Actions
-                          </div>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setUserFormState(prev => ({ ...prev, customLimit: 1000000000, computeCreditLimit: 1000000000 }))}
-                              className="flex-1 py-2 bg-green-50 text-green-700 border border-green-200 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-green-100 transition-all"
-                            >
-                              Unlimit (God Mode)
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setUserFormState(prev => ({ ...prev, customLimit: 1, computeCreditLimit: 1 }))}
-                              className="flex-1 py-2 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-red-100 transition-all"
-                            >
-                              Restrict
-                            </button>
-                          </div>
-                        </div>
+                        {/* #1335 E15: the legacy per-user limit inputs and the "Unlimit (God
+                            Mode)"/"Restrict" presets were removed — nothing on the server ever
+                            enforced those fields, so the controls implied limits that did nothing
+                            (and the presets silently wrote 1e9 or 1). Quota changes are explicit
+                            platform grants; account containment is Suspend/Reactivate below. */}
                       </div>
 
                       <div className="pt-4 border-t border-[var(--line)] flex gap-3">
