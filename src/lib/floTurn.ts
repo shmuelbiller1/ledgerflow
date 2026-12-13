@@ -1,3 +1,4 @@
+import type { ScreenMessage } from './floScreenChat';
 import { runCommand, ServerCommandError, type CommandRequest } from './runCommand';
 
 /**
@@ -17,6 +18,8 @@ export interface FloTurnDeps {
   newId?: () => string;
   /** Called once when the connection dropped and the reply is being fetched. */
   onReconnecting?: () => void;
+  /** The last messages on screen, so Flo can follow the thread when memory is off (never stored). */
+  recent?: ReadonlyArray<ScreenMessage>;
 }
 
 /** How often, and how many times while the tab is active, the reply is asked for (about four minutes). */
@@ -39,7 +42,7 @@ export async function sendFloTurn<T>(path: string, question: string, deps: FloTu
   const active = deps.active ?? browserActive;
   const turnId = (deps.newId ?? (() => crypto.randomUUID()))();
   try {
-    return await run<T>({ path, method: 'POST', body: { question, turnId } });
+    return await run<T>({ path, method: 'POST', body: { question, turnId, ...(deps.recent?.length ? { recent: deps.recent } : {}) } });
   } catch (error) {
     if (!isDroppedConnection(error)) throw error;
     deps.onReconnecting?.();
