@@ -31,6 +31,7 @@ export function scopeTransactionsToLabel<T extends Transaction>(transactions: re
  * dragging in another label's cash: an entry that mixes labels keeps only its matching lines, and its
  * unlabelled lines (a shared cash line above all) drop out rather than overstate the filtered figure.
  */
+/** @deprecated RCC-1: the Cash flow screen uses computeReports.ts `scopeCashFlowToLabels` (refuses unattributable cash). */
 export function scopeEntriesContainingLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = []): T[] {
   if (!filter) return [...transactions];
   const scoped: T[] = [];

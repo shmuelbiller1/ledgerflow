@@ -3,6 +3,7 @@ import { isUndepositedFundsAccount, openingDebitCents, resolveAccountRole } from
 import type { Invoice, Bill, Payment, Customer, Vendor, Transaction, ChartAccount, TransactionLine, CreditNote, VendorCredit } from "../../types";
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
+import { scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../lib/labelExpression";
 
 export { INVOICE_IS_ISSUED, BILL_IS_ISSUED };
 
@@ -222,6 +223,18 @@ export function computeTrialBalance(accounts: ChartAccount[], transactions: Tran
 /** Bank and cash accounts for the cash flow statement, including money received but not yet deposited. */
 export function isCashFlowCashAccount(acc: ChartAccount): boolean {
   return resolveAccountRole(acc) === 'cash' || isUndepositedFundsAccount(acc) || (acc.type === 'asset' && Boolean(acc.code?.startsWith('10')));
+}
+
+/**
+ * RCC-1: a label filter's cash flow, the one rule the cash-flow routes, the registry, Flo and the Cash flow screen share.
+ * Only posted entries count (a draft or a voided entry never reaches the cash flow, so it cannot make it unanswerable).
+ * Throws LabelExpressionError (LABEL_UNSUPPORTED) when an unlabelled cash line serves lines both inside and outside
+ * the filter: the books do not say how much of that cash is the filter's (labelExpression.ts).
+ */
+export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null): T[] {
+  if (!expr) return [...transactions];
+  const cashIds = new Set(accounts.filter(isCashFlowCashAccount).map(a => a.id));
+  return scopeCashEntriesToExpression(transactions.filter(t => isPostable(t)), expr, line => cashIds.has(line.accountId));
 }
 
 const INVESTING_ASSET = /fixed|equipment|property|vehicle|machinery|furniture|building|land|investment|depreciation|intangible/;

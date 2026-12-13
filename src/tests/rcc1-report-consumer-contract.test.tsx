@@ -15,20 +15,21 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import test, { after, afterEach, before, describe } from 'node:test';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type express from 'express';
 import type { Firestore } from '../server/db/firestore';
 import { seedSandbox } from './helpers/sandbox';
 import { RCC1_ACCOUNTS, RCC1_EXPECTED, RCC1_P1_CASH, RCC1_PERIOD as P, removeRcc1Books, seedRcc1Books } from './helpers/rcc1Books';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import ProfitAndLossView from '../components/ledger/ProfitAndLossView';
+import CashFlowView from '../components/ledger/CashFlowView';
 import { plLabelLink } from '../lib/labelBreakdown';
 import { createWorkbook } from '../lib/excelExport';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { getSupabase } from '../lib/db/client';
-import type { ChartAccount } from '../types';
+import type { ChartAccount, DimensionNode, Transaction } from '../types';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const nodeFetch = globalThis.fetch;
@@ -435,6 +436,63 @@ for (const currency of ['USD', 'JPY'] as const) {
             return region;
           }, { timeout: 10_000 });
           assert.ok(!(table.textContent || '').includes(money(130_000)), 'no whole-company quarter beside a filtered total');
+        } finally {
+          window.URL.createObjectURL = created;
+          window.URL.revokeObjectURL = revoked;
+        }
+      });
+
+      test('the Cash flow screen applies the server’s cash rule: the same labelled figure, and the same refusal for a split receipt', async () => {
+        // the browser computes a labelled cash flow from the entries it holds; it must use the server's rule
+        // (computeReports.ts scopeCashFlowToLabels), so these are the real books, read back from PostgreSQL
+        const workspace = setComponentWorkspace('owner', currency);
+        const accounts = RCC1_ACCOUNTS.map(({ key, ...a }) => ({ ...a, id: id(key), workspaceId: ws }) as unknown as ChartAccount);
+        const rows = async <T,>(collection: string) => (await db.collection(collection).where('workspaceId', '==', ws).get()).docs.map(d => ({ id: d.id, ...d.data() }) as T);
+        const load = async () => useLedgerStore.setState({ accounts, transactions: await rows<Transaction>('transactions'), dimensionNodes: await rows<DimensionNode>('dimensionNodes'), journalEntries: [], isDataTruncated: false, truncatedCollections: {} } as never);
+        useAuthStore.setState({ currentWorkspaceId: ws, workspaces: [{ ...workspace, id: ws, currency, dimensions: [{ id: 'property', name: 'Property' }] }] } as never);
+        await load();
+        useDataNeedsStore.setState({ loadedWorkspaceId: ws, loaded: { accounts: true, transactions: true }, failed: {} });
+        globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+          nodeFetch(`${base}${String(input)}`, { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), 'x-test-uid': OWNER } })) as typeof fetch;
+        let blob: Blob | undefined;
+        const created = window.URL.createObjectURL;
+        const revoked = window.URL.revokeObjectURL;
+        window.URL.createObjectURL = ((b: Blob) => { blob = b; return 'blob:rcc1-cf'; }) as typeof window.URL.createObjectURL;
+        window.URL.revokeObjectURL = (() => {}) as typeof window.URL.revokeObjectURL;
+        const server = await ok('cash-flow', { ...P, labels: 'property=P1' });
+        const whole = await ok('cash-flow', { ...P });
+        assert.notEqual(server.netChange, whole.netChange, 'the books make House 1 differ from the whole company');
+        try {
+          render(<CashFlowView startDate={P.startDate} endDate={P.endDate} />);
+          fireEvent.change(screen.getByLabelText('Label kind'), { target: { value: 'property' } });
+          fireEvent.change(screen.getByLabelText('Label value'), { target: { value: 'House 1' } });
+          fireEvent.click(screen.getByRole('button', { name: 'Export to Excel' }));
+          await waitFor(() => assert.ok(blob, 'the export was written'), { timeout: 10_000 });
+          const book = await createWorkbook();
+          await book.xlsx.load(await blob!.arrayBuffer());
+          const sheet: unknown[][] = [];
+          book.worksheets[0].eachRow(row => { sheet.push((row.values as unknown[]).slice(1)); });
+          assert.ok(sheet.flat().map(String).some(cell => /^Filter: .*Property is House 1/.test(cell)), 'a filtered file says its filter');
+          const netRow = sheet.find(row => /^NET /.test(String(row[0])));
+          assert.equal(minor(netRow?.[1]), server.netChange, 'the screen’s House 1 net change is the server’s');
+
+          // T12: 10,000 in, 6,000 House 1's and 4,000 House 2's, one unlabelled bank line. The server refuses; the
+          // screen used to leave that cash out silently (a smaller House 1 figure). Now it shows the server's words.
+          await db.collection('transactions').doc(id('T12')).set({
+            workspaceId: ws, date: '2026-11-01', description: 'T12', status: 'completed', type: 'actual', currency, dimensions: {},
+            lines: [{ accountId: id('cash'), amountCents: 10_000 }, { accountId: id('sales'), amountCents: -6_000, dimensions: { property: 'P1' } }, { accountId: id('sales'), amountCents: -4_000, dimensions: { property: 'P2' } }],
+          });
+          try {
+            const refused = await report('cash-flow', { ...P, labels: 'property=P1', _read: 't12-screen' });
+            assert.equal(refused.status, 400);
+            await act(async () => { await load(); });
+            const alert = await waitFor(() => screen.getByTestId('cf-label-refusal'), { timeout: 10_000 });
+            assert.ok((alert.textContent || '').includes(String((refused.body as Json).message)), `${alert.textContent} / ${(refused.body as Json).message}`);
+            assert.equal((screen.getByRole('button', { name: 'Export to Excel' }) as HTMLButtonElement).disabled, true, 'no file for a refused filter');
+            assert.equal(screen.queryByText(/Net Increase|Net Cash/i), null, 'no figures beside the refusal');
+          } finally {
+            await db.pool.query('delete from public."transactions" where id = $1', [id('T12')]);
+          }
         } finally {
           window.URL.createObjectURL = created;
           window.URL.revokeObjectURL = revoked;

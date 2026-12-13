@@ -391,6 +391,7 @@ export const MORE_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.no-unpaid-records-found', en: 'No unpaid records found.', he: 'לא נמצאו רשומות שלא שולמו.' },
   { key: 'r.bills', en: 'bills', he: 'חשבונות ספקים' },
   { key: 'r.no-cash-movement-in-this-period', en: 'No cash movement in this period', he: 'אין תנועת מזומן בתקופה הזו' },
+  { key: 'r.this-label-cannot-be-shown-on-the-cash-flow', en: 'This label filter cannot be shown on the cash flow', he: 'אי אפשר להציג את סינון התווית הזה בתזרים המזומנים' },
   { key: 'r.choose-another-period-or-record-a-posted-receipt', en: 'Choose another period, or record a posted receipt or payment on a cash or bank account. This statement reads posted cash movements only.', he: 'בחרו תקופה אחרת, או רשמו קבלה או תשלום בחשבון מזומן או בנק. הדוח הזה קורא רק תנועות מזומן שנרשמו.' },
   { key: 'r.no-cash-movement-in-the-loaded-records', en: 'No cash movement in the loaded records', he: 'אין תנועת מזומן ברשומות שנטענו' },
   { key: 'r.the-complete-server-report-is-not-available-and-', en: 'The complete server report is not available and the browser ledger may be capped or partial. Load the full server report above before treating this period as empty; an older posted cash movement may not be loaded.', he: 'הדוח המלא מהשרת אינו זמין, והספר בדפדפן עשוי להיות מוגבל או חלקי. טענו את הדוח המלא מהשרת למעלה לפני שתסיקו שהתקופה ריקה; ייתכן שתנועת מזומן ישנה לא נטענה.' },

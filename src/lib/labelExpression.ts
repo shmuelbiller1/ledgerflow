@@ -273,8 +273,9 @@ export function scopeTransactionsToExpression<T extends Transaction>(transaction
 }
 
 /**
- * The cash-flow variant (reportLabelScope.ts `scopeEntriesContainingLabel`, generalized). A bank line usually carries
- * no label; the entry's labelled lines say whose cash it is:
+ * The cash-flow variant (it replaces reportLabelScope.ts `scopeEntriesContainingLabel`, which dropped unattributable cash
+ * silently; computeReports.ts `scopeCashFlowToLabels` applies it for the routes, Flo and the Cash flow screen alike).
+ * A bank line usually carries no label; the entry's labelled lines say whose cash it is:
  * - every labelled part meets the filter: the entry is the filter's, unlabelled bank line and all;
  * - no labelled part meets it: the cash is someone else's, so the unlabelled lines go too (for `department!=SALES`
  *   an unlabelled bank line of a SALES receipt is SALES cash, not "not SALES"), and X + not-X stays the whole;

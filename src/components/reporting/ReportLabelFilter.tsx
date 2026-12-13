@@ -13,7 +13,8 @@ const field = 'bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line
  * EU-E4: the label filter a report shows when it can honour it — one of the workspace's labels (not Category) and
  * one of its values. A report that cannot honour it does not render this (hidden, never ignored).
  */
-export function useReportLabelFilter(): { filter: ReportLabelFilterValue | null; control: ReactElement | null } {
+/** `dimensions`: the labels the control offers, so a screen resolves the filter against the same list (labelExpression.ts). */
+export function useReportLabelFilter(): { filter: ReportLabelFilterValue | null; control: ReactElement | null; dimensions: ReadonlyArray<{ id: string; name?: string }> } {
   const reportText = useReportText();
   const formId = useId();
   // the workspace's labels, else the P&L's usual four (AU-2), so the filter is there before any label is set up
@@ -40,5 +41,5 @@ export function useReportLabelFilter(): { filter: ReportLabelFilterValue | null;
       </>}
     </div>
   );
-  return { filter, control };
+  return { filter, control, dimensions: labels };
 }
