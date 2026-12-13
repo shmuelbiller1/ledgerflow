@@ -359,6 +359,44 @@ export function verifyAuditHashChain(entries: readonly HashChainableAuditEntry[]
 }
 
 /**
+ * #1319 Trust (line 89): what a chain check may honestly claim. The chain is tamper evidence for the records it was
+ * given: an edited record, or a missing record between two that are present, fails. It is not proof the trail is
+ * complete: `verifyAuditHashChain` accepts an empty log, a log with no chained records, and a slice cut from either
+ * end (a window is anchored on its own first `prevHash`). Every place that shows a result says so, through this.
+ */
+export type AuditChainScope = 'all-records' | 'loaded-window';
+export type AuditChainState = 'intact' | 'no-chained-records' | 'broken';
+export interface AuditChainSummary { state: AuditChainState; headline: string; limits: string }
+
+export const AUDIT_CHAIN_LIMITS =
+  'Tamper evidence only: an edited record, or a missing record between two that are present, fails the check. ' +
+  'Records removed from the start or the end, or a whole log removed, still pass. Keep the head hash somewhere ' +
+  'outside the books and compare it later to show nothing after it was cut.';
+
+export function describeAuditChain(verification: AuditChainVerification, scope: AuditChainScope): AuditChainSummary {
+  const where = scope === 'all-records' ? 'in this workspace' : 'loaded in this browser';
+  const records = (n: number) => `${n} hash-chained audit record${n === 1 ? '' : 's'}`;
+  if (!verification.valid) {
+    return {
+      state: 'broken',
+      headline: scope === 'all-records'
+        ? `The audit chain does not verify: ${verification.reason}`
+        : `The audit records loaded in this browser do not verify: ${verification.reason}. Run the full check to confirm.`,
+      limits: AUDIT_CHAIN_LIMITS,
+    };
+  }
+  if (verification.chainedCount === 0) {
+    const legacy = verification.legacyUnchainedCount;
+    return {
+      state: 'no-chained-records',
+      headline: `No hash-chained audit records ${where}, so there is nothing to verify${legacy ? ` (${legacy} older record${legacy === 1 ? '' : 's'} from before chaining)` : ''}.`,
+      limits: AUDIT_CHAIN_LIMITS,
+    };
+  }
+  return { state: 'intact', headline: `No tampering found in the ${records(verification.chainedCount)} ${where}.`, limits: AUDIT_CHAIN_LIMITS };
+}
+
+/**
  * Computes a deterministic SHA-256 close anchor over all posted ledger transactions
  * (optionally on or before `asOfDate`), replacing the old XOR placeholder.
  */

@@ -74,5 +74,7 @@ test('the intercompany guide describes the audit chain as tamper evidence, the w
   assert.equal(verifyAuditHashChain([chain[0], { ...chain[1], action: 'edited' }, chain[2]]).valid, false, 'an edited record fails');
   assert.equal(verifyAuditHashChain([chain[0], chain[2]]).valid, false, 'a gap between present records fails');
   assert.equal(verifyAuditHashChain(chain.slice(0, 2)).valid, true, 'records cut from the end still verify');
+  assert.equal(verifyAuditHashChain(chain.slice(1)).valid, true, 'records cut from the start still verify');
+  assert.match(guide, /cut from either end/);
   assert.equal(verifyAuditHashChain([]).valid, true, 'an empty log verifies');
 });

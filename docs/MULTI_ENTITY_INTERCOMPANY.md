@@ -50,8 +50,10 @@ Each entry has two lines:
    - The audit trail's hash chain does not cover this either. It is **tamper evidence** for the audit records it is
      given: an edited record, or a gap in the sequence between records that are present, fails verification. It is
      not proof that the history is complete. `verifyAuditHashChain` (`src/lib/auditHashChain.ts`) accepts an empty
-     log, and records cut from the end (or the whole log) leave a shorter chain that still verifies. Only a head
-     hash kept somewhere the books cannot rewrite would show that, and none is kept. The chain also does not compare
+     log, and records cut from either end (or the whole log) leave a shorter chain that still verifies: a slice is
+     checked from its own first record. A head hash kept somewhere the books cannot rewrite shows nothing after it
+     was cut; the product does not keep one, but Settings → Security → Audit evidence pack shows the head hash so an
+     auditor can record it. The chain also does not compare
      audit records with the posted entries, so an entry edited afterwards leaves the chain valid.
 6. **Period locks apply on both sides.** Inside the commit, each entry's date is checked against its own company's
    lock (`postingLock`), so a closed period in either company refuses the transfer.

@@ -39,7 +39,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
       >
         <button
           className="w-full text-left flex items-center justify-between cursor-pointer"
-          type="button" onClick={() => data.setExpandedId(isExpanded ? null : log.id)}
+          type="button" aria-expanded={isExpanded} onClick={() => data.setExpandedId(isExpanded ? null : log.id)}
         >
           <div className="flex items-center gap-6 overflow-hidden">
             <div className={cn(
@@ -109,7 +109,10 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                 <div className="bg-indigo-500/5 p-4 rounded-2xl border border-indigo-500/10 flex items-start gap-3">
                   <Shield aria-hidden="true" size={16} className="text-indigo-500 shrink-0 mt-0.5" />
                   <p className="text-xs text-indigo-400 leading-relaxed italic">
-                    {trailText('trail.locked', 'This event is locked and cryptographically anchored to the ledger history. Any tampering will be detected by the shadow reconciler.')}
+                    {/* #1319 line 89: what the chain shows for this record, and what it cannot show */}
+                    {typeof log.seq === 'number' && log.entryHash
+                      ? trailText('trail.chained', 'Hash-chained audit record {seq}. If it is edited, or a record between it and the next one is removed, the chain check fails (Settings, Security, Audit evidence pack). The check cannot show records removed from the start or the end.', { seq: log.seq })
+                      : trailText('trail.unchained', 'This record is from before hash-chaining, so no chain check covers it.')}
                   </p>
                 </div>
               </div>
@@ -176,7 +179,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest truncate mb-4">
             <Shield aria-hidden="true" size={14} />
-            {trailText('trail.kicker', 'Verified Audit Stream')}
+            {trailText('trail.kicker', 'Audit stream')}
           </div>
           <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter">{trailText('trail.title', 'Audit Trail')}</h1>
           <p className="text-[var(--muted)] font-normal text-lg mt-2 max-w-xl leading-relaxed italic opacity-80">{trailText('trail.subtitle', 'Continuous cryptographic observability of legal and fiscal vectors.')}</p>

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FileArchive, Download, ShieldCheck, ShieldAlert, Briefcase } from 'lucide-react';
+import { FileArchive, Download, ShieldCheck, ShieldAlert, ShieldQuestionMark, Briefcase } from 'lucide-react';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
@@ -7,7 +7,7 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useAccessReview } from '../../../hooks/useAccessReview';
 import { buildAuditEvidencePack, evidenceDay, evidencePackFileName } from '../../../lib/auditEvidencePack';
-import { verifyAuditHashChain, type HashChainableAuditEntry } from '../../../lib/auditHashChain';
+import { describeAuditChain, verifyAuditHashChain, type AuditChainState, type AuditChainVerification, type HashChainableAuditEntry } from '../../../lib/auditHashChain';
 import { buildLenderReadyPackage, lenderPackageFileName } from '../../../lib/lenderReadyPackage';
 import { verifiedBackupCollections } from '../../../lib/workspaceArchive';
 import { workspaceScope } from '../../../lib/serverAction';
@@ -74,10 +74,6 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
   const [notice, setNotice] = useState('');
 
   const invalidPeriod = !evidenceDay(from) || !evidenceDay(to) || from > to;
-  const chainStatus = useMemo(
-    () => verifyAuditHashChain(auditLogs as unknown as HashChainableAuditEntry[]),
-    [auditLogs],
-  );
 
   const files = useMemo(() => {
     if (!workspace || invalidPeriod) return [];
@@ -240,22 +236,7 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
         </button>
       </div>
 
-      <div className="flex items-center gap-2 text-xs px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--ink)]">
-        {chainStatus.valid ? (
-          <>
-            <ShieldCheck aria-hidden="true" size={15} className="text-emerald-500 shrink-0" />
-            <span className="text-[var(--text)] font-semibold">SHA-256 audit hash-chain verified</span>
-            <span className="text-[var(--muted)] font-mono truncate">
-              · {chainStatus.chainedCount} chained · head {chainStatus.headHash.slice(0, 12)}…
-            </span>
-          </>
-        ) : (
-          <>
-            <ShieldAlert aria-hidden="true" size={15} className="text-rose-500 shrink-0" />
-            <span className="text-rose-500 font-semibold">Audit chain tampered: {chainStatus.reason}</span>
-          </>
-        )}
-      </div>
+      <AuditChainCheck workspaceId={workspaceId} auditLogs={auditLogs as unknown as HashChainableAuditEntry[]} loading={loading} />
 
       {invalidPeriod && <p role="alert" className="text-sm text-rose-400">Choose a valid period: the first date must not be after the last.</p>}
       {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
@@ -304,3 +285,84 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
     </section>
   );
 }
+
+function checkButtonLabel(checking: boolean, done: boolean): string {
+  if (checking) return 'Checking every record…';
+  return done ? 'Check every record again' : 'Check every record on the server';
+}
+
+const CHAIN_LOOK: Record<AuditChainState, { Icon: typeof ShieldCheck; tone: string }> = {
+  intact: { Icon: ShieldCheck, tone: 'text-emerald-500' },
+  broken: { Icon: ShieldAlert, tone: 'text-rose-500' },
+  'no-chained-records': { Icon: ShieldQuestionMark, tone: 'text-[var(--muted)]' },
+};
+
+/**
+ * #1319 Trust (line 89): the audit chain, stated as what it is. The browser holds only the newest audit records
+ * (a capped list), so its check covers those and says so; the full check runs on the server over every record. An
+ * empty or not-yet-loaded list is never called verified, and each result carries the chain's limits.
+ */
+function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: string; auditLogs: HashChainableAuditEntry[]; loading: boolean }) {
+  const auditLogsCapped = useLedgerStore(s => Boolean(s.truncatedCollections?.auditLogs));
+  const auditLogsFailed = useDataNeedsStore(s => s.failed.auditLogs);
+  const local = useMemo(() => verifyAuditHashChain(auditLogs), [auditLogs]);
+  const [full, setFull] = useState<AuditChainVerification | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState('');
+
+  const checkAll = async () => {
+    const scope = workspaceScope(() => useAuthStore.getState().currentWorkspaceId);
+    setChecking(true);
+    setCheckError('');
+    try {
+      const data = await runCommand<{ auditChain?: AuditChainVerification }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/audit-chain/verify` });
+      if (!scope.isCurrent()) return;
+      if (!data?.auditChain || typeof data.auditChain.valid !== 'boolean') throw new Error('The server did not return a chain result.');
+      setFull(data.auditChain);
+    } catch (err) {
+      if (scope.isCurrent()) setCheckError(err instanceof Error ? err.message : 'The full check could not run.');
+    } finally {
+      if (scope.isCurrent()) setChecking(false);
+    }
+  };
+
+  const verification = full ?? local;
+  const summary = describeAuditChain(verification, full ? 'all-records' : 'loaded-window');
+  const waiting = !full && (loading || Boolean(auditLogsFailed));
+  const { Icon, tone } = CHAIN_LOOK[summary.state];
+
+  return (
+    <section className="text-xs px-3 py-3 rounded-xl border border-[var(--line)] bg-[var(--ink)] space-y-2" aria-labelledby="audit-chain-title">
+      <h3 id="audit-chain-title" className="font-black uppercase tracking-wider text-[var(--muted)]">Audit hash chain</h3>
+      {waiting ? (
+        <p role="status" className="text-[var(--muted)]">
+          {auditLogsFailed ? `The audit records could not be loaded (${auditLogsFailed}), so the chain was not checked here. Run the full check instead.` : 'Loading the audit records before checking the chain…'}
+        </p>
+      ) : (
+        <div className="flex items-start gap-2">
+          <Icon aria-hidden="true" size={15} className={`${tone} shrink-0 mt-0.5`} />
+          <div className="space-y-1 min-w-0">
+            <p role="status" className={`font-semibold ${summary.state === 'broken' ? 'text-rose-500' : 'text-[var(--text)]'}`}>{summary.headline}</p>
+            {!full && auditLogsCapped && (
+              <p className="text-[var(--muted)]">The browser holds only the newest 500 audit records, so this covers those. The full check covers every record.</p>
+            )}
+            {summary.state !== 'no-chained-records' && verification.chainedCount > 0 && (
+              <p className="text-[var(--muted)]">
+                Head hash (the newest chained record checked): <span className="font-mono break-all select-all text-[var(--text)]">{verification.headHash}</span>
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      <p className="text-[var(--muted)]">{summary.limits}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => void checkAll()} disabled={checking}
+          className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold disabled:opacity-50">
+          {checkButtonLabel(checking, Boolean(full))}
+        </button>
+        {checkError && <p role="alert" className="text-rose-400">The full check could not run: {checkError}</p>}
+      </div>
+    </section>
+  );
+}
+

@@ -3,7 +3,11 @@ import type { EvidenceFile, EvidencePeriod, EvidenceWorkspace } from './auditEvi
 import {
   computeLedgerCloseAnchor,
   sha256Hex,
+  AUDIT_CHAIN_LIMITS,
+  describeAuditChain,
   verifyAuditHashChain,
+  type AuditChainState,
+  type AuditChainVerification,
   type HashChainableAuditEntry,
 } from './auditHashChain';
 import { isIncomeAccount, resolveAccountRole } from './accountUtils';
@@ -18,7 +22,7 @@ import { BRAND_NAME } from '../config/brand';
  * Strategy 5 — One-Click Lender-Ready Underwriting & Diligence Package.
  *
  * Bundles the six schedules commercial lenders, SBA underwriters, and investors ask for:
- *  - 00-INTEGRITY-CERTIFICATE.txt (SHA-256 per-file manifest + Ledger Close Anchor + Audit Hash-Chain proof)
+ *  - 00-INTEGRITY-CERTIFICATE.txt (SHA-256 per-file manifest + Ledger Close Anchor + audit hash-chain check: tamper evidence, not completeness)
  *  - 01-trial-balance.csv
  *  - 02-income-statement.csv
  *  - 03-balance-sheet.csv
@@ -191,6 +195,12 @@ function reconstructDocumentOpenCentsAsOf(
   }
 
   return Math.max(0, netObligationCents - settledThroughCutoff);
+}
+
+function certificateChainStatus(state: AuditChainState, verification: AuditChainVerification): string {
+  if (state === 'broken') return `BROKEN (${verification.reason})`;
+  if (state === 'no-chained-records') return 'NOT CHECKED (no hash-chained records in this package)';
+  return `NO TAMPERING FOUND IN THE ${verification.chainedCount} CHAINED RECORDS PRESENT`;
 }
 
 export function buildLenderReadyPackage(
@@ -436,6 +446,9 @@ export function buildLenderReadyPackage(
   // 06 — Cryptographic Audit Hash Chain
   const chainVerification = verifyAuditHashChain(input.auditLogs);
   const ledgerAnchor = computeLedgerCloseAnchor(input.transactions, input.period.to);
+  // #1319 line 89: the chain is tamper evidence for the records in this package, not proof the trail is complete
+  const chainSummary = describeAuditChain(chainVerification, 'all-records');
+  const chainCertificateStatus = certificateChainStatus(chainSummary.state, chainVerification);
 
   const sortedAudit = [...input.auditLogs].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
   const chainRows = sortedAudit.map(entry => [
@@ -473,9 +486,10 @@ export function buildLenderReadyPackage(
     `  Posted Entries Anchored:                       ${ledgerAnchor.postedEntryCount}`,
     `  Trial Balance Equality:                        ${totalDebitsCents === totalCreditsCents ? 'VERIFIED (Debits == Credits)' : 'OUT OF BALANCE'}`,
     `  Balance Sheet Equality:                        ${bsDifferenceCents === 0 ? 'VERIFIED (Assets == Liabilities + Equity)' : 'OUT OF BALANCE'}`,
-    `  Audit Trail Hash-Chain Status:                 ${chainVerification.valid ? 'VERIFIED INTACT' : `BROKEN (${chainVerification.reason})`}`,
-    `  Audit Trail Head Hash:                         ${chainVerification.headHash}`,
-    `  Chained Audit Entries Verified:                ${chainVerification.chainedCount} (legacy pre-chain: ${chainVerification.legacyUnchainedCount})`,
+    `  Audit Trail Hash-Chain Status:                 ${chainCertificateStatus}`,
+    `  Audit Trail Head Hash:                         ${chainSummary.state === 'no-chained-records' ? '(none: no chained records)' : chainVerification.headHash}`,
+    `  Chained Audit Entries Checked:                 ${chainVerification.chainedCount} (legacy pre-chain: ${chainVerification.legacyUnchainedCount})`,
+    `  Hash-Chain Scope:                              ${AUDIT_CHAIN_LIMITS}`,
     '',
     'KEY FINANCIAL FIGURES',
     `  Period Revenue:                                ${bookMoney(revenueCents)} ${currency}`,
