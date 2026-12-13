@@ -3,22 +3,36 @@
  * open-registry.mjs — One list: docs/OPEN.md
  *
  * Owner rule (13 Dec 2026): every open finding, question and task lives in
- * docs/OPEN.md with one ID, severity (P0-P3), owner, status and evidence.
+ * docs/OPEN.md with one ID, severity, owner, status and evidence.
  * Every other file (TRACKER.md, TODO_2.md, BUG_PATTERNS.md, FINDINGS.md,
  * coordination/AI-*.md, FOR_YOU.md, audit/*) keeps its detail but only
  * points to OPEN.md. This script is the only way OPEN.md is built:
  *
- *   node scripts/open-registry.mjs          # regenerate docs/OPEN.md
- *   node scripts/open-registry.mjs --check  # CI: fail if OPEN.md is stale
- *                                           # or a source item is missing
- *   node scripts/open-registry.mjs --json   # machine-readable registry
+ *   node scripts/open-registry.mjs           # regenerate docs/OPEN.md
+ *   node scripts/open-registry.mjs --lint    # CI hard gate: structure only
+ *                                            # (missing/mangled file, bad rows)
+ *   node scripts/open-registry.mjs --check   # lint + freshness (local use and
+ *                                            # the refresh workflow; CI only
+ *                                            # reds this if a PR edited OPEN.md)
+ *   node scripts/open-registry.mjs --json    # machine-readable registry
+ *   node scripts/open-registry.mjs --refresh-gh  # re-fetch issue grades/states
+ *
+ * Honesty rules (owner criticism, 13 Dec — no guessing):
+ *   - severity: only grades a source states (title grade, issue section grade,
+ *     BUG_PATTERNS kind table, "Later P0"); everything else is `unrated`.
+ *   - done: only source ticks, GitHub issue ticks, or PRs verified merged.
+ *     FOR_YOU wording like "default taken" is `decided` (transcribed record),
+ *     never `done`.
+ *   - staleness never blocks a branch: CI warns, and
+ *     .github/workflows/open-registry-refresh.yml opens the update PR on main.
  *
  * Sources scanned (local, no network needed for --check):
  *   docs/TRACKER.md, docs/TODO_2.md, docs/BUG_PATTERNS.md, FINDINGS.md,
  *   docs/coordination/AI-*.md, docs/COORDINATION.md, docs/FOR_YOU.md,
  *   audit/FINAL_ACCURATE_LIST_*.md + audit/AI*FINAL*.md (frozen history,
  *   scanned for checkboxes only), docs/open-registry-github.json
- *   (cached GitHub audit issues #1317-#1345; refresh with --refresh-gh).
+ *   (cached GitHub audit issues #1317-#1345, their section grades, and the
+ *   PR/issue states of every #N a FOR_YOU title references; refresh: --refresh-gh).
  *
  * Manual severity/owner/status corrections live in
  * docs/open-registry-overrides.json — never hand-edit OPEN.md.
@@ -92,60 +106,91 @@ function extractSourceId(text) {
   return null;
 }
 
-function inferSeverity(item) {
-  const t = (item.title + ' ' + (item.detail || '')).toLowerCase();
-  // Roadmap "Later P0/P1/P2" is backlog priority, not bug severity.
-  if (/later p[012]|research|add-on/.test(t)) return 'P3';
-  if (/\b(high|critical)\b/.test(t) || /sends money|bypass|leak|takeover|hijack|security gap|wrong money|wrong books/.test(t)) return 'P0';
-  if (/\(p0\)|p0\.\d/.test(t)) return 'P0';
-  if (/\b(medium|major)\b/.test(t) || /server-partial|sql-trusted|server-unkeyed|stripe|webhook.*signature|void.*invoice|delete.*invoice|redirect.*deposit/.test(t)) return 'P1';
-  if (/\(p1\)|p1\.\d/.test(t)) return 'P1';
-  if (/\b(low)\b/.test(t)) return 'P2';
-  if (item.kind === 'bugpatterns') {
-    if (/server-|sql-/.test(t)) return 'P1';
-    return 'P2';
-  }
-  if (item.kind === 'todo2') {
-    if (/tier 1/.test(item.section || '')) return 'P1';
-    if (/tier 2/.test(item.section || '')) return 'P2';
-    return 'P3';
-  }
-  if (item.kind === 'tracker') {
-    // Roadmap Later/Research sections are P3 backlog, not bugs.
-    if (/later|research|add-on/.test(t) || /SECTION (CA|CB|CC|CD|CE|CF|CG|DA|Z-|BI-|BJ-|BK-|BL-|BN-|BO-|BP-)/.test(item.section || '')) return 'P3';
-    if (/correctness|security|money|tax|ledger|period|close/.test(item.section || '')) return 'P1';
-    return 'P2';
-  }
-  if (item.kind === 'findings') {
-    if (/\(high\)/i.test(item.title)) return 'P0';
-    if (/\(medium\)/i.test(item.title)) return 'P1';
-    return 'P2';
-  }
-  if (item.kind === 'foryou') {
-    if (/security|money|stripe|migration|apply|lock|two-step/.test(t)) return 'P1';
-    return 'P2';
-  }
-  if (item.kind === 'github') {
-    if (/critical|major|high/.test(t)) return 'P0';
-    if (/minor|medium/.test(t)) return 'P1';
-    return 'P2';
-  }
-  return 'P2';
+/**
+ * Severity comes ONLY from what a source itself states — never from keyword guessing.
+ * Anything a source does not grade is `unrated` until the check pass assigns it via
+ * docs/open-registry-overrides.json.
+ *
+ * Source-stated grades recognised:
+ *   - a grade word in the item's own title: (Critical) (High) (Major) (Medium) (Minor) (Low) (Nitpick)
+ *     — mapped to the P0–P3 scale by the table below (documented translation, conservative:
+ *       High/Major = P1; the check pass promotes what is really P0).
+ *   - an explicit [P1] / (P2) grade in the text, or a GitHub issue item numbered P0.4 / P1.10.
+ *   - the grade of the GitHub issue section a checkbox sits under (## Major, ### Nitpicks, ## P0).
+ *   - roadmap "Later P0/P1/P2" — the source says Later, so it is P3 backlog.
+ *   - BUG_PATTERNS kind table: server/SQL trust-boundary kinds = P1, client-side kinds = P2
+ *     (a classification rule keyed by the scanner's own taxonomy, not by prose).
+ */
+const GRADE_MAP = { critical: 'P0', major: 'P1', high: 'P1', medium: 'P2', minor: 'P2', low: 'P3', nitpick: 'P3' };
+const BUG_PATTERN_SEVERITY = {
+  'server-partial-batch-commit': 'P1',
+  'server-unkeyed-payment-path': 'P1',
+  'sql-trusted-server-exemption': 'P1',
+  'swallowing-action': 'P2',
+  'success-after-call': 'P2',
+  'unchecked-write': 'P2',
+  'write-in-loop': 'P2',
+  'stale-async': 'P2',
+  'silent-catch': 'P2',
+  'effect-before-write': 'P2',
+};
+
+/** Grade stated by a heading label ("## Major", "### Nitpicks", "## P0") — headings only,
+ *  never body prose: "high-risk" in a finding's sentence is not a severity. */
+export function gradeFromHeading(text) {
+  const s = String(text || '');
+  const m = s.match(/\b(critical|major|high|medium|minor|low|nitpick)\b/i);
+  if (m) return GRADE_MAP[m[1].toLowerCase()];
+  const p = s.match(/^\s*(P[0-4])\b/);
+  if (p) return p[1] === 'P4' ? 'P3' : p[1];
+  return null;
 }
 
-function inferStatus(item) {
+export function sourceSeverity(item) {
+  if (item.forcedSeverity) return item.forcedSeverity; // issue-section grade (refresh caches it)
+  const t = item.title;
+  if (item.kind === 'bugpatterns') {
+    const kind = t.split(/\s+/)[0];
+    return BUG_PATTERN_SEVERITY[kind] || 'unrated';
+  }
+  if (item.kind === 'github') {
+    // Only the item's own numbering (P0.4 …) or an explicit parenthesised grade.
+    const p = t.match(/^\s*(P[0-4])[.\s]/);
+    if (p) return p[1] === 'P4' ? 'P3' : p[1];
+    const paren = t.match(/\((critical|major|high|medium|minor|low|nitpick)\b/i);
+    if (paren) return GRADE_MAP[paren[1].toLowerCase()];
+    return 'unrated';
+  }
+  // Roadmap priority stated as "Later P0/P1/P2" → backlog.
+  if (/\bLater P[012]\b/.test(t)) return 'P3';
+  const bracket = t.match(/\[(P[0-3])\]/) || t.match(/\((P[0-3])\)/);
+  if (bracket) return bracket[1];
+  const grade = t.match(/\((critical|major|high|medium|minor|low|nitpick)\b/i);
+  if (grade) return GRADE_MAP[grade[1].toLowerCase()];
+  return 'unrated';
+}
+
+/**
+ * Status for docs/FOR_YOU.md sections. Honesty rules (owner criticism, 13 Dec):
+ *   - `done` only when a referenced PR is VERIFIED merged (GitHub cache) and the section
+ *     does not still ask for the owner — a checked fact, not a wording guess.
+ *   - `decided` when the source itself records the decision/default as taken (its own
+ *     record, transcribed like a tick) — explicitly NOT verified against code.
+ *   - `needs-owner` otherwise (questions, migrations to apply, "please", …).
+ */
+const FORYOU_NEEDS = /needs you|needs your|needs a decision|needs the owner|please|your decision|\b(?:one|two|three|four|\d+)\s+decisions?\b|what is next|answer any|say if|until you decide|your call|waiting|cannot be checked|nothing is built yet|to confirm|\?|should/i;
+const FORYOU_DECIDED = /^done\b|\(done\)|— done\b|decisions? taken|defaults? (taken|used)|your ok given|nothing left to run|you chose it|made with a default|chose with a default|\(default:/;
+
+function inferStatus(item, refs = {}) {
   if (item.check === 'x') return 'done';
   if (item.check === '~') return 'in-progress';
   if (item.kind === 'foryou') {
     const t = item.title.toLowerCase();
-    // Still needs the owner even if a default exists.
-    if (/needs you|needs your|needs a decision|needs the owner|please|your decision|what is next|answer any|say if|until you decide|your call|waiting|cannot be checked|nothing is built yet|one decision/.test(t)) {
-      return 'needs-owner';
-    }
-    // Decided / informational: the owner already gave the answer or the default was taken.
-    if (/^done\b|\(done\)|— done\b|decisions? taken|defaults? (taken|used)|your ok given|nothing left to run|you chose it|made with a default|chose with a default|\(default:/.test(t)) {
-      return 'done';
-    }
+    if (FORYOU_NEEDS.test(t)) return 'needs-owner';
+    const states = (item.prRefs || []).map(n => refs[String(n)]).filter(Boolean);
+    const prStates = states.filter(s => s.type === 'pr');
+    if (prStates.length > 0 && prStates.every(s => s.state === 'merged')) return 'done';
+    if (FORYOU_DECIDED.test(t)) return 'decided';
     return 'needs-owner';
   }
   if (item.kind === 'audit-frozen') return 'open';
@@ -208,11 +253,7 @@ function parseFindings(text) {
     if (!m) continue;
     const id = m[1];
     const title = m[2].trim();
-    // severity in title like (Medium) (High) (Low)
-    let sev = 'P2';
-    if (/\(high\)/i.test(title)) sev = 'P0';
-    else if (/\(medium\)/i.test(title)) sev = 'P1';
-    else if (/\(low/i.test(title)) sev = 'P2';
+    // Severity: only the grade the title itself states — (High) → P1 etc. via sourceSeverity.
     // find first code path in next 15 lines
     let filePath = '';
     for (let j = i + 1; j < Math.min(i + 16, lines.length); j++) {
@@ -223,7 +264,6 @@ function parseFindings(text) {
       file: 'FINDINGS.md', line: i + 1, kind: 'findings', owner: 'AI #4',
       section: 'Production-code review', check: ' ',
       title: `${id}: ${title}`, raw: title, sourceId: id, prRefs: [], filePath,
-      forcedSeverity: sev,
     });
   }
   return items;
@@ -257,6 +297,8 @@ function parseGithub() {
     const items = [];
     for (const issue of data.issues || []) {
       for (const cb of issue.checkboxes || []) {
+        // Grade the source states: the issue section the box sits under (## Major), cached
+        // by --refresh-gh. Body prose is never scanned for grade words — unrated if none.
         items.push({
           file: `GitHub #${issue.number}`, line: 0, kind: 'github',
           owner: issue.owner || 'AI #5', section: issue.title,
@@ -264,6 +306,7 @@ function parseGithub() {
           title: cb.text.slice(0, 220), raw: cb.text.slice(0, 600),
           sourceId: cb.id || null, prRefs: [...cb.text.matchAll(/#(\d{3,4})\b/g)].map(x => x[1]),
           filePath: null, githubIssue: issue.number,
+          forcedSeverity: cb.grade || undefined,
         });
       }
       // Issues with no checkboxes still get one row so they are not lost
@@ -384,16 +427,22 @@ function sourcePriority(it) {
   return 8;
 }
 
-const SEV_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 };
+const SEV_RANK = { P0: 0, P1: 1, P2: 2, P3: 3, unrated: 4 };
 
 // Byte-wise string compare: localeCompare orders differently per host locale, which would
 // make --check fail on CI for an unchanged OPEN.md.
 const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
+function loadGithubRefs() {
+  if (!fs.existsSync(GITHUB_PATH)) return {};
+  try { return JSON.parse(fs.readFileSync(GITHUB_PATH, 'utf8')).refs || {}; } catch { return {}; }
+}
+
 export function buildRegistry() {
   const raw = scanSources();
   const overrides = loadOverrides();
   const ov = overrides.overrides || {};
+  const refs = loadGithubRefs(); // PR/issue states for FOR_YOU verification (checked, not guessed)
   const dupGroups = findDuplicates(raw);
 
   // Pass 1: same code site (BUG_PATTERNS double-counts) → first is canonical.
@@ -436,17 +485,20 @@ export function buildRegistry() {
     }
   }
 
-  const sevRankOf = s => SEV_RANK[s] ?? 2;
+  const sevRankOf = s => SEV_RANK[s] ?? 4;
 
   // Assign OPEN IDs sorted by severity, then source, then line
   const enriched = raw.map(it => {
     const key = `${it.file}:${it.sourceId || it.title.slice(0, 40)}`;
     const o = ov[key] || ov[it.sourceId] || {};
-    let severity = o.severity || it.forcedSeverity || inferSeverity(it);
+    let severity = o.severity || sourceSeverity(it);
     const owner = o.owner || it.owner;
     const v = verifyItem(it);
-    let status = o.status || (it.kind === 'foryou' ? inferStatus(it) : v.status);
+    let status = o.status || (it.kind === 'foryou' ? inferStatus(it, refs) : v.status);
     let evidence = o.evidence || evidenceFor(it);
+    if (it.kind === 'foryou' && status === 'done') {
+      evidence = `${evidence} · PRs verified merged (GitHub cache)`;
+    }
     let duplicateOf = null;
 
     const siteCanonical = dupOf.get(it);
@@ -464,7 +516,7 @@ export function buildRegistry() {
         .map(i => `${i.file}:${i.line}`).join(', ');
       if (also) evidence = `${evidence} · also ${also}`;
       for (const i of clusterItems) {
-        const s = i.forcedSeverity || inferSeverity(i);
+        const s = sourceSeverity(i);
         if (sevRankOf(s) < sevRankOf(severity)) severity = s;
       }
       const conflict = idConflict.get(it);
@@ -476,8 +528,7 @@ export function buildRegistry() {
     return { ...it, key, severity, owner, status, evidence, verifyNote: v.note, override: o, duplicateOf };
   });
 
-  const sevRank = { P0: 0, P1: 1, P2: 2, P3: 3 };
-  enriched.sort((a, b) => (sevRank[a.severity] - sevRank[b.severity]) || cmpStr(a.file, b.file) || a.line - b.line);
+  enriched.sort((a, b) => ((SEV_RANK[a.severity] ?? 4) - (SEV_RANK[b.severity] ?? 4)) || cmpStr(a.file, b.file) || a.line - b.line);
   enriched.forEach((it, idx) => { it.openId = `OPEN-${String(idx + 1).padStart(3, '0')}`; });
 
   return { items: enriched, dupGroups, rawCount: raw.length, overrides };
@@ -487,46 +538,67 @@ function esc(s) { return String(s).replace(/\|/g, '\\|').replace(/\n/g, ' '); }
 
 export function renderOpenMd(registry, generatedAt = new Date().toISOString().slice(0, 10)) {
   const { items, dupGroups } = registry;
-  const open = items.filter(i => i.status !== 'done' && i.status !== 'duplicate');
+  const open = items.filter(i => !['done', 'duplicate', 'decided'].includes(i.status));
   const done = items.filter(i => i.status === 'done');
   const dups = items.filter(i => i.status === 'duplicate');
-  // Backlog (P3 Later/Research) is listed separately so the headline is real bugs/decisions.
+  const decided = items.filter(i => i.status === 'decided');
+  // Source-stated severity only: P0–P2 first, then unrated (needs the check pass), then P3 backlog.
+  const rated = open.filter(i => i.severity === 'P0' || i.severity === 'P1' || i.severity === 'P2');
+  const unrated = open.filter(i => i.severity === 'unrated');
   const backlog = open.filter(i => i.severity === 'P3');
-  const bugs = open.filter(i => i.severity !== 'P3');
-  const bySev = { P0: 0, P1: 0, P2: 0, P3: 0 };
+  const bySev = { P0: 0, P1: 0, P2: 0, P3: 0, unrated: 0 };
   const byOwner = {};
   const byStatus = {};
   const bySource = {};
   for (const it of open) {
-    bySev[it.severity]++;
+    bySev[it.severity] = (bySev[it.severity] || 0) + 1;
     byOwner[it.owner] = (byOwner[it.owner] || 0) + 1;
     byStatus[it.status] = (byStatus[it.status] || 0) + 1;
     bySource[it.file] = (bySource[it.file] || 0) + 1;
   }
+  const row = it => {
+    const src = it.sourceId ? `${it.file} (${it.sourceId})` : it.file;
+    return `| ${it.openId} | ${it.severity} | ${esc(it.owner)} | ${it.status} | ${esc(it.title)} | ${esc(src)} | ${esc(it.evidence)} |`;
+  };
+  const table = list => {
+    const out = [`| ID | Sev | Owner | Status | Title | Source | Evidence |`, `|---|---|---|---|---|---|---|`];
+    for (const it of list) out.push(row(it));
+    return out;
+  };
   const L = [];
   L.push(`# OPEN — the one list (generated, do not edit by hand)`);
   L.push(``);
-  L.push(`> **This file is generated by \`node scripts/open-registry.mjs\`.** Do not edit it by hand.`);
-  L.push(`> To change severity, owner or status, edit \`docs/open-registry-overrides.json\` and re-run the script.`);
-  L.push(`> To add a finding, add it to its source file (TRACKER / TODO_2 / BUG_PATTERNS / FINDINGS / AI queue / FOR_YOU / GitHub issue)`);
-  L.push(`> and re-run the script. CI (\`node scripts/open-registry.mjs --check\`) fails if a source item has no OPEN row.`);
+  L.push(`> **Generated by \`node scripts/open-registry.mjs\`. Never edit this file by hand.**`);
+  L.push(`> **Add a finding only to its source file** (TRACKER / TODO_2 / BUG_PATTERNS / FINDINGS / AI queue / FOR_YOU / GitHub issue).`);
+  L.push(`> CI does **not** block a branch for staleness: it warns, and the \`OPEN.md refresh\` workflow opens the update PR on`);
+  L.push(`> \`main\` after each merge (nobody regenerates this file in a branch — that is what would cause merge conflicts).`);
+  L.push(`> Red CI only if this file is missing or structurally broken (\`node scripts/open-registry.mjs --lint\`) — fix by running the script once.`);
+  L.push(`> Severity/owner/status corrections and duplicate merges: \`docs/open-registry-overrides.json\`, then re-run the script.`);
   L.push(`> Every other file keeps its detail but only points here.`);
   L.push(``);
-  L.push(`Generated: ${generatedAt} · Sources scanned: ${registry.rawCount} rows · Open bugs/decisions: ${bugs.length} (P0–P2) · Backlog P3: ${backlog.length} · Duplicates merged: ${dups.length} · Done: ${done.length} · Duplicate groups flagged: ${dupGroups.length}`);
+  L.push(`Generated: ${generatedAt} · Rows scanned: ${registry.rawCount} · Open: ${open.length} (source-stated P0–P2: ${rated.length}, unrated: ${unrated.length}, backlog P3: ${backlog.length}) · Decided: ${decided.length} · Done: ${done.length} · Duplicates merged: ${dups.length}`);
   L.push(``);
   L.push(`## How to read this`);
   L.push(``);
-  L.push(`- **ID** \`OPEN-001\` is the canonical ID. The source ID (e.g. \`G-27\`, \`PR-034\`, \`P2-5\`) is kept in the Source column.`);
-  L.push(`- **Severity** P0 = wrong money / security / data loss, fix first. P1 = major bug or blocked journey. P2 = minor bug / polish. P3 = backlog / Later / Research.`);
+  L.push(`- **ID** \`OPEN-001\` is the canonical ID. The source ID (e.g. \`G-27\`, \`PR-034\`) is kept in the Source column.`);
+  L.push(`- **Severity is what a source states — never guessed from prose.** Recognised: a grade in the item's own title`);
+  L.push(`  (\`(High)\`, \`[P1]\`, \`P0.4\`), the grade of the GitHub issue section it sits under (\`## Major\`), the BUG_PATTERNS kind`);
+  L.push(`  table (server/SQL trust-boundary kinds = P1, client kinds = P2), and roadmap \`Later P0\` (= P3 backlog).`);
+  L.push(`  Grade words map: Critical→P0, Major/High→P1, Medium/Minor→P2, Low/Nitpick→P3 (conservative; promote via overrides).`);
+  L.push(`  \`unrated\` = the source grades nothing: assign severity in the check pass via \`docs/open-registry-overrides.json\`.`);
+  L.push(`- **P0** = wrong money / security / data loss, fix first. **P1** = major bug or blocked journey. **P2** = minor. **P3** = backlog.`);
   L.push(`- **Owner** is which AI (or the Owner) works it next. See \`CURRENT_WORK.md\` §1 for lanes.`);
-  L.push(`- **Status** \`open\` / \`in-progress\` / \`needs-owner\` / \`needs-verification\` / \`done\`. \`needs-verification\` means the code file moved — check by hand before working it.`);
-  L.push(`- **Evidence** is the exact source file and line, plus any PR/issue. Tick the source box only when the fix is merged; OPEN.md follows on re-run.`);
+  L.push(`- **Status**: \`open\` / \`in-progress\` / \`needs-owner\` / \`needs-verification\` (code file moved — verify by hand) /`);
+  L.push(`  \`decided\` (the source records the decision/default as taken — transcribed, **not** verified against code) /`);
+  L.push(`  \`duplicate\` (merged into a canonical row) / \`done\` (**checked**: source tick \`[x]\`, GitHub issue tick, or a`);
+  L.push(`  referenced PR verified merged — never because a title "sounds done").`);
+  L.push(`- **Evidence** is the exact source file and line, plus any PR/issue.`);
   L.push(``);
   L.push(`## Counts`);
   L.push(``);
   L.push(`| Severity | Open |`);
   L.push(`|---|---|`);
-  for (const s of ['P0', 'P1', 'P2', 'P3']) L.push(`| ${s} | ${bySev[s]} |`);
+  for (const s of ['P0', 'P1', 'P2', 'P3', 'unrated']) L.push(`| ${s} | ${bySev[s] || 0} |`);
   L.push(``);
   L.push(`| Owner | Open |`);
   L.push(`|---|---|`);
@@ -536,24 +608,24 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   L.push(`|---|---|`);
   for (const [k, v] of Object.entries(byStatus).sort()) L.push(`| ${esc(k)} | ${v} |`);
   L.push(``);
-  L.push(`## Open bugs and decisions (${bugs.length}) — work these first`);
+  L.push(`## Open — source-stated P0–P2 (${rated.length}) — work these first`);
   L.push(``);
-  L.push(`| ID | Sev | Owner | Status | Title | Source | Evidence |`);
-  L.push(`|---|---|---|---|---|---|---|`);
-  for (const it of bugs) {
-    const src = it.sourceId ? `${it.file} (${it.sourceId})` : it.file;
-    L.push(`| ${it.openId} | ${it.severity} | ${esc(it.owner)} | ${it.status} | ${esc(it.title)} | ${esc(src)} | ${esc(it.evidence)} |`);
+  L.push(...table(rated));
+  L.push(``);
+  L.push(`## Open — unrated (${unrated.length}): the source states no severity — assign it in the check pass`);
+  L.push(``);
+  L.push(...table(unrated));
+  L.push(``);
+  L.push(`## Backlog P3 (${backlog.length}) — source says Later/Research; do not work until a real customer needs them`);
+  L.push(``);
+  L.push(...table(backlog));
+  L.push(``);
+  if (decided.length) {
+    L.push(`## Decided (${decided.length}) — the source records the decision/default as taken; not verified against code`);
+    L.push(``);
+    L.push(...table(decided));
+    L.push(``);
   }
-  L.push(``);
-  L.push(`## Backlog P3 Later/Research (${backlog.length}) — not bugs, do not work until a real customer needs them`);
-  L.push(``);
-  L.push(`| ID | Sev | Owner | Status | Title | Source | Evidence |`);
-  L.push(`|---|---|---|---|---|---|---|`);
-  for (const it of backlog) {
-    const src = it.sourceId ? `${it.file} (${it.sourceId})` : it.file;
-    L.push(`| ${it.openId} | ${it.severity} | ${esc(it.owner)} | ${it.status} | ${esc(it.title)} | ${esc(src)} | ${esc(it.evidence)} |`);
-  }
-  L.push(``);
   if (dups.length) {
     L.push(`## Duplicates merged (${dups.length}) — same code site, one canonical row above`);
     L.push(``);
@@ -598,64 +670,124 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   return L.join('\n');
 }
 
-export function checkRegistry() {
+const SEVERITIES = ['P0', 'P1', 'P2', 'P3', 'unrated'];
+const STATUSES = ['open', 'in-progress', 'needs-owner', 'needs-verification', 'decided', 'duplicate', 'done'];
+
+/**
+ * `--lint`: structural validation only — OPEN.md exists, keeps its generated shape, rows are
+ * well-formed, the registry builds. This never depends on freshness, so it can be a hard red
+ * in CI without blocking AIs who add findings (freshness is `--check`, handled separately).
+ */
+export function lintRegistry() {
   const errors = [];
   const registry = buildRegistry();
-  const expected = renderOpenMd(registry);
   if (!fs.existsSync(OPEN_MD)) {
     errors.push('docs/OPEN.md is missing. Run: node scripts/open-registry.mjs');
     return { ok: false, errors, registry };
   }
   const actual = fs.readFileSync(OPEN_MD, 'utf8');
-  // Ignore the Generated: date line when comparing
-  const strip = s => s.replace(/^Generated:.*$/m, 'Generated: <date>');
-  if (strip(actual) !== strip(expected)) {
-    errors.push('docs/OPEN.md is out of date vs sources. Run: node scripts/open-registry.mjs and commit the result.');
-    // Show first differing line
-    const a = strip(actual).split('\n'), e = strip(expected).split('\n');
-    for (let i = 0; i < Math.max(a.length, e.length); i++) {
-      if (a[i] !== e[i]) { errors.push(`First diff at line ${i + 1}:\n  OPEN.md: ${(a[i] || '').slice(0, 160)}\n  expected: ${(e[i] || '').slice(0, 160)}`); break; }
+  if (!actual.includes('# OPEN — the one list')) {
+    errors.push('docs/OPEN.md lost its generated header — it was hand-edited or truncated. Run: node scripts/open-registry.mjs');
+  }
+  const rows = actual.split('\n').filter(l => /^\| OPEN-\d+ \|/.test(l));
+  if (rows.length === 0) errors.push('docs/OPEN.md has no OPEN- rows.');
+  const seen = new Set();
+  for (const line of rows) {
+    const cells = line.split(/(?<!\\)\|/); // ['', ID, Sev, Owner, Status, Title, Source, Evidence, '']
+    const id = (cells[1] || '').trim();
+    if (!/^OPEN-\d{3,}$/.test(id)) { errors.push(`Malformed ID in docs/OPEN.md: ${id.slice(0, 60)}`); continue; }
+    if (seen.has(id)) errors.push(`Duplicate ID ${id} in docs/OPEN.md`);
+    seen.add(id);
+    if (cells.length === 9) {
+      const sev = (cells[2] || '').trim();
+      const status = (cells[4] || '').trim();
+      if (!SEVERITIES.includes(sev)) errors.push(`${id}: bad severity "${sev}" in docs/OPEN.md`);
+      if (!STATUSES.includes(status)) errors.push(`${id}: bad status "${status}" in docs/OPEN.md`);
+    } else if (cells.length < 6) {
+      errors.push(`${id}: row has too few columns in docs/OPEN.md`);
     }
   }
-  // Structural validation on the generated registry
+  // Registry (generated side) must be well-formed too.
   const ids = new Set();
   for (const it of registry.items) {
     if (!it.openId || !/^OPEN-\d{3,}$/.test(it.openId)) errors.push(`Bad ID for ${it.file}:${it.line}`);
     if (ids.has(it.openId)) errors.push(`Duplicate ID ${it.openId}`);
     ids.add(it.openId);
-    if (!['P0', 'P1', 'P2', 'P3'].includes(it.severity)) errors.push(`${it.openId}: bad severity ${it.severity}`);
+    if (!SEVERITIES.includes(it.severity)) errors.push(`${it.openId}: bad severity ${it.severity}`);
+    if (!STATUSES.includes(it.status)) errors.push(`${it.openId}: bad status ${it.status}`);
     if (!it.owner) errors.push(`${it.openId}: missing owner`);
-    if (!it.status) errors.push(`${it.openId}: missing status`);
     if (!it.evidence) errors.push(`${it.openId}: missing evidence`);
   }
-  // Every source checkbox must be in the registry (by construction it is, but guard against silent parser drops)
   const raw = scanSources();
   if (raw.length === 0) errors.push('No source items found — parser may be broken.');
   if (registry.items.length !== raw.length) errors.push(`Registry (${registry.items.length}) != scanned (${raw.length})`);
   return { ok: errors.length === 0, errors, registry };
 }
 
+/** `--check`: lint + freshness (docs/OPEN.md byte-matches what the sources generate). */
+export function checkRegistry() {
+  const { ok: lintOk, errors, registry } = lintRegistry();
+  const all = [...errors];
+  if (lintOk) {
+    const expected = renderOpenMd(registry);
+    const actual = fs.readFileSync(OPEN_MD, 'utf8');
+    const strip = s => s.replace(/^Generated:.*$/m, 'Generated: <date>');
+    if (strip(actual) !== strip(expected)) {
+      all.push('docs/OPEN.md is out of date vs sources. Run: node scripts/open-registry.mjs and commit the result.');
+      const a = strip(actual).split('\n'), e = strip(expected).split('\n');
+      for (let i = 0; i < Math.max(a.length, e.length); i++) {
+        if (a[i] !== e[i]) { all.push(`First diff at line ${i + 1}:\n  OPEN.md: ${(a[i] || '').slice(0, 160)}\n  expected: ${(e[i] || '').slice(0, 160)}`); break; }
+      }
+    }
+  }
+  return { ok: all.length === 0, errors: all, registry };
+}
+
 // ---------- GitHub refresh (optional, needs `gh`) ----------
 function refreshGithub() {
   const issues = [1317, 1321, 1322, 1324, 1325, 1329, 1332, 1333, 1335, 1319, 1337, 1345, 1343, 1081, 1029, 1067, 1207, 1223];
   const owners = { 1317: 'AI #5', 1321: 'AI #5', 1322: 'AI #5', 1324: 'AI #5', 1325: 'AI #1', 1329: 'AI #5', 1332: 'AI #6', 1333: 'AI #3', 1335: 'AI #1', 1319: 'AI #1', 1337: 'AI #1', 1345: 'AI #6', 1343: 'AI #1', 1081: 'AI #4', 1029: 'AI #4', 1067: 'AI #6', 1207: 'AI #6', 1223: 'AI #7' };
-  const out = { generatedAt: new Date().toISOString(), issues: [] };
+  const out = { generatedAt: new Date().toISOString(), issues: [], refs: {} };
   for (const n of issues) {
     try {
       const title = execSync(`gh issue view ${n} --json title --jq .title`, { encoding: 'utf8', cwd: ROOT }).trim();
       const body = execSync(`gh issue view ${n} --json body --jq .body`, { encoding: 'utf8', cwd: ROOT });
       const checkboxes = [];
+      let heading = '';
       for (const line of body.split('\n')) {
+        const h = line.match(/^#{1,4}\s+(.*)/);
+        if (h) { heading = h[1].replace(/\*\*/g, '').trim(); continue; }
         const m = line.match(/^\s*-\s*\[([ x])\]\s*(.*)/);
         if (!m) continue;
         const text = m[2].replace(/\*\*/g, '').trim();
         const idm = text.match(/^([A-Z]{1,4}\d+)\b/);
-        checkboxes.push({ id: idm ? idm[1] : null, checked: m[1] === 'x', text: text.slice(0, 500) });
+        // The grade the source states: the section label the box sits under (## Major, ## P0).
+        const grade = gradeFromHeading(heading);
+        checkboxes.push({ id: idm ? idm[1] : null, checked: m[1] === 'x', text: text.slice(0, 500), ...(grade ? { grade } : {}) });
       }
       out.issues.push({ number: n, title, owner: owners[n] || 'AI #1', checkboxes });
       console.log(`#${n}: ${checkboxes.length} checkboxes`);
     } catch (e) {
       console.warn(`#${n}: failed (${e.message.slice(0, 120)})`);
+    }
+  }
+  // States of every #N referenced by docs/FOR_YOU.md titles: a FOR_YOU section counts as
+  // `done` only when its PRs are verified merged (checked fact, not a wording guess).
+  const forYou = fs.existsSync(path.join(ROOT, 'docs/FOR_YOU.md')) ? fs.readFileSync(path.join(ROOT, 'docs/FOR_YOU.md'), 'utf8') : '';
+  const refNums = [...new Set([...forYou.matchAll(/^## .*#(\d{3,4})\b/gm)].map(m => m[1]))];
+  for (const num of refNums) {
+    try {
+      const state = execSync(`gh pr view ${num} --json state --jq .state`, { encoding: 'utf8', cwd: ROOT }).trim().toLowerCase();
+      out.refs[num] = { type: 'pr', state: state === 'merged' ? 'merged' : 'open' };
+      console.log(`ref #${num}: PR ${out.refs[num].state}`);
+    } catch {
+      try {
+        const state = execSync(`gh issue view ${num} --json state --jq .state`, { encoding: 'utf8', cwd: ROOT }).trim().toLowerCase();
+        out.refs[num] = { type: 'issue', state };
+        console.log(`ref #${num}: issue ${state}`);
+      } catch {
+        console.warn(`ref #${num}: not found`);
+      }
     }
   }
   fs.writeFileSync(GITHUB_PATH, JSON.stringify(out, null, 2) + '\n');
@@ -665,8 +797,17 @@ function refreshGithub() {
 // ---------- CLI ----------
 const args = process.argv.slice(2);
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const isOpen = i => !['done', 'duplicate', 'decided'].includes(i.status);
   if (args.includes('--refresh-gh')) {
     refreshGithub();
+  } else if (args.includes('--lint')) {
+    const { ok, errors, registry } = lintRegistry();
+    if (!ok) {
+      console.error('OPEN registry LINT FAILED (structure, not freshness):');
+      for (const e of errors) console.error(' - ' + e);
+      process.exit(1);
+    }
+    console.log(`OPEN lint OK: docs/OPEN.md exists, ${registry.items.length} rows scanned, structure valid.`);
   } else if (args.includes('--check')) {
     const { ok, errors, registry } = checkRegistry();
     if (!ok) {
@@ -674,8 +815,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       for (const e of errors) console.error(' - ' + e);
       process.exit(1);
     }
-    const openCount = registry.items.filter(i => i.status !== 'done' && i.status !== 'duplicate').length;
-    console.log(`OPEN registry OK: ${registry.items.length} rows scanned, ${openCount} open, ${registry.items.filter(i => i.status === 'done').length} done, ${registry.items.filter(i => i.status === 'duplicate').length} duplicates merged.`);
+    console.log(`OPEN registry OK: ${registry.items.length} rows scanned, ${registry.items.filter(isOpen).length} open, ${registry.items.filter(i => i.status === 'done').length} done, ${registry.items.filter(i => i.status === 'decided').length} decided, ${registry.items.filter(i => i.status === 'duplicate').length} duplicates merged.`);
   } else if (args.includes('--json')) {
     const registry = buildRegistry();
     process.stdout.write(JSON.stringify(registry, null, 2) + '\n');
@@ -683,9 +823,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const registry = buildRegistry();
     const md = renderOpenMd(registry);
     fs.writeFileSync(OPEN_MD, md);
-    const open = registry.items.filter(i => i.status !== 'done' && i.status !== 'duplicate').length;
+    const open = registry.items.filter(isOpen).length;
     const dups = registry.items.filter(i => i.status === 'duplicate').length;
     const done = registry.items.filter(i => i.status === 'done').length;
-    console.log(`Wrote docs/OPEN.md: ${open} open, ${done} done, ${dups} duplicates merged (${registry.items.length} rows scanned).`);
+    const decided = registry.items.filter(i => i.status === 'decided').length;
+    console.log(`Wrote docs/OPEN.md: ${open} open, ${decided} decided, ${done} done, ${dups} duplicates merged (${registry.items.length} rows scanned).`);
   }
 }

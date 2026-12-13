@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T22:41:28.975Z",
+  "generatedAt": "2026-12-13T23:22:50.686Z",
   "issues": [
     {
       "number": 1317,
@@ -9,27 +9,32 @@
         {
           "id": "F1",
           "checked": false,
-          "text": "F1 · The entity filings calendar never evaluates the state of the facts at the start of the year, so a filing owed for January–May disappears when a fact changes in June · #1260 (ARCH-3 step 1), shown by #1306"
+          "text": "F1 · The entity filings calendar never evaluates the state of the facts at the start of the year, so a filing owed for January–May disappears when a fact changes in June · #1260 (ARCH-3 step 1), shown by #1306",
+          "grade": "P1"
         },
         {
           "id": "F2",
           "checked": false,
-          "text": "F2 · A registration-threshold row says \"below\" when the sales it set aside as \"undecided\" put the entity over the threshold · #1307 (ARCH-3 step 3)"
+          "text": "F2 · A registration-threshold row says \"below\" when the sales it set aside as \"undecided\" put the entity over the threshold · #1307 (ARCH-3 step 3)",
+          "grade": "P2"
         },
         {
           "id": "F3",
           "checked": false,
-          "text": "F3 · A label value containing \"+\" is read as a different entity (or none) by the filings calendar · #1260 (key format), #1306 (combinations)"
+          "text": "F3 · A label value containing \"+\" is read as a different entity (or none) by the filings calendar · #1260 (key format), #1306 (combinations)",
+          "grade": "P2"
         },
         {
           "id": "F4",
           "checked": false,
-          "text": "F4 · A vendor who re-sends a file that staff rejected is told \"received\", and nothing reaches the inbox for 30 days · #1281 (dedupe), #1282 (reject)"
+          "text": "F4 · A vendor who re-sends a file that staff rejected is told \"received\", and nothing reaches the inbox for 30 days · #1281 (dedupe), #1282 (reject)",
+          "grade": "P2"
         },
         {
           "id": "F5",
           "checked": false,
-          "text": "F5 · Every report route now answers \"Workspace not found\" (404) for any error whose message contains \"not found\" · #1287"
+          "text": "F5 · Every report route now answers \"Workspace not found\" (404) for any error whose message contains \"not found\" · #1287",
+          "grade": "P2"
         },
         {
           "id": "N1",
@@ -51,42 +56,50 @@
         {
           "id": "W1",
           "checked": false,
-          "text": "W1 · Stripe Connect webhooks can never pass the signature check, so payouts, account updates and disconnects are never received; `payout.paid` also needs a setting that cannot be set · #1097 (INT-1 Stripe webhooks)"
+          "text": "W1 · Stripe Connect webhooks can never pass the signature check, so payouts, account updates and disconnects are never received; `payout.paid` also needs a setting that cannot be set · #1097 (INT-1 Stripe webhooks)",
+          "grade": "P1"
         },
         {
           "id": "W2",
           "checked": false,
-          "text": "W2 · The record importer links each row's external id to the *next* row's record, so re-importing creates duplicates and updates the wrong customer or vendor · #1096 (INT-1 dedup)"
+          "text": "W2 · The record importer links each row's external id to the *next* row's record, so re-importing creates duplicates and updates the wrong customer or vendor · #1096 (INT-1 dedup)",
+          "grade": "P1"
         },
         {
           "id": "W3",
           "checked": false,
-          "text": "W3 · The allocation backfill stores one row when a payment settled the same document twice, and still reports \"reconciled\" · #1097 (EG-2 backfill)"
+          "text": "W3 · The allocation backfill stores one row when a payment settled the same document twice, and still reports \"reconciled\" · #1097 (EG-2 backfill)",
+          "grade": "P1"
         },
         {
           "id": "W4",
           "checked": false,
-          "text": "W4 · EC Sales List and Intrastat count a foreign-currency invoice with no rate at 1:1, in the books' minor units · #1135 (T-10/T-11)"
+          "text": "W4 · EC Sales List and Intrastat count a foreign-currency invoice with no rate at 1:1, in the books' minor units · #1135 (T-10/T-11)",
+          "grade": "P1"
         },
         {
           "id": "W5",
           "checked": false,
-          "text": "W5 · A record that imports after being quarantined keeps its open exception once the connection has more than 50 open ones · #1097"
+          "text": "W5 · A record that imports after being quarantined keeps its open exception once the connection has more than 50 open ones · #1097",
+          "grade": "P2"
         },
         {
           "id": "W6",
           "checked": false,
-          "text": "W6 · Retrying a failed \"save and send\" saves the invoice but never e-mails it · #1169 (save retry)"
+          "text": "W6 · Retrying a failed \"save and send\" saves the invoice but never e-mails it · #1169 (save retry)",
+          "grade": "P2"
         },
         {
           "id": "W7",
           "checked": false,
-          "text": "W7 · Outbound webhook payloads carry amounts with no currency · #1073 / #1076 (EVT-1)"
+          "text": "W7 · Outbound webhook payloads carry amounts with no currency · #1073 / #1076 (EVT-1)",
+          "grade": "P2"
         },
         {
           "id": "W8",
           "checked": false,
-          "text": "W8 · The rule-outcome viewer evaluates draft, void and rejected invoices and bills · #1121 (C-57)"
+          "text": "W8 · The rule-outcome viewer evaluates draft, void and rejected invoices and bills · #1121 (C-57)",
+          "grade": "P2"
         },
         {
           "id": "W9",
@@ -123,52 +136,62 @@
         {
           "id": "RC1",
           "checked": false,
-          "text": "RC1 · `reconcile` → `updateTransaction` lets a bookkeeper (or a `write:transactions` API key) void, re-date or unlink any invoice or payment posting, and then rewrite its amounts · #685 (12 Nov, guard added) → #761 (16 Nov, made a command)"
+          "text": "RC1 · `reconcile` → `updateTransaction` lets a bookkeeper (or a `write:transactions` API key) void, re-date or unlink any invoice or payment posting, and then rewrite its amounts · #685 (12 Nov, guard added) → #761 (16 Nov, made a command)",
+          "grade": "P0"
         },
         {
           "id": "UF1",
           "checked": false,
-          "text": "UF1 · Uniform file (קובץ אחיד): the Appendix-1 document table is wrong from 325 up, bills are filed as *purchase orders* (500) and vendor credits as *cash withdrawals* (410), and D120 receipt lines are attached to tax invoices and bills · #1037 (24 Nov) on E-54 `5512c72d4`"
+          "text": "UF1 · Uniform file (קובץ אחיד): the Appendix-1 document table is wrong from 325 up, bills are filed as *purchase orders* (500) and vendor credits as *cash withdrawals* (410), and D120 receipt lines are attached to tax invoices and bills · #1037 (24 Nov) on E-54 `5512c72d4`",
+          "grade": "P1"
         },
         {
           "id": "UF2",
           "checked": false,
-          "text": "UF2 · Uniform file D110 lines: the unit price is the *tax-inclusive* price when prices include tax, and line discounts are ignored, so D110 ≠ C100 on those documents · #1037"
+          "text": "UF2 · Uniform file D110 lines: the unit price is the *tax-inclusive* price when prices include tax, and line discounts are ignored, so D110 ≠ C100 on those documents · #1037",
+          "grade": "P1"
         },
         {
           "id": "UF3",
           "checked": false,
-          "text": "UF3 · Uniform file B110 opening balance (field 1414) is the raw stored `openingBalanceCents`: earlier years' entries are ignored, and credit-type accounts keep the wrong sign · #1037"
+          "text": "UF3 · Uniform file B110 opening balance (field 1414) is the raw stored `openingBalanceCents`: earlier years' entries are ignored, and credit-type accounts keep the wrong sign · #1037",
+          "grade": "P1"
         },
         {
           "id": "DR1",
           "checked": false,
-          "text": "DR1 · `document.remove` deletes *any* row of the shared `documents` collection, not just attachments: a bookkeeper can delete invoiced or paid time entries, the hourly rates, journal templates and the approval-stage setup · #899 (19 Nov; the gap was copied from the K-07 route)"
+          "text": "DR1 · `document.remove` deletes *any* row of the shared `documents` collection, not just attachments: a bookkeeper can delete invoiced or paid time entries, the hourly rates, journal templates and the approval-stage setup · #899 (19 Nov; the gap was copied from the K-07 route)",
+          "grade": "P1"
         },
         {
           "id": "AS1",
           "checked": false,
-          "text": "AS1 · `record.save` can rewrite an in-service asset's cost basis, salvage value, useful life and GL accounts, so disposal credits the asset account with an amount that was never capitalised · #822 `e2091e485` / #794 (18 Nov) · _found in the gap pass_"
+          "text": "AS1 · `record.save` can rewrite an in-service asset's cost basis, salvage value, useful life and GL accounts, so disposal credits the asset account with an amount that was never capitalised · #822 `e2091e485` / #794 (18 Nov) · _found in the gap pass_",
+          "grade": "P1"
         },
         {
           "id": "RC2",
           "checked": false,
-          "text": "RC2 · BR-05 \"one entry clears one bank line\" holds only within a single request: two requests (or the single-line path) match two bank lines to the same entry · #1013 (BR-05, 23 Nov)"
+          "text": "RC2 · BR-05 \"one entry clears one bank line\" holds only within a single request: two requests (or the single-line path) match two bank lines to the same entry · #1013 (BR-05, 23 Nov)",
+          "grade": "P2"
         },
         {
           "id": "IT1",
           "checked": false,
-          "text": "IT1 · A stocked item can be switched to `service` while units are on hand: its stock is then stranded (sales no longer move it or book COGS). Only the browser stops this · #774 (17 Nov), and `record.save` via #822/#870"
+          "text": "IT1 · A stocked item can be switched to `service` while units are on hand: its stock is then stranded (sales no longer move it or book COGS). Only the browser stops this · #774 (17 Nov), and `record.save` via #822/#870",
+          "grade": "P2"
         },
         {
           "id": "EM1",
           "checked": false,
-          "text": "EM1 · `employee.update` lets a bookkeeper or an API key redirect an employee's direct deposit or change their pay. The audit row records only the field *names*, and the bank number is not validated · #774 (17 Nov)"
+          "text": "EM1 · `employee.update` lets a bookkeeper or an API key redirect an employee's direct deposit or change their pay. The audit row records only the field *names*, and the bank number is not validated · #774 (17 Nov)",
+          "grade": "P2"
         },
         {
           "id": "CA1",
           "checked": false,
-          "text": "CA1 · `chartaccount.register` is open to bookkeeper sessions and skips all of `chartaccount.create`'s checks: duplicate account codes, and a parent from another workspace, of the wrong type, or forming a cycle · #899 (19 Nov)"
+          "text": "CA1 · `chartaccount.register` is open to bookkeeper sessions and skips all of `chartaccount.create`'s checks: duplicate account codes, and a parent from another workspace, of the wrong type, or forming a cycle · #899 (19 Nov)",
+          "grade": "P2"
         },
         {
           "id": "PR1",
@@ -235,32 +258,38 @@
         {
           "id": "LC2",
           "checked": false,
-          "text": "LC2 · After a landed cost, its charge bill and its receipt bills can still be voided or edited. Inventory keeps the landed amount while the bill's own entry goes away, so the charge account is double-credited and A/P is released · #367 (24 Oct, EG-6)"
+          "text": "LC2 · After a landed cost, its charge bill and its receipt bills can still be voided or edited. Inventory keeps the landed amount while the bill's own entry goes away, so the charge account is double-credited and A/P is released · #367 (24 Oct, EG-6)",
+          "grade": "P1"
         },
         {
           "id": "TY1",
           "checked": false,
-          "text": "TY1 · From 1 Jan 2027 the dashboard goes blank for every workspace, in every country. A data check asks for the 2027 IRS 1099 threshold, the lookup throws, and nothing catches the error until the view's error boundary · `345a85559` (16 Oct, A-196), `905ea8c73` (22 Oct); made fatal by #1062 `77c7ab17e` (28 Nov)"
+          "text": "TY1 · From 1 Jan 2027 the dashboard goes blank for every workspace, in every country. A data check asks for the 2027 IRS 1099 threshold, the lookup throws, and nothing catches the error until the view's error boundary · `345a85559` (16 Oct, A-196), `905ea8c73` (22 Oct); made fatal by #1062 `77c7ab17e` (28 Nov)",
+          "grade": "P1"
         },
         {
           "id": "BG1",
           "checked": false,
-          "text": "BG1 · EG-4 \"block\" stops only three posting paths. Recurring entries, bank-line splits, pay runs, depreciation, prepaid releases, stock adjustments and landed cost post to expense or COGS with no budget check at all · #372 / #376 (24 Oct)"
+          "text": "BG1 · EG-4 \"block\" stops only three posting paths. Recurring entries, bank-line splits, pay runs, depreciation, prepaid releases, stock adjustments and landed cost post to expense or COGS with no budget check at all · #372 / #376 (24 Oct)",
+          "grade": "P2"
         },
         {
           "id": "PY1",
           "checked": false,
-          "text": "PY1 · The payroll import (Gusto / ADP / Paychex, all US dollar files) posts the file's dollars in the book's currency with no conversion. An ILS book gets $ as ₪, and a JPY or KWD book gets the wrong scale · #261 (20 Oct, PAY-1)"
+          "text": "PY1 · The payroll import (Gusto / ADP / Paychex, all US dollar files) posts the file's dollars in the book's currency with no conversion. An ILS book gets $ as ₪, and a JPY or KWD book gets the wrong scale · #261 (20 Oct, PAY-1)",
+          "grade": "P2"
         },
         {
           "id": "PC1",
           "checked": false,
-          "text": "PC1 · The EG-3 year-end closing record is built without the book's currency, while the snapshot written in the same transaction uses it. In a JPY or KWD book they disagree, by 100× in the JPY case · #361 (23 Oct, EG-3)"
+          "text": "PC1 · The EG-3 year-end closing record is built without the book's currency, while the snapshot written in the same transaction uses it. In a JPY or KWD book they disagree, by 100× in the JPY case · #361 (23 Oct, EG-3)",
+          "grade": "P2"
         },
         {
           "id": "LC1",
           "checked": false,
-          "text": "LC1 · A landed cost throws away the INV-02 micro-cent average. It recomputes cost in whole cents and overwrites `unitCostMicroCents`, so stock value and the Inventory account drift apart · #367 (24 Oct, EG-6)"
+          "text": "LC1 · A landed cost throws away the INV-02 micro-cent average. It recomputes cost in whole cents and overwrites `unitCostMicroCents`, so stock value and the Inventory account drift apart · #367 (24 Oct, EG-6)",
+          "grade": "P2"
         },
         {
           "id": "CSP1",
@@ -297,227 +326,272 @@
         {
           "id": null,
           "checked": false,
-          "text": "#1096 src/server/integrations/stripeConnectService.ts:331 — balanceTransactions.list pages with starting_after and stores the oldest id as cursor (374); Stripe lists newest first → after the first sync no new charge or fee is ever booked, silently → page forward with ending_before / created[gt] from the newest synced id."
+          "text": "#1096 src/server/integrations/stripeConnectService.ts:331 — balanceTransactions.list pages with starting_after and stores the oldest id as cursor (374); Stripe lists newest first → after the first sync no new charge or fee is ever booked, silently → page forward with ending_before / created[gt] from the newest synced id.",
+          "grade": "P1"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1097 src/server/integrations/stripeConnectService.ts:379 — fetchEntity accepts any quarantined payload with a payoutId, not only kind 'stripe_payout' → a quarantined payout.failed event (line 565) retried by a user is posted as received (Dr bank / Cr clearing) though no money arrived → require saved.kind==='stripe_payout', drop the payoutId fallback."
+          "text": "#1097 src/server/integrations/stripeConnectService.ts:379 — fetchEntity accepts any quarantined payload with a payoutId, not only kind 'stripe_payout' → a quarantined payout.failed event (line 565) retried by a user is posted as received (Dr bank / Cr clearing) though no money arrived → require saved.kind==='stripe_payout', drop the payoutId fallback.",
+          "grade": "P1"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1097 src/server/services/allocationBackfillService.ts:267 — write-off dedupe only by allocationId('write_off', doc.id) or write_off:${doc.id}; live write-offs (badDebtService.ts:126) use sourceId=ledgerTx.id → backfill on an invoice written off after go-live adds a second write_off row, committed before the reconcile check (300); as-of AR aging counts it twice → treat any live write_off row on the document as covered."
+          "text": "#1097 src/server/services/allocationBackfillService.ts:267 — write-off dedupe only by allocationId('write_off', doc.id) or write_off:${doc.id}; live write-offs (badDebtService.ts:126) use sourceId=ledgerTx.id → backfill on an invoice written off after go-live adds a second write_off row, committed before the reconcile check (300); as-of AR aging counts it twice → treat any live write_off row on the document as covered.",
+          "grade": "P1"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1171 src/server/routes/giveAccessRoutes.ts:144 — Removing platform admin only clears the DB row and the app_metadata claim. `requireAdmin` trusts the JWT claim (supabaseAuth.ts:238), and the target's sessions are not revoked → a compromised admin who is removed keeps `admin:true` until the access token expires (up to about 1h), and can call give-access in that time to make themselves admin again → on removeAdmin, sign out all the target's sessions, or check the DB admin flag in `requireAdmin`."
+          "text": "#1171 src/server/routes/giveAccessRoutes.ts:144 — Removing platform admin only clears the DB row and the app_metadata claim. `requireAdmin` trusts the JWT claim (supabaseAuth.ts:238), and the target's sessions are not revoked → a compromised admin who is removed keeps `admin:true` until the access token expires (up to about 1h), and can call give-access in that time to make themselves admin again → on removeAdmin, sign out all the target's sessions, or check the DB admin flag in `requireAdmin`.",
+          "grade": "P1"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1272 src/lib/documentTrends.ts:32 — #1272 moved `baseCurrency` to the 5th argument of `computeVendorBalanceSummary`. This caller still uses the old order `(…, period.endDate, undefined, undefined, baseCurrency)`, and it still compiles because every one of those arguments is a string. → So the report currency becomes the date string `'2026-03-31'`, which gets 2 decimals. Purchase trends for a JPY book then show bills that name JPY at 100× their value, and a KWD book's bills at 1/10. This feeds `"
+          "text": "#1272 src/lib/documentTrends.ts:32 — #1272 moved `baseCurrency` to the 5th argument of `computeVendorBalanceSummary`. This caller still uses the old order `(…, period.endDate, undefined, undefined, baseCurrency)`, and it still compiles because every one of those arguments is a string. → So the report currency becomes the date string `'2026-03-31'`, which gets 2 decimals. Purchase trends for a JPY book then show bills that name JPY at 100× their value, and a KWD book's bills at 1/10. This feeds `",
+          "grade": "P1"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1054 src/server/commands/workspaceHousekeeping.ts:119 — The merge preview says \"The person confirmed they are the same business\" whenever `confirmSameBusiness` is true in the input. The assistant's `contact.merge` tool accepts that flag, so the model can set it itself. → Flo drafts a merge of two unrelated companies with `confirmSameBusiness: true`. The reviewer is told they already confirmed, and the server's refusal is skipped. → Only accept the flag from the person's own dialog (drop it from"
+          "text": "#1054 src/server/commands/workspaceHousekeeping.ts:119 — The merge preview says \"The person confirmed they are the same business\" whenever `confirmSameBusiness` is true in the input. The assistant's `contact.merge` tool accepts that flag, so the model can set it itself. → Flo drafts a merge of two unrelated companies with `confirmSameBusiness: true`. The reviewer is told they already confirmed, and the server's refusal is skipped. → Only accept the flag from the person's own dialog (drop it from",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1069 src/server/services/usTaxLive.ts:71 — The per-person daily limit counts only successful new lookups. Paid fallbacks that end in 422 or \"failed\" still use up the global paid budget (`takePaid`) but are never counted. The limit is also read and then written outside a transaction. → One user repeatedly sends addresses the free tier answers with ADDRESS_NEEDS_CONFIRMATION. Each one spends a paid lookup ($1.95 per 1,000) and nothing counts against them, so the 200 paid lookups a day run out for"
+          "text": "#1069 src/server/services/usTaxLive.ts:71 — The per-person daily limit counts only successful new lookups. Paid fallbacks that end in 422 or \"failed\" still use up the global paid budget (`takePaid`) but are never counted. The limit is also read and then written outside a transaction. → One user repeatedly sends addresses the free tier answers with ADDRESS_NEEDS_CONFIRMATION. Each one spends a paid lookup ($1.95 per 1,000) and nothing counts against them, so the 200 paid lookups a day run out for",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1078 src/server/events/domainEvents.ts:262 — webhook payloads carry amountCents/totalCents/grossCents/netCents (262,274,288,300,363,429) with no currency anywhere in the envelope → a JPY/KWD workspace receiver divides by 100 and reads ¥1000 as ¥10 → add the ISO currency beside every amount and state the unit in the event schema."
+          "text": "#1078 src/server/events/domainEvents.ts:262 — webhook payloads carry amountCents/totalCents/grossCents/netCents (262,274,288,300,363,429) with no currency anywhere in the envelope → a JPY/KWD workspace receiver divides by 100 and reads ¥1000 as ¥10 → add the ISO currency beside every amount and state the unit in the event schema.",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1086 src/server/services/balanceService.ts:410 — generalLedgerOver (the /general-ledger range route) still calls computeGeneralLedger without the books' currency. Its opening line now comes from balancesAsOf, which #1086 changed to convert in the books' currency, so the opening uses the books' currency and the period rows use USD → on yen books, an older EUR entry with no stored baseAmountCents shows 100x too large in the period rows and does not tie to the opening (KWD: 1/10) → read the worksp"
+          "text": "#1086 src/server/services/balanceService.ts:410 — generalLedgerOver (the /general-ledger range route) still calls computeGeneralLedger without the books' currency. Its opening line now comes from balancesAsOf, which #1086 changed to convert in the books' currency, so the opening uses the books' currency and the period rows use USD → on yen books, an older EUR entry with no stored baseAmountCents shows 100x too large in the period rows and does not tie to the opening (KWD: 1/10) → read the worksp",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1094 src/server/routes/paymentRoutes.ts:359 — payout run books the payment before stripe.transfers.create; on transfer failure the booking stays → insufficient Stripe balance: bills show paid, vendor unpaid; paying by bank file pays twice → void on failure, or keep pending-transfer off the bills until a reference exists."
+          "text": "#1094 src/server/routes/paymentRoutes.ts:359 — payout run books the payment before stripe.transfers.create; on transfer failure the booking stays → insufficient Stripe balance: bills show paid, vendor unpaid; paying by bank file pays twice → void on failure, or keep pending-transfer off the bills until a reference exists.",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1096 src/server/services/recordImportService.ts:232 — a row is skipped as \"already linked\" when an externalEntityLinks doc exists, but normal deletes never remove links → delete an imported customer, re-import: it never comes back → also check the linked internalId still exists (as openItemImportService does)."
+          "text": "#1096 src/server/services/recordImportService.ts:232 — a row is skipped as \"already linked\" when an externalEntityLinks doc exists, but normal deletes never remove links → delete an imported customer, re-import: it never comes back → also check the linked internalId still exists (as openItemImportService does).",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1135 src/lib/tax/euTradeReports.ts:222 — A reverse-charge or zero-rated invoice is dropped without any notice when the customer has no `taxPlace.country`, even if it has an EU VAT number. It goes neither in rows nor in `missingVatNumber` → a supply to a German B2B customer whose tax place was never filled in is left off the EC Sales List and nobody is told → list such sales (no-VAT treatment, partner country unknown) in a \"cannot be placed\" bucket."
+          "text": "#1135 src/lib/tax/euTradeReports.ts:222 — A reverse-charge or zero-rated invoice is dropped without any notice when the customer has no `taxPlace.country`, even if it has an EU VAT number. It goes neither in rows nor in `missingVatNumber` → a supply to a German B2B customer whose tax place was never filled in is left off the EC Sales List and nobody is told → list such sales (no-VAT treatment, partner country unknown) in a \"cannot be placed\" bucket.",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1168 src/server/routes/stripeWebhookRoutes.ts:75 — The \"no second subscription\" guard (billingRoutes 409) only works after a webhook has stored `stripeSubscriptionId`. Checkout's idempotency key includes the plan, so two tabs with different plans (Pro and Enterprise) both complete → `checkout.session.completed` overwrites `stripeSubscriptionId` and grants credits again, and the first subscription keeps charging with no workspace pointing to it → when `currentSubId` exists and differs, cancel th"
+          "text": "#1168 src/server/routes/stripeWebhookRoutes.ts:75 — The \"no second subscription\" guard (billingRoutes 409) only works after a webhook has stored `stripeSubscriptionId`. Checkout's idempotency key includes the plan, so two tabs with different plans (Pro and Enterprise) both complete → `checkout.session.completed` overwrites `stripeSubscriptionId` and grants credits again, and the first subscription keeps charging with no workspace pointing to it → when `currentSubId` exists and differs, cancel th",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1237 src/server/services/numberingService.ts:95 — a new scoped series (`entityId` and/or `language`) starts at 1 under its default prefix, and nothing checks the numbers already used with that prefix. `{language:'en'}` gets \"INV-2026-\", the same as the unscoped series, and entity slugs are cut to 8 characters (line 64) → calling `workspace.nextnumber` with `language:'en'`, or with entities \"warehouse-north\" and \"warehouse-south\", issues INV-2026-0001 (or INV-warehous-2026-0001) a second time → "
+          "text": "#1237 src/server/services/numberingService.ts:95 — a new scoped series (`entityId` and/or `language`) starts at 1 under its default prefix, and nothing checks the numbers already used with that prefix. `{language:'en'}` gets \"INV-2026-\", the same as the unscoped series, and entity slugs are cut to 8 characters (line 64) → calling `workspace.nextnumber` with `language:'en'`, or with entities \"warehouse-north\" and \"warehouse-south\", issues INV-2026-0001 (or INV-warehous-2026-0001) a second time → ",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1237 src/server/services/reminderService.ts:163 — normal reminders and dunning letters now run at the same time (`Promise.all`), and each `emailInvoice` writes back `{...invoice.metadata}` from its own earlier read (documentEmailService.ts:268) → for an overdue invoice both jobs reach on the same day, the dunning write overwrites `remindersSent`/`lastReminderAt` (or the reminder write overwrites `dunningLog`), so the customer gets the same reminder again the next day → run the two jobs one afte"
+          "text": "#1237 src/server/services/reminderService.ts:163 — normal reminders and dunning letters now run at the same time (`Promise.all`), and each `emailInvoice` writes back `{...invoice.metadata}` from its own earlier read (documentEmailService.ts:268) → for an overdue invoice both jobs reach on the same day, the dunning write overwrites `remindersSent`/`lastReminderAt` (or the reminder write overwrites `dunningLog`), so the customer gets the same reminder again the next day → run the two jobs one afte",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1237 src/server/services/deliveryService.ts:183 — BF-05 blocks supplier consignment locations in adjust, transfer and bill posting, but not in `inventory.deliver`. In a workspace where goods leave with the delivery, an invoice made from an order never books the consignment accrual, and delivering from a consignor location takes owned Inventory out at average cost → COGS and Inventory are wrong, nothing is owed to the supplier, and owned stock at that location goes negative → refuse consignor lo"
+          "text": "#1237 src/server/services/deliveryService.ts:183 — BF-05 blocks supplier consignment locations in adjust, transfer and bill posting, but not in `inventory.deliver`. In a workspace where goods leave with the delivery, an invoice made from an order never books the consignment accrual, and delivering from a consignor location takes owned Inventory out at average cost → COGS and Inventory are wrong, nothing is owed to the supplier, and owned stock at that location goes negative → refuse consignor lo",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1253 src/components/ledger/TransactionGridShared.tsx:261 — Editing a project in the grid sets only `{...l, project: v}`. The line's `dimensions.project` keeps the old value, which #1251 now stores on every line created through the ledger door. The save goes through journalEdit to `ledgerRewrite` (ledgerDoor.ts:83), which does not run `canonicalEntryDimensions`. → After the edit, `lineLabel` reads the map first, so TransactionRow, Project profitability, rules and reports still show the old proje"
+          "text": "#1253 src/components/ledger/TransactionGridShared.tsx:261 — Editing a project in the grid sets only `{...l, project: v}`. The line's `dimensions.project` keeps the old value, which #1251 now stores on every line created through the ledger door. The save goes through journalEdit to `ledgerRewrite` (ledgerDoor.ts:83), which does not run `canonicalEntryDimensions`. → After the edit, `lineLabel` reads the map first, so TransactionRow, Project profitability, rules and reports still show the old proje",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1272 src/components/purchases/ExpenseClaims.tsx:174 — When the \"who paid?\" form opens for a snapped receipt, the amount is filled by taking the locale-formatted `formatCurrency` text, keeping only `[\\d.,-]` and then deleting every comma. → In a workspace or browser using de-DE, fr-FR, es-ES, it-IT or nl-NL, €1.234,56 becomes \"1.23456\". The claim then opens and gets submitted with the wrong amount. → Fill the field from minor units directly, e.g. `minorToMajor(draft.amountCents, cur).toFixed(cur"
+          "text": "#1272 src/components/purchases/ExpenseClaims.tsx:174 — When the \"who paid?\" form opens for a snapped receipt, the amount is filled by taking the locale-formatted `formatCurrency` text, keeping only `[\\d.,-]` and then deleting every comma. → In a workspace or browser using de-DE, fr-FR, es-ES, it-IT or nl-NL, €1.234,56 becomes \"1.23456\". The claim then opens and gets submitted with the wrong amount. → Fill the field from minor units directly, e.g. `minorToMajor(draft.amountCents, cur).toFixed(cur",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1281 src/server/services/vendorUploadService.ts:119 — same-file check returns any earlier upload in 30 days, incl. one staff rejected → vendor re-sends a rejected bill, gets 200 \"received\" with old reference, nothing reaches inbox → skip status==='rejected' rows in the duplicate lookup, or answer \"this file was rejected\"."
+          "text": "#1281 src/server/services/vendorUploadService.ts:119 — same-file check returns any earlier upload in 30 days, incl. one staff rejected → vendor re-sends a rejected bill, gets 200 \"received\" with old reference, nothing reaches inbox → skip status==='rejected' rows in the duplicate lookup, or answer \"this file was rejected\".",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1293 src/lib/statementByEntity.ts:293 — \"not in this statement\" counts every posted payment of the contact regardless of date or direction (computeStatement filters both) → Jan–Mar entity PDF lists a June unapplied payment or an outgoing refund as \"applied to no document yet\", printed on a customer document → apply computeStatement's direction and date≤end filter first."
+          "text": "#1293 src/lib/statementByEntity.ts:293 — \"not in this statement\" counts every posted payment of the contact regardless of date or direction (computeStatement filters both) → Jan–Mar entity PDF lists a June unapplied payment or an outgoing refund as \"applied to no document yet\", printed on a customer document → apply computeStatement's direction and date≤end filter first.",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1044 src/server/routes/labelingRoutes.ts:41 — The anomaly scan calls `baseAbsoluteTotal(t)` without the workspace currency, so entries with no stored `baseAmountCents` are converted as if the books were in USD. Line 38 also adds a `|| \"USD\"` fallback. → In JPY or KWD books, a foreign-currency entry with no stored base amount is scaled 100x (or 10x) wrong, producing false outliers or missing real ones, and the amounts are shown in the book currency. → Pass `currency` to `baseAbsoluteTotal`, and "
+          "text": "#1044 src/server/routes/labelingRoutes.ts:41 — The anomaly scan calls `baseAbsoluteTotal(t)` without the workspace currency, so entries with no stored `baseAmountCents` are converted as if the books were in USD. Line 38 also adds a `|| \"USD\"` fallback. → In JPY or KWD books, a foreign-currency entry with no stored base amount is scaled 100x (or 10x) wrong, producing false outliers or missing real ones, and the amounts are shown in the book currency. → Pass `currency` to `baseAbsoluteTotal`, and ",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1054 src/lib/contactLikeness.ts:36 — Any shared name word counts as \"look alike\". Common words such as \"services\", \"consulting\", \"solutions\" or \"trading\" are not excluded. → Merging \"Acme Consulting\" into \"Beta Consulting\" shows no warning and needs no same-business confirmation. → Add generic business words to the ignored list, or require a distinctive word (not just any word longer than 1 letter)."
+          "text": "#1054 src/lib/contactLikeness.ts:36 — Any shared name word counts as \"look alike\". Common words such as \"services\", \"consulting\", \"solutions\" or \"trading\" are not excluded. → Merging \"Acme Consulting\" into \"Beta Consulting\" shows no warning and needs no same-business confirmation. → Add generic business words to the ignored list, or require a distinctive word (not just any word longer than 1 letter).",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1062 src/components/finance/CreditActionDialog.tsx:59 — The ×100 fix (MU-01) replaced fixed scaling with `target.currency || 'USD'`. The same pattern was added in Inventory, StockAdjust/Revalue, ReconciliationWizard, BudgetManager, ProjectsView and others. This breaks the repo rule against `|| 'USD'` fallbacks. → A record or workspace with no currency loaded (yen or dinar books) parses typed amounts with 2 decimals, so values are scaled 100x or 10x wrong. → Require the currency and block input "
+          "text": "#1062 src/components/finance/CreditActionDialog.tsx:59 — The ×100 fix (MU-01) replaced fixed scaling with `target.currency || 'USD'`. The same pattern was added in Inventory, StockAdjust/Revalue, ReconciliationWizard, BudgetManager, ProjectsView and others. This breaks the repo rule against `|| 'USD'` fallbacks. → A record or workspace with no currency loaded (yen or dinar books) parses typed amounts with 2 decimals, so values are scaled 100x or 10x wrong. → Require the currency and block input ",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1062 src/server/services/payRunService.ts:83 — The posting gate uses `String(workspace.currency || 'USD')`, so books with no currency set pass the \"USD only\" payroll check. → A workspace with no currency posts estimated US-table payroll into books whose currency is unknown. → Refuse when `workspace.currency` is missing."
+          "text": "#1062 src/server/services/payRunService.ts:83 — The posting gate uses `String(workspace.currency || 'USD')`, so books with no currency set pass the \"USD only\" payroll check. → A workspace with no currency posts estimated US-table payroll into books whose currency is unknown. → Refuse when `workspace.currency` is missing.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1070 src/lib/TransactionQueryEngine.ts:359 — Saved-view min/max bounds compare against `baseAbsoluteTotal(t as Transaction)` without the books' `currency`, even though `currency` is now available in options. `useLedgerComputation` also falls back to `|| 'USD'`. → In yen books, a USD entry with no `baseAmountCents` is sized as if the books were in dollars, so a view's \"min ¥5,000\" filter includes or drops it wrongly. → Call `baseAbsoluteTotal(t, currency)` and drop the USD fallback."
+          "text": "#1070 src/lib/TransactionQueryEngine.ts:359 — Saved-view min/max bounds compare against `baseAbsoluteTotal(t as Transaction)` without the books' `currency`, even though `currency` is now available in options. `useLedgerComputation` also falls back to `|| 'USD'`. → In yen books, a USD entry with no `baseAmountCents` is sized as if the books were in dollars, so a view's \"min ¥5,000\" filter includes or drops it wrongly. → Call `baseAbsoluteTotal(t, currency)` and drop the USD fallback.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1074 src/modules/integrity/TruthEngine.ts:111 — typed sum rounded to cents then scaled → KWD 1.234+1 = 2.230, 10/3 = 3.330 → round once at the currency's precision."
+          "text": "#1074 src/modules/integrity/TruthEngine.ts:111 — typed sum rounded to cents then scaled → KWD 1.234+1 = 2.230, 10/3 = 3.330 → round once at the currency's precision.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1075 src/components/intelligence/Copilot.tsx:72 — `currency || 'USD'` fallback (also FloDraftSteps.tsx:34 default 'USD' used for posting lines at :117, sandboxRoutes.ts:248, floDayPlan.ts:41) → before the workspace loads, Flo posting lines and day-plan amounts show in dollars → pass the real currency; show nothing until known."
+          "text": "#1075 src/components/intelligence/Copilot.tsx:72 — `currency || 'USD'` fallback (also FloDraftSteps.tsx:34 default 'USD' used for posting lines at :117, sandboxRoutes.ts:248, floDayPlan.ts:41) → before the workspace loads, Flo posting lines and day-plan amounts show in dollars → pass the real currency; show nothing until known.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1085 src/server/events/internalSubscribers.ts:250 — the approval subscriber listens only for invoice.created/updated/posted. journal.bulk with an invoice change carries approvalNotice but is emitted as journal.posted → if the immediate post-commit notify throws, or the process dies before it runs, the outbox retry/sweep never sends the approval request or decision notice → subscribe on '*' and act only when extractApprovalNotice(envelope) is non-null."
+          "text": "#1085 src/server/events/internalSubscribers.ts:250 — the approval subscriber listens only for invoice.created/updated/posted. journal.bulk with an invoice change carries approvalNotice but is emitted as journal.posted → if the immediate post-commit notify throws, or the process dies before it runs, the outbox retry/sweep never sends the approval request or decision notice → subscribe on '*' and act only when extractApprovalNotice(envelope) is non-null.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1094 src/services/ledgerPost/paymentPosting.ts:81 — reversal `|| 'USD'` and rate `|| 1`; chequePdf.ts:65 `payment.currency || 'USD'` → legacy payment reversed as USD at 1; ¥10,000 cheque prints $100.00 → use workspace currency or refuse."
+          "text": "#1094 src/services/ledgerPost/paymentPosting.ts:81 — reversal `|| 'USD'` and rate `|| 1`; chequePdf.ts:65 `payment.currency || 'USD'` → legacy payment reversed as USD at 1; ¥10,000 cheque prints $100.00 → use workspace currency or refuse.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1094 src/server/routes/logsUploadRoutes.ts:124 — dateOrder 'auto' refuses when all first parts ≤12 without checking second parts >12 → 1/13/2026 + 2/20/2026 refused 422 → resolve to US when any second part >12."
+          "text": "#1094 src/server/routes/logsUploadRoutes.ts:124 — dateOrder 'auto' refuses when all first parts ≤12 without checking second parts >12 → 1/13/2026 + 2/20/2026 refused 422 → resolve to US when any second part >12.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1097 src/server/integrations/stripeConnectService.ts:585 — `: 'USD'` fallback (also 405) → payout without currency posted as USD → quarantine/refuse."
+          "text": "#1097 src/server/integrations/stripeConnectService.ts:585 — `: 'USD'` fallback (also 405) → payout without currency posted as USD → quarantine/refuse.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1122 src/server/utils/retryWithBackoff.ts:90 (used by src/server/services/aiGateway.ts:86) — `budgetMs` only stops a retry from *starting* late; it does not limit how long the retried call runs, and each AI try may run up to 90 s (`EXTERNAL_TIMEOUT_MS.ai`). This contradicts the helper's own comment that a 60-second function is never overrun → Gemini answers 503 after ~28 s, a retry starts at ~28.5 s and runs past Vercel's 60 s limit, so the person gets a platform 504/crash instead of a clean \"A"
+          "text": "#1122 src/server/utils/retryWithBackoff.ts:90 (used by src/server/services/aiGateway.ts:86) — `budgetMs` only stops a retry from *starting* late; it does not limit how long the retried call runs, and each AI try may run up to 90 s (`EXTERNAL_TIMEOUT_MS.ai`). This contradicts the helper's own comment that a 60-second function is never overrun → Gemini answers 503 after ~28 s, a retry starts at ~28.5 s and runs past Vercel's 60 s limit, so the person gets a platform 504/crash instead of a clean \"A",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1127 src/server/services/fieldReencryption.ts:119 — When a re-encryption write fails for a reason other than the field changing mid-run, it goes into `failed` and is also counted in `concurrent`, because line 119 runs unconditionally → a database/commit error during `--apply` shows up as both a failure and a \"rotated concurrently\" document, and the counts the runbook's retire-the-old-key decision reads no longer add up → add `continue` after the `failed.push`, or only increment `concurrent` for"
+          "text": "#1127 src/server/services/fieldReencryption.ts:119 — When a re-encryption write fails for a reason other than the field changing mid-run, it goes into `failed` and is also counted in `concurrent`, because line 119 runs unconditionally → a database/commit error during `--apply` shows up as both a failure and a \"rotated concurrently\" document, and the counts the runbook's retire-the-old-key decision reads no longer add up → add `continue` after the `failed.push`, or only increment `concurrent` for",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1132 src/server/services/assistantTurnHandler.ts:187 — Only successful replies are stored for recovery (`reply()`). The 402 limit refusal (lines 187, 288), the 503 busy/unconfigured answers (190, 290, 293) and any reply over the 64 KB size check are never saved → if a phone locks during a turn the server refused, the browser polls `GET …/turn/:turnId` (404 each time) for about 4 minutes of active time, then shows a generic network error instead of the real refusal (\"out of AI credits\") → store "
+          "text": "#1132 src/server/services/assistantTurnHandler.ts:187 — Only successful replies are stored for recovery (`reply()`). The 402 limit refusal (lines 187, 288), the 503 busy/unconfigured answers (190, 290, 293) and any reply over the 64 KB size check are never saved → if a phone locks during a turn the server refused, the browser polls `GET …/turn/:turnId` (404 each time) for about 4 minutes of active time, then shows a generic network error instead of the real refusal (\"out of AI credits\") → store ",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1146 src/components/sales/InvoiceRecordPage.tsx:370 — Changing a draft invoice's date in place saves only `date`; `dueDate` (date + terms) stays as it was → moving a Net 30 draft from Dec 1 to Jan 15 leaves it due Dec 31, before its own invoice date → recompute `dueDate` from the terms, or at least refuse a due date earlier than the invoice date."
+          "text": "#1146 src/components/sales/InvoiceRecordPage.tsx:370 — Changing a draft invoice's date in place saves only `date`; `dueDate` (date + terms) stays as it was → moving a Net 30 draft from Dec 1 to Jan 15 leaves it due Dec 31, before its own invoice date → recompute `dueDate` from the terms, or at least refuse a due date earlier than the invoice date.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1168 src/server/services/subscriptionLifecycleService.ts:53 — `p.monthlyUsd * 100 === price.unit_amount` uses a fixed `* 100` (against the repo's money rule) and never checks `price.currency` → a non-USD Stripe price whose amount happens to match would be read as that plan → compare `price.currency === 'usd'` and convert with the currency's minor units."
+          "text": "#1168 src/server/services/subscriptionLifecycleService.ts:53 — `p.monthlyUsd * 100 === price.unit_amount` uses a fixed `* 100` (against the repo's money rule) and never checks `price.currency` → a non-USD Stripe price whose amount happens to match would be read as that plan → compare `price.currency === 'usd'` and convert with the currency's minor units.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1170 src/lib/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the \"Tax withheld by month\" chart with no warning → set `incomplete` (or show a note) when rows in other currencies are dropped."
+          "text": "#1170 src/lib/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the \"Tax withheld by month\" chart with no warning → set `incomplete` (or show a note) when rows in other currencies are dropped.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1171 src/server/routes/paymentRoutes.ts:201 — New `DEFAULT_PAYOUT_CURRENCY = env || 'USD'` is a USD fallback the money rule forbids → a workspace with no currency gets real Stripe transfers sent in USD → refuse the payout when the books' currency is missing."
+          "text": "#1171 src/server/routes/paymentRoutes.ts:201 — New `DEFAULT_PAYOUT_CURRENCY = env || 'USD'` is a USD fallback the money rule forbids → a workspace with no currency gets real Stripe transfers sent in USD → refuse the payout when the books' currency is missing.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1225 src/server/services/reconciliationWriteService.ts:338 — the merge `{ ...existingTxData, id: op.id, ...safeData }` puts the client's `op.data` after the stored id, and `op.data` is an open dict (`optionalDict`) that can carry an `id`. So the fix \"the rewritten entry keeps its own id\" does not hold → an `updateTransaction` op `{id:'A', data:{id:'B',…}}` makes the validator keep id 'B', and row A is rewritten carrying id 'B' → put `id: op.id` after `...safeData`, or `delete safeData.id` next "
+          "text": "#1225 src/server/services/reconciliationWriteService.ts:338 — the merge `{ ...existingTxData, id: op.id, ...safeData }` puts the client's `op.data` after the stored id, and `op.data` is an open dict (`optionalDict`) that can carry an `id`. So the fix \"the rewritten entry keeps its own id\" does not hold → an `updateTransaction` op `{id:'A', data:{id:'B',…}}` makes the validator keep id 'B', and row A is rewritten carrying id 'B' → put `id: op.id` after `...safeData`, or `delete safeData.id` next ",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1237 src/lib/receiptEmailParser.ts:218 — the e-mail's Date header is turned into a day with `toISOString()` (UTC) → a receipt sent \"Tue, 01 Dec 2026 00:30 +0200\" defaults to bill date 2026-11-30, possibly in the previous (closed) period → use the header's own offset or the workspace timezone (`formatTzDate`)."
+          "text": "#1237 src/lib/receiptEmailParser.ts:218 — the e-mail's Date header is turned into a day with `toISOString()` (UTC) → a receipt sent \"Tue, 01 Dec 2026 00:30 +0200\" defaults to bill date 2026-11-30, possibly in the previous (closed) period → use the header's own offset or the workspace timezone (`formatTzDate`).",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1276 src/lib/algorithms/receipt-capture.ts:153 — receipt with no stated currency is labelled with the book currency but parsed as two decimals → JPY book \"TOTAL 12.50\" shows JPY 1250; KWD shows KWD 1.250 → when no currency read, show without code or refuse."
+          "text": "#1276 src/lib/algorithms/receipt-capture.ts:153 — receipt with no stated currency is labelled with the book currency but parsed as two decimals → JPY book \"TOTAL 12.50\" shows JPY 1250; KWD shows KWD 1.250 → when no currency read, show without code or refuse.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1314 docs/security/authz-reviewed-coverage.json:~8990 — SEC-13(k) pin for initializeGuestDatabase says \"Independent review of this change requested\"; AI #1's post-merge audit (this issue) is that review → cite it in the pin."
+          "text": "#1314 docs/security/authz-reviewed-coverage.json:~8990 — SEC-13(k) pin for initializeGuestDatabase says \"Independent review of this change requested\"; AI #1's post-merge audit (this issue) is that review → cite it in the pin.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1314 docs/coordination/AI-6.md — #1298-1 still [~] though merged in #1314 → tick [x]."
+          "text": "#1314 docs/coordination/AI-6.md — #1298-1 still [~] though merged in #1314 → tick [x].",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1314 src/server/routes/sandboxRoutes.ts:~245 — `typeof workspace.currency === 'string' ? workspace.currency : 'USD'` (same as || 'USD') → refuse when no currency."
+          "text": "#1314 src/server/routes/sandboxRoutes.ts:~245 — `typeof workspace.currency === 'string' ? workspace.currency : 'USD'` (same as || 'USD') → refuse when no currency.",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1314 src/lib/guestDatabase.ts:55 — if initializeGuestDatabase throws before notifyGuestReady, views show \"Loading the sample company…\" forever → set an error state."
+          "text": "#1314 src/lib/guestDatabase.ts:55 — if initializeGuestDatabase throws before notifyGuestReady, views show \"Loading the sample company…\" forever → set an error state.",
+          "grade": "P3"
         }
       ]
     },
@@ -529,142 +603,170 @@
         {
           "id": "MA1",
           "checked": false,
-          "text": "MA1 · `workspace.removemember` on the workspace creator answers \"removed\", but the creator keeps full owner access · 80916f559 (18 Nov)"
+          "text": "MA1 · `workspace.removemember` on the workspace creator answers \"removed\", but the creator keeps full owner access · 80916f559 (18 Nov)",
+          "grade": "P1"
         },
         {
           "id": "MA4",
           "checked": false,
-          "text": "MA4 · `journal.batchupdate` un-posts any posted entry, reconciled ones included, by setting `metadata.isGhost` or `isYearEndClose`. The audit row says only \"Updated 1 transaction(s)\" · `metadata` in BATCH_FIELDS since #112; a variant of #1322 BU1 (BU1 strips `invoiceId`, this one sets the ghost/year-end flags)"
+          "text": "MA4 · `journal.batchupdate` un-posts any posted entry, reconciled ones included, by setting `metadata.isGhost` or `isYearEndClose`. The audit row says only \"Updated 1 transaction(s)\" · `metadata` in BATCH_FIELDS since #112; a variant of #1322 BU1 (BU1 strips `invoiceId`, this one sets the ghost/year-end flags)",
+          "grade": "P1"
         },
         {
           "id": "MA11",
           "checked": false,
-          "text": "MA11 · The lender package files every FX gain or loss as an asset. The default 8999 account drops out of the income statement and inflates total assets, and the certificate still says VERIFIED · #640 7ca902de7"
+          "text": "MA11 · The lender package files every FX gain or loss as an asset. The default 8999 account drops out of the income statement and inflates total assets, and the certificate still says VERIFIED · #640 7ca902de7",
+          "grade": "P1"
         },
         {
           "id": "MA20",
           "checked": false,
-          "text": "MA20 · `invoice.update` / `bill.update` (and `*.create`) accept a caller-sent `amountPaidCents`. A bookkeeper or a `write:transactions` key can mark an invoice paid with no payment, and the customer's real payment is then refused as an overpayment · #746 647229e6e (A8-005 guard only refuses *lowering* it)"
+          "text": "MA20 · `invoice.update` / `bill.update` (and `*.create`) accept a caller-sent `amountPaidCents`. A bookkeeper or a `write:transactions` key can mark an invoice paid with no payment, and the customer's real payment is then refused as an overpayment · #746 647229e6e (A8-005 guard only refuses *lowering* it)",
+          "grade": "P2"
         },
         {
           "id": "MA21",
           "checked": false,
-          "text": "MA21 · `estimate.status` has no stage rules except \"converted is final\". An accepted order can be declined and re-accepted, which unlocks the agreed deal for `record.save`, rewrites who accepted and when, and a declined order still delivers · #774 93401dd60 (17 Nov), lock from #822/#870"
+          "text": "MA21 · `estimate.status` has no stage rules except \"converted is final\". An accepted order can be declined and re-accepted, which unlocks the agreed deal for `record.save`, rewrites who accepted and when, and a declined order still delivers · #774 93401dd60 (17 Nov), lock from #822/#870",
+          "grade": "P2"
         },
         {
           "id": "MA18",
           "checked": false,
-          "text": "MA18 · A bookkeeper can't issue an invoice over a customer's credit limit, but can raise or remove the limit and then issue it · #719 786e8aa48"
+          "text": "MA18 · A bookkeeper can't issue an invoice over a customer's credit limit, but can raise or remove the limit and then issue it · #719 786e8aa48",
+          "grade": "P2"
         },
         {
           "id": "MA22",
           "checked": false,
-          "text": "MA22 · EG-4 \"block\" is owner-only, but the budgets it enforces are not. A blocked bookkeeper (or a `write:ledger` key) can raise the budget, label it out of enforcement, or delete it, and then post · kept by #767 173c8c111"
+          "text": "MA22 · EG-4 \"block\" is owner-only, but the budgets it enforces are not. A blocked bookkeeper (or a `write:ledger` key) can raise the budget, label it out of enforcement, or delete it, and then post · kept by #767 173c8c111",
+          "grade": "P2"
         },
         {
           "id": "MA23",
           "checked": false,
-          "text": "MA23 · `record.save` changes a stocked item's `standardCostCents` while standard costing is on. The next delivery relieves Inventory at the new standard, and the GL Inventory account goes negative with no variance entry · #1009 b94200347 added the guard to `inventoryitem.save` only"
+          "text": "MA23 · `record.save` changes a stocked item's `standardCostCents` while standard costing is on. The next delivery relieves Inventory at the new standard, and the GL Inventory account goes negative with no variance entry · #1009 b94200347 added the guard to `inventoryitem.save` only",
+          "grade": "P2"
         },
         {
           "id": "MA8",
           "checked": false,
-          "text": "MA8 · Vendor payout run: re-running a payout after its payment was voided sends the Stripe transfer anyway. The payment stays `void`, the bill is open, and nothing is booked for the money that left · replay branch from #640 7ca902de7; order swapped by #1094. (The first half, \"a failed transfer leaves the bill booked as paid\", is already in #1325's #1094 item. This one is the replay.)"
+          "text": "MA8 · Vendor payout run: re-running a payout after its payment was voided sends the Stripe transfer anyway. The payment stays `void`, the bill is open, and nothing is booked for the money that left · replay branch from #640 7ca902de7; order swapped by #1094. (The first half, \"a failed transfer leaves the bill booked as paid\", is already in #1325's #1094 item. This one is the replay.)",
+          "grade": "P2"
         },
         {
           "id": "BL1",
           "checked": false,
-          "text": "BL1 · A bank line can be matched to a void, draft, soft-deleted or ghost entry, on both the single-line and the batch path. The close checklist then counts it as matched while the money never reached the books · #891 51f0d3735 (21 Nov) added `cashMovementRefusal` with no postable test"
+          "text": "BL1 · A bank line can be matched to a void, draft, soft-deleted or ghost entry, on both the single-line and the batch path. The close checklist then counts it as matched while the money never reached the books · #891 51f0d3735 (21 Nov) added `cashMovementRefusal` with no postable test",
+          "grade": "P2"
         },
         {
           "id": "MA14",
           "checked": false,
-          "text": "MA14 · \"Set label\" on a selection fails for any cleared, reconciled or document entry, and one such entry makes the whole selection fail · #675 8302b0787 (EU-E2), against #685's guards"
+          "text": "MA14 · \"Set label\" on a selection fails for any cleared, reconciled or document entry, and one such entry makes the whole selection fail · #675 8302b0787 (EU-E2), against #685's guards",
+          "grade": "P2"
         },
         {
           "id": "MA15",
           "checked": false,
-          "text": "MA15 · \"Always do this for …\" saves a rule keyed on the first word of the bank text, so it catches PayPal, Zelle, Venmo, cheques, transfers and Google all at once, in both directions · #675 8302b0787 (EU-C3)"
+          "text": "MA15 · \"Always do this for …\" saves a rule keyed on the first word of the bank text, so it catches PayPal, Zelle, Venmo, cheques, transfers and Google all at once, in both directions · #675 8302b0787 (EU-C3)",
+          "grade": "P2"
         },
         {
           "id": "MA17",
           "checked": false,
-          "text": "MA17 · The Profit & Loss spreadsheet leaves out Cost of Goods Sold, so its lines don't add up to its own net income · since 8b6292cb4; #704 a16094d6e rewrote every row and kept the gap"
+          "text": "MA17 · The Profit & Loss spreadsheet leaves out Cost of Goods Sold, so its lines don't add up to its own net income · since 8b6292cb4; #704 a16094d6e rewrote every row and kept the gap",
+          "grade": "P2"
         },
         {
           "id": "MA2",
           "checked": false,
-          "text": "MA2 · The year-end archive silently drops earlier years' fixed assets, loans, employees, projects and tax rates · 7f80b7973 #623 (11 Nov)"
+          "text": "MA2 · The year-end archive silently drops earlier years' fixed assets, loans, employees, projects and tax rates · 7f80b7973 #623 (11 Nov)",
+          "grade": "P2"
         },
         {
           "id": "MA6",
           "checked": false,
-          "text": "MA6 · Self-proving eliminations still count a reversed intercompany entry, so `/consolidation/eliminate` says \"ready to consolidate\" while the books disagree by the full amount · #640 7ca902de7"
+          "text": "MA6 · Self-proving eliminations still count a reversed intercompany entry, so `/consolidation/eliminate` says \"ready to consolidate\" while the books disagree by the full amount · #640 7ca902de7",
+          "grade": "P2"
         },
         {
           "id": "MA7",
           "checked": false,
-          "text": "MA7 · The Consolidation screen runs the self-proving eliminations on the current workspace only, so every healthy intercompany transfer shows as \"1 discrepancy\" · #640 7ca902de7"
+          "text": "MA7 · The Consolidation screen runs the self-proving eliminations on the current workspace only, so every healthy intercompany transfer shows as \"1 discrepancy\" · #640 7ca902de7",
+          "grade": "P2"
         },
         {
           "id": "MA10",
           "checked": false,
-          "text": "MA10 · The lender-ready package fails for any past period once one invoice or bill was settled by a credit note or a bad-debt write-off · #640 (throw added in bcdd8ea7d)"
+          "text": "MA10 · The lender-ready package fails for any past period once one invoice or bill was settled by a credit note or a bad-debt write-off · #640 (throw added in bcdd8ea7d)",
+          "grade": "P2"
         },
         {
           "id": "MA13",
           "checked": false,
-          "text": "MA13 · Scheduled reports on a late send day are lost after a failed or missed run: retries stop at the end of the week or month, and nothing logs \"given up\" · #665 c123c4878"
+          "text": "MA13 · Scheduled reports on a late send day are lost after a failed or missed run: retries stop at the end of the week or month, and nothing logs \"given up\" · #665 c123c4878",
+          "grade": "P2"
         },
         {
           "id": "MA19",
           "checked": false,
-          "text": "MA19 · `creditnote.update` / `vendorcredit.update` accept a lower `remainingCents` with no application behind it · #746, #775 · _⚪ · Read_. [`documentPostService.ts:100-112`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/documentPostService.ts#L100-L112) doesn't list it, and [`documentPostService.ts:235-249`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/documentPostSer"
+          "text": "MA19 · `creditnote.update` / `vendorcredit.update` accept a lower `remainingCents` with no application behind it · #746, #775 · _⚪ · Read_. [`documentPostService.ts:100-112`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/documentPostService.ts#L100-L112) doesn't list it, and [`documentPostService.ts:235-249`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/documentPostSer",
+          "grade": "P3"
         },
         {
           "id": "CL1",
           "checked": false,
-          "text": "CL1 · An expense claim's `state`/`decidedBy` are client-written except while `submitted`, so a bookkeeper can create a claim already \"approved by\" the owner · #857 4674d294d · _⚪ · Repro (PG)_. `assertClaimDecision` ([`documentPostService.ts:141-172`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/documentPostService.ts#L141-L172)) returns unless the stored claim is `submitted`. Fix: on create, accept only draft/submitted and stamp `"
+          "text": "CL1 · An expense claim's `state`/`decidedBy` are client-written except while `submitted`, so a bookkeeper can create a claim already \"approved by\" the owner · #857 4674d294d · _⚪ · Repro (PG)_. `assertClaimDecision` ([`documentPostService.ts:141-172`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/documentPostService.ts#L141-L172)) returns unless the stored claim is `submitted`. Fix: on create, accept only draft/submitted and stamp `",
+          "grade": "P3"
         },
         {
           "id": "MA3",
           "checked": false,
-          "text": "MA3 · A filed US sales-tax return stores `currency` = the book currency while its figures are USD · #647 f8c72adff · _⚪_. [`taxReturnService.ts:206`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/taxReturnService.ts#L206) vs [`returnsByRegistration.ts:142-155`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/lib/tax/returnsByRegistration.ts#L142-L155). Fix: store `'USD'`."
+          "text": "MA3 · A filed US sales-tax return stores `currency` = the book currency while its figures are USD · #647 f8c72adff · _⚪_. [`taxReturnService.ts:206`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/taxReturnService.ts#L206) vs [`returnsByRegistration.ts:142-155`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/lib/tax/returnsByRegistration.ts#L142-L155). Fix: store `'USD'`.",
+          "grade": "P3"
         },
         {
           "id": "MA5",
           "checked": false,
-          "text": "MA5 · The DB balance trigger skips `metadata.isGhost` = `\"true\"`/`\"yes\"`/`\"1\"` (a string), but the projection does not · trigger 20261111120000 · _⚪ · Repro (PG)_. An insert with `isGhost:\"true\"` and lines +100000/−1 was accepted. Fix: use `jsonb_typeof(...) = 'boolean'` in `lf_enforce_balanced_ledger`."
+          "text": "MA5 · The DB balance trigger skips `metadata.isGhost` = `\"true\"`/`\"yes\"`/`\"1\"` (a string), but the projection does not · trigger 20261111120000 · _⚪ · Repro (PG)_. An insert with `isGhost:\"true\"` and lines +100000/−1 was accepted. Fix: use `jsonb_typeof(...) = 'boolean'` in `lf_enforce_balanced_ledger`.",
+          "grade": "P3"
         },
         {
           "id": "MA9",
           "checked": false,
-          "text": "MA9 · The payout \"fee\" is quoted but never collected or booked, and the button prints it in USD · #640 · _⚪_. [`PaymentRunDialog.tsx:93-96`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/components/purchases/PaymentRunDialog.tsx#L93-L96); `/payments/volume-summary` still counts it ([`paymentVolumeFee.ts:136-141`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/lib/paymentVolumeFee.ts#L136-L141)). Fix: u"
+          "text": "MA9 · The payout \"fee\" is quoted but never collected or booked, and the button prints it in USD · #640 · _⚪_. [`PaymentRunDialog.tsx:93-96`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/components/purchases/PaymentRunDialog.tsx#L93-L96); `/payments/volume-summary` still counts it ([`paymentVolumeFee.ts:136-141`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/lib/paymentVolumeFee.ts#L136-L141)). Fix: u",
+          "grade": "P3"
         },
         {
           "id": "MA12",
           "checked": false,
-          "text": "MA12 · The automation trust metrics read flags nothing writes (`editedByHuman`, `acceptedUnchanged`, `suggestedAccountId`: 0 writers) · #640 · _⚪_. The no-touch rate in [`practiceService.ts:37-56`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/practiceService.ts#L37-L56) ignores the posted-versus-suggested account. Fix: stamp the flags when posting from a suggestion."
+          "text": "MA12 · The automation trust metrics read flags nothing writes (`editedByHuman`, `acceptedUnchanged`, `suggestedAccountId`: 0 writers) · #640 · _⚪_. The no-touch rate in [`practiceService.ts:37-56`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/practiceService.ts#L37-L56) ignores the posted-versus-suggested account. Fix: stamp the flags when posting from a suggestion.",
+          "grade": "P3"
         },
         {
           "id": "MA16",
           "checked": false,
-          "text": "MA16 · Unsaved-form drafts are keyed per browser and workspace, not per person · #675 · _⚪_. [`useFormDraft.tsx:13`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/hooks/useFormDraft.tsx#L13). Fix: add the uid to the key and clear drafts on any sign-out."
+          "text": "MA16 · Unsaved-form drafts are keyed per browser and workspace, not per person · #675 · _⚪_. [`useFormDraft.tsx:13`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/hooks/useFormDraft.tsx#L13). Fix: add the uid to the key and clear drafts on any sign-out.",
+          "grade": "P3"
         },
         {
           "id": "UB1",
           "checked": false,
-          "text": "UB1 · Usage charges are a read-modify-write on a stale snapshot · pre-existing, moved by c16c493f4 · _⚪_. [`usageBilling.ts:56-61`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/usageBilling.ts#L56-L61); `billingCompute` already uses `FieldValue.increment` ([`billingCompute.ts:90-91`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/commands/billingCompute.ts#L90-L91)). Only the te"
+          "text": "UB1 · Usage charges are a read-modify-write on a stale snapshot · pre-existing, moved by c16c493f4 · _⚪_. [`usageBilling.ts:56-61`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/usageBilling.ts#L56-L61); `billingCompute` already uses `FieldValue.increment` ([`billingCompute.ts:90-91`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/commands/billingCompute.ts#L90-L91)). Only the te",
+          "grade": "P3"
         },
         {
           "id": "FX2",
           "checked": false,
-          "text": "FX2 · The \"books are empty\" check for a currency change misses `fixedAssets`, `employees`, `projects` and the shared `documents` rows · #841/#862 · _⚪_. [`workspaceSettingsPanel.ts:81-86`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/commands/workspaceSettingsPanel.ts#L81-L86)."
+          "text": "FX2 · The \"books are empty\" check for a currency change misses `fixedAssets`, `employees`, `projects` and the shared `documents` rows · #841/#862 · _⚪_. [`workspaceSettingsPanel.ts:81-86`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/commands/workspaceSettingsPanel.ts#L81-L86).",
+          "grade": "P3"
         },
         {
           "id": "LN1",
           "checked": false,
-          "text": "LN1 · `record.save` on `loans` has no guard, so the instalment list `loan.payment` keeps unique can be rewritten · _⚪ · Read_. [`plainRecordGuards.ts:34-72`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/commands/plainRecordGuards.ts#L34-L72) vs [`loansCommands.ts:37-51`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/extensions/loans/loansCommands.ts#L37-L51). Fix: add a `loans` branch that loc"
+          "text": "LN1 · `record.save` on `loans` has no guard, so the instalment list `loan.payment` keeps unique can be rewritten · _⚪ · Read_. [`plainRecordGuards.ts:34-72`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/commands/plainRecordGuards.ts#L34-L72) vs [`loansCommands.ts:37-51`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/extensions/loans/loansCommands.ts#L37-L51). Fix: add a `loans` branch that loc",
+          "grade": "P3"
         }
       ]
     },
@@ -676,52 +778,62 @@
         {
           "id": "PT1",
           "checked": false,
-          "text": "PT1 · Settings → Payment terms can never be saved by a signed-in user: the screen sends a list, but the server schema only accepts one number · screen #489 cca1a77bc (2 Nov), schema #767 173c8c111 (17 Nov)"
+          "text": "PT1 · Settings → Payment terms can never be saved by a signed-in user: the screen sends a list, but the server schema only accepts one number · screen #489 cca1a77bc (2 Nov), schema #767 173c8c111 (17 Nov)",
+          "grade": "P1"
         },
         {
           "id": "NL1",
           "checked": false,
-          "text": "NL1 · Typed amounts lose everything after a comma: \"Received $12,000\" becomes $12.00, \"Paid 1,250 for rent\" becomes $1.00, \"Paid 12,50\" becomes 12.00 · the behaviour dates from 6c0dc012e (Jul); W5's Sonar rewrite 24c970b8d (9 Nov) moved it into `firstAmountText` and kept it, and 22e2e5b7f (29 Nov) only widened the decimals. Not in #1081 PR-061 (that one was the currency hand-off)"
+          "text": "NL1 · Typed amounts lose everything after a comma: \"Received $12,000\" becomes $12.00, \"Paid 1,250 for rent\" becomes $1.00, \"Paid 12,50\" becomes 12.00 · the behaviour dates from 6c0dc012e (Jul); W5's Sonar rewrite 24c970b8d (9 Nov) moved it into `firstAmountText` and kept it, and 22e2e5b7f (29 Nov) only widened the decimals. Not in #1081 PR-061 (that one was the currency hand-off)",
+          "grade": "P2"
         },
         {
           "id": "CC1",
           "checked": false,
-          "text": "CC1 · The corporate-card CSV import reads a decimal comma as a thousands separator: \"412,50\" is booked as 41,250.00 · 23f969175 (23 Oct, A-132; on main before this window). Not #1081 PR-051 (that one was the `toFixed(2)` round trip at line 238)"
+          "text": "CC1 · The corporate-card CSV import reads a decimal comma as a thousands separator: \"412,50\" is booked as 41,250.00 · 23f969175 (23 Oct, A-132; on main before this window). Not #1081 PR-051 (that one was the `toFixed(2)` round trip at line 238)",
+          "grade": "P2"
         },
         {
           "id": "AF1",
           "checked": false,
-          "text": "AF1 · The decimal-comma rule only knows two-decimal currencies, so a three-decimal amount like TND/KWD \"12,500\" (twelve and a half) is read as 12,500 units · #438 cc286ac46 (28 Oct)"
+          "text": "AF1 · The decimal-comma rule only knows two-decimal currencies, so a three-decimal amount like TND/KWD \"12,500\" (twelve and a half) is read as 12,500 units · #438 cc286ac46 (28 Oct)",
+          "grade": "P2"
         },
         {
           "id": "ME1",
           "checked": false,
-          "text": "ME1 · Quick entry refuses ordinary sentences because any three-letter word next to a number is read as a currency code: \"Paid 20 top up\", \"Spent 30 all day parking\", \"Bought 2 cup of coffee for $8\" · #431 a7c203852 (28 Oct)"
+          "text": "ME1 · Quick entry refuses ordinary sentences because any three-letter word next to a number is read as a currency code: \"Paid 20 top up\", \"Spent 30 all day parking\", \"Bought 2 cup of coffee for $8\" · #431 a7c203852 (28 Oct)",
+          "grade": "P2"
         },
         {
           "id": "PP1",
           "checked": false,
-          "text": "PP1 · Project profitability shows an archived project's activity under its raw id (\"proj_1\") instead of its name · b948967af (8 Nov, #547 follow-up \"preserve archived status\")"
+          "text": "PP1 · Project profitability shows an archived project's activity under its raw id (\"proj_1\") instead of its name · b948967af (8 Nov, #547 follow-up \"preserve archived status\")",
+          "grade": "P2"
         },
         {
           "id": "MN1",
           "checked": false,
-          "text": "MN1 · The payee-name cleanup deletes brand words that contain a digit: \"3M COMPANY\" → \"Company\", \"24 HOUR FITNESS\" → \"Hour Fitness\", \"A1 AUTO PARTS\" → \"Auto Parts\" · a3c227bf2 (6 Oct, before this window); W5's Sonar rewrite 432cae334 (9 Nov) rewrote line 41 as an equivalent lookahead · _⚪ · Repro (`tsx`, `cleanMerchantName`)_. The \"codes with digits\" pattern ([`merchantNames.ts:41`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/lib/merchantNames.ts"
+          "text": "MN1 · The payee-name cleanup deletes brand words that contain a digit: \"3M COMPANY\" → \"Company\", \"24 HOUR FITNESS\" → \"Hour Fitness\", \"A1 AUTO PARTS\" → \"Auto Parts\" · a3c227bf2 (6 Oct, before this window); W5's Sonar rewrite 432cae334 (9 Nov) rewrote line 41 as an equivalent lookahead · _⚪ · Repro (`tsx`, `cleanMerchantName`)_. The \"codes with digits\" pattern ([`merchantNames.ts:41`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/lib/merchantNames.ts",
+          "grade": "P3"
         },
         {
           "id": "PL1",
           "checked": false,
-          "text": "PL1 · Plaid sync falls back to USD when the workspace has no currency · #439 ec8962780 (29 Oct), AU-1 2e75c5de8 (31 Oct) · _⚪ · Read_. [`plaidRoutes.ts:114`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/routes/plaidRoutes.ts#L114), [`:364`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/routes/plaidRoutes.ts#L364), [`plaidWebhookRoutes.ts:94`](https://github.com/shmuelbiller1/ledgerflow/"
+          "text": "PL1 · Plaid sync falls back to USD when the workspace has no currency · #439 ec8962780 (29 Oct), AU-1 2e75c5de8 (31 Oct) · _⚪ · Read_. [`plaidRoutes.ts:114`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/routes/plaidRoutes.ts#L114), [`:364`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/routes/plaidRoutes.ts#L364), [`plaidWebhookRoutes.ts:94`](https://github.com/shmuelbiller1/ledgerflow/",
+          "grade": "P3"
         },
         {
           "id": "PL2",
           "checked": false,
-          "text": "PL2 · Plaid webhook verification keys are cached for the life of the process, and `expired_at` is checked only on the first fetch · AU-1 2e75c5de8 (31 Oct) · _⚪ · Read_. [`plaidWebhookRoutes.ts:20`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/routes/plaidWebhookRoutes.ts#L20), [`:32-46`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/routes/plaidWebhookRoutes.ts#L32-L46). On a long-live"
+          "text": "PL2 · Plaid webhook verification keys are cached for the life of the process, and `expired_at` is checked only on the first fetch · AU-1 2e75c5de8 (31 Oct) · _⚪ · Read_. [`plaidWebhookRoutes.ts:20`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/routes/plaidWebhookRoutes.ts#L20), [`:32-46`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/routes/plaidWebhookRoutes.ts#L32-L46). On a long-live",
+          "grade": "P3"
         },
         {
           "id": "FL1",
           "checked": false,
-          "text": "FL1 · The nightly flaky-test report calls a test that passed on retry \"Broken (failed in every run)\" · a093e6f95 (F-32, dated 19 Oct, merged in this window) · _⚪ · Read_. CI runs Playwright with `retries: 2` ([`playwright.config.ts:8`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/playwright.config.ts#L8)), and the nightly job runs on CI ([`nightly-stability.yml:39`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854"
+          "text": "FL1 · The nightly flaky-test report calls a test that passed on retry \"Broken (failed in every run)\" · a093e6f95 (F-32, dated 19 Oct, merged in this window) · _⚪ · Read_. CI runs Playwright with `retries: 2` ([`playwright.config.ts:8`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/playwright.config.ts#L8)), and the nightly job runs on CI ([`nightly-stability.yml:39`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854",
+          "grade": "P3"
         }
       ]
     },
@@ -733,217 +845,260 @@
         {
           "id": "P0",
           "checked": false,
-          "text": "P0.1 Put Estimates & Quotes in the ordinary Sales workflow with a clearly labeled Estimates tab or equivalent directly visible entry, no Pro mode necessary when module enabled. Reuse existing screen, data and route; preserve bookmarks, deep links, back navigation and module settings."
+          "text": "P0.1 Put Estimates & Quotes in the ordinary Sales workflow with a clearly labeled Estimates tab or equivalent directly visible entry, no Pro mode necessary when module enabled. Reuse existing screen, data and route; preserve bookmarks, deep links, back navigation and module settings.",
+          "grade": "P0"
         },
         {
           "id": "P0",
           "checked": false,
-          "text": "P0.2 Make New Estimate, edit, send/preview, accept/order and Convert to invoice obvious; use understandable labels rather than only icons or “Convert”. Make the resulting draft invoice easy to open and edit. Existing estimate remains linked; no retyping, no silent posting."
+          "text": "P0.2 Make New Estimate, edit, send/preview, accept/order and Convert to invoice obvious; use understandable labels rather than only icons or “Convert”. Make the resulting draft invoice easy to open and edit. Existing estimate remains linked; no retyping, no silent posting.",
+          "grade": "P0"
         },
         {
           "id": "P0",
           "checked": false,
-          "text": "P0.3 Add end-to-end fresh-account browser journey starting from ordinary Sales (not direct hash or mounting only the component), create estimate, convert to draft, open invoice, verify customer/lines/quantity/amount/currency/link. Exercise existing order/partial invoicing too. Preserve legitimate permissions."
+          "text": "P0.3 Add end-to-end fresh-account browser journey starting from ordinary Sales (not direct hash or mounting only the component), create estimate, convert to draft, open invoice, verify customer/lines/quantity/amount/currency/link. Exercise existing order/partial invoicing too. Preserve legitimate permissions.",
+          "grade": "P0"
         },
         {
           "id": "P0",
           "checked": false,
-          "text": "P0.4 Audit existing conversion's separate invoice-create and estimate-status writes, retries/double clicks/concurrency, missing currency fallback, expiry/declined states and permission checks. Do not simply add a new UI wrapper that preserves duplicate-invoice risk. If still present, fix via one atomic, idempotent command and targeted tests; mark STRONG REVIEW, coordinate accounting owner. Separate PR if needed."
+          "text": "P0.4 Audit existing conversion's separate invoice-create and estimate-status writes, retries/double clicks/concurrency, missing currency fallback, expiry/declined states and permission checks. Do not simply add a new UI wrapper that preserves duplicate-invoice risk. If still present, fix via one atomic, idempotent command and targeted tests; mark STRONG REVIEW, coordinate accounting owner. Separate PR if needed.",
+          "grade": "P0"
         },
         {
           "id": "P0",
           "checked": false,
-          "text": "P0.5 Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic foreground/background pairs instead of ad hoc hardcoded white/black."
+          "text": "P0.5 Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic foreground/background pairs instead of ad hoc hardcoded white/black.",
+          "grade": "P0"
         },
         {
           "id": "P0",
           "checked": false,
-          "text": "P0.6 Make InlineEdit / RecordInlineField visibly editable without hover (consistent unobtrusive pencil/border/underline or equivalent), including touch; read-only display remains noninteractive. Preserve keyboard, save/retry, validation, focus and layout."
+          "text": "P0.6 Make InlineEdit / RecordInlineField visibly editable without hover (consistent unobtrusive pencil/border/underline or equivalent), including touch; read-only display remains noninteractive. Preserve keyboard, save/retry, validation, focus and layout.",
+          "grade": "P0"
         },
         {
           "id": "P0",
           "checked": false,
-          "text": "P0.7 Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preserve file limits, ticket/attachment retry and workspace isolation. Test actual visible activation, not only setInputFiles."
+          "text": "P0.7 Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preserve file limits, ticket/attachment retry and workspace isolation. Test actual visible activation, not only setInputFiles.",
+          "grade": "P0"
         },
         {
           "id": "P1",
           "checked": false,
-          "text": "P1.1 Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc.; extract shared base if necessary)."
+          "text": "P1.1 Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc.; extract shared base if necessary).",
+          "grade": "P1"
         },
         {
           "id": "P1",
           "checked": false,
-          "text": "P1.2 Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules."
+          "text": "P1.2 Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules.",
+          "grade": "P1"
         },
         {
           "id": "P1",
           "checked": false,
-          "text": "P1.3 Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn every text link into a heavy filled button."
+          "text": "P1.3 Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn every text link into a heavy filled button.",
+          "grade": "P1"
         },
         {
           "id": "P1",
           "checked": false,
-          "text": "P1.4 Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color alone."
+          "text": "P1.4 Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color alone.",
+          "grade": "P1"
         },
         {
           "id": "P1",
           "checked": false,
-          "text": "P1.5 Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable."
+          "text": "P1.5 Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable.",
+          "grade": "P1"
         },
         {
           "id": "P1",
           "checked": false,
-          "text": "P1.6 Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX button tags."
+          "text": "P1.6 Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX button tags.",
+          "grade": "P1"
         },
         {
           "id": "P1",
           "checked": false,
-          "text": "P1.7 Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors, custom state styles, potential plain-text affordance, visibility gates and exception reason. Dynamic styles require rendered verification; scanner findings are candidates not proof."
+          "text": "P1.7 Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors, custom state styles, potential plain-text affordance, visibility gates and exception reason. Dynamic styles require rendered verification; scanner findings are candidates not proof.",
+          "grade": "P1"
         },
         {
           "id": "P1",
           "checked": false,
-          "text": "P1.8 Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances."
+          "text": "P1.8 Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances.",
+          "grade": "P1"
         },
         {
           "id": "P1",
           "checked": false,
-          "text": "P1.9 Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button."
+          "text": "P1.9 Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button.",
+          "grade": "P1"
         },
         {
           "id": "P1",
           "checked": false,
-          "text": "P1.10 Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with owner/reason. Reduce existing baseline, never silently expand it or suppress real failures."
+          "text": "P1.10 Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with owner/reason. Reduce existing baseline, never silently expand it or suppress real failures.",
+          "grade": "P1"
         },
         {
           "id": "P1",
           "checked": false,
-          "text": "P1.11 Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget increases."
+          "text": "P1.11 Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget increases.",
+          "grade": "P1"
         },
         {
           "id": "P2",
           "checked": false,
-          "text": "P2.1 Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands."
+          "text": "P2.1 Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands.",
+          "grade": "P2"
         },
         {
           "id": "P2",
           "checked": false,
-          "text": "P2.2 Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata."
+          "text": "P2.2 Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata.",
+          "grade": "P2"
         },
         {
           "id": "P2",
           "checked": false,
-          "text": "P2.3 Map ordinary features into logical business areas: Sales (invoices, estimates, orders, customers, credits, payments); Purchases (bills, vendors, POs, vendor credits, expenses); Banking (accounts, imports, matching, transfers), plus other appropriate areas. These are examples, not instructions to expose unavailable or unauthorized functions."
+          "text": "P2.3 Map ordinary features into logical business areas: Sales (invoices, estimates, orders, customers, credits, payments); Purchases (bills, vendors, POs, vendor credits, expenses); Banking (accounts, imports, matching, transfers), plus other appropriate areas. These are examples, not instructions to expose unavailable or unauthorized functions.",
+          "grade": "P2"
         },
         {
           "id": "P2",
           "checked": false,
-          "text": "P2.4 Ensure every enabled everyday feature is reachable from its natural area without Pro mode, exact-name knowledge or a hidden hover. Keep All tools complete for permitted enabled tools and explain disabled modules. Don't overcrowd the main sidebar."
+          "text": "P2.4 Ensure every enabled everyday feature is reachable from its natural area without Pro mode, exact-name knowledge or a hidden hover. Keep All tools complete for permitted enabled tools and explain disabled modules. Don't overcrowd the main sidebar.",
+          "grade": "P2"
         },
         {
           "id": "P2",
           "checked": false,
-          "text": "P2.5 Preserve existing drag/reorder, saved layouts, bookmarks/pins and per-device preferences; make available tools discoverable before customization. Add clear “add to my shortcuts”/pin from the catalog, suggestions and relevant screens using existing pin mechanisms."
+          "text": "P2.5 Preserve existing drag/reorder, saved layouts, bookmarks/pins and per-device preferences; make available tools discoverable before customization. Add clear “add to my shortcuts”/pin from the catalog, suggestions and relevant screens using existing pin mechanisms.",
+          "grade": "P2"
         },
         {
           "id": "P2",
           "checked": false,
-          "text": "P2.6 Provide understandable paths/breadcrumbs and clear next actions across related screens, with back/return-to-record behavior and no duplicate implementations. Test mobile and RTL navigation."
+          "text": "P2.6 Provide understandable paths/breadcrumbs and clear next actions across related screens, with back/return-to-record behavior and no duplicate implementations. Test mobile and RTL navigation.",
+          "grade": "P2"
         },
         {
           "id": "P2",
           "checked": false,
-          "text": "P2.7 Create or extend one shared local feature-search matcher: normalized text, synonyms, token matching, typo tolerance, relevant context, deterministic ranked results, English/Hebrew. Examples estimates/quotes/proposals, bank matching/reconciliation, customer owes me money/receivables. Reuse existing search helpers where appropriate; no external API required."
+          "text": "P2.7 Create or extend one shared local feature-search matcher: normalized text, synonyms, token matching, typo tolerance, relevant context, deterministic ranked results, English/Hebrew. Examples estimates/quotes/proposals, bank matching/reconciliation, customer owes me money/receivables. Reuse existing search helpers where appropriate; no external API required.",
+          "grade": "P2"
         },
         {
           "id": "P2",
           "checked": false,
-          "text": "P2.8 Reuse matcher in All tools, command palette, support feedback and Flo navigation where appropriate; don't add separate competing search catalogs. Flo uses same vetted destinations and policy."
+          "text": "P2.8 Reuse matcher in All tools, command palette, support feedback and Flo navigation where appropriate; don't add separate competing search catalogs. Flo uses same vetted destinations and policy.",
+          "grade": "P2"
         },
         {
           "id": "P2",
           "checked": false,
-          "text": "P2.9 Match permissions/modules at query and click time, distinguish unavailable/disabled/permission-limited from missing; explain how authorized users enable a module or request access. Never disclose restricted record data, bypass roles, auto-enable modules or execute mutations."
+          "text": "P2.9 Match permissions/modules at query and click time, distinguish unavailable/disabled/permission-limited from missing; explain how authorized users enable a module or request access. Never disclose restricted record data, bypass roles, auto-enable modules or execute mutations.",
+          "grade": "P2"
         },
         {
           "id": "P2",
           "checked": false,
-          "text": "P2.10 Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog entries and paths checked against registries."
+          "text": "P2.10 Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog entries and paths checked against registries.",
+          "grade": "P2"
         },
         {
           "id": "P3",
           "checked": false,
-          "text": "P3.1 Extend existing FeedbackWidget: when a customer types a missing-feature report/question (or strong “cannot find” intent), debounce local matching and show a few relevant “You may be looking for…” suggestions before send."
+          "text": "P3.1 Extend existing FeedbackWidget: when a customer types a missing-feature report/question (or strong “cannot find” intent), debounce local matching and show a few relevant “You may be looking for…” suggestions before send.",
+          "grade": "P3"
         },
         {
           "id": "P3",
           "checked": false,
-          "text": "P3.2 Each suggestion has a plain-language description, actual destination and explicit Open feature / Add to my shortcuts controls. “Estimate to invoice” should find Estimates, not merely invoice list. Never generate arbitrary URLs or auto-run a command."
+          "text": "P3.2 Each suggestion has a plain-language description, actual destination and explicit Open feature / Add to my shortcuts controls. “Estimate to invoice” should find Estimates, not merely invoice list. Never generate arbitrary URLs or auto-run a command.",
+          "grade": "P3"
         },
         {
           "id": "P3",
           "checked": false,
-          "text": "P3.3 Handle disabled module, permission restriction, partial feature and no reliable match truthfully; don't claim every keyword match resolves the user's request. Do not block submission or automatically close/dismiss tickets."
+          "text": "P3.3 Handle disabled module, permission restriction, partial feature and no reliable match truthfully; don't claim every keyword match resolves the user's request. Do not block submission or automatically close/dismiss tickets.",
+          "grade": "P3"
         },
         {
           "id": "P3",
           "checked": false,
-          "text": "P3.4 Preserve unsent text, category, screenshot and existing attachment state if customer follows a suggestion and returns. Respect unsaved-change guard, saved-ticket retry, workspace/user changes and accessible focus. Never carry draft into another user's/workspace's context."
+          "text": "P3.4 Preserve unsent text, category, screenshot and existing attachment state if customer follows a suggestion and returns. Respect unsaved-change guard, saved-ticket retry, workspace/user changes and accessible focus. Never carry draft into another user's/workspace's context.",
+          "grade": "P3"
         },
         {
           "id": "P3",
           "checked": false,
-          "text": "P3.5 Keep typed feedback local for matching; do not send drafts/screenshots/customer records to external AI or analytics. If optional discovery metrics are added, only privacy-reviewed feature IDs/counts/outcomes with appropriate scope/consent; do not invent tracking infrastructure unnecessarily."
+          "text": "P3.5 Keep typed feedback local for matching; do not send drafts/screenshots/customer records to external AI or analytics. If optional discovery metrics are added, only privacy-reviewed feature IDs/counts/outcomes with appropriate scope/consent; do not invent tracking infrastructure unnecessarily.",
+          "grade": "P3"
         },
         {
           "id": "P3",
           "checked": false,
-          "text": "P3.6 Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error."
+          "text": "P3.6 Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error.",
+          "grade": "P3"
         },
         {
           "id": "P3",
           "checked": false,
-          "text": "P3.7 Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls."
+          "text": "P3.7 Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls.",
+          "grade": "P3"
         },
         {
           "id": "P4",
           "checked": false,
-          "text": "P4.1 Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance."
+          "text": "P4.1 Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance.",
+          "grade": "P3"
         },
         {
           "id": "P4",
           "checked": false,
-          "text": "P4.2 Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions."
+          "text": "P4.2 Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions.",
+          "grade": "P3"
         },
         {
           "id": "P4",
           "checked": false,
-          "text": "P4.3 Fresh user journeys using visible UI only: estimate to invoice to payment; partial payment/bank reconciliation; vendor bill/upload/payment; correct entry; customer statement; find an old transaction; find an unfamiliar enabled tool; report missing feature. Record blocked steps, confusing labels, clicks and improvements. Do not mark complete from direct-route/unit tests alone."
+          "text": "P4.3 Fresh user journeys using visible UI only: estimate to invoice to payment; partial payment/bank reconciliation; vendor bill/upload/payment; correct entry; customer statement; find an old transaction; find an unfamiliar enabled tool; report missing feature. Record blocked steps, confusing labels, clicks and improvements. Do not mark complete from direct-route/unit tests alone.",
+          "grade": "P3"
         },
         {
           "id": "P4",
           "checked": false,
-          "text": "P4.4 Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening."
+          "text": "P4.4 Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening.",
+          "grade": "P3"
         },
         {
           "id": "P4",
           "checked": false,
-          "text": "P4.5 Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up."
+          "text": "P4.5 Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up.",
+          "grade": "P3"
         },
         {
           "id": "P4",
           "checked": false,
-          "text": "P4.6 Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green test."
+          "text": "P4.6 Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green test.",
+          "grade": "P3"
         },
         {
           "id": "P4",
           "checked": false,
-          "text": "P4.7 Independent review of central primitives, navigation permission boundaries, conversion accounting changes and visual/customer experience. Owner/tester acceptance of original estimates, unreadable selection, plain-text actions and feedback upload complaints."
+          "text": "P4.7 Independent review of central primitives, navigation permission boundaries, conversion accounting changes and visual/customer experience. Owner/tester acceptance of original estimates, unreadable selection, plain-text actions and feedback upload complaints.",
+          "grade": "P3"
         },
         {
           "id": "P4",
           "checked": false,
-          "text": "P4.8 Close only when every checklist item is evidenced or explicitly deferred by owner with a linked issue. A real blocker remains unchecked; do not mark a partially implemented feature done."
+          "text": "P4.8 Close only when every checklist item is evidenced or explicitly deferred by owner with a linked issue. A real blocker remains unchecked; do not mark a partially implemented feature done.",
+          "grade": "P3"
         }
       ]
     },
@@ -1408,322 +1563,386 @@
         {
           "id": null,
           "checked": true,
-          "text": "[PR-034](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L553) · Money movement · `src/server/routes/paymentRoutes.ts:285-345` · `POST /payments/payout-run` creates the live Stripe transfer (`stripe.transfers.create`, `:309`) before `createPaymentIdempotent` validates and books the payment (`:311`). ✅ fixed in PR #1094"
+          "text": "[PR-034](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L553) · Money movement · `src/server/routes/paymentRoutes.ts:285-345` · `POST /payments/payout-run` creates the live Stripe transfer (`stripe.transfers.create`, `:309`) before `createPaymentIdempotent` validates and books the payment (`:311`). ✅ fixed in PR #1094",
+          "grade": "P1"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-035](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L582) · Security (access) · `src/server/routes/workspaceApiRoutes.ts:105-189` · `GET /api/v1/workspaces/:id/export` (and `/api/workspaces/:id/export`) checks only membership (`authorizeWorkspace`, any role). ✅ fixed in PR #1094"
+          "text": "[PR-035](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L582) · Security (access) · `src/server/routes/workspaceApiRoutes.ts:105-189` · `GET /api/v1/workspaces/:id/export` (and `/api/workspaces/:id/export`) checks only membership (`authorizeWorkspace`, any role). ✅ fixed in PR #1094",
+          "grade": "P1"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-057](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1121) 💱 · Payments · `src/lib/paymentRun.ts:84` · The payment-run bank file (\"Pay and download bank file\", which online banking imports) writes each amount with two decimals beside the workspace currency. ✅ fixed in PR #1094"
+          "text": "[PR-057](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1121) 💱 · Payments · `src/lib/paymentRun.ts:84` · The payment-run bank file (\"Pay and download bank file\", which online banking imports) writes each amount with two decimals beside the workspace currency. ✅ fixed in PR #1094",
+          "grade": "P1"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-001](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L99) · Sales tax · `src/lib/tax/usExemptionCertificates.ts:95-98` · The SST member list includes LA and MS (not members) and TN (associate only), and leaves out GA and UT (full members). ✅ fixed in PR #1094"
+          "text": "[PR-001](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L99) · Sales tax · `src/lib/tax/usExemptionCertificates.ts:95-98` · The SST member list includes LA and MS (not members) and TN (associate only), and leaves out GA and UT (full members). ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-013](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L177) · Canada tax · `src/lib/tax/caFilingCalendar.ts:70-90` · QST bands use $1.2M where Revenu Québec uses $1.5M, and the annual due date is \"four months after year end\" where Revenu Québec says three months. ✅ fixed in PR #1094"
+          "text": "[PR-013](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L177) · Canada tax · `src/lib/tax/caFilingCalendar.ts:70-90` · QST bands use $1.2M where Revenu Québec uses $1.5M, and the annual due date is \"four months after year end\" where Revenu Québec says three months. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-015](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L203) · Reports · `src/server/reports/itemReports.ts:114` · Sales by Item adds `line.amountCents` as entered. On a tax-inclusive invoice that figure includes VAT, but the posting books revenue net of tax… ✅ fixed in PR #1094"
+          "text": "[PR-015](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L203) · Reports · `src/server/reports/itemReports.ts:114` · Sales by Item adds `line.amountCents` as entered. On a tax-inclusive invoice that figure includes VAT, but the posting books revenue net of tax… ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-025](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L366) · Document integrity · `src/server/services/documentPostService.ts:170-268` · `invoice/bill/creditnote/vendorcredit.create` accept a caller-supplied `id`. ✅ fixed in PR #1094"
+          "text": "[PR-025](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L366) · Document integrity · `src/server/services/documentPostService.ts:170-268` · `invoice/bill/creditnote/vendorcredit.create` accept a caller-supplied `id`. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-026](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L402) · Ledger integrity · `src/server/commands/chartAccounts.ts:291-326` · `chartaccount.delete` checks only top-level fields (`transactions.accountId/categoryId/fromAccountId/toAccountId`, …), but posted entries name their accounts in `lines[].accountId`. ✅ fixed in PR #1094"
+          "text": "[PR-026](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L402) · Ledger integrity · `src/server/commands/chartAccounts.ts:291-326` · `chartaccount.delete` checks only top-level fields (`transactions.accountId/categoryId/fromAccountId/toAccountId`, …), but posted entries name their accounts in `lines[].accountId`. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-029](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L464) 💱 · Ledger integrity · `src/server/services/ledgerBatchUpdate.ts:29-34` · `journal.batchupdate` (bookkeeper+, or an API key with `write:transactions`) may replace an entry's `metadata`. ✅ fixed in PR #1094"
+          "text": "[PR-029](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L464) 💱 · Ledger integrity · `src/server/services/ledgerBatchUpdate.ts:29-34` · `journal.batchupdate` (bookkeeper+, or an API key with `write:transactions`) may replace an entry's `metadata`. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-038](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L651) · Reports (paid analysis) · `src/server/services/deepAuditWorker.ts:46-49` · The paid deep audit (`audit.deep`, 1,200 credits) counts revenue only for accounts of type `revenue`… ✅ fixed in PR #1094"
+          "text": "[PR-038](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L651) · Reports (paid analysis) · `src/server/services/deepAuditWorker.ts:46-49` · The paid deep audit (`audit.deep`, 1,200 credits) counts revenue only for accounts of type `revenue`… ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-039](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L686) · Ledger integrity · `src/server/services/recategorizeService.ts:49-100` · The server moves every non-bank line of any posted entry. Only the client rules engine refuses document postings, locked, split, taxed and cross-currency entries. ✅ fixed in PR #1094"
+          "text": "[PR-039](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L686) · Ledger integrity · `src/server/services/recategorizeService.ts:49-100` · The server moves every non-bank line of any posted entry. Only the client rules engine refuses document postings, locked, split, taxed and cross-currency entries. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-043](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L782) 💱 · Documents / currency · `src/server/services/pdfService.ts:177-180` · Every PDF amount is `cents / 100` with 2 decimals, whatever the currency. ✅ fixed in PR #1094"
+          "text": "[PR-043](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L782) 💱 · Documents / currency · `src/server/services/pdfService.ts:177-180` · Every PDF amount is `cents / 100` with 2 decimals, whatever the currency. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-044](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L807) · Approval control · `src/server/services/documentEmailService.ts:99-111` · With the two-person rule on, an accountant's own over-limit invoice stays \"awaiting\", and approving it by a save is refused. ✅ fixed in PR #1094"
+          "text": "[PR-044](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L807) · Approval control · `src/server/services/documentEmailService.ts:99-111` · With the two-person rule on, an accountant's own over-limit invoice stays \"awaiting\", and approving it by a save is refused. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-046](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L858) · Data entry / currency · `src/modules/integrity/TruthEngine.ts` · The app offers decimal-comma money locales (de-DE, fr-FR, es-ES, it-IT, nl-NL, de-CH) and its main parser reads \"12,50\" as 12.50 (AF-011). ✅ fixed in PR #1094"
+          "text": "[PR-046](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L858) · Data entry / currency · `src/modules/integrity/TruthEngine.ts` · The app offers decimal-comma money locales (de-DE, fr-FR, es-ES, it-IT, nl-NL, de-CH) and its main parser reads \"12,50\" as 12.50 (AF-011). ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-048](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L913) · Forecast · `src/services/strategicEngine.ts:450` · The cash-flow forecast's projected balance starts from last month's net income-minus-expense, not from the cash the business holds. ✅ fixed in PR #1094"
+          "text": "[PR-048](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L913) · Forecast · `src/services/strategicEngine.ts:450` · The cash-flow forecast's projected balance starts from last month's net income-minus-expense, not from the cash the business holds. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-049](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L942) · 1099 · `src/lib/algorithms/compliance-1099.ts:28-35` · The Intelligence tool \"1099-NEC Contractor Totals\" uses a $600 threshold by default, not the product's own $2,000 for payments made in 2026 (`lib/tax/us1099Thresholds.ts`). ✅ fixed in PR #1094"
+          "text": "[PR-049](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L942) · 1099 · `src/lib/algorithms/compliance-1099.ts:28-35` · The Intelligence tool \"1099-NEC Contractor Totals\" uses a $600 threshold by default, not the product's own $2,000 for payments made in 2026 (`lib/tax/us1099Thresholds.ts`). ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-050](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L967) · Dashboard tax · `src/components/finance/TaxReserveWidget.tsx:26` · The Dashboard \"Est. Tax Set-Aside 30%\" figure ignores its own slider. ✅ fixed in PR #1094"
+          "text": "[PR-050](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L967) · Dashboard tax · `src/components/finance/TaxReserveWidget.tsx:26` · The Dashboard \"Est. Tax Set-Aside 30%\" figure ignores its own slider. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-051](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L991) 💱 · Expense claims · `src/lib/corporateCardImport.ts:238` · Corporate-card statement import writes each line as `(minor / 100).toFixed(2)` and reads it back in the claim currency's minor units. ✅ fixed in PR #1094"
+          "text": "[PR-051](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L991) 💱 · Expense claims · `src/lib/corporateCardImport.ts:238` · Corporate-card statement import writes each line as `(minor / 100).toFixed(2)` and reads it back in the claim currency's minor units. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-052](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1008) · Export · `src/lib/ofx-exporter.ts:15` · The OFX export declares `CURDEF` as the account's currency, but writes the home-currency amount (`lineAmount`) divided by 100. ✅ fixed in PR #1094"
+          "text": "[PR-052](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1008) · Export · `src/lib/ofx-exporter.ts:15` · The OFX export declares `CURDEF` as the account's currency, but writes the home-currency amount (`lineAmount`) divided by 100. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-054](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1060) · Intelligence · `src/lib/algorithms/dupont-analysis.ts:34-39` · Intelligence algorithms add `Math.abs` of every revenue, COGS and expense line, so credit notes and reversal entries raise revenue and cost instead of lowering them. ✅ fixed in PR #1094"
+          "text": "[PR-054](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1060) · Intelligence · `src/lib/algorithms/dupont-analysis.ts:34-39` · Intelligence algorithms add `Math.abs` of every revenue, COGS and expense line, so credit notes and reversal entries raise revenue and cost instead of lowering them. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-056](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1102) 💱 · Lender package · `src/lib/lenderReadyPackage.ts:10` · The lender-ready package (Settings > Audit evidence pack) writes every figure with the two-decimal `csvMoney`, so JPY books certify ¥1,000,000 of revenue as \"10000.00 JPY\". ✅ fixed in PR #1094"
+          "text": "[PR-056](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1102) 💱 · Lender package · `src/lib/lenderReadyPackage.ts:10` · The lender-ready package (Settings > Audit evidence pack) writes every figure with the two-decimal `csvMoney`, so JPY books certify ¥1,000,000 of revenue as \"10000.00 JPY\". ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-058](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1141) · Consolidation · `src/lib/intercompanyElimination.ts:56-108` · The Consolidation screen counts drafts, voids and forecasts (no `isPostable`), adds \\|line\\| for revenue and expense, and \"eliminates\" half of \\|every line\\| of any intercompany entry from both revenue and expense, bank lines included. ✅ fixed in PR #1094"
+          "text": "[PR-058](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1141) · Consolidation · `src/lib/intercompanyElimination.ts:56-108` · The Consolidation screen counts drafts, voids and forecasts (no `isPostable`), adds \\|line\\| for revenue and expense, and \"eliminates\" half of \\|every line\\| of any intercompany entry from both revenue and expense, bank lines included. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-060](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1187) 💱 · Import · `src/lib/xeroDocumentsImport.ts:128-143` · The Xero documents import always reads amounts as two-decimal and multiplies by 100, with no guard for the workspace currency (the bank statement importer refuses non-two-decimal currencies). ✅ fixed in PR #1094"
+          "text": "[PR-060](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1187) 💱 · Import · `src/lib/xeroDocumentsImport.ts:128-143` · The Xero documents import always reads amounts as two-decimal and multiplies by 100, with no guard for the workspace currency (the bank statement importer refuses non-two-decimal currencies). ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-061](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1208) 💱 · Quick entry · `src/components/ledger/MagicEntry.tsx:89` · Quick entry parses typed text without the books' currency (the command palette passes it) and edits amounts as two-decimal hundredths, then posts in the books' currency. ✅ fixed in PR #1094"
+          "text": "[PR-061](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1208) 💱 · Quick entry · `src/components/ledger/MagicEntry.tsx:89` · Quick entry parses typed text without the books' currency (the command palette passes it) and edits amounts as two-decimal hundredths, then posts in the books' currency. ✅ fixed in PR #1094",
+          "grade": "P2"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-002](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L118) · Sales tax · `src/lib/tax/usNexus.ts:43` · AK (local), LA, ME and WY still apply the 200-transaction test that each state has repealed, so the watch reports \"crossed\" for a seller with $50,000 of sales and 250 orders. ✅ fixed in PR #1094"
+          "text": "[PR-002](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L118) · Sales tax · `src/lib/tax/usNexus.ts:43` · AK (local), LA, ME and WY still apply the 200-transaction test that each state has repealed, so the watch reports \"crossed\" for a seller with $50,000 of sales and 250 orders. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-023](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L324) · Reliability / money integrity · `src/server/utils/commandExecutor.ts:550-584` · These handlers open their own transaction while the command's outer transaction holds a pool connection. ✅ fixed in PR #1094"
+          "text": "[PR-023](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L324) · Reliability / money integrity · `src/server/utils/commandExecutor.ts:550-584` · These handlers open their own transaction while the command's outer transaction holds a pool connection. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-036](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L612) · Security (tenant isolation) · `src/server/routes/inventoryRoutes.ts:144-168` · `GET /inventory/deliveries/:deliveryId/note`: `stockGate` authorizes `body.workspaceId \\|\\| params \\|\\| query`, the handler loads `req.query.workspaceId`. ✅ fixed in PR #1094"
+          "text": "[PR-036](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L612) · Security (tenant isolation) · `src/server/routes/inventoryRoutes.ts:144-168` · `GET /inventory/deliveries/:deliveryId/note`: `stockGate` authorizes `body.workspaceId \\|\\| params \\|\\| query`, the handler loads `req.query.workspaceId`. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-041](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L740) · Receivables / payables · `src/server/services/contactMergeService.ts:17-37` · A contact merge re-points `payments.contactId` but not `payments.customerId` / `vendorId`. ✅ fixed in PR #1094"
+          "text": "[PR-041](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L740) · Receivables / payables · `src/server/services/contactMergeService.ts:17-37` · A contact merge re-points `payments.contactId` but not `payments.customerId` / `vendorId`. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-045](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L834) · Monitoring · `src/server/services/bookAlertService.ts:130-147` · The daily book-alert job reads at most 20,000 transactions, unordered, and works out cash on hand and budget use from them. ✅ fixed in PR #1094"
+          "text": "[PR-045](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L834) · Monitoring · `src/server/services/bookAlertService.ts:130-147` · The daily book-alert job reads at most 20,000 transactions, unordered, and works out cash on hand and budget use from them. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-053](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1027) 💱 · Export / migration · `src/lib/cashForecast13Week.ts:254-255` · CSV exports and the migration acceptance check assume 2 decimals. ✅ fixed in PR #1094"
+          "text": "[PR-053](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1027) 💱 · Export / migration · `src/lib/cashForecast13Week.ts:254-255` · CSV exports and the migration acceptance check assume 2 decimals. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-062](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1233) 💱 · Invoice and bill lists · `src/components/sales/salesColumns.tsx:141` · The Amount column of the invoice list and the bill list formats `amountCents` (held in the document's own currency) with `formatCurrency(cents)` and no currency, so it uses the workspace's. ✅ fixed in PR #1094"
+          "text": "[PR-062](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1233) 💱 · Invoice and bill lists · `src/components/sales/salesColumns.tsx:141` · The Amount column of the invoice list and the bill list formats `amountCents` (held in the document's own currency) with `formatCurrency(cents)` and no currency, so it uses the workspace's. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-063](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1254) 💱 · Dashboard safe-to-spend · `src/components/finance/TaxReserveWidget.tsx:27` · The \"Live tax and spending\" autopilot subtracts each open bill due before payday at its full face value (ignores `amountPaidCents` and the bill's currency), subtracts two reserves that are switched on by default and were never entered (insurance $1,200/yr, sof… ✅ fixe"
+          "text": "[PR-063](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1254) 💱 · Dashboard safe-to-spend · `src/components/finance/TaxReserveWidget.tsx:27` · The \"Live tax and spending\" autopilot subtracts each open bill due before payday at its full face value (ignores `amountPaidCents` and the bill's currency), subtracts two reserves that are switched on by default and were never entered (insurance $1,200/yr, sof… ✅ fixe",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-064](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1288) 💱 · Planning and report inputs · `src/components/reporting/CashForecast13WeekView.tsx:21-27` · Three input boxes turn the typed amount into minor units with a fixed `× 100`, then use and show it in the books' or receipt's currency… ✅ fixed in PR #1094"
+          "text": "[PR-064](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1288) 💱 · Planning and report inputs · `src/components/reporting/CashForecast13WeekView.tsx:21-27` · Three input boxes turn the typed amount into minor units with a fixed `× 100`, then use and show it in the books' or receipt's currency… ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-065](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1314) 💱 · Register filters · `src/components/ledger/TransactionGridBody.tsx:345` · The register's Min Value / Max Value boxes and the AI query filter put a raw number into `filterCriteria.minAmount/maxAmount`, compared at `lib/TransactionQueryEngine.ts:399-400` with `absAmount` (base minor units / 100). ✅ fixed in PR #1094"
+          "text": "[PR-065](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1314) 💱 · Register filters · `src/components/ledger/TransactionGridBody.tsx:345` · The register's Min Value / Max Value boxes and the AI query filter put a raw number into `filterCriteria.minAmount/maxAmount`, compared at `lib/TransactionQueryEngine.ts:399-400` with `absAmount` (base minor units / 100). ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-003](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L132) · Sales tax · `src/lib/tax/usNexus.ts:57-58` · Indiana is recorded as sales-only from 2019. It had the 200-transaction test until 1 Jan 2024. ✅ fixed in PR #1094"
+          "text": "[PR-003](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L132) · Sales tax · `src/lib/tax/usNexus.ts:57-58` · Indiana is recorded as sales-only from 2019. It had the 200-transaction test until 1 Jan 2024. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-004](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L136) · AI privacy · `src/server/services/sandboxTools.ts:31` · The sandbox read door (`policy = 'sandbox'`) returns employee `bankRouting`, `bankAccount` and `salaryCents` in clear. ✅ fixed in PR #1094"
+          "text": "[PR-004](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L136) · AI privacy · `src/server/services/sandboxTools.ts:31` · The sandbox read door (`policy = 'sandbox'`) returns employee `bankRouting`, `bankAccount` and `salaryCents` in clear. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-005](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L146) · Database · `supabase/migrations/20261122070000_invoice_unit_cost_micro.sql:4-6` · The migration turns `invoices` from server-only (`allowed_keys = '{}'`) into a one-key browser allowlist, and its comment says the field is \"client-writable\". ✅ fixed in PR #1094"
+          "text": "[PR-005](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L146) · Database · `supabase/migrations/20261122070000_invoice_unit_cost_micro.sql:4-6` · The migration turns `invoices` from server-only (`allowed_keys = '{}'`) into a one-key browser allowlist, and its comment says the field is \"client-writable\". ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-006](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L146) · Database · `20261122070000_invoice_unit_cost_micro.sql:10-12` · `unitCostMicroCents` was made browser-allowed on `inventory`, but the stock-on-hand cost guard checks only `unitCostCents`. ✅ fixed in PR #1094"
+          "text": "[PR-006](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L146) · Database · `20261122070000_invoice_unit_cost_micro.sql:10-12` · `unitCostMicroCents` was made browser-allowed on `inventory`, but the stock-on-hand cost guard checks only `unitCostCents`. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-007](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L154) · Validation · `src/lib/tax/vatNumberFormat.ts:115-119` · A French VAT number whose two-character key happens to be a country code (for example `AT123456789`) is flagged \"prefix does not match the selected country\". ✅ fixed in PR #1094"
+          "text": "[PR-007](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L154) · Validation · `src/lib/tax/vatNumberFormat.ts:115-119` · A French VAT number whose two-character key happens to be a country code (for example `AT123456789`) is flagged \"prefix does not match the selected country\". ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-008](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L154) · Validation · `src/lib/tax/vatNumberFormat.ts:64` · UK 12-digit branch VAT numbers and `HA` health-authority numbers are flagged as the wrong format. ✅ fixed in PR #1094"
+          "text": "[PR-008](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L154) · Validation · `src/lib/tax/vatNumberFormat.ts:64` · UK 12-digit branch VAT numbers and `HA` health-authority numbers are flagged as the wrong format. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-009](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L160) · Israel tax · `src/lib/tax/ilWithholdingDefaults.ts:186-195` · For a date before the table starts (2026-01-01), the function still returns `ratePercent… ✅ fixed in PR #1094"
+          "text": "[PR-009](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L160) · Israel tax · `src/lib/tax/ilWithholdingDefaults.ts:186-195` · For a date before the table starts (2026-01-01), the function still returns `ratePercent… ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-010](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L164) · Database · `20260924190000_init.sql` · The lock check compares dates as text, `d > lockDate`. A date carrying a time (`2026-01-31T10:00`) counts as after a lock date of `2026-01-31`. ✅ fixed in PR #1094"
+          "text": "[PR-010](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L164) · Database · `20260924190000_init.sql` · The lock check compares dates as text, `d > lockDate`. A date carrying a time (`2026-01-31T10:00`) counts as after a lock date of `2026-01-31`. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-012](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L172) · Sales tax · `src/lib/tax/usSalesTaxHolidayCalendar.ts:253-262` · Windows that span two years (Skagway, Oct 2026 to Mar 2027) appear in the 2027 month list under month `2026-10`. ✅ fixed in PR #1094"
+          "text": "[PR-012](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L172) · Sales tax · `src/lib/tax/usSalesTaxHolidayCalendar.ts:253-262` · Windows that span two years (Skagway, Oct 2026 to Mar 2027) appear in the 2027 month list under month `2026-10`. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-014](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L192) · Tax profile · `src/lib/tax/profile.ts:118` · When the seller profile is assembled, a blank `city`, `postalCode` or `district` is filled in from a less specific profile even when that profile is in a different state. ✅ fixed in PR #1094"
+          "text": "[PR-014](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L192) · Tax profile · `src/lib/tax/profile.ts:118` · When the seller profile is assembled, a blank `city`, `postalCode` or `district` is filled in from a less specific profile even when that profile is in a different state. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-016](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L219) · Security (latent) · `src/server/utils/safeFetch.ts:82-109` · The SSRF guard lets IPv4-mapped and other embedded-IPv4 IPv6 literals through… ✅ fixed in PR #1094"
+          "text": "[PR-016](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L219) · Security (latent) · `src/server/utils/safeFetch.ts:82-109` · The SSRF guard lets IPv4-mapped and other embedded-IPv4 IPv6 literals through… ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-017](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L235) · Billing · `src/server/middleware/planCapacity.ts:66-83` · The \"monthly\" API quota in dollars is enforced as a cap on the count of every ledger entry ever made, counting invoice and payment postings too, while only manual journals are refused. ✅ fixed in PR #1094"
+          "text": "[PR-017](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L235) · Billing · `src/server/middleware/planCapacity.ts:66-83` · The \"monthly\" API quota in dollars is enforced as a cap on the count of every ledger entry ever made, counting invoice and payment postings too, while only manual journals are refused. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-018](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L255) 💱 · Security (defense in depth) · `src/server/http/origins.ts:26-48` · The CORS and CSRF origin allowlist trusts every subdomain of shared hosting (`*.web.app`, `*.run.app`, `*.googleusercontent.com`, …) and any private-LAN origin. ❌ not yet fixed ✅ fixed in PR #1094"
+          "text": "[PR-018](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L255) 💱 · Security (defense in depth) · `src/server/http/origins.ts:26-48` · The CORS and CSRF origin allowlist trusts every subdomain of shared hosting (`*.web.app`, `*.run.app`, `*.googleusercontent.com`, …) and any private-LAN origin. ❌ not yet fixed ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-019](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L267) · Security (information) · `src/server/utils/legacyCommandRoute.ts:46` · Seven legacy response adapters, and four token-bearer public routes reachable without signing in, put the raw internal `error.message` back into 500 responses, which `errorOutcome` had replaced with a generic message. ✅ fixed in PR #1094"
+          "text": "[PR-019](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L267) · Security (information) · `src/server/utils/legacyCommandRoute.ts:46` · Seven legacy response adapters, and four token-bearer public routes reachable without signing in, put the raw internal `error.message` back into 500 responses, which `errorOutcome` had replaced with a generic message. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-020](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L285) · Access control · `member_read` · The public-link credentials `signToken`, `paymentToken` and `portalToken` can be read by every member, viewers included. ✅ fixed in PR #1094"
+          "text": "[PR-020](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L285) · Access control · `member_read` · The public-link credentials `signToken`, `paymentToken` and `portalToken` can be read by every member, viewers included. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-021](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L296) · Billing / availability · `src/server/commands/billingCompute.ts:36-58` · `billing.recordcompute` is open to every role (viewer included), and the caller states its own `weightScore` (1–1000). ✅ fixed in PR #1094"
+          "text": "[PR-021](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L296) · Billing / availability · `src/server/commands/billingCompute.ts:36-58` · `billing.recordcompute` is open to every role (viewer included), and the caller states its own `weightScore` (1–1000). ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-022](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L310) · Period close · `src/server/commands/periods.ts:44-49` · `fiscalYearStart('2025-02-28')` returns `2024-02-29`. The prior year ended on 2024-02-29, so that day's income and expense are counted in both year-close P&Ls (`period.yearclose` net income and the stored `periodClosings` record). ✅ fixed in PR #1094"
+          "text": "[PR-022](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L310) · Period close · `src/server/commands/periods.ts:44-49` · `fiscalYearStart('2025-02-28')` returns `2024-02-29`. The prior year ended on 2024-02-29, so that day's income and expense are counted in both year-close P&Ls (`period.yearclose` net income and the stored `periodClosings` record). ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-024](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L348) · Intercompany · `src/server/commands/journalIntercompany.ts:15` · `amountCents` may be negative (only 0 is refused), but the cross-currency `targetAmountCents` must be positive. ✅ fixed in PR #1094"
+          "text": "[PR-024](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L348) · Intercompany · `src/server/commands/journalIntercompany.ts:15` · `amountCents` may be negative (only 0 is refused), but the cross-currency `targetAmountCents` must be positive. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-027](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L423) · Tenant isolation · `chartAccounts.ts:331-334` · Several command `preview` handlers read a record by id and return its fields without checking `workspaceId === ctx.workspaceId` (their `handler`s do check). ✅ fixed in PR #1094"
+          "text": "[PR-027](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L423) · Tenant isolation · `chartAccounts.ts:331-334` · Several command `preview` handlers read a record by id and return its fields without checking `workspaceId === ctx.workspaceId` (their `handler`s do check). ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-028](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L447) · Sales orders · `src/server/commands/plainRecordGuards.ts:15` · `record.save` locks an accepted or converted estimate's `ESTIMATE_DEAL_KEYS` (`status, items, lines, subtotalCents, taxCents, discountCents, totalCents, customerId, currency`), but estimates store their total in `amountCents`. ✅ fixed in PR #1094"
+          "text": "[PR-028](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L447) · Sales orders · `src/server/commands/plainRecordGuards.ts:15` · `record.save` locks an accepted or converted estimate's `ESTIMATE_DEAL_KEYS` (`status, items, lines, subtotalCents, taxCents, discountCents, totalCents, customerId, currency`), but estimates store their total in `amountCents`. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-030](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L490) · Audit trail · `src/server/commands/audit.ts:24-64` · `auditlog.append` (bookkeeper+, API keys included) accepts any `^[A-Z][A-Z0-9_]{2,63}$` action, including server-reserved names. ✅ fixed in PR #1094"
+          "text": "[PR-030](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L490) · Audit trail · `src/server/commands/audit.ts:24-64` · `auditlog.append` (bookkeeper+, API keys included) accepts any `^[A-Z][A-Z0-9_]{2,63}$` action, including server-reserved names. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-031](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L502) · Internal control · `src/server/commands/vendors.ts:109-142` · `vendor.update` (bookkeeper+, API keys included: not `peopleOnly`) can replace `bankDetails.accountNumber/routingCode` with no second approval, no owner notification and no before/after audit. ✅ fixed in PR #1094"
+          "text": "[PR-031](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L502) · Internal control · `src/server/commands/vendors.ts:109-142` · `vendor.update` (bookkeeper+, API keys included: not `peopleOnly`) can replace `bankDetails.accountNumber/routingCode` with no second approval, no owner notification and no before/after audit. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-032](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L513) · Billing · `src/server/routes/billingRoutes.ts:124-170` · `POST /billing/verify-session` grants plan credits for any paid Checkout session whose `metadata.workspaceId` matches. ✅ fixed in PR #1094"
+          "text": "[PR-032](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L513) · Billing · `src/server/routes/billingRoutes.ts:124-170` · `POST /billing/verify-session` grants plan credits for any paid Checkout session whose `metadata.workspaceId` matches. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-033](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L534) · Import / dates · `src/server/routes/logsUploadRoutes.ts:95-118` · The bank-feed CSV upload reads every `a/b/yyyy` date as month/day with no date-order choice and no use of the workspace locale. ✅ fixed in PR #1094"
+          "text": "[PR-033](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L534) · Import / dates · `src/server/routes/logsUploadRoutes.ts:95-118` · The bank-feed CSV upload reads every `a/b/yyyy` date as month/day with no date-order choice and no use of the workspace locale. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-037](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L630) · Approval control · `src/lib/approvalDelegation.ts:15-17` · An approval delegation (up to 92 days) keeps working after the delegator is removed from the workspace or demoted. ✅ fixed in PR #1094"
+          "text": "[PR-037](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L630) · Approval control · `src/lib/approvalDelegation.ts:15-17` · An approval delegation (up to 92 days) keeps working after the delegator is removed from the workspace or demoted. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-040](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L722) · Tax filing · `src/server/services/taxReturnService.ts` · \"Already filed\" matches only an identical start and end date. ✅ fixed in PR #1094"
+          "text": "[PR-040](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L722) · Tax filing · `src/server/services/taxReturnService.ts` · \"Already filed\" matches only an identical start and end date. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-042](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L767) · AI / billing · `src/server/services/aiBackendService.ts:70-79` · With no model key (or no history), `generate-forecast` returns the past points as the \"forecast\" with confidence 88 and no `degraded` flag. ✅ fixed in PR #1094"
+          "text": "[PR-042](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L767) · AI / billing · `src/server/services/aiBackendService.ts:70-79` · With no model key (or no history), `generate-forecast` returns the past points as the \"forecast\" with confidence 88 and no `degraded` flag. ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-047](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L889) · Client analytics · `src/services/strategicEngine.ts:316-317` · The diagnostics console's analysis always fails (\"Error: AI service unavailable\")… ✅ fixed in PR #1094"
+          "text": "[PR-047](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L889) · Client analytics · `src/services/strategicEngine.ts:316-317` · The diagnostics console's analysis always fails (\"Error: AI service unavailable\")… ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-055](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1088) · Bills list · `src/components/purchases/billColumns.tsx:111` · The bills list marks a bill \"Overdue\" with `new Date(dueDate) < new Date()`… ✅ fixed in PR #1094"
+          "text": "[PR-055](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1088) · Bills list · `src/components/purchases/billColumns.tsx:111` · The bills list marks a bill \"Overdue\" with `new Date(dueDate) < new Date()`… ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
           "checked": true,
-          "text": "[PR-059](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1163) 💱 · Intelligence · `src/lib/algorithms/*.ts` · Intelligence metrics print money as `` `$${cents / 100}` ``, ignoring `ctx.reportingCurrency` (used by only 11 algorithms). ✅ fixed in PR #1094"
+          "text": "[PR-059](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1163) 💱 · Intelligence · `src/lib/algorithms/*.ts` · Intelligence metrics print money as `` `$${cents / 100}` ``, ignoring `ctx.reportingCurrency` (used by only 11 algorithms). ✅ fixed in PR #1094",
+          "grade": "P3"
         },
         {
           "id": null,
@@ -1912,5 +2131,111 @@
       "owner": "AI #7",
       "checkboxes": []
     }
-  ]
+  ],
+  "refs": {
+    "457": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "490": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "628": {
+      "type": "issue",
+      "state": "closed"
+    },
+    "657": {
+      "type": "issue",
+      "state": "closed"
+    },
+    "759": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "820": {
+      "type": "issue",
+      "state": "closed"
+    },
+    "887": {
+      "type": "issue",
+      "state": "closed"
+    },
+    "890": {
+      "type": "issue",
+      "state": "closed"
+    },
+    "941": {
+      "type": "issue",
+      "state": "closed"
+    },
+    "942": {
+      "type": "issue",
+      "state": "closed"
+    },
+    "945": {
+      "type": "issue",
+      "state": "closed"
+    },
+    "946": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "972": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1038": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1048": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1067": {
+      "type": "issue",
+      "state": "open"
+    },
+    "1118": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1132": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1135": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1143": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1144": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1148": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1152": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1214": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1250": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1327": {
+      "type": "pr",
+      "state": "merged"
+    }
+  }
 }

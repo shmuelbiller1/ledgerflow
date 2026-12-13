@@ -286,10 +286,28 @@ jobs:
           tests="$(node scripts/ci-doc-tests.mjs)"
           echo "$tests"
           node_modules/.bin/tsx --test --test-force-exit $tests
-      - name: OPEN.md is the one list (a new finding/question must be in it)
-        # Owner rule (13 Dec 2026): every open finding lives in docs/OPEN.md. Adding one to a
-        # source file without regenerating OPEN.md fails here. No npm deps needed.
-        run: node scripts/open-registry.mjs --check
+      - name: OPEN.md is the one list (red only if this PR edited it wrongly)
+        # Owner rule (13 Dec 2026): every open finding has a row in docs/OPEN.md. Structure is
+        # always red-worthy (missing/mangled file). Freshness never blocks a branch that merely
+        # gained a finding: CI warns and the OPEN.md refresh workflow opens the update PR on
+        # main after merge — nobody regenerates one generated file in 15+ branches (that is
+        # what would cause constant merge conflicts). No npm deps needed.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node scripts/open-registry.mjs --lint
+          if node scripts/open-registry.mjs --check; then
+            echo "docs/OPEN.md matches its sources."
+          elif [ "$EVENT_NAME" = "pull_request" ] && \
+               gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename' 2>/dev/null | grep -qx "docs/OPEN.md"; then
+            echo "::error::This PR edits docs/OPEN.md and it does not match the generator. Never edit it by hand — run: node scripts/open-registry.mjs"
+            exit 1
+          else
+            echo "::warning::docs/OPEN.md is stale (a source file gained items). Expected on a branch — the OPEN.md refresh workflow updates main after merge. No action needed here."
+            node scripts/open-registry.mjs --check || true
+          fi
 
   validate:
     name: Lint, Typecheck, and Database rules
@@ -329,10 +347,28 @@ jobs:
           node-version: 24
           cache: 'npm'
 
-      - name: OPEN.md is the one list (a new finding/question must be in it)
-        # Owner rule (13 Dec 2026): every open finding lives in docs/OPEN.md. Adding one to a
-        # source file without regenerating OPEN.md fails here. No npm deps needed.
-        run: node scripts/open-registry.mjs --check
+      - name: OPEN.md is the one list (red only if this PR edited it wrongly)
+        # Owner rule (13 Dec 2026): every open finding has a row in docs/OPEN.md. Structure is
+        # always red-worthy (missing/mangled file). Freshness never blocks a branch that merely
+        # gained a finding: CI warns and the OPEN.md refresh workflow opens the update PR on
+        # main after merge — nobody regenerates one generated file in 15+ branches (that is
+        # what would cause constant merge conflicts). No npm deps needed.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node scripts/open-registry.mjs --lint
+          if node scripts/open-registry.mjs --check; then
+            echo "docs/OPEN.md matches its sources."
+          elif [ "$EVENT_NAME" = "pull_request" ] && \
+               gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename' 2>/dev/null | grep -qx "docs/OPEN.md"; then
+            echo "::error::This PR edits docs/OPEN.md and it does not match the generator. Never edit it by hand — run: node scripts/open-registry.mjs"
+            exit 1
+          else
+            echo "::warning::docs/OPEN.md is stale (a source file gained items). Expected on a branch — the OPEN.md refresh workflow updates main after merge. No action needed here."
+            node scripts/open-registry.mjs --check || true
+          fi
 
       - name: Verify lockfile is in sync
         run: npm ci --ignore-scripts --dry-run
