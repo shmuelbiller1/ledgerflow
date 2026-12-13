@@ -25365,14 +25365,14 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/assistant/turn/:turnId'#1",
-      "fingerprint": "fa38254be6618f8ae10572b16358fc384b2049504dd9426224e1dca49ae4e289",
+      "fingerprint": "8cd77be84a6e5d02e3d644f43e98c3f1f01afd1c74c781589c2652bd368484eb",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/assistant/turn/:turnId'",
         "middleware": [
           "floRouteLimiter",
-          "guarded(assistantTurnResultHandler(live, { readableSandbox: readableLiveBooks }))"
+          "guarded(assistantTurnResultHandler(live, { readableSandbox: readableLiveBooks, readOnly: true }))"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -25380,12 +25380,15 @@
       },
       "tests": [
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
-        "src/tests/assistant-speed-sbx2.test.ts"
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/flo-turn-results.test.ts",
+        "src/tests/flo12-turn-idempotency.test.ts"
       ],
-      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "fa38254be6618f8ae10572b16358fc384b2049504dd9426224e1dca49ae4e289",
-      "reviewedPolicy": "route-unreviewed"
+      "assertions": "SEC-13(g) signed-out/forged JWT and cross-workspace refusal evidence remains applicable. Live result route checks current person, membership and AAL before reading; result query binds workspace, person, turn ID and live scope/null sandbox; legacy fallback remains person/workspace scoped. CI flo-turn-results demonstrates same-person replay, no-store, other-member 404 and invalid UUID refusal; real-PG flo12-turn-idempotency demonstrates persisted live-scope replay. Independently reviewed these assertions and CI run 48685168584, not all operational, privacy or retention behavior.",
+      "reviewedAtRevision": "81612c7140278c6c1634dab87f6d78511b74843a",
+      "reviewedFingerprint": "8cd77be84a6e5d02e3d644f43e98c3f1f01afd1c74c781589c2652bd368484eb",
+      "reviewedPolicy": "route-unreviewed",
+      "reviewer": "ChatGPT independent route-evidence re-review, 2026-12-10; not full FLO-12 approval"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/memory'#1",
@@ -25488,7 +25491,7 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
-      "fingerprint": "8b5817a4d71008fa89fbff477c5d348016909fe2baff53d9e75cd2e60491a633",
+      "fingerprint": "d25a2c6634dd7819c1f106aa6b01cb6074503f8cc0ed27b305a0f162b968aa8b",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -25496,7 +25499,7 @@
         "middleware": [
           "floRouteLimiter",
           "options.turnRateLimit ?? brainRateLimiter",
-          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add or atomic add-batch intent only draftStep: (req, scope, command, input) => reviewSandbox(req, scope, { kind: 'add', command, input }, live), draftBatch: (req, scope, steps) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live), }, options))"
+          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add or atomic add-batch intent only draftStep: (req, scope, command, input, execution) => reviewSandbox(req, scope, { kind: 'add', command, input }, live, execution), draftBatch: (req, scope, steps, execution) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live, execution), }, options))"
         ],
         "guardCallCandidates": [
           "reviewSandbox"
@@ -25506,13 +25509,14 @@
       },
       "tests": [
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
-        "src/tests/assistant-speed-sbx2.test.ts"
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/flo12-turn-idempotency.test.ts"
       ],
-      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB. FLO-12: assistant-speed-sbx2 PostgreSQL fixtures assert that another workspace or viewer cannot invoke the sandbox turn, that read-only turns do not offer batches, and that forbidden or invalid batch commands leave no partial draft. AI #6 checked this change; independent agent #1 audit remains requested.",
-      "reviewedAtRevision": "8306e83f9c6695ca4b505b0fbdaf1067a305e671",
-      "reviewedFingerprint": "8b5817a4d71008fa89fbff477c5d348016909fe2baff53d9e75cd2e60491a633",
+      "assertions": "SEC-13(g) signed-out/forged JWT and cross-workspace refusal evidence remains applicable. Sandbox turn checks ownership, open sandbox, live membership and AAL before claim; reviewSandbox rechecks writer role, workspace and sandbox binding under transaction before draft writes; execution marker is bound to person/workspace/sandbox/turn/attempt. CI assistant-speed-sbx2 demonstrates foreign workspace and viewer refusal without model or draft, and read-only mode excludes batches; real-PG flo12-turn-idempotency demonstrates same-turn replay without another provider call or duplicate draft, no live posting and rollback of invalid batch. Independently reviewed these assertions and CI run 48685168584; not full FLO-12 or migration approval.",
+      "reviewedAtRevision": "81612c7140278c6c1634dab87f6d78511b74843a",
+      "reviewedFingerprint": "d25a2c6634dd7819c1f106aa6b01cb6074503f8cc0ed27b305a0f162b968aa8b",
       "reviewedPolicy": "route-unreviewed",
-      "reviewer": "AI #6; agent #1 audit requested"
+      "reviewer": "ChatGPT independent route-evidence re-review, 2026-12-10; not full FLO-12 approval"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",

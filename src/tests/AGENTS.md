@@ -11,3 +11,7 @@ Use Chromium for real geometry, virtualized cells, persisted layouts, 44px targe
 Run the existing coverage gates before pushing. Enable the local database suite and RLS checks for the required boundary; apply migrations deliberately to an existing database. Browser runs should have no concurrent heavy checks or source changes causing hot reload. If a fixture fails, investigate the product and fixture separately and retain the meaningful assertion.
 
 Provider mocks verify contracts, not live acceptance. Report exactly what ran and distinguish all-suite success from targeted follow-up coverage.
+
+## Cross-system regression evidence
+
+Follow root AGENTS.md cross-system contract rules. Prove that the same request is honored at the actual consumer boundary, not just that a helper or mock accepted its arguments. Use distinct values for different scopes, independent hand-calculated expected figures, and supported and refused parameters. A scope test must detect a whole-company total returned for a property request. Test persisted outcomes for concurrent quota/write admission, idempotency, retry, grant expiry/revocation and audit history where affected. Include old records and stale/partial client state when relevant. Use existing targeted real PostgreSQL harnesses for transactional claims; do not label skipped DB tests as passed. Record red-before/green-after where feasible, exact commands and omissions. Keep focused UI tests and existing CI tiers unchanged.
