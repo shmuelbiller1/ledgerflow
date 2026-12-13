@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T23:22:50.686Z",
+  "generatedAt": "2026-12-13T23:54:22.745Z",
   "issues": [
     {
       "number": 1317,
@@ -39,12 +39,14 @@
         {
           "id": "N1",
           "checked": false,
-          "text": "N1 · The vendor inbox downloads a file under the vendor's raw file name, not the sanitized one; neither name strips bidi controls · #1281, #1305"
+          "text": "N1 · The vendor inbox downloads a file under the vendor's raw file name, not the sanitized one; neither name strips bidi controls · #1281, #1305",
+          "grade": "P3"
         },
         {
           "id": "N2",
           "checked": false,
-          "text": "N2 · Two server paths still format with an empty currency, which `formatMoney` turns into USD · #1287"
+          "text": "N2 · Two server paths still format with an empty currency, which `formatMoney` turns into USD · #1287",
+          "grade": "P3"
         }
       ]
     },
@@ -104,27 +106,32 @@
         {
           "id": "W9",
           "checked": false,
-          "text": "W9 · Bill receipt chain: an unpaid or written-off bill shows bank \"unmatched\", and deposits are not counted · #1225 · _Repro, latent_"
+          "text": "W9 · Bill receipt chain: an unpaid or written-off bill shows bank \"unmatched\", and deposits are not counted · #1225 · _Repro, latent_",
+          "grade": "P3"
         },
         {
           "id": "W10",
           "checked": false,
-          "text": "W10 · The customer tax-rate route answers 404 \"Workspace not found\" vs 403 based on the error text · #1133 (FLO-6 part 2) · _Read_"
+          "text": "W10 · The customer tax-rate route answers 404 \"Workspace not found\" vs 403 based on the error text · #1133 (FLO-6 part 2) · _Read_",
+          "grade": "P3"
         },
         {
           "id": "W11",
           "checked": false,
-          "text": "W11 · The per-person daily limit on address lookups is read-then-set, not atomic · #1069 · _Read_"
+          "text": "W11 · The per-person daily limit on address lookups is read-then-set, not atomic · #1069 · _Read_",
+          "grade": "P3"
         },
         {
           "id": "W12",
           "checked": false,
-          "text": "W12 · The re-encryption report counts a failed commit as both \"failed\" and \"concurrent\" · #1127 (SEC-7) · _Read_"
+          "text": "W12 · The re-encryption report counts a failed commit as both \"failed\" and \"concurrent\" · #1127 (SEC-7) · _Read_",
+          "grade": "P3"
         },
         {
           "id": "W13",
           "checked": false,
-          "text": "W13 · Lease schedule: the setting is a percent (5.5), the calculator takes a fraction (0.055) · #1089 (EXT-1) · _Read, latent_"
+          "text": "W13 · Lease schedule: the setting is a percent (5.5), the calculator takes a fraction (0.055) · #1089 (EXT-1) · _Read, latent_",
+          "grade": "P3"
         }
       ]
     },
@@ -196,22 +203,26 @@
         {
           "id": "PR1",
           "checked": false,
-          "text": "PR1 · The `record.save` inventory guard locks `unitCostCents` and a non-existent `averageCostCents`, but not `unitCostMicroCents`, the INV-02 exact moving average that costing actually uses · #822/#870 (18 Nov)"
+          "text": "PR1 · The `record.save` inventory guard locks `unitCostCents` and a non-existent `averageCostCents`, but not `unitCostMicroCents`, the INV-02 exact moving average that costing actually uses · #822/#870 (18 Nov)",
+          "grade": "P3"
         },
         {
           "id": "DS1",
           "checked": false,
-          "text": "DS1 · Drop-ship turns a quote into a purchase order with `|| 'USD'` as the currency fallback · `e594dc716` (#1009, 23 Nov)"
+          "text": "DS1 · Drop-ship turns a quote into a purchase order with `|| 'USD'` as the currency fallback · `e594dc716` (#1009, 23 Nov)",
+          "grade": "P3"
         },
         {
           "id": "RC3",
           "checked": false,
-          "text": "RC3 · Reconcile prefers the currency read *before* the transaction over the one read inside it, and falls back to `'USD'` in three places · #761 (16 Nov)"
+          "text": "RC3 · Reconcile prefers the currency read *before* the transaction over the one read inside it, and falls back to `'USD'` in three places · #761 (16 Nov)",
+          "grade": "P3"
         },
         {
           "id": "MT1",
           "checked": false,
-          "text": "MT1 · The MT940 parser scales every amount by 100 and never reads the statement currency: JPY `1000,` becomes 100,000 minor units and KWD `1,234` becomes 123. Today nothing imports it · #683 `02eb67181` (12 Nov) · _found in the gap pass_"
+          "text": "MT1 · The MT940 parser scales every amount by 100 and never reads the statement currency: JPY `1000,` becomes 100,000 minor units and KWD `1,234` becomes 123. Today nothing imports it · #683 `02eb67181` (12 Nov) · _found in the gap pass_",
+          "grade": "P3"
         },
         {
           "id": "BU1",
@@ -294,27 +305,32 @@
         {
           "id": "CSP1",
           "checked": false,
-          "text": "CSP1 · Anyone can fill all 200 CSP violation groups with junk. Later, real violations are only counted in `dropped`, so the evidence for \"safe to enforce\" can be poisoned · #404 (25 Oct, S-23)"
+          "text": "CSP1 · Anyone can fill all 200 CSP violation groups with junk. Later, real violations are only counted in `dropped`, so the evidence for \"safe to enforce\" can be poisoned · #404 (25 Oct, S-23)",
+          "grade": "P3"
         },
         {
           "id": "RL1",
           "checked": false,
-          "text": "RL1 · `rateLimitEntries` is never cleaned up, and the auth limiter writes a row for anonymous callers before authentication. Every new IP is a permanent row · #266 (21 Oct, S-01)"
+          "text": "RL1 · `rateLimitEntries` is never cleaned up, and the auth limiter writes a row for anonymous callers before authentication. Every new IP is a permanent row · #266 (21 Oct, S-01)",
+          "grade": "P3"
         },
         {
           "id": "PL1",
           "checked": false,
-          "text": "PL1 · Plaid's first sync gives up for good after 200 pages (100,000 transactions). The cursor is only saved after a complete read, so a large account's feed can never start · AU-1 (17 Oct)"
+          "text": "PL1 · Plaid's first sync gives up for good after 200 pages (100,000 transactions). The cursor is only saved after a complete read, so a large account's feed can never start · AU-1 (17 Oct)",
+          "grade": "P3"
         },
         {
           "id": "US1",
           "checked": false,
-          "text": "US1 · Two more `|| 'USD'` book-currency guesses added in the window · #378 (25 Oct), #261 (20 Oct)"
+          "text": "US1 · Two more `|| 'USD'` book-currency guesses added in the window · #378 (25 Oct), #261 (20 Oct)",
+          "grade": "P3"
         },
         {
           "id": "XR1",
           "checked": false,
-          "text": "XR1 · The Xero invoice/bill import can keep a document after refusing one of its lines. The refusal empties the lines collected *so far*, later rows of the same number are appended again, and net/tax/total are never reset · `28e57c160` (22 Oct, E-28)"
+          "text": "XR1 · The Xero invoice/bill import can keep a document after refusing one of its lines. The refusal empties the lines collected *so far*, later rows of the same number are appended again, and net/tax/total are never reset · `28e57c160` (22 Oct, E-28)",
+          "grade": "P3"
         }
       ]
     },
@@ -1109,12 +1125,12 @@
       "checkboxes": [
         {
           "id": "A1",
-          "checked": false,
+          "checked": true,
           "text": "A1 Trace all admin screens, settings, routes, commands, scripts, DB columns/JSON fields/RLS, Stripe events, auth claims, user/workspace limits, caches and test-account provisioning. Produce a reader/writer matrix (file, field, authority, scope, purpose, current active/dormant status)."
         },
         {
           "id": "A2",
-          "checked": false,
+          "checked": true,
           "text": "A2 Define separate concepts: verified identity, platform admin privilege, workspace membership role, commercial paid subscription, complimentary entitlement, tester classification, operational suspension, usage/AI credit grants, and optional explicit overrides. Do not conflate them."
         },
         {
@@ -1179,7 +1195,7 @@
         },
         {
           "id": "C1",
-          "checked": false,
+          "checked": true,
           "text": "C1 Consolidate duplicated grant/role/plan-override mutations into reviewed registered commands or common authoritative services with compatible adapters, schema, authorization, idempotency, concurrency checks and auditable outcomes. No direct browser DB writes."
         },
         {
@@ -1249,7 +1265,7 @@
         },
         {
           "id": "E3",
-          "checked": false,
+          "checked": true,
           "text": "E3 Account lifecycle: invited/pending verification/active/suspended/deletion pending/deleted (or actual supported states), reason/time/actor; separate subscription, grant, role and lifecycle status. Implement reviewed suspend/reactivate controls with session/API enforcement and explicit scope; never delete books as a side effect of suspension."
         },
         {
@@ -1309,7 +1325,7 @@
         },
         {
           "id": "E15",
-          "checked": false,
+          "checked": true,
           "text": "E15 Replace misleading \"God Mode\"/\"Restrict\" numeric presets with explicit grant/limit/suspension operations and confirmed before/after effective results. Trace whether legacy per-user limits are actually enforced; remove misleading controls or migrate them safely, never silently increase limits."
         },
         {
@@ -1466,13 +1482,13 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Audit trail is hash-chained and immutable. `src/lib/auditHashChain.ts` + `src/server/services/auditLogService.ts` — every command posts an audit record with SHA-256 chain. Verify the chain is exposed in a way an auditor can read (the audit log viewer exists — confirm it covers the close/audit trail they need)."
+          "checked": true,
+          "text": "Audit trail is hash-chained and immutable. `src/lib/auditHashChain.ts` + `src/server/services/auditLogService.ts` — every command posts an audit record with SHA-256 chain. Verify the chain is exposed in a way an auditor can read (the audit log viewer exists — confirm it covers the close/audit trail they need). ✅ Done in #1346 (with tests; awaiting review). The chain is shown to auditors as tamper evidence, not immutability: the evidence pack panel (browser check scoped, full server check over ev"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Period locking is enforced. `src/lib/periodLock.ts` + `src/server/commands/periodRoutes.ts`. Closing the books is a first-class, guarded operation. Confirm the close workflow UI (`MonthEndCloseView.tsx`, `PeriodClosingPanel.tsx`) shows the lock status per entity in a multi-entity close (per world value for Path B, per workspace for Path A)."
+          "checked": true,
+          "text": "Period locking is enforced. `src/lib/periodLock.ts` + `src/server/commands/periodRoutes.ts`. Closing the books is a first-class, guarded operation. Confirm the close workflow UI (`MonthEndCloseView.tsx`, `PeriodClosingPanel.tsx`) shows the lock status per entity in a multi-entity close (per world value for Path B, per workspace for Path A). ✅ Done in #1346 (with tests; awaiting review). Month-End Close shows each company's state for the month being closed. Path A: each workspace in the groups of"
         },
         {
           "id": null,
@@ -2236,6 +2252,10 @@
     "1327": {
       "type": "pr",
       "state": "merged"
+    },
+    "1349": {
+      "type": "pr",
+      "state": "open"
     }
   }
 }

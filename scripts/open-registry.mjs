@@ -121,7 +121,9 @@ function extractSourceId(text) {
  *   - BUG_PATTERNS kind table: server/SQL trust-boundary kinds = P1, client-side kinds = P2
  *     (a classification rule keyed by the scanner's own taxonomy, not by prose).
  */
-const GRADE_MAP = { critical: 'P0', major: 'P1', high: 'P1', medium: 'P2', minor: 'P2', low: 'P3', nitpick: 'P3' };
+const GRADE_MAP = { critical: 'P0', major: 'P1', high: 'P1', medium: 'P2', minor: 'P2', low: 'P3', nitpick: 'P3', nitpicks: 'P3' };
+// Issue sections are plural in practice ("## Nitpicks"), so the pattern accepts both.
+const GRADE_RE = /\b(critical|major|high|medium|minor|low|nitpicks?)\b/i;
 const BUG_PATTERN_SEVERITY = {
   'server-partial-batch-commit': 'P1',
   'server-unkeyed-payment-path': 'P1',
@@ -139,7 +141,7 @@ const BUG_PATTERN_SEVERITY = {
  *  never body prose: "high-risk" in a finding's sentence is not a severity. */
 export function gradeFromHeading(text) {
   const s = String(text || '');
-  const m = s.match(/\b(critical|major|high|medium|minor|low|nitpick)\b/i);
+  const m = s.match(GRADE_RE);
   if (m) return GRADE_MAP[m[1].toLowerCase()];
   const p = s.match(/^\s*(P[0-4])\b/);
   if (p) return p[1] === 'P4' ? 'P3' : p[1];
@@ -157,7 +159,7 @@ export function sourceSeverity(item) {
     // Only the item's own numbering (P0.4 …) or an explicit parenthesised grade.
     const p = t.match(/^\s*(P[0-4])[.\s]/);
     if (p) return p[1] === 'P4' ? 'P3' : p[1];
-    const paren = t.match(/\((critical|major|high|medium|minor|low|nitpick)\b/i);
+    const paren = t.match(/\((critical|major|high|medium|minor|low|nitpicks?)\b/i);
     if (paren) return GRADE_MAP[paren[1].toLowerCase()];
     return 'unrated';
   }
@@ -165,7 +167,7 @@ export function sourceSeverity(item) {
   if (/\bLater P[012]\b/.test(t)) return 'P3';
   const bracket = t.match(/\[(P[0-3])\]/) || t.match(/\((P[0-3])\)/);
   if (bracket) return bracket[1];
-  const grade = t.match(/\((critical|major|high|medium|minor|low|nitpick)\b/i);
+  const grade = t.match(/\((critical|major|high|medium|minor|low|nitpicks?)\b/i);
   if (grade) return GRADE_MAP[grade[1].toLowerCase()];
   return 'unrated';
 }
@@ -395,7 +397,8 @@ function verifyItem(item) {
     const exists = fs.existsSync(path.join(ROOT, fp));
     if (!exists) return { status: 'needs-verification', note: `code file ${fp} not found — moved or deleted, verify by hand` };
     // For BUG_PATTERNS, check the line still exists (file may have shifted)
-    const lineNum = parseInt((item.filePath.split(':')[1] || '0'), 10);
+    const lineMatch = item.filePath.match(/:(\d+)\s*$/);
+    const lineNum = lineMatch ? Number(lineMatch[1]) : 0;
     if (lineNum > 0) {
       try {
         const content = fs.readFileSync(path.join(ROOT, fp), 'utf8').split('\n');
@@ -534,7 +537,10 @@ export function buildRegistry() {
   return { items: enriched, dupGroups, rawCount: raw.length, overrides };
 }
 
-function esc(s) { return String(s).replace(/\|/g, '\\|').replace(/\n/g, ' '); }
+// Escape backslashes FIRST, then pipes: escaping only `|` leaves input backslashes
+// unescaped (CodeQL flags exactly that), and a cell ending in `\` would swallow the
+// separator on the next parse.
+function esc(s) { return String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' '); }
 
 export function renderOpenMd(registry, generatedAt = new Date().toISOString().slice(0, 10)) {
   const { items, dupGroups } = registry;
@@ -602,11 +608,13 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   L.push(``);
   L.push(`| Owner | Open |`);
   L.push(`|---|---|`);
-  for (const [k, v] of Object.entries(byOwner).sort((a, b) => b[1] - a[1])) L.push(`| ${esc(k)} | ${v} |`);
+  // Explicit comparators: Object.entries() pairs are arrays, and a default sort would
+  // compare their string coercions ("open,653"), not the keys.
+  for (const [k, v] of Object.entries(byOwner).sort((a, b) => (b[1] - a[1]) || cmpStr(a[0], b[0]))) L.push(`| ${esc(k)} | ${v} |`);
   L.push(``);
   L.push(`| Status | Open |`);
   L.push(`|---|---|`);
-  for (const [k, v] of Object.entries(byStatus).sort()) L.push(`| ${esc(k)} | ${v} |`);
+  for (const [k, v] of Object.entries(byStatus).sort((a, b) => cmpStr(a[0], b[0]))) L.push(`| ${esc(k)} | ${v} |`);
   L.push(``);
   L.push(`## Open — source-stated P0–P2 (${rated.length}) — work these first`);
   L.push(``);
