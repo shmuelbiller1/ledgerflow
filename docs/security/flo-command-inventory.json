@@ -1,8 +1,8 @@
 {
   "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
   "registryCount": 253,
-  "admittedCount": 148,
-  "deniedCount": 105,
+  "admittedCount": 150,
+  "deniedCount": 103,
   "groups": [
     {
       "classification": "protected-account-security",
@@ -119,15 +119,13 @@
     },
     {
       "classification": "high-risk-payroll",
-      "reason": "Not admitted: payroll requires high-risk individual confirmation, independent review and worked-figure sandbox/acceptance, reversal and isolation coverage.",
+      "reason": "Not admitted: approving or sending back a pay run is the two-person rule's decision by a signed-in person; the approval and estimated-posting switches are controls; the provider file import reads a file the person uploads. payroll.run and payroll.undo are admitted as high-risk steps (FLO-15, flo15-payroll-steps.test.ts).",
       "commands": [
         "payroll.approval",
         "payroll.approve",
         "payroll.import",
         "payroll.posting",
-        "payroll.reject",
-        "payroll.run",
-        "payroll.undo"
+        "payroll.reject"
       ]
     },
     {
