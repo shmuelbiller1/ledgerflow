@@ -1,0 +1,71 @@
+import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { mountJourney } from './support/journeyFixture';
+import { floTurnJourneyServer } from './support/floTurnJourneyServer';
+
+/**
+ * FLO-12 unmocked browser-to-PostgreSQL failure journey.
+ *
+ * The browser talks to a real Express server that mounts the production `createSandboxPersonRouter`
+ * against isolated test PostgreSQL (no HTTP stub at the boundary). The scripted model client drafts
+ * a reminder task — which commits to the sandbox in PostgreSQL — and returns a text answer, but the
+ * turn's reply storage is then failed (a controlled fault injection, the same technique the FLO-12
+ * idempotency suite uses), so `completeTurn` throws after the draft committed and the handler answers
+ * 503 `TURN_UNCERTAIN` — the recovery state a dropped connection produces. The spec asserts the
+ * browser warns, shows the committed draft, posts the turn exactly once with a stable turn id, and
+ * that a retry (a new turn id) recovers with the answer. No real money is posted and no real
+ * notification is sent.
+ */
+test.use({ reducedMotion: 'reduce', timezoneId: 'UTC' });
+
+for (const width of [390, 1280]) test(`FLO-12 an interrupted Flo turn warns and shows the saved draft, then a retry recovers at ${width}px`, async ({ page }) => {
+  test.setTimeout(120_000);
+  const databaseUrl = process.env.LF_TEST_DATABASE_URL;
+  if (process.env.CI) expect(databaseUrl, 'CI must run this against the real test Postgres').toBeTruthy();
+  test.skip(!databaseUrl, 'Requires isolated test Postgres; set LF_TEST_DATABASE_URL and run db:test-setup.');
+  await page.setViewportSize({ width, height: 844 });
+  const workspaceId = `flo12-turn-${randomUUID()}`;
+  const server = await floTurnJourneyServer(workspaceId);
+  try {
+    const { errors } = await mountJourney(page, { workspaceId, ledger: {}, mounts: [{ module: '/src/components/intelligence/Copilot.tsx' }] });
+    // Proxy every /api/** call to the real server (registered after mountJourney's stub, so it wins).
+    await page.route('**/api/**', async route => {
+      const req = route.request(), url = new URL(req.url());
+      const response = await page.request.fetch(`${server.base}${url.pathname}${url.search}`, {
+        method: req.method(), headers: req.headers(), data: req.postDataBuffer() ?? undefined,
+      });
+      await route.fulfill({ response });
+    });
+    // The server pre-opened a sandbox; the Copilot lists and selects it.
+    await expect(page.getByLabel('Draft workspace')).toBeVisible();
+    const turnPosts: Array<{ turnId: string }> = [];
+    const captureTurn = (response: { request: { body: unknown } }) => {
+      try { turnPosts.push({ turnId: (JSON.parse(String(response.request.body())) as { turnId?: string }).turnId ?? '' }); } catch { /* ignore */ }
+    };
+    await page.getByLabel('Your question').fill('Create all reminder tasks for overdue invoices.');
+    await Promise.all([
+      page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname.endsWith('/assistant/turn')).then(captureTurn),
+      page.getByRole('button', { name: 'Send question' }).click(),
+    ]);
+    // The turn drafted a task (committed to PostgreSQL) and then the model threw: 503 TURN_UNCERTAIN.
+    await expect(page.getByRole('alert')).toContainText(/draft.*before retrying/i);
+    // The committed draft is reloaded from PostgreSQL and shown for review.
+    await expect(page.getByRole('heading', { name: /Waiting for you: 1 change/i })).toBeVisible();
+    await expect(page.getByText(/Chase overdue invoice/)).toBeVisible();
+    // Exactly one turn was posted, with a stable turn id.
+    expect(turnPosts).toHaveLength(1);
+    expect(turnPosts[0].turnId).toMatch(/^[0-9a-f-]{36}$/);
+    // A retry is a new turn (a new id) and recovers with the answer; the draft is not reposted.
+    await page.getByLabel('Your question').fill('Can you confirm the reminder is ready?');
+    await Promise.all([
+      page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname.endsWith('/assistant/turn')).then(captureTurn),
+      page.getByRole('button', { name: 'Send question' }).click(),
+    ]);
+    await expect(page.getByText('The reminder task is ready for review.')).toBeVisible();
+    expect(turnPosts).toHaveLength(2);
+    expect(turnPosts[1].turnId).not.toEqual(turnPosts[0].turnId);
+    expect(errors).toEqual([]);
+  } finally {
+    await server.close();
+  }
+});
