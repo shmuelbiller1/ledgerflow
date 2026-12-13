@@ -47,3 +47,16 @@ services, so the close trail is in the same log and the same chain.
 - The evidence pack's `audit-log.csv` has no seq/hash columns. The lender package's `06-audit-hash-chain.csv`
   does.
 - Nothing keeps a trusted external head hash. The product shows the head hash, so an auditor can record it.
+
+## Addendum (same PR #1346): help text, and #1319 line 90
+
+**Help text (line 89).** A test now walks every `src` file a screen can reach (`tests` and `server` excluded; no hand-kept list). It fails on any sentence that calls the audit log, the Vault, records or storage immutable / tamper-proof / unalterable, unless the same sentence negates it. On the old text it listed seven offenders, and all seven are reworded: help centre, help guide (audit trail and Vault), `AuditTrailView`, `FiscalPeriodManager`, `SecuritySettings` and the `ApiHubView` docs. The Vault lets documents be deleted, so it is no longer called tamper-proof.
+
+**Line 90: lock status per entity in a multi-entity close.** `MonthEndCloseView` renders `GroupCloseStatus` under the period lock.
+- **Path A:** each company in each group of books (`/api/v1/account/groups`) that contains this workspace, with its state for the month and its closed-through date. The state comes from `monthCloseState` over that company's own `lockDate` / `softLockDate` / `lockException`, the same function and fields the close uses. A member this person cannot open is "Not known" and is never counted as closed.
+- **Path B:** with two or more world-label values in use, the screen says the close is the book's and covers every value at once.
+- Pure helpers live in `src/lib/groupClose.ts`. Tests: `src/tests/group-close-status.test.tsx` (6).
+
+**For the owner:** Path B has no lock per world value, because locks are per workspace. Closing one entity of a Path B book by itself would be a new close/lock policy. Nothing was invented for it; say if it is wanted.
+
+**For AI #1 / server:** nothing changed server-side. The section reads only workspaces already subscribed through `useLedgerData` and the existing groups route.
