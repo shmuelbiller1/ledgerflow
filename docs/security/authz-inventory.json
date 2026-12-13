@@ -20466,6 +20466,7 @@
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-sec2f-sandbox-postgres.test.ts",
+        "src/tests/security-sec2h-consignment-sales-postgres.test.ts",
         "src/tests/sparse-fields.test.ts",
         "src/tests/stock-locations.test.tsx",
         "src/tests/stock-moves.test.tsx",
