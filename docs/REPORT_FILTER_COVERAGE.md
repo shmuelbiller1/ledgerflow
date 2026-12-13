@@ -6,7 +6,7 @@ Every report a screen, Flo, an export, the SDK or a script can read, with the fi
 
 Label filter text form (`labels=`): `property=P1|P2;project=ROOF;department!=SALES;region=NORTH*` — clauses joined by `;` must all hold, `|` is either value, `!=` leaves values out, a trailing `*` takes the values beneath. Two include clauses on one label are refused (a line carries one value per label). Complementary filters add back to the whole.
 
-Accepted everywhere and never a filter: `_read` (cache bypass), `workspaceId`.
+Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every GET; a POST body is never cached, so it is refused there).
 
 ## Registered reports (`/api/v1/reports/registry/:id`, also `/api/reports/registry/:id`; JSON, CSV, XLSX)
 

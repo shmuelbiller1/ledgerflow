@@ -41,30 +41,12 @@ export async function exportPlToExcel(input: {
 
   const rows: (Record<string, string | number | null> | string[])[] = [];
 
-  rows.push([labels.revenueStreams.toUpperCase()]);
-  Object.entries(data.income?.accounts || {}).forEach(([id, acc]: [string, PLAccount]) => {
-    const pBal = prevData?.income?.accounts?.[id]?.balance || 0;
-    const varPct = pBal !== 0 ? (((acc.balance || 0) - pBal) / Math.abs(pBal)) * 100 : 0;
-    rows.push({
-      account: acc.name,
-      amount: toMajor(acc.balance),
-      priorAmount: isComp ? toMajor(pBal) : null,
-      variance: isComp && pBal !== 0 ? varPct.toFixed(2) + '%' : null
-    });
-  });
-  rows.push({
-    account: `Total ${labels.revenueStreams}`,
-    amount: toMajor(data.income?.total),
-    priorAmount: isComp ? toMajor(prevData?.income?.total) : null
-  });
-
-  // RCC-1: cost of sales is part of net income, so the sheet lists it (it was left out, so the lines did not add up)
-  const cogs = Object.entries(data.cogs?.accounts || {});
-  if (cogs.length > 0 || (data.cogs?.total || 0) !== 0) {
-    rows.push([]);
-    rows.push(['COST OF SALES']);
-    cogs.forEach(([id, acc]: [string, PLAccount]) => {
-      const pBal = prevData?.cogs?.accounts?.[id]?.balance || 0;
+  type Section = 'income' | 'cogs' | 'expense';
+  /** One section: its heading, a row per account (with the prior period and its change when comparing), its total. */
+  const section = (key: Section, heading: string, totalLabel: string) => {
+    rows.push([heading.toUpperCase()]);
+    Object.entries(data[key]?.accounts || {}).forEach(([id, acc]: [string, PLAccount]) => {
+      const pBal = prevData?.[key]?.accounts?.[id]?.balance || 0;
       const varPct = pBal !== 0 ? (((acc.balance || 0) - pBal) / Math.abs(pBal)) * 100 : 0;
       rows.push({
         account: acc.name,
@@ -74,29 +56,20 @@ export async function exportPlToExcel(input: {
       });
     });
     rows.push({
-      account: 'Total Cost of Sales',
-      amount: toMajor(data.cogs?.total),
-      priorAmount: isComp ? toMajor(prevData?.cogs?.total) : null
+      account: totalLabel,
+      amount: toMajor(data[key]?.total),
+      priorAmount: isComp ? toMajor(prevData?.[key]?.total) : null
     });
-  }
+  };
 
+  section('income', labels.revenueStreams, `Total ${labels.revenueStreams}`);
+  // RCC-1: cost of sales is part of net income, so the sheet lists it (it was left out, so the lines did not add up)
+  if (Object.keys(data.cogs?.accounts || {}).length > 0 || (data.cogs?.total || 0) !== 0) {
+    rows.push([]);
+    section('cogs', 'Cost of sales', 'Total Cost of Sales');
+  }
   rows.push([]);
-  rows.push([labels.expenseClusters.toUpperCase()]);
-  Object.entries(data.expense?.accounts || {}).forEach(([id, acc]: [string, PLAccount]) => {
-    const pBal = prevData?.expense?.accounts?.[id]?.balance || 0;
-    const varPct = pBal !== 0 ? (((acc.balance || 0) - pBal) / Math.abs(pBal)) * 100 : 0;
-    rows.push({
-      account: acc.name,
-      amount: toMajor(acc.balance),
-      priorAmount: isComp ? toMajor(pBal) : null,
-      variance: isComp && pBal !== 0 ? varPct.toFixed(2) + '%' : null
-    });
-  });
-  rows.push({
-    account: `Total ${labels.expenseClusters}`,
-    amount: toMajor(data.expense?.total),
-    priorAmount: isComp ? toMajor(prevData?.expense?.total) : null
-  });
+  section('expense', labels.expenseClusters, `Total ${labels.expenseClusters}`);
 
   rows.push([]);
   rows.push({

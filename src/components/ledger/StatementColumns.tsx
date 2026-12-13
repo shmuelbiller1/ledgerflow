@@ -37,6 +37,7 @@ import {
 import { movePeriod, readPeriodLayout, savePeriodLayout, validPeriodLayout, visiblePeriods, type ReportPeriodLayout } from "../../lib/reportPeriodLayout";
 import { GroupedRowTable } from "../ui/RowTable";
 import { AccountGroupToggle } from "./AccountGroupControls";
+import { formatLabelExpression, singleLabelExpression } from "../../lib/labelExpression";
 
 interface StatementColumnsProps {
   kind: StatementKind;
@@ -118,6 +119,11 @@ export function StatementColumns(props: StatementColumnsProps) {
         : [],
     [compare, compareStartDate, compareEndDate, mode, fiscalStart],
   );
+  // RCC-1: the server's columns follow the same label filter as the transactions passed in (and as the total)
+  const labelsText = useMemo(() => {
+    const expr = singleLabelExpression(props.labelFilter);
+    return expr ? formatLabelExpression(expr) : "";
+  }, [props.labelFilter]);
   const report = useStatementColumns(
     kind,
     accounts,
@@ -126,6 +132,7 @@ export function StatementColumns(props: StatementColumnsProps) {
     previousPeriods,
     mode !== "total",
     currency,
+    labelsText,
   );
   const columns = useMemo(
     () =>

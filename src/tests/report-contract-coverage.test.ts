@@ -83,4 +83,7 @@ test('contractProblem: unknown, repeated and label-like parameters are refused w
   assert.match(refused!.message, /refused rather than ignored/);
   assert.equal(contractProblem(routeContract('balances', 'GET', '/activity')!, { workspaceId: 'w', from: 'a', to: 'b', labelDimension: 'x' })?.code, 'LABEL_UNSUPPORTED');
   assert.equal(routeContract('reports', 'GET', '/profit-and-loss/'), pl, 'a trailing slash is the same route');
+  const explainPost = routeContract('reports', 'POST', '/explain')!;
+  assert.equal(contractProblem(explainPost, { workspaceId: 'w', accountIds: ['a'], labels: 'property=P1' }), null);
+  assert.equal(contractProblem(explainPost, { workspaceId: 'w', accountIds: ['a'], _read: '1' })?.code, 'UNSUPPORTED_PARAMETER', 'the GET cache bypass means nothing in a POST body; refused, as the route\'s strict schema does');
 });

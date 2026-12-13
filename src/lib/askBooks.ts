@@ -15,6 +15,7 @@ import type { ChartAccount, DimensionDefinition, DimensionNode } from '../types'
 import { getFiscalYearBounds } from './fiscalCalendar';
 import { formatLabelExpression, type LabelClause } from './labelExpression';
 import { descendants } from './labelTree';
+import { isExpenseAccount, isRevenueAccount } from './txFilters';
 
 export interface AskFilter {
   accountIds: string[];
@@ -200,8 +201,9 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
   const sense: AskReading['sense'] = SPEND.test(asked) || HE_SPEND.some(w => has(asked, w)) ? 'spent' : EARN.test(asked) || HE_EARN.some(w => has(asked, w)) ? 'earned' : 'net';
   let chosen = named;
   if (chosen.length === 0 && sense !== 'net') {
-    const type = sense === 'spent' ? ['expense', 'cost_of_goods'] : ['income'];
-    chosen = live.filter(a => type.includes(String(a.type).toLowerCase()));
+    // RCC-1: the P&L's own reading of an account (txFilters): "revenue" is income too, "cogs" a cost, so a chart typed
+    // either way answers (it read only "income" and "expense"/"cost_of_goods", and found nothing in a revenue chart)
+    chosen = live.filter(a => (sense === 'spent' ? isExpenseAccount(a) : isRevenueAccount(a)));
   }
   // an account takes in its sub-accounts; one left out takes its own sub-accounts out with it
   const withSubs = (start: ChartAccount[]) => {

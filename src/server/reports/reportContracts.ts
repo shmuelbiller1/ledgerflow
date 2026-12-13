@@ -24,7 +24,7 @@ export interface RouteContract extends ReportContract {
   readonly registryId?: string;
 }
 
-/** Cache bypass (AUD-10, `&_read=…`): not a filter, accepted everywhere. */
+/** Cache bypass (AUD-10, `&_read=…`): not a filter, accepted on every GET (a POST body is never cached). */
 export const NEUTRAL_PARAMS = ['_read'] as const;
 
 /** Parameter names that ask for a label filter, in any of the forms callers have tried. */
@@ -107,7 +107,8 @@ export function routeContract(mount: RouteContract['mount'], method: string, pat
 export function contractProblem(contract: RouteContract, params: Record<string, unknown>): { message: string; code: string; unsupported: string[] } | null {
   const repeated = Object.entries(params).filter(([, v]) => v !== undefined && typeof v !== 'string' && contract.method === 'GET').map(([k]) => k);
   if (repeated.length) return { code: 'INVALID_INPUT', message: `Give each parameter once, as text: ${repeated.join(', ')}`, unsupported: repeated };
-  const allowed = new Set<string>([...contract.params, ...NEUTRAL_PARAMS]);
+  // `_read` only breaks a GET cache (AUD-10: the report cache is by URL); a POST body is never cached, so it has no `_read`
+  const allowed = new Set<string>([...contract.params, ...(contract.method === 'GET' ? NEUTRAL_PARAMS : [])]);
   const unknown = Object.keys(params).filter(k => !allowed.has(k));
   if (!unknown.length) return null;
   const labelAsk = unknown.filter(k => LABEL_LIKE.test(k));

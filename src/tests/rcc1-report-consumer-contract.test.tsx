@@ -1,0 +1,411 @@
+/**
+ * RCC-1: the same question gets the same answer from every consumer, on real PostgreSQL.
+ *
+ * One set of books (helpers/rcc1Books.ts) where every property, project and department carries a different amount,
+ * read through the real routers: the report routes on both mounts (/api/v1/reports and /api/reports), the registered
+ * report in JSON, CSV and XLSX, Flo's read tools (run_report, explain_number, ask_books) through the sandbox door, and
+ * the P&L screen with its Excel export. Every figure is hand-worked in the fixture's header, so a filter that is
+ * dropped (the whole company), broadened or read as another value fails. Filters a report cannot honour are refused
+ * with a reason, never ignored. Run in USD (2 decimals) and JPY (no decimals).
+ */
+import './helpers/dom';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import test, { after, afterEach, before, describe } from 'node:test';
+import React from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type express from 'express';
+import type { Firestore } from '../server/db/firestore';
+import { seedSandbox } from './helpers/sandbox';
+import { RCC1_ACCOUNTS, RCC1_EXPECTED, RCC1_P1_CASH, RCC1_PERIOD as P, removeRcc1Books, seedRcc1Books } from './helpers/rcc1Books';
+import { setComponentWorkspace } from './helpers/componentFixtures';
+import ProfitAndLossView from '../components/ledger/ProfitAndLossView';
+import { plLabelLink } from '../lib/labelBreakdown';
+import { createWorkbook } from '../lib/excelExport';
+import { useAuthStore } from '../stores/useAuthStore';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
+import { getSupabase } from '../lib/db/client';
+import type { ChartAccount } from '../types';
+
+const url = process.env.LF_TEST_DATABASE_URL;
+const nodeFetch = globalThis.fetch;
+const OWNER = 'rcc1-owner';
+const VIEWER = 'rcc1-viewer';
+
+type Figures = { income: number; cogs: number; expense: number; net: number };
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** The questions every consumer is asked, with the canonical form the server must say it applied. */
+const CASES: Array<{ labels: string; canonical: string; expected: Figures }> = [
+  { labels: 'property=P1', canonical: 'property=P1', expected: RCC1_EXPECTED.p1 },
+  { labels: 'property=P1|P2', canonical: 'property=P1|P2', expected: RCC1_EXPECTED.p1OrP2 },
+  { labels: 'property=P1;project=ROOF', canonical: 'property=P1;project=ROOF', expected: RCC1_EXPECTED.p1AndRoof },
+  { labels: 'project=ROOF;property!=P2', canonical: 'project=ROOF;property!=P2', expected: RCC1_EXPECTED.roofNotP2 },
+  { labels: 'property=NORTH*', canonical: 'property=NORTH*', expected: RCC1_EXPECTED.p1OrP2 },
+  { labels: 'department=FRONT', canonical: 'department=FRONT', expected: RCC1_EXPECTED.front },
+  { labels: 'department=BACK', canonical: 'department=BACK', expected: RCC1_EXPECTED.back },
+];
+
+for (const currency of ['USD', 'JPY'] as const) {
+  const digits = currency === 'JPY' ? 0 : 2;
+  /** a money cell of a CSV or XLSX file (major units) back to minor units */
+  const minor = (major: unknown) => Math.round(Number(major) * 10 ** digits);
+
+  describe(`RCC-1 report-consumer contract on PostgreSQL (${currency})`, { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
+    const ws = `ws_rcc1_${currency.toLowerCase()}_${crypto.randomBytes(4).toString('hex')}`;
+    const otherWs = `${ws}_other`;
+    let db: Firestore;
+    let server: Server;
+    let base = '';
+    let sandboxId = '';
+    let id: (key: string) => string = k => k;
+    const plAccounts = () => ['sales', 'cogs', 'repairs', 'fees'].map(k => id(k));
+
+    before(async () => {
+      process.env.DATABASE_URL = url;
+      const express = (await import('express')).default;
+      db = (await import('../server/db/firestore')).getDb();
+      ({ id } = await seedRcc1Books(db, ws, currency, { owner: OWNER, viewer: VIEWER }));
+      // books the owner is not a member of
+      await db.collection('workspaces').doc(otherWs).set({ uid: 'someone-else', members: ['someone-else'], name: 'Other', currency });
+      sandboxId = await seedSandbox(db, ws, OWNER);
+      const { createReportRouter } = await import('../server/routes/reportRoutes');
+      const { createBalanceRouter } = await import('../server/routes/balanceRoutes');
+      const { createSandboxPersonRouter } = await import('../server/routes/sandboxRoutes');
+      const { apiAuthenticate } = await import('../server/auth/apiAuthenticate');
+      const { authenticate } = await import('../server/http/serverKit');
+      const app = express();
+      app.use(express.json());
+      // test-only identity from a header; without one, the mount's real sign-in check answers (as server.ts mounts them)
+      const signIn = (real: express.RequestHandler): express.RequestHandler => (req, res, next) => {
+        const uid = req.header('x-test-uid');
+        if (!uid) return real(req, res, next);
+        Object.assign(req, { user: { uid, aal: 'aal2' } });
+        next();
+      };
+      const reports = createReportRouter(db);
+      app.use('/api/v1/reports', signIn(apiAuthenticate), reports);
+      app.use('/api/reports', signIn(authenticate), reports);
+      app.use('/api/v1/balances', signIn(apiAuthenticate), createBalanceRouter(db));
+      app.use('/api/v1/workspaces/:workspaceId/sandboxes', signIn(authenticate), createSandboxPersonRouter(db, { turnRateLimit: (_req, _res, next) => next() }));
+      server = app.listen(0, '127.0.0.1');
+      await new Promise<void>(resolve => server.once('listening', resolve));
+      base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    });
+
+    after(async () => {
+      server?.close();
+      await db.pool.query('delete from sandbox.sandboxes where id = $1', [sandboxId]).catch(() => {});
+      await removeRcc1Books(db, ws);
+      await removeRcc1Books(db, otherWs);
+      getSupabase().realtime.disconnect();
+      await getSupabase().auth.dispose();
+      await db.terminate();
+    });
+
+    const send = async (path: string, init: RequestInit & { uid?: string | null } = {}) => {
+      const { uid = OWNER, ...rest } = init;
+      const headers = new Headers(rest.headers);
+      if (uid) headers.set('x-test-uid', uid);
+      const res = await nodeFetch(`${base}${path}`, { ...rest, headers });
+      const text = await res.text();
+      let body: Json | string = text;
+      try { body = JSON.parse(text) as Json; } catch { /* CSV */ }
+      return { status: res.status, body, res };
+    };
+    const report = (path: string, params: Record<string, string>, opts: { uid?: string | null; mount?: string; workspaceId?: string } = {}) =>
+      send(`${opts.mount ?? '/api/v1/reports'}/${path}?${new URLSearchParams({ workspaceId: opts.workspaceId ?? ws, ...params })}`, { uid: opts.uid });
+    const ok = async (path: string, params: Record<string, string>, mount?: string) => {
+      const r = await report(path, params, { mount });
+      assert.equal(r.status, 200, `${path} ${JSON.stringify(params)}: ${JSON.stringify(r.body)}`);
+      return r.body as Json;
+    };
+    const tool = (name: string, body: Record<string, unknown>, uid = OWNER) =>
+      send(`/api/v1/workspaces/${ws}/sandboxes/${sandboxId}/tools/${name}`, { method: 'POST', uid, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const figures = (pl: Json): Figures => ({ income: pl.income.total, cogs: pl.cogs.total, expense: pl.expense.total, net: pl.netIncome });
+    /** a figure of a registered report by its row name (the net is the report's `totals` row) */
+    const registryRow = (body: Json, account: string) => [...(body.rows as Json[]), { cells: body.totals }].find(row => row.cells?.account === account)?.cells?.amountCents;
+
+    test('the same question, every consumer: report routes on both mounts, registered report JSON/CSV/XLSX, Flo', async () => {
+      const whole = await ok('profit-and-loss', { ...P });
+      assert.deepEqual(figures(whole), RCC1_EXPECTED.whole, 'the whole company: drafts and the year before left out, the EUR sale at its home amount');
+      assert.equal(whole.labelScope, undefined);
+      for (const { labels, canonical, expected } of CASES) {
+        const why = `${labels} (${currency})`;
+        for (const mount of ['/api/v1/reports', '/api/reports']) {
+          const pl = await ok('profit-and-loss', { ...P, labels }, mount);
+          assert.deepEqual(figures(pl), expected, `${mount}/profit-and-loss ${why}`);
+          assert.equal(pl.labelScope?.expression, canonical, why);
+          assert.equal(pl.labelScope?.completeness, 'activity', why);
+        }
+        assert.notEqual(expected.net, RCC1_EXPECTED.whole.net, 'each case differs from the whole company, so a dropped filter cannot pass');
+
+        const reg = await ok('registry/profit-and-loss', { ...P, labels });
+        assert.equal(registryRow(reg, 'Total Income'), expected.income, `registry income ${why}`);
+        assert.equal(registryRow(reg, 'Net Income'), expected.net, `registry net ${why}`);
+        assert.equal(reg.scope?.labelFilter?.expression, canonical, why);
+
+        const csv = await report('registry/profit-and-loss', { ...P, labels, format: 'csv' });
+        assert.equal(csv.status, 200, String(csv.body));
+        const lines = String(csv.body).split(/\r?\n/);
+        const net = lines.find(line => line.startsWith('Total,Net Income,'));
+        assert.equal(minor(net?.split(',').pop()), expected.net, `CSV net ${why}`);
+        assert.ok(lines.some(line => line.startsWith('Label filter,') && line.includes(`[${canonical}]`)), `the CSV says its filter: ${why}`);
+
+        const xlsx = await nodeFetch(`${base}/api/v1/reports/registry/profit-and-loss?${new URLSearchParams({ workspaceId: ws, ...P, labels, format: 'xlsx' })}`, { headers: { 'x-test-uid': OWNER } });
+        assert.equal(xlsx.status, 200);
+        const book = await createWorkbook();
+        await book.xlsx.load(await xlsx.arrayBuffer());
+        const cells: unknown[][] = [];
+        book.worksheets[0].eachRow(row => { cells.push((row.values as unknown[]).slice(1)); });
+        const netRow = cells.find(row => row.includes('Net Income'));
+        assert.equal(minor(netRow?.[netRow.length - 1]), expected.net, `XLSX net ${why}`);
+        const everyCell: unknown[] = [];
+        for (const sheet of book.worksheets) sheet.eachRow(row => { everyCell.push(...(row.values as unknown[])); });
+        assert.ok(everyCell.some(cell => typeof cell === 'string' && cell.includes(`[${canonical}]`)), `the XLSX says its filter: ${why}`);
+
+        const run = await tool('run_report', { report: 'profit-and-loss', params: { ...P, labels } });
+        assert.equal(run.status, 200, JSON.stringify(run.body));
+        assert.deepEqual(figures(run.body as Json), expected, `Flo run_report ${why}`);
+        const runRegistry = await tool('run_report', { report: 'registry/profit-and-loss', params: { ...P, labels } });
+        assert.equal(registryRow(runRegistry.body as Json, 'Net Income'), expected.net, `Flo run_report registry ${why}`);
+
+        const explained = await tool('explain_number', { accountIds: plAccounts(), ...P, labels });
+        assert.equal(explained.status, 200, JSON.stringify(explained.body));
+        assert.equal((explained.body as Json).totalCents, -expected.net, `Flo explain_number: the P&L accounts' lines, debit positive ${why}`);
+        assert.equal((explained.body as Json).completeness, 'activity');
+      }
+    });
+
+    test('a label and its complement add back to the whole; the older one-label pair is the same filter', async () => {
+      const front = figures(await ok('profit-and-loss', { ...P, labels: 'department=FRONT' }));
+      const notFront = figures(await ok('profit-and-loss', { ...P, labels: 'department!=FRONT' }));
+      // BACK 3,500 and the unlabelled bank fee −300
+      assert.equal(notFront.net, RCC1_EXPECTED.back.net - 300);
+      assert.equal(front.net + notFront.net, RCC1_EXPECTED.whole.net);
+      const pair = figures(await ok('profit-and-loss', { ...P, labelDimension: 'property', labelValue: 'P1' }));
+      assert.deepEqual(pair, RCC1_EXPECTED.p1);
+      // a value may be named by its name too (stableLabelValue)
+      assert.deepEqual(figures(await ok('profit-and-loss', { ...P, labels: 'property=House 1' })), RCC1_EXPECTED.p1);
+      // cash basis takes the same filter (no receivables or payables here, so the same figures)
+      const cash = await ok('profit-and-loss', { ...P, basis: 'cash', labels: 'property=P1' });
+      assert.deepEqual(figures(cash), RCC1_EXPECTED.p1);
+      assert.equal(cash.basis, 'cash');
+    });
+
+    test('what cannot be honoured is refused with a reason, on the routes and through Flo — never a wider total', async () => {
+      const refused = async (path: string, params: Record<string, string>, code: string) => {
+        const r = await report(path, params);
+        assert.equal(r.status, 400, `${path} ${JSON.stringify(params)} gave ${r.status}: ${JSON.stringify(r.body)}`);
+        assert.equal((r.body as Json).code, code, `${path} ${JSON.stringify(params)}: ${JSON.stringify(r.body)}`);
+        return r.body as Json;
+      };
+      await refused('profit-and-loss', { ...P, labels: 'property=P1;property=P2' }, 'LABEL_AMBIGUOUS');
+      await refused('profit-and-loss', { ...P, labels: 'property=P9' }, 'LABEL_UNKNOWN');
+      await refused('profit-and-loss', { ...P, labels: 'property=P1', labelDimension: 'property', labelValue: 'P1' }, 'INVALID_INPUT');
+      await refused('profit-and-loss', { ...P, labelDimension: 'property' }, 'INVALID_INPUT');
+      await refused('profit-and-loss', { ...P, currency: 'EUR' }, 'UNSUPPORTED_PARAMETER');
+      await refused('profit-and-loss', { ...P, property: 'P1' }, 'UNSUPPORTED_PARAMETER');
+      assert.equal((await report('profit-and-loss', { ...P, basis: 'modified-cash' })).status, 400, 'an unknown basis is not read as accrual');
+      const aging = await refused('aging', { type: 'ar', property: 'P1' }, 'LABEL_UNSUPPORTED');
+      assert.match(String(aging.message), /refused rather than ignored/);
+      await refused('budget-vs-actual', { month: '2026-03', labels: 'property=P1' }, 'LABEL_UNSUPPORTED');
+      await refused('balance-sheet', { endDate: P.endDate, basis: 'cash', labels: 'property=P1' }, 'LABEL_UNSUPPORTED');
+      assert.equal((await report('registry/ar-aging-summary', { asOfDate: P.endDate, labels: 'property=P1' })).status, 400, 'a registered report without labels refuses them');
+      // repeated parameters are refused, not read as the first one
+      const twice = await send(`/api/v1/reports/profit-and-loss?workspaceId=${ws}&startDate=${P.startDate}&endDate=${P.endDate}&labels=property=P1&labels=property=P2`);
+      assert.equal(twice.status, 400);
+      const balances = await send(`/api/v1/balances/activity?${new URLSearchParams({ workspaceId: ws, from: P.startDate, to: P.endDate, labelDimension: 'property' })}`);
+      assert.equal((balances.body as Json).code, 'LABEL_UNSUPPORTED');
+      // Flo gets the same refusal, so it asks instead of answering with the whole company
+      const flo = await tool('run_report', { report: 'aging', params: { type: 'ar', property: 'P1' } });
+      assert.equal(flo.status, 400);
+      assert.equal((flo.body as Json).code, 'LABEL_UNSUPPORTED');
+      const floAmbiguous = await tool('explain_number', { accountIds: plAccounts(), ...P, labels: 'property=P1;property=P2' });
+      assert.equal(floAmbiguous.status, 400);
+    });
+
+    test('balances under a label: labelled entries since the beginning, the accounts’ own openings left out and said', async () => {
+      const opening = RCC1_ACCOUNTS.find(a => a.key === 'cash')!.openingBalanceCents!;
+      // the whole company's cash: its opening 10,000 + T8 + the 2026 income − stock cost − expenses
+      const wholeCash = opening + 50_000 + RCC1_EXPECTED.whole.income - RCC1_EXPECTED.whole.cogs - RCC1_EXPECTED.whole.expense;
+      const wholeSheet = await ok('balance-sheet', { endDate: P.endDate });
+      assert.equal(wholeSheet.assets[id('cash')], wholeCash);
+      assert.equal(wholeSheet.labelScope, undefined);
+
+      const sheet = await ok('balance-sheet', { asOfDate: P.endDate, labels: 'property=P1' });
+      assert.equal(sheet.assets[id('cash')], RCC1_P1_CASH, '150,000 in less 6,600 out; not the 10,000 opening');
+      assert.equal(sheet.labelScope.completeness, 'labelled-history');
+      assert.equal(sheet.labelScope.accountOpeningsExcluded, 2, 'Cash and Owner’s equity have openings with no label');
+      assert.match(sheet.labelScope.note, /not the accounts' complete balances/);
+      assert.equal((await report('balance-sheet', { endDate: P.endDate, asOfDate: '2026-06-30' })).status, 400, 'two different dates are refused');
+
+      const tb = await ok('trial-balance', { asOfDate: P.endDate, labels: 'property=P1' });
+      const tbCash = (tb.accounts as Json[]).find(a => a.id === id('cash'));
+      assert.equal(tbCash?.netSigned, RCC1_P1_CASH);
+      assert.equal((tb.accounts as Json[]).find(a => a.id === id('sales'))?.netSigned, 150_000, 'T8 + T1');
+      assert.equal(tb.labelScope.completeness, 'labelled-history');
+      const regTb = await ok('registry/trial-balance', { asOfDate: P.endDate, labels: 'property=P1' });
+      assert.equal(regTb.scope?.labelFilter?.completeness, 'labelled-history');
+
+      const cf = await ok('cash-flow', { ...P, labels: 'property=P1' });
+      assert.equal(cf.openingCashCents, 50_000, 'P1’s labelled cash before 2026 (T8), not the account opening');
+      assert.equal(cf.closingCashCents, RCC1_P1_CASH);
+      assert.equal(cf.netChange, RCC1_P1_CASH - 50_000);
+
+      const gl = await ok('general-ledger', { ...P, accountId: id('cash'), labels: 'property=P1' });
+      const glCash = (gl.accounts as Json[])[0];
+      assert.equal(glCash.openingBalanceCents, 50_000);
+      assert.equal(glCash.endingBalanceCents, RCC1_P1_CASH);
+      assert.deepEqual((glCash.entries as Json[]).map(e => e.description), ['T1', 'T4', 'T5', 'T7']);
+
+      // explain: a balance with a label is labelled entries only; without one it starts from the opening
+      const labelled = await tool('explain_number', { accountIds: [id('cash')], endDate: P.endDate, labels: 'property=P1' });
+      assert.equal((labelled.body as Json).totalCents, RCC1_P1_CASH);
+      assert.equal((labelled.body as Json).completeness, 'labelled-balance');
+      const complete = await tool('explain_number', { accountIds: [id('cash')], endDate: P.endDate });
+      assert.equal((complete.body as Json).totalCents, wholeCash);
+    });
+
+    test('Flo reads every label a question names, and asks when two values could mean two answers', async () => {
+      const ask = async (question: string) => {
+        const r = await tool('ask_books', { question });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        return r.body as Json;
+      };
+      const both = await ask('How much did House 1 earn on the Roof job in 2026?');
+      assert.equal(both.reading.filter.labels, 'property=P1;project=ROOF');
+      assert.equal(both.answer.answerCents, RCC1_EXPECTED.p1AndRoof.income);
+      const minus = await ask('How much did the Roof job earn excluding House 2 in 2026?');
+      assert.equal(minus.answer.answerCents, RCC1_EXPECTED.roofNotP2.income);
+      const region = await ask('How much did North region earn in 2026?');
+      assert.equal(region.answer.answerCents, RCC1_EXPECTED.p1OrP2.income);
+      const spent = await ask('How much did House 1 spend on repairs in 2026?');
+      assert.equal(spent.answer.answerCents, 2_600, 'T5 and 600 of the split T7');
+      const two = await ask('How much did House 1 and House 2 earn in 2026?');
+      assert.equal(two.answer, null, 'no total is given for an ambiguous question');
+      assert.match(String(two.reading.problem), /add them together, or give each on its own\?/);
+    });
+
+    describe('the P&L screen and its Excel export', () => {
+      afterEach(() => {
+        cleanup();
+        globalThis.fetch = nodeFetch;
+        window.history.replaceState(null, '', '/');
+      });
+
+      test('the screen shows the server’s labelled figure (not its own), says the filter, and the export carries both', async () => {
+        const workspace = setComponentWorkspace('owner', currency);
+        const accounts = RCC1_ACCOUNTS.map(({ key, ...a }) => ({ ...a, id: id(key), workspaceId: ws }) as unknown as ChartAccount);
+        useAuthStore.setState({ currentWorkspaceId: ws, workspaces: [{ ...workspace, id: ws, currency, dimensions: [{ id: 'property', name: 'Property' }] }] } as never);
+        // the browser holds no entries: any figure on screen must have come from the server
+        useLedgerStore.setState({ accounts, transactions: [], journalEntries: [], isDataTruncated: false } as never);
+        useDataNeedsStore.setState({ loadedWorkspaceId: ws, loaded: { accounts: true, transactions: true }, failed: {} });
+        const asked: string[] = [];
+        globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+          const path = String(input);
+          asked.push(path);
+          const headers = { ...(init?.headers as Record<string, string> | undefined), 'x-test-uid': OWNER };
+          const res = await nodeFetch(`${base}${path}`, { ...init, headers });
+          asked.push(`${res.status} ${path}`);
+          return res;
+        }) as typeof fetch;
+        let blob: Blob | undefined;
+        const created = window.URL.createObjectURL;
+        const revoked = window.URL.revokeObjectURL;
+        window.URL.createObjectURL = ((b: Blob) => { blob = b; return 'blob:rcc1'; }) as typeof window.URL.createObjectURL;
+        window.URL.revokeObjectURL = (() => {}) as typeof window.URL.revokeObjectURL;
+        try {
+          window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'property', value: 'P1' }, P.startDate, P.endDate)}`);
+          render(<ProfitAndLossView startDate={P.startDate} endDate={P.endDate} />);
+          const money = (cents: number) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(cents / 10 ** digits);
+          const note = await waitFor(() => screen.getByTestId('pl-label-scope'), { timeout: 10_000 });
+          assert.match(note.textContent || '', /Property is House 1/);
+          const text = document.body.textContent || '';
+          assert.ok(text.includes(money(RCC1_EXPECTED.p1.net)), `P1 net ${money(RCC1_EXPECTED.p1.net)} on screen`);
+          assert.ok(!text.includes(money(RCC1_EXPECTED.whole.net)), 'never the whole company under a label');
+          assert.ok(asked.some(u => u.startsWith('/api/v1/reports/profit-and-loss?') && new URLSearchParams(u.split('?')[1]).get('labels') === 'property=P1'), asked.join('\n'));
+
+          fireEvent.click(screen.getByRole('button', { name: 'Export to Excel' }));
+          await waitFor(() => assert.ok(blob, 'the export was written'), { timeout: 10_000 });
+          const book = await createWorkbook();
+          await book.xlsx.load(await blob!.arrayBuffer());
+          const rows: unknown[][] = [];
+          book.worksheets[0].eachRow(row => { rows.push((row.values as unknown[]).slice(1)); });
+          const flat = rows.flat().map(String);
+          assert.ok(flat.some(cell => /^Filter: .*Property is House 1/.test(cell)), flat.join(' | '));
+          const netRow = rows.find(row => String(row[0]).toUpperCase().startsWith('NET'));
+          assert.equal(minor(netRow?.[1]), RCC1_EXPECTED.p1.net, 'the export’s net is the screen’s');
+          const cogsTotal = rows.find(row => row[0] === 'Total Cost of Sales');
+          assert.equal(minor(cogsTotal?.[1]), RCC1_EXPECTED.p1.cogs, 'cost of sales is in the file, so its lines add up to the net');
+
+          // the period columns ask for the same filter: P1's first quarter is T1 alone (100,000); the whole company's
+          // is 130,000 (T1 + T2). The browser holds no entries, so a column can only show what the server answered.
+          fireEvent.change(screen.getByLabelText('Columns:'), { target: { value: 'quarters' } });
+          const quarterAsks = () => asked.filter(u => / \/api\/v1\/reports\/profit-and-loss\?/.test(u) && !u.includes('startDate=2026-01-01&endDate=2026-12-31'));
+          await waitFor(() => assert.equal(quarterAsks().length, 4, asked.join('\n')), { timeout: 10_000 });
+          for (const ask of quarterAsks()) {
+            assert.ok(ask.startsWith('200 '), ask);
+            assert.equal(new URLSearchParams(ask.split('?')[1]).get('labels'), 'property=P1', `a column asked without the filter: ${ask}`);
+          }
+          const table = await waitFor(() => {
+            const region = screen.getByRole('region', { name: /period table/ });
+            assert.ok((region.textContent || '').includes(money(100_000)), region.textContent || '');
+            return region;
+          }, { timeout: 10_000 });
+          assert.ok(!(table.textContent || '').includes(money(130_000)), 'no whole-company quarter beside a filtered total');
+        } finally {
+          window.URL.createObjectURL = created;
+          window.URL.revokeObjectURL = revoked;
+        }
+      });
+    });
+
+    test('negative security: signed out, a stranger, other books and a viewer, on every changed route, both mounts and through Flo', async () => {
+      // every report route whose label handling changed, GET and POST, on both mounts
+      const routes: Array<[string, Record<string, string>]> = [
+        ['profit-and-loss', { ...P }], ['pl', { ...P }], ['balance-sheet', { endDate: P.endDate }], ['trial-balance', { asOfDate: P.endDate }],
+        ['cash-flow', { ...P }], ['general-ledger', { ...P }], ['explain', { accountIds: id('sales'), ...P }], ['registry/profit-and-loss', { ...P }],
+      ];
+      for (const mount of ['/api/v1/reports', '/api/reports']) {
+        for (const [path, params] of routes) {
+          const q = { ...params, labels: 'property=P1' };
+          const why = `${mount}/${path}`;
+          assert.equal((await report(path, q, { uid: null, mount })).status, 401, `${why} signed out`);
+          assert.equal((await report(path, q, { uid: 'rcc1-stranger', mount })).status, 403, `${why} stranger`);
+          assert.equal((await report(path, q, { mount, workspaceId: otherWs })).status, 403, `${why} other books`);
+          const viewer = await report(path, q, { uid: VIEWER, mount });
+          assert.equal(viewer.status, 200, `${why} viewer: ${JSON.stringify(viewer.body).slice(0, 300)}`);
+        }
+        const post = (uid: string | null, workspaceId: string) => send(`${mount}/explain`, { method: 'POST', uid, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId, accountIds: [id('sales')], ...P, labels: 'property=P1' }) });
+        assert.equal((await post(null, ws)).status, 401, `${mount} POST /explain signed out`);
+        assert.equal((await post('rcc1-stranger', ws)).status, 403, `${mount} POST /explain stranger`);
+        assert.equal((await post(OWNER, otherWs)).status, 403, `${mount} POST /explain other books`);
+        const viewerPost = await post(VIEWER, ws);
+        assert.equal(viewerPost.status, 200);
+        assert.equal((viewerPost.body as Json).totalCents, -RCC1_EXPECTED.p1.income, 'the viewer reads the same labelled figure');
+        const signedOut = await report('profit-and-loss', { ...P, labels: 'property=P1' }, { uid: null, mount });
+        assert.equal(signedOut.status, 401, `${mount} signed out: ${JSON.stringify(signedOut.body)}`);
+        const stranger = await report('profit-and-loss', { ...P, labels: 'property=P1' }, { uid: 'rcc1-stranger', mount });
+        assert.equal(stranger.status, 403, `${mount} stranger`);
+        const other = await report('profit-and-loss', { ...P, labels: 'property=P1' }, { mount, workspaceId: otherWs });
+        assert.equal(other.status, 403, `${mount} books the owner is not a member of`);
+        const regOther = await report('registry/profit-and-loss', { ...P, labels: 'property=P1' }, { mount, workspaceId: otherWs });
+        assert.equal(regOther.status, 403, `${mount} registry, other books`);
+        const viewer = await report('profit-and-loss', { ...P, labels: 'property=P1' }, { uid: VIEWER, mount });
+        assert.equal(viewer.status, 200, 'a viewer reads reports');
+        assert.equal((viewer.body as Json).netIncome, RCC1_EXPECTED.p1.net);
+      }
+      // a refusal for a bad filter never comes before the identity check
+      const badFilterSignedOut = await report('profit-and-loss', { ...P, labels: 'property=P9' }, { uid: 'rcc1-stranger' });
+      assert.equal(badFilterSignedOut.status, 403, 'a stranger learns nothing about the books’ labels');
+      const floStranger = await tool('run_report', { report: 'profit-and-loss', params: { ...P, labels: 'property=P1' } }, 'rcc1-stranger');
+      assert.ok([403, 404].includes(floStranger.status), `Flo, stranger: ${floStranger.status}`);
+      const floViewer = await tool('explain_number', { accountIds: plAccounts(), ...P, labels: 'property=P1' }, VIEWER);
+      assert.equal(floViewer.status, 404, 'the sandbox is the owner’s; a viewer cannot read through it');
+    });
+  });
+}

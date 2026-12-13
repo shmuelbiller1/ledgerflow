@@ -170,7 +170,7 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo15-period-steps.test.ts"
       ],
-      "assertions": "FLO-12: batch shape is limited to 1–50, forbidden and invalid entries leave no partial draft, read-only and cross-workspace/low-role calls cannot use it, and live records do not change during a successful model draft. Batch service tests exercise atomic rollback and separate partial acceptance; the period suite separately checks the existing high-risk and two-step acceptance gates. AI #6 checked this change; independent agent #1 audit remains requested.",
+      "assertions": "FLO-12: batch shape is limited to 1\u201350, forbidden and invalid entries leave no partial draft, read-only and cross-workspace/low-role calls cannot use it, and live records do not change during a successful model draft. Batch service tests exercise atomic rollback and separate partial acceptance; the period suite separately checks the existing high-risk and two-step acceptance gates. AI #6 checked this change; independent agent #1 audit remains requested.",
       "reviewedAtRevision": "8306e83f9c6695ca4b505b0fbdaf1067a305e671",
       "reviewer": "AI #6; agent #1 audit requested"
     },
@@ -9529,7 +9529,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "26a72575bd5fc43a3dee22689a2d519a548b61b3038c90cb8bccec247dc5794b",
       "reviewedPolicy": "browser-rls"
@@ -9543,7 +9543,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "3f36dc64337e4088187b8e8756ecfa689726e4f1b565b9b910906c3992af65b2",
       "reviewedPolicy": "browser-rls"
@@ -9557,7 +9557,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "fb65d5702e5a91b41e7e01d8a7f5b99efc8b3078101e75625888d93fa101301b",
       "reviewedPolicy": "browser-rls"
@@ -9571,7 +9571,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "e9104f07ab7de488e306f8dc3707a120da8c1a409de5283cfc3aa711d6984eef",
       "reviewedPolicy": "browser-rls"
@@ -9585,7 +9585,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "21caa4cc03f7a81d4d3849adc325beedeca6641b3259a15ad6184bbaf18c9a96",
       "reviewedPolicy": "browser-rls"
@@ -9599,7 +9599,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "a04906fe9c55e4070545d2450687e62cdbf1586dae1ec384270e5b221c6bf9c8",
       "reviewedPolicy": "browser-rls"
@@ -13447,7 +13447,7 @@
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
-      "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one. SEC-6 (FIN-01): an UNBALANCED entry is refused with 400 INVALID_INPUT — the SEC-2b/SEC-6 masked-500 finding was closed at its root in SEC-0c: PostingInputError carries status 400 and its reason as the code, so every journal door answers the documented contract (the bulk door keeps its own mapping).",
+      "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one. SEC-6 (FIN-01): an UNBALANCED entry is refused with 400 INVALID_INPUT \u2014 the SEC-2b/SEC-6 masked-500 finding was closed at its root in SEC-0c: PostingInputError carries status 400 and its reason as the code, so every journal door answers the documented contract (the bulk door keeps its own mapping).",
       "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
       "reviewedFingerprint": "3668050b4f99f402a61678c997131184b7039aba46671ffbd98422db2b45de83",
       "reviewedPolicy": "command-workspace"
@@ -16125,7 +16125,7 @@
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts"
       ],
-      "assertions": "SEC-5 (AUTH-11): http and ftp targets 400 HTTPS_REQUIRED, credential-embedded URLs 400 INVALID_INPUT, https loopback/IPv6/metadata targets 400 UNSAFE_WEBHOOK_TARGET, a hostname resolving into a private range via the test resolver seam is refused the same way — with a recording mock proving ZERO external effect; a public-routable target creates the subscription (positive control). SEC-0d (keyring): the stored signing secret is field-encrypted through the versioned AES keyring (enc:v<N>); legacy enc:iv:tag blobs stay decryptable across adoption and scripts/reencrypt-fields.ts migrates them dry-run-first; forensic hashes are independent of the field key.",
+      "assertions": "SEC-5 (AUTH-11): http and ftp targets 400 HTTPS_REQUIRED, credential-embedded URLs 400 INVALID_INPUT, https loopback/IPv6/metadata targets 400 UNSAFE_WEBHOOK_TARGET, a hostname resolving into a private range via the test resolver seam is refused the same way \u2014 with a recording mock proving ZERO external effect; a public-routable target creates the subscription (positive control). SEC-0d (keyring): the stored signing secret is field-encrypted through the versioned AES keyring (enc:v<N>); legacy enc:iv:tag blobs stay decryptable across adoption and scripts/reencrypt-fields.ts migrates them dry-run-first; forensic hashes are independent of the field key.",
       "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
       "reviewedFingerprint": "0ccb735af7ca1219f296328de094acfacabaf47c02efe4e1b8261d30baaecc24",
       "reviewedPolicy": "command-workspace"
@@ -18232,7 +18232,7 @@
         "method": "USE",
         "pathExpression": "(pathless middleware)",
         "middleware": [
-          "helmet({ contentSecurityPolicy: process.env.NODE_ENV === 'production' ? { // S-23 stage three: once the report-only summary is empty, CSP_TIGHTEN=enforce makes the // tightened policy the one the browser obeys (no 'unsafe-inline' script, form-action 'self'). // It keeps reporting, so a directive that turns out to block something still says so. directives: rollout === 'enforce' ? helmetDirectives(tightenedCspDirectives({ ...tightened, reportUri: CSP_REPORT_PATH })) : { defaultSrc: [\"'self'\"], scriptSrc: [\"'self'\", \"'unsafe-inline'\", \"https://cdn.plaid.com\"], styleSrc: [\"'self'\", \"'unsafe-inline'\", \"https://fonts.googleapis.com\"], imgSrc: [\"'self'\", \"data:\", \"blob:\", \"https:\"], // The configured Supabase project(s): data/auth (https) and live updates (wss) — AUD-12 connectSrc: connectSources(configuredSupabaseConnectSources(process.env, supabaseUrl())), fontSrc: [\"'self'\", \"data:\", \"https://fonts.gstatic.com\"], frameSrc: [\"'self'\", \"https://*.stripe.com\", \"https://cdn.plaid.com\"], frameAncestors: aiStudioProxy ? [\"*\"] : [\"'self'\"] } } : false, crossOriginEmbedderPolicy: false, frameguard: aiStudioProxy ? false : { action: 'sameorigin' }, hsts: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false, referrerPolicy: { policy: 'strict-origin-when-cross-origin' }, })"
+          "helmet({ contentSecurityPolicy: process.env.NODE_ENV === 'production' ? { // S-23 stage three: once the report-only summary is empty, CSP_TIGHTEN=enforce makes the // tightened policy the one the browser obeys (no 'unsafe-inline' script, form-action 'self'). // It keeps reporting, so a directive that turns out to block something still says so. directives: rollout === 'enforce' ? helmetDirectives(tightenedCspDirectives({ ...tightened, reportUri: CSP_REPORT_PATH })) : { defaultSrc: [\"'self'\"], scriptSrc: [\"'self'\", \"'unsafe-inline'\", \"https://cdn.plaid.com\"], styleSrc: [\"'self'\", \"'unsafe-inline'\", \"https://fonts.googleapis.com\"], imgSrc: [\"'self'\", \"data:\", \"blob:\", \"https:\"], // The configured Supabase project(s): data/auth (https) and live updates (wss) \u2014 AUD-12 connectSrc: connectSources(configuredSupabaseConnectSources(process.env, supabaseUrl())), fontSrc: [\"'self'\", \"data:\", \"https://fonts.gstatic.com\"], frameSrc: [\"'self'\", \"https://*.stripe.com\", \"https://cdn.plaid.com\"], frameAncestors: aiStudioProxy ? [\"*\"] : [\"'self'\"] } } : false, crossOriginEmbedderPolicy: false, frameguard: aiStudioProxy ? false : { action: 'sameorigin' }, hsts: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false, referrerPolicy: { policy: 'strict-origin-when-cross-origin' }, })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "pathless",
@@ -18416,6 +18416,30 @@
     },
     {
       "id": "express-mount:src/server/routes/balanceRoutes.ts:balanceRouter.use (pathless middleware)#1",
+      "fingerprint": "3c3dde8afe7d8d6585db6a012eb2c2d5f059f85afe08dfe11d536ff5a6c8e98c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "(pathless middleware)",
+        "middleware": [
+          "enforceRouteContract('balances')"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "pathless",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/report-contract-coverage.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx"
+      ],
+      "assertions": "RCC-1: input-contract middleware enforceRouteContract('balances') in src/server/routes/balanceRoutes.ts only refuses a parameter the matched route does not take (400 with the route's static parameter list, no workspace data) or calls next(); it grants no access and reads nothing. It runs after the server mount's authentication (security-sec13k mount matrix); each route's own workspace authorization still gates every read (signed-out 401, other books 403, viewer read on both mounts in rcc1-report-consumer-contract).",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
+      "reviewedFingerprint": "3c3dde8afe7d8d6585db6a012eb2c2d5f059f85afe08dfe11d536ff5a6c8e98c",
+      "reviewedPolicy": "route-unreviewed"
+    },
+    {
+      "id": "express-mount:src/server/routes/balanceRoutes.ts:balanceRouter.use (pathless middleware)#2",
       "fingerprint": "402eb031684cd4b7cde243528932dff30d119e65f167afa2b15076c63a132693",
       "policy": "route-unreviewed",
       "details": {
@@ -18430,7 +18454,7 @@
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
       ],
       "assertions": "SEC-13(k): authenticated/role-gated Express mount (balanceRouter.use (pathless middleware)) in src/server/routes/balanceRoutes.ts (guard middleware) enforces session/API-key authentication and workspace role inheritance across child routes; verified end-to-end against createApp() in security-sec13k and SEC-13 route matrices.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
       "reviewedFingerprint": "402eb031684cd4b7cde243528932dff30d119e65f167afa2b15076c63a132693",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -18568,6 +18592,30 @@
     },
     {
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#1",
+      "fingerprint": "bde62ec2933c61073ce516acbe7aa9ad3d0cfd236dd511d0f05eb8abab6aa763",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "(pathless middleware)",
+        "middleware": [
+          "enforceRouteContract('reports')"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "pathless",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/report-contract-coverage.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx"
+      ],
+      "assertions": "RCC-1: input-contract middleware enforceRouteContract('reports') in src/server/routes/reportRoutes.ts only refuses a parameter the matched route does not take (400 with the route's static parameter list, no workspace data) or calls next(); it grants no access and reads nothing. It runs after the server mount's authentication (security-sec13k mount matrix); each route's own workspace authorization still gates every read (signed-out 401, other books 403, viewer read on both mounts in rcc1-report-consumer-contract).",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
+      "reviewedFingerprint": "bde62ec2933c61073ce516acbe7aa9ad3d0cfd236dd511d0f05eb8abab6aa763",
+      "reviewedPolicy": "route-unreviewed"
+    },
+    {
+      "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#2",
       "fingerprint": "437ed06e6036a796685d584e9a5738a82f55bc30f3da89b687cdff57743d97de",
       "policy": "route-unreviewed",
       "details": {
@@ -18582,12 +18630,12 @@
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
       ],
       "assertions": "SEC-13(k): authenticated/role-gated Express mount (reportRouter.use (pathless middleware)) in src/server/routes/reportRoutes.ts (guard middleware) enforces session/API-key authentication and workspace role inheritance across child routes; verified end-to-end against createApp() in security-sec13k and SEC-13 route matrices.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
       "reviewedFingerprint": "437ed06e6036a796685d584e9a5738a82f55bc30f3da89b687cdff57743d97de",
       "reviewedPolicy": "route-unreviewed"
     },
     {
-      "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#2",
+      "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#3",
       "fingerprint": "3dadacfbcff128065007b44223f447e17571608ce704a9510fcc4cce8e8ccdf0",
       "policy": "route-unreviewed",
       "details": {
@@ -18604,12 +18652,12 @@
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
       ],
       "assertions": "SEC-13(k): authenticated/role-gated Express mount (reportRouter.use (pathless middleware)) in src/server/routes/reportRoutes.ts (operationalReportRouter) enforces session/API-key authentication and workspace role inheritance across child routes; verified end-to-end against createApp() in security-sec13k and SEC-13 route matrices.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
       "reviewedFingerprint": "3dadacfbcff128065007b44223f447e17571608ce704a9510fcc4cce8e8ccdf0",
       "reviewedPolicy": "route-unreviewed"
     },
     {
-      "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#3",
+      "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#4",
       "fingerprint": "cc6ae2ec396e628046a9fc65f0622192bdb58a6d9e64e025271fabce45a0a669",
       "policy": "route-unreviewed",
       "details": {
@@ -18626,7 +18674,7 @@
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
       ],
       "assertions": "SEC-13(k): authenticated/role-gated Express mount (reportRouter.use (pathless middleware)) in src/server/routes/reportRoutes.ts (registeredReportRouter) enforces session/API-key authentication and workspace role inheritance across child routes; verified end-to-end against createApp() in security-sec13k and SEC-13 route matrices.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
       "reviewedFingerprint": "cc6ae2ec396e628046a9fc65f0622192bdb58a6d9e64e025271fabce45a0a669",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -20726,7 +20774,7 @@
       "tests": [
         "src/tests/security-s11-session-hardening.test.ts"
       ],
-      "assertions": "SEC-5 context (AUTH-07): this legacy provision door keeps its route — the stale-aal1 refusal here is proven by the S-11 suite (separate file, listed in tests).",
+      "assertions": "SEC-5 context (AUTH-07): this legacy provision door keeps its route \u2014 the stale-aal1 refusal here is proven by the S-11 suite (separate file, listed in tests).",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     },
     {
@@ -22547,7 +22595,7 @@
       "tests": [
         "src/tests/security-sec5-keys-stepup-outbound.test.ts"
       ],
-      "assertions": "SEC-5 (P1.1): the tax/FX surface takes NO caller URL — hosts are server-built from fixed allowlists; without CURRENCY_API_KEY the non-live endpoints answer 503 and the outbound cache gains nothing.",
+      "assertions": "SEC-5 (P1.1): the tax/FX surface takes NO caller URL \u2014 hosts are server-built from fixed allowlists; without CURRENCY_API_KEY the non-live endpoints answer 503 and the outbound cache gains nothing.",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     },
     {
@@ -24380,7 +24428,7 @@
       "tests": [
         "src/tests/security-sec0-keyring-rotation.test.ts"
       ],
-      "assertions": "SEC-0d (keyring): banks.access_token is field-encrypted under the versioned AES keyring — the re-encryption job migrates a stored legacy token blob to enc:v<N> byte-safe (dry-run writes nothing, apply is idempotent, plaintext and key material never appear in the report). Suite: security-sec0-keyring-rotation.",
+      "assertions": "SEC-0d (keyring): banks.access_token is field-encrypted under the versioned AES keyring \u2014 the re-encryption job migrates a stored legacy token blob to enc:v<N> byte-safe (dry-run writes nothing, apply is idempotent, plaintext and key material never appear in the report). Suite: security-sec0-keyring-rotation.",
       "reviewedAtRevision": "103770e6161fc65912496eaf78e0c08aad5d1bef"
     },
     {
@@ -24640,7 +24688,7 @@
     },
     {
       "id": "express-route:src/server/routes/registeredReportRoutes.ts:router.get '/registry/:reportId'#1",
-      "fingerprint": "d615b5d9407e91c19c9fcc2d6a3de6aca21fcb7d1e35f3e8d72b7e7297317f92",
+      "fingerprint": "ecfd1b70293c36966e54e9e6b31242368cd1acc9982f3121b3c585da71d87eb8",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24653,10 +24701,13 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
+        "src/tests/security-sec13d-workspace-and-report-routes.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract.",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
+      "reviewedFingerprint": "ecfd1b70293c36966e54e9e6b31242368cd1acc9982f3121b3c585da71d87eb8",
+      "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/registrationStatusRoutes.ts:app.get \"/api/v1/public/registration-status\"#1",
@@ -24726,7 +24777,7 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/balance-sheet\"#1",
-      "fingerprint": "88a3e6778f3fd364f22216f69716abf151e56c93e8c760cf5ffb01b07249108e",
+      "fingerprint": "7a62c026de5a9e7a57e7d2ac6b8399fd127929661bd98eae8e1d9c4fa52c2c04",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24734,18 +24785,20 @@
         "middleware": [],
         "guardCallCandidates": [
           "authorizeWorkspace",
-          "remember"
+          "remember",
+          "scopeTransactionsToExpression"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/af007-report-cache-bound.test.ts"
+        "src/tests/af007-report-cache-bound.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "88a3e6778f3fd364f22216f69716abf151e56c93e8c760cf5ffb01b07249108e",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract.",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
+      "reviewedFingerprint": "7a62c026de5a9e7a57e7d2ac6b8399fd127929661bd98eae8e1d9c4fa52c2c04",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -24794,28 +24847,33 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/cash-flow\"#1",
-      "fingerprint": "052b0edfdf706ac5feb601e87570f680e31a0cc0edaf56fd4324beaef08603b6",
+      "fingerprint": "744aea8c57d6d41d0541625ce3902f821299d21817c803cecf95fdabba289afd",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/cash-flow\"",
         "middleware": [],
-        "guardCallCandidates": [],
+        "guardCallCandidates": [
+          "scopeCashEntriesToExpression",
+          "scoped.filter",
+          "scoped.filter(t => isPostable(t) && String(t.date || '').slice(0, 10) < startDate) .reduce"
+        ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/af007-report-cache-bound.test.ts"
+        "src/tests/af007-report-cache-bound.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "052b0edfdf706ac5feb601e87570f680e31a0cc0edaf56fd4324beaef08603b6",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract.",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
+      "reviewedFingerprint": "744aea8c57d6d41d0541625ce3902f821299d21817c803cecf95fdabba289afd",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/explain\"#1",
-      "fingerprint": "673f5e5e7ae6f2a29578939a277fda063e73d84164ab7bb22b8b03ae7642750b",
+      "fingerprint": "eaed471834cef67f855d897b6ab7dbe575d854c27dff0ece488451fcfe63969a",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24827,32 +24885,36 @@
       },
       "tests": [
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/af007-report-cache-bound.test.ts"
+        "src/tests/af007-report-cache-bound.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "673f5e5e7ae6f2a29578939a277fda063e73d84164ab7bb22b8b03ae7642750b",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract.",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
+      "reviewedFingerprint": "eaed471834cef67f855d897b6ab7dbe575d854c27dff0ece488451fcfe63969a",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/general-ledger\"#1",
-      "fingerprint": "e5da4ff5d63dd171db90e7f8b4843bb3cadd9b1d842caa114f20832eb77acd1f",
+      "fingerprint": "46afe918b105a1c306e218f0c85f86fb3eba88cb4239141e7542a126d7e7bbb9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/general-ledger\"",
         "middleware": [],
-        "guardCallCandidates": [],
+        "guardCallCandidates": [
+          "scopeTransactionsToExpression"
+        ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/af007-report-cache-bound.test.ts"
+        "src/tests/af007-report-cache-bound.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "e5da4ff5d63dd171db90e7f8b4843bb3cadd9b1d842caa114f20832eb77acd1f",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract.",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
+      "reviewedFingerprint": "46afe918b105a1c306e218f0c85f86fb3eba88cb4239141e7542a126d7e7bbb9",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -24950,28 +25012,31 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/trial-balance\"#1",
-      "fingerprint": "f7644d3a13c6f89cb2358296f0c387851e5385959933db5640b946fff8577cd9",
+      "fingerprint": "7671348037de8c8424e9da7b0274504398a453dfa18eedf48018fbb292b8efe7",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/trial-balance\"",
         "middleware": [],
-        "guardCallCandidates": [],
+        "guardCallCandidates": [
+          "scopeTransactionsToExpression"
+        ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/af007-report-cache-bound.test.ts"
+        "src/tests/af007-report-cache-bound.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "f7644d3a13c6f89cb2358296f0c387851e5385959933db5640b946fff8577cd9",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract.",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
+      "reviewedFingerprint": "7671348037de8c8424e9da7b0274504398a453dfa18eedf48018fbb292b8efe7",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get [\"/profit-and-loss\", \"/pl\"]#1",
-      "fingerprint": "b89687d1a53a5b2a4abd53ac2eaec30e49f8391ac5b738f32736935daeaedb68",
+      "fingerprint": "4d02329ebeb1a80b0c45e25c0eace9875d00454109b0c1ccf70bbc09a7510eca",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24979,23 +25044,25 @@
         "middleware": [],
         "guardCallCandidates": [
           "authorizeWorkspace",
-          "remember"
+          "remember",
+          "scopeTransactionsToExpression"
         ],
         "pathResolution": "expression-needs-expansion",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/af007-report-cache-bound.test.ts"
+        "src/tests/af007-report-cache-bound.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "b89687d1a53a5b2a4abd53ac2eaec30e49f8391ac5b738f32736935daeaedb68",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract.",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
+      "reviewedFingerprint": "4d02329ebeb1a80b0c45e25c0eace9875d00454109b0c1ccf70bbc09a7510eca",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.post \"/explain\"#1",
-      "fingerprint": "b104851de8121fcc3ac8d09dfaeef6e325f3f9c7f8339e88dd27371573094baa",
+      "fingerprint": "1b3e6dc4915850e3e76c90534d82dc42df63c8d296f481f276b4cdaa89fb9f9d",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -25007,11 +25074,12 @@
       },
       "tests": [
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/af007-report-cache-bound.test.ts"
+        "src/tests/af007-report-cache-bound.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "b104851de8121fcc3ac8d09dfaeef6e325f3f9c7f8339e88dd27371573094baa",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract.",
+      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
+      "reviewedFingerprint": "1b3e6dc4915850e3e76c90534d82dc42df63c8d296f481f276b4cdaa89fb9f9d",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -25561,7 +25629,7 @@
       "tests": [
         "src/tests/security-sec4-sandbox-agents.test.ts"
       ],
-      "assertions": "SEC-4 (DEF-135/DEF-134): this shared draftRoutes handler serves two doors — on the assistant door (/api/v1/sandboxes behind assistantAuthenticate) S1's token drafting in S2 is 403 ASSISTANT_SANDBOX_MISMATCH and the bookkeeper token drafting savedlist.customergroup is 403 ROLE_REQUIRED, while on the person door an assistant token is refused 403 ASSISTANT_CANNOT_COMMIT at the router guard; either way a draft applies to the overlay only (live rows unchanged).",
+      "assertions": "SEC-4 (DEF-135/DEF-134): this shared draftRoutes handler serves two doors \u2014 on the assistant door (/api/v1/sandboxes behind assistantAuthenticate) S1's token drafting in S2 is 403 ASSISTANT_SANDBOX_MISMATCH and the bookkeeper token drafting savedlist.customergroup is 403 ROLE_REQUIRED, while on the person door an assistant token is refused 403 ASSISTANT_CANNOT_COMMIT at the router guard; either way a draft applies to the overlay only (live rows unchanged).",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     },
     {
@@ -28247,7 +28315,7 @@
       "tests": [
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (decodeJwt in src/core/auth/twoStepSetup.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (decodeJwt in src/core/auth/twoStepSetup.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "6f5b6fdaa7c7bd9b0d9244f64cc93f162ecc39d7719bd395db0518a10b90c9a9",
       "reviewedPolicy": "outbound-unreviewed"
@@ -28263,7 +28331,7 @@
       "tests": [
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (transport.execute in src/hooks/useEntityOperations.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (transport.execute in src/hooks/useEntityOperations.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "5c304b052ae18111c4077f7ea88027a3c22bcca662ff7bc77142387fefb86e5c",
       "reviewedPolicy": "outbound-unreviewed"
@@ -28745,7 +28813,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (decodeProtectedHeader in src/server/auth/supabaseAuth.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (decodeProtectedHeader in src/server/auth/supabaseAuth.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "0c5499ac800261bda5cfa452a31c4ca061a4e26da077bb5d4d3b0f0d90a5968c",
       "reviewedPolicy": "outbound-unreviewed"
@@ -28762,7 +28830,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (jwtVerify in src/server/auth/supabaseAuth.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (jwtVerify in src/server/auth/supabaseAuth.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "2ee5f4fddfd27ba782bd5ca723a522124ca63e50cb9053899475677dfcc5e126",
       "reviewedPolicy": "outbound-unreviewed"
@@ -28796,7 +28864,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (stripe.split in src/server/integrations/inboundWebhookGateway.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (stripe.split in src/server/integrations/inboundWebhookGateway.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "2f5218d3822c243dc3293042b293f1b5b0474dd8313a5081d7b48959f0dac436",
       "reviewedPolicy": "outbound-unreviewed"
@@ -28983,7 +29051,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (stripe.docs.map in src/server/routes/incomingEventRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (stripe.docs.map in src/server/routes/incomingEventRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "4fbfe7c979e8322f9d2709ab96afc09b9645f9a494237dfa6be720daf0eb316a",
       "reviewedPolicy": "outbound-unreviewed"
@@ -29085,7 +29153,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (plaidClient.transactionsSync.bind in src/server/routes/plaidRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (plaidClient.transactionsSync.bind in src/server/routes/plaidRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "faa55f36e2c7c1f7294c0dd1a1563309e2f1421ef7227723b0509a5a1c8f1393",
       "reviewedPolicy": "outbound-unreviewed"
@@ -29119,7 +29187,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (decodeProtectedHeader in src/server/routes/plaidWebhookRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (decodeProtectedHeader in src/server/routes/plaidWebhookRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "0c5499ac800261bda5cfa452a31c4ca061a4e26da077bb5d4d3b0f0d90a5968c",
       "reviewedPolicy": "outbound-unreviewed"
@@ -29136,7 +29204,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (importJWK in src/server/routes/plaidWebhookRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (importJWK in src/server/routes/plaidWebhookRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "ccf89e23a313455aef6b3f0629076cfaa4e49f17bf0bdc55b741bcdb79ec1dc4",
       "reviewedPolicy": "outbound-unreviewed"
@@ -29153,7 +29221,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (jwtVerify in src/server/routes/plaidWebhookRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (jwtVerify in src/server/routes/plaidWebhookRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "d563ae9f9f7b4910584cb26d20eff301f37368e0ac79757d1e2f50e4082cd0ca",
       "reviewedPolicy": "outbound-unreviewed"
@@ -29187,7 +29255,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (stripe.webhooks.constructEvent in src/server/routes/stripeWebhookRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (stripe.webhooks.constructEvent in src/server/routes/stripeWebhookRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "4a2e3d888e00a42cb52c22f8c70e59a2216d81f37eef28855a2badc6846da289",
       "reviewedPolicy": "outbound-unreviewed"
@@ -30112,7 +30180,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_guard_special (supabase/migrations/20260924190000_init.sql:271), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_guard_special (supabase/migrations/20260924190000_init.sql:271), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "3775423bc83cd6959f8c42b6e50d5dd9844e9409dfe9d7d0241842ff5697d29d",
       "reviewedPolicy": "sql-unreviewed",
@@ -30130,7 +30198,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_guard (supabase/migrations/20260924190000_init.sql:185), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_guard (supabase/migrations/20260924190000_init.sql:185), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "71e4a553030047e901627bf002f43117f21d913268572f1367d9eb4e2535ecaa",
       "reviewedPolicy": "sql-unreviewed",
@@ -30310,7 +30378,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard (supabase/migrations/20260924210000_server_ids.sql:16); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard (supabase/migrations/20260924210000_server_ids.sql:16); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "3d54266b0a983221acf6b4db03bb65b93a10d01b30cf192840d08224a38a0c59",
       "reviewedPolicy": "sql-unreviewed",
@@ -30346,7 +30414,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_special (supabase/migrations/20260925000000_workspace_fields.sql:24); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_special (supabase/migrations/20260925000000_workspace_fields.sql:24); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "b45e4c66770a80ba857f192eb7ca04586c408dac53214e7551c64a8c05e2e4c2",
       "reviewedPolicy": "sql-unreviewed",
@@ -30382,7 +30450,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_invoice_approval (supabase/migrations/20261008000000_invoice_approval_guard.sql:4); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_invoice_approval (supabase/migrations/20261008000000_invoice_approval_guard.sql:4); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "6e76153dacd4e8f3b4f1d6ffc8eb407b00f95771cd8b16bf27ceee2af7f6ffb1",
       "reviewedPolicy": "sql-unreviewed",
@@ -30598,7 +30666,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261020120000_inventory_cost_server_only.sql:7), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261020120000_inventory_cost_server_only.sql:7), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "ed326c32514f41b4b55d4c44bec72f2704d563d78c11a02c5a96bdd86332b5dc",
       "reviewedPolicy": "sql-unreviewed",
@@ -30616,7 +30684,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261021010000_inventory_cost_editable_at_zero.sql:9), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261021010000_inventory_cost_editable_at_zero.sql:9), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "1011fcdd51d1b2d7147a2bb9e19f2c76f1b4f073d12ab2bb2640bd4e5a554645",
       "reviewedPolicy": "sql-unreviewed",
@@ -30634,7 +30702,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_rma_guard (supabase/migrations/20261022000000_rma_server_only.sql:9); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_rma_guard (supabase/migrations/20261022000000_rma_server_only.sql:9); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "1a4a0250c74fe8b2bd677a8ccb9df2c2c90769ec1ffbbf75e7ade90d80d4805e",
       "reviewedPolicy": "sql-unreviewed",
@@ -30652,7 +30720,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_period_balances_stale (supabase/migrations/20261023000000_period_balances.sql:39); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_period_balances_stale (supabase/migrations/20261023000000_period_balances.sql:39); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "9399f668164e001d1abd48c7bd41a22dbfc7d622d8e2fd7be1eb1cff08932c3b",
       "reviewedPolicy": "sql-unreviewed",
@@ -30670,7 +30738,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_repost_mark (supabase/migrations/20261023010000_repost_queue.sql:39), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_repost_mark (supabase/migrations/20261023010000_repost_queue.sql:39), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "b7dfa4ed93019c1e03434b4f92c083c449f7f956df734618c2cd72482a559889",
       "reviewedPolicy": "sql-unreviewed",
@@ -30688,7 +30756,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_stock_move_db_seq (supabase/migrations/20261023010000_repost_queue.sql:87), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_stock_move_db_seq (supabase/migrations/20261023010000_repost_queue.sql:87), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "6ad37035307bf05ada046971b824606d0fadb655a764150d8f765413a977cf9d",
       "reviewedPolicy": "sql-unreviewed",
@@ -30742,7 +30810,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_chart_account_client_guard (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:129); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_chart_account_client_guard (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:129); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "42c180d098f206360de4c79f00458f4b13eff1f2d5fd42f6f93788b5b65e85d9",
       "reviewedPolicy": "sql-unreviewed",
@@ -30760,7 +30828,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_document_settlement_guard (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:47), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_document_settlement_guard (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:47), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "3fd62a3ad601acc0b9b960ce2ebe96f9b4c1423542647576510faaf284dfba77",
       "reviewedPolicy": "sql-unreviewed",
@@ -30778,7 +30846,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:161), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:161), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "db7db400ae67526be2887cd7ddbcff6de438b2b2bf8ce328f7e46f3d98f1b2df",
       "reviewedPolicy": "sql-unreviewed",
@@ -30796,7 +30864,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:79), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:79), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "c52504c32b129634507b13255fe4654d88905400bd84d743ebf17c593772e88e",
       "reviewedPolicy": "sql-unreviewed",
@@ -30814,7 +30882,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_document_settlement (supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:30); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_document_settlement (supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:30); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "473afafeb3c3770bdf3adc434788cc28911cabb6adc538d8f57ced8e8b105ac1",
       "reviewedPolicy": "sql-unreviewed",
@@ -30850,7 +30918,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_document_settlement_guard (supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:173); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_document_settlement_guard (supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:173); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "bf8c2707f2eb43d1014ca072a557fa638a46eccc861b065ec1fd6c7f516e1b0f",
       "reviewedPolicy": "sql-unreviewed",
@@ -30868,7 +30936,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:9), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:9), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "678439223f4e39a5e77b94799d19167017c11b117811413d860aa434af498c39",
       "reviewedPolicy": "sql-unreviewed",
@@ -30886,7 +30954,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_warranty_guard (supabase/migrations/20261115000000_document_commands_server_only.sql:30); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_warranty_guard (supabase/migrations/20261115000000_document_commands_server_only.sql:30); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "c3dd52ceecf37cb88071c61346473f9d94d54527b539be5d71f9c4ef4d9f1bb4",
       "reviewedPolicy": "sql-unreviewed",
@@ -30904,7 +30972,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_asset_accounting_guard (supabase/migrations/20261116000000_rls_mfa_and_asset_hardening.sql:85), superseded by a later migration in the chain; SECURITY INVOKER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_asset_accounting_guard (supabase/migrations/20261116000000_rls_mfa_and_asset_hardening.sql:85), superseded by a later migration in the chain; SECURITY INVOKER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "f07e303b7e6c2cf7923f4ab536a357c96750d6a90f2c7c6d59e088daa26746fd",
       "reviewedPolicy": "sql-unreviewed",
@@ -30922,7 +30990,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_documents_kind_guard (supabase/migrations/20261116000000_rls_mfa_and_asset_hardening.sql:44); SECURITY INVOKER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_documents_kind_guard (supabase/migrations/20261116000000_rls_mfa_and_asset_hardening.sql:44); SECURITY INVOKER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "09135b5f8b71be1f197ef4aa773f286f511ef86bd844edc5deffceaf67728493",
       "reviewedPolicy": "sql-unreviewed",
@@ -30940,7 +31008,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261117210000_assistant_sandbox_overlay.sql:220), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261117210000_assistant_sandbox_overlay.sql:220), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "ea3988a4c0e542857b269d4c7865fdcdbaa1bf5362083762636b62e516ced22a",
       "reviewedPolicy": "sql-unreviewed",
@@ -31012,7 +31080,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261118130000_sandbox_live_read_boundary.sql:136), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261118130000_sandbox_live_read_boundary.sql:136), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "da61d6c716559ac018fc305dfb082861bb648fc26d628c7e54a567dff6832659",
       "reviewedPolicy": "sql-unreviewed",
@@ -31030,7 +31098,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261118130000_sandbox_live_read_boundary.sql:300); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261118130000_sandbox_live_read_boundary.sql:300); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "3cbf00e7258164504e9e31b59ef05fe116ed0ccf1cabbcd474dd2eec9687d6d1",
       "reviewedPolicy": "sql-unreviewed",
@@ -31084,7 +31152,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_repost_mark (supabase/migrations/20261122060000_restore_preserves_stock_move_order.sql:43); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_repost_mark (supabase/migrations/20261122060000_restore_preserves_stock_move_order.sql:43); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "493505cb5a7df01c322cbf45a413f3f45d5b1e07338ba55aff0e62f0bdadffc9",
       "reviewedPolicy": "sql-unreviewed",
@@ -31102,7 +31170,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_stock_move_db_seq (supabase/migrations/20261122060000_restore_preserves_stock_move_order.sql:14); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_stock_move_db_seq (supabase/migrations/20261122060000_restore_preserves_stock_move_order.sql:14); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "705c958250ee3441872eee1ed4038f3d962467fa3cdfd85a9da5001347bbdb20",
       "reviewedPolicy": "sql-unreviewed",
@@ -31138,7 +31206,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261130010000_transactions_minor_unit_balance_and_inbox.sql:32); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261130010000_transactions_minor_unit_balance_and_inbox.sql:32); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "7adb506df88a09a43c7460f2614044b868def2b1b5613ecb30625acbc76ebd60",
       "reviewedPolicy": "sql-unreviewed",
@@ -31192,7 +31260,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_sync_transaction_lines (supabase/migrations/20261130020000_db1_projections_and_extension_records.sql:351), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_sync_transaction_lines (supabase/migrations/20261130020000_db1_projections_and_extension_records.sql:351), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "062e07f363ff081fb3cbc5fa310820df7d796bef02daaf4400babc9b3fe5e9c7",
       "reviewedPolicy": "sql-unreviewed",
@@ -31228,7 +31296,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:20); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:20); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "1011fcdd51d1b2d7147a2bb9e19f2c76f1b4f073d12ab2bb2640bd4e5a554645",
       "reviewedPolicy": "sql-unreviewed",
@@ -31300,7 +31368,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_sync_transaction_lines (supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:186); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_sync_transaction_lines (supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:186); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "db7ae372681157e857d046a9b39eb2d39155ce1244a5c36b19b96a5a04fd197e",
       "reviewedPolicy": "sql-unreviewed",
@@ -31336,7 +31404,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_asset_accounting_guard (supabase/migrations/20261203050000_asset_guard_server_delete.sql:8); SECURITY INVOKER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_asset_accounting_guard (supabase/migrations/20261203050000_asset_guard_server_delete.sql:8); SECURITY INVOKER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "5e31ddbf1552bb09f3832b993028a84e559bca7e1cefffdfed6ddeb8c3e30a5d",
       "reviewedPolicy": "sql-unreviewed",

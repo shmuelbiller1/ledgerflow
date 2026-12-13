@@ -27,6 +27,12 @@ export function useStatementColumns(
   requestPeriods: boolean,
   /** the books' currency for the local figures shown while loading or when a request fails (Codex on #1170) */
   homeCurrency?: string,
+  /**
+   * RCC-1: the P&L's label filter as an expression (labels=…). The columns ask the server for the same filter as the
+   * total; a column the server did not answer for that filter keeps the local labelled figure. Without it the
+   * columns showed the whole company's figures beside a filtered total.
+   */
+  labels = '',
 ) {
   const workspaceId = useAuthStore((state) => state.currentWorkspaceId);
   const { fetchPL, fetchBalanceSheet } = useFinancialReporting();
@@ -42,7 +48,7 @@ export function useStatementColumns(
       ),
     [kind, accounts, transactions, periods, previousPeriods, homeCurrency],
   );
-  const key = JSON.stringify([workspaceId, kind, periods, previousPeriods]);
+  const key = JSON.stringify([workspaceId, kind, periods, previousPeriods, labels]);
   const [remote, setRemote] = useState<RemoteColumns | null>(null);
   useEffect(() => {
     if (!requestPeriods || !workspaceId || periods.length === 0) return;
@@ -62,11 +68,15 @@ export function useStatementColumns(
       const fetchPeriod = async (period: ReportPeriod) => {
         const result =
           kind === "pl"
-            ? await fetchPL(period.startDate, period.endDate)
-            : await fetchBalanceSheet(period.endDate);
+            ? await fetchPL(period.startDate, period.endDate, undefined, labels || undefined)
+            // the balance sheet's columns take no label filter (its screen has none); never a whole-company column under one
+            : labels ? null : await fetchBalanceSheet(period.endDate);
+        // an answer for another filter (or none) is not this column's figure
+        const scope = result && typeof result === "object" ? (result as { labelScope?: { expression?: string } }).labelScope : undefined;
         const valid =
           result &&
           typeof result === "object" &&
+          (labels ? scope?.expression === labels : !scope) &&
           (kind === "pl"
             ? "income" in result && "cogs" in result && "expense" in result
             : "assets" in result &&
@@ -118,6 +128,7 @@ export function useStatementColumns(
     localColumns,
     fetchPL,
     fetchBalanceSheet,
+    labels,
   ]);
   const selection =
     remote?.key === key && remote.base === localColumns ? remote : null;

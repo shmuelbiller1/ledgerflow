@@ -66,6 +66,19 @@ describe('Reading the question', () => {
     assert.match(String(readQuestion('rent per property', ctx).problem), /none of its values/);
   });
 
+  test('RCC-1: a chart typed "revenue" and "cogs" answers like one typed "income" and "expense" (the P&L\'s own reading)', () => {
+    const typed = [
+      makeChartAccount({ id: 'rev', name: 'Room rentals', type: 'revenue' as ChartAccount['type'] }),
+      makeChartAccount({ id: 'stock', name: 'Stock cost', type: 'cogs' as ChartAccount['type'] }),
+      makeChartAccount({ id: 'fix', name: 'Repairs', type: 'expense' }),
+      makeChartAccount({ id: 'bank', name: 'Bank', type: 'asset', category: 'Cash' }),
+    ];
+    const earned = readQuestion('income in 2026', { ...ctx, accounts: typed });
+    assert.equal(earned.problem, null, 'it used to say "Name an account": nothing was typed "income"');
+    assert.deepEqual(earned.filter?.accountIds, ['rev']);
+    assert.deepEqual(readQuestion('what did we spend in 2026', { ...ctx, accounts: typed }).filter?.accountIds.sort(), ['fix', 'stock'], 'cost of sales is spending too');
+  });
+
   test('A-283: "excluding / except / other than / without X" leaves X (and its sub-accounts) out, and says so', () => {
     const r = readQuestion('Utilities and rent excluding water in 2026', ctx);
     assert.deepEqual(r.filter?.accountIds.sort(), ['elec', 'rent', 'util']);
