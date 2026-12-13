@@ -15,7 +15,7 @@ import { SIGNIN_TOKEN_ALGORITHMS } from './signingPolicy';
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify } from 'jose';
 import type { JWTPayload, JWTVerifyGetKey } from 'jose';
 import { SUPABASE_PROJECT as supabaseConfig } from '../../config/supabaseProject';
-import { getDb, FirestoreError } from '../db/firestore';
+import { getDb } from '../db/firestore';
 import { trimEndChar } from '../../lib/textShape';
 
 // Same as firebase-admin's DecodedIdToken: routes read extra claims directly.
@@ -128,30 +128,40 @@ const LIVE_SESSION_TTL_MS = 5_000;
 const liveSessionCache = new Map<string, { uid: string; until: number }>();
 
 // #1335 E3: a suspended person's tokens stop working even before they expire. The ban lives on the
-// auth row (`banned_until`, set by setUserBanned); the answer is cached for 30 seconds only, and the
-// suspension path also deletes the person's sessions, which the check above refuses at once.
+// auth row (`banned_until`, set by setUserBanned); the answer is fresh for 30 seconds and is kept
+// afterwards only as the last known fallback for outages, and the suspension path also deletes the
+// person's sessions (`revokeRefreshTokens`), which the check above refuses at once.
 const BANNED_TTL_MS = 30_000;
 const bannedCache = new Map<string, { banned: boolean; until: number }>();
 
-/** Whether the auth provider has this account suspended (banned). Missing rows are not banned. */
+/**
+ * Whether the auth provider has this account suspended (banned). Missing rows are not banned.
+ *
+ * Fail-closed by design (AI #1 audit, 13 Dec): a database outage must never open the door.
+ *  - No database configured at all (middleware-boundary environments) → there is no directory to
+ *    consult, same gate `requireAdmin` uses for its directory check → not banned.
+ *  - Configured database + query error → fall back to the last answer ever stored for this person
+ *    (the cache keeps expired entries as that fallback); a person we have never seen gets the
+ *    error rethrown, which refuses the sign-in rather than letting a suspended token through.
+ */
 export async function authUserBanned(uid: string): Promise<boolean> {
   const hit = bannedCache.get(uid);
   if (hit && hit.until > Date.now()) return hit.banned;
-  let banned: boolean;
+  const configuredDbUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.SUPABASE_DB_URL || '';
+  if (!configuredDbUrl.startsWith('postgres')) return false;
   try {
     const result = await getDb().pool.query<{ banned: boolean }>(
       'select coalesce(banned_until > now(), false) as banned from auth.users where id = $1::uuid and deleted_at is null',
       [uid]);
-    banned = result.rows[0]?.banned === true;
+    const banned = result.rows[0]?.banned === true;
+    if (bannedCache.size > 10_000) bannedCache.clear();
+    bannedCache.set(uid, { banned, until: Date.now() + BANNED_TTL_MS });
+    return banned;
   } catch (err) {
-    // No database configured at all (middleware-boundary environments): there is no ban to consult.
-    // A real database error propagates, like the other per-token checks in this file.
-    if (!(err instanceof FirestoreError && err.code === 14)) throw err;
-    return false;
+    const last = bannedCache.get(uid);
+    if (last) return last.banned;
+    throw err;
   }
-  if (bannedCache.size > 10_000) bannedCache.clear();
-  bannedCache.set(uid, { banned, until: Date.now() + BANNED_TTL_MS });
-  return banned;
 }
 
 /** Suspend or reactivate at the auth provider: new sign-ins and outstanding tokens are refused (E3). */
