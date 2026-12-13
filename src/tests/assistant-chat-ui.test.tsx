@@ -40,7 +40,16 @@ test('chat opens a sandbox, sends a turn to the real endpoint and links its draf
     return Response.json({ message: 'missing' }, { status: 404 });
   }) as typeof fetch;
   render(<Copilot />);
-  assert.match(screen.getByText(/Flo remembers earlier messages only if you turn on memory/).textContent || '', /only if you turn on memory/);
+  assert.match(screen.getByText(/Flo follows this chat/).textContent || '', /turn on memory in Flo settings/);
+  // owner, 13 Dec: the settings are one button on the Flo page; it opens the memory switch and links to the rest
+  const settingsButton = screen.getByRole('button', { name: 'Flo settings' });
+  assert.equal(settingsButton.getAttribute('aria-expanded'), 'false');
+  fireEvent.click(settingsButton);
+  assert.equal(settingsButton.getAttribute('aria-expanded'), 'true');
+  assert.ok(screen.getByRole('region', { name: 'Flo settings' }));
+  assert.ok(screen.getByText(/Memory/));
+  fireEvent.click(settingsButton);
+  assert.equal(screen.queryByRole('region', { name: 'Flo settings' }), null);
   fireEvent.click(await screen.findByRole('button', { name: 'Start assistant' }));
   await waitFor(() => assert.ok(screen.getByLabelText('Draft workspace')));
   fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Record a payment of 500 from Acme Ltd for INV-1001' } });
@@ -51,7 +60,17 @@ test('chat opens a sandbox, sends a turn to the real endpoint and links its draf
   // each turn carries a fresh id, so its reply can be fetched after a dropped connection
   const { turnId, ...asked } = (turn?.body ?? {}) as { turnId?: string };
   assert.match(String(turnId), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-  assert.deepEqual(asked, { question: 'Record a payment of 500 from Acme Ltd for INV-1001' });
+  assert.deepEqual(asked, { question: 'Record a payment of 500 from Acme Ltd for INV-1001' }, 'the first question has no chat before it');
+  // the next question carries the chat on screen, so a short answer to Flo's question keeps its meaning
+  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'the March one' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send question' }));
+  await waitFor(() => assert.equal(calls.filter(c => c.path.endsWith('/assistant/turn')).length, 2));
+  const second = calls.filter(c => c.path.endsWith('/assistant/turn'))[1].body as { question: string; recent?: unknown };
+  assert.equal(second.question, 'the March one');
+  assert.deepEqual(second.recent, [
+    { role: 'person', text: 'Record a payment of 500 from Acme Ltd for INV-1001' },
+    { role: 'flo', text: 'Check **Bank** or **Cash**.' },
+  ]);
   assert.equal(calls.some(c => c.path === '/api/ai/process'), false);
   // books vs AI is shown, which model wrote it is not (owner, 29 Nov 2026)
   assert.ok(screen.getAllByText(/AI answer/).length > 0);
