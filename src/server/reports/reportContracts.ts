@@ -51,7 +51,7 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
   r('/trial-balance', ['asOfDate', 'endDate', 'includeMigrationControls', ...LABEL_PARAMS], { ...asOf(), labels: LEDGER_LABELS_BALANCE },
     { registryId: 'trial-balance', notes: 'endDate is the same as asOfDate (both must agree when both are given).' }),
   r('/cash-flow', ['startDate', 'endDate', ...LABEL_PARAMS], { ...period('activity-and-balance'), basis: ['cash'], openingBalances: 'included', labels: LEDGER_LABELS_BALANCE },
-    { registryId: 'cash-flow-statement', notes: 'openingCashCents/closingCashCents: with a label filter, from labelled cash lines since the beginning, without the cash accounts\' own opening balances.' }),
+    { registryId: 'cash-flow-statement', notes: 'openingCashCents/closingCashCents: with a label filter, from labelled cash lines since the beginning, without the cash accounts\' own opening balances. An unlabelled bank line for lines both inside and outside the filter cannot be attributed: refused (LABEL_UNSUPPORTED, naming the entries).' }),
   r('/general-ledger', ['startDate', 'endDate', 'accountId', ...LABEL_PARAMS], { ...period('activity-and-balance'), openingBalances: 'included', labels: LEDGER_LABELS_BALANCE }, { registryId: 'general-ledger' }),
   r('/budget-vs-actual', ['month'], period(), { registryId: 'budget-vs-actual', notes: 'One calendar month. Budgets are per account, so label filters are refused.' }),
   r('/aging', ['type'], asOf('documents', 'not-applicable'), { registryId: 'ar-aging-summary', notes: 'Open documents today, by days overdue (type=ar|ap).' }),

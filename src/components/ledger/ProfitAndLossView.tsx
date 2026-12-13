@@ -163,18 +163,19 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
     try {
       const gen = ++reportGen.current;
       const cashBasis = basis === 'cash' ? 'cash' as const : undefined;
-      const res = await fetchPL(dateRange.start, dateRange.end, cashBasis, labelsText || undefined);
+      // RCC-1 (Codex on #1349): the period and its comparison are asked together and published together, so a slow
+      // comparison never leaves the previous filter's figures beside this filter's (a failed comparison is none)
+      const [res, prevRes] = await Promise.all([
+        fetchPL(dateRange.start, dateRange.end, cashBasis, labelsText || undefined),
+        isComparative ? fetchPL(prevRange.start, prevRange.end, cashBasis, labelsText || undefined).catch(() => null) : Promise.resolve(null),
+      ]);
       // BUG-02: a failed or late answer never leaves another period's figures on screen
       if (gen !== reportGen.current) return;
       setServerData(res || null);
+      setServerPrevData(prevRes || null);
       setServerLabels(res ? labelsText : null);
       setIsServerAuthoritative(Boolean(res));
       setServerFailed(!res);
-      if (isComparative) {
-        const prevRes = await fetchPL(prevRange.start, prevRange.end, cashBasis, labelsText || undefined);
-        if (gen !== reportGen.current) return;
-        setServerPrevData(prevRes || null);
-      }
     } catch {
       setIsServerAuthoritative(false);
       setServerFailed(true);
@@ -342,7 +343,9 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
     : serverFailed || browserFigures.completeness !== 'complete' ? browserFigures : null;
   const vsBudget = isComparative && compareTo === 'budget' && basis === 'accrual';
   const budgetData = useMemo(() => budgetPL(budgets as SavedBudget[], accounts, dateRange.start, dateRange.end), [budgets, accounts, dateRange.start, dateRange.end]);
-  const prevData = vsBudget ? budgetData : basis === 'cash' ? (cashReady && serverPrevData?.basis === 'cash' ? serverPrevData : emptyPl) : useServer && serverPrevData ? serverPrevData : localCalculation.prevData;
+  // the comparison's own answer must carry the same filter as the period's (never the whole company beside a label)
+  const prevMatches = Boolean(serverPrevData) && (labelsText === '') === !serverPrevData?.labelScope;
+  const prevData = vsBudget ? budgetData : basis === 'cash' ? (cashReady && prevMatches && serverPrevData?.basis === 'cash' ? serverPrevData : emptyPl) : useServer && prevMatches && serverPrevData ? serverPrevData : localCalculation.prevData;
   // R-7: what moved net profit, from the report's own account figures — nothing is recalculated here.
   // Cash basis keeps only one total from the server, so the change is not offered there.
   const netProfitChange = useMemo(() => buildStatementChange(

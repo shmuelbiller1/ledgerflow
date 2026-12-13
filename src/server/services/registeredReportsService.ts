@@ -15,8 +15,8 @@ import {
 } from '../reports/computeReports';
 import { cashBasisBalanceSheet, cashBasisEntries, type CashBasisPayment } from '../reports/cashBasis';
 import { openingBefore } from '../reports/reportOpening';
-import { FULL_LABEL_SUPPORT, scopeCashEntriesToExpression, scopeTransactionsToExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
-import { activityNote, chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, type LabelScopeNote } from '../reports/labelledReports';
+import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
+import { activityNote, chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, scopeCashFlowEntries, type LabelScopeNote } from '../reports/labelledReports';
 import type { ReportOutput, ReportRow, ReportScope } from '../reports/registry';
 import {
   dayParam,
@@ -372,7 +372,14 @@ export const cashFlowStatementReport = defineReport({
   async compute(ctx, { startDate, endDate, labels: labelText }) {
     const labels = await reportLabels(ctx, labelText);
     const { accounts, transactions } = await loadWorkspaceAccountsAndTransactions(ctx.db, ctx.scope.workspaceId, startDate, endDate);
-    const cf = computeCashFlow(accounts, scopeCashEntriesToExpression(transactions, labels), startDate, endDate, ctx.scope.baseCurrency);
+    let scoped: typeof transactions;
+    try {
+      scoped = scopeCashFlowEntries(accounts, transactions, labels);
+    } catch (err) {
+      if (err instanceof LabelFilterRefusal) throw new ReportRegistryError(400, err.code, err.message, err.details);
+      throw err;
+    }
+    const cf = computeCashFlow(accounts, scoped, startDate, endDate, ctx.scope.baseCurrency);
     const labelFilter = labels ? activityNote(labels) : undefined;
     const secs = [
       ['operating', 'Operating Activities', cf.operating],

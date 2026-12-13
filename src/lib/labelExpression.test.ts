@@ -8,7 +8,6 @@ import type { DimensionNode, Transaction, TransactionLine } from '../types';
 import {
   formatLabelExpression, LabelExpressionError, matchingParts, parseLabelExpression, resolveLabelExpression,
   scopeCashEntriesToExpression, scopeTransactionsToExpression, singleLabelExpression, SINGLE_LABEL_SUPPORT,
-  type ResolvedLabelExpression,
 } from './labelExpression';
 
 const dimensions = [{ id: 'property', name: 'Property' }, { id: 'project', name: 'Project' }, { id: 'department', name: 'Department' }, { id: 'tag', name: 'Tag' }];
@@ -120,11 +119,44 @@ test('the scoped entries keep only matching lines: the filtered figures are neve
   assert.deepEqual(split.map(p => p.amountCents), [-150_000]);
 });
 
-test('cash variant keeps the unlabelled bank line of an entry labelled on one value only', () => {
-  const p1: ResolvedLabelExpression = resolve('property=P1');
-  const cash = scopeCashEntriesToExpression(ledger, p1);
+test('cash variant: the entry\'s labelled lines say whose the unlabelled bank line is; when they disagree it is refused', () => {
   const bank = (t: Transaction[]) => t.flatMap(x => x.lines).filter(l => l.accountId === 'bank').reduce((s, l) => s + l.amountCents, 0);
-  // t1 and t6 are P1 only: their bank lines follow; t4 is split over P1 and P2, so its bank line is not dragged in
-  assert.equal(bank(cash), 10_000 + 500);
+  const isBank = (l: TransactionLine) => l.accountId === 'bank';
+  // t1 and t6 are P1 only: their bank lines follow. t4 splits one sale over P1 and P2 with one unlabelled bank line:
+  // nothing in the books says how much of that cash is P1's, so a P1 cash flow is refused (it used to drop it silently)
+  assert.throws(() => scopeCashEntriesToExpression(ledger, resolve('property=P1'), isBank),
+    (e: unknown) => e instanceof LabelExpressionError && e.code === 'LABEL_UNSUPPORTED' && /1 entry moves cash/.test(e.message) && /t4/.test(e.message));
+  const withoutT4 = ledger.filter(t => t.id !== 't4');
+  assert.equal(bank(scopeCashEntriesToExpression(withoutT4, resolve('property=P1'), isBank)), 10_000 + 500);
   assert.equal(scopeCashEntriesToExpression(ledger, null).length, ledger.length);
+
+  // Codex on #1349: an exclusion filter must not bring back the excluded lines (or their cash). A receipt of 10,000
+  // split 6,000 SALES / 4,000 OPS on one unlabelled bank line cannot be attributed: refused, never the whole 10,000.
+  const mixed = tx('m1', [line('bank', 10_000), line('sales', -6_000, { department: 'SALES' }), line('sales', -4_000, { department: 'OPS' })]);
+  for (const text of ['department!=SALES', 'department=SALES', 'department=OPS']) {
+    assert.throws(() => scopeCashEntriesToExpression([mixed], resolve(text), isBank), (e: unknown) => e instanceof LabelExpressionError && e.code === 'LABEL_UNSUPPORTED', text);
+  }
+  // a SALES-only receipt's unlabelled bank line is SALES cash: in SALES, not in "not SALES"; the two add to the whole
+  const sales = [tx('s1', [line('bank', 6_000), line('sales', -6_000, { department: 'SALES' })]), tx('s2', [line('bank', 1_100), line('sales', -1_100)])];
+  assert.equal(bank(scopeCashEntriesToExpression(sales, resolve('department=SALES'), isBank)), 6_000);
+  assert.equal(bank(scopeCashEntriesToExpression(sales, resolve('department!=SALES'), isBank)), 1_100, 'only the unlabelled entry');
+  // labelled on both sides but the cash lines carry the labels themselves: each side keeps its own cash, no refusal
+  const ownCash = tx('o1', [line('bank', 6_000, { department: 'SALES' }), line('bank', 4_000, { department: 'OPS' }), line('sales', -6_000, { department: 'SALES' }), line('sales', -4_000, { department: 'OPS' })]);
+  assert.equal(bank(scopeCashEntriesToExpression([ownCash], resolve('department!=SALES'), isBank)), 4_000);
+  // an unlabelled line that is not cash (a tax line, say) does not make the cash unattributable
+  const taxLine = tx('x1', [line('bank', 6_000, { department: 'SALES' }), line('bank', 4_000, { department: 'OPS' }), line('sales', -6_000, { department: 'SALES' }), line('sales', -3_000, { department: 'OPS' }), line('vat', -1_000)]);
+  assert.equal(bank(scopeCashEntriesToExpression([taxLine], resolve('department=OPS'), isBank)), 4_000);
+});
+
+test('Codex on #1349: "Unassigned" (the breakdown\'s column for lines without a value) selects exactly those lines', () => {
+  // only t5 has no property; the label has defined values, and "Unassigned" is not refused as unknown
+  assert.equal(salesWhere('property=Unassigned'), 1_100);
+  assert.equal(salesWhere('property!=Unassigned'), ALL - 1_100, 'the lines that have a property');
+  assert.equal(salesWhere('property=P1|Unassigned'), 10_000 + 50_000 + 500 + 1_100, 'P1 (t1, a quarter of t4, t6) or none');
+  // a free-text label (no values defined): no line carries a tag, so every line is "Unassigned"
+  assert.equal(salesWhere('tag=Unassigned'), ALL);
+  assert.match(resolve('property=Unassigned').description, /Unassigned \(no Property\)/);
+  assert.throws(() => resolve('property=Unassigned*'), (e: unknown) => e instanceof LabelExpressionError && e.code === 'LABEL_UNSUPPORTED');
+  // the complement still adds back to the whole
+  assert.equal(salesWhere('property=P1|P2|P3') + salesWhere('property=Unassigned'), ALL);
 });

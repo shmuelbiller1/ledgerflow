@@ -38,8 +38,8 @@ import { buildServerMigrationControls } from '../services/migrationVerificationS
 import { reportReadScope } from '../reports/readScope';
 import { registerReportCacheInvalidator } from '../events/internalSubscribers';
 import { enforceRouteContract } from '../reports/reportContracts';
-import { chartWithoutOpenings, historyNote, activityNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, type LabelScopeNote } from '../reports/labelledReports';
-import { FULL_LABEL_SUPPORT, scopeCashEntriesToExpression, scopeTransactionsToExpression, type LabelExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
+import { chartWithoutOpenings, historyNote, activityNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, scopeCashFlowEntries, type LabelScopeNote } from '../reports/labelledReports';
+import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression, type LabelExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
 
 /** a P&L or balance sheet worked out in the last minute, with the moment it was (`at`) */
 const REPORT_CACHE = new Map<string, { data: object; expiry: number; at: number; workspaceId?: string }>();
@@ -635,7 +635,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         // period (the whole history is read), without the cash accounts' own opening balances (they carry no label)
         const { accounts, transactions, baseCurrency, workspaceData } = await getReportContext(authReq, workspaceId, undefined, endDate);
         const labels = await labelsOf(workspaceId, workspaceData, labelled.expr);
-        const scoped = scopeCashEntriesToExpression(transactions, labels);
+        const scoped = scopeCashFlowEntries(accounts, transactions, labels);
         const cf = computeCashFlow(accounts, scoped, startDate, endDate, baseCurrency);
         const cashIds = new Set(accounts.filter(isCashFlowCashAccount).map(a => a.id));
         const openingCashCents = startDate ? scoped.filter(t => isPostable(t) && String(t.date || '').slice(0, 10) < startDate)

@@ -15,12 +15,15 @@ import {
   LabelExpressionError,
   parseLabelExpression,
   resolveLabelExpression,
+  scopeCashEntriesToExpression,
   singleLabelExpression,
   type LabelExpression,
   type LabelSupport,
   type ResolvedLabelExpression,
 } from '../../lib/labelExpression';
 import { openingDebitCents } from '../../lib/accountUtils';
+import { isCashFlowCashAccount } from './computeReports';
+import { isPostable } from '../../lib/txFilters';
 
 export interface LabelScopeNote {
   /** canonical text form of the filter */
@@ -143,6 +146,21 @@ export function historyNote(expr: ResolvedLabelExpression, excluded: number): La
 export function labelScopeRow(note: LabelScopeNote | undefined): string {
   if (!note) return 'None (every line)';
   return `${note.description} [${note.expression}] — ${note.completeness === 'activity' ? 'activity in the period' : 'labelled entries since the beginning; account opening balances not included'}`;
+}
+
+/**
+ * The entries a labelled cash flow reads (scopeCashEntriesToExpression), with the chart's cash accounts deciding
+ * which unlabelled lines are cash. Cash that cannot be attributed to the filter is a 400 refusal, never a figure.
+ */
+export function scopeCashFlowEntries<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null): T[] {
+  const cashIds = new Set(accounts.filter(isCashFlowCashAccount).map(a => a.id));
+  try {
+    // drafts and voided entries never reach the cash flow, so they cannot make it unanswerable
+    return scopeCashEntriesToExpression(expr ? transactions.filter(t => isPostable(t)) : transactions, expr, line => cashIds.has(line.accountId));
+  } catch (err) {
+    if (err instanceof LabelExpressionError) throw new LabelFilterRefusal(err.code, err.message, err.details);
+    throw err;
+  }
 }
 
 export type { ResolvedLabelExpression, Transaction };

@@ -71,12 +71,14 @@ export function useStatementColumns(
             ? await fetchPL(period.startDate, period.endDate, undefined, labels || undefined)
             // the balance sheet's columns take no label filter (its screen has none); never a whole-company column under one
             : labels ? null : await fetchBalanceSheet(period.endDate);
-        // an answer for another filter (or none) is not this column's figure
-        const scope = result && typeof result === "object" ? (result as { labelScope?: { expression?: string } }).labelScope : undefined;
+        // a labelled request must come back labelled (and an unlabelled one not): an answer that dropped the filter is
+        // not this column's figure. The server names the filter canonically (department=Operations comes back as
+        // department=OPS), so its text is not compared with the request's; stale answers are dropped by `key` below.
+        const scope = result && typeof result === "object" ? (result as { labelScope?: { expression?: unknown } }).labelScope : undefined;
         const valid =
           result &&
           typeof result === "object" &&
-          (labels ? scope?.expression === labels : !scope) &&
+          (labels ? typeof scope?.expression === "string" && scope.expression !== "" : !scope) &&
           (kind === "pl"
             ? "income" in result && "cogs" in result && "expense" in result
             : "assets" in result &&

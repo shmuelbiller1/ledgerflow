@@ -41269,14 +41269,14 @@
       "source": "src/server/routes/reportRoutes.ts",
       "line": 624,
       "operation": "reportRouter.get \"/cash-flow\"",
-      "fingerprint": "744aea8c57d6d41d0541625ce3902f821299d21817c803cecf95fdabba289afd",
+      "fingerprint": "4ff9e116599586818159c0520746252e31868415a79be240778e157b081a57f9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/cash-flow\"",
         "middleware": [],
         "guardCallCandidates": [
-          "scopeCashEntriesToExpression",
+          "scopeCashFlowEntries",
           "scoped.filter",
           "scoped.filter(t => isPostable(t) && String(t.date || '').slice(0, 10) < startDate) .reduce"
         ],

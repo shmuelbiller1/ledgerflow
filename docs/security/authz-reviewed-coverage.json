@@ -24847,14 +24847,14 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/cash-flow\"#1",
-      "fingerprint": "744aea8c57d6d41d0541625ce3902f821299d21817c803cecf95fdabba289afd",
+      "fingerprint": "4ff9e116599586818159c0520746252e31868415a79be240778e157b081a57f9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/cash-flow\"",
         "middleware": [],
         "guardCallCandidates": [
-          "scopeCashEntriesToExpression",
+          "scopeCashFlowEntries",
           "scoped.filter",
           "scoped.filter(t => isPostable(t) && String(t.date || '').slice(0, 10) < startDate) .reduce"
         ],
@@ -24866,9 +24866,9 @@
         "src/tests/af007-report-cache-bound.test.ts",
         "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract.",
-      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
-      "reviewedFingerprint": "744aea8c57d6d41d0541625ce3902f821299d21817c803cecf95fdabba289afd",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract. Unattributable labelled cash (an unlabelled bank line for lines inside and outside the filter) is a 400 LABEL_UNSUPPORTED, after authorization.",
+      "reviewedAtRevision": "b59aa45ee5513a254911716e805219c7a7a50fa6",
+      "reviewedFingerprint": "4ff9e116599586818159c0520746252e31868415a79be240778e157b081a57f9",
       "reviewedPolicy": "route-unreviewed"
     },
     {

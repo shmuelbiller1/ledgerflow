@@ -186,6 +186,12 @@ for (const currency of ['USD', 'JPY'] as const) {
       // BACK 3,500 and the unlabelled bank fee −300
       assert.equal(notFront.net, RCC1_EXPECTED.back.net - 300);
       assert.equal(front.net + notFront.net, RCC1_EXPECTED.whole.net);
+      // the Profit by label "Unassigned" column (no department: the bank fee T11) is a filter too, and its drill-down
+      // (labelDimension + labelValue, as LabelProfitReportView sends it) explains it (Codex on #1349)
+      assert.equal(figures(await ok('profit-and-loss', { ...P, labels: 'department=Unassigned' })).net, -300);
+      const unassigned = await ok('explain', { ...P, accountIds: plAccounts().join(','), labelDimension: 'department', labelValue: 'Unassigned' });
+      assert.equal(unassigned.totalCents, 300);
+      assert.deepEqual((unassigned.lines as Json[]).map(l => l.description), ['T11']);
       const pair = figures(await ok('profit-and-loss', { ...P, labelDimension: 'property', labelValue: 'P1' }));
       assert.deepEqual(pair, RCC1_EXPECTED.p1);
       // a value may be named by its name too (stableLabelValue)
@@ -270,6 +276,36 @@ for (const currency of ['USD', 'JPY'] as const) {
       assert.equal((complete.body as Json).totalCents, wholeCash);
     });
 
+    test('a receipt split between two properties on one unlabelled bank line: the labelled cash flow is refused, never guessed', async () => {
+      // Codex on #1349: 10,000 in, 6,000 of it House 1's sale and 4,000 House 2's, the bank line unlabelled. Nothing
+      // says how much of the cash is House 1's (or "not House 1"'s): refused on both cash-flow reports and through Flo
+      await db.collection('transactions').doc(id('T12')).set({
+        workspaceId: ws, date: '2026-11-01', description: 'T12', status: 'completed', type: 'actual', currency, dimensions: {},
+        lines: [{ accountId: id('cash'), amountCents: 10_000 }, { accountId: id('sales'), amountCents: -6_000, dimensions: { property: 'P1' } }, { accountId: id('sales'), amountCents: -4_000, dimensions: { property: 'P2' } }],
+      });
+      try {
+        for (const labels of ['property=P1', 'property!=P1']) {
+          const legacy = await report('cash-flow', { ...P, labels });
+          assert.equal(legacy.status, 400, `${labels}: ${JSON.stringify(legacy.body)}`);
+          assert.equal((legacy.body as Json).code, 'LABEL_UNSUPPORTED');
+          assert.match(String((legacy.body as Json).message), /1 entry moves cash on an unlabelled line/);
+          const registry = await report('registry/cash-flow-statement', { ...P, labels });
+          assert.equal(registry.status, 400, `registry ${labels}: ${JSON.stringify(registry.body)}`);
+          assert.equal((registry.body as Json).code, 'LABEL_UNSUPPORTED');
+        }
+        const flo = await tool('run_report', { report: 'cash-flow', params: { ...P, labels: 'property=P1' } });
+        assert.equal(flo.status, 400);
+        // the P&L has no such question: each sale line is House 1's or House 2's
+        // (_read: T12 was written straight to the database, past the report cache's invalidation)
+        assert.equal((await ok('profit-and-loss', { ...P, labels: 'property=P1', _read: 't12' })).income.total, RCC1_EXPECTED.p1.income + 6_000);
+        // and the whole company's cash flow is unaffected by labels
+        assert.equal((await ok('cash-flow', { ...P })).netChange > 0, true);
+      } finally {
+        await db.pool.query('delete from public."transactions" where id = $1', [id('T12')]);
+      }
+      assert.equal((await ok('cash-flow', { ...P, labels: 'property=P1' })).closingCashCents, RCC1_P1_CASH, 'answered again once the entry is gone');
+    });
+
     test('Flo reads every label a question names, and asks when two values could mean two answers', async () => {
       const ask = async (question: string) => {
         const r = await tool('ask_books', { question });
@@ -297,6 +333,47 @@ for (const currency of ['USD', 'JPY'] as const) {
         window.history.replaceState(null, '', '/');
       });
 
+      test('with a comparison, changing the filter never shows the new filter’s period beside the old filter’s comparison', async () => {
+        // Codex on #1349: the period's answer was published before the comparison's, so a slow comparison left the
+        // previous filter's figures beside the new filter's. P2's 2026 net is 30,734 (T2 + T10 − T6); P1's 2025 is
+        // 50,000 (T8); P2's 2025 is nothing. The P2 comparison is held back until the screen has been looked at.
+        const workspace = setComponentWorkspace('owner', currency);
+        const accounts = RCC1_ACCOUNTS.map(({ key, ...a }) => ({ ...a, id: id(key), workspaceId: ws }) as unknown as ChartAccount);
+        useAuthStore.setState({ currentWorkspaceId: ws, workspaces: [{ ...workspace, id: ws, currency, dimensions: [{ id: 'property', name: 'Property' }] }] } as never);
+        useLedgerStore.setState({ accounts, transactions: [], journalEntries: [], isDataTruncated: false } as never);
+        useDataNeedsStore.setState({ loadedWorkspaceId: ws, loaded: { accounts: true, transactions: true }, failed: {} });
+        let release: () => void = () => {};
+        const held = new Promise<void>(resolve => { release = resolve; });
+        let heldAsked = false;
+        globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+          const path = String(input);
+          const q = new URLSearchParams(path.split('?')[1] || '');
+          if (path.startsWith('/api/v1/reports/profit-and-loss?') && q.get('labels') === 'property=P2' && q.get('startDate') === '2025-01-01') {
+            heldAsked = true;
+            await held;
+          }
+          return nodeFetch(`${base}${path}`, { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), 'x-test-uid': OWNER } });
+        }) as typeof fetch;
+        const money = (cents: number) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(cents / 10 ** digits);
+        const p2Net = RCC1_EXPECTED.p1OrP2.net - RCC1_EXPECTED.p1.net; // 30,734
+        window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'property', value: 'P1' }, P.startDate, P.endDate)}`);
+        render(<ProfitAndLossView startDate={P.startDate} endDate={P.endDate} compareStartDate="2025-01-01" compareEndDate="2025-12-31" />);
+        await waitFor(() => {
+          const text = document.body.textContent || '';
+          assert.ok(text.includes(money(RCC1_EXPECTED.p1.net)) && text.includes(money(50_000)), 'P1 2026 beside P1 2025');
+        }, { timeout: 10_000 });
+
+        fireEvent.change(screen.getByLabelText('Label value'), { target: { value: 'P2' } });
+        await waitFor(() => assert.ok(heldAsked, 'the P2 comparison was asked'), { timeout: 10_000 });
+        await new Promise(resolve => setTimeout(resolve, 300)); // the P2 period answer has had time to arrive
+        const during = document.body.textContent || '';
+        assert.ok(!(during.includes(money(p2Net)) && during.includes(money(50_000))), 'P2’s period beside P1’s comparison');
+
+        release();
+        await waitFor(() => assert.ok((document.body.textContent || '').includes(money(p2Net)), 'P2 2026 once both arrived'), { timeout: 10_000 });
+        assert.ok(!(document.body.textContent || '').includes(money(50_000)), 'P2 has no 2025 figures');
+      });
+
       test('the screen shows the server’s labelled figure (not its own), says the filter, and the export carries both', async () => {
         const workspace = setComponentWorkspace('owner', currency);
         const accounts = RCC1_ACCOUNTS.map(({ key, ...a }) => ({ ...a, id: id(key), workspaceId: ws }) as unknown as ChartAccount);
@@ -319,7 +396,8 @@ for (const currency of ['USD', 'JPY'] as const) {
         window.URL.createObjectURL = ((b: Blob) => { blob = b; return 'blob:rcc1'; }) as typeof window.URL.createObjectURL;
         window.URL.revokeObjectURL = (() => {}) as typeof window.URL.revokeObjectURL;
         try {
-          window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'property', value: 'P1' }, P.startDate, P.endDate)}`);
+          // opened by the value's name: the server answers with the canonical property=P1 (Codex on #1349: the columns must accept it)
+          window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'property', value: 'House 1' }, P.startDate, P.endDate)}`);
           render(<ProfitAndLossView startDate={P.startDate} endDate={P.endDate} />);
           const money = (cents: number) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(cents / 10 ** digits);
           const note = await waitFor(() => screen.getByTestId('pl-label-scope'), { timeout: 10_000 });
@@ -327,7 +405,7 @@ for (const currency of ['USD', 'JPY'] as const) {
           const text = document.body.textContent || '';
           assert.ok(text.includes(money(RCC1_EXPECTED.p1.net)), `P1 net ${money(RCC1_EXPECTED.p1.net)} on screen`);
           assert.ok(!text.includes(money(RCC1_EXPECTED.whole.net)), 'never the whole company under a label');
-          assert.ok(asked.some(u => u.startsWith('/api/v1/reports/profit-and-loss?') && new URLSearchParams(u.split('?')[1]).get('labels') === 'property=P1'), asked.join('\n'));
+          assert.ok(asked.some(u => u.startsWith('/api/v1/reports/profit-and-loss?') && new URLSearchParams(u.split('?')[1]).get('labels') === 'property=House 1'), asked.join('\n'));
 
           fireEvent.click(screen.getByRole('button', { name: 'Export to Excel' }));
           await waitFor(() => assert.ok(blob, 'the export was written'), { timeout: 10_000 });
@@ -349,7 +427,7 @@ for (const currency of ['USD', 'JPY'] as const) {
           await waitFor(() => assert.equal(quarterAsks().length, 4, asked.join('\n')), { timeout: 10_000 });
           for (const ask of quarterAsks()) {
             assert.ok(ask.startsWith('200 '), ask);
-            assert.equal(new URLSearchParams(ask.split('?')[1]).get('labels'), 'property=P1', `a column asked without the filter: ${ask}`);
+            assert.equal(new URLSearchParams(ask.split('?')[1]).get('labels'), 'property=House 1', `a column asked without the filter: ${ask}`);
           }
           const table = await waitFor(() => {
             const region = screen.getByRole('region', { name: /period table/ });

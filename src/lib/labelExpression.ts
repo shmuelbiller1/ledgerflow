@@ -162,6 +162,9 @@ export interface ResolvedLabelExpression {
 
 const norm = (s: string) => s.normalize('NFC').toLowerCase().trim();
 
+/** The value a line without one has (getLineDimension); a filter may name it to select the unlabelled lines. */
+export const LABEL_UNASSIGNED = 'Unassigned';
+
 /**
  * Checks a filter against the workspace's labels and what the report can honour. Throws LabelExpressionError
  * (a 400 for the routes, a clarification for Flo) rather than computing a total for something else.
@@ -191,6 +194,11 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
     }
     const own = catalog.nodes.filter(n => norm(n.dimensionId) === key);
     const values = c.values.map(v => {
+      // the breakdown's "Unassigned" column (getLineDimension's value for a line without one) stays explainable
+      if (v === LABEL_UNASSIGNED && !own.some(n => n.id === LABEL_UNASSIGNED)) {
+        if (c.beneath) throw new LabelExpressionError('LABEL_UNSUPPORTED', `"${LABEL_UNASSIGNED}" has no values beneath it`, { label: dim.id, value: v });
+        return LABEL_UNASSIGNED;
+      }
       const id = stableLabelValue(v, dim.id, own);
       const node = own.find(n => n.id === id);
       // a label with values defined only knows those; a label kept as free text (tags) takes what is written
@@ -202,7 +210,8 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
       }
       return id;
     });
-    const keys = new Set(values.map(norm));
+    // a line without a value has the key '' (valueKey), so "Unassigned" is the key ''; real values are never ''
+    const keys = new Set(values.map(v => (v === LABEL_UNASSIGNED && !own.some(n => n.id === LABEL_UNASSIGNED) ? '' : norm(v))));
     let expandedCount = 0;
     if (c.beneath) {
       for (const v of values) for (const child of descendants(own, own.find(n => n.id === v)?.dimensionId || dim.id, v)) {
@@ -213,7 +222,8 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
   });
   const canonical: LabelExpression = { clauses: clauses.map(c => ({ dimensionId: c.dimensionId, values: c.values, ...(c.exclude ? { exclude: true } : {}), ...(c.beneath ? { beneath: true } : {}) })) };
   const describe = (c: ResolvedClause) => {
-    const names = c.values.map(v => catalog.nodes.find(n => norm(n.dimensionId) === norm(c.dimensionId) && n.id === v)?.description || v);
+    const names = c.values.map(v => catalog.nodes.find(n => norm(n.dimensionId) === norm(c.dimensionId) && n.id === v)?.description
+      || (v === LABEL_UNASSIGNED ? `${LABEL_UNASSIGNED} (no ${c.dimensionName})` : v));
     const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0];
     return `${c.dimensionName} is ${c.exclude ? 'not ' : ''}${list}${c.beneath ? ` (with the ${c.expandedCount} value${c.expandedCount === 1 ? '' : 's'} beneath)` : ''}`;
   };
@@ -231,14 +241,15 @@ function valueKey(line: TransactionLine, tx: Transaction | undefined, dimensionI
 export function partMatches(part: TransactionLine, tx: Transaction | undefined, expr: ResolvedLabelExpression): boolean {
   return expr.clauses.every(c => {
     const v = valueKey(part, tx, c.dimensionId, expr.nodes);
-    const covered = v !== '' && c.keys.has(v);
+    // '' (no value) is covered only when the filter names "Unassigned"
+    const covered = c.keys.has(v);
     return c.exclude ? !covered : covered;
   });
 }
 
-/** Does this line carry a value on any label the filter includes by? (cash flow's counterpart rule) */
-function carriesIncludedLabel(part: TransactionLine, tx: Transaction | undefined, expr: ResolvedLabelExpression): boolean {
-  return expr.clauses.some(c => !c.exclude && valueKey(part, tx, c.dimensionId, expr.nodes) !== '');
+/** Does this line (or part) carry a value on any label the filter names, included or excluded? (cash flow's rule) */
+function carriesFilterLabel(part: TransactionLine, tx: Transaction | undefined, expr: ResolvedLabelExpression): boolean {
+  return expr.clauses.some(c => valueKey(part, tx, c.dimensionId, expr.nodes) !== '');
 }
 
 /** The line's allocation parts that meet the filter (the whole line when it is not split). */
@@ -262,23 +273,42 @@ export function scopeTransactionsToExpression<T extends Transaction>(transaction
 }
 
 /**
- * The cash-flow variant (reportLabelScope.ts `scopeEntriesContainingLabel`, generalized): an entry with a matching
- * part keeps it, plus its parts with no value on the labels the filter includes by — as long as no part of the entry
- * carries another value of those labels — so the bank line of an entry labelled only on its category line survives,
- * without dragging in another value's cash.
+ * The cash-flow variant (reportLabelScope.ts `scopeEntriesContainingLabel`, generalized). A bank line usually carries
+ * no label; the entry's labelled lines say whose cash it is:
+ * - every labelled part meets the filter: the entry is the filter's, unlabelled bank line and all;
+ * - no labelled part meets it: the cash is someone else's, so the unlabelled lines go too (for `department!=SALES`
+ *   an unlabelled bank line of a SALES receipt is SALES cash, not "not SALES"), and X + not-X stays the whole;
+ * - no part is labelled: the unlabelled lines follow the filter itself, as in the P&L;
+ * - labelled parts on both sides and an unlabelled cash line: the books do not say how much of that cash is the
+ *   filter's, so the report is refused (LABEL_UNSUPPORTED, naming the entries) rather than given the whole movement
+ *   or none of it. Without `isCashLine`, every unlabelled line counts as cash.
  */
-export function scopeCashEntriesToExpression<T extends Transaction>(transactions: readonly T[], expr: ResolvedLabelExpression | null): T[] {
+export function scopeCashEntriesToExpression<T extends Transaction>(transactions: readonly T[], expr: ResolvedLabelExpression | null, isCashLine: (line: TransactionLine) => boolean = () => true): T[] {
   if (!expr) return [...transactions];
   const dims = expr.clauses.map(c => c.dimensionId);
   const scoped: T[] = [];
+  const unattributable: Array<{ id: string; date: string }> = [];
   for (const t of transactions) {
     const parts = (t.lines || []).flatMap(l => lineAllocationParts(l, dims));
+    const labelled = parts.map(p => carriesFilterLabel(p, t, expr));
     const matches = parts.map(p => partMatches(p, t, expr));
-    if (!matches.some(Boolean)) continue;
-    const carries = parts.map(p => carriesIncludedLabel(p, t, expr));
-    const other = parts.some((_, i) => carries[i] && !matches[i]);
-    const kept = parts.filter((_, i) => matches[i] || (!other && !carries[i]));
+    const inside = parts.some((_, i) => labelled[i] && matches[i]);
+    const outside = parts.some((_, i) => labelled[i] && !matches[i]);
+    let kept: TransactionLine[];
+    if (!inside && !outside) kept = parts.filter((_, i) => matches[i]);
+    else if (!outside) kept = parts;
+    else if (!inside) kept = [];
+    else {
+      if (parts.some((p, i) => !labelled[i] && isCashLine(p))) unattributable.push({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) });
+      kept = parts.filter((_, i) => labelled[i] && matches[i]);
+    }
     if (kept.length) scoped.push({ ...t, lines: kept });
+  }
+  if (unattributable.length) {
+    const shown = unattributable.slice(0, 5).map(e => `${e.date} ${e.id}`.trim()).join(', ');
+    throw new LabelExpressionError('LABEL_UNSUPPORTED',
+      `${unattributable.length} entr${unattributable.length === 1 ? 'y moves' : 'ies move'} cash on an unlabelled line for lines both inside and outside ${expr.text} (${shown}${unattributable.length > 5 ? ', …' : ''}), so the cash flow cannot say how much of that cash is the filter's. Label or split the bank line of ${unattributable.length === 1 ? 'that entry' : 'those entries'}, or use the profit and loss.`,
+      { count: unattributable.length, entries: unattributable.slice(0, 20) });
   }
   return scoped;
 }

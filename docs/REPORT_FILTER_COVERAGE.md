@@ -54,7 +54,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 - GET `/pl`: Alias of /profit-and-loss.
 - GET `/balance-sheet`: asOfDate is the same as endDate (both must agree when both are given).
 - GET `/trial-balance`: endDate is the same as asOfDate (both must agree when both are given).
-- GET `/cash-flow`: openingCashCents/closingCashCents: with a label filter, from labelled cash lines since the beginning, without the cash accounts' own opening balances.
+- GET `/cash-flow`: openingCashCents/closingCashCents: with a label filter, from labelled cash lines since the beginning, without the cash accounts' own opening balances. An unlabelled bank line for lines both inside and outside the filter cannot be attributed: refused (LABEL_UNSUPPORTED, naming the entries).
 - GET `/budget-vs-actual`: One calendar month. Budgets are per account, so label filters are refused.
 - GET `/aging`: Open documents today, by days overdue (type=ar|ap).
 - GET `/statement`: A customer or vendor statement; entity is its own one-entity scope (statementByEntity.ts), not a general label filter.
