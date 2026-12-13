@@ -207,7 +207,7 @@ export async function startAssistantFixture(t: AfterHost, options: FixtureOption
   const assistantCall = (method: string, path: string, body?: unknown) =>
     call(method, `/api/v1/sandboxes/${sandboxId}${path}`, body, { authorization: `Bearer ${assistantToken}` });
   const turn = (question: string, uid = owner) =>
-    call('POST', `/api/v1/workspaces/${workspaceId}/sandboxes/${sandboxId}/assistant/turn`, { question }, { 'x-test-uid': uid, ...JSON_HEADERS });
+    call('POST', `/api/v1/workspaces/${workspaceId}/sandboxes/${sandboxId}/assistant/turn`, { question, turnId: crypto.randomUUID() }, { 'x-test-uid': uid, ...JSON_HEADERS });
   const liveTurn = (question: string, uid = owner) =>
     call('POST', `/api/v1/workspaces/${workspaceId}/sandboxes/assistant/turn`, { question }, { 'x-test-uid': uid, ...JSON_HEADERS });
   const count = async (table: string) =>
