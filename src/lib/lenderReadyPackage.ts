@@ -6,7 +6,7 @@ import {
   AUDIT_CHAIN_LIMITS,
   describeAuditChain,
   verifyAuditHashChain,
-  type AuditChainState,
+  type AuditChainSummary,
   type AuditChainVerification,
   type HashChainableAuditEntry,
 } from './auditHashChain';
@@ -197,10 +197,16 @@ function reconstructDocumentOpenCentsAsOf(
   return Math.max(0, netObligationCents - settledThroughCutoff);
 }
 
-function certificateChainStatus(state: AuditChainState, verification: AuditChainVerification): string {
-  if (state === 'broken') return `BROKEN (${verification.reason})`;
-  if (state === 'no-chained-records') return 'NOT CHECKED (no hash-chained records in this package)';
+function certificateChainStatus(summary: AuditChainSummary, verification: AuditChainVerification): string {
+  if (summary.state === 'broken') return `BROKEN (${summary.reason})`;
+  if (summary.state === 'no-chained-records') return 'NOT CHECKED (no hash-chained records in this package)';
   return `NO TAMPERING FOUND IN THE ${verification.chainedCount} CHAINED RECORDS PRESENT`;
+}
+
+/** The head is given only for a chain that verifies; where a broken chain stopped is not the newest record. */
+function certificateHead(summary: AuditChainSummary): string {
+  if (summary.head) return `${summary.head.hash}${summary.head.seq === null ? '' : ` (record ${summary.head.seq})`}`;
+  return summary.state === 'broken' ? '(not given: the chain does not verify)' : '(none: no chained records)';
 }
 
 export function buildLenderReadyPackage(
@@ -448,7 +454,7 @@ export function buildLenderReadyPackage(
   const ledgerAnchor = computeLedgerCloseAnchor(input.transactions, input.period.to);
   // #1319 line 89: the chain is tamper evidence for the records in this package, not proof the trail is complete
   const chainSummary = describeAuditChain(chainVerification, 'all-records');
-  const chainCertificateStatus = certificateChainStatus(chainSummary.state, chainVerification);
+  const chainCertificateStatus = certificateChainStatus(chainSummary, chainVerification);
 
   const sortedAudit = [...input.auditLogs].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
   const chainRows = sortedAudit.map(entry => [
@@ -487,7 +493,7 @@ export function buildLenderReadyPackage(
     `  Trial Balance Equality:                        ${totalDebitsCents === totalCreditsCents ? 'VERIFIED (Debits == Credits)' : 'OUT OF BALANCE'}`,
     `  Balance Sheet Equality:                        ${bsDifferenceCents === 0 ? 'VERIFIED (Assets == Liabilities + Equity)' : 'OUT OF BALANCE'}`,
     `  Audit Trail Hash-Chain Status:                 ${chainCertificateStatus}`,
-    `  Audit Trail Head Hash:                         ${chainSummary.state === 'no-chained-records' ? '(none: no chained records)' : chainVerification.headHash}`,
+    `  Audit Trail Head Hash:                         ${certificateHead(chainSummary)}`,
     `  Chained Audit Entries Checked:                 ${chainVerification.chainedCount} (legacy pre-chain: ${chainVerification.legacyUnchainedCount})`,
     `  Hash-Chain Scope:                              ${AUDIT_CHAIN_LIMITS}`,
     '',

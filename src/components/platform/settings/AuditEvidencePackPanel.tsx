@@ -306,19 +306,27 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
   const auditLogsCapped = useLedgerStore(s => Boolean(s.truncatedCollections?.auditLogs));
   const auditLogsFailed = useDataNeedsStore(s => s.failed.auditLogs);
   const local = useMemo(() => verifyAuditHashChain(auditLogs), [auditLogs]);
-  const [full, setFull] = useState<AuditChainVerification | null>(null);
+  // A full result belongs to the records it was run against: once the browser's records change (a new record, an
+  // edit, a reload), the older full result could hide a break that came after it, so it is no longer shown.
+  const source = `${workspaceId}|${auditLogs.length}|${local.valid}|${local.headHash}|${local.brokenAtSeq ?? ''}`;
+  const [fullRun, setFullRun] = useState<{ result: AuditChainVerification; source: string } | null>(null);
+  const full = fullRun && fullRun.source === source ? fullRun.result : null;
+  const fullOutdated = Boolean(fullRun) && !full;
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState('');
 
   const checkAll = async () => {
     const scope = workspaceScope(() => useAuthStore.getState().currentWorkspaceId);
+    const ranAgainst = source;
     setChecking(true);
     setCheckError('');
+    // a recheck that fails must not leave the earlier success on screen as if it were current
+    setFullRun(null);
     try {
       const data = await runCommand<{ auditChain?: AuditChainVerification }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/audit-chain/verify` });
       if (!scope.isCurrent()) return;
       if (!data?.auditChain || typeof data.auditChain.valid !== 'boolean') throw new Error('The server did not return a chain result.');
-      setFull(data.auditChain);
+      setFullRun({ result: data.auditChain, source: ranAgainst });
     } catch (err) {
       if (scope.isCurrent()) setCheckError(err instanceof Error ? err.message : 'The full check could not run.');
     } finally {
@@ -346,9 +354,12 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
             {!full && auditLogsCapped && (
               <p className="text-[var(--muted)]">The browser holds only the newest 500 audit records, so this covers those. The full check covers every record.</p>
             )}
-            {summary.state !== 'no-chained-records' && verification.chainedCount > 0 && (
+            {fullOutdated && (
+              <p className="text-amber-600 dark:text-amber-400">Audit records changed after the full check ran, so its result is no longer shown. This is the check of the records loaded now; run the full check again.</p>
+            )}
+            {summary.head && (
               <p className="text-[var(--muted)]">
-                Head hash (the newest chained record checked): <span className="font-mono break-all select-all text-[var(--text)]">{verification.headHash}</span>
+                Head hash ({summary.head.seq === null ? 'the newest chained record checked' : `record ${summary.head.seq}, the newest chained record checked`}): <span className="font-mono break-all select-all text-[var(--text)]">{summary.head.hash}</span>
               </p>
             )}
           </div>
@@ -358,7 +369,7 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void checkAll()} disabled={checking}
           className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold disabled:opacity-50">
-          {checkButtonLabel(checking, Boolean(full))}
+          {checkButtonLabel(checking, Boolean(fullRun))}
         </button>
         {checkError && <p role="alert" className="text-rose-400">The full check could not run: {checkError}</p>}
       </div>
