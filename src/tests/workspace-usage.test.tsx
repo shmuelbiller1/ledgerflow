@@ -42,7 +42,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
 
   after(async () => {
     server?.close();
-    for (const table of ['transactions', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    for (const table of ['transactions', 'quotaMeters', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     await db.terminate();
   });
 
@@ -68,6 +68,23 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
         credits: aiCreditBalance({ plan: 'growth' }, 0) },
     });
     assert.equal((await get('stranger')).status, 403);
+  });
+
+  // QT1: the screen reads the counter the quota gate refuses from — not a count of ledger rows. A workspace with
+  // a quota sees this month's metered entries; seeding ledger rows changes nothing, so the two cannot disagree.
+  test('entries is this month\'s counter, with the cap the gate would refuse at, and ledger rows do not move it', async () => {
+    const meterId = `qm_${new Date().toISOString().slice(0, 7)}_usage${crypto.randomBytes(4).toString('hex')}`;
+    await db.collection('workspaces').doc(ws).update({ apiQuotaMonthlyLimitCents: 25_000 });
+    await db.collection('quotaMeters').doc(meterId).set({ workspaceId: ws, month: new Date().toISOString().slice(0, 7), count: 7, cutoverFrom: new Date().toISOString().slice(0, 7) });
+    const read = async () => ((await (await fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': 'view-1' } })).json()) as { usage: { entries: { used: number; limit: number | null } } }).usage.entries;
+    assert.deepEqual(await read(), { used: 7, limit: 250 }, '7 of 250: one entry per dollar of the 25,000-cent quota');
+    // more ledger rows than the quota allows: the screen still shows the counter, because that is what gates
+    for (let i = 0; i < 3; i++) await db.collection('transactions').doc(`${ws}_qt1_${i}`).set({ workspaceId: ws, date: '2026-02-01', status: 'completed', metadata: { entryClass: 'manual' }, createdAt: new Date().toISOString(), lines: [{ accountId: 'usage-debit', amountCents: 1 }] });
+    assert.deepEqual(await read(), { used: 7, limit: 250 }, 'rows written outside the gate do not move the meter');
+    await db.collection('quotaMeters').doc(meterId).set({ workspaceId: ws, month: new Date().toISOString().slice(0, 7), count: 250, cutoverFrom: new Date().toISOString().slice(0, 7) });
+    assert.deepEqual(await read(), { used: 250, limit: 250 }, 'at the cap the screen says so, as the gate refuses');
+    await db.collection('workspaces').doc(ws).update({ apiQuotaMonthlyLimitCents: 0 });
+    assert.deepEqual(await read(), { used: 250, limit: null }, 'no quota configured: unlimited entries, the counter still shown');
   });
 });
 

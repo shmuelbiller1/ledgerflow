@@ -13,6 +13,7 @@ import { assertCommandCommitAccess, CommandRefusal, enforcePlanCapacity, handleP
 import { commandRegistry } from './defaultRegistry';
 import { importMapRestoreInput } from './importMaps';
 import { requestPayloadHash } from '../utils/idempotency';
+import { pendingEntries, takeMonthlyQuotaEntries } from '../quotaMeter';
 import type { AnyCommandDefinition, CommandAuditSummary, CommandRisk } from './types';
 
 /**
@@ -558,9 +559,15 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
     throw new CommandRefusal('High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', 403, 'TWO_STEP_REQUIRED');
   }
   if (command.capacity) {
-    // the draft did not use the plan up; the live replay is metered like any other call of this command
+    // the draft did not use the plan up; the live replay is metered like any other call of this command. The
+    // middleware call is the friendly early refusal; the slot itself is taken below, inside this step's own
+    // transaction, so two replays holding the last slot cannot both pass (QT1, #1337).
     const request = { params: {}, body: {}, query: {}, user: actor.user } as unknown as Request;
     await enforcePlanCapacity(request, actor.workspaceId, command.capacity, db, input);
+    if (command.capacity === 'transactions') {
+      const latest = (await tx.get(db.collection('workspaces').doc(actor.workspaceId))).data();
+      await takeMonthlyQuotaEntries(tx as never, db, actor.workspaceId, latest, pendingEntries(input));
+    }
   }
   const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
   return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false), inverse: value.inverse };

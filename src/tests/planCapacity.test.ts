@@ -67,52 +67,56 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
     assert.strictEqual(mockRes.statusCode, 200);
   });
 
-  it('enforces explicit admin apiQuotaMonthlyLimitCents using native count() without full scan', async () => {
+  it('enforces an explicit admin apiQuotaMonthlyLimitCents from the monthly counter, never by counting the ledger', async () => {
+    // QT1: the quota used to be a count of every `transactions` row ever; it is now this month's meter, one
+    // counter document per workspace per month. The middleware must read that counter and touch no ledger row.
     const mockReq = { body: { workspaceId: 'ws-api-quota-test' } } as unknown as Request;
     const mockRes = makeRes();
     let nextCalled = false;
-    let countCalled = false;
-    let fullScanCalled = false;
 
-    const fakeDbWithCount = {
+    const fakeDbWithCounter = {
       collection: (col: string) => {
         if (col === 'workspaces') {
           return {
             doc: (id: string) => ({
-              get: async () => ({
-                exists: true,
-                data: () => ({ plan: 'free', workspaceId: id, apiQuotaMonthlyLimitCents: 10000 }),
-              }),
+              get: async () => ({ exists: true, data: () => ({ plan: 'free', workspaceId: id, apiQuotaMonthlyLimitCents: 10000 }) }),
             }),
           };
         }
-        if (col === 'transactions') {
-          const countable = {
-            count: () => {
-              countCalled = true;
-              return { get: async () => ({ data: () => ({ count: 100 }) }) };
-            },
-            get: async () => {
-              fullScanCalled = true;
-              return { size: 100 };
-            },
-            // chainable, like pgFirestore's Query: the month filter adds a second where
-            where: () => countable,
-          };
-          return { where: () => countable };
+        if (col === 'quotaMeters') {
+          return { doc: (id: string) => ({ get: async () => ({ exists: true, data: () => ({ count: 100, month: id.split('_')[1] }) }) }) };
         }
-        return {};
+        // any read of the ledger at all is a failure: the meter is not a count of rows
+        throw new Error(`the quota gate must not read ${col}`);
       },
     };
 
-    await requirePlanCapacity('transactions', fakeDbWithCount)(mockReq, mockRes, () => {
+    await requirePlanCapacity('transactions', fakeDbWithCounter)(mockReq, mockRes, () => {
       nextCalled = true;
     });
     assert.strictEqual(mockRes.statusCode, 402);
     assert.strictEqual(mockRes.jsonBody.code, 'PLAN_CAPACITY_EXCEEDED');
-    assert.strictEqual(countCalled, true);
-    assert.strictEqual(fullScanCalled, false);
+    assert.strictEqual(mockRes.jsonBody.current, 100, 'the figure is the counter\'s');
+    assert.strictEqual(mockRes.jsonBody.cap, 100, '10,000 cents is 100 entries: one entry per dollar');
     assert.strictEqual(nextCalled, false);
+  });
+
+  it('lets a request through while the counter still has room for it', async () => {
+    const mockReq = { body: { workspaceId: 'ws-api-quota-room' } } as unknown as Request;
+    const mockRes = makeRes();
+    let nextCalled = false;
+    const fakeDbWithCounter = {
+      collection: (col: string) => {
+        if (col === 'workspaces') {
+          return { doc: (id: string) => ({ get: async () => ({ exists: true, data: () => ({ plan: 'free', workspaceId: id, apiQuotaMonthlyLimitCents: 10000 }) }) }) };
+        }
+        if (col === 'quotaMeters') return { doc: () => ({ get: async () => ({ data: () => ({ count: 97 }) }) }) };
+        throw new Error(`the quota gate must not read ${col}`);
+      },
+    };
+    await requirePlanCapacity('transactions', fakeDbWithCounter)(mockReq, mockRes, () => { nextCalled = true; });
+    assert.strictEqual(nextCalled, true, '97 of 100 leaves room for the third-to-last and the two after it');
+    assert.strictEqual(mockRes.statusCode, 200);
   });
 
   it('enforces entity, firmClient, rentalUnit, and seat limits with 402 and honors add-on slots', async () => {

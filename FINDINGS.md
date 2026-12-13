@@ -234,15 +234,25 @@ Fix direction: parse the address and test the embedded IPv4 for `::ffff:0:0/96`,
 
 ## PR-017: API transaction quota is a lifetime entry count against a monthly dollar figure (Low) — counting fixed in #1340
 
-**Status (11 Dec 2026):** the counting is fixed in draft #1340 (issue #1337, task QT1). The quota now counts
-this UTC month's manually written journal entries, identified by a server-written marker
-(`metadata.entryClass = 'manual'`, `src/server/journalEntryClass.ts`) stamped by the three gated paths
-(`journal.create`, `POST /transactions`, `POST /transactions/batch-create`); document postings and other
-automated entries carry no marker and are not counted. `workspaceUsage().entries` reads the same month +
-marker count, so the billing screen and the refusal agree. Tests: `qt1-monthly-api-quota.test.ts`,
-`qt1-journal-create-marker.test.ts`, and the database cases in `batch-create.test.ts` /
-`sandbox-step-admission.test.ts`. Still open, as noted below: what the dollar figure means (money vs.
-entries), which commands are gated, and the unenforced entity/rental/firm-client/storage limits.
+**Status (11 Dec 2026):** the counting is fixed in draft #1340 (issue #1337, task QT1). The quota meters what
+it refuses — the entries the gated paths save (`journal.create`, `POST /transactions`,
+`POST /transactions/batch-create`, and the sandbox replay of a metered step) — for the current UTC month, from a
+per-workspace counter row (`quotaMeters`, `src/server/quotaMeter.ts`):
+
+- the slot is taken **inside the same serialized transaction as the save** (the middleware's pre-transaction
+  check stays as the friendly early refusal), so two requests holding the last slot cannot both pass, and a
+  refused save writes nothing;
+- the counter only ever grows, so editing an entry (including dropping its metadata) or deleting it cannot give
+  the month's quota back — the meter is not the ledger;
+- `workspaceUsage().entries` and the browser's hint read the same counter and the same unit, so the screen and
+  the refusal cannot disagree;
+- the unit is pinned once, in `ENTRY_CHARGE_CENTS` (one entry per 100 cents of the field), and the rollout is an
+  explicit cutover recorded on each counter (`cutoverFrom`), never a backfill inferred from missing metadata —
+  see `docs/runbooks/quota-units.md`, which carries the two decisions awaiting the owner's sign-off.
+
+Tests: `qt1-monthly-api-quota.test.ts` (meter, concurrency, immutability, rollover, legacy routes, units),
+`qt1-monthly-api-quota-pg.test.ts` and the database cases in `batch-create.test.ts` /
+`sandbox-step-admission.test.ts` / `workspace-usage.test.tsx` (real PostgreSQL).
 
 ## PR-017 (original report): API transaction quota is a lifetime entry count against a monthly dollar figure (Low)
 

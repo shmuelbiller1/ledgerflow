@@ -58,6 +58,18 @@ export function usTaxDeps(): UsTaxDeps {
 }
 
 
+/**
+ * Did this attempt possibly spend the shared paid budget? A saved answer did not, and neither did a refusal on
+ * the free tier (that tier is free and has its own provider-side limit). A paid attempt does: `usTaxService`
+ * takes the budget BEFORE it asks the provider, so a paid refusal (401, 422, "did not answer") may already have
+ * been billed. Keeping the person's slot for those stops one person from draining the shared budget with
+ * addresses the paid service rejects.
+ */
+function attemptUsedPaidBudget(answer: UsTaxAnswer): boolean {
+  if (answer.ok) return answer.route !== 'cache';
+  return answer.route === 'paid';
+}
+
 /** One lookup for one person: a saved answer is free; a new one counts against their daily limit. */
 const DAILY_LIMIT_MESSAGE = `The daily limit of ${ADDRESS_LOOKUPS_PER_DAY} new address lookups is reached; addresses looked up before still answer. Try again tomorrow.`;
 
@@ -94,9 +106,9 @@ export async function lookupUsSalesTaxFor(
   }
 
   const answer = await lookupUsSalesTax(q, deps);
-  // Give the slot back when the answer was not a new, billable lookup (a cache hit inside the service,
-  // or a refusal): only a genuinely new rate keeps the slot it reserved.
-  if (!(answer.ok && answer.route !== 'cache')) {
+  // Give the slot back when the attempt could not have cost the shared paid budget. The rule is what the
+  // attempt cost, not whether it produced a rate: a paid refusal keeps its slot.
+  if (!attemptUsedPaidBudget(answer)) {
     await store.runTransaction(async t => {
       const snap = await t.get(usageRef);
       const data = snap.data() as { count?: unknown; timestamp?: unknown } | undefined;

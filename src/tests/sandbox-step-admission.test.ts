@@ -8,10 +8,11 @@ import { stepCommand, stepCommandNames } from '../server/commands/sandboxStepCom
 import { Firestore } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
 import { MANUAL_JOURNAL_ENTRY_CLASS, MANUAL_JOURNAL_METADATA_KEY } from '../server/journalEntryClass';
+import { quotaMeterId } from '../server/quotaMeter';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const request = (user: RequestUser): UserRequest => ({ user } as UserRequest);
-const tables = ['chartAccounts', 'customers', 'transactions', 'journalEntries', 'rulePatterns', 'learnedDeltas', 'auditLogs', 'invoices', 'inventory', 'stockMoves', 'repostQueue'];
+const tables = ['chartAccounts', 'customers', 'transactions', 'journalEntries', 'rulePatterns', 'learnedDeltas', 'auditLogs', 'invoices', 'inventory', 'stockMoves', 'repostQueue', 'quotaMeters'];
 
 /** SBX-1: the whole command registry drafts in the sandbox, within the admission boundary. */
 describe('SBX-1 step admission: the registry, high-risk acceptance and plan limits', () => {
@@ -94,7 +95,11 @@ describe('SBX-1 step admission: the registry, high-risk acceptance and plan limi
 
     test('a plan-metered step drafts without using the plan up; accept checks capacity against the live books', { timeout: 15_000 }, async t => {
       const f = await setup(t, { apiQuotaMonthlyLimitCents: 100 }); // one journal entry this month
-      // QT1: the quota counts this month's manual journals (the marker a gated create stamps), not every ledger row
+      // QT1: the meter is this month's counter. Seed the counter (as an operator's cutover would) so the month has
+      // its one entry used: the old count(*) of ledger rows would have let the replay through, since a row seeded
+      // outside the gate is not an entry the quota saved.
+      const month = new Date().toISOString().slice(0, 7);
+      await live.doc(`quotaMeters/${quotaMeterId(f.workspaceId, month)}`).create({ workspaceId: f.workspaceId, month, count: 1, cutoverFrom: month });
       await live.collection('transactions').doc(f.id('existing')).create({ workspaceId: f.workspaceId, uid: f.owner.uid, date: '2026-09-01',
         description: 'Already there', type: 'journal', totalAmountCents: 100, createdAt: new Date().toISOString(),
         metadata: { [MANUAL_JOURNAL_METADATA_KEY]: MANUAL_JOURNAL_ENTRY_CLASS },
@@ -105,6 +110,20 @@ describe('SBX-1 step admission: the registry, high-risk acceptance and plan limi
       await assert.rejects(f.change({ kind: 'accept', revision: drafted.revision }), { code: 'PLAN_CAPACITY_EXCEEDED', status: 402 });
       assert.equal(await f.count('transactions'), 1);
       assert.equal(await f.count('auditLogs'), 0);
+      assert.equal(Number((await live.doc(`quotaMeters/${quotaMeterId(f.workspaceId, month)}`).get()).data()?.count), 1, 'a refused replay takes no slot');
+    });
+
+    test('an accepted replay takes its slot in the same transaction, and the next one is refused', { timeout: 20_000 }, async t => {
+      const f = await setup(t, { apiQuotaMonthlyLimitCents: 100 }); // one entry this month, none used yet
+      const month = new Date().toISOString().slice(0, 7);
+      const drafted = await f.add('journal.create', f.journal);
+      const accepted = await f.change({ kind: 'accept', revision: drafted.revision });
+      assert.equal(accepted.outcome, 'accepted');
+      assert.equal(Number((await live.doc(`quotaMeters/${quotaMeterId(f.workspaceId, month)}`).get()).data()?.count), 1, 'the accepted journal is metered');
+      const second = await f.add('journal.create', { transaction: { ...f.journal.transaction, date: '2026-10-02' } });
+      await assert.rejects(f.change({ kind: 'accept', revision: second.revision }), { code: 'PLAN_CAPACITY_EXCEEDED', status: 402 });
+      assert.equal(await f.count('transactions'), 1, 'the refused replay wrote nothing');
+      assert.equal(Number((await live.doc(`quotaMeters/${quotaMeterId(f.workspaceId, month)}`).get()).data()?.count), 1, 'and took no slot');
     });
 
     // Gitar on #932: a drafted step runs the command's own input check, as the router does

@@ -1,30 +1,32 @@
 /**
  * QT1 (#1337, PR-017 / #1081): the "monthly" API transaction quota used to cap the all-time count of every
  * `transactions` row — invoice accruals, payments, COGS and reversals included — while only manual journals
- * were refused. The quota now counts the entries the gated journal paths saved this UTC month:
+ * were refused. The quota now meters the entries the gated journal paths save, for the current UTC month,
+ * from an immutable per-workspace counter:
  *
- *  - the entry carries the server's marker (`metadata.entryClass = 'manual'`), stamped by `journal.create`,
- *    `POST /transactions` and `POST /transactions/batch-create` — never inferred from absent metadata, because
- *    "no invoiceId" is also true of an automated entry, and the Postgres layer's `== null` does not match an
- *    absent jsonb key;
- *  - the count is windowed to `createdAt >= the first instant of this UTC month`;
- *  - a batch counts in full (its length), and the usage screen reads the same count, so the two agree.
+ *  - the slot is taken in the same serialized transaction as the save (one counter row per workspace-month),
+ *    so two requests holding the last slot cannot both pass;
+ *  - the counter never decreases, so editing an entry, dropping its metadata or deleting it cannot give the
+ *    month's quota back;
+ *  - the usage screen reads the same counter, and the browser's hint counts the same marked entries.
  *
- * These cases need no database: they pin the filters the middleware asks for and the marker helpers the
- * gated paths use. The database cases (a batch refused at the cap, last month's entries not counting) are in
- * batch-create.test.ts and sandbox-step-admission.test.ts, which run against PostgreSQL.
+ * The cases here pin the meter itself and what the admission middleware asks for. The database cases (a real
+ * batch refused at the cap, the counter row written in the save) are in batch-create.test.ts and
+ * sandbox-step-admission.test.ts, which run against PostgreSQL.
  */
 import type { Request } from 'express';
-import { describe, it } from 'node:test';
+import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { asManualJournal, isManualJournal } from '../server/journalEntryClass';
+import { MANUAL_JOURNAL_ENTRY_CLASS, MANUAL_JOURNAL_METADATA_KEY } from '../lib/manualJournalMarker';
 import {
-  asManualJournal, currentMonthStartUtcIso, isManualJournal,
-  MANUAL_JOURNAL_ENTRY_CLASS, MANUAL_JOURNAL_METADATA_KEY,
-} from '../server/journalEntryClass';
+  ENTRY_CHARGE_CENTS, monthlyEntriesUsed, monthlyEntryLimit, pendingEntries, QuotaRefused, quotaMeterId,
+  quotaMonth, takeMonthlyQuotaEntries,
+} from '../server/quotaMeter';
 import { requirePlanCapacity } from '../server/middleware/planCapacity';
+import { executeCommand } from '../server/utils/commandExecutor';
+import { fakeRequest, MemoryDb, owner, workspaceId } from './helpers/commandTestUtils';
 import type { CapturedResponse, TestResponseBody } from './helpers/mockTypes';
-
-interface Filter { field: string; op: string; value: unknown }
 
 function makeRes(): CapturedResponse {
   return {
@@ -35,71 +37,191 @@ function makeRes(): CapturedResponse {
   } as unknown as CapturedResponse;
 }
 
-/** A Firestore stand-in that records the query the middleware builds and answers `count` with `existing`. */
-function quotaDb(existing: number, ws: Record<string, unknown> = {}) {
-  const filters: Filter[] = [];
-  const query = {
-    where(field: string, op: string, value: unknown) { filters.push({ field, op, value }); return query; },
-    count() { return { get: async () => ({ data: () => ({ count: existing }) }) }; },
-    get: async () => ({ size: existing }),
-  };
+/**
+ * A minimal Firestore stand-in: documents in a map, and a transaction that reads the committed map and commits
+ * its writes on return — the serialization the counter's transaction relies on in the real database. Writes are
+ * queued by path, so two writes to one counter inside a transaction end at the last one, as they would there.
+ */
+function meterDb(seed: Record<string, Record<string, unknown>> = {}, ws: Record<string, unknown> = {}) {
+  const documents = new Map<string, Record<string, unknown>>(Object.entries(seed));
+  const collection = (name: string) => ({
+    doc: (id: string) => ({
+      path: `${name}/${id}`,
+      get: async () => ({ exists: documents.has(`${name}/${id}`), data: () => documents.get(`${name}/${id}`) }),
+      set: async (data: Record<string, unknown>) => { documents.set(`${name}/${id}`, data); },
+    }),
+  });
+  // one queue at a time: a transaction only ever reads what has been committed
+  let queue: Promise<unknown> = Promise.resolve();
   const db = {
-    collection: (name: string) => name === 'workspaces'
-      ? { doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan: 'growth', apiQuotaMonthlyLimitCents: 500, ...ws }) }) }) }
-      : query,
+    documents,
+    collection,
+    runTransaction: <T>(handler: (tx: unknown) => Promise<T>): Promise<T> => {
+      const run = queue.then(async () => {
+        const pending = new Map<string, Record<string, unknown>>();
+        const tx = {
+          get: async (ref: { path: string }) => ({ data: () => pending.get(ref.path) ?? documents.get(ref.path) }),
+          set: (ref: { path: string }, data: Record<string, unknown>) => { pending.set(ref.path, data); },
+        };
+        const result = await handler(tx);
+        for (const [path, data] of pending) documents.set(path, data);
+        return result;
+      });
+      queue = run.catch(() => undefined);
+      return run;
+    },
   };
-  return { db, filters };
+  const seededWorkspace = ws;
+  return {
+    documents,
+    db: {
+      ...db,
+      collection: (name: string) => name === 'workspaces'
+        ? { doc: (id: string) => ({ get: async () => ({ exists: true, data: () => ({ workspaceId: id, ...seededWorkspace }) }) }) }
+        : collection(name),
+    },
+  };
 }
 
-const run = async (existing: number, body: Record<string, unknown> = {}, ws?: Record<string, unknown>) => {
-  const { db, filters } = quotaDb(existing, ws);
-  const res = makeRes();
-  let nexted = false;
-  await requirePlanCapacity('transactions', db)({ body: { workspaceId: 'ws_qt1', ...body } } as unknown as Request, res, () => { nexted = true; });
-  return { res, filters, nexted };
-};
+/** A workspace document carrying an explicit quota of `limit` entries (the field is in cents: 100 = one entry). */
+const quotaWorkspace = (limit: number | null, extra: Record<string, unknown> = {}) => ({
+  plan: 'growth', ...(limit === null ? {} : { apiQuotaMonthlyLimitCents: limit * 100 }), ...extra,
+});
 
-describe('QT1: the API transaction quota is this month\'s manual journals', () => {
-  it('counts the marked entries of the current UTC month only, in one count() query', async () => {
-    const { filters, nexted } = await run(0);
-    assert.equal(nexted, true, 'under the quota the request proceeds');
-    assert.deepEqual(filters, [
-      { field: 'workspaceId', op: '==', value: 'ws_qt1' },
-      { field: `metadata.${MANUAL_JOURNAL_METADATA_KEY}`, op: '==', value: MANUAL_JOURNAL_ENTRY_CLASS },
-      { field: 'createdAt', op: '>=', value: currentMonthStartUtcIso() },
-    ]);
-    assert.match(String(filters[2].value), /^\d{4}-\d{2}-01T00:00:00\.000Z$/, 'a date-comparable ISO instant of the first of the month');
+/** Take `amount` entries inside a transaction, as a save would; the refusal is returned, not thrown. */
+const take = async (
+  db: ReturnType<typeof meterDb>['db'],
+  amount: number,
+  ws = quotaWorkspace(5),
+  now = new Date('2026-12-11T00:00:00.000Z'),
+): Promise<'taken' | QuotaRefused> => {
+  try {
+    await db.runTransaction(tx => takeMonthlyQuotaEntries(tx as never, db as never, 'ws_qt1', ws, amount, now));
+    return 'taken';
+  } catch (err) {
+    if (err instanceof QuotaRefused) return err;
+    throw err;
+  }
+};
+const used = async (db: ReturnType<typeof meterDb>['db'], now = new Date('2026-12-11T00:00:00.000Z')) => monthlyEntriesUsed(db as never, 'ws_qt1', now);
+
+describe('QT1: the API transaction quota is this month\'s journal entries, from an immutable counter', () => {
+  it('counts up to the limit and refuses the next request with 402 and the same code', async () => {
+    const { db } = meterDb();
+    for (let i = 0; i < 5; i++) assert.equal(await take(db, 1), 'taken', `entry ${i + 1} of 5 fits`);
+    const refused = await take(db, 1);
+    assert.ok(refused instanceof QuotaRefused);
+    assert.equal(refused.status, 402);
+    assert.equal(refused.code, 'PLAN_CAPACITY_EXCEEDED');
+    assert.match(refused.message, /\(5\/5\)/);
+    assert.equal(await used(db), 5, 'a refusal writes nothing');
   });
 
-  it('refuses over the cap and says the figure it counted', async () => {
-    const { res, nexted } = await run(5);
+  it('takes a whole batch in full, and refuses it whole when it would pass the limit', async () => {
+    const { db } = meterDb();
+    assert.equal(await take(db, 3), 'taken');
+    const refused = await take(db, 3);
+    assert.ok(refused instanceof QuotaRefused, '3 used + 3 requested is over 5');
+    assert.equal(await used(db), 3, 'a refused batch takes nothing');
+    assert.equal(await take(db, 2), 'taken', '3 + 2 fits exactly');
+    assert.equal(await used(db), 5);
+  });
+
+  it('holds under concurrency: two requests holding the last slot cannot both pass', async () => {
+    // A serialized store, as a real database gives: the transactions run one after the other and each reads
+    // what the previous one committed — which is exactly what the counter's transaction guarantees.
+    const { db } = meterDb();
+    assert.equal(await take(db, 4), 'taken');
+    const results = await Promise.all([take(db, 1), take(db, 1), take(db, 1)]);
+    assert.equal(results.filter(r => r === 'taken').length, 1, 'exactly one of the three contenders takes the last slot');
+    assert.equal(results.filter(r => r instanceof QuotaRefused).length, 2);
+    assert.equal(await used(db), 5, 'the counter is exactly at the limit, never past it');
+  });
+
+  it('never decreases: editing or deleting the entry it counted does not give the quota back', async () => {
+    const { db } = meterDb();
+    for (let i = 0; i < 5; i++) await take(db, 1);
+    // whatever happens to the ledger rows themselves (an edit that drops metadata, a delete), the counter is
+    // its own document and only ever grows: the month stays used up
+    assert.ok((await take(db, 1)) instanceof QuotaRefused);
+    assert.equal(await used(db), 5);
+  });
+
+  it('a fresh month starts at zero; the month key is the UTC month', async () => {
+    const { db } = meterDb();
+    const december = new Date('2026-12-31T23:59:59.000Z');
+    const january = new Date('2027-01-01T00:00:00.000Z');
+    for (let i = 0; i < 5; i++) await take(db, 1, quotaWorkspace(5), december);
+    assert.ok((await take(db, 1, quotaWorkspace(5), december)) instanceof QuotaRefused);
+    assert.equal(await take(db, 1, quotaWorkspace(5), january), 'taken', 'January has its own counter');
+    assert.equal(quotaMonth(december), '2026-12');
+    assert.equal(quotaMonth(january), '2027-01');
+    assert.notEqual(quotaMeterId('ws_qt1', '2026-12'), quotaMeterId('ws_qt1', '2027-01'));
+    assert.notEqual(quotaMeterId('ws_a', '2026-12'), quotaMeterId('ws_b', '2026-12'), 'one counter per workspace and month');
+  });
+
+  it('a workspace with no quota — or none left to set — is never refused', async () => {
+    const { db } = meterDb();
+    assert.equal(monthlyEntryLimit({}), null);
+    assert.equal(monthlyEntryLimit({ apiQuotaMonthlyLimitCents: 0 }), null);
+    assert.equal(monthlyEntryLimit(quotaWorkspace(5)), 5);
+    for (let i = 0; i < 50; i++) assert.equal(await take(db, 10, quotaWorkspace(null)), 'taken');
+    assert.equal(await used(db), 0, 'nothing is metered without a quota to hold it against');
+  });
+
+  it('free access given by LedgerFlow lifts this gate too, as it lifts the others', async () => {
+    const { db } = meterDb(undefined, { bypassBilling: true });
+    for (let i = 0; i < 20; i++) assert.equal(await take(db, 1, quotaWorkspace(5, { bypassBilling: true })), 'taken');
+    assert.equal(await used(db), 0, 'a bypassed workspace writes no counter and is never refused');
+  });
+
+  it('the unit is pinned: one metered entry costs $1 of the field, and every reader agrees', () => {
+    // P2: the field is cents and is entered as dollars in the platform console. One entry per dollar is the
+    // convention the usage screen and the browser gauge already used; it is pinned in ENTRY_CHARGE_CENTS.
+    assert.equal(ENTRY_CHARGE_CENTS, 100);
+    assert.equal(monthlyEntryLimit({ apiQuotaMonthlyLimitCents: 100 }), 1);
+    assert.equal(monthlyEntryLimit({ apiQuotaMonthlyLimitCents: 250 }), 2, 'a partial dollar buys nothing');
+    assert.equal(monthlyEntryLimit({ apiQuotaMonthlyLimitCents: 12_500 }), 125);
+  });
+
+  it('records the month it started metering, and keeps it: the cutover is explicit, never a backfill', async () => {
+    // P2: pre-marker entries cannot be told apart from automated postings, so the month the meter starts is
+    // recorded on the counter itself (and an operator can seed a reviewed count for it). Later months keep it.
+    const { db, documents } = meterDb();
+    const december = new Date('2026-12-11T00:00:00.000Z');
+    const january = new Date('2027-01-01T00:00:00.000Z');
+    assert.equal(await take(db, 1, quotaWorkspace(5), december), 'taken');
+    const dec = documents.get(`quotaMeters/${quotaMeterId('ws_qt1', '2026-12')}`);
+    assert.equal(dec?.cutoverFrom, '2026-12', 'the first month the counter observed is recorded');
+    assert.equal(await take(db, 1, quotaWorkspace(5), january), 'taken');
+    assert.equal(documents.get(`quotaMeters/${quotaMeterId('ws_qt1', '2027-01')}`)?.cutoverFrom, '2027-01');
+    assert.equal(documents.get(`quotaMeters/${quotaMeterId('ws_qt1', '2026-12')}`)?.count, 1, 'the old month is not rewritten');
+  });
+
+  it('one request adds one entry, and a batch adds its whole length', () => {
+    assert.equal(pendingEntries({ transaction: { id: 't' } }), 1);
+    assert.equal(pendingEntries({}), 1);
+    assert.equal(pendingEntries(undefined), 1);
+    assert.equal(pendingEntries({ transactions: [{}, {}, {}] }), 3);
+    assert.equal(pendingEntries({ transactions: [] }), 1, 'an empty batch still counts as the one request it is');
+  });
+
+  it('the admission middleware refuses from the same counter, before the save, with the cap it read', async () => {
+    const now = new Date();
+    const month = quotaMonth(now);
+    const { db, documents } = meterDb({ [`quotaMeters/${quotaMeterId('ws_qt1', month)}`]: { workspaceId: 'ws_qt1', month, count: 5 } }, quotaWorkspace(5));
+    const res = makeRes();
+    let nexted = false;
+    await requirePlanCapacity('transactions', db)({ body: { workspaceId: 'ws_qt1' } } as unknown as Request, res, () => { nexted = true; });
     assert.equal(nexted, false);
     assert.equal(res.statusCode, 402);
     assert.equal(res.jsonBody.code, 'PLAN_CAPACITY_EXCEEDED');
-    assert.match(String(res.jsonBody.message), /\(5\/5\)/);
     assert.equal(res.jsonBody.current, 5);
     assert.equal(res.jsonBody.cap, 5);
+    assert.ok(documents.has(`quotaMeters/${quotaMeterId('ws_qt1', month)}`), 'the check only reads the counter');
   });
 
-  it('a batch counts in full, so 4 used plus 2 requested is over a cap of 5', async () => {
-    const batch = await run(4, { transactions: [{}, {}] });
-    assert.equal(batch.nexted, false);
-    assert.equal(batch.res.statusCode, 402);
-    assert.equal((await run(4, { transactions: [{}] })).nexted, true, 'one fits');
-  });
-
-  it('a workspace with no explicit quota is never gated, and neither is an unlimited one', async () => {
-    assert.equal((await run(10_000, {}, { apiQuotaMonthlyLimitCents: 0 })).nexted, true);
-  });
-
-  it('the month window is the first instant of the current UTC month', () => {
-    assert.equal(currentMonthStartUtcIso(new Date('2026-12-11T05:06:07.000Z')), '2026-12-01T00:00:00.000Z');
-    assert.equal(currentMonthStartUtcIso(new Date('2026-01-01T00:00:00.000Z')), '2026-01-01T00:00:00.000Z');
-    // 23:30 on 31 December in New York is already January in UTC: the quota resets on the UTC month
-    assert.equal(currentMonthStartUtcIso(new Date('2027-01-01T04:30:00.000Z')), '2027-01-01T00:00:00.000Z');
-  });
-
-  it('the marker is the server\'s: stamping replaces whatever the client sent, and only exact matches count', () => {
+  it('the marker is the server\'s: stamping replaces whatever the client sent, and only its exact value counts', () => {
     const stamped = asManualJournal({ id: 't1', metadata: { entryClass: 'not-mine' } });
     assert.equal(stamped.metadata?.[MANUAL_JOURNAL_METADATA_KEY], MANUAL_JOURNAL_ENTRY_CLASS);
     assert.equal(isManualJournal(stamped), true);
@@ -111,5 +233,61 @@ describe('QT1: the API transaction quota is this month\'s manual journals', () =
     assert.equal(isManualJournal({ metadata: { type: 'invoice-accrual', invoiceId: 'inv-1' } }), false, 'a document posting never counts');
     assert.equal(isManualJournal({ metadata: { type: 'payroll-import' } }), false, 'automation never counts');
     assert.equal(isManualJournal(null), false);
+  });
+});
+
+describe('QT1: the legacy routes (POST /transactions, /batch-create) take their slot in the save transaction', () => {
+  const ws = quotaWorkspace(2);
+  const seed = () => {
+    const db = new MemoryDb();
+    db.seed(`workspaces/${workspaceId}`, { ...ws, uid: owner.uid, members: [owner.uid], currency: 'USD' });
+    for (const id of ['cash', 'expense', 'other']) db.seed(`chartAccounts/${id}`, { id, workspaceId, name: id, type: id === 'cash' ? 'asset' : 'expense' });
+    return db;
+  };
+  const res = () => {
+    const captured = { statusCode: 200, body: undefined as unknown };
+    return { captured, response: { status(code: number) { captured.statusCode = code; return this; },
+      json(body: unknown) { captured.body = body; return this; } } as unknown as Response };
+  };
+  const entry = (id: string) => ({ id, workspaceId, date: '2026-12-02', description: 'Legacy', currency: 'USD', exchangeRate: 1, status: 'completed', type: 'actual',
+    lines: [{ accountId: 'expense', amountCents: 100 }, { accountId: 'cash', amountCents: -100 }] });
+  /** A legacy route body, as the route reads it: the request's own JSON. */
+  const legacy = (body: unknown, capacity: boolean) => {
+    const { response, captured } = res();
+    const req = { ...fakeRequest(owner, body), user: owner } as unknown as Request;
+    return { run: (db: MemoryDb) => executeCommand(req, response as never, workspaceId, 'TRANSACTION_CREATE',
+      async (_ctx, t) => { saved++; void t; return { saved }; }, undefined,
+      { ...(capacity ? { capacity: 'transactions' as const } : {}), getDb: () => db as never }), captured };
+  };
+  let saved = 0;
+  beforeEach(() => { saved = 0; });
+
+  it('refuses the single-entry route with 402 from inside the transaction, writing nothing', async () => {
+    const db = seed();
+    // one slot already used of two
+    await db.runTransaction(tx => takeMonthlyQuotaEntries(tx as never, db as never, workspaceId, ws, 1, new Date()));
+    const first = legacy({ transaction: entry('legacy-a') }, true);
+    await first.run(db);
+    assert.equal(first.captured.statusCode, 200, 'the second entry fits');
+    assert.equal(saved, 1);
+    assert.equal(Number(db.entries('quotaMeters')[0]?.data.count), 2, 'the route took its slot');
+    const refused = legacy({ transaction: entry('legacy-b') }, true);
+    await refused.run(db);
+    assert.equal(refused.captured.statusCode, 402, 'the third is over a two-entry quota');
+    assert.equal((refused.captured.body as { code?: string }).code, 'PLAN_CAPACITY_EXCEEDED');
+    assert.equal(saved, 1, 'the refused request never ran its handler');
+    assert.equal(Number(db.entries('quotaMeters')[0]?.data.count), 2, 'nor took a slot');
+  });
+
+  it('counts a batch in full, and refuses one that does not fit without taking anything', async () => {
+    const db = seed();
+    const batch = legacy({ workspaceId, transactions: [entry('b1'), entry('b2')] }, true);
+    await batch.run(db);
+    assert.equal(batch.captured.statusCode, 200);
+    assert.equal(Number(db.entries('quotaMeters')[0]?.data.count), 2, 'both rows of the batch took a slot at once');
+    const over = legacy({ workspaceId, transactions: [entry('b3')] }, true);
+    await over.run(db);
+    assert.equal(over.captured.statusCode, 402);
+    assert.equal(saved, 1, 'only the accepted call ran its handler');
   });
 });

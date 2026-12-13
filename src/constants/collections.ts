@@ -84,6 +84,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'extensionRecords', // EXT-1 capability-scoped vertical extension state: server-only
   'vendorPortalLinks', // G-17 vendor bill-upload links (token hash only): server-only
   'vendorUploads', // G-17 vendor bill-upload inbox: server-only, never posted on its own
+  'quotaMeters', // QT1 monthly API-quota counters: server-written, goes with the workspace it meters
 ] as const;
 
 /** Everything a workspace purge deletes, in order (the job resumes by position in this list). */

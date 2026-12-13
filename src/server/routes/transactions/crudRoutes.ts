@@ -217,7 +217,8 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       return validatedTx;
     }, () => (budgetWarnings.length > 0 ? { budgetWarnings } : {}),
       // ID-01 (audit PR #1002): a headerless retry of the same journal must replay, not post twice
-      { implicitIdempotency: true });
+      // QT1: the quota's slot is taken in the same transaction as the save (the middleware is the early refusal)
+      { implicitIdempotency: true, capacity: 'transactions' });
   });
 
   /**
@@ -274,7 +275,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         },
       }, { db, tx: t });
       return { created: prepared.length, ids: prepared.map(tx => tx.id) };
-    });
+    }, undefined, { capacity: 'transactions' });
   });
 
   transactionRouter.put('/:id', requireOpenPeriod('transactions'), enforceDoubleEntrySafety, async (req, res) => {

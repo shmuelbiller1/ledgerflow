@@ -4,7 +4,8 @@
  * every request wrote a lower count back. The fix reserves the slot in a transaction BEFORE the (billable)
  * network lookup and releases it only when the answer is not a new, billable rate. This suite pins:
  *  - the cap holds after exactly 200 new lookups, with the 201st refused (sequential, in-memory);
- *  - a cache hit and a non-new (refused) answer release the slot they reserved;
+ *  - a cache hit, and a refusal that never spent the shared paid budget, release the slot they reserved —
+ *    while a paid refusal keeps it, because the budget was taken before the provider was asked;
  *  - a reservation that cannot be recorded refuses up front and makes NO billable call (no unmetered use);
  *  - under true concurrency against a real database the count never exceeds the cap (CI, needs a DB).
  */
@@ -16,7 +17,6 @@ import type { UsTaxDeps, UsTaxQuery } from '../server/services/usTaxService';
 import { MemoryDb } from './helpers/commandTestUtils';
 
 const freeAnswer = { status: 200, body: { rate: 0, parts: [{ name: 'TX', kind: 'state', rate: 0 }] }, retryAfter: null as string | null };
-const unsupported = { status: 422, body: { code: 'UNSUPPORTED_STATE' }, retryAfter: null as string | null };
 
 /** A free successful network answer, a cache that never hits, and an untouched paid budget. */
 function deps(overrides: Partial<UsTaxDeps> = {}): { calls: { get: number; takePaid: number }; deps: UsTaxDeps } {
@@ -78,13 +78,34 @@ describe('W11: the per-person daily address-lookup limit is atomic', () => {
     assert.equal(c2.get, 0, 'a cache hit never reaches the network');
   });
 
-  it('releases the slot when the lookup is refused (no new rate kept)', async () => {
+  it('keeps the slot when a paid attempt is refused, because it may already have spent the shared budget', async () => {
     const db = new MemoryDb();
     const uid = 'user-w11-c';
-    const { deps: d } = deps({ get: async () => { return unsupported as never; } });
+    // a paid refusal: the service takes the shared paid budget before it asks the provider, so the person's
+    // slot stays taken — otherwise repeated refused addresses would drain the shared budget unmetered
+    const paid = { takePaid: 0 };
+    // free tier fails, so the paid fallback runs and is refused by the provider
+    const { deps: d } = deps({
+      get: async (_path, apiKey) => (apiKey ? { status: 401, body: {}, retryAfter: null } : { status: 500, body: {}, retryAfter: null }) as never,
+      takePaid: async () => { paid.takePaid++; return true; },
+      apiKey: 'paid-key',
+    });
     const answer = await lookupUsSalesTaxFor(query('refused'), uid, d, db as never);
     assert.equal(answer.ok, false, 'an unsupported-state answer is a refusal');
-    assert.equal(usageDoc(db, uid)?.count, 0, 'a refused lookup releases the slot it reserved');
+    assert.equal(paid.takePaid, 1, 'the paid budget was taken before the provider was asked');
+    assert.equal(usageDoc(db, uid)?.count, 1, 'the attempt keeps its slot: it cost the shared budget');
+  });
+
+  it('releases the slot when the service refused before any network attempt', async () => {
+    const db = new MemoryDb();
+    const uid = 'user-w11-c2';
+    // the service refuses an address that contradicts the tax place before it leaves the process: nothing was
+    // spent, so the slot goes back
+    const { calls, deps: d } = deps();
+    const answer = await lookupUsSalesTaxFor({ address: '1 Main St, Los Angeles, CA 90012', state: 'TX', date: '2026-12-01' }, uid, d, db as never);
+    assert.equal(answer.ok, false);
+    assert.equal(calls.get, 0, 'no provider call was made');
+    assert.equal(usageDoc(db, uid)?.count, 0, 'a refusal that cost nothing releases the slot it reserved');
   });
 
   it('refuses up front when the reservation cannot be recorded, and makes no billable call', async () => {
