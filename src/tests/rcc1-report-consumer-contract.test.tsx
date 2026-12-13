@@ -23,6 +23,7 @@ import { RCC1_ACCOUNTS, RCC1_EXPECTED, RCC1_P1_CASH, RCC1_PERIOD as P, removeRcc
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import ProfitAndLossView from '../components/ledger/ProfitAndLossView';
 import CashFlowView from '../components/ledger/CashFlowView';
+import GeneralLedgerView from '../components/ledger/GeneralLedgerView';
 import { plLabelLink } from '../lib/labelBreakdown';
 import { createWorkbook } from '../lib/excelExport';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -440,6 +441,34 @@ for (const currency of ['USD', 'JPY'] as const) {
           window.URL.createObjectURL = created;
           window.URL.revokeObjectURL = revoked;
         }
+      });
+
+      test('the General ledger screen applies the server’s filter: the same entries, and a value the label does not have refused in the route’s words', async () => {
+        const workspace = setComponentWorkspace('owner', currency);
+        const accounts = RCC1_ACCOUNTS.map(({ key, ...a }) => ({ ...a, id: id(key), workspaceId: ws }) as unknown as ChartAccount);
+        const rows = async <T,>(collection: string) => (await db.collection(collection).where('workspaceId', '==', ws).get()).docs.map(d => ({ id: d.id, ...d.data() }) as T);
+        useAuthStore.setState({ currentWorkspaceId: ws, workspaces: [{ ...workspace, id: ws, currency, dimensions: [{ id: 'property', name: 'Property' }] }] } as never);
+        useLedgerStore.setState({ accounts, transactions: await rows<Transaction>('transactions'), dimensionNodes: await rows<DimensionNode>('dimensionNodes'), journalEntries: [], isDataTruncated: false, truncatedCollections: {} } as never);
+        useDataNeedsStore.setState({ loadedWorkspaceId: ws, loaded: { accounts: true, transactions: true }, failed: {} });
+        globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+          nodeFetch(`${base}${String(input)}`, { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), 'x-test-uid': OWNER } })) as typeof fetch;
+        const server = await ok('general-ledger', { ...P, accountId: id('cash'), labels: 'property=P1' });
+        const serverEntries = ((server.accounts as Json[])[0].entries as Json[]).map(e => String(e.description));
+        assert.deepEqual(serverEntries, ['T1', 'T4', 'T5', 'T7']);
+        render(<GeneralLedgerView startDate={P.startDate} endDate={P.endDate} />);
+        fireEvent.change(screen.getByLabelText('Account'), { target: { value: id('cash') } });
+        fireEvent.change(screen.getByLabelText('Label kind'), { target: { value: 'property' } });
+        fireEvent.change(screen.getByLabelText('Label value'), { target: { value: 'House 1' } });
+        const shown = () => screen.queryAllByText(/^T\d+$/).map(e => e.textContent);
+        await waitFor(() => assert.deepEqual(shown(), serverEntries), { timeout: 10_000 });
+
+        const refused = await report('general-ledger', { ...P, labels: 'property=House 9' });
+        assert.equal(refused.status, 400);
+        assert.equal((refused.body as Json).code, 'LABEL_UNKNOWN');
+        fireEvent.change(screen.getByLabelText('Label value'), { target: { value: 'House 9' } });
+        const alert = await waitFor(() => screen.getByTestId('gl-label-refusal'), { timeout: 10_000 });
+        assert.equal(alert.textContent, String((refused.body as Json).message), 'the route’s words, not an empty ledger');
+        assert.deepEqual(shown(), [], 'no entries beside the refusal');
       });
 
       test('the Cash flow screen applies the server’s cash rule: the same labelled figure, and the same refusal for a split receipt', async () => {

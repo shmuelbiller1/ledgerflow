@@ -4,7 +4,7 @@ import React, { useId, useState, useMemo, useCallback, useEffect, useRef } from 
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { getComparePeriod } from '../../lib/fiscalCalendar';
 import { formatCurrency, cn, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
-import { currentReportExportContext, exportToExcel, reportTitleRows } from '../../lib/excelExport';
+import { currentReportExportContext, exportToExcel } from '../../lib/excelExport';
 import { computeCashFlow, scopeCashFlowToLabels } from '../../server/reports/computeReports';
 import { LabelExpressionError, resolveLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
@@ -232,11 +232,11 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     ];
 
     if (labelRefusal) return;
-    const titleRows = reportTitleRows({
+    const context = {
       ...currentReportExportContext(labels.title, `${dateRange.start} to ${dateRange.end}`, 'Posted cash movements'),
-      // RCC-1: a filtered file says its filter, like the P&L's (plExport.ts)
+      // RCC-1: a filtered file says its filter in the standard header block, like the P&L's (plExport.ts)
       ...(labelScope.description ? { filters: [`only the cash of entries where ${labelScope.description} (activity in the period)`] } : {}),
-    });
+    };
 
     const major = (cents: number) => minorToMajor(cents, baseCurrency);
     const rows = [
@@ -266,7 +266,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     await exportToExcel(columns, rows, {
       sheetName: 'Cash Flows',
       fileName: `Cash_Flow_Statement_${dateRange.start}_${dateRange.end}.xlsx`,
-      titleRows
+      reportContext: context,
     });
   };
 

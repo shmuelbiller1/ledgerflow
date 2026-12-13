@@ -13,7 +13,7 @@ import { ShowMoreRows } from '../common/ShowMoreRows';
 import { printElementById } from '../../lib/printRoot';
 import { useReportDates } from '../reporting/useReportDates';
 import { useReportLabelFilter } from '../reporting/ReportLabelFilter';
-import { scopeTransactionsToLabel } from '../../lib/reportLabelScope';
+import { LabelExpressionError, resolveLabelExpression, scopeTransactionsToExpression, singleLabelExpression } from '../../lib/labelExpression';
 import { useReportText } from '../reporting/useReportText';
 
 function keyedLedgerEntries(entries: ReturnType<typeof computeGeneralLedger>['accounts'][number]['entries']) {
@@ -154,13 +154,26 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
   const { ledger: wholeLedger, source } = useServerGeneralLedger(startDate, endDate);
   // EU-E4: one label's lines only. Built from the loaded entries, so it is offered only when none are left out
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
-  const { filter: labelFilter, control: labelControl } = useReportLabelFilter();
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter();
   const allTransactions = useLedgerStore(s => s.transactions);
   const nodes = useLedgerStore(s => s.dimensionNodes);
-  const ledger = useMemo(() => (labelFilter && !capped
+  // RCC-1: the filter is resolved and applied as the server's general ledger does (labelExpression.ts), so a value
+  // the label does not have is said (as the route refuses it), never shown as an empty ledger
+  const labelScope = useMemo((): { transactions?: typeof allTransactions; refusal?: string } | null => {
+    const expr = capped ? null : singleLabelExpression(labelFilter);
+    if (!expr) return null;
+    try {
+      return { transactions: scopeTransactionsToExpression(allTransactions || [], resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [] })) };
+    } catch (err) {
+      if (err instanceof LabelExpressionError) return { refusal: err.message };
+      throw err;
+    }
+  }, [capped, labelFilter, allTransactions, labelDimensions, nodes]);
+  const labelRefusal = labelScope?.refusal;
+  const ledger = useMemo(() => (labelScope
     // the chart's opening balance belongs to the whole company, not to one label: it is left out here
-    ? computeGeneralLedger(accounts.map(a => ({ ...a, openingBalanceCents: 0 })), scopeTransactionsToLabel(allTransactions || [], labelFilter, nodes || []), startDate, endDate)
-    : wholeLedger), [labelFilter, capped, accounts, allTransactions, nodes, startDate, endDate, wholeLedger]);
+    ? computeGeneralLedger(accounts.map(a => ({ ...a, openingBalanceCents: 0 })), labelScope.transactions || [], startDate, endDate)
+    : wholeLedger), [labelScope, accounts, startDate, endDate, wholeLedger]);
   const glData = useMemo(() => (selectedAccountId === 'all' ? ledger : { ...ledger, accounts: ledger.accounts.filter(a => a.accountId === selectedAccountId) }),
     [ledger, selectedAccountId]);
 
@@ -267,9 +280,14 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
         </div>
       </div>
 
+      {labelRefusal && (
+        <div role="alert" data-testid="gl-label-refusal" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+          {labelRefusal}
+        </div>
+      )}
       {/* Account Ledgers List */}
       <div className="min-w-0 space-y-6">
-        {filteredAccounts.map(acc => <AccountLedgerCard key={acc.accountId} acc={acc} resetKey={paginationKey} dateText={reportDates.dateText} />)}
+        {!labelRefusal && filteredAccounts.map(acc => <AccountLedgerCard key={acc.accountId} acc={acc} resetKey={paginationKey} dateText={reportDates.dateText} />)}
       </div>
       </div>
     </div>
