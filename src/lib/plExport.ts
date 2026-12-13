@@ -3,6 +3,7 @@
  * expense account, its total, and net income; with the prior period and the change when comparing.
  */
 import { minorToMajor } from './currencyMinorUnits';
+import { changePercent } from './statementChange';
 import { currentReportExportContext, exportToExcel as exportToExcelHelper } from './excelExport';
 
 interface PLAccount { name: string; code?: string; balance: number; parentId?: string }
@@ -47,7 +48,7 @@ export async function exportPlToExcel(input: {
     rows.push([heading.toUpperCase()]);
     Object.entries(data[key]?.accounts || {}).forEach(([id, acc]: [string, PLAccount]) => {
       const pBal = prevData?.[key]?.accounts?.[id]?.balance || 0;
-      const varPct = pBal !== 0 ? (((acc.balance || 0) - pBal) / Math.abs(pBal)) * 100 : 0;
+      const varPct = changePercent((acc.balance || 0) - pBal, pBal) ?? 0;
       rows.push({
         account: acc.name,
         amount: toMajor(acc.balance),
