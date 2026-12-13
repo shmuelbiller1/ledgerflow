@@ -79,7 +79,6 @@ function dayNumberToDate(days: number): string {
   return `${y}-${String(m + 1).padStart(2, '0')}-${String(doy - cumulative + 1).padStart(2, '0')}`;
 }
 
-function prevDay(iso: string): string { return dayNumberToDate(dateToDayNumber(iso) - 1); }
 function nextDay(iso: string): string { return dayNumberToDate(dateToDayNumber(iso) + 1); }
 
 /**
