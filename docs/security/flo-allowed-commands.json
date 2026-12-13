@@ -83,6 +83,8 @@
     "payment.deposit",
     "payment.receive",
     "payment.void",
+    "payroll.run",
+    "payroll.undo",
     "period.balancesrebuild",
     "period.close",
     "period.closesteps",
