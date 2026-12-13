@@ -8,6 +8,11 @@ merge only when the lead's review and contract evidence requirements are satisfi
 results in docs/eval/) go straight to `main` with no pull request and no waiting for CI; this holds for every AI
 that can push to this repository, not only AI #1 (owner, 23 Nov). A red Vercel preview (deployment protection) does not block a merge.
 
+**Before any merge, review it yourself (owner, 13 Dec).** Green CI, no bot comments and no open threads are not
+enough: read the diff, check the risky parts (money and currency, dates, security, concurrency, migrations), run
+anything suspicious, and leave a review comment with what you checked and found. Count open threads from the
+`resolved` field of `ccr/review_threads`.
+
 (This is for AI #1, the lead. Every other AI — including AI #9 and the AIs working from the fork `Chaim-Richard/ledgerflow` — works on its own branch and opens a pull request into `shmuelbiller1/ledgerflow` `main`, as `CURRENT_WORK.md` "Start of every session" says.)
 
 ## Keep working (owner's instruction)
