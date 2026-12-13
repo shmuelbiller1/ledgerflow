@@ -12,6 +12,7 @@ import { lineLabelShares } from '../../lib/labelShares';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { openingDebitCents } from '../../lib/accountUtils';
 import type { ChartAccount, Transaction } from '../../types';
+import { matchingParts, type ResolvedLabelExpression } from '../../lib/labelExpression';
 
 export interface ExplainFilter {
   accountIds: string[];
@@ -47,6 +48,15 @@ export interface ExplainLine {
 
 export interface Explanation {
   filter: ExplainFilter;
+  /**
+   * RCC-1: what kind of figure this is. `activity`: movements within the period (startDate given), no opening balance
+   * involved. `balance`: everything to endDate including the accounts' own opening balances. `labelled-balance`:
+   * every labelled line to endDate, without the accounts' own opening balances (they carry no label) — not the
+   * account's complete balance.
+   */
+  completeness: 'activity' | 'balance' | 'labelled-balance';
+  /** the label filter in words and in its text form, when there is one */
+  labelScope?: { expression: string; description: string };
   lines: ExplainLine[];
   /** the sum of the lines, signed like the books */
   totalCents: number;
@@ -54,11 +64,13 @@ export interface Explanation {
   entries: number;
 }
 
-export function explainFigure(accounts: ChartAccount[], transactions: Transaction[], filter: ExplainFilter): Explanation {
+export function explainFigure(accounts: ChartAccount[], transactions: Transaction[], filter: ExplainFilter, labels?: ResolvedLabelExpression | null): Explanation {
   const wanted = new Set(filter.accountIds);
   const names = new Map(accounts.map(a => [a.id, a.name]));
   const lines: ExplainLine[] = [];
-  if (!filter.startDate && !filter.label) {
+  const labelled = Boolean(filter.label || labels);
+  // an account's own opening balance carries no label: in a balance without a label filter only
+  if (!filter.startDate && !labelled) {
     for (const acc of accounts) {
       const opening = openingDebitCents(acc);
       if (wanted.has(acc.id) && opening !== 0) {
@@ -70,16 +82,18 @@ export function explainFigure(accounts: ChartAccount[], transactions: Transactio
     if (!isPostable(tx) || !isTransactionInDateRange(tx, filter.startDate, filter.endDate)) continue;
     for (const [position, whole] of (tx.lines || []).entries()) {
       if (!wanted.has(whole.accountId)) continue;
-      // ARCH-6: with a label filter, a split line shows only its share for that value (lineLabelShares)
+      // ARCH-6: with a label filter, a split line shows only its share for that value (lineLabelShares);
+      // RCC-1: with a label expression, only its allocation parts that meet every clause (labelExpression.ts)
       const label = filter.label;
-      const line = label ? lineLabelShares(whole, tx, label.dimensionId).map(share => share.line).find(part => lineHasLabel(part, tx, label)) : whole;
-      if (!line) continue;
+      const parts = labels ? matchingParts(whole, tx, labels)
+        : label ? lineLabelShares(whole, tx, label.dimensionId).map(share => share.line).filter(part => lineHasLabel(part, tx, label)).slice(0, 1)
+          : [whole];
       const meta = (tx.metadata || {}) as Record<string, unknown>;
       const document = typeof meta.invoiceId === 'string' ? { type: 'invoice' as const, id: meta.invoiceId }
         : typeof meta.billId === 'string' ? { type: 'bill' as const, id: meta.billId }
           : { type: 'transaction' as const, id: tx.id };
-      lines.push({
-        key: `${tx.id}:${position}`,
+      for (const [partIndex, line] of parts.entries()) lines.push({
+        key: parts.length > 1 ? `${tx.id}:${position}:${partIndex}` : `${tx.id}:${position}`,
         transactionId: tx.id,
         date: String(tx.date || '').slice(0, 10),
         description: line.description || tx.description || '',
@@ -95,5 +109,9 @@ export function explainFigure(accounts: ChartAccount[], transactions: Transactio
     }
   }
   lines.sort((a, b) => (a.opening === b.opening ? a.date.localeCompare(b.date) : a.opening ? -1 : 1));
-  return { filter, lines, totalCents: lines.reduce((s, l) => s + l.amountCents, 0), entries: new Set(lines.map(l => l.transactionId).filter(Boolean)).size };
+  const completeness: Explanation['completeness'] = filter.startDate ? 'activity' : labelled ? 'labelled-balance' : 'balance';
+  return {
+    filter, completeness,
+    ...(labels ? { labelScope: { expression: labels.text, description: labels.description } } : {}),
+    lines, totalCents: lines.reduce((s, l) => s + l.amountCents, 0), entries: new Set(lines.map(l => l.transactionId).filter(Boolean)).size };
 }

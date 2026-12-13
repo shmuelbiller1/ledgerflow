@@ -99,6 +99,38 @@ describe('Reading the question', () => {
     assert.deepEqual([rev.sense, rev.filter?.accountIds.sort()], ['earned', ['svc', 'sxv']]);
   });
 
+  test('RCC-1: every label named is read — intersections, exclusions, values beneath; two values of one label are asked about', () => {
+    const dims: DimensionDefinition[] = [{ id: 'property', name: 'Property' }, { id: 'project', name: 'Project' }];
+    const tree: DimensionNode[] = [
+      { id: 'NORTH', dimensionId: 'property', description: 'North region' },
+      { id: 'H1', dimensionId: 'property', description: 'House 1', parentId: 'NORTH' },
+      { id: 'H2', dimensionId: 'property', description: 'House 2', parentId: 'NORTH' },
+      { id: 'ROOF', dimensionId: 'project', description: 'Roof job' },
+    ];
+    const c = { ...ctx, dimensions: dims, nodes: tree };
+    // two labels must both hold: before, only the first value matched was read
+    const both = readQuestion('Repairs... rent for House 1 on the Roof job in 2026', c);
+    assert.equal(both.problem, null);
+    assert.equal(both.filter?.labels, 'property=H1;project=ROOF');
+    assert.equal(both.filter?.label, undefined, 'never one of them alone');
+    assert.equal(both.understood.label, 'Property = House 1 and Project = Roof job');
+    // two values of one label: "together" or "each" are different totals, so it asks and computes nothing
+    const two = readQuestion('rent for House 1 and House 2 in 2026', c);
+    assert.equal(two.filter, null);
+    assert.match(String(two.problem), /House 1 and House 2 .*add them together, or give each on its own\?/);
+    // a value after "excluding" is left out, not included
+    const minus = readQuestion('rent on the Roof job excluding House 2 in 2026', c);
+    assert.equal(minus.filter?.labels, 'project=ROOF;property!=H2');
+    assert.match(String(minus.understood.label), /Property ≠ House 2/);
+    // a value with values beneath it takes them in, and says how many
+    const region = readQuestion('rent in North region in 2026', c);
+    assert.equal(region.filter?.labels, 'property=NORTH*');
+    assert.match(String(region.understood.label), /with the 2 values beneath it/);
+    // one plain value keeps the one-label form (the screen's selector)
+    assert.deepEqual(readQuestion('rent for House 1 in 2026', c).filter?.label, { dimensionId: 'property', value: 'H1' });
+    assert.equal(readQuestion('rent for House 1 in 2026', c).filter?.labels, undefined);
+  });
+
   test('periods, in the fiscal year when it starts later; none named is this year so far, and said', () => {
     assert.deepEqual(readPeriod('last month', '2027-01-15'), { startDate: '2026-12-01', endDate: '2026-12-31', said: 'last month (2026-12-01 to 2026-12-31)' });
     assert.equal(readPeriod('this month', '2027-02-10').startDate, '2027-02-01');

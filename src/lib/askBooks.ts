@@ -13,12 +13,21 @@
  */
 import type { ChartAccount, DimensionDefinition, DimensionNode } from '../types';
 import { getFiscalYearBounds } from './fiscalCalendar';
+import { formatLabelExpression, type LabelClause } from './labelExpression';
+import { descendants } from './labelTree';
 
 export interface AskFilter {
   accountIds: string[];
   startDate: string;
   endDate: string;
+  /** the one label value, when the question names exactly one (and nothing beneath it); `labels` is then absent */
   label?: { dimensionId: string; value: string };
+  /**
+   * RCC-1: every label the question names, as one filter (labelExpression.ts text form): values of different labels
+   * must all hold ("House 1 on the Roof job"), a value with values beneath it takes them in, and a value after
+   * "excluding" is left out. Two values of the same label are never guessed at: the reading asks instead.
+   */
+  labels?: string;
 }
 
 export interface AskReading {
@@ -101,20 +110,69 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
   const period = readPeriod(text, ctx.today, ctx.fiscalYearStartMonth);
   const live = ctx.accounts.filter(a => !a.isArchived);
 
-  // the label first, so its words are not read as an account (a property called "Ocean" vs an account)
+  // the labels first, so their words are not read as an account (a property called "Ocean" vs an account)
   let label: AskFilter['label'];
   let labelSaid: string | null = null;
+  let labels: string | undefined;
+  let labelProblem: string | null = null;
   let rest = q;
   const dims = new Map((ctx.dimensions || []).map(d => [d.id, d]));
-  const candidates = (ctx.nodes || []).filter(n => n.status !== 'archived' && dims.has(n.dimensionId))
+  const liveNodes = (ctx.nodes || []).filter(n => n.status !== 'archived' && dims.has(n.dimensionId));
+  const candidates = liveNodes
     .flatMap(n => [n.description, n.id, ...(n.aliases || [])].filter(Boolean).map(say => ({ node: n, say: norm(String(say)) })))
     .filter(c => c.say.length >= 2)
     .sort((a, b) => b.say.length - a.say.length);
-  const hit = candidates.find(c => has(q, c.say));
-  if (hit) {
-    label = { dimensionId: hit.node.dimensionId, value: hit.node.id };
-    labelSaid = `${dims.get(hit.node.dimensionId)?.name || hit.node.dimensionId} = ${hit.node.description || hit.node.id}`;
-    rest = ` ${q} `.replace(` ${hit.say} `, ' ').trim();
+  // RCC-1: every value named (longest first, each words used once), and whether it comes after "excluding"
+  const cutAt = (() => {
+    // an account named with "excluding" in it ("Sales excluding VAT") is not a cut (as for accounts below)
+    let maskedQ = ` ${q} `;
+    for (const n of live.map(a => norm(a.name)).filter(n => n.length >= 3 && EXCLUDING.test(` ${n} `))) maskedQ = maskedQ.split(` ${n} `).join(` ${'#'.repeat(n.length)} `);
+    const m = EXCLUDING.exec(maskedQ);
+    return m ? m.index : -1;
+  })();
+  const hits: Array<{ node: DimensionNode; exclude: boolean; at: number }> = [];
+  let left = ` ${q} `;
+  for (const c of candidates) {
+    const at = left.indexOf(` ${c.say} `);
+    if (at < 0 || hits.some(h => h.node === c.node)) continue;
+    hits.push({ node: c.node, exclude: cutAt >= 0 && at >= cutAt, at });
+    left = `${left.slice(0, at)} ${' '.repeat(c.say.length)} ${left.slice(at + c.say.length + 2)}`;
+  }
+  // in the order the question names them, so the same question always gives the same filter
+  hits.sort((a, b) => a.at - b.at);
+  if (hits.length) {
+    rest = left.replace(/\s+/g, ' ').trim();
+    const dimName = (id: string) => dims.get(id)?.name || id;
+    const say = (n: DimensionNode) => n.description || n.id;
+    const byDim = new Map<string, { include: DimensionNode[]; exclude: DimensionNode[] }>();
+    for (const h of hits) {
+      const g = byDim.get(h.node.dimensionId) || { include: [], exclude: [] };
+      (h.exclude ? g.exclude : g.include).push(h.node);
+      byDim.set(h.node.dimensionId, g);
+    }
+    const clash = [...byDim.entries()].find(([, g]) => g.include.length > 1);
+    if (clash) {
+      // two values of one label: "together" and "each on its own" are different totals — ask, never pick one
+      labelProblem = `You named ${clash[1].include.map(say).join(' and ')} (all ${dimName(clash[0])}). Should the answer add them together, or give each on its own?`;
+    } else {
+      const beneath = (n: DimensionNode) => descendants(ctx.nodes || [], n.dimensionId, n.id).filter(c => c.status !== 'archived');
+      const clauses: LabelClause[] = [];
+      const said: string[] = [];
+      for (const [dimensionId, g] of byDim) {
+        for (const [nodes, exclude] of [[g.include, false], [g.exclude, true]] as const) {
+          if (!nodes.length) continue;
+          // a value with values beneath it means all of them ("North" region = its properties); said so
+          const deep = nodes.some(n => beneath(n).length > 0);
+          clauses.push({ dimensionId, values: nodes.map(n => n.id), ...(exclude ? { exclude: true } : {}), ...(deep ? { beneath: true } : {}) });
+          said.push(`${dimName(dimensionId)} ${exclude ? '≠' : '='} ${nodes.map(n => `${say(n)}${beneath(n).length ? ` (with the ${beneath(n).length} value${beneath(n).length === 1 ? '' : 's'} beneath it)` : ''}`).join(' or ')}`);
+        }
+      }
+      labelSaid = said.join(' and ');
+      // one plain value stays the one-label form the screen's selector shows; anything more is the full filter
+      const only = clauses.length === 1 && clauses[0].values.length === 1 && !clauses[0].exclude && !clauses[0].beneath ? clauses[0] : null;
+      if (only) label = { dimensionId: only.dimensionId, value: only.values[0] };
+      else labels = formatLabelExpression({ clauses });
+    }
   }
 
   // accounts named in the question, the longest names first; one inside a longer one is not counted twice.
@@ -161,12 +219,13 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
     ...leftOut.map(a => `not ${a.name}`),
   ];
   const understood = { accounts, label: labelSaid, period: period.said };
+  if (labelProblem) return { filter: null, understood, sense, problem: labelProblem };
   if (ids.size === 0) return { filter: null, understood, sense, problem: 'Name an account (as it is called in the chart of accounts), or ask about spending or income' };
   const hasLabelWords = (ctx.dimensions || []).some(d => has(q, norm(d.name)));
   return {
-    filter: { accountIds: [...ids], startDate: period.startDate, endDate: period.endDate, ...(label ? { label } : {}) },
+    filter: { accountIds: [...ids], startDate: period.startDate, endDate: period.endDate, ...(label ? { label } : {}), ...(labels ? { labels } : {}) },
     understood, sense,
-    problem: !label && hasLabelWords ? 'A label was named, but none of its values: the answer is for every value' : null,
+    problem: !labels && !label && hasLabelWords ? 'A label was named, but none of its values: the answer is for every value' : null,
   };
 }
 

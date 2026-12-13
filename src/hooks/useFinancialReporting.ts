@@ -93,8 +93,9 @@ export function useFinancialReporting() {
   }, [currentWorkspaceId]);
 
   // N-08: basis 'cash' counts invoices and bills when paid (the server's cashBasis.ts)
-  const fetchPL = useCallback((startDate?: string, endDate?: string, basis?: 'cash') =>
-    fetchReport<ServerPLData>('pl', { startDate, endDate, basis }), [fetchReport]);
+  // RCC-1: `labels` is the label filter's text form (src/lib/labelExpression.ts); the server applies it or refuses it
+  const fetchPL = useCallback((startDate?: string, endDate?: string, basis?: 'cash', labels?: string) =>
+    fetchReport<ServerPLData>('pl', { startDate, endDate, basis, labels }), [fetchReport]);
   const fetchBalanceSheet = useCallback((endDate?: string, basis?: 'cash') =>
     fetchReport<ServerBalanceSheetData>('bs', { endDate, basis }), [fetchReport]);
   const fetchTrialBalance = useCallback((asOfDate?: string) =>

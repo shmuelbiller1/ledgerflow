@@ -167,23 +167,33 @@ export function wordCodeAnswer(route: CodeRoute, result: unknown, currency: stri
   switch (route.template) {
     case 'figure': {
       const answer = r.answer as { answerCents?: number } | null | undefined;
-      const reading = r.reading as { problem?: string | null; understood?: { accounts?: string[]; period?: string } } | undefined;
+      const reading = r.reading as { problem?: string | null; understood?: { accounts?: string[]; period?: string; label?: string | null } } | undefined;
       if (!answer || typeof answer.answerCents !== 'number' || reading?.problem) return null;
       const amount = money(answer.answerCents, currency);
       if (!amount) return null;
       const accounts = reading?.understood?.accounts?.join(', ') || 'the matching accounts';
       const period = reading?.understood?.period || 'the period asked';
-      return `${amount} — ${accounts}, ${period}. Source: posted entries (explain this number).`;
+      // RCC-1: the scope is said with the figure — which labels, and that it is the period's activity
+      const label = reading?.understood?.label ? `, only where ${reading.understood.label}` : '';
+      return `${amount} — ${accounts}${label}, ${period} (activity in the period). Source: posted entries (explain this number).`;
     }
     case 'balance': {
       // the result here is the explain report's (no start date), with the reading attached by answerTurn
-      const reading = r.reading as { problem?: string | null; sense?: 'spent' | 'earned' | 'net'; understood?: { accounts?: string[] }; filter?: { endDate?: string; label?: unknown } | null } | undefined;
-      if (typeof r.totalCents !== 'number' || !reading || reading.problem || reading.filter?.label) return null;
+      const reading = r.reading as { problem?: string | null; sense?: 'spent' | 'earned' | 'net'; understood?: { accounts?: string[]; label?: string | null }; filter?: { endDate?: string; label?: unknown; labels?: string } | null } | undefined;
+      if (typeof r.totalCents !== 'number' || !reading || reading.problem) return null;
+      const labelled = Boolean(reading.filter?.labels || reading.filter?.label);
+      // RCC-1: the explanation says what kind of balance it is; a labelled one must say it leaves the opening balances out
+      const completeness = r.completeness as string | undefined;
+      if (labelled && completeness !== 'labelled-balance') return null;
+      if (!labelled && completeness !== undefined && completeness !== 'balance') return null;
       const amount = money(answerCents(r.totalCents, reading.sense ?? 'net'), currency);
       if (!amount) return null;
       const accounts = reading.understood?.accounts?.join(', ') || 'the matching accounts';
       // name the day the balance is at: "last year" means the end of last year, not today
       const asOf = reading.filter?.endDate;
+      if (labelled) {
+        return `${amount} — ${accounts}, only where ${reading.understood?.label || 'the labels asked'}, ${asOf ? `at ${asOf}` : 'to date'}: the labelled entries since the beginning only. Opening balances typed on the accounts carry no label, so they are not included — this is not the accounts' complete balance. Source: posted entries (explain this number).`;
+      }
       return `${amount} — ${accounts}, balance ${asOf ? `at ${asOf}` : 'to date'} including opening balances. Source: posted entries (explain this number).`;
     }
     case 'aging': {
@@ -312,14 +322,14 @@ export async function answerTurn(input: AssistantTurnInput & { currency: string 
     try {
       result = await call(decision.route.tool, decision.route.args as unknown as Record<string, unknown>);
       if (decision.route.template === 'balance') {
-        const reading = (result as { reading?: { filter?: { accountIds?: string[]; endDate?: string; label?: unknown } | null; problem?: string | null } })?.reading;
+        const reading = (result as { reading?: { filter?: { accountIds?: string[]; endDate?: string; label?: { dimensionId: string; value: string }; labels?: string } | null; problem?: string | null } })?.reading;
         const filter = reading?.filter;
-        // a label narrows the balance, and the explain report leaves opening balances out when a label is
-        // set, so a labelled balance is not exact here: the model answers it
-        if (!filter?.accountIds?.length || reading?.problem || filter.label) result = undefined;
+        // RCC-1: a labelled balance is answered too, with the same labels, and worded as labelled entries only
+        // (the explanation says `labelled-balance`: the accounts' own opening balances carry no label)
+        if (!filter?.accountIds?.length || reading?.problem) result = undefined;
         else {
           toolsUsed.push('explain_number');
-          const explained = await call('explain_number', { accountIds: filter.accountIds, ...(filter.endDate ? { endDate: filter.endDate } : {}) });
+          const explained = await call('explain_number', { accountIds: filter.accountIds, ...(filter.endDate ? { endDate: filter.endDate } : {}), ...(filter.labels ? { labels: filter.labels } : filter.label ? { labelDimension: filter.label.dimensionId, labelValue: filter.label.value } : {}) });
           result = explained && typeof explained === 'object' ? { ...(explained as object), reading } : undefined;
         }
       }
