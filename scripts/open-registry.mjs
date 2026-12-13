@@ -386,6 +386,10 @@ function sourcePriority(it) {
 
 const SEV_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 };
 
+// Byte-wise string compare: localeCompare orders differently per host locale, which would
+// make --check fail on CI for an unchanged OPEN.md.
+const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
 export function buildRegistry() {
   const raw = scanSources();
   const overrides = loadOverrides();
@@ -416,7 +420,7 @@ export function buildRegistry() {
   for (const [id, list] of clusters) {
     if (list.length < 2) continue;
     const sorted = [...list].sort((a, b) =>
-      (sourcePriority(a) - sourcePriority(b)) || a.file.localeCompare(b.file) || a.line - b.line);
+      (sourcePriority(a) - sourcePriority(b)) || cmpStr(a.file, b.file) || a.line - b.line);
     const canonical = sorted[0];
     for (const other of sorted.slice(1)) idDupOf.set(other, canonical);
     idClusters.set(canonical, sorted);
@@ -473,7 +477,7 @@ export function buildRegistry() {
   });
 
   const sevRank = { P0: 0, P1: 1, P2: 2, P3: 3 };
-  enriched.sort((a, b) => (sevRank[a.severity] - sevRank[b.severity]) || a.file.localeCompare(b.file) || a.line - b.line);
+  enriched.sort((a, b) => (sevRank[a.severity] - sevRank[b.severity]) || cmpStr(a.file, b.file) || a.line - b.line);
   enriched.forEach((it, idx) => { it.openId = `OPEN-${String(idx + 1).padStart(3, '0')}`; });
 
   return { items: enriched, dupGroups, rawCount: raw.length, overrides };
