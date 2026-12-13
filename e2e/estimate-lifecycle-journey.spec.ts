@@ -99,8 +99,10 @@ test('a fresh account: estimate → draft invoice, and an order invoiced in two 
     await typeIn(dialog.getByLabel('Email Address'), 'estimate-journey@example.test');
     await submit(button('Save Customer', dialog), '/commands/customer.create');
     await expect(dialog).toHaveCount(0);
-    const customers = await server.all('customers');
-    expect(customers).toHaveLength(1);
+    // the journey server seeds its own sample customer ("Acme"); count the one this journey made
+    const customers = (await server.all('customers')).filter(c => c.name === 'Acme Corp');
+    expect(customers, 'exactly the customer this journey created').toHaveLength(1);
+    expect(customers[0].email).toBe('estimate-journey@example.test');
     await server.refresh(page);
 
     // — Create: the Estimates sub-tab's own form. —
