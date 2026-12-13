@@ -1,0 +1,4 @@
+{
+  "$comment": "Manual corrections for docs/OPEN.md (never hand-edit OPEN.md itself). Key: '<file>:<sourceId>' or '<sourceId>'. Values: severity P0-P3, owner, status (open|in-progress|needs-owner|needs-verification|done|duplicate), evidence. Re-run: node scripts/open-registry.mjs",
+  "overrides": {}
+}
