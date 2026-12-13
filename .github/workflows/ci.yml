@@ -961,8 +961,14 @@ jobs:
           for (const spec of failed) {
             const title = typeof spec.titlePath === 'function' ? spec.titlePath().join(' > ') : String(spec.title);
             const where = spec.file || 'unknown spec';
-            console.log(`::error file=${where},title=${title}::${title} failed`);
+            // The assertion itself: reviewers can fetch neither the job log nor the report
+            // artifact, so the first error travels in the annotation (#1333).
+            const error = (spec.tests || []).flatMap(t => t.results || []).map(r => r.error?.message)
+              .find(m => typeof m === 'string' && m.length > 0) || 'no error message in the JSON report';
+            const oneLine = error.replace(/\s*\n\s*/g, ' | ').slice(0, 600);
+            console.log(`::error file=${where},title=${title}::${title} failed: ${oneLine}`);
             console.log(`${where}: ${title}`);
+            console.log(oneLine);
           }
           NODE
       - name: Upload changed-spec browser reports

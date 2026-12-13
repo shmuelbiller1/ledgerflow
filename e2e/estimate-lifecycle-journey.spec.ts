@@ -188,7 +188,8 @@ test('a fresh account: estimate → draft invoice, and an order invoiced in two 
     await submit(button('Make it an order', main), '/commands/estimate.status');
     expect((await server.all('estimates')).find(e => e.id === est2.id)).toMatchObject({
       status: 'accepted',
-      orderedAt: '2026-04-15',
+      // stamped by the server's own clock (a full ISO timestamp), not the frozen browser date
+      orderedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
       customerReference: 'PO-77',
     });
     await server.refresh(page);
@@ -199,7 +200,8 @@ test('a fresh account: estimate → draft invoice, and an order invoiced in two 
     await expect(dialog.getByRole('heading', { name: `Invoice order ${est2.number}` })).toBeVisible();
     await expect(dialog.getByText(/order of \$400\.00 · invoiced \$0\.00/)).toBeVisible();
     await dialog.getByLabel('A percentage of the order').check();
-    await typeIn(dialog.getByLabel('Percentage of the order'), '25');
+    // exact: the radio's label "A percentage of the order" also contains this phrase
+    await typeIn(dialog.getByLabel('Percentage of the order', { exact: true }), '25');
     const part1Button = button('Create $100.00 invoice', dialog);
     await expect(part1Button).toBeEnabled();
     await submit(part1Button, '/commands/estimate.convert');
