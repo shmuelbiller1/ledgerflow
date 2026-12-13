@@ -87,3 +87,12 @@ test('contractProblem: unknown, repeated and label-like parameters are refused w
   assert.equal(contractProblem(explainPost, { workspaceId: 'w', accountIds: ['a'], labels: 'property=P1' }), null);
   assert.equal(contractProblem(explainPost, { workspaceId: 'w', accountIds: ['a'], _read: '1' })?.code, 'UNSUPPORTED_PARAMETER', 'the GET cache bypass means nothing in a POST body; refused, as the route\'s strict schema does');
 });
+
+test('routeContract trims trailing slashes in linear time (Sonar on #1349: no backtracking regex on the request path)', async () => {
+  const { routeContract } = await import('../server/reports/reportContracts');
+  assert.equal(routeContract('reports', 'GET', '/profit-and-loss///')?.path, '/profit-and-loss');
+  assert.equal(routeContract('balances', 'GET', '//')?.path, '/', 'a path of slashes is the root route, still checked');
+  const started = Date.now();
+  assert.equal(routeContract('reports', 'GET', `/a${'/'.repeat(200_000)}b`), undefined);
+  assert.ok(Date.now() - started < 200);
+});

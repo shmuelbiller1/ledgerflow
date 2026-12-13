@@ -99,7 +99,10 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
 ];
 
 export function routeContract(mount: RouteContract['mount'], method: string, path: string): RouteContract | undefined {
-  const p = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  // trailing slashes trimmed in one pass (a regex /\/+$/ backtracks on a long run of slashes; the path is the caller's)
+  let end = path.length;
+  while (end > 1 && path.charCodeAt(end - 1) === 47) end--;
+  const p = path.slice(0, end);
   return ROUTE_CONTRACTS.find(c => c.mount === mount && c.method === method.toUpperCase() && c.path === p);
 }
 
