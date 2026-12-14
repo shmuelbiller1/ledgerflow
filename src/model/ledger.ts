@@ -108,6 +108,8 @@ export interface Transaction {
   date: string;
   dueDate?: string;
   description: string;
+  /** Editable transaction annotation; source lineage remains in metadata. */
+  notes?: string;
   payee?: string;
   recurrenceOccurrenceKey?: string;
   

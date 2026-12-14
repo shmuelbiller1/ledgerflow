@@ -155,3 +155,50 @@ existing durable-claim reconciliation remains the recovery authority.
 Review comments4916772870/4916772887 also correctly requested precise evidence:
 HTTP versus direct-service scopes are now explicit; persisted manual `notes`
 and description assertions were added rather than claiming an untested field.
+
+## Review correction: rule-generated notes (4920099126 / 4920135158)
+
+On source head `45d4f154cac142da7e7036433029dd5e79ae5ab4`, two new
+real-PostgreSQL regressions generated updates using the actual
+`dryRunRules` → `changedRuleFields` chain. Both command and legacy HTTP doors
+returned400 (`These fields cannot be changed in a batch: metadata`). The earlier
+hand-written notes positive did not cover this producer; the bot/lead finding
+was valid and blocked the previous approval.
+
+`rulesEngine.applyRuleAction` now writes `Transaction.notes`, whose optional
+model declaration matches the existing persisted schema. `useAutoRules` diffs
+`notes`, not `metadata`. No metadata permission is restored. A production search
+found no reader of `metadata.notes` requiring a display fallback; existing legacy
+metadata is preserved, not migrated/deleted. `metadata.recordNotes` is unrelated.
+The existing live subscription, rather than a speculative preview, remains the
+ordinary-batch cache update authority.
+
+Both HTTP tests now return200 and independently read the stored bilingual note
+and companion description suffix using a separate PostgreSQL client. Source
+metadata, lines, amount and currency remain unchanged; attributed AR stays
+50000 minor units (USD500.00 / JPY50000 / KWD50.000). Forged metadata is still400
+with an identical persisted snapshot. Unit tests cover existing/legacy notes and
+input immutability; a rendered `useAutoRules` hook asserts the actual notes-only
+wire payload. The source-linked line rewrite guard remains unchanged (tag rules
+can also edit lines and are not used to bypass that guard).
+
+Author validation for this correction (distinct from prior-head counts above):
+- Rules/hook/groups + persisted PR029/PR044 + batch/delegation/copy-mark +
+  emails/dunning: **89 PASS, zero skips**.
+- Rules engine/saving + persisted PR029/PR044 + batch/delegation/copy-mark:
+  **38 PASS each USD/JPY/KWD**, `TZ=Pacific/Auckland`, zero skips.
+- Authz inventory + untested ratchet **19 PASS**; real DB RLS PASS;
+  full TypeScript and seven touched TS/TSX files ESLint (zero warnings) PASS.
+- Commands use Node24 + `tsx --test`,
+  `LF_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55439/lf_test`,
+  `NODE_ENV=test`, `SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic`;
+  currency runs additionally set `LF_TEST_CURRENCY` and `TZ` above.
+- Atlas generated at45d4f154; impacts include rules owners, model, four test
+  files and evidence. No open PR claims the changed rules owners/model at check.
+  No posting formula, migration, RLS, allowlist or policy change in this correction.
+
+Independent review must inspect this producer/diff migration as well as the
+existing server protections; these author checks do not reinstate lead approval
+or claim full-suite CI success. The pre-fix CI registry-status failure on45d4f154
+was independently fixed upstream by `dc5234be`; integrate that main correction
+without weakening the registry test.

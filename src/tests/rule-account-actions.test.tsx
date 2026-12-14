@@ -281,6 +281,23 @@ describe('Rules use the validated financial writer', () => {
     assert.deepEqual(useLedgerStore.getState().transactions, [other]);
   });
 
+  it('applying a notes rule sends top-level notes without speculatively replacing cached source data', async () => {
+    const metadata = { invoiceId: 'invoice-1', notes: 'Legacy note' };
+    const tx = transaction({ notes: 'Old note', metadata });
+    act(() => useLedgerStore.setState({ transactions: [tx] }));
+    const { result } = renderHook(() => useAutoRules());
+    await act(async () => {
+      assert.equal(await result.current.applyToExisting([rule({ action: { setNotes: 'New rule note' } })], [tx]), 1);
+    });
+    const api = calls.filter(call => call.url.includes('/transactions/batch'));
+    assert.equal(api.length, 1);
+    assert.deepEqual(api[0].body.updates, [{ id: tx.id, data: { notes: 'New rule note' } }]);
+    const saved = useLedgerStore.getState().transactions.find(item => item.id === tx.id)!;
+    assert.equal(saved.notes, 'Old note', 'ordinary batches leave confirmed state to the existing live subscription');
+    assert.deepEqual(saved.metadata, metadata);
+    assert.equal(tx.notes, 'Old note');
+  });
+
   it('ordinary rules still use /batch and send the final cumulative snapshot once', async () => {
     const { result } = renderHook(() => useAutoRules());
     const a = rule({ id: 'a', action: { descriptionPrefix: '[cloud] ' } });

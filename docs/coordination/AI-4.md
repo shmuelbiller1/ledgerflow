@@ -57,6 +57,13 @@ metadata detach/fabrication now refused at the shared batch writer. False
 PR-017/029/046 completion claims are reopened with scoped evidence, not re-ticked.
 [Contract, red-before results and omissions](../security/approval-lineage-reaudit.md).
 
+**PR #1355 review correction (4920099126):** generated setNotes batches reproduced400
+on45d4f154. Rules now use top-level notes, never metadata; real-PG command/legacy
+positives preserve source lineage and negative controls.89relatedPASS,38each
+USD/JPY/KWD Auckland,19gates, RLS/types/touched lintPASS. Final-head CI and
+renewed lead review required; previous approval is not treated as current.
+See `messages/2026-12-04-ai4-rule-notes-review.md`.
+
 ## Current disposition of the scope above
 
 The numbered list is the lane's scope, **not a list of entirely unfinished features**.

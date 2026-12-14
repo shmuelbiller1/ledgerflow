@@ -5,6 +5,9 @@ import { afterEach, it, type TestContext } from 'node:test';
 import pg from 'pg';
 import { describePostgresEs256 } from './helpers/es256LiveHarness';
 import { makeApiKey } from './helpers/secHarness';
+import { dryRunRules } from '../lib/rulesEngine';
+import { changedRuleFields } from '../hooks/useAutoRules';
+import type { AutoRule, Transaction } from '../types';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 import { flushScheduledOutboxDrains } from '../server/events/outboxDispatcher';
 import { batchWrites } from '../server/services/ledgerBatchUpdate';
@@ -45,6 +48,36 @@ describePostgresEs256('PR-029 persisted batch lineage authority', 'pr029pg', [
     return { ...f, id, original, manualId, key, snapshot, batch, net, reader };
   }
   for (const door of ['command', 'legacy'] as const) {
+    it(`${door}: applying a setNotes rule saves the generated batch without replacing source metadata`, async t => {
+      const f = await setup(t);
+      const before = { ...f.original.data, id: f.original.id } as Transaction;
+      const lineage = structuredClone(before.metadata);
+      const rule: AutoRule = { id: `${f.id}_rule`, workspaceId: f.wsA, uid: f.uids.bookkeeperA,
+        name: 'Annotate issued invoice accrual', isActive: true, confidence: 1, isHardened: true, createdAt: '2026-10-01T00:00:00.000Z',
+        condition: { descriptionContains: before.description }, action: { setNotes: 'בדיקה / rule note', descriptionSuffix: ' [rule-reviewed]' } };
+      const dry = dryRunRules([rule], [before], { workspaceId: f.wsA, currency: TEST_CURRENCY, accounts: [] });
+      assert.deepEqual(dry.errors, []);
+      assert.equal(dry.matches.length, 1);
+      // This is the actual producer + diff helper used by applyToExisting,
+      // not a hand-written top-level-notes payload that could miss the bug.
+      const data = changedRuleFields(before, dry.matches[0].txModified);
+      const result = await f.batch(door, [{ id: before.id, data }]);
+      assert.equal(result.status, 200, result.text);
+      const saved = (await f.reader.query('SELECT data FROM public.transactions WHERE id=$1', [before.id])).rows[0].data as Transaction;
+      assert.equal(saved.notes, 'בדיקה / rule note');
+      assert.equal(saved.description, `${before.description} [rule-reviewed]`, 'the other annotation in the same batch must persist too');
+      assert.equal(Object.hasOwn(data, 'metadata'), false);
+      assert.deepEqual(saved.metadata, lineage, 'source/reversal ownership is unchanged');
+      assert.deepEqual(saved.lines, before.lines);
+      assert.equal(saved.totalAmountCents, before.totalAmountCents);
+      assert.equal(saved.currency, TEST_CURRENCY);
+      assert.equal(await f.net(), 50000);
+      const snapshot = await f.snapshot();
+      const forged = await f.batch(door, [{ id: before.id, data: { metadata: { notes: 'not a back door', invoiceId: '' } } }]);
+      assert.equal(forged.status, 400, forged.text);
+      assert.deepEqual(await f.snapshot(), snapshot, 'safe rule notes do not reopen arbitrary metadata writes');
+    });
+
     it(`${door}: sessions and scoped keys cannot detach, impersonate or forge a source posting; ordinary flags remain editable`, async t => {
       const f = await setup(t);
       const before = await f.snapshot();
