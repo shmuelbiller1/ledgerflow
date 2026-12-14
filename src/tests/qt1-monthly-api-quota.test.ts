@@ -21,7 +21,7 @@ import { asManualJournal, isManualJournal } from '../server/journalEntryClass';
 import { MANUAL_JOURNAL_ENTRY_CLASS, MANUAL_JOURNAL_METADATA_KEY } from '../lib/manualJournalMarker';
 import {
   ENTRY_CHARGE_CENTS, monthlyEntriesUsed, monthlyEntryLimit, pendingEntries, QuotaRefused, quotaMeterId,
-  quotaMonth, takeMonthlyQuotaEntries,
+  quotaMonth, withMonthlyQuota,
 } from '../server/quotaMeter';
 import { requirePlanCapacity } from '../server/middleware/planCapacity';
 import { executeCommand } from '../server/utils/commandExecutor';
@@ -59,9 +59,15 @@ function meterDb(seed: Record<string, Record<string, unknown>> = {}, ws: Record<
     runTransaction: <T>(handler: (tx: unknown) => Promise<T>): Promise<T> => {
       const run = queue.then(async () => {
         const pending = new Map<string, Record<string, unknown>>();
+        let wrote = false;
         const tx = {
-          get: async (ref: { path: string }) => ({ data: () => pending.get(ref.path) ?? documents.get(ref.path) }),
-          set: (ref: { path: string }, data: Record<string, unknown>) => { pending.set(ref.path, data); },
+          get: async (ref: { path: string }) => {
+            // the real layer refuses a read after a write ("all reads before all writes"); so does this one,
+            // so a save that reads its own records after the take cannot pass here and fail in CI
+            if (wrote) throw new Error('Firestore transactions require all reads to be executed before all writes');
+            return { data: () => documents.get(ref.path) };
+          },
+          set: (ref: { path: string }, data: Record<string, unknown>) => { wrote = true; pending.set(ref.path, data); },
         };
         const result = await handler(tx);
         for (const [path, data] of pending) documents.set(path, data);
@@ -96,7 +102,7 @@ const take = async (
   now = new Date('2026-12-11T00:00:00.000Z'),
 ): Promise<'taken' | QuotaRefused> => {
   try {
-    await db.runTransaction(tx => takeMonthlyQuotaEntries(tx as never, db as never, 'ws_qt1', ws, amount, now));
+    await db.runTransaction(tx => withMonthlyQuota(tx as never, db as never, 'ws_qt1', ws, amount, async () => undefined, now));
     return 'taken';
   } catch (err) {
     if (err instanceof QuotaRefused) return err;
@@ -265,7 +271,7 @@ describe('QT1: the legacy routes (POST /transactions, /batch-create) take their 
   it('refuses the single-entry route with 402 from inside the transaction, writing nothing', async () => {
     const db = seed();
     // one slot already used of two
-    await db.runTransaction(tx => takeMonthlyQuotaEntries(tx as never, db as never, workspaceId, ws, 1, new Date()));
+    await db.runTransaction(tx => withMonthlyQuota(tx as never, db as never, workspaceId, ws, 1, async () => undefined, new Date()));
     const first = legacy({ transaction: entry('legacy-a') }, true);
     await first.run(db);
     assert.equal(first.captured.statusCode, 200, 'the second entry fits');

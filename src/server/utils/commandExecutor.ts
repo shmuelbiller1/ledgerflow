@@ -26,7 +26,7 @@ import {
   IMPLICIT_REPLAY_WINDOW_MS,
 } from './idempotency';
 import { logSafe, logSafeDetail } from './logSafe';
-import { pendingEntries, quotaRefusalBody, QuotaRefused, takeMonthlyQuotaEntries } from '../quotaMeter';
+import { pendingEntries, quotaRefusalBody, QuotaRefused, withMonthlyQuota } from '../quotaMeter';
 import { ZodError, type ZodType } from 'zod';
 
 export interface CommandContext {
@@ -110,15 +110,13 @@ async function executeLegacyCommand<T>(
   // QT1 (#1337): a legacy route that the API quota gates takes its slot inside the same transaction that saves
   // the entry — the middleware before the route is only the friendly early refusal. A batch counts in full.
   const actionInTransaction = async (t: FirestoreTransaction) => {
-    if (options.capacity === 'transactions') {
-      const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
-      const latest = snap.data();
-      if (snap.exists && !isWorkspaceMemberData(latest, user, ctx.workspaceId)) {
-        throw new HttpError('Not a member', 403);
-      }
-      await takeMonthlyQuotaEntries(t as never, db, ctx.workspaceId, latest, pendingEntries(req.body));
+    if (options.capacity !== 'transactions') return action(ctx, t);
+    const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
+    const latest = snap.data();
+    if (snap.exists && !isWorkspaceMemberData(latest, user, ctx.workspaceId)) {
+      throw new HttpError('Not a member', 403);
     }
-    return action(ctx, t);
+    return withMonthlyQuota(t as never, db, ctx.workspaceId, latest, pendingEntries(req.body), () => action(ctx, t));
   };
 
   if (!operationId) {
@@ -622,21 +620,24 @@ export async function runRegisteredCommand(
       context.role = assertCommandCommitAccess(command, latestWorkspace, user, workspaceId, date);
       context.workspace = latestWorkspace || {};
     }
+    const run = async () => {
+      const { result } = await handlePreparedCommand(
+        command,
+        context,
+        tx,
+        input,
+        dependencies.auditWriter,
+        dependencies.outboxWriter,
+        allocateEventId,
+      );
+      return result;
+    };
     // QT1 (#1337): the transaction quota's slot is taken in the same serialized transaction as the save, so
     // two requests holding the last slot cannot both pass; a refusal here writes nothing. The admission check
     // before the transaction stays as the friendly early refusal; this is the one that holds.
-    if (command.capacity === 'transactions') {
-      await takeMonthlyQuotaEntries(tx as never, db, workspaceId, context.workspace, pendingEntries(input));
-    }
-    const { result } = await handlePreparedCommand(
-      command,
-      context,
-      tx,
-      input,
-      dependencies.auditWriter,
-      dependencies.outboxWriter,
-      allocateEventId,
-    );
+    const result = command.capacity === 'transactions'
+      ? await withMonthlyQuota(tx as never, db, workspaceId, context.workspace, pendingEntries(input), run)
+      : await run();
     didRunHandler = true;
     return result;
   };

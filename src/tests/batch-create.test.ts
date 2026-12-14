@@ -84,13 +84,14 @@ describe('Batch create (database)', { skip: !url && 'LF_TEST_DATABASE_URL not se
     const meter = async () => Number((await db.collection('quotaMeters').doc(meterId).get()).data()?.count || 0);
     await db.collection('workspaces').doc(ws).update({ apiQuotaMonthlyLimitCents: 400 });
     assert.equal(await meter(), 0, 'no quota before this test, so nothing was ever metered');
+    const before = await count();
     const fits = await send([entry('2026-10-06', 100), entry('2026-10-07', 100), entry('2026-10-08', 100)]);
     assert.equal(fits.status, 200, JSON.stringify(fits.body));
     assert.equal(await meter(), 3, 'the batch took its whole length in one step');
     const tooBig = await send([entry('2026-10-09', 100), entry('2026-10-10', 100)]);
     assert.equal(tooBig.status, 402, '3 used + 2 requested is over a limit of 4');
     assert.equal(await meter(), 3, 'the refused batch took nothing');
-    assert.equal(await count(), 6, 'and wrote none of its rows');
+    assert.equal(await count(), before + 3, 'and wrote none of its rows');
     assert.equal((await send([entry('2026-10-11', 100)])).status, 200, '3 + 1 fits');
     assert.equal(await meter(), 4);
   });
@@ -104,6 +105,7 @@ describe('Batch create (database)', { skip: !url && 'LF_TEST_DATABASE_URL not se
     const now = new Date();
     const month = now.toISOString().slice(0, 7);
     const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15)).toISOString();
+    // a real posting is a balanced two-line entry; the ledger's own trigger refuses anything less
     const seeded = async (id: string, fields: Record<string, unknown>) => {
       await db.collection('transactions').doc(`${ws}_${id}`).create({ workspaceId: ws, uid: 'owner-1', status: 'completed', currency: 'USD',
         date: `${month}-01`, totalAmountCents: 100, createdAt: now.toISOString(),
@@ -112,14 +114,15 @@ describe('Batch create (database)', { skip: !url && 'LF_TEST_DATABASE_URL not se
     for (let i = 0; i < 10; i++) await seeded(`last${i}`, { createdAt: lastMonth, metadata: { [MANUAL_JOURNAL_METADATA_KEY]: MANUAL_JOURNAL_ENTRY_CLASS } });
     for (const key of ['invoiceId', 'billId', 'creditNoteId', 'vendorCreditId']) await seeded(`post${key}`, { metadata: { type: 'invoice-accrual', [key]: `doc-${key}` } });
     await seeded('auto', { metadata: { type: 'payroll-import' } });
+    const before = await count();
 
     // four metered entries so far (the previous test), a quota of five: fifteen non-metered rows change nothing
     await db.collection('workspaces').doc(ws).update({ apiQuotaMonthlyLimitCents: 500 });
-    assert.equal(await count(), 21, 'four metered entries plus fifteen seeded rows the quota must ignore');
     assert.equal((await send([entry(`${month}-02`, 100)])).status, 200, 'the fifth metered entry fits despite 15 other rows');
     const refused = await send([entry(`${month}-03`, 100)]);
     assert.equal(refused.status, 402, 'the sixth this month is over the five-entry quota');
     assert.match(String(refused.body.message), /\(5\/5\)/);
-    assert.equal(await count(), 22, 'only the allowed entry was written');
+    assert.equal(await count(), before + 1, 'only the allowed entry was written');
   });
 });
+

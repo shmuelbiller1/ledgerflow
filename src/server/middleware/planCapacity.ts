@@ -330,7 +330,7 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
     unlimited: ws.bypassBilling === true,
     entries: {
       used: txRes.rows[0]?.n || 0,
-      limit: ws.apiQuotaMonthlyLimitCents ? Math.floor(Number(ws.apiQuotaMonthlyLimitCents) / 100) : null,
+      limit: monthlyEntryLimit(ws),
     },
     entities: {
       used: Math.max(1, Number(groupRes.rows[0]?.n || 1)),

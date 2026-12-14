@@ -92,6 +92,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/b6-receipt-follow-up.test.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',
   'src/tests/member-sign-in-facts-945.test.ts',
+  // QT1 (#1337): boots the live route harness for the monthly quota's concurrency/batch/route cases
+  'src/tests/qt1-monthly-api-quota-pg.test.ts',
   'src/tests/refusal-status-914.test.ts',
   'src/tests/s5-1133-headerless-retry.test.ts',
   'src/tests/s5-942-payout-run-idempotency.test.ts',

@@ -53,44 +53,44 @@ test('QT1 on PostgreSQL: the monthly entry quota holds under concurrent creates,
     for (const [suffix, type] of [['cash', 'asset'], ['expense', 'expense']] as const) {
       await ctx.seedAccount(ctx.wsA, `${ctx.wsA}_${suffix}`, suffix === 'cash' ? '1000' : '5000', suffix, type);
     }
-    // the harness workspace bypasses billing (free access); this tenant has an explicit two-entry quota
-    await db.collection('workspaces').doc(ctx.wsA).update({ bypassBilling: false, apiQuotaMonthlyLimitCents: 200 });
+    // the harness workspace is seeded with free access (bypassBilling), which lifts this gate as it lifts the
+    // others; this tenant pays. One entry costs 100 cents of the field, so a cap of N entries is N * 100.
+    await db.collection('workspaces').doc(ctx.wsA).update({ bypassBilling: false, apiQuotaMonthlyLimitCents: 100 });
+    assert.equal((await db.collection('workspaces').doc(ctx.wsA).get()).data()?.bypassBilling, false, 'the quota gate is live for this workspace');
     const meterId = currentMeterId(ctx.wsA);
-    const run = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown, idempotencyKey: string) =>
-      runRegisteredCommand(fakeRequest(user, input, idempotencyKey), { definition, workspaceId: ctx.wsA, input }, deps);
+    const cap = async (entries: number) => db.collection('workspaces').doc(ctx.wsA).update({ apiQuotaMonthlyLimitCents: entries * 100 });
+    const used = () => monthlyEntriesUsed(db, ctx.wsA);
     const ledgerCount = async () => (await db.pool.query<{ c: number }>(
       'SELECT count(*)::int AS c FROM public."transactions" WHERE workspace_id = $1', [ctx.wsA])).rows[0].c;
+    const run = (definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown, idempotencyKey: string) =>
+      runRegisteredCommand(fakeRequest(user, input, idempotencyKey), { definition, workspaceId: ctx.wsA, input }, deps);
 
-    // ---- two creates contending for the last slot of a one-entry month -------------------------------
-    const first = await run(journalCreateCommand, journal(`qt1_${tag}_a`, ctx.wsA), `idem_qt1_${tag}_a`);
-    assert.equal(first.ok, true, !first.ok ? first.message : '');
-    assert.equal(await monthlyEntriesUsed(db, ctx.wsA), 1, 'the save took exactly one slot');
+    // ---- two creates contending for the LAST slot of a one-entry month ---------------------------------
+    assert.equal((await run(journalCreateCommand, journal(`qt1_${tag}_a`, ctx.wsA), `idem_qt1_${tag}_a`)).ok, true);
+    assert.equal(await used(), 1, 'the save took exactly one slot');
     const contenders = await Promise.all([
       run(journalCreateCommand, journal(`qt1_${tag}_b`, ctx.wsA), `idem_qt1_${tag}_b`),
       run(journalCreateCommand, journal(`qt1_${tag}_c`, ctx.wsA), `idem_qt1_${tag}_c`),
     ]);
-    const accepted = contenders.filter(r => r.ok);
-    const refused = contenders.filter(r => !r.ok);
-    assert.equal(accepted.length, 0, `both contenders must be refused, one slot is gone: ${JSON.stringify(contenders)}`);
-    assert.equal(refused.length, 2);
-    for (const r of refused) {
+    assert.equal(contenders.filter(r => r.ok).length, 0, `both contenders must be refused: ${JSON.stringify(contenders)}`);
+    for (const r of contenders) {
       assert.equal(r.status, 402);
       assert.equal((r as { code?: string }).code, 'PLAN_CAPACITY_EXCEEDED');
     }
     assert.equal(await ledgerCount(), 1, 'a refused save writes nothing to the ledger');
-    assert.equal(await monthlyEntriesUsed(db, ctx.wsA), 1, 'a refusal takes no slot');
+    assert.equal(await used(), 1, 'a refusal takes no slot');
+    assert.equal(Number((await db.collection('quotaMeters').doc(meterId).get()).data()?.count), 1, 'the counter is unchanged');
 
-    // the other way round: two contenders for the LAST slot of a two-entry month
-    const meterRow = await db.collection('quotaMeters').doc(meterId).get();
-    assert.equal(Number(meterRow.data()?.count), 1);
+    // ---- one free slot, two contenders: exactly one commits, and the counter lands at the cap ---------
+    await cap(2); // one slot left
     const race = await Promise.all([
       run(journalCreateCommand, journal(`qt1_${tag}_d`, ctx.wsA, '2026-12-03'), `idem_qt1_${tag}_d`),
       run(journalCreateCommand, journal(`qt1_${tag}_e`, ctx.wsA, '2026-12-04'), `idem_qt1_${tag}_e`),
     ]);
     assert.equal(race.filter(r => r.ok).length, 1, `exactly one contender takes the last slot: ${JSON.stringify(race)}`);
     assert.equal(race.filter(r => !r.ok && r.status === 402).length, 1);
-    assert.equal(await monthlyEntriesUsed(db, ctx.wsA), 2, 'the counter is at the cap, never past it');
-    assert.equal(await ledgerCount(), 2);
+    assert.equal(await used(), 2, 'the counter is at the cap, never past it');
+    assert.equal(await ledgerCount(), 2, 'the loser wrote no entry');
 
     // ---- the usage screen reads the counter the refusal read ------------------------------------------
     const res = {
@@ -118,7 +118,7 @@ test('QT1 on PostgreSQL: the monthly entry quota holds under concurrent creates,
       { definition: journalEditCommand, workspaceId: ctx.wsA, input: { id: `qt1_${tag}_a`, partialUpdate: { description: 'edited' } } },
       deps);
     assert.equal(edited.ok, true, !edited.ok ? edited.message : '');
-    assert.equal(await monthlyEntriesUsed(db, ctx.wsA), 2, 'editing an entry does not give quota back');
+    assert.equal(await used(), 2, 'editing an entry does not give quota back');
     const afterEdit = await run(journalCreateCommand, journal(`qt1_${tag}_f`, ctx.wsA, '2026-12-05'), `idem_qt1_${tag}_f`);
     assert.equal(afterEdit.ok, false);
     assert.equal((afterEdit as { status?: number }).status, 402);
@@ -126,7 +126,8 @@ test('QT1 on PostgreSQL: the monthly entry quota holds under concurrent creates,
     // ---- the legacy HTTP routes take the same slot in the same transaction ---------------------------
     // `POST /transactions` and `POST /transactions/batch-create` run through the legacy executor; this is the
     // path a tenant's integrations use, and it must be refused the same way when the month is spent.
-    await db.collection('workspaces').doc(ctx.wsA).update({ apiQuotaMonthlyLimitCents: 400 });
+    await cap(4);
+    assert.equal(await used(), 2, 'two slots are used, so two of the four are free');
     const express = (await import('express')).default;
     const { transactionRouter } = await import('../server/routes/transactionRoutes');
     const app = express();
@@ -141,13 +142,16 @@ test('QT1 on PostgreSQL: the monthly entry quota holds under concurrent creates,
     };
     try {
       const rows = (prefix: string) => ['1', '2', '3'].map(n => journal(`${prefix}_${n}`, ctx.wsA, `2026-12-1${n}`).transaction);
+      // 2 used of 4: a three-row batch cannot fit, and takes nothing
       const tooBig = await post('/api/v1/transactions/batch-create', { workspaceId: ctx.wsA, transactions: rows(`qt1_${tag}_b1`) });
       assert.equal(tooBig.status, 402, `2 used + 3 requested is over 4: ${JSON.stringify(tooBig.body)}`);
-      assert.equal(await monthlyEntriesUsed(db, ctx.wsA), 2, 'the refused batch took nothing');
+      assert.equal(await used(), 2, 'the refused batch took nothing');
       assert.equal(await ledgerCount(), 2, 'the refused batch wrote none of its rows');
+      // 2 used of 5: the same batch fits exactly, and takes its whole length in one step
+      await cap(5);
       const fits = await post('/api/v1/transactions/batch-create', { workspaceId: ctx.wsA, transactions: rows(`qt1_${tag}_b2`) });
       assert.equal(fits.status, 200, JSON.stringify(fits.body));
-      assert.equal(await monthlyEntriesUsed(db, ctx.wsA), 4, 'the accepted batch took its whole length in one step');
+      assert.equal(await used(), 5, 'the accepted batch took its whole length in one step');
       assert.equal(await ledgerCount(), 5, 'all three rows of the accepted batch are in the ledger');
       const over = await post('/api/v1/transactions', { transaction: journal(`qt1_${tag}_g`, ctx.wsA, '2026-12-06').transaction });
       assert.equal(over.status, 402, 'the month is spent for the single-entry route too');

@@ -13,7 +13,7 @@ import { assertCommandCommitAccess, CommandRefusal, enforcePlanCapacity, handleP
 import { commandRegistry } from './defaultRegistry';
 import { importMapRestoreInput } from './importMaps';
 import { requestPayloadHash } from '../utils/idempotency';
-import { pendingEntries, takeMonthlyQuotaEntries } from '../quotaMeter';
+import { pendingEntries, withMonthlyQuota } from '../quotaMeter';
 import { formatMoney } from '../../lib/moneyFormat';
 import type { AnyCommandDefinition, CommandAuditSummary, CommandRisk } from './types';
 
@@ -610,15 +610,25 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
   }
   if (command.capacity) {
     // the draft did not use the plan up; the live replay is metered like any other call of this command. The
-    // middleware call is the friendly early refusal; the slot itself is taken below, inside this step's own
+    // middleware call below is the friendly early refusal; the slot itself is taken inside this step's own
     // transaction, so two replays holding the last slot cannot both pass (QT1, #1337).
     const request = { params: {}, body: {}, query: {}, user: actor.user } as unknown as Request;
     await enforcePlanCapacity(request, actor.workspaceId, command.capacity, db, input);
-    if (command.capacity === 'transactions') {
-      const latest = (await tx.get(db.collection('workspaces').doc(actor.workspaceId))).data();
-      await takeMonthlyQuotaEntries(tx as never, db, actor.workspaceId, latest, pendingEntries(input));
-    }
   }
-  const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
-  return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll), inverse: value.inverse };
+  if (command.capacity !== 'transactions') {
+    const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
+    return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll), inverse: value.inverse };
+  }
+  // QT1: the slot is taken in this step's own transaction, like any other save of the command. The counter's read
+  // happens before the step's reads; the helper hands back the write so it lands after the reviewed writes.
+  const latest = (await tx.get(db.collection('workspaces').doc(actor.workspaceId))).data();
+  let spend: (() => void) | undefined;
+  const replay = await withMonthlyQuota(tx as never, db, actor.workspaceId, latest, pendingEntries(input), async () => {
+    const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
+    return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll), inverse: value.inverse };
+  }, new Date(), reserve => { spend = reserve; });
+  // the stage above validated and recorded the reviewed writes; the meter's row is the gate's own record, so it
+  // is written after them, still inside this transaction
+  spend?.();
+  return replay;
 }

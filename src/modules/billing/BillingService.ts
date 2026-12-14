@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { runCommand } from '../../lib/runCommand';
+import { monthlyEntryLimit } from '../../lib/quotaLimit';
 
 export interface BillingState {
   currentPlan: 'free' | 'growth' | 'pro' | 'enterprise';
@@ -60,8 +61,9 @@ export const useBillingStore = create<BillingState>()(
       // agrees with the refusal instead of counting every entry ever made.
       checkQuota: (_plan?: string, monthJournals?: number) => {
         const ws = useAuthStore.getState().getCurrentWorkspace() as ({ apiQuotaMonthlyLimitCents?: number } | undefined);
-        if (ws?.apiQuotaMonthlyLimitCents && monthJournals !== undefined) {
-          return monthJournals < Math.floor(ws.apiQuotaMonthlyLimitCents / 100);
+        const limit = monthlyEntryLimit(ws);
+        if (limit !== null && monthJournals !== undefined) {
+          return monthJournals < limit;
         }
         return true;
       }

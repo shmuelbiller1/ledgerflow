@@ -26755,7 +26755,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
-      "fingerprint": "f30bad993a94ac9f53e7680192ff50873b0d2b7d443077554db1aa05b633f27a",
+      "fingerprint": "d981b1dc76f5b479190b2d796fd753b13b8d1bb9f0af9bd33f2d6f51cf6280f1",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26778,15 +26778,18 @@
       "tests": [
         "src/tests/security-sec2b-money-ai-read.test.ts",
         "src/tests/qt1-monthly-api-quota.test.ts",
-        "src/tests/qt1-journal-create-marker.test.ts"
+        "src/tests/qt1-journal-create-marker.test.ts",
+        "src/tests/audit-f3-close-at-commit.test.ts",
+        "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts"
       ],
-      "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts. QT1 (#1337, #1340): the route stamps the same manual-journal marker before the ledger door; the quota middleware it runs counts this month's marked entries. Auth, period-lock and double-entry checks are unchanged.",
-      "reviewedAtRevision": "a3f235bbc9ae2a85a199178bd2a1fb81628b6db3",
-      "reviewedFingerprint": "f30bad993a94ac9f53e7680192ff50873b0d2b7d443077554db1aa05b633f27a"
+      "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts. QT1 (#1337, #1340): the route stamps the same manual-journal marker before the ledger door; the quota middleware it runs counts this month's marked entries. Auth, period-lock and double-entry checks are unchanged. QT1 (#1337, #1340): the route takes the month's quota slot inside the same transaction that saves the entry (withMonthlyQuota: counter read, save, counter write), so two requests holding the last slot cannot both pass and a refusal writes nothing; the pre-transaction requirePlanCapacity('transactions') stays as the friendly early refusal.",
+      "reviewedAtRevision": "f196a1f13d18799d7a41e8149b202acc99b27942",
+      "reviewedFingerprint": "d981b1dc76f5b479190b2d796fd753b13b8d1bb9f0af9bd33f2d6f51cf6280f1",
+      "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/batch-create'#1",
-      "fingerprint": "e084377045316d4f5f12def824ec21f725892258d26aa93f51c64041c051f936",
+      "fingerprint": "288b48ea2de3aa09d58b5f84e10e0aa04cc9bf957f8c25bd93cf8996697a7234",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26808,9 +26811,9 @@
         "src/tests/qt1-monthly-api-quota.test.ts",
         "src/tests/batch-create.test.ts"
       ],
-      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and a batch still counts in full against the month's quota; the membership check inside the command transaction is unchanged.",
-      "reviewedAtRevision": "a3f235bbc9ae2a85a199178bd2a1fb81628b6db3",
-      "reviewedFingerprint": "e084377045316d4f5f12def824ec21f725892258d26aa93f51c64041c051f936",
+      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and a batch still counts in full against the month's quota; the membership check inside the command transaction is unchanged. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and the batch takes its whole length from the month's quota in the save's own transaction (withMonthlyQuota); a batch that does not fit is refused whole and writes none of its rows. The membership check inside the command transaction is unchanged.",
+      "reviewedAtRevision": "f196a1f13d18799d7a41e8149b202acc99b27942",
+      "reviewedFingerprint": "288b48ea2de3aa09d58b5f84e10e0aa04cc9bf957f8c25bd93cf8996697a7234",
       "reviewedPolicy": "route-unreviewed"
     },
     {

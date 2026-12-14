@@ -25,11 +25,23 @@ begin
   execute 'create index if not exists "quotaMeters_ws_idx" on public."quotaMeters" (workspace_id)';
   execute 'create index if not exists "quotaMeters_ws_month_idx" on public."quotaMeters" (workspace_id, (data->>''month''))';
   execute 'alter table public."quotaMeters" enable row level security';
-  -- members may read their workspace's counter (the usage screen); nobody writes it from the browser
-  -- the same read policy the other document tables carry (`to authenticated`, the member check)
+  -- Members may read their workspace's counter (the usage screen). Nobody writes it from the browser: the
+  -- initial grants give every `lf_rules` table select/insert/update/delete to `authenticated`, so this table
+  -- (registered below) revokes the writes explicitly, and the RPCs refuse through `lf_rules` too.
   execute 'create policy member_read on public."quotaMeters" for select to authenticated using (public.lf_is_member(workspace_id))';
+  -- A8-010: every user-accessible table with RLS carries the workspace's two-step rule as a restrictive policy
+  execute 'drop policy if exists two_step_login on public."quotaMeters"';
+  execute 'create policy two_step_login on public."quotaMeters" as restrictive for all to authenticated
+    using ((select private.lf_mfa_ok())) with check ((select private.lf_mfa_ok()))';
   -- the generic guard trigger refuses every field the client is not allowed to write; no keys are allowed
   insert into public.lf_rules (table_name, allowed_keys)
     values ('quotaMeters', '{}')
     on conflict (table_name) do update set allowed_keys = excluded.allowed_keys;
+  execute 'revoke all on public."quotaMeters" from public, anon, authenticated';
+  execute 'grant select on public."quotaMeters" to authenticated';
 end $$;
+
+-- Flo's sandbox mirror and overlay read policy, as every `lf_rules` table has: `sandbox.install_overlay`
+-- registers the guarded overlay and its read configuration in one call. Without it the rules job, which walks
+-- every public document table, refuses the schema.
+call sandbox.install_overlay('quotaMeters');

@@ -10,9 +10,10 @@
  *
  * The meter is a counter document, one per workspace per month, not a count of the ledger:
  *
- *  - **Atomic with the save.** It is taken inside the same database transaction as the entry, so two requests
- *    holding the last slot cannot both pass: one loses the transaction (a serialization conflict on the
- *    counter) and is refused. A count read outside the transaction could not promise that.
+ *  - **Atomic with the save.** `withMonthlyQuota` reads the counter, runs the save and writes the counter, all
+ *    inside the save's own transaction (reads before writes, as the database layer requires), so two requests
+ *    holding the last slot read the same count and only one commits: the other loses the serialization and is
+ *    refused, having written nothing. A count read outside the transaction could not promise that.
  *  - **Immutable.** It never decreases, so editing an entry, removing the metadata an entry carries, or
  *    deleting the entry (none of which touches the counter) cannot give back quota a workspace already used,
  *    and no client-sent field decides whether an entry counts.
@@ -20,6 +21,10 @@
  *    never disagree.
  */
 import crypto from 'node:crypto';
+import { monthlyEntryLimit } from '../lib/quotaLimit';
+
+// the unit and the limit live in src/lib/quotaLimit.ts: the browser's hint reads the same definition
+export { ENTRY_CHARGE_CENTS, monthlyEntryLimit } from '../lib/quotaLimit';
 
 /** `capacity: 'transactions'` refusals carry this code, as they did when the count was read before the write. */
 export const QUOTA_REFUSED_CODE = 'PLAN_CAPACITY_EXCEEDED';
@@ -36,25 +41,6 @@ export function quotaMonth(now: Date = new Date()): string {
 export function quotaMeterId(workspaceId: string, month: string): string {
   const token = crypto.createHash('sha256').update(`${workspaceId}\u0000${month}`).digest('hex').slice(0, 32);
   return `qm_${month}_${token}`;
-}
-
-/** The cents each metered entry is charged: 100, so one entry reads as one whole dollar of the field. */
-export const ENTRY_CHARGE_CENTS = 100;
-
-/**
- * The limit an explicit `apiQuotaMonthlyLimitCents` sets, in entries; null when the workspace has none.
- *
- * Units: the field is cents, and the legacy convention this quota has always used (the usage screen and the
- * browser's gauge both did `floor(cents / 100)`, and a tenant "quota" is entered in whole dollars) is that ONE
- * metered entry costs $1 — 100 cents — of it. That is deliberately not the developer API's reading of the same
- * field, where it gates dollar spend as cents; the two are separate budgets and the entry unit is pinned here,
- * once, as `ENTRY_CHARGE_CENTS` so changing it is a one-line decision rather than a scattered constant.
- * See docs/runbooks/quota-units.md for the owner's decision record.
- */
-export function monthlyEntryLimit(workspace: Record<string, unknown> | null | undefined): number | null {
-  const cents = Number(workspace?.apiQuotaMonthlyLimitCents || 0);
-  if (!(cents > 0)) return null;
-  return Math.floor(cents / ENTRY_CHARGE_CENTS);
 }
 
 /** A quota refusal the command runner understands: status 402 and the code the API always answered with. */
@@ -84,26 +70,35 @@ interface MeterTransaction {
 }
 
 /**
- * Take `amount` from this month's quota, inside the caller's transaction, and record it on the counter.
- * `workspace` is the workspace as the transaction read it (its limit is authoritative at commit).
- * Throws `QuotaRefused` when the month's entries would pass the limit; writes nothing in that case.
+ * Run `save` inside the caller's transaction under this month's quota: refuse before it runs when the month has
+ * no room for `amount` entries, otherwise take the slot and record it, then return what `save` returned.
+ *
+ * The counter's read happens BEFORE `save` and its write AFTER, and both are in `save`'s transaction. That order
+ * is what a Firestore-shaped transaction requires (every read before every write) and it is also what makes the
+ * gate atomic: two requests holding the last slot read the same count, and the serializable transaction lets
+ * exactly one of them commit both the entry and the counter — the other is refused, having written nothing.
  */
-export async function takeMonthlyQuotaEntries(
+export async function withMonthlyQuota<T>(
   tx: MeterTransaction,
   db: { collection(name: string): { doc(id: string): unknown } },
   workspaceId: string,
   workspace: Record<string, unknown> | null | undefined,
   amount: number,
+  save: () => Promise<T>,
   now: Date = new Date(),
-): Promise<void> {
-  // the workspace as the transaction read it: a workspace that no longer exists has nothing to meter (the
-  // command's own access check refuses it), and a malformed id is not this gate's business either
-  if (!workspace || typeof workspace !== 'object') return;
+  /**
+   * How to spend the slot once `save` has run. The counter write is the last write of the transaction, so nothing
+   * after it may write again: a caller whose own writes are ordered differently passes `reserve` and makes the
+   * counter the first write instead (the sandbox step does).
+   */
+  reserve?: (spend: () => void) => void,
+): Promise<T> {
   // ACC-1: workspace access given by LedgerFlow lifts every gate, this one included — the middleware skips
   // bypassed workspaces before it reads a counter, and the in-transaction take must agree with it.
-  if (workspace?.bypassBilling === true) return;
+  if (!workspace || typeof workspace !== 'object' || workspace.bypassBilling === true) return save();
   const limit = monthlyEntryLimit(workspace);
-  if (limit === null || amount <= 0) return;
+  if (limit === null || amount <= 0) return save();
+
   const month = quotaMonth(now);
   const ref = db.collection(QUOTA_METER_COLLECTION).doc(quotaMeterId(workspaceId, month));
   const existing = (await tx.get(ref)).data() as { count?: unknown; cutoverFrom?: unknown } | undefined;
@@ -112,7 +107,12 @@ export async function takeMonthlyQuotaEntries(
   // `cutoverFrom` is the first month this counter metered on its own: earlier months may hold entries saved
   // before the meter existed, so they are outside the reset policy (see docs/runbooks/quota-units.md).
   const cutoverFrom = typeof existing?.cutoverFrom === 'string' ? existing.cutoverFrom : month;
-  tx.set(ref, { workspaceId, month, count: used + amount, cutoverFrom, updatedAt: new Date().toISOString() });
+
+  const result = await save();
+  const spend = () => tx.set(ref, { workspaceId, month, count: used + amount, cutoverFrom, updatedAt: new Date().toISOString() });
+  if (reserve) reserve(spend);
+  else spend();
+  return result;
 }
 
 /**

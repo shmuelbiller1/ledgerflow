@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "d1505241b0a5a59414b842ab54d7e246bcd5a91d",
+  "sourceRevision": "f196a1f13d18799d7a41e8149b202acc99b27942",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -22615,6 +22615,7 @@
       "relatedTests": [
         "src/tests/journal-edit-commands.test.ts",
         "src/tests/qt1-journal-create-marker.test.ts",
+        "src/tests/qt1-monthly-api-quota-pg.test.ts",
         "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec2e-sec10-completion.test.ts"
       ],
@@ -22649,6 +22650,7 @@
       "relatedTests": [
         "src/tests/journal-edit-commands.test.ts",
         "src/tests/qt1-journal-create-marker.test.ts",
+        "src/tests/qt1-monthly-api-quota-pg.test.ts",
         "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec2e-sec10-completion.test.ts"
       ],
@@ -22764,6 +22766,7 @@
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/palette-role-filter.test.ts",
         "src/tests/qt1-journal-create-marker.test.ts",
+        "src/tests/qt1-monthly-api-quota-pg.test.ts",
         "src/tests/report-date-display-guard.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
@@ -25850,6 +25853,7 @@
         "src/tests/payroll-and-journal-commands.test.ts",
         "src/tests/petty-cash-view.test.tsx",
         "src/tests/petty-cash.test.ts",
+        "src/tests/qt1-monthly-api-quota-pg.test.ts",
         "src/tests/recategorize.test.ts",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
@@ -25972,6 +25976,7 @@
         "src/tests/payroll-and-journal-commands.test.ts",
         "src/tests/petty-cash-view.test.tsx",
         "src/tests/petty-cash.test.ts",
+        "src/tests/qt1-monthly-api-quota-pg.test.ts",
         "src/tests/recategorize.test.ts",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
@@ -30961,6 +30966,7 @@
         "src/tests/openapi.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
+        "src/tests/qt1-monthly-api-quota-pg.test.ts",
         "src/tests/recategorize.test.ts",
         "src/tests/reconcile-endpoint.test.ts",
         "src/tests/required-labels-refuse.test.tsx",
@@ -43853,7 +43859,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.delete '/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 304,
+      "line": 305,
       "operation": "transactionRouter.delete '/:id'",
       "fingerprint": "ed7663a17270024ede8a28dea3ce7b22cc2b26a2a96d2c70c28703f7934b15db",
       "policy": "route-unreviewed",
@@ -43906,7 +43912,7 @@
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "line": 133,
       "operation": "transactionRouter.post '/'",
-      "fingerprint": "f30bad993a94ac9f53e7680192ff50873b0d2b7d443077554db1aa05b633f27a",
+      "fingerprint": "d981b1dc76f5b479190b2d796fd753b13b8d1bb9f0af9bd33f2d6f51cf6280f1",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -43936,9 +43942,9 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/batch-create'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 228,
+      "line": 229,
       "operation": "transactionRouter.post '/batch-create'",
-      "fingerprint": "e084377045316d4f5f12def824ec21f725892258d26aa93f51c64041c051f936",
+      "fingerprint": "288b48ea2de3aa09d58b5f84e10e0aa04cc9bf957f8c25bd93cf8996697a7234",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -43964,7 +43970,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.put '/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 280,
+      "line": 281,
       "operation": "transactionRouter.put '/:id'",
       "fingerprint": "39c5d250dc0126d3dedafb9986225cfb0b7086e600d2b6a59fb11111e510bc8e",
       "policy": "route-unreviewed",
