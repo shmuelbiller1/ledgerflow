@@ -174,7 +174,7 @@ describe('EU-C4: Snap a receipt', () => {
   test('a replacement photo must finish loading before Save can use it', async (t) => {
     render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls)} />);
     await fillIn();
-    let finishRead = () => { throw new Error('No pending photo read'); };
+    let finishRead: () => void = () => { throw new Error('No pending photo read'); };
     t.mock.method(window.FileReader.prototype, 'readAsDataURL', function (this: FileReader) {
       finishRead = () => {
         Object.defineProperty(this, 'result', { value: 'data:image/jpeg;base64,BAUG' });
