@@ -40208,9 +40208,9 @@
       "id": "express-route:src/server/routes/giveAccessRoutes.ts:app.post \"/api/v1/admin/give-access\"#1",
       "kind": "express-route",
       "source": "src/server/routes/giveAccessRoutes.ts",
-      "line": 132,
+      "line": 136,
       "operation": "app.post \"/api/v1/admin/give-access\"",
-      "fingerprint": "b4e5fedb46eaed0baa38e051839e79a0cf94b6acf4efa48208f3c47dd8a5f38a",
+      "fingerprint": "21f380008fa43c45dcb25ddad3fc8ee6c7ca58d82f987df687adc3912d3fa60c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -45151,7 +45151,7 @@
       "source": "src/server/routes/stripeWebhookRoutes.ts",
       "line": 14,
       "operation": "app.post '/api/webhook/stripe'",
-      "fingerprint": "88bf30be7e8e91b0194cb6eac8d305c2e4a47096184ba6920b46845428572dec",
+      "fingerprint": "28602ed48395f0e4ed41cf73bcf10ced89533379f7de0362559d4e8c6abfb9a0",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
