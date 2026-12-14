@@ -1309,14 +1309,18 @@ export function parseIssueBody(body) {
 export function listOpenIssues(runGh = gh, perPage = 100, maxPages = 50) {
   const all = [];
   for (let page = 1; page <= maxPages; page++) {
-    const batch = JSON.parse(runGh([
+    // Exhaustion must be judged on the RAW page, before filtering out pull requests:
+    // a full page of mixed issues+PRs would otherwise look short after the filter and
+    // stop pagination while later pages still hold issues (Codex P2).
+    const raw = JSON.parse(runGh([
       'api',
       `repos/{owner}/{repo}/issues?state=open&per_page=${perPage}&page=${page}`,
-      '--jq', '[.[] | select(.pull_request == null) | {number, title}]',
     ]));
-    if (!Array.isArray(batch)) throw new Error('unexpected issue-list payload');
-    all.push(...batch);
-    if (batch.length < perPage) return all;
+    if (!Array.isArray(raw)) throw new Error('unexpected issue-list payload');
+    all.push(...raw
+      .filter(x => x && x.pull_request == null)
+      .map(x => ({ number: x.number, title: x.title || '' })));
+    if (raw.length < perPage) return all;
   }
   throw new Error(`open-issue listing hit the ${maxPages}-page safety bound — refusing an incomplete inventory`);
 }

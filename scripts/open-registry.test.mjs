@@ -506,8 +506,13 @@ test('audit issue identifiers stay distinct titles (no shared severity override 
 test('open-issue listing paginates to exhaustion and refuses a truncated inventory', () => {
   // Page 1 full → must fetch page 2; short page 2 → stop.
   const calls = [];
+  // Page 1 is FULL but contains pull requests: the filtered issue count is below
+  // perPage, and pagination must still continue (Codex P2 on the exhaustion check).
   const pages = [
-    Array.from({ length: 100 }, (_, i) => ({ number: i + 1, title: `issue ${i + 1}` })),
+    [
+      ...Array.from({ length: 90 }, (_, i) => ({ number: i + 1, title: `issue ${i + 1}` })),
+      ...Array.from({ length: 10 }, (_, i) => ({ number: 9000 + i, title: `pr ${i}`, pull_request: {} })),
+    ],
     Array.from({ length: 3 }, (_, i) => ({ number: 200 + i, title: `tail ${i}` })),
   ];
   const runner = args => {
@@ -516,8 +521,9 @@ test('open-issue listing paginates to exhaustion and refuses a truncated invento
     return JSON.stringify(pages[Number(m[1]) - 1]);
   };
   const all = listOpenIssues(runner, 100, 50);
-  assert.deepEqual(calls, [1, 2], 'exactly two pages: full then short');
-  assert.equal(all.length, 103, 'both pages concatenated');
+  assert.deepEqual(calls, [1, 2], 'a full raw page (even PR-heavy) keeps paginating');
+  assert.equal(all.length, 93, '90 issues from the mixed page + 3 from the tail page');
+  assert.ok(all.every(x => x.number < 9000), 'pull requests never enter the inventory');
   // A short first page stops immediately.
   calls.length = 0;
   const single = args => {
