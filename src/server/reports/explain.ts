@@ -86,7 +86,7 @@ export function explainFigure(accounts: ChartAccount[], transactions: Transactio
       // RCC-1: with a label expression, only its allocation parts that meet every clause (labelExpression.ts)
       const label = filter.label;
       const parts = labels ? matchingParts(whole, tx, labels)
-        : label ? lineLabelShares(whole, tx, label.dimensionId).map(share => share.line).filter(part => lineHasLabel(part, tx, label)).slice(0, 1)
+        : label ? lineLabelShares(whole, tx, label.dimensionId, filter.homeCurrency).map(share => share.line).filter(part => lineHasLabel(part, tx, label)).slice(0, 1)
           : [whole];
       const meta = (tx.metadata || {}) as Record<string, unknown>;
       const document = typeof meta.invoiceId === 'string' ? { type: 'invoice' as const, id: meta.invoiceId }

@@ -84,7 +84,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     const prev = isComparative ? getPrevPeriod(dateRange.start, dateRange.end) : null;
     const shown = transactions.filter(t => isTransactionInDateRange(t, dateRange.start, dateRange.end) || (prev !== null && isTransactionInDateRange(t, prev.start, prev.end)));
     try {
-      const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [] });
+      const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [], homeCurrency: booksCurrency });
       return { transactions: scopeCashFlowToLabels(accounts, shown, resolved, booksCurrency), description: resolved.description };
     } catch (err) {
       if (err instanceof LabelExpressionError) return { transactions: [], refusal: err.message };

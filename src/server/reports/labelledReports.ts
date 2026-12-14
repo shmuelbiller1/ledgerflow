@@ -22,6 +22,7 @@ import {
 } from '../../lib/labelExpression';
 import { openingDebitCents } from '../../lib/accountUtils';
 import { REPORT_DEFAULT_LABELS } from '../../lib/dimensionUtils';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { scopeCashFlowToLabels } from './computeReports';
 
 export interface LabelScopeNote {
@@ -49,13 +50,15 @@ export async function loadLabelCatalog(db: Firestore, workspaceId: string, works
       .map(d => ({ id: String(d.id), ...(typeof d.name === 'string' ? { name: d.name } : {}) }))
     : [];
   // the report filter's own rule (reportFilterLabels): a workspace with no labels of its own (Category aside) filters
-  // by the four built in, as the screens offer them, rather than refusing every label as unknown; configured labels
+  // by the app's built-in labels, as the screens offer them, rather than refusing every label as unknown; configured labels
   // are all kept, Category included
   const dimensions = configured.some(d => d.id !== 'category') ? configured : [...configured, ...REPORT_DEFAULT_LABELS];
+  // the books' currency, as the report routes read it (bookCurrencyFrom): split lines are split after conversion in it
+  const homeCurrency = bookCurrencyFrom(workspaceData);
   const snap = await db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).get();
   // the stored row id is `${workspace}_${label}_${code}`; the value lines carry is the code (`data.id`)
   const nodes = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as DimensionNode);
-  return { dimensions, nodes };
+  return { dimensions, nodes, ...(homeCurrency ? { homeCurrency } : {}) };
 }
 
 /** Thrown for a label filter a route must refuse (400), with a code the caller can show. */

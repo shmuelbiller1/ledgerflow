@@ -4,14 +4,17 @@
  *    stored home amounts rounds per line at the books' minor unit — yen, fils — not a dollar's cent;
  *  - a label's id wins over another label's display name (Codex P1);
  *  - a draft, void or deleted entry is never read for labels, so its stored values refuse nothing (Codex P2);
- *  - a workspace with no labels of its own filters by the app's built-in labels, on the screen and the server alike (Codex P2).
+ *  - a workspace with no labels of its own filters by the app's built-in labels, on the screen and the server alike (Codex P2);
+ *  - a foreign line split across labels, with no stored home amount, is split after conversion, so a filter loses no
+ *    yen or fils to rounding each part on its own (Codex P1, fifth round).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ChartAccount, DimensionNode, Transaction, TransactionLine } from '../types';
 import { LabelExpressionError, parseLabelExpression, resolveLabelExpression, scopeTransactionsToExpression } from '../lib/labelExpression';
 import { REPORT_DEFAULT_LABELS, reportFilterLabels } from '../lib/dimensionUtils';
-import { scopeCashFlowToLabels } from '../server/reports/computeReports';
+import { computeProfitAndLoss, scopeCashFlowToLabels } from '../server/reports/computeReports';
+import { profitByLabel } from '../server/reports/byLabel';
 
 const line = (accountId: string, amountCents: number, dimensions?: Record<string, string>): TransactionLine =>
   ({ accountId, amountCents, ...(dimensions ? { dimensions } : {}) });
@@ -96,4 +99,37 @@ test('Codex P2: no labels of its own means the app’s built-in labels, on the s
   assert.equal(reportFilterLabels(undefined), REPORT_DEFAULT_LABELS);
   assert.equal(reportFilterLabels([{ id: 'category', name: 'Category' }]), REPORT_DEFAULT_LABELS, 'Category alone is not a report label');
   assert.deepEqual(reportFilterLabels([{ id: 'category', name: 'Category' }, { id: 'property', name: 'Property' }]), [{ id: 'property', name: 'Property' }]);
+});
+
+test('Codex P1: a split foreign line is split after conversion in the books’ currency, so filtering loses nothing (JPY, KWD)', () => {
+  const accounts = [
+    { id: 'bank', name: 'Bank', code: '1000', type: 'asset', category: 'Cash' },
+    { id: 'sales', name: 'Sales', code: '4000', type: 'revenue', category: 'Revenue' },
+  ] as ChartAccount[];
+  const nodes = [{ id: 'A', dimensionId: 'project', description: 'Job A' }, { id: 'B', dimensionId: 'project', description: 'Job B' }] as DimensionNode[];
+  // 2 minor units of a foreign currency earned, shared 50/50 between jobs A and B, with no stored home amounts
+  const sale = (currency: string, exchangeRate: number) => tx('split', [line('bank', 2), {
+    accountId: 'sales', amountCents: -2,
+    splitAllocations: [{ dimensions: { project: 'A' }, weight: 0.5 }, { dimensions: { project: 'B' }, weight: 0.5 }],
+  } as TransactionLine], { currency, exchangeRate } as Partial<Transaction>);
+  const income = (books: string, txs: Transaction[], text?: string) => {
+    const scoped = text ? scopeTransactionsToExpression(txs, resolveLabelExpression(parseLabelExpression(text), { dimensions: [{ id: 'project', name: 'Project' }], nodes, homeCurrency: books })) : txs;
+    return computeProfitAndLoss(accounts, scoped, '2026-01-01', '2026-12-31', books).income.total;
+  };
+  // JPY books, 150 yen per dollar (1 cent = 1.5 yen): the line is 2 × 1.5 = 3 yen. Converted part by part it was
+  // round(1.5) + round(1.5) = 1 + 1 = 2 yen, so A|B lost a yen. Now the 3 yen are shared out with the cents:
+  // A 1 yen, B 2 yen (largest remainder), and every filter adds back to 3.
+  // KWD books, 0.3337 dinar per euro (1 cent = 3.337 fils): the line is round(6.674) = 7 fils, part by part 3 + 3 = 6;
+  // now A 3 fils, B 4 fils.
+  for (const [books, currency, rate, whole, a, b] of [['JPY', 'USD', 150, 3, 1, 2], ['KWD', 'EUR', 0.3337, 7, 3, 4]] as const) {
+    const txs = [sale(currency, rate)];
+    assert.equal(income(books, txs), whole, `${books}: the whole line`);
+    assert.equal(income(books, txs, 'project=A|B'), whole, `${books}: both halves are the whole line`);
+    assert.deepEqual([income(books, txs, 'project=A'), income(books, txs, 'project=B')], [a, b], `${books}: each half`);
+    assert.equal(income(books, txs, 'project=A') + income(books, txs, 'project!=A'), whole, `${books}: a filter and its exclusion add back`);
+    // the profit-by-label columns share it out the same way and add back to the total
+    const byLabel = profitByLabel(accounts, txs, 'project', '2026-01-01', '2026-12-31', books);
+    assert.deepEqual(byLabel.columns.map(c => [c.value, c.income]), [['A', a], ['B', b]], `${books}: columns`);
+    assert.equal(byLabel.columns.reduce((sum, c) => sum + c.income, 0), whole);
+  }
 });

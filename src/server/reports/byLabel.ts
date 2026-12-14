@@ -45,7 +45,7 @@ const column = (value: string, pl: ReturnType<typeof computeProfitAndLoss>): Lab
 export function profitByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, startDate: string, endDate: string, homeCurrency?: string): LabelReport {
   // each entry split into one copy per value, holding only that value's lines (ARCH-6: split lines shared out)
   const inPeriod = transactions.filter(tx => { const d = String(tx.date || '').slice(0, 10); return d >= startDate && d <= endDate; });
-  const byValue = entriesByLabelValue(inPeriod, dimensionId);
+  const byValue = entriesByLabelValue(inPeriod, dimensionId, homeCurrency);
   const all = computeProfitAndLoss(accounts, transactions, startDate, endDate, homeCurrency);
   const columns = [...byValue.entries()]
     .map(([value, txs]) => column(value, computeProfitAndLoss(accounts, txs, startDate, endDate, homeCurrency)))
@@ -90,7 +90,7 @@ export function balanceSheetByLabel(accounts: ChartAccount[], transactions: Tran
     const own: NonNullable<Transaction['lines']> = [];
     const unlabelled: NonNullable<Transaction['lines']> = [];
     for (const line of tx.lines || []) {
-      for (const share of lineLabelShares(line, tx, dimensionId)) {
+      for (const share of lineLabelShares(line, tx, dimensionId, homeCurrency)) {
         if (share.value === value) own.push(share.line);
         else if (share.value === UNASSIGNED) unlabelled.push(share.line);
       }

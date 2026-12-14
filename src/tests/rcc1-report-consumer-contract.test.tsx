@@ -605,6 +605,51 @@ for (const currency of ['USD', 'JPY'] as const) {
         }
       });
 
+      test('a refusal that arrives after a newer answer changes nothing: the newer filter’s figure stays the server’s', async () => {
+        // Codex P1 on #1349: only part of the refusal handling checked the request generation, so a slow refusal of
+        // the old filter unset the newer answer, and the screen fell back to its own figure (the local 4,321 line,
+        // which carries P1's name) in place of the server's 93,400.
+        const p3 = RCC1_NODES.find(n => n.id === 'P3')!;
+        await db.collection('dimensionNodes').doc(`${ws}_${p3.dimensionId}_${p3.id}`).set({ ...p3, aliases: ['House 1'], workspaceId: ws });
+        const workspace = setComponentWorkspace('owner', currency);
+        const accounts = RCC1_ACCOUNTS.map(({ key, ...a }) => ({ ...a, id: id(key), workspaceId: ws }) as unknown as ChartAccount);
+        useAuthStore.setState({ currentWorkspaceId: ws, workspaces: [{ ...workspace, id: ws, currency, dimensions: [{ id: 'property', name: 'Property' }] }] } as never);
+        const local = [{ id: 'local-twin', workspaceId: ws, date: '2026-06-01', description: 'local', status: 'completed', currency,
+          lines: [{ accountId: id('cash'), amountCents: 4_321 }, { accountId: id('sales'), amountCents: -4_321, dimensions: { property: 'House 1' } }] }] as unknown as Transaction[];
+        useLedgerStore.setState({ accounts, transactions: local, journalEntries: [], dimensionNodes: RCC1_NODES.map(n => ({ ...n, workspaceId: ws })), isDataTruncated: false } as never);
+        useDataNeedsStore.setState({ loadedWorkspaceId: ws, loaded: { accounts: true, transactions: true }, failed: {} });
+        let release: () => void = () => {};
+        const held = new Promise<void>(resolve => { release = resolve; });
+        let heldAsked = false;
+        globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+          const path = String(input);
+          const res = nodeFetch(`${base}${path}`, { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), 'x-test-uid': OWNER } });
+          if (path.startsWith('/api/v1/reports/profit-and-loss?') && new URLSearchParams(path.split('?')[1]).get('labels') === 'property=House 1') {
+            heldAsked = true;
+            await held;
+          }
+          return res;
+        }) as typeof fetch;
+        const money = (cents: number) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(cents / 10 ** digits);
+        try {
+          window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'property', value: 'House 1' }, P.startDate, P.endDate)}`);
+          render(<ProfitAndLossView startDate={P.startDate} endDate={P.endDate} />);
+          await waitFor(() => assert.ok(heldAsked, 'the House 1 request is held'), { timeout: 10_000 });
+          fireEvent.change(screen.getByLabelText('Label value'), { target: { value: 'P1' } });
+          await waitFor(() => assert.ok((document.body.textContent || '').includes(money(RCC1_EXPECTED.p1.net)), 'P1 from the server'), { timeout: 10_000 });
+          release(); // the old filter's refusal arrives now
+          await new Promise(resolve => setTimeout(resolve, 500));
+          const text = document.body.textContent || '';
+          assert.ok(text.includes(money(RCC1_EXPECTED.p1.net)), 'still the server’s P1 figure');
+          assert.ok(!text.includes(money(4_321)), 'never the browser’s own figure');
+          assert.equal(screen.queryByTestId('pl-label-refusal'), null, 'the old filter’s refusal is not shown');
+          assert.ok(screen.getByRole('button', { name: 'Export to Excel' }));
+        } finally {
+          release();
+          await db.collection('dimensionNodes').doc(`${ws}_${p3.dimensionId}_${p3.id}`).set({ ...p3, workspaceId: ws });
+        }
+      });
+
       test('the screen shows the server’s labelled figure (not its own), says the filter, and the export carries both', async () => {
         const workspace = setComponentWorkspace('owner', currency);
         const accounts = RCC1_ACCOUNTS.map(({ key, ...a }) => ({ ...a, id: id(key), workspaceId: ws }) as unknown as ChartAccount);

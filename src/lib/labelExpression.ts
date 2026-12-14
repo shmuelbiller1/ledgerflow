@@ -21,7 +21,7 @@
  */
 import type { DimensionNode, Transaction, TransactionLine } from '../types';
 import { getLineDimension, labelValueNodes, stableLabelValue } from './dimensionUtils';
-import { isPostable } from './txFilters';
+import { isPostable, lineAmount } from './txFilters';
 import { lineAllocationParts } from './labelShares';
 import { descendants } from './labelTree';
 
@@ -137,6 +137,11 @@ export function singleLabelExpression(filter: { dimensionId: string; value: stri
 export interface LabelCatalog {
   dimensions: ReadonlyArray<{ id: string; name?: string }>;
   nodes: readonly DimensionNode[];
+  /**
+   * The books' currency. A split line with no stored home amount is split after conversion in it, so its parts add
+   * back to the whole line's converted amount (lineAllocationParts). Without it, parts are converted one by one.
+   */
+  homeCurrency?: string;
 }
 
 export interface ResolvedClause {
@@ -159,6 +164,8 @@ export interface ResolvedLabelExpression {
   /** in words, e.g. "Property is P1 or P2; Department is not Sales" */
   description: string;
   nodes: readonly DimensionNode[];
+  /** the books' currency the filter was resolved for (LabelCatalog) */
+  homeCurrency?: string;
 }
 
 const norm = (s: string) => s.normalize('NFC').toLowerCase().trim();
@@ -253,7 +260,7 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
     const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0];
     return `${c.dimensionName} is ${c.exclude ? 'not ' : ''}${list}${c.beneath ? ` (with the ${c.expandedCount} value${c.expandedCount === 1 ? '' : 's'} beneath)` : ''}`;
   };
-  return { clauses, text: formatLabelExpression(canonical), description: clauses.map(describe).join('; '), nodes: catalog.nodes };
+  return { clauses, text: formatLabelExpression(canonical), description: clauses.map(describe).join('; '), nodes: catalog.nodes, ...(catalog.homeCurrency ? { homeCurrency: catalog.homeCurrency } : {}) };
 }
 
 /** A line's value for a label, compared NFC-lowercased by node id ('' when it has none). */
@@ -278,9 +285,14 @@ function carriesFilterLabel(part: TransactionLine, tx: Transaction | undefined, 
   return expr.clauses.some(c => valueKey(part, tx, c.dimensionId, expr.nodes) !== '');
 }
 
+/** A line's allocation parts for the filter's labels, its home amount split with it in the books' currency. */
+function allocationParts(line: TransactionLine, tx: Transaction | undefined, expr: ResolvedLabelExpression, dims: readonly string[]): TransactionLine[] {
+  return lineAllocationParts(line, dims, expr.homeCurrency ? lineAmount(line, tx, expr.homeCurrency) : undefined);
+}
+
 /** The line's allocation parts that meet the filter (the whole line when it is not split). */
 export function matchingParts(line: TransactionLine, tx: Transaction | undefined, expr: ResolvedLabelExpression): TransactionLine[] {
-  return lineAllocationParts(line, expr.clauses.map(c => c.dimensionId)).filter(part => partMatches(part, tx, expr));
+  return allocationParts(line, tx, expr, expr.clauses.map(c => c.dimensionId)).filter(part => partMatches(part, tx, expr));
 }
 
 /**
@@ -319,7 +331,7 @@ export function scopeCashEntriesToExpression<T extends Transaction>(transactions
   const scoped: T[] = [];
   const unattributable: Array<{ id: string; date: string }> = [];
   for (const t of transactions) {
-    const parts = (t.lines || []).flatMap(l => lineAllocationParts(l, dims));
+    const parts = (t.lines || []).flatMap(l => allocationParts(l, t, expr, dims));
     const labelled = parts.map(p => carriesFilterLabel(p, t, expr));
     const matches = parts.map(p => partMatches(p, t, expr));
     const inside = parts.some((_, i) => labelled[i] && matches[i]);

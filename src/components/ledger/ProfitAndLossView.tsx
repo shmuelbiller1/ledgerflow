@@ -115,12 +115,8 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const budgets = useLedgerStore(s => s.budgets);
   const [compareTo, setCompareTo] = useState<'previous' | 'budget'>('previous');
   const [dateRange, setDateRange] = usePageSyncedState(
-    JSON.stringify([startDate, endDate]),
-    startDate && endDate ? { start: startDate, end: endDate } : undefined,
-    () => ({
-    start: monthBoundsISO(getLocalDateISO()).start,
-    end: getLocalDateISO()
-  }));
+    JSON.stringify([startDate, endDate]), startDate && endDate ? { start: startDate, end: endDate } : undefined,
+    () => ({ start: monthBoundsISO(getLocalDateISO()).start, end: getLocalDateISO() }));
   const [isComparative, setIsComparative] = usePageSyncedState(
     JSON.stringify([startDate, compareStartDate]), startDate ? Boolean(compareStartDate) : undefined, false);
   const columnsActive = columnMode !== 'total' || showPercent || isComparative;
@@ -173,8 +169,10 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
       setServerFailed(!res);
       setRefusal(null);
     } catch (e) {
-      // a refused filter is the answer: its reason is shown, and no figure from here takes its place
-      if (e instanceof ReportLabelRefusal && gen === reportGen.current) { setServerData(null); setServerPrevData(null); setRefusal({ labels: labelsText, message: e.message }); }
+      // an older request's failure or refusal changes nothing (Codex P1 on #1349: it unset a newer answer); a refused
+      // filter is the answer: its reason is shown, and no figure from here takes its place
+      if (gen !== reportGen.current) return;
+      if (e instanceof ReportLabelRefusal) { setServerData(null); setServerPrevData(null); setRefusal({ labels: labelsText, message: e.message }); }
       setIsServerAuthoritative(false);
       setServerFailed(!(e instanceof ReportLabelRefusal));
     }

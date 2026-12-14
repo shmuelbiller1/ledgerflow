@@ -2,6 +2,7 @@ import { RowTable } from '../ui/RowTable';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { computeGeneralLedger } from '../../server/reports/computeReports';
 import { useServerGeneralLedger } from '../../hooks/useServerGeneralLedger';
@@ -157,23 +158,25 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
   const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter();
   const allTransactions = useLedgerStore(s => s.transactions);
   const nodes = useLedgerStore(s => s.dimensionNodes);
+  // the books' currency: an entry with no stored home amount is converted (and a split line split) in it, as the server does
+  const booksCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   // RCC-1: the filter is resolved and applied as the server's general ledger does (labelExpression.ts), so a value
   // the label does not have is said (as the route refuses it), never shown as an empty ledger
   const labelScope = useMemo((): { transactions?: typeof allTransactions; refusal?: string } | null => {
     const expr = capped ? null : singleLabelExpression(labelFilter);
     if (!expr) return null;
     try {
-      return { transactions: scopeTransactionsToExpression(allTransactions || [], resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [] })) };
+      return { transactions: scopeTransactionsToExpression(allTransactions || [], resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [], homeCurrency: booksCurrency })) };
     } catch (err) {
       if (err instanceof LabelExpressionError) return { refusal: err.message };
       throw err;
     }
-  }, [capped, labelFilter, allTransactions, labelDimensions, nodes]);
+  }, [capped, labelFilter, allTransactions, labelDimensions, nodes, booksCurrency]);
   const labelRefusal = labelScope?.refusal;
   const ledger = useMemo(() => (labelScope
     // the chart's opening balance belongs to the whole company, not to one label: it is left out here
-    ? computeGeneralLedger(accounts.map(a => ({ ...a, openingBalanceCents: 0 })), labelScope.transactions || [], startDate, endDate)
-    : wholeLedger), [labelScope, accounts, startDate, endDate, wholeLedger]);
+    ? computeGeneralLedger(accounts.map(a => ({ ...a, openingBalanceCents: 0 })), labelScope.transactions || [], startDate, endDate, undefined, undefined, booksCurrency)
+    : wholeLedger), [labelScope, accounts, startDate, endDate, wholeLedger, booksCurrency]);
   const glData = useMemo(() => (selectedAccountId === 'all' ? ledger : { ...ledger, accounts: ledger.accounts.filter(a => a.accountId === selectedAccountId) }),
     [ledger, selectedAccountId]);
 
