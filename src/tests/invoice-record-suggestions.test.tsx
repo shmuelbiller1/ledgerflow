@@ -6,7 +6,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import InvoiceRecordPage from '../components/sales/InvoiceRecordPage';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
@@ -58,4 +58,14 @@ test('I-23: a customer with no earlier invoices gets the workspace\'s', () => {
   useLedgerStore.setState({ invoices: [draft, withRef('o1', 'other', 'Retainer'), withRef('o2', 'other', 'Retainer')] });
   page();
   assert.deepEqual(options(/Reference of/), ['Retainer']);
+});
+
+test('#1319 line 92: the lines say why the tax is what it is, one click from the rules found for this invoice', () => {
+  useLedgerStore.setState({ invoices: [{ ...draft, date: '2026-05-10' }] });
+  page();
+  const lines = screen.getByRole('region', { name: 'Invoice lines' });
+  const link = within(lines).getByRole('link', { name: 'Why this tax? See the rules found for this document' });
+  const href = new URL(link.getAttribute('href')!, 'https://app.test/');
+  assert.equal(href.searchParams.get('focus'), 'invoice:inv-open');
+  assert.equal(href.searchParams.get('start'), '2026-05-10');
 });

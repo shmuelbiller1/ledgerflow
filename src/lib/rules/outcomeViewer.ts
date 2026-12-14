@@ -29,19 +29,38 @@ import {
   selectInvoiceLineRules,
 } from './outcomeRuleSelection';
 import { allTaxRules, type TaxEffect } from './packs';
-import { evaluateRules, type Rule, type RuleOutcome, type RuleScope } from './rules';
+import { evaluateRules, type Condition, type Rule, type RuleOutcome, type RuleScope } from './rules';
 
 export type OutcomeEntryKind = 'entity' | 'invoice' | 'bill';
 export type DecisionBucket = 'applied' | 'displaced' | 'blocked' | 'undecided';
 
+/**
+ * One rule's outcome. `reason` is the flat text (CSV, search); the structured trail beside it is what a screen
+ * shows (#1319 line 92), so a reader sees each condition that held, each fact still to be verified, the rule
+ * that replaced this one, or what is left for a person to decide, instead of a joined code string.
+ */
 export interface OutcomeRuleItem {
   key: string; bucket: DecisionBucket; rule: Rule<TaxEffect>; reason: string; effectSummary: string;
+  /** applied: the conditions that held (from the rule itself, as `evaluateRules` explains them) */
+  because?: Condition[];
+  /** blocked: the facts that must be verified, not only declared, before the rule can apply */
+  missing?: FactAttribute[];
+  /** displaced: the rule that replaced it or switched it off */
+  replacedBy?: string;
+  /** undecided: the facts that conflict, or the other rules in a loop of overrides */
+  conflicting?: FactAttribute[];
+  cycle?: string[];
 }
+
+/** One document line and the rules found for it alone (the entry's `items` join every line and the document). */
+export interface OutcomeLineTrail { index: number; /** the line's description; '' when it has none */ label: string; items: OutcomeRuleItem[] }
 
 export interface OutcomeViewerEntry {
   id: string; kind: OutcomeEntryKind; recordId?: string; label: string; date: string;
   composed: ComposedFacts; appliedCount: number; displacedCount: number; blockedCount: number; undecidedCount: number;
   items: OutcomeRuleItem[];
+  /** invoices and bills with lines: the trail of each line, in the document's order */
+  lines?: OutcomeLineTrail[];
 }
 
 export interface OutcomeInvoiceLineInput {
@@ -262,6 +281,12 @@ function mergeDocumentFacts(base: ComposedFacts, extra: Array<Fact & { fromLabel
   return { facts, conflicts: base.conflicts };
 }
 
+function unionOf<T>(a: T[] | undefined, b: T[] | undefined): T[] | undefined {
+  if (!a) return b ? [...b] : undefined;
+  if (!b) return a;
+  return [...a, ...b.filter(x => !a.includes(x))];
+}
+
 function collectOutcomeItems(outcomes: Array<{ scope: RuleScope; outcome: RuleOutcome<TaxEffect> }>): OutcomeRuleItem[] {
   const byKey = new Map<string, OutcomeRuleItem>();
   const upsert = (item: OutcomeRuleItem) => {
@@ -276,6 +301,9 @@ function collectOutcomeItems(outcomes: Array<{ scope: RuleScope; outcome: RuleOu
     if (item.effectSummary && !existing.effectSummary.includes(item.effectSummary)) {
       existing.effectSummary = `${existing.effectSummary}; ${item.effectSummary}`;
     }
+    existing.missing = unionOf(existing.missing, item.missing);
+    existing.conflicting = unionOf(existing.conflicting, item.conflicting);
+    existing.cycle = unionOf(existing.cycle, item.cycle);
   };
 
   for (const { outcome } of outcomes) {
@@ -286,6 +314,8 @@ function collectOutcomeItems(outcomes: Array<{ scope: RuleScope; outcome: RuleOu
         rule: a.rule,
         reason: a.because.join('; '),
         effectSummary: summarizeTaxEffect(a.rule.effect),
+        // evaluateRules explains an applied rule by its own conditions, each of which held
+        because: a.rule.when,
       });
     }
     for (const d of outcome.displaced) {
@@ -295,6 +325,7 @@ function collectOutcomeItems(outcomes: Array<{ scope: RuleScope; outcome: RuleOu
         rule: d.rule,
         reason: d.by,
         effectSummary: summarizeTaxEffect(d.rule.effect),
+        replacedBy: d.by,
       });
     }
     for (const b of outcome.blocked) {
@@ -304,6 +335,7 @@ function collectOutcomeItems(outcomes: Array<{ scope: RuleScope; outcome: RuleOu
         rule: b.rule,
         reason: b.unverified.join(', '),
         effectSummary: summarizeTaxEffect(b.rule.effect),
+        missing: [...b.unverified],
       });
     }
     for (const u of outcome.undecided) {
@@ -316,6 +348,7 @@ function collectOutcomeItems(outcomes: Array<{ scope: RuleScope; outcome: RuleOu
         rule: u.rule,
         reason: detail,
         effectSummary: summarizeTaxEffect(u.rule.effect),
+        ...(u.conflicting.length > 0 ? { conflicting: [...u.conflicting] } : { cycle: [...(u.cycle || [])] }),
       });
     }
   }
@@ -329,14 +362,18 @@ function pushEvaluatedLineOutcome(
   selected: { activeRules: Array<Rule<TaxEffect>>; conditionalBlocked: Array<{ rule: Rule<TaxEffect>; unverified: FactAttribute[] }> },
   snapshot: ComposedFacts,
   date: string,
-): void {
+): RuleOutcome<TaxEffect> {
   const evaluated = evaluateRules(selected.activeRules, snapshot, { date, scope: 'line' });
-  outcomes.push({
-    scope: 'line',
-    outcome: selected.conditionalBlocked.length > 0
-      ? { ...evaluated, blocked: [...evaluated.blocked, ...selected.conditionalBlocked] }
-      : evaluated,
-  });
+  const outcome = selected.conditionalBlocked.length > 0
+    ? { ...evaluated, blocked: [...evaluated.blocked, ...selected.conditionalBlocked] }
+    : evaluated;
+  outcomes.push({ scope: 'line', outcome });
+  return outcome;
+}
+
+/** A line's own trail. `label` is the line's description, empty when it has none (the screen names it by number). */
+function lineTrail(index: number, description: string | undefined, outcome: RuleOutcome<TaxEffect>): OutcomeLineTrail {
+  return { index, label: (description || '').trim(), items: collectOutcomeItems([{ scope: 'line', outcome }]) };
 }
 
 function finalizeEntry(
@@ -347,12 +384,14 @@ function finalizeEntry(
   composed: ComposedFacts,
   outcomes: Array<{ scope: RuleScope; outcome: RuleOutcome<TaxEffect> }>,
   recordId?: string,
+  lines?: OutcomeLineTrail[],
 ): OutcomeViewerEntry {
   const items = collectOutcomeItems(outcomes);
   return {
     id,
     kind,
     ...(recordId ? { recordId } : {}),
+    ...(lines && lines.length > 0 ? { lines } : {}),
     label,
     date,
     composed,
@@ -512,8 +551,9 @@ export function evaluateWorkspaceRuleOutcomes(input: {
     const outcomes: Array<{ scope: RuleScope; outcome: RuleOutcome<TaxEffect> }> = [];
     const lineSnapshots: ComposedFacts[] = [];
 
+    const lineTrails: OutcomeLineTrail[] = [];
     if (lines) {
-      for (const line of lines) {
+      for (const [lineIndex, line] of lines.entries()) {
         const lineDims = resolveLineDimensions(line.dimensions, inv.dimensions);
         const docForLine = composeInvoiceForDims(lineDims);
         const cat = resolveLineCat(line);
@@ -530,7 +570,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
           unitPriceUsdCents,
           excludeDomesticUs,
         );
-        pushEvaluatedLineOutcome(outcomes, selected, lineComposed, date);
+        lineTrails.push(lineTrail(lineIndex, line.description, pushEvaluatedLineOutcome(outcomes, selected, lineComposed, date)));
       }
       for (const docSnapshot of docCache.values()) {
         const docRules = isUsForeignExport(docSnapshot, effectiveDestCountry) ? nonHolidayNonUsRules : nonHolidayRules;
@@ -549,7 +589,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
     const displayComposed = mergeComposedSnapshots(lineSnapshots);
     const docNum = inv.number || inv.invoiceNumber || inv.id;
     const label = `${docNum}${inv.customerName ? ` · ${inv.customerName}` : ''}`;
-    entries.push(finalizeEntry(`invoice:${inv.id}`, 'invoice', label, date, displayComposed, outcomes, inv.id));
+    entries.push(finalizeEntry(`invoice:${inv.id}`, 'invoice', label, date, displayComposed, outcomes, inv.id, lineTrails));
   }
 
   // 3. Purchase bills in period
@@ -583,8 +623,9 @@ export function evaluateWorkspaceRuleOutcomes(input: {
     const outcomes: Array<{ scope: RuleScope; outcome: RuleOutcome<TaxEffect> }> = [];
     const lineSnapshots: ComposedFacts[] = [];
 
+    const lineTrails: OutcomeLineTrail[] = [];
     if (billLines) {
-      for (const line of billLines) {
+      for (const [lineIndex, line] of billLines.entries()) {
         const lineDims = resolveLineDimensions(line.dimensions, bill.dimensions);
         const docForLine = composeBillForDims(lineDims);
         const lineComposed = mergeDocumentFacts(docForLine, [
@@ -594,7 +635,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
         ]);
         lineSnapshots.push(lineComposed);
         const billCat = resolveBillLineTaxCategory(line, itemById);
-        pushEvaluatedLineOutcome(outcomes, selectBillLineRules(rules, lineComposed, date, billCat), lineComposed, date);
+        lineTrails.push(lineTrail(lineIndex, line.description, pushEvaluatedLineOutcome(outcomes, selectBillLineRules(rules, lineComposed, date, billCat), lineComposed, date)));
       }
       for (const docSnapshot of docCache.values()) {
         outcomes.push({ scope: 'document', outcome: evaluateRules(nonHolidayRules, docSnapshot, { date, scope: 'document' }) });
@@ -609,7 +650,7 @@ export function evaluateWorkspaceRuleOutcomes(input: {
     const displayComposed = mergeComposedSnapshots(lineSnapshots);
     const docNum = bill.number || bill.billNumber || bill.id;
     const label = `${docNum}${bill.vendorName ? ` · ${bill.vendorName}` : ''}`;
-    entries.push(finalizeEntry(`bill:${bill.id}`, 'bill', label, date, displayComposed, outcomes, bill.id));
+    entries.push(finalizeEntry(`bill:${bill.id}`, 'bill', label, date, displayComposed, outcomes, bill.id, lineTrails));
   }
 
   return entries;
