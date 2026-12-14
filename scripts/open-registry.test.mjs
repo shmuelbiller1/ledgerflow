@@ -346,3 +346,29 @@ test('closed GitHub issues are history, not outstanding work', () => {
     fs.writeFileSync(cachePath, original);
   }
 });
+
+test('override keys for unlabelled findings are per-location, not truncated titles', () => {
+  // OPEN-047..050 are four unrelated BUG_PATTERNS findings whose titles share the
+  // same first 40 characters — one correction key used to close all four (Codex P2).
+  const ovPath = path.join(ROOT, 'docs/open-registry-overrides.json');
+  const original = fs.readFileSync(ovPath);
+  try {
+    const base = buildRegistry();
+    const four = base.items.filter(i => ['OPEN-047', 'OPEN-048', 'OPEN-049', 'OPEN-050'].includes(i.openId));
+    assert.equal(four.length, 4, 'the four findings exist');
+    const target = four[0];
+    assert.ok(!target.sourceId, 'these findings are unlabelled');
+    const ov = JSON.parse(original.toString('utf8'));
+    ov.overrides = { ...(ov.overrides || {}), [`${target.file}:${target.line}`]: { status: 'done', evidence: 'fixture override' } };
+    fs.writeFileSync(ovPath, JSON.stringify(ov, null, 2) + '\n');
+    const after = buildRegistry().items;
+    const byId = new Map(after.map(i => [i.openId, i]));
+    assert.equal(byId.get(target.openId).status, 'done', 'the addressed row takes the override');
+    for (const other of four.slice(1)) {
+      assert.notEqual(byId.get(other.openId).status, 'done',
+        `${other.openId} must not inherit an override addressed to ${target.openId}`);
+    }
+  } finally {
+    fs.writeFileSync(ovPath, original);
+  }
+});

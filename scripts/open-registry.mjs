@@ -618,7 +618,12 @@ export function buildRegistry() {
 
   // Assign OPEN IDs sorted by severity, then source, then line
   const enriched = raw.map(it => {
-    const key = `${it.file}:${it.sourceId || it.title.slice(0, 40)}`;
+    // Independently addressable key (Codex P2): a truncated title let four unrelated
+    // BUG_PATTERNS findings (OPEN-047..050) share one correction key, so a `done`
+    // override for one silently closed the others. Labelled rows keep file:sourceId;
+    // unlabelled rows key on their exact location; only GitHub checkbox rows (line 0)
+    // fall back to the title prefix.
+    const key = `${it.file}:${it.sourceId || (it.line > 0 ? it.line : it.title.slice(0, 40))}`;
     const o = ov[key] || ov[it.sourceId] || {};
     let severity = o.severity || sourceSeverity(it);
     let owner = o.owner || it.owner;
