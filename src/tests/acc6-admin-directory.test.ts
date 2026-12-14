@@ -158,6 +158,106 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     assert.equal(orphan!.email, lonelyEmail);
   });
 
+  it('review P2: an expired grant the sweep has not run is never reported as active access', async () => {
+    const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+      uid: targetUid, kind: 'tester', scope: 'all_owned_workspaces',
+      durationDays: 14, reason: 'aged past expiry before the sweep',
+    });
+    assert.equal(created.status, 200, JSON.stringify(created.json));
+    const grantId = (created.json as { data: { grant: { id: string } } }).data.grant.id;
+    try {
+      // between expiry and the daily sweep the stored status stays `active` (review P2)
+      await db.pool.query(
+        `update public."platformGrants" set data = data || jsonb_build_object('expiresAt', $2::text) where id = $1`,
+        [grantId, new Date(Date.now() - 60_000).toISOString()]);
+
+      const activeList = await api('GET', `/api/v1/admin/users?grant=active&search=${targetEmail}`, adminToken);
+      assert.equal(activeList.status, 200, JSON.stringify(activeList.json));
+      const activeBody = activeList.json as { users: { uid: string }[] };
+      assert.ok(!activeBody.users.some(u => u.uid === targetUid),
+        'the grant=active filter must not count an expired-but-unswept grant');
+
+      const detail = await api('GET', `/api/v1/admin/users/${targetUid}`, adminToken);
+      assert.equal(detail.status, 200, JSON.stringify(detail.json));
+      const ddata = (detail.json as { data: { activeGrants: { id: string }[]; user: { activeGrant: unknown } } }).data;
+      assert.ok(!ddata.activeGrants.some(g => g.id === grantId), 'the detail hides expired active-status grants too');
+      assert.equal(ddata.user.activeGrant ?? null, null, 'no active grant is decided from an expired record');
+    } finally {
+      await db.pool.query(`delete from public."platformGrants" where id = $1`, [grantId]);
+    }
+  });
+
+  it('review P2: orphans are searchable beyond the newest batch and continue across pages', async () => {
+    const oldUid = crypto.randomUUID();
+    const midUid = crypto.randomUUID();
+    const newUid = crypto.randomUUID();
+    const oldEmail = `orphan.old.${tag}@example.test`;
+    const midEmail = `orphan.mid.${tag}@example.test`;
+    const newEmail = `orphan.new.${tag}@example.test`;
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data, created_at) values
+         ($1::uuid, $2, now() - interval '3 day', '{"provider":"password"}', now() - interval '3 day'),
+         ($3::uuid, $4, now() - interval '2 day', '{"provider":"password"}', now() - interval '2 day'),
+         ($5::uuid, $6, now() - interval '1 day', '{"provider":"password"}', now() - interval '1 day')`,
+      [oldUid, oldEmail, midUid, midEmail, newUid, newEmail]);
+    try {
+      // the search predicate runs INSIDE the orphan query before its limit: with limit 1 only the
+      // newest identity would be fetched, yet the oldest must still be findable by email
+      const found = await api('GET', `/api/v1/admin/users?limit=1&search=${oldEmail}`, adminToken);
+      assert.equal(found.status, 200, JSON.stringify(found.json));
+      const foundBody = found.json as { orphaned: { email: string | null }[] };
+      assert.ok(foundBody.orphaned.some(o => o.email === oldEmail),
+        'the search reaches an orphan older than the newest batch');
+
+      // the orphan watermark travels in the continuation cursor: paging walks each seeded orphan
+      // exactly once instead of only ever showing the first batch
+      const seeded = new Set([oldEmail, midEmail, newEmail]);
+      const seen = new Set<string>();
+      let cursor: string | undefined;
+      for (let page = 0; page < 80 && seen.size < 3; page += 1) {
+        const qs = new URLSearchParams({ limit: '1' });
+        if (cursor) qs.set('startAfter', cursor);
+        const res = await api('GET', `/api/v1/admin/users?${qs}`, adminToken);
+        assert.equal(res.status, 200, JSON.stringify(res.json));
+        const body = res.json as { orphaned: { email: string | null }[]; nextStartAfter?: string };
+        for (const o of body.orphaned) {
+          if (o.email && seeded.has(o.email)) {
+            assert.ok(!seen.has(o.email), 'an orphan must never repeat across pages');
+            seen.add(o.email);
+          }
+        }
+        cursor = body.nextStartAfter;
+        if (!cursor) break;
+      }
+      assert.equal(seen.size, 3, 'all three seeded orphans are reachable by paging');
+    } finally {
+      await db.pool.query('delete from auth.users where id = any($1::uuid[])', [[oldUid, midUid, newUid]]);
+    }
+  });
+
+  it('review P2: the grant route carries the expiry policy into the operation fingerprint', async () => {
+    const operationId = `routeop-${tag}-${crypto.randomBytes(4).toString('hex')}`;
+    const body = {
+      uid: targetUid, kind: 'tester', scope: 'all_owned_workspaces',
+      reason: 'expiry policy fingerprint at the route', durationDays: 14, operationId,
+    };
+    const first = await api('POST', '/api/v1/admin/platform-grants', adminToken, body);
+    assert.equal(first.status, 200, JSON.stringify(first.json));
+    const grantId = (first.json as { data: { grant: { id: string } } }).data.grant.id;
+    try {
+      const retry = await api('POST', '/api/v1/admin/platform-grants', adminToken, body);
+      assert.equal(retry.status, 200, JSON.stringify(retry.json));
+      assert.equal((retry.json as { data: { grant: { id: string } } }).data.grant.id, grantId,
+        'an unchanged retry replays the committed grant');
+
+      const changed = await api('POST', '/api/v1/admin/platform-grants', adminToken, { ...body, durationDays: 30 });
+      assert.equal(changed.status, 409,
+        'the same operation id with a different expiry policy is refused, not silently replayed');
+    } finally {
+      await db.pool.query(`delete from public."platformGrants" where id = $1`, [grantId]);
+    }
+  });
+
   it('B1/P2: a selective filter deep in the directory still returns a continuation cursor', async () => {
     // A match placed past the eight-round scan budget (limit 2 → 32 ids per page pass): the page
     // that runs out of budget collects nothing, and without a cursor the account is unreachable.

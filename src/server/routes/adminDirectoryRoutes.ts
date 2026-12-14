@@ -258,6 +258,9 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
           reason: body.reason,
           ...(body.purpose ? { purpose: body.purpose } : {}),
           expiresAt,
+          // The stable expiry POLICY travels with the computed date (review P2): the
+          // idempotency fingerprint hashes this, never the retry-dependent `expiresAt`.
+          durationDays: body.durationDays ?? null,
           ...(operationId ? { operationId } : {}),
         });
       res.json({ status: 'success', data: result });

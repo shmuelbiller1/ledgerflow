@@ -75,6 +75,10 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               const isNewSubscription = incomingSubId && incomingSubId !== currentSubId;
               const updatePayload: Record<string, unknown> = {
                 plan: plan,
+                // The Stripe-side fact is written with the meter (review P2): every other paid
+                // writer stores both, so a checkout-initialized workspace can tell an active
+                // subscription from a stored override.
+                subscriptionPlan: plan,
                 billingCycle: "monthly",
                 computeLimit: creditsToGrant,
                 stripeCustomerId: stripeId(session.customer),
@@ -133,6 +137,10 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               billingCycle: 'free',
               stripeSubscriptionId: null,
               subscriptionStatus: 'canceled',
+              // The Stripe-side plan fact goes with the subscription (review P2): leaving it
+              // behind would let the grant resolver and the plan restore treat a canceled paid
+              // plan as a current entitlement.
+              subscriptionPlan: null,
               planEndsAt: null,
               lastDowngradedAt: new Date().toISOString()
             }, { merge: true });

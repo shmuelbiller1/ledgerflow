@@ -310,11 +310,14 @@ export function resolveEffectiveEntitlement(
     // yet (the grant expired before `platformGrantExpiry` ran). Enforce the plan the workspace
     // actually pays for: Stripe's plan first, else the recorded baseline — never the stale grant
     // plan (review P1: a Free workspace must not keep Enterprise capacity or its 125k AI credits).
+    // The Stripe fact only counts while the subscription pointer is live (review P2): after a
+    // cancellation `stripeSubscriptionId` is null and any leftover `subscriptionPlan` is stale.
+    const stripePlan = paid.subscribed ? paid.subscriptionPlan : null;
     const baseline = String(ws.planBeforeGrant);
-    effectivePlan = planFor(paid.subscriptionPlan || baseline).id;
+    effectivePlan = planFor(stripePlan || baseline).id;
     planSource = 'grant_baseline';
-    sources.push(paid.subscriptionPlan
-      ? `stale grant mirror released to Stripe plan ${paid.subscriptionPlan} (baseline ${baseline})`
+    sources.push(stripePlan
+      ? `stale grant mirror released to Stripe plan ${stripePlan} (baseline ${baseline})`
       : `stale grant mirror released to baseline ${baseline}`);
   } else if (storedPlan !== 'free') {
     effectivePlan = storedPlan;

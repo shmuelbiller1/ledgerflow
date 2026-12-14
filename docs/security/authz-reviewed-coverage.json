@@ -26074,7 +26074,7 @@
     },
     {
       "id": "express-route:src/server/routes/stripeWebhookRoutes.ts:app.post '/api/webhook/stripe'#1",
-      "fingerprint": "914b2db2aa24a15a7fead2de680372fbcfb5980c1cb6852f4467c374951dffba",
+      "fingerprint": "88bf30be7e8e91b0194cb6eac8d305c2e4a47096184ba6920b46845428572dec",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

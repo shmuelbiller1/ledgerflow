@@ -332,6 +332,93 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
       'an operation id is bound to its payload');
   });
 
+  it('review P2: the operation id fingerprint carries the expiry POLICY, not the computed date', async () => {
+    const uid = `opexp_${tag}`;
+    grantUids.push(uid);
+    const operationId = `opexp-${tag}-${crypto.randomBytes(4).toString('hex')}`;
+    const base = {
+      uid, email: `opexp.${tag}@example.test`, kind: 'complimentary' as const, level: 'full' as const,
+      reason: 'expiry policy in the fingerprint', operationId,
+    };
+    const first = await createPlatformGrant(db, actor, { ...base, durationDays: 30 });
+    // the same id with a different expiry POLICY is a different request: refused, never replayed
+    // (a permanent grant replayed with a finite expiry must not silently stay permanent)
+    await assert.rejects(
+      () => createPlatformGrant(db, actor, { ...base, durationDays: 90 }),
+      (err: Error & { status?: number }) => err.status === 409,
+      'changing durationDays under the same operation id must be refused');
+    // an unchanged retry of the SAME policy still replays the committed grant
+    const retry = await createPlatformGrant(db, actor, { ...base, durationDays: 30 });
+    assert.equal(retry.grant.id, first.grant.id, 'the identical retry replays');
+    await revokePlatformGrant(db, actor, first.grant.id, 'test cleanup for the expiry fingerprint case');
+  });
+
+  it('review P2: revoking one owner’s grant keeps the mirror bypassed for the co-owner’s grant', async () => {
+    await db.collection('workspaces').doc(wsCoOwned).set({
+      currency: 'USD', uid: ownerA, name: 'Acc7 CoOwned', plan: 'free',
+      members: [ownerA, ownerB], roles: { [ownerA]: 'owner', [ownerB]: 'owner' },
+      createdAt: new Date().toISOString(),
+    });
+    const bGrant = await createPlatformGrant(db, actor, {
+      uid: ownerB, email: `b.${tag}@example.test`, kind: 'tester', reason: 'co-owner coverage for the mirror',
+    });
+    const aGrant = await createPlatformGrant(db, actor, {
+      uid: ownerA, email: `a.${tag}@example.test`, kind: 'complimentary', level: 'full',
+      reason: 'second owner complimentary access',
+    });
+    let ws = (await db.collection('workspaces').doc(wsCoOwned).get()).data()!;
+    assert.equal(ws.bypassBilling, true, 'both owners cover the workspace');
+    await revokePlatformGrant(db, actor, aGrant.grant.id, 'review P2: the co-owner still covers this workspace');
+    ws = (await db.collection('workspaces').doc(wsCoOwned).get()).data()!;
+    assert.equal(ws.bypassBilling, true, 'the co-owner grant still covers — the mirror must stay bypassed');
+    assert.equal(ws.bypassBillingGrantId, bGrant.grant.id, 'the deciding grant is the co-owner’s');
+  });
+
+  it('review P2: a plan the grant never displaced survives its complimentary revocation', async () => {
+    const eqUid = `equal_${tag}`;
+    const wsEqual = `ws_acc7_equal_${tag}`;
+    wsIds.push(wsEqual);
+    grantUids.push(eqUid);
+    await db.collection('workspaces').doc(wsEqual).set({
+      currency: 'USD', uid: eqUid, name: 'Acc7 Equal', plan: 'enterprise',
+      members: [eqUid], createdAt: new Date().toISOString(),
+    });
+    const { grant } = await createPlatformGrant(db, actor, {
+      uid: eqUid, email: `equal.${tag}@example.test`, kind: 'complimentary', level: 'full',
+      reason: 'workspace already sits on the grant plan',
+    });
+    let ws = (await db.collection('workspaces').doc(wsEqual).get()).data()!;
+    assert.equal(ws.plan, 'enterprise');
+    assert.equal(ws.planBeforeGrant ?? null, null, 'nothing was displaced, so no baseline is recorded');
+    await revokePlatformGrant(db, actor, grant.id, 'review P2: never downgrade a plan the grant did not change');
+    ws = (await db.collection('workspaces').doc(wsEqual).get()).data()!;
+    assert.equal(ws.plan, 'enterprise', 'Enterprise must not become Free after a full grant/revoke cycle');
+    assert.equal(ws.bypassBilling, false);
+  });
+
+  it('review P2: restore ignores a stale subscriptionPlan once the subscription pointer is gone', async () => {
+    const staleUid = `staleplan_${tag}`;
+    const wsStalePlan = `ws_acc7_staleplan_${tag}`;
+    wsIds.push(wsStalePlan);
+    grantUids.push(staleUid);
+    await db.collection('workspaces').doc(wsStalePlan).set({
+      currency: 'USD', uid: staleUid, name: 'Acc7 StalePlan', plan: 'growth',
+      members: [staleUid], createdAt: new Date().toISOString(),
+    });
+    const { grant } = await createPlatformGrant(db, actor, {
+      uid: staleUid, email: `staleplan.${tag}@example.test`, kind: 'complimentary', level: 'full',
+      reason: 'complimentary over a subscribed growth plan',
+    });
+    // the subscription was canceled: the pointer is gone but a stale subscriptionPlan copy lingers
+    await db.collection('workspaces').doc(wsStalePlan).update({
+      stripeSubscriptionId: null, subscriptionStatus: 'canceled', subscriptionPlan: 'pro',
+    });
+    await revokePlatformGrant(db, actor, grant.id, 'review P2: no live subscription, no commercial restore');
+    const ws = (await db.collection('workspaces').doc(wsStalePlan).get()).data()!;
+    assert.equal(ws.plan, 'growth', 'the recorded baseline wins over the stale Stripe copy');
+    assert.equal(ws.planBeforeGrant, null);
+  });
+
   it('P1 expiry-before-sweep: capacity and assistant limits resolve the plan, not the stale mirror', async () => {
     const uid = `staleplan_${tag}`;
     grantUids.push(uid);

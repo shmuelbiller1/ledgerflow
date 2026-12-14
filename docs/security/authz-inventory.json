@@ -1762,7 +1762,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "cd25a6162384427765fcd66fa977a31506f90bd9",
+  "sourceRevision": "9467f97d8c0fe634db0c918a0732c1c130b8fa9d",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -37224,7 +37224,7 @@
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "line": 228,
       "operation": "app.post '/api/v1/admin/platform-grants'",
-      "fingerprint": "96f2eb9e39b184c5e5e1bb773d16e8cbc723f296b4d503f16d995f16017dffee",
+      "fingerprint": "c0f9e2dfd2b13a911087533f8c8d51b495e742f201afa3e58a015b1541924d24",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -37246,7 +37246,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants/:grantId/extend'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 283,
+      "line": 286,
       "operation": "app.post '/api/v1/admin/platform-grants/:grantId/extend'",
       "fingerprint": "71e805724070be5daa671b5c447d19d80a1d3789e19b9919f0b635ed31b6fba1",
       "policy": "route-unreviewed",
@@ -37270,7 +37270,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants/:grantId/revoke'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 269,
+      "line": 272,
       "operation": "app.post '/api/v1/admin/platform-grants/:grantId/revoke'",
       "fingerprint": "1aaf5735c74ba9c22fe7a6709fc97178a14213dab97a571c940d8ebc60c8f62c",
       "policy": "route-unreviewed",
@@ -45135,7 +45135,7 @@
       "source": "src/server/routes/stripeWebhookRoutes.ts",
       "line": 14,
       "operation": "app.post '/api/webhook/stripe'",
-      "fingerprint": "914b2db2aa24a15a7fead2de680372fbcfb5980c1cb6852f4467c374951dffba",
+      "fingerprint": "88bf30be7e8e91b0194cb6eac8d305c2e4a47096184ba6920b46845428572dec",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

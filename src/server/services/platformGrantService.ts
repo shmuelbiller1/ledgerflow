@@ -255,14 +255,25 @@ function mirrorForOutcome(
   const lead = sortLongestFirst(covering)[0] || null;
   const bestPlan = bestGrantPlan(covering);
   const storedPlan = planFor(typeof wsBefore.plan === 'string' && wsBefore.plan ? wsBefore.plan : undefined).id;
-  const commercial = typeof wsBefore.subscriptionPlan === 'string' && wsBefore.subscriptionPlan ? wsBefore.subscriptionPlan : null;
+  // The commercial plan is a CURRENT subscription fact: `subscriptionPlan` only counts while the
+  // workspace still points at a live Stripe subscription (review P2 — a canceled subscription
+  // clears `stripeSubscriptionId` and `subscriptionPlan`, and without this check a stale copy
+  // would resurrect the canceled paid plan the moment the grant ends).
+  const commercial = typeof wsBefore.stripeSubscriptionId === 'string' && wsBefore.stripeSubscriptionId
+    && typeof wsBefore.subscriptionPlan === 'string' && wsBefore.subscriptionPlan
+    ? wsBefore.subscriptionPlan : null;
   const mirror: Record<string, unknown> = {
     bypassBilling: lead ? true : wsBefore.legacyBypassBilling === true,
     bypassBillingGrantId: lead?.id ?? null,
     bypassBillingUntil: lead?.expiresAt ?? null,
     updatedAt: nowIso,
   };
-  const meterOwnedByEnded = Boolean(endedPlan) && storedPlan === endedPlan;
+  // The grant only "owns" the meter when it actually displaced it — a recorded baseline is the
+  // displacement marker (review P2: an Enterprise workspace that already sat on the grant's plan
+  // never got a baseline, and treating value equality as ownership downgraded it to Free after a
+  // full grant/revoke cycle).
+  const meterOwnedByEnded = Boolean(endedPlan) && storedPlan === endedPlan
+    && wsBefore.planBeforeGrant !== undefined && wsBefore.planBeforeGrant !== null;
   if (bestPlan) {
     if (storedPlan !== bestPlan) {
       // The baseline is recorded independently of the bypass flag, so a tester grant that already
@@ -304,6 +315,13 @@ export interface CreateGrantInput {
   reason: string;
   purpose?: string;
   expiresAt?: string | null;
+  /**
+   * The requested expiry POLICY, kept separate from the computed `expiresAt` (review P2): the
+   * route derives `expiresAt` from `now + durationDays`, which shifts on every retry, so the
+   * idempotency fingerprint hashes this stable value instead — a replay that changes the expiry
+   * policy is a different request and must be refused, not silently answered with the original.
+   */
+  durationDays?: number | null;
   /**
    * Stable operation identity for this create (review P2): the client generates one id per form
    * submission and reuses it on retry, so a lost response replays the committed grant instead of
@@ -364,12 +382,17 @@ export async function createPlatformGrant(
 
   const operationId = typeof input.operationId === 'string' && input.operationId.trim() ? input.operationId.trim() : '';
   if (operationId) {
-    // The hash covers only stable fields (never the expiry derived from `durationDays` at the
-    // route, which shifts with every retry) so a replay of the same request matches.
+    // The hash covers only stable fields: never the expiry derived from `durationDays` at the
+    // route (it shifts with every retry), but the expiry POLICY itself — `durationDays` when one
+    // was requested, the explicit `expiresAt` otherwise — so materially different access requests
+    // cannot be accepted as equivalent replays (review P2: a permanent grant replayed with a
+    // finite expiry must be refused, not silently kept permanent).
     const payloadHash = createHash('sha256').update(JSON.stringify({
       uid: input.uid, kind: input.kind, level: input.level ?? null, scope,
       workspaceIds: scope === 'selected_workspaces' ? (input.workspaceIds || []).map(String) : null,
       reason, purpose: input.purpose ? String(input.purpose) : null,
+      durationDays: input.durationDays ?? null,
+      expiresAt: input.durationDays ? null : (input.expiresAt ?? null),
     })).digest('hex');
     return executeIdempotent(
       deriveScopedOperationKey('system', 'PLATFORM_GRANT_CREATE', operationId),
@@ -440,20 +463,23 @@ export async function stagePlatformGrant(
     }
     result.rejectedWorkspaceIds = rejectedNow;
     result.coversFutureWorkspaces = scope === 'all_owned_workspaces' && coveredNow.length === 0;
-    const existingActive = (await activeGrantsForUser(db, input.uid, now, t)).filter(g => g.id !== grantId);
     const snaps = await Promise.all(coveredNow.map(w => t.get(w.ref)));
+    // Owner-complete covering for every workspace, read BEFORE the first write (Firestore
+    // transactions demand all reads first): a co-owner's already-covering grant must decide the
+    // mirror here too, so a second grant never downgrades a workspace the other owner covers.
+    const coveringPerWs = await Promise.all(snaps.map(async (snap, i) => {
+      if (!snap.exists) return [];
+      return activeCoveringGrants(db, workspaceOwnerUids(snap.data()!), coveredNow[i].id, now, t);
+    }));
 
     t.set(db.collection('platformGrants').doc(grantId), { ...grant });
     for (const [i, snap] of snaps.entries()) {
       if (!snap.exists) continue;
       const doc = coveredNow[i];
       const before = snap.data()!;
-      // One deterministic mirror from ALL covering grants (the new one plus everything already
-      // active), so overlapping tester/complimentary grants resolve the same way as the resolver.
-      const coveringNow = [
-        ...existingActive.filter(g => platformGrantCoversWorkspace(g, { uid: g.uid, id: doc.id }, now)),
-        grant,
-      ];
+      // One deterministic mirror from ALL covering grants — the new one plus every owner's
+      // (review P2), so it resolves exactly like the resolver.
+      const coveringNow = [...coveringPerWs[i].filter(g => g.id !== grantId), grant];
       const update = mirrorForOutcome(before, coveringNow, null, nowIso);
       if (before.bypassBilling === true && !before.bypassBillingGrantId && before.legacyBypassBilling !== true) {
         // Preserve a pre-#1335 bypass across this grant's lifecycle (review): revoking the grant
@@ -522,8 +548,16 @@ async function endGrant(
 
     const owned = await ownedWorkspaces(db, grant.uid, t);
     const { covered } = coveredWorkspaces(owned, grant.scope, grant.workspaceIds);
-    const remaining = (await activeGrantsForUser(db, grant.uid, now, t)).filter(g => g.id !== grantId);
     const snaps = await Promise.all(covered.map(w => t.get(w.ref)));
+    // Owner-complete remaining covering per workspace, all read BEFORE the first write
+    // (Firestore transactions demand all reads first) — exactly what the live resolver queries,
+    // so a co-owner's still-covering grant keeps the mirror bypassed after this grant ends.
+    const coveringPerWs = await Promise.all(snaps.map(async (snap2, i) => {
+      if (!snap2.exists) return [];
+      const owners = workspaceOwnerUids(snap2.data()!);
+      return (await activeCoveringGrants(db, owners, covered[i].id, now, t))
+        .filter(g => g.id !== grantId);
+    }));
 
     const update: Record<string, unknown> = { status: mode, updatedAt: nowIso };
     if (mode === 'revoked') {
@@ -547,7 +581,7 @@ async function endGrant(
       const doc = covered[i];
       const before = snap2.data()!;
       if (before.bypassBilling !== true && before.bypassBillingGrantId === undefined) continue;
-      const stillCovering = remaining.filter(g => platformGrantCoversWorkspace(g, { uid: g.uid, id: doc.id }, now));
+      const stillCovering = coveringPerWs[i];
       // The same deterministic mirror rule as creation: bypass AND plan meter both recomputed
       // from the remaining grants (review P1: a remaining tester must not keep the ended
       // complimentary grant's Enterprise meter).
@@ -604,8 +638,14 @@ export async function extendPlatformGrant(
 
     const owned = await ownedWorkspaces(db, grant.uid, t);
     const { covered } = coveredWorkspaces(owned, grant.scope, grant.workspaceIds);
-    const activeBefore = await activeGrantsForUser(db, grant.uid, now, t);
     const snaps = await Promise.all(covered.map(w => t.get(w.ref)));
+    // Owner-complete covering per workspace, read BEFORE the first write (Firestore transactions
+    // demand all reads first) — the same set the resolver answers with (review P2).
+    const coveringPerWs = await Promise.all(snaps.map(async (snap2, i) => {
+      if (!snap2.exists) return [];
+      return (await activeCoveringGrants(db, workspaceOwnerUids(snap2.data()!), covered[i].id, now, t))
+        .filter(g => g.id !== grantId);
+    }));
 
     const nowIso = new Date().toISOString();
     t.update(ref, { expiresAt, updatedAt: nowIso });
@@ -613,14 +653,13 @@ export async function extendPlatformGrant(
     // The extended grant may become (or stop being) the longest-lasting covering grant, so every
     // covered mirror is recomputed with the same deterministic rule instead of patching a date —
     // the mirror id/expiry must keep matching what the resolver reports. The extended grant is
-    // included by construction: it was active by status even if its old expiry already passed.
-    const activeAfter = [...activeBefore.filter(g => g.id !== grantId), after];
+    // pushed in by construction (it was active by status even if its old expiry already passed).
     for (const [i, snap2] of snaps.entries()) {
       if (!snap2.exists) continue;
       const doc = covered[i];
       const before = snap2.data()!;
       if (before.bypassBilling !== true && before.bypassBillingGrantId === undefined) continue;
-      const covering = activeAfter.filter(g => platformGrantCoversWorkspace(g, { uid: g.uid, id: doc.id }, now));
+      const covering = [...coveringPerWs[i], after];
       if (!covering.length && before.bypassBillingGrantId !== grantId) continue;
       const update2 = mirrorForOutcome(before, covering, null, nowIso);
       t.update(doc.ref, update2);

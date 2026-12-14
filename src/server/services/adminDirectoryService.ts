@@ -2,7 +2,7 @@ import type { Firestore } from '../db/firestore';
 import { FieldPath } from '../db/firestore';
 import { listPlatformAdmins, adminIdentityStatus } from './adminIdentityService';
 import { workspaceOwnerUids } from './platformGrantService';
-import { resolveEffectiveEntitlement, type PlatformGrantRecord } from '../../lib/entitlements';
+import { resolveEffectiveEntitlement, platformGrantActive, type PlatformGrantRecord } from '../../lib/entitlements';
 import type { EffectiveEntitlement } from '../../lib/entitlements';
 import type { PlanId } from '../../lib/plans';
 
@@ -235,6 +235,7 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
   const adminUids = new Set(admins.map(a => a.uid));
 
   // grants and plan-owning workspaces are small enough to resolve once, then filter pages against
+  const now = new Date();
   const [grantSnap, planSnap] = await Promise.all([
     db.collection('platformGrants').where('status', '==', 'active').get(),
     query.plan
@@ -245,6 +246,9 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
   for (const d of grantSnap.docs) {
     const g = d.data() as PlatformGrantRecord;
     if (!g || typeof g.uid !== 'string') continue;
+    // An expired grant keeps `status: 'active'` until the daily sweep (review P2): enforcement
+    // already ignores it, so the directory must not report it as active access either.
+    if (!platformGrantActive(g, now)) continue;
     const list = grantsByUid.get(g.uid) || [];
     list.push(g);
     grantsByUid.set(g.uid, list);
@@ -277,8 +281,13 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
   };
 
   const rows: DirectoryUserRow[] = [];
-  let cursor = query.startAfter || '';
-  let exhausted = false;
+  // One continuation cursor for both sources (review P2): `<profileId|'~'>|<orphanIso|'~'>` —
+  // `~` marks that source exhausted. A legacy plain-id cursor parses as profile-only. Without
+  // the orphan half, orphans beyond the first batch were permanently unreachable.
+  const [cursorProfileRaw, cursorOrphanRaw] = (query.startAfter || '').split('|');
+  const orphanDone = cursorOrphanRaw === '~';
+  let cursor = cursorProfileRaw === '~' ? '' : (cursorProfileRaw || '');
+  let exhausted = cursorProfileRaw === '~';
   let lastId = cursor;
   // fill one page even when filters reject rows inside a fetched batch (keyset stays on users.id)
   for (let round = 0; round < 8 && rows.length < limit && !exhausted; round++) {
@@ -328,9 +337,14 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
     }
   }
 
-  // orphaned auth identities: present, explicitly labelled, never silently created (E1)
+  // Orphaned auth identities: present, explicitly labelled, never silently created (E1). The
+  // search predicate is pushed INTO the query before the limit (review P2: filtering after
+  // `limit 25` made any orphan older than the newest 25 unsearchable), and the batch continues
+  // on later pages through the orphan half of the cursor instead of only riding the first page.
   const orphaned: DirectoryUserRow[] = [];
-  if (!query.startAfter) {
+  const orphanLimit = Math.min(limit, 25);
+  let orphanCursorNext = '~';
+  if (!orphanDone) {
     const orphanSnap = await db.pool.query<{
       uid: string; email: string | null; created_at: Date;
     }>(
@@ -338,9 +352,13 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
          from auth.users a
          left join ${db.tableSource('users')} u on u.id = a.id::text
         where u.id is null and a.deleted_at is null
+          and ($2::text is null or a.created_at < $2::timestamptz)
+          and ($3::text is null
+               or position(lower($3) in lower(coalesce(a.email, ''))) > 0
+               or position(lower($3) in a.id::text) > 0)
         order by a.created_at desc
         limit $1`,
-      [Math.min(limit, 25)]);
+      [orphanLimit, cursorOrphanRaw || null, search || null]);
     const orphanSummaries = await authSummaries(db, orphanSnap.rows.map(r => r.uid));
     for (const r of orphanSnap.rows) {
       const row = buildRow(null, orphanSummaries.get(r.uid), false, null);
@@ -348,15 +366,23 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
       row.email = r.email;
       if (matches(row)) orphaned.push(row);
     }
+    // A full batch means more orphans remain: watermark on the oldest row returned so the next
+    // page picks up exactly where this one stopped, with no repeats and nothing skipped.
+    orphanCursorNext = orphanSnap.rows.length >= orphanLimit
+      ? new Date(orphanSnap.rows[orphanSnap.rows.length - 1]!.created_at).toISOString()
+      : '~';
   }
 
+  const profilePart = exhausted ? '~' : lastId;
+  const moreProfiles = profilePart !== '~';
+  const moreOrphans = orphanCursorNext !== '~';
   return {
     users: rows,
     orphaned,
-    // A continuation cursor whenever the SOURCE is not exhausted — even if the scan budget ran
-    // out before the filters filled this page (review P2: with only-suspended deep in a large
-    // directory, an empty page without a cursor made the match unreachable).
-    ...(!exhausted ? { nextStartAfter: lastId } : {}),
+    // A continuation cursor whenever EITHER source is not exhausted — even if the scan budget
+    // ran out before the filters filled this page (review P2: with only-suspended deep in a
+    // large directory, an empty page without a cursor made the match unreachable).
+    ...(moreProfiles || moreOrphans ? { nextStartAfter: `${profilePart}|${orphanCursorNext}` } : {}),
   };
 }
 
@@ -384,7 +410,7 @@ export async function directoryUserDetail(db: Firestore, uid: string): Promise<D
     .map(d => d.data() as PlatformGrantRecord)
     .filter(g => g && typeof g.grantedAt === 'string')
     .sort((a, b) => (b.grantedAt || '').localeCompare(a.grantedAt || ''));
-  const activeGrants = allGrants.filter(g => g.status === 'active');
+  const activeGrants = allGrants.filter(g => platformGrantActive(g, new Date()));
   const activeSummaries = activeGrants.map(grantSummary);
   const user = buildRow(
     profileExists ? { uid, data: profileSnap.data() || {} } : null,

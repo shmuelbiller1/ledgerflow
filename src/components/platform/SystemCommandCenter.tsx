@@ -77,6 +77,9 @@ function useSystemCommandCenterModel() {
   const [loadingUserDetail, setLoadingUserDetail] = useState(false);
   /** Monotonic id so a slow detail response can never overwrite a newer selection. */
   const detailSeq = useRef(0);
+  // Directory query generation (review P2): a filter change supersedes every in-flight page, so a
+  // slow older response may neither overwrite the list/cursor nor append stale rows.
+  const usersFetchSeq = useRef(0);
   const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit'>('workspaces');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [savingUser, setSavingUser] = useState(false);
@@ -409,6 +412,10 @@ function useSystemCommandCenterModel() {
 
     const fetchUsersData = async (query: UsersQuery = EMPTY_USERS_QUERY, opts: { startAfter?: string; append?: boolean } = {}) => {
       const append = opts.append === true;
+      // Every call supersedes the ones before it (review P2): only the newest generation may
+      // touch the list, the cursor or the error state — a slow unfiltered response must not
+      // overwrite a completed filtered query, and an old load-more must not append stale rows.
+      const generation = ++usersFetchSeq.current;
       if (!append) setLoadingUsers(true);
       try {
         // No params until a filter is set: the server's default page is the landing's first page.
@@ -427,6 +434,7 @@ function useSystemCommandCenterModel() {
         if (!data || typeof data !== 'object' || !('status' in data) || data.status !== 'success' ||
             !('users' in data) || !Array.isArray(data.users)) throw new Error('The admin users response was not readable.');
         const payload = data as { users: AdminUser[]; orphaned?: AdminUser[]; counts?: { profiles: number; orphaned: number }; nextStartAfter?: string };
+        if (generation !== usersFetchSeq.current) return; // superseded while in flight
         // Orphaned auth identities ride along with the first page (the server only returns them
         // there), already labelled with their explicit state — never silently omitted (E1).
         const rows = [...payload.users, ...(Array.isArray(payload.orphaned) ? payload.orphaned : [])];
@@ -435,6 +443,7 @@ function useSystemCommandCenterModel() {
         setUsersCounts(payload.counts ?? null);
         setUsersError('');
       } catch (error) {
+        if (generation !== usersFetchSeq.current) return; // superseded while in flight
         if (!append) {
           setUsersList([]);
           setUsersNextStartAfter(null);
@@ -442,7 +451,7 @@ function useSystemCommandCenterModel() {
         }
         setUsersError(errorMessage(error));
       } finally {
-        if (!append) setLoadingUsers(false);
+        if (generation === usersFetchSeq.current && !append) setLoadingUsers(false);
       }
     };
 
