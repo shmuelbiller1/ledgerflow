@@ -35,6 +35,7 @@ import type { CompareMode } from '../../lib/fiscalCalendar';
 import { reportStateFromParams, reportStateToParams } from '../../lib/reportPermalink';
 import type { ReportUrlState } from '../../lib/reportPermalink';
 import { copyReportLink } from '../../lib/reportViews';
+import { RULE_TRAIL_REPORT } from '../../lib/rules/ruleTrailFocus';
 import ReportViewsControls from './ReportViewsControls';
 import EmailMeMondays from './EmailMeMondays';
 import { isTransactionInDateRange } from '../../lib/txFilters';
@@ -223,6 +224,8 @@ const Reports = React.memo(() => {
   useEffect(() => {
     const url = new URL(window.location.href);
     const params = reportStateToParams({ report: activeTab, year: selectedYear, timeframe, quarter: selectedQuarter, month: selectedMonth, compare: compareMode, ...customPeriod }, url.searchParams);
+    // a document chosen in the rule outcome viewer does not follow the reader to another report
+    if (activeTab !== RULE_TRAIL_REPORT) params.delete('focus');
     const next = `${url.pathname}?${params.toString()}${url.hash}`;
     if (next !== `${url.pathname}${url.search}${url.hash}`) window.history.replaceState(window.history.state, '', next);
   }, [activeTab, selectedYear, timeframe, selectedQuarter, selectedMonth, compareMode, customPeriod]);

@@ -2,7 +2,7 @@ import type { MouseEvent } from 'react';
 import { Scale } from 'lucide-react';
 import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
 import { reportStateToParams } from '../../lib/reportPermalink';
-import { ruleTrailFocusId } from '../../lib/rules/ruleTrailFocus';
+import { RULE_TRAIL_REPORT, ruleTrailFocusId } from '../../lib/rules/ruleTrailFocus';
 import { useSharedReportText } from '../reporting/reportTextShared';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -18,7 +18,7 @@ export default function TaxRuleTrailLink({ kind, id, date }: { kind: 'invoice' |
   const day = /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : '';
   if (!id || !day) return null;
   const params = reportStateToParams({
-    report: 'rule-outcomes', year: getFiscalYearBounds(day, fiscalStart).fiscalYear, timeframe: 'month',
+    report: RULE_TRAIL_REPORT, year: getFiscalYearBounds(day, fiscalStart).fiscalYear, timeframe: 'month',
     quarter: 0, month: Number(day.slice(5, 7)) - 1, compare: 'none', startDate: day, endDate: day,
   });
   params.set('focus', ruleTrailFocusId(kind, id));

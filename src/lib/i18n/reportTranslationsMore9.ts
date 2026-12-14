@@ -40,6 +40,7 @@ export const REPORT_STRINGS_9: ScreenStringEntry[] = [
   { key: 'r.rov.lines-caption', en: 'By line: the rules found for each line on its own', he: 'לפי שורה: החוקים שנמצאו לכל שורה בנפרד' },
   { key: 'r.rov.col.line', en: 'Line', he: 'שורה' },
   { key: 'r.rov.col.line-applied', en: 'Applied', he: 'חלו' },
+  { key: 'r.rov.col.line-displaced', en: 'Replaced or switched off', he: 'הוחלפו או בוטלו' },
   { key: 'r.rov.col.line-open', en: 'Blocked or undecided', he: 'חסומים או ללא הכרעה' },
   { key: 'r.rov.line-name', en: 'Line {n}', he: 'שורה {n}' },
   { key: 'r.rov.line-name-desc', en: 'Line {n}: {desc}', he: 'שורה {n}: {desc}' },

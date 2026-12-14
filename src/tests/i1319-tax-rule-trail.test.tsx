@@ -10,11 +10,13 @@ import './helpers/dom';
 import test, { afterEach, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import RuleOutcomeViewerReportView, { RuleWhy } from '../components/reporting/RuleOutcomeViewerReportView';
 import TaxRuleTrailLink from '../components/common/TaxRuleTrailLink';
+import Reports from '../components/reporting/Reports';
 import { evaluateWorkspaceRuleOutcomes, type OutcomeRuleItem } from '../lib/rules/outcomeViewer';
 import { readRuleTrailFocus, ruleTrailFocusId } from '../lib/rules/ruleTrailFocus';
+import { copyReportLink, reportShareUrl } from '../lib/reportViews';
 import type { TaxEffect } from '../lib/rules/packs';
 import type { Rule } from '../lib/rules/rules';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -62,7 +64,8 @@ describe('the trail is structured, not a joined code string', () => {
     assert.deepEqual(item('applied', 'std').because, RULES[0].when, 'an applied rule lists the conditions that held');
     assert.equal(item('applied', 'std').reason, 'country in US; state in TX'.replace('TX', 'NY'), 'the flat reason stays for the CSV');
     assert.deepEqual(item('blocked', 'rc').missing, ['buyerVatStatus']);
-    assert.equal(item('displaced', 'std').replacedBy, 'clothing', 'the first displacement names its rule (one key per rule and bucket)');
+    // two lines displace the same rule for different reasons: the document keeps both, never only the first
+    assert.deepEqual(item('displaced', 'std').replacedBy, ['clothing', 'osek-off']);
     assert.deepEqual(item('undecided', 'loop-a').cycle, ['loop-b']);
     assert.equal(item('undecided', 'loop-a').conflicting, undefined);
 
@@ -73,7 +76,8 @@ describe('the trail is structured, not a joined code string', () => {
       [2, '', ['applied:osek-off', 'displaced:std']],
       [3, 'Widget', ['applied:std', 'undecided:loop-a', 'undecided:loop-b']],
     ]);
-    assert.equal(entry.lines![2].items.find(i => i.rule.id === 'std')!.replacedBy, 'osek-off');
+    assert.deepEqual(entry.lines![0].items.find(i => i.rule.id === 'std')!.replacedBy, ['clothing']);
+    assert.deepEqual(entry.lines![2].items.find(i => i.rule.id === 'std')!.replacedBy, ['osek-off']);
     // the document-level rule is on the document, not on any line
     assert.ok(entry.lines!.every(l => !l.items.some(i => i.rule.id === 'rc')));
   });
@@ -105,6 +109,9 @@ describe('the reason, in words', () => {
     // an exclusion switches a rule off; it does not replace it
     assert.equal(why(lines![1].items.find(i => i.bucket === 'displaced')!, items), 'Switched off by Exempt dealer.');
     cleanup();
+    // the document's own row joins both lines: one override, one exclusion, each named as what it did
+    assert.equal(why(items.find(i => i.bucket === 'displaced')!, items), 'Replaced by Clothing exemption. Switched off by Exempt dealer.');
+    cleanup();
     assert.equal(why(items.find(i => i.rule.id === 'loop-a')!, items), 'It overrides and is overridden in a loop with Loop B, so a person must decide.');
   });
 
@@ -121,7 +128,10 @@ describe('the reason, in words', () => {
     ] }, []), 'Applied because:Product tax category is not groceries or medicineTax registration is statedExempt status is not stated');
     cleanup();
     // a replacing rule that is not among the outcomes is named by its id, never left blank
-    assert.equal(why({ ...base, bucket: 'displaced', replacedBy: 'gone-rule' }, []), 'Replaced by gone-rule.');
+    assert.equal(why({ ...base, bucket: 'displaced', replacedBy: ['gone-rule'] }, []), 'Replaced by gone-rule.');
+    cleanup();
+    // two overrides on two lines: both named
+    assert.equal(why({ ...base, bucket: 'displaced', replacedBy: ['a-rule', 'b-rule'] }, []), 'Replaced by a-rule, b-rule.');
   });
 
   test('in Hebrew', () => {
@@ -157,8 +167,8 @@ describe('the rule outcome viewer shows the trail for a document, line by line',
     const byLine = screen.getByRole('table', { name: /By line/ });
     const lineRows = within(byLine).getAllByRole('row').slice(1).map(r => r.textContent);
     assert.deepEqual(lineRows, [
-      'Line 1: ConsultingTexas state sales tax 6.25% · Texas state sales tax (6.25%)None',
-      'Line 2Texas state sales tax 6.25% · Texas state sales tax (6.25%)None',
+      'Line 1: ConsultingTexas state sales tax 6.25% · Texas state sales tax (6.25%)Texas Department of RevenueNoneNone',
+      'Line 2Texas state sales tax 6.25% · Texas state sales tax (6.25%)Texas Department of RevenueNoneNone',
     ]);
     const rules = screen.getByRole('table', { name: /Matched, displaced, blocked, and undecided rules/ });
     assert.match(within(rules).getByText('Applied because:').parentElement!.textContent || '', /Country is US.*State or region is TX/);
@@ -176,6 +186,32 @@ describe('the rule outcome viewer shows the trail for a document, line by line',
     assert.equal(screen.queryByRole('heading', { level: 3 }), null);
   });
 
+  test('two lines switched off by different exemptions: each line says which one, with its source; the document names both', async () => {
+    setComponentWorkspace('accountant');
+    markComponentCollectionsLoaded('invoices', 'bills', 'customers', 'vendors', 'inventory');
+    const ws = useAuthStore.getState().getCurrentWorkspace()!;
+    useAuthStore.setState({ isGuest: true, workspaces: [{ ...ws, currency: 'USD', taxProfiles: { books: { name: 'Austin Co', place: { country: 'US', state: 'TX' } } } } as never] });
+    useLedgerStore.setState({
+      invoices: [{ id: 'inv-rx', invoiceNumber: 'INV-RX', customerName: 'Dallas Buyer', status: 'sent', date: '2026-05-10', metadata: { taxPlace: { country: 'US', state: 'TX' } },
+        items: [{ id: 'l1', itemId: 'i-bread', description: 'Bread' }, { id: 'l2', itemId: 'i-rx', description: 'Prescription' }] }] as never,
+      inventory: [{ id: 'i-bread', name: 'Bread', taxCategory: 'groceries' }, { id: 'i-rx', name: 'Prescription', taxCategory: 'prescription-medicine' }] as never,
+      bills: [], customers: [], vendors: [],
+    });
+    window.history.replaceState(null, '', '/?report=rule-outcomes&focus=invoice:inv-rx#reports');
+    render(<RuleOutcomeViewerReportView startDate="2026-05-01" endDate="2026-05-31" />);
+    const byLine = await screen.findByRole('table', { name: /By line/ });
+    const headers = within(byLine).getAllByRole('columnheader').map(h => h.textContent);
+    assert.deepEqual(headers, ['Line', 'Applied', 'Replaced or switched off', 'Blocked or undecided']);
+    const [bread, rx] = within(byLine).getAllByRole('row').slice(1).map(r => within(r).getAllByRole('cell')[1]); // the line name is the row's header
+    assert.match(bread.textContent || '', /^Texas state sales tax 6\.25%.*Switched off by TX groceries: exempt\.Texas Department of Revenue$/);
+    assert.match(rx.textContent || '', /^Texas state sales tax 6\.25%.*Switched off by TX prescription-medicine: exempt\.Texas Department of Revenue$/);
+    assert.match(within(bread).getByRole('link').getAttribute('href') || '', /^https:\/\//);
+    assert.equal(within(bread).getByRole('link').getAttribute('rel'), 'noopener noreferrer');
+    // the document's rules table names both exemptions on the one displaced row (as the CSV does)
+    const rules = screen.getByRole('table', { name: /Matched, displaced, blocked, and undecided rules/ });
+    assert.ok(within(rules).getByText('Switched off by TX groceries: exempt, TX prescription-medicine: exempt.'));
+  });
+
   test('a blocked rule names the fact to verify (the German reverse charge on B2B services)', async () => {
     setComponentWorkspace('accountant');
     markComponentCollectionsLoaded('invoices', 'bills', 'customers', 'vendors', 'inventory');
@@ -188,8 +224,12 @@ describe('the rule outcome viewer shows the trail for a document, line by line',
     });
     window.history.replaceState(null, '', '/?report=rule-outcomes&focus=invoice:inv-eu#reports');
     render(<RuleOutcomeViewerReportView startDate="2026-05-01" endDate="2026-05-31" />);
-    await screen.findByText('Its conditions hold, but these must be verified, not only declared, before it applies: Buyer VAT number.');
+    const blocked = 'Its conditions hold, but these must be verified, not only declared, before it applies: Buyer VAT number.';
+    await screen.findAllByText(blocked);
     const byLine = screen.getByRole('table', { name: /By line/ });
+    // on its line and in the document's rules table
+    assert.ok(within(byLine).getByText(blocked));
+    assert.ok(within(screen.getByRole('table', { name: /Matched, displaced, blocked, and undecided rules/ })).getByText(blocked));
     assert.match(within(byLine).getAllByRole('row')[1].textContent || '', /^Line 1: Design work.*Germany standard VAT 19%.*Germany: B2B services/);
   });
 });
@@ -228,6 +268,41 @@ describe('an invoice or a bill links to its trail', () => {
     setComponentWorkspace('owner');
     const { container } = render(<><TaxRuleTrailLink kind="invoice" id="inv-1" date="" /><TaxRuleTrailLink kind="invoice" id="" date="2026-03-14" /></>);
     assert.equal(container.textContent, '');
+  });
+
+  test('Copy link keeps the document on the rule outcome viewer, and only there', async () => {
+    const state = { report: 'rule-outcomes', year: 2026, timeframe: 'month', quarter: 0, month: 4, compare: 'none', startDate: '2026-05-10', endDate: '2026-05-10' } as const;
+    const copies: string[] = [];
+    const href = 'https://books.example/?report=rule-outcomes&focus=invoice:inv-tx&mode=detail#reports';
+    const copied = await copyReportLink(state, href, text => { copies.push(text); });
+    assert.equal(copied.ok, true);
+    const url = new URL(copies[0]);
+    assert.equal(url.searchParams.get('focus'), 'invoice:inv-tx');
+    assert.equal(url.searchParams.get('report'), 'rule-outcomes');
+    assert.equal(url.searchParams.get('mode'), 'detail');
+    // another report's link does not carry it; a malformed focus is not carried either
+    assert.equal(new URL(reportShareUrl({ ...state, report: 'pnl' }, href)).searchParams.get('focus'), null);
+    assert.equal(new URL(reportShareUrl(state, 'https://books.example/?focus=customer:c1#reports')).searchParams.get('focus'), null);
+    assert.equal(new URL(reportShareUrl(state, 'https://books.example/#reports')).searchParams.get('focus'), null);
+  });
+
+  test('end to end: the link opens Reports on the document; moving to another report drops it from the address', async () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('transactions', 'accounts', 'invoices', 'bills', 'customers', 'vendors', 'inventory');
+    useLedgerStore.setState({ accounts: [], transactions: [], invoices: [], bills: [], customers: [], vendors: [], inventory: [], truncatedCollections: {} } as never);
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify({ banks: [], years: [2026], rows: [] }), { status: 200 })) as typeof fetch;
+    try {
+      render(<><TaxRuleTrailLink kind="invoice" id="inv-9" date="2026-05-10" /><Reports /></>);
+      await act(async () => { fireEvent.click(screen.getByRole('link', { name: /Why this tax\?/ })); });
+      assert.equal(useUIStore.getState().activeReportTab, 'rule-outcomes');
+      await waitFor(() => assert.equal(readRuleTrailFocus(window.location.search), 'invoice:inv-9'));
+      await act(async () => { useUIStore.getState().goToPage({ tab: 'reports', sub: 'pnl' }); });
+      await waitFor(() => assert.match(window.location.search, /report=pnl/));
+      assert.equal(new URLSearchParams(window.location.search).get('focus'), null);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 
   test('only a well-formed focus is read from the address bar', () => {

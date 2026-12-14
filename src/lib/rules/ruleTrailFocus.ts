@@ -3,6 +3,9 @@
  * are the viewer's own entry ids (`invoice:<id>`, `bill:<id>`, `entity:<key>`), so the link and the viewer cannot
  * name an entry two ways. Anything else in the address bar is ignored.
  */
+/** The report that reads `focus`; any other report drops it from the address and from a shared link. */
+export const RULE_TRAIL_REPORT = 'rule-outcomes';
+
 export function ruleTrailFocusId(kind: 'invoice' | 'bill', id: string): string {
   return `${kind}:${id}`;
 }

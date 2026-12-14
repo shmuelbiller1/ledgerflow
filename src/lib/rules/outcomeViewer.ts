@@ -45,8 +45,11 @@ export interface OutcomeRuleItem {
   because?: Condition[];
   /** blocked: the facts that must be verified, not only declared, before the rule can apply */
   missing?: FactAttribute[];
-  /** displaced: the rule that replaced it or switched it off */
-  replacedBy?: string;
+  /**
+   * displaced: every rule that replaced it or switched it off. One document can displace the same rule on several
+   * lines for different reasons (groceries on one line, medicine on another), so this is a list, never the first.
+   */
+  replacedBy?: string[];
   /** undecided: the facts that conflict, or the other rules in a loop of overrides */
   conflicting?: FactAttribute[];
   cycle?: string[];
@@ -302,6 +305,7 @@ function collectOutcomeItems(outcomes: Array<{ scope: RuleScope; outcome: RuleOu
       existing.effectSummary = `${existing.effectSummary}; ${item.effectSummary}`;
     }
     existing.missing = unionOf(existing.missing, item.missing);
+    existing.replacedBy = unionOf(existing.replacedBy, item.replacedBy);
     existing.conflicting = unionOf(existing.conflicting, item.conflicting);
     existing.cycle = unionOf(existing.cycle, item.cycle);
   };
@@ -325,7 +329,7 @@ function collectOutcomeItems(outcomes: Array<{ scope: RuleScope; outcome: RuleOu
         rule: d.rule,
         reason: d.by,
         effectSummary: summarizeTaxEffect(d.rule.effect),
-        replacedBy: d.by,
+        replacedBy: [d.by],
       });
     }
     for (const b of outcome.blocked) {

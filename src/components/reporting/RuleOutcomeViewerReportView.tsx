@@ -420,11 +420,15 @@ export default function RuleOutcomeViewerReportView({
                     },
                     {
                       header: reportText('r.rov.col.line-applied', 'Applied'),
-                      cell: l => <LineRules items={l.items.filter(i => i.bucket === 'applied')} />,
+                      cell: l => <LineRules items={l.items.filter(i => i.bucket === 'applied')} names={[...l.items, ...selected.items]} />,
+                    },
+                    {
+                      header: reportText('r.rov.col.line-displaced', 'Replaced or switched off'),
+                      cell: l => <LineRules items={l.items.filter(i => i.bucket === 'displaced')} names={[...l.items, ...selected.items]} why />,
                     },
                     {
                       header: reportText('r.rov.col.line-open', 'Blocked or undecided'),
-                      cell: l => <LineRules items={l.items.filter(i => i.bucket === 'blocked' || i.bucket === 'undecided')} />,
+                      cell: l => <LineRules items={l.items.filter(i => i.bucket === 'blocked' || i.bucket === 'undecided')} names={[...l.items, ...selected.items]} why />,
                     },
                   ]}
                 />
@@ -559,11 +563,18 @@ export function RuleWhy({ item, items }: { item: OutcomeRuleItem; items: Outcome
     return <span>{fill(reportText('r.rov.why.blocked', 'Its conditions hold, but these must be verified, not only declared, before it applies: {facts}.'), { facts: facts(item.missing) })}</span>;
   }
   if (item.bucket === 'displaced') {
-    const by = item.replacedBy || item.reason;
-    const switchedOff = items.find(i => i.rule.id === by)?.rule.combine === 'exclude';
-    return switchedOff
-      ? <span>{fill(reportText('r.rov.why.switched-off', 'Switched off by {rule}.'), { rule: ruleName(by) })}</span>
-      : <span>{fill(reportText('r.rov.why.replaced', 'Replaced by {rule}.'), { rule: ruleName(by) })}</span>;
+    // every rule that displaced it (one per line can differ), each named; an exclusion switches off, an override replaces
+    const by = item.replacedBy ?? (item.reason ? [item.reason] : []);
+    const excludes = (id: string) => items.find(i => i.rule.id === id)?.rule.combine === 'exclude';
+    const switchedOff = by.filter(excludes);
+    const replaced = by.filter(id => !excludes(id));
+    return (
+      <span>
+        {replaced.length > 0 && fill(reportText('r.rov.why.replaced', 'Replaced by {rule}.'), { rule: replaced.map(ruleName).join(', ') })}
+        {replaced.length > 0 && switchedOff.length > 0 && ' '}
+        {switchedOff.length > 0 && fill(reportText('r.rov.why.switched-off', 'Switched off by {rule}.'), { rule: switchedOff.map(ruleName).join(', ') })}
+      </span>
+    );
   }
   if (item.conflicting && item.conflicting.length > 0) {
     return <span>{fill(reportText('r.rov.why.conflict', 'The facts disagree on {facts}, so nothing is decided until a person resolves it.'), { facts: facts(item.conflicting) })}</span>;
@@ -571,9 +582,25 @@ export function RuleWhy({ item, items }: { item: OutcomeRuleItem; items: Outcome
   return <span>{fill(reportText('r.rov.why.cycle', 'It overrides and is overridden in a loop with {rules}, so a person must decide.'), { rules: (item.cycle || []).map(ruleName).join(', ') })}</span>;
 }
 
-/** A line's rules in a cell: the rule's name and effect, or "None". */
-function LineRules({ items }: { items: OutcomeRuleItem[] }) {
+/**
+ * A line's rules in a cell: each rule's name and effect, why it did not apply when it did not (this line's own
+ * reason, so two lines with different overrides read differently), and its official source. Or "None".
+ */
+function LineRules({ items, names, why = false }: { items: OutcomeRuleItem[]; names: OutcomeRuleItem[]; why?: boolean }) {
   const reportText = useReportText();
   if (items.length === 0) return <span className="text-[var(--muted)]">{reportText('r.rov.line-none', 'None')}</span>;
-  return <ul className="space-y-0.5">{items.map(i => <li key={i.key}><span className="font-semibold">{i.rule.name}</span> · {i.effectSummary}</li>)}</ul>;
+  return (
+    <ul className="space-y-1.5">
+      {items.map(i => (
+        <li key={i.key}>
+          <span className="font-semibold">{i.rule.name}</span> · {i.effectSummary}
+          {why && <div><RuleWhy item={i} items={names} /></div>}
+          <a href={i.rule.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass)] hover:underline">
+            <span>{i.rule.source.authority}</span>
+            <ExternalLink aria-hidden="true" size={12} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
 }
