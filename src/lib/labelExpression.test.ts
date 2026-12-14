@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import type { DimensionNode, Transaction, TransactionLine } from '../types';
 import {
   formatLabelExpression, LabelExpressionError, matchingParts, parseLabelExpression, resolveLabelExpression,
-  scopeCashEntriesToExpression, scopeTransactionsToExpression, singleLabelExpression, SINGLE_LABEL_SUPPORT,
+  scopeCashEntriesToExpression, scopeTransactionsToExpression, singleLabelExpression, SINGLE_LABEL_SUPPORT, type LabelExpression,
 } from './labelExpression';
 
 const dimensions = [{ id: 'property', name: 'Property' }, { id: 'project', name: 'Project' }, { id: 'department', name: 'Department' }, { id: 'tag', name: 'Tag' }];
@@ -187,3 +187,47 @@ test('the P&L screen’s one-label scoping (reportLabelScope.ts) keeps exactly t
   // and the figures differ per value, so an equality of empty lists proves nothing
   assert.deepEqual(shape(scopeTransactionsToLabel(books, { dimensionId: 'property', value: 'P1' }, nodes)), ['line:sales-10000', 'entry:sales-2000,cash2000', 'override:cash300', 'split:repairs601', 'alias:sales-50']);
 });
+
+test('owner review on #1349: a name or value ending in a backslash keeps its operator, its exclusion and its * (round trip)', () => {
+  // `\\` is a literal backslash, so `Dept\\!=Sales` is the label `Dept\` excluded; the parser used to look at one
+  // character before `!`, take it for `\!`, and read an include of the label `Dept\!`. The `*` check had the same flaw.
+  const cases: LabelExpression['clauses'] = [
+    { dimensionId: 'Dept\\', values: ['Sales'], exclude: true },
+    { dimensionId: 'Dept\\', values: ['Sales'] },
+    { dimensionId: 'Dept\\\\', values: ['Sales'], exclude: true },
+    { dimensionId: 'Dept!', values: ['Sales'] },
+    { dimensionId: 'Dept!', values: ['Sales'], exclude: true },
+    { dimensionId: 'Dept\\!', values: ['Sales', 'Ops\\'], exclude: true },
+    { dimensionId: 'region', values: ['North\\'], beneath: true },
+    { dimensionId: 'region', values: ['North\\\\', 'South\\'], beneath: true },
+    { dimensionId: 'region', values: ['North\\', 'South\\'] },
+    { dimensionId: 'region', values: ['Star*'] },
+    { dimensionId: 'region', values: ['Star*'], beneath: true },
+  ];
+  for (const clause of cases) {
+    const text = formatLabelExpression({ clauses: [clause] });
+    assert.deepEqual(parseLabelExpression(text).clauses[0], clause, text);
+  }
+  assert.deepEqual(parseLabelExpression('Dept\\\\!=Sales').clauses[0], { dimensionId: 'Dept\\', values: ['Sales'], exclude: true });
+  assert.deepEqual(parseLabelExpression('Dept\\!=Sales').clauses[0], { dimensionId: 'Dept!', values: ['Sales'] }, 'an escaped ! is part of the name');
+});
+
+for (const currency of ['USD', 'JPY'] as const) {
+  test(`owner review on #1349: the exclusion on a label whose name ends in a backslash excludes (${currency})`, () => {
+    // a label displayed as `Dept\` (id `dept`): Sales 6,000 and Operations 4,000; excluding Sales leaves Operations' 4,000.
+    // A second label is displayed as `Dept\!`, and the Sales entry carries it too: the old parser read the exclusion as
+    // `Dept\!=SALES`, an include of that label, and answered 6,000.
+    const books = { dimensions: [{ id: 'dept', name: 'Dept\\' }, { id: 'other', name: 'Dept\\!' }], nodes: [] as DimensionNode[] };
+    const entries = [
+      { ...tx('s', [line('bank', 6_000), line('sales', -6_000, { dept: 'SALES', other: 'SALES' })]), currency },
+      { ...tx('o', [line('bank', 4_000), line('sales', -4_000, { dept: 'OPS' })]), currency },
+    ] as Transaction[];
+    const income = (text: string) => -scopeTransactionsToExpression(entries, resolveLabelExpression(parseLabelExpression(text), books))
+      .flatMap(t => t.lines || []).filter(l => l.accountId === 'sales').reduce((sum, l) => sum + l.amountCents, 0);
+    const text = formatLabelExpression({ clauses: [{ dimensionId: 'Dept\\', values: ['SALES'], exclude: true }] });
+    assert.equal(text, 'Dept\\\\!=SALES');
+    assert.equal(income(text), 4_000, 'Operations only');
+    assert.equal(income('Dept\\\\=SALES'), 6_000);
+    assert.equal(income(text) + income('Dept\\\\=SALES'), 10_000, 'a filter and its exclusion add back to the whole');
+  });
+}

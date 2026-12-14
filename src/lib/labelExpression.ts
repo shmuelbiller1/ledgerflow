@@ -81,11 +81,22 @@ function splitEscaped(text: string, sep: string): string[] {
 const unescape = (s: string) => s.replace(/\\(.)/g, '$1');
 const escape = (s: string) => [...s].map(ch => (SPECIAL.has(ch) ? `\\${ch}` : ch)).join('');
 
+/**
+ * Is the character at `index` escaped? Only an odd run of backslashes before it escapes it: `\\` is a literal
+ * backslash, so in `Dept\\!=` (the label `Dept\` excluded) the `!` is the operator's (owner review on #1349: the
+ * check looked at one character, read that as `\!` and turned the exclusion into an include of label `Dept\!`).
+ */
+function escapedAt(text: string, index: number): boolean {
+  let run = 0;
+  for (let i = index - 1; i >= 0 && text[i] === '\\'; i--) run++;
+  return run % 2 === 1;
+}
+
 /** The first unescaped `=` (or `!=`) in a clause. */
 function operatorAt(clause: string): { at: number; exclude: boolean } | null {
   for (let i = 0; i < clause.length; i++) {
     if (clause[i] === '\\') { i++; continue; }
-    if (clause[i] === '=') return clause[i - 1] === '!' && clause[i - 2] !== '\\' ? { at: i - 1, exclude: true } : { at: i, exclude: false };
+    if (clause[i] === '=') return clause[i - 1] === '!' && !escapedAt(clause, i - 1) ? { at: i - 1, exclude: true } : { at: i, exclude: false };
   }
   return null;
 }
@@ -108,7 +119,7 @@ export function parseLabelExpression(text: string): LabelExpression {
     // `P1|` or `P1||P2`: a value went missing on the way, so the filter is refused rather than read without it
     if (!parts.every(Boolean)) throw new LabelExpressionError('LABEL_SYNTAX', `"${clause}" has an empty value`);
     // `*` at the end (unescaped) of every value, or of none: a mixed clause is two clauses
-    const starred = parts.map(v => v.endsWith('*') && !v.endsWith('\\*'));
+    const starred = parts.map(v => v.endsWith('*') && !escapedAt(v, v.length - 1));
     if (starred.some(Boolean) && !starred.every(Boolean)) {
       throw new LabelExpressionError('LABEL_SYNTAX', `"${clause}": put * on every value of the clause or on none (write the others as their own clause)`);
     }
