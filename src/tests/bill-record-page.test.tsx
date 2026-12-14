@@ -398,6 +398,16 @@ describe('BillRecordPage on the shared record shell', () => {
     assert.equal(useDataNeedsStore.getState().failed.bills, undefined);
   });
 
+  test('#1319 line 92: the lines link to the rules found for this bill, on its date', () => {
+    useLedgerStore.setState({ bills: [currentBill()] });
+    mountRecord();
+    const link = screen.getByRole('link', { name: 'Why this tax? See the rules found for this document' });
+    const href = new URL(link.getAttribute('href')!, 'https://app.test/');
+    assert.equal(href.searchParams.get('focus'), 'bill:bill-1');
+    assert.equal(href.searchParams.get('start'), '2026-10-02');
+    assert.equal(href.searchParams.get('report'), 'rule-outcomes');
+  });
+
   test('a missing bill gives a working recovery action', () => {
     const { view, selected } = mountRecord();
     view.rerender(<BillRecordPage billId="deleted" onBack={() => selected.push('back')}
