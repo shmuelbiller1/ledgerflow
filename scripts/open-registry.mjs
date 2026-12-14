@@ -42,6 +42,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
+// S4036 (Sonar vulnerability): never resolve the gh binary through PATH — a
+// PATH entry could redirect it. Use a fixed absolute location instead; GitHub-hosted
+// runners and Debian/Ubuntu packages install to /usr/bin or /usr/local/bin, Homebrew
+// to /opt/homebrew/bin. Failing loudly beats a hijackable lookup, and a failed
+// refresh already keeps the previous cache.
+const GH_BIN = ['/usr/local/bin/gh', '/usr/bin/gh', '/opt/homebrew/bin/gh'].find(p => {
+  try { fs.accessSync(p, fs.constants.X_OK); return true; } catch { return false; }
+});
+function gh(args) {
+  if (!GH_BIN) {
+    throw new Error('gh CLI not found at /usr/local/bin/gh, /usr/bin/gh or /opt/homebrew/bin/gh');
+  }
+  return execFileSync(GH_BIN, args, { encoding: 'utf8', cwd: ROOT });
+}
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const OPEN_MD = path.join(ROOT, 'docs/OPEN.md');
@@ -979,7 +994,7 @@ function refreshGithub() {
   let openList = [];
   let listed = false;
   try {
-    openList = JSON.parse(execFileSync('gh', ['issue', 'list', '--state', 'open', '--limit', '500', '--json', 'number,title'], { encoding: 'utf8', cwd: ROOT }));
+    openList = JSON.parse(gh(['issue', 'list', '--state', 'open', '--limit', '500', '--json', 'number,title']));
     listed = true;
   } catch (e) {
     console.warn(`refresh-gh: issue list failed (${e.message.slice(0, 100)}) — using cached inventory (STALE)`);
@@ -993,7 +1008,7 @@ function refreshGithub() {
   //    unassigned pending reconciliation; do not dispatch from guesses.
   const ownerByIssue = new Map();
   try {
-    const prs = JSON.parse(execFileSync('gh', ['pr', 'list', '--state', 'open', '--limit', '300', '--json', 'number,title'], { encoding: 'utf8', cwd: ROOT }));
+    const prs = JSON.parse(gh(['pr', 'list', '--state', 'open', '--limit', '300', '--json', 'number,title']));
     for (const pr of prs) {
       const ai = pr.title.match(/\[AI #(\d+)\]/);
       if (!ai) continue;
@@ -1010,7 +1025,7 @@ function refreshGithub() {
   for (const entry of inventory) {
     const n = entry.number;
     try {
-      const data = JSON.parse(execFileSync('gh', ['issue', 'view', String(n), '--json', 'title,body,state,assignees'], { encoding: 'utf8', cwd: ROOT }));
+      const data = JSON.parse(gh(['issue', 'view', String(n), '--json', 'title,body,state,assignees']));
       const checkboxes = parseIssueBody(data.body);
       const login = ((data.assignees || [])[0] || {}).login || '';
       const aiLogin = login.match(/^ai-?(\d+)$/i);
@@ -1044,12 +1059,12 @@ function refreshGithub() {
   const refNums = [...new Set([...forYou.matchAll(/^## .*#(\d{3,4})\b/gm)].map(m => m[1]))];
   for (const num of refNums) {
     try {
-      const state = execFileSync('gh', ['pr', 'view', String(num), '--json', 'state', '--jq', '.state'], { encoding: 'utf8', cwd: ROOT }).trim().toLowerCase();
+      const state = gh(['pr', 'view', String(num), '--json', 'state', '--jq', '.state']).trim().toLowerCase();
       out.refs[num] = { type: 'pr', state: state === 'merged' ? 'merged' : 'open' };
       console.log(`ref #${num}: PR ${out.refs[num].state}`);
     } catch {
       try {
-        const state = execFileSync('gh', ['issue', 'view', String(num), '--json', 'state', '--jq', '.state'], { encoding: 'utf8', cwd: ROOT }).trim().toLowerCase();
+        const state = gh(['issue', 'view', String(num), '--json', 'state', '--jq', '.state']).trim().toLowerCase();
         out.refs[num] = { type: 'issue', state };
         console.log(`ref #${num}: issue ${state}`);
       } catch {
