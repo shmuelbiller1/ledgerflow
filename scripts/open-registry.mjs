@@ -1333,19 +1333,19 @@ function refreshGithub() {
   const previousByNumber = new Map((previous.issues || []).map(i => [i.number, i]));
   const out = { generatedAt: new Date().toISOString(), issues: [], refs: { ...(previous.refs || {}) }, stale: [] };
 
-  // 1) Discover the open issue set dynamically. On failure fall back to the cached
-  //    inventory and mark the refresh stale (owner P1: no fixed issue array).
+  // 1) Discover the open issue set dynamically. On failure the refresh ABORTS without
+  //    writing: a cache rebuilt from the previous inventory would carry a fresh
+  //    generatedAt, no stale marker, and silently omit newly opened issues — the
+  //    generated document would claim completeness it does not have (Codex P2).
   let openList = [];
-  let listed = false;
   try {
     openList = listOpenIssues();
-    listed = true;
   } catch (e) {
-    console.warn(`refresh-gh: issue list failed (${e.message.slice(0, 100)}) — using cached inventory (STALE)`);
+    console.error(`refresh-gh: open-issue discovery failed (${e.message.slice(0, 160)}) — cache NOT updated, previous inventory stays authoritative.`);
+    process.exitCode = 1;
+    return;
   }
-  const inventory = listed
-    ? buildIssueInventory(openList, previous.issues || [])
-    : (previous.issues || []).map(p => ({ number: p.number, title: p.title || '', state: p.state || 'closed', cached: p }));
+  const inventory = buildIssueInventory(openList, previous.issues || []);
 
   // 2) Owner = GitHub assignee, else the [AI #N] author of an open PR that works
   //    the issue — never a hardcoded topic default (owner P1, 13 Dec). Unknown →
