@@ -73,10 +73,12 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const roleParam = String(req.query.role || '');
       const statusParam = String(req.query.status || '');
       const grantParam = String(req.query.grant || '');
+      const kindParam = String(req.query.kind || '');
       const planParam = String(req.query.plan || '');
       if (roleParam && roleParam !== 'admin' && roleParam !== 'client') return sendError(res, 'Invalid role filter', 400);
       if (statusParam && statusParam !== 'active' && statusParam !== 'suspended') return sendError(res, 'Invalid status filter', 400);
       if (grantParam && grantParam !== 'active' && grantParam !== 'none') return sendError(res, 'Invalid grant filter', 400);
+      if (kindParam && kindParam !== 'tester' && kindParam !== 'complimentary') return sendError(res, 'Invalid kind filter', 400);
       if (planParam && !(PLAN_IDS as readonly string[]).includes(planParam)) return sendError(res, 'Invalid plan filter', 400);
       const limitRaw = Number(req.query.limit ?? 50);
       if (!Number.isFinite(limitRaw) || limitRaw < 1 || limitRaw > 100) return sendError(res, 'limit must be between 1 and 100', 400);
@@ -87,6 +89,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         role: (roleParam || undefined) as 'admin' | 'client' | undefined,
         status: (statusParam || undefined) as 'active' | 'suspended' | undefined,
         grant: (grantParam || undefined) as 'active' | 'none' | undefined,
+        grantKind: (kindParam || undefined) as 'tester' | 'complimentary' | undefined,
         plan: (planParam || undefined) as typeof PLAN_IDS[number] | undefined,
         limit: limitRaw,
         startAfter,

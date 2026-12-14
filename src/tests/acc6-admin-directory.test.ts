@@ -323,6 +323,51 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     }
   });
 
+  it('B1: the grant-kind filter separates testers from complimentary accounts', async () => {
+    const testerUid = crypto.randomUUID();
+    const compUid = crypto.randomUUID();
+    const testerEmail = `kind.tester.${tag}@example.test`;
+    const compEmail = `kind.comp.${tag}@example.test`;
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
+       values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb), ($3::uuid, $4, now(), '{"provider":"password"}'::jsonb)`,
+      [testerUid, testerEmail, compUid, compEmail]);
+    await db.collection('users').doc(testerUid).set({ uid: testerUid, email: testerEmail, role: 'client', updatedAt: new Date().toISOString() });
+    await db.collection('users').doc(compUid).set({ uid: compUid, email: compEmail, role: 'client', updatedAt: new Date().toISOString() });
+    try {
+      const testerGrant = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+        uid: testerUid, kind: 'tester', scope: 'all_owned_workspaces',
+        durationDays: 14, reason: 'Kind-filter fixture: tester cohort', purpose: 'b1 kind filter',
+      });
+      assert.equal(testerGrant.status, 200, JSON.stringify(testerGrant.json));
+      const compGrant = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+        uid: compUid, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces',
+        durationDays: 14, reason: 'Kind-filter fixture: complimentary access',
+      });
+      assert.equal(compGrant.status, 200, JSON.stringify(compGrant.json));
+
+      const testers = await api('GET', '/api/v1/admin/users?kind=tester', adminToken);
+      assert.equal(testers.status, 200, JSON.stringify(testers.json));
+      const testerList = (testers.json as { users: { uid: string }[] }).users;
+      assert.ok(testerList.some(u => u.uid === testerUid), 'the tester is in the tester cohort');
+      assert.ok(!testerList.some(u => u.uid === compUid), 'and the complimentary account is not');
+
+      const comps = await api('GET', '/api/v1/admin/users?kind=complimentary', adminToken);
+      assert.equal(comps.status, 200, JSON.stringify(comps.json));
+      const compList = (comps.json as { users: { uid: string }[] }).users;
+      assert.ok(compList.some(u => u.uid === compUid), 'the complimentary account is in its own cohort');
+      assert.ok(!compList.some(u => u.uid === testerUid), 'and the tester is not');
+
+      const bad = await api('GET', '/api/v1/admin/users?kind=bogus', adminToken);
+      assert.equal(bad.status, 400, 'an unknown kind is refused, not silently ignored');
+    } finally {
+      await db.pool.query(`delete from public."platformGrants" where data->>'uid' in ($1, $2)`, [testerUid, compUid]);
+      await db.collection('users').doc(testerUid).delete();
+      await db.collection('users').doc(compUid).delete();
+      await db.pool.query('delete from auth.users where id = any($1::uuid[])', [[testerUid, compUid]]);
+    }
+  });
+
   it('C2: identity status shows claim/directory drift and reconcile repairs the projection', async () => {
     // directory agrees with itself (role + index), but the sign-in claim was never projected
     await db.collection('users').doc(targetUid).set({ role: 'admin' }, { merge: true });

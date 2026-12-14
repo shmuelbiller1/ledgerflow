@@ -49,6 +49,8 @@ export interface DirectoryQuery {
   role?: 'admin' | 'client';
   status?: 'active' | 'suspended';
   grant?: 'active' | 'none';
+  /** B1: narrow "has a grant" to its kind — tester vs complimentary are different cohorts (A5/E7). */
+  grantKind?: 'tester' | 'complimentary';
   plan?: PlanId;
   limit?: number;
   startAfter?: string;
@@ -268,6 +270,7 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
     if (query.status === 'suspended' && row.accountState !== 'suspended') return false;
     if (query.grant === 'active' && !row.activeGrant) return false;
     if (query.grant === 'none' && row.activeGrant) return false;
+    if (query.grantKind && row.activeGrant?.kind !== query.grantKind) return false;
     if (query.plan && !planUids.has(row.uid)) return false;
     return true;
   };

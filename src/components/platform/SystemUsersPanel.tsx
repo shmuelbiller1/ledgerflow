@@ -152,7 +152,9 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                         className="h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
                       >
                         <option value="">Any grant</option>
-                        <option value="active">Active grant</option>
+                        <option value="active">Active grant (any kind)</option>
+                        <option value="tester">Tester grant</option>
+                        <option value="complimentary">Complimentary grant</option>
                         <option value="none">No grant</option>
                       </select>
                     </label>

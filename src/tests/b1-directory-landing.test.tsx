@@ -41,6 +41,11 @@ test('#1335 B1: filters and search reach the directory server-side; counts and o
     calls.push(url);
     if (url === '/api/v1/admin/telemetry') return Response.json({ status: 'success', tenants: [tenant], liveLogs: [] });
     if (url === '/api/v1/admin/global-config') return new Response('refused', { status: 403 });
+    // Combined params (e.g. ?status=suspended&kind=tester) must resolve to the most specific
+    // branch, so kind and role are matched before the plain status filter.
+    if (url.includes('kind=tester')) {
+      return Response.json({ status: 'success', users: [row('user-5', 'tester1@example.com', { activeGrant: { id: 'g1', kind: 'tester' } })], orphaned: [], counts: { profiles: 5, orphaned: 1 } });
+    }
     if (url.startsWith('/api/v1/admin/users?status=suspended')) {
       return Response.json({ status: 'success', users: [row('user-3', 'carol@example.com', { accountState: 'suspended' })], orphaned: [], counts: { profiles: 5, orphaned: 1 } });
     }
@@ -72,6 +77,11 @@ test('#1335 B1: filters and search reach the directory server-side; counts and o
   await waitFor(() => assert.ok(calls.some(url => url.includes('/api/v1/admin/users?status=suspended'))));
   await waitFor(() => assert.ok(screen.getAllByText('carol@example.com').length >= 1));
   assert.equal(screen.queryByText('alice@example.com'), null, 'the previous page is replaced, not merged');
+
+  // The grant filter distinguishes the tester cohort (B1's tester filter) server-side.
+  fireEvent.change(screen.getByLabelText('Grant'), { target: { value: 'tester' } });
+  await waitFor(() => assert.ok(calls.some(url => url.includes('kind=tester'))));
+  await waitFor(() => assert.ok(screen.getAllByText('tester1@example.com').length >= 1));
 
   // Load more follows the keyset cursor and appends.
   fireEvent.click(screen.getByRole('button', { name: /Reset filters/ }));

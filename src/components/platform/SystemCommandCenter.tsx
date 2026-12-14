@@ -403,7 +403,8 @@ function useSystemCommandCenterModel() {
         const params = new URLSearchParams();
         if (query.role) params.set('role', query.role);
         if (query.status) params.set('status', query.status);
-        if (query.grant) params.set('grant', query.grant);
+        if (query.grant === 'tester' || query.grant === 'complimentary') params.set('kind', query.grant);
+        else if (query.grant) params.set('grant', query.grant);
         if (query.plan) params.set('plan', query.plan);
         if (query.search) params.set('search', query.search);
         if (opts.startAfter) params.set('startAfter', opts.startAfter);
