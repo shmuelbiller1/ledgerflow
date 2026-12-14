@@ -1,0 +1,108 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Building2 } from 'lucide-react';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { useLedgerStore } from '../../stores/useLedgerStore';
+import { runCommand } from '../../lib/runCommand';
+import { monthEnd, type MonthCloseState } from '../../lib/periodLock';
+import { groupCloseRows, worldValuesInUse, type GroupCloseRow } from '../../lib/groupClose';
+import type { ColumnDef } from '@tanstack/react-table';
+import { TanStackDataGrid } from '../ui/TanStackDataGrid';
+import type { WorkspaceGroup } from '../../lib/workspaceGroups';
+
+/**
+ * #1319 Trust (line 90): the close, company by company, in a multi-entity setup.
+ *
+ * - Path A (one set of books per company, joined in Settings → Groups of books): each member's lock for the month
+ *   being closed, read from the same workspace record and `monthCloseState` the close itself uses. A member this
+ *   person cannot open is named as such, never guessed.
+ * - Path B (several entities as values of the world label inside one set of books): the lock is the book's, so a
+ *   month closes for every value at once. That is said when more than one value is in use, so no one expects a
+ *   per-entity lock that does not exist.
+ */
+
+const STATE_TEXT: Record<MonthCloseState, { text: string; tone: string }> = {
+  open: { text: 'Open', tone: 'text-[var(--muted)]' },
+  soft: { text: 'Soft-closed', tone: 'text-amber-600' },
+  hard: { text: 'Closed', tone: 'text-[var(--pos)]' },
+  'partly-open': { text: 'Closed, with dates unlocked', tone: 'text-amber-600' },
+};
+
+export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: string; month: string }) {
+  const workspaces = useAuthStore(s => s.workspaces) || [];
+  const workspace = workspaces.find(w => w.id === workspaceId);
+  const transactions = useLedgerStore(s => s.transactions);
+  const [groups, setGroups] = useState<WorkspaceGroup[] | null>(null);
+  const [error, setError] = useState('');
+
+  const isGuest = useAuthStore(s => s.isGuest && !s.user);
+
+  useEffect(() => {
+    let live = true;
+    // the demo has no account to hold groups of books
+    if (isGuest || !workspaceId) return undefined;
+    runCommand<{ groups?: WorkspaceGroup[] }>({ path: '/api/v1/account/groups' })
+      .then(data => { if (live) { setGroups(Array.isArray(data?.groups) ? data.groups : []); setError(''); } })
+      .catch(err => { if (live) { setGroups([]); setError(err instanceof Error ? err.message : String(err)); } });
+    return () => { live = false; };
+  }, [workspaceId, isGuest]);
+
+  const mine = useMemo(() => (groups || []).filter(g => g.workspaceIds.includes(workspaceId) && g.workspaceIds.length > 1), [groups, workspaceId]);
+  const world = workspace?.dimensions?.find(d => d.isWorld);
+  const worldCount = useMemo(() => (world ? worldValuesInUse(transactions || [], world.id) : 0), [transactions, world]);
+  const end = monthEnd(month);
+  const columns = useMemo<ColumnDef<GroupCloseRow, unknown>[]>(() => [
+    {
+      id: 'company', header: 'Company',
+      accessorFn: row => `${row.state === null ? 'A company you cannot open' : row.name}${row.workspaceId === workspaceId ? ' (these books)' : ''}`,
+      cell: info => <bdi>{String(info.getValue())}</bdi>,
+    },
+    {
+      id: 'state', header: month,
+      accessorFn: row => (row.state ? STATE_TEXT[row.state].text : 'Not known'),
+      cell: info => <span className={info.row.original.state ? STATE_TEXT[info.row.original.state].tone : 'text-[var(--muted)]'}>{String(info.getValue())}</span>,
+    },
+    {
+      id: 'closedThrough', header: 'Closed through',
+      accessorFn: row => (row.state === null ? '—' : row.closedThrough || 'Nothing closed'),
+      cell: info => <span className="font-mono text-[var(--muted)]">{String(info.getValue())}</span>,
+    },
+  ], [month, workspaceId]);
+
+  if (!mine.length && worldCount < 2 && !error) return null;
+
+  return (
+    <section aria-labelledby="group-close-title" className="ledger-card p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-4">
+      <h3 id="group-close-title" className="text-sm font-black text-[var(--text)] flex items-center gap-2">
+        <Building2 aria-hidden="true" size={16} className="text-[var(--brass)]" /> Close across companies
+      </h3>
+      {worldCount >= 2 && (
+        <p className="text-xs text-[var(--muted)]">
+          These books hold {worldCount} values of “{world?.name || 'World / Entity'}”. The close is for the whole book: closing {month} closes it for every one of them at once, and none can be closed alone.
+        </p>
+      )}
+      {error && <p role="alert" className="text-xs text-rose-400">Your groups of books could not be read, so other companies are not shown: {error}</p>}
+      {mine.map(group => {
+        const rows = groupCloseRows(group, month, workspaces);
+        const closed = rows.filter(r => r.state === 'hard').length;
+        const unknown = rows.filter(r => r.state === null).length;
+        return (
+          <div key={group.id} className="space-y-2">
+            <p role="status" className="text-xs text-[var(--text)] font-semibold">
+              {group.name}: {closed} of {rows.length} companies closed through {end}{unknown ? ` (${unknown} you cannot open, so not known)` : ''}.
+            </p>
+            <TanStackDataGrid
+              caption={`Close state of each company in ${group.name} for ${month}`}
+              data={rows}
+              columns={columns}
+              rowHeaderColumn="company"
+              pageSize={25}
+              enableGlobalFilter={rows.length > 10}
+              searchLabel="Search the companies"
+              getRowId={row => row.workspaceId}
+            />
+          </div>
+        );
+      })}
+    </section>
+  );
+}
