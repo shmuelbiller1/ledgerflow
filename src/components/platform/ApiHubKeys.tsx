@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 
 
@@ -9,13 +10,44 @@ import { cn, getLocalDateISO } from '../../lib/utils';
 import { Labelled } from '../ui/Labelled';
 import InlineEdit from '../ui/InlineEdit';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { suggestionsFrom } from '../../lib/inlineEdit';
 import { AVAILABLE_SCOPES } from './ApiHubShared';
 import type { useApiHubModel } from './useApiHubModel';
 import { inBackground } from '../../lib/inBackground';
 import { BRAND_NAME } from '../../config/brand';
+
+const serializeScopes = (scopes: readonly string[]) =>
+  [...scopes].sort((a, b) => a.localeCompare(b)).join(',');
+
 export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel> }) {
- const { overlayDialogProps, overlayTitleId, formId, currentWorkspace, nowMs, apiKey, isRegenerating, isCopied, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, generateNewKey, revokeKey, renameKey, copyKey, keysError, loadWorkspaceKeys } = model;
+ const { formId, currentWorkspace, nowMs, apiKey, isRegenerating, isCopied, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, generateNewKey, revokeKey, renameKey, copyKey, keysError, loadWorkspaceKeys } = model;
+ const [openedSnapshot, setOpenedSnapshot] = useState(() => ({
+   name: newKeyName,
+   expiration,
+   perMinute,
+   scopesKey: serializeScopes(selectedScopes),
+ }));
+ const [wasOpen, setWasOpen] = useState(false);
+ if (showCreateModal && !wasOpen) {
+   setWasOpen(true);
+   setOpenedSnapshot({
+     name: newKeyName,
+     expiration,
+     perMinute,
+     scopesKey: serializeScopes(selectedScopes),
+   });
+ } else if (!showCreateModal && wasOpen) {
+   setWasOpen(false);
+ }
+ const createKeyDirty = showCreateModal && (
+   newKeyName !== openedSnapshot.name ||
+   expiration !== openedSnapshot.expiration ||
+   perMinute !== openedSnapshot.perMinute ||
+   serializeScopes(selectedScopes) !== openedSnapshot.scopesKey
+ );
+ const closeCreateModal = useGuardedClose(createKeyDirty, 'API key', () => setShowCreateModal(false), showCreateModal);
+ const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(closeCreateModal, showCreateModal);
  // I-23: the names already given to keys, for a new name in the same style
  const keyNames = suggestionsFrom(publicKeys, k => k.name);
  // only an owner renames a key (the server checks the same)
@@ -181,7 +213,7 @@ columns={[
                     </div>
                   </div>
                   <button
-                    onClick={() => setShowCreateModal(false)}
+                    onClick={closeCreateModal}
                     aria-label="Close credential form"
                     className="p-1 px-1.5 text-[var(--muted)] hover:text-slate-950 rounded-lg hover:bg-[var(--ink)]"
                   >
@@ -301,7 +333,7 @@ columns={[
 
                 <div className="flex justify-end gap-3 p-6 bg-[var(--ink)] border-t border-[var(--line)]">
                   <button
-                    onClick={() => setShowCreateModal(false)}
+                    onClick={closeCreateModal}
                     className="px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-slate-700 font-bold rounded-xl text-xs hover:bg-slate-100 transition-all shrink-0"
                   >
                     Cancel

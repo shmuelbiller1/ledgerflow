@@ -1,0 +1,33 @@
+import { screenTextPart } from '../screenTextPart';
+
+/** G-6: the Dashboard (Overview) screen. */
+export const DASHBOARD_TEXT = screenTextPart('overview', [
+  { key: 'dashboard.loadFailed', en: 'Could not load your books. Check your connection, then retry the failed collection.', he: 'לא ניתן היה לטעון את הספרים שלך. בדקו את החיבור ונסו שוב לטעון את מה שנכשל.' },
+  { key: 'dashboard.tryAgain', en: 'Try again', he: 'ניסיון חוזר' },
+  { key: 'dashboard.whatBooks', en: 'your books', he: 'הספרים שלך' },
+  { key: 'dashboard.title', en: 'Dashboard', he: 'לוח בקרה' },
+  { key: 'dashboard.description', en: 'Cash, what customers owe you, what you owe, and profit for the selected period.', he: 'מזומן, מה שהלקוחות חייבים לך, מה שאת/ה חייב/ת, והרווח לתקופה שנבחרה.' },
+  { key: 'dashboard.addEntry', en: 'Add Entry', he: 'הוספת פקודה' },
+  { key: 'dashboard.whatOverview', en: 'your overview', he: 'הסקירה שלך' },
+  { key: 'dashboard.opening.heading', en: 'Bring in last year\'s numbers', he: 'הכנסת המספרים של השנה הקודמת' },
+  { key: 'dashboard.opening.help', en: 'Moving from previous books? Add what you owned and owed on your start date. Skip this if you are starting fresh.', he: 'עוברים מהנהלת חשבונות קודמת? הוסיפו את מה שהיה בבעלותכם ואת מה שהייתם חייבים בתאריך ההתחלה. דלגו על זה אם אתם מתחילים מאפס.' },
+  { key: 'dashboard.opening.action', en: 'Add opening balances', he: 'הוספת יתרות פתיחה' },
+  { key: 'dashboard.guide.title', en: 'First-hour bookkeeping guide', he: 'מדריך הנהלת חשבונות לשעה הראשונה' },
+  { key: 'dashboard.guide.show', en: 'Show', he: 'הצגה' },
+  { key: 'dashboard.guide.hide', en: 'Hide', he: 'הסתרה' },
+  { key: 'dashboard.setup.step', en: 'Setup {done} of 3', he: 'הקמה: {done} מתוך 3' },
+  { key: 'dashboard.setup.heading', en: 'Finish setting up your books', he: 'השלמת הקמת הספרים' },
+  { key: 'dashboard.setup.help', en: 'Choose a chart of accounts, import your history and check the balances. This checklist does not verify their accuracy.', he: 'בחרו מבנה חשבונות, ייבאו את ההיסטוריה ובדקו את היתרות. רשימה זו אינה מאמתת את נכונותן.' },
+  { key: 'dashboard.setup.dismiss', en: 'Dismiss checklist', he: 'סגירת הרשימה' },
+  { key: 'dashboard.setup.accounts', en: '1. Chart of accounts', he: '1. מבנה חשבונות' },
+  { key: 'dashboard.setup.accountsDone', en: '{count} accounts set up', he: '{count} חשבונות הוגדרו' },
+  { key: 'dashboard.setup.accountsTodo', en: 'Choose a starting list', he: 'בחירת רשימת פתיחה' },
+  { key: 'dashboard.setup.history', en: '2. Import your history', he: '2. ייבוא ההיסטוריה' },
+  { key: 'dashboard.setup.historyDone', en: '{count} entries recorded', he: '{count} פקודות נרשמו' },
+  { key: 'dashboard.setup.historyTodo', en: 'Connect a bank or import a CSV', he: 'חיבור בנק או ייבוא קובץ CSV' },
+  { key: 'dashboard.setup.check', en: '3. Check the balances', he: '3. בדיקת היתרות' },
+  { key: 'dashboard.setup.checkDone', en: 'Reconcile and review the rules', he: 'התאמה וסקירת הכללים' },
+  { key: 'dashboard.setup.checkTodo', en: 'Record your first entry', he: 'רישום הפקודה הראשונה' },
+  { key: 'dashboard.planner.title', en: 'Live tax and spending planning', he: 'תכנון מס והוצאות בזמן אמת' },
+  { key: 'dashboard.planner.help', en: 'This planner uses current cash and future assumptions independently of the dashboard reporting dates.', he: 'המתכנן משתמש במזומן הנוכחי ובהנחות לעתיד, בלי קשר לתאריכי הדיווח של לוח הבקרה.' },
+]);

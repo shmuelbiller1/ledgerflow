@@ -117,7 +117,8 @@ const LABEL_KEY = /^[^:\s][^:]*:\S.*$/;
 
 const profilesSchema = z.object({
   books: profileSchema.optional(),
-  labels: z.record(z.string().min(1).max(200).regex(LABEL_KEY, 'A label profile is keyed "dimension:node" (e.g. world:World A).'), profileSchema).optional(),
+  // the key's `dimension:node` shape is checked in entityProfilesProblem, where keys already stored are tolerated
+  labels: z.record(z.string().min(1).max(200), profileSchema).optional(),
 });
 
 /** Drop what a form leaves blank, so an empty field clears itself instead of saving "". */
@@ -176,12 +177,20 @@ export function entityLogoBytes(value: unknown): number {
  * would be stored — blanks dropped first — so "leave a field empty to clear it" holds: an emptied tax id, a blank
  * added tax-id row or an emptied address line 1 clears that part instead of being refused (AI #1 audit of #1277).
  */
-export function entityProfilesProblem(value: unknown): string | null {
+export function entityProfilesProblem(value: unknown, options: {
+  /**
+   * Label keys already stored. A profile saved before keys had to be `dimension:node` keeps its key, so one old key
+   * never locks the workspace out of saving (AI #1 audit of #1293, nit 4); only new keys must have the shape.
+   */
+  storedKeys?: Iterable<string>;
+} = {}): string | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return 'Send the entity profiles as an object.';
   const shape = z.object({ books: formProfileSchema.optional(), labels: z.record(z.string(), formProfileSchema).optional() }).safeParse(value);
   if (!shape.success) return shape.error.issues[0]?.message || 'Check the entity profiles.';
   // keys are checked as sent: a profile emptied to nothing is dropped, but its key must still be well formed
+  const stored = new Set(options.storedKeys || []);
   for (const key of Object.keys(shape.data.labels || {})) {
+    if (stored.has(key) && key && key.length <= 200) continue;
     if (!key || key.length > 200 || !LABEL_KEY.test(key)) return 'A label profile is keyed "dimension:node" (e.g. world:World A).';
   }
   const parsed = profilesSchema.safeParse(compactEntityProfiles(shape.data));

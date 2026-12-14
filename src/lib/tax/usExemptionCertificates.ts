@@ -138,20 +138,23 @@ export function certificateTypeName(id: string | null | undefined): string {
   return exemptionCertificateType(id)?.name || (id || '').trim();
 }
 
-/** Structural problems in the table (a bug in this file, not a tax opinion). */
-export function exemptionCertificateProblems(): string[] {
+/** Structural problems in the table (a bug in this file, not a tax opinion). `types` and `members` are only ever other tables in a test. */
+export function exemptionCertificateProblems(
+  types: readonly ExemptionCertificateTypeRow[] = US_EXEMPTION_CERTIFICATE_TYPES,
+  members: readonly string[] = SST_MEMBER_STATES,
+): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
-  for (const row of US_EXEMPTION_CERTIFICATE_TYPES) {
+  for (const row of types) {
     if (seen.has(row.id)) problems.push(`${row.id}: duplicate type`);
     seen.add(row.id);
     if (!row.name || !row.whatItClaims) problems.push(`${row.id}: the row needs a name and what it claims`);
     if (!/^https:\/\//.test(row.source.url)) problems.push(`${row.id}: the source must be an https URL`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(row.validFrom)) problems.push(`${row.id}: validFrom is not a date`);
   }
-  if (new Set(SST_MEMBER_STATES).size !== SST_MEMBER_STATES.length) problems.push('SST member states contain a duplicate');
+  if (new Set(members).size !== members.length) problems.push('SST member states contain a duplicate');
   for (const noTax of ['AK', 'DE', 'MT', 'NH', 'OR']) {
-    if (SST_MEMBER_STATES.includes(noTax)) problems.push(`${noTax} has no sales tax but is listed as an SST member`);
+    if (members.includes(noTax)) problems.push(`${noTax} has no sales tax but is listed as an SST member`);
   }
   return problems;
 }

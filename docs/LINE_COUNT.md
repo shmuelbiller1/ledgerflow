@@ -1,6 +1,6 @@
 # Lines of code, one row per day
 
-App = src without tests; Tests = unit + browser tests; To-do = items in docs/TRACKER.md (the lead list); AI queues = open tasks per AI in docs/COORDINATION.md. Written by scripts/line-count.sh (daily by GitHub Actions).
+App = src without tests; Tests = unit + browser tests; To-do = items in docs/TRACKER.md (the lead list); AI queues = open numbered tasks in the authoritative per-agent files under docs/coordination/AI-<N>.md. Written by scripts/line-count.sh (daily by GitHub Actions).
 
 | Date | App | Tests | SQL | Docs | Total | To-do open | To-do done | List 2 open | AI queues (open) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
@@ -33,3 +33,4 @@ App = src without tests; Tests = unit + browser tests; To-do = items in docs/TRA
 | 2026-11-07 | 229914 | 120092 | 3093 | 29035 | 382134 | 141 | 72 | 48 | #2:22 #3:1 #4:51 #5:9 #6:38 #7:40 #8:27 #9:19 #10:10 |
 | 2026-11-08 | 230011 | 120163 | 3093 | 29078 | 382345 | 139 | 73 | 48 | #2:22 #3:1 #4:51 #5:9 #6:38 #7:40 #8:27 #9:19 #10:10 |
 | 2026-11-09 | 231874 | 121677 | 3093 | 29114 | 385758 | 139 | 73 | 48 | #2:22 #3:6 #4:51 #5:9 #6:38 #7:40 #8:27 #9:19 #10:10 #11:8 #12:5 |
+| 2026-12-09 | 347312 | 261715 | 7908 | 72354 | 689289 | 133 | 24 | 32 | #2:0 #3:4 #4:6 #5:4 #6:4 #7:10 |

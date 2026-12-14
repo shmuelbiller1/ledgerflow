@@ -3,7 +3,7 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { toast } from 'sonner';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { addAssetCost } from '../../lib/recordWrites';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, formatDate, isAmountText, minorToMajor, parseAmountToCents } from '../../lib/utils';
 import type { ChartAccount, FixedAsset } from '../../types';
@@ -19,17 +19,39 @@ const field = 'w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel
 
 export function ConstructionActions({ asset, accounts, workspaceId, today, currency }: { asset: FixedAsset; accounts: ChartAccount[]; workspaceId: string; today: string; currency: string }) {
   const [mode, setMode] = useState<'' | 'cost' | 'service'>('');
-  const { dialogProps, titleId } = useDialog(() => setMode(''), mode !== '');
+  const defaultYears = String(asset.usefulLifeYears || 5);
+  const defaultSalvage = String(minorToMajor(asset.salvageValueCents || 0, currency));
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [date, setDate] = useState(today);
   const [accountId, setAccountId] = useState('');
-  const [years, setYears] = useState(String(asset.usefulLifeYears || 5));
-  const [salvage, setSalvage] = useState(String(minorToMajor(asset.salvageValueCents || 0, currency)));
+  const [years, setYears] = useState(defaultYears);
+  const [salvage, setSalvage] = useState(defaultSalvage);
   const [busy, setBusy] = useState(false);
   const assetAccounts = accounts.filter(a => !a.isArchived && String(a.type).toLowerCase() === 'asset' && a.id !== asset.assetAccountId && !/accumulated/i.test(a.name));
 
-  const open = (next: 'cost' | 'service') => { setAmount(''); setNote(''); setDate(today); setMode(next); };
+  const dirty = mode === 'cost'
+    ? Boolean(amount.trim() || note.trim() || date !== today)
+    : mode === 'service'
+      ? Boolean(accountId || date !== today || years !== defaultYears || salvage !== defaultSalvage)
+      : false;
+  const closeDialog = useGuardedClose(
+    dirty,
+    mode === 'cost' ? 'cost addition' : 'asset placement',
+    () => setMode(''),
+    mode !== '',
+  );
+  const { dialogProps, titleId } = useDialog(closeDialog, mode !== '');
+
+  const open = (next: 'cost' | 'service') => {
+    setAmount('');
+    setNote('');
+    setDate(today);
+    setAccountId('');
+    setYears(defaultYears);
+    setSalvage(defaultSalvage);
+    setMode(next);
+  };
 
   const addCost = async () => {
     const cents = isAmountText(amount, { complete: true }) ? parseAmountToCents(amount, { currency }) : 0;
@@ -150,7 +172,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
               </>
             )}
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setMode('')} className="px-4 py-2 text-sm rounded-lg text-[var(--text)]">Cancel</button>
+              <button type="button" onClick={closeDialog} className="px-4 py-2 text-sm rounded-lg text-[var(--text)]">Cancel</button>
               <button type="button" disabled={busy || (mode === 'service' && !accountId)} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] disabled:opacity-50">
                 {mode === 'cost' ? 'Add' : 'Place in service'}
               </button>

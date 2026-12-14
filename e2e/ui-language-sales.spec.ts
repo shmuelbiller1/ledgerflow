@@ -30,7 +30,8 @@ for (const width of [390, 1280]) test(`Accessibility & language sets Hebrew and 
   await expect(page.getByRole('columnheader', { name: 'לקוח', exact: true })).toBeAttached();
 
   await page.goto('/#help');
-  await page.getByRole('button', { name: 'Accessibility & language', exact: true }).click();
+  // G-6: Help is in Hebrew now, its tabs included
+  await page.getByRole('button', { name: 'נגישות ושפה', exact: true }).click();
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');

@@ -40,6 +40,7 @@ import BillRecordPage from './BillRecordPage';
 import { buildBillColumns } from './billColumns';
 import { billApprovalInbox, billHeldForApproval, mayDecideHeldBills } from '../../lib/billApproval';
 import BillApprovalsInbox from './BillApprovalsInbox';
+import VendorUploadsInbox from './VendorUploadsInbox';
 import { billMayBeVoided } from './billVoidEligibility';
 import ReceivePaymentModal from '../sales/ReceivePaymentModal';
 import { toast } from 'sonner';
@@ -59,6 +60,7 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import { useUIStore } from '../../stores/useUIStore';
 import { inBackground } from '../../lib/inBackground';
+import { ReceiptFollowUpInbox } from './ReceiptFollowUpInbox';
 
 const NO_VENDORS: Vendor[] = [];
 const NO_BILLS: Bill[] = [];
@@ -128,6 +130,9 @@ export default function Purchases() {
   // nobody signed in (the guest sample) sees the inbox only when something is waiting: an empty state is for approvers
   const showInbox = canEditContacts && mayDecideHeldBills(inboxWorkspace, inboxActor?.uid, new Date().toISOString(), inboxGuest)
     && (inboxRows.length > 0 || Boolean(inboxActor?.uid));
+  // G-17: files vendors sent through their upload links, for the people who may accept or reject them
+  const showVendorUploads = Boolean(inboxActor?.uid) && !inboxGuest && Boolean(pdfWorkspaceId)
+    && (currentRole === 'owner' || currentRole === 'accountant' || currentRole === 'bookkeeper');
   const filteredBills = useMemo(() => {
     return bills.filter(b => {
       if (heldOnly && !isHeld(b)) return false;
@@ -527,6 +532,7 @@ export default function Purchases() {
         title={purchasesText('page.title', 'Purchases & AP')}
         description={purchasesText('page.description', 'Bills from vendors, the vendors themselves and what you owe them.')}
       >
+        {activeSubTab === 'bills' && <ReceiptFollowUpInbox />}
         {activeSubTab === 'bills' && canEditContacts && (
           <button
             type="button"
@@ -595,6 +601,8 @@ export default function Purchases() {
           {showInbox && <BillApprovalsInbox rows={inboxRows} purchasesText={purchasesText}
             actorUid={inboxActor?.uid || ''} actorEmail={inboxActor?.email || ''}
             onOpen={id => openRecord({ type: 'bill', id })} />}
+          {showVendorUploads && pdfWorkspaceId && <VendorUploadsInbox key={pdfWorkspaceId} workspaceId={pdfWorkspaceId} vendors={vendors} purchasesText={purchasesText}
+            onOpenBill={id => openRecord({ type: 'bill', id })} />}
           <ExpectedBills bills={bills} vendors={vendors} schedules={schedules} canEdit={canEditContacts} onRecord={recordExpected} onDismiss={stopExpecting} />
           <ExpenseClaims bills={bills} vendors={vendors} accounts={accounts} userRole={currentRole} uid={currentUser?.uid || ''} currency={homeCurrency}
             onSubmit={submitClaim} onDecide={decideClaim} />

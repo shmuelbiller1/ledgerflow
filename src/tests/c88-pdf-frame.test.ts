@@ -43,6 +43,15 @@ beforeEach(() => {
 });
 afterEach(() => { PDFDocument.prototype.text = originalText; });
 
+/** An A4 document with the frame's two DejaVu faces registered, as the server PDFs set it up. */
+function framedPdf() {
+  const pdf = new PDFDocument({ size: 'A4', margin: 50, bufferPages: true });
+  const fontDir = path.join(process.cwd(), 'src/server/assets/fonts');
+  pdf.registerFont('body', path.join(fontDir, 'DejaVuSans.ttf'));
+  pdf.registerFont('bold', path.join(fontDir, 'DejaVuSans-Bold.ttf'));
+  return { pdf, page: { width: 595.28, height: 841.89, margin: 50 }, fonts: { body: 'body', bold: 'bold', latin: (s: string) => s } };
+}
+
 /** The words drawn on one page at one height, left to right. */
 const lineAt = (page: number, y: number) => drawn.filter(d => d.page === page && Math.abs(d.y - y) < 0.5).sort((a, b) => a.x - b.x).map(d => d.word);
 const find = (word: string, page = 0) => {
@@ -132,12 +141,7 @@ describe('C-55: server PDFs with tax figures print their capability on every pag
 
 describe('C-88: the frame right to left (Hebrew)', () => {
   test('mirrored: the company on the right, the title and details on the left, the page number on the left', async () => {
-    const pdf = new PDFDocument({ size: 'A4', margin: 50, bufferPages: true });
-    const fontDir = path.join(process.cwd(), 'src/server/assets/fonts');
-    pdf.registerFont('body', path.join(fontDir, 'DejaVuSans.ttf'));
-    pdf.registerFont('bold', path.join(fontDir, 'DejaVuSans-Bold.ttf'));
-    const page = { width: 595.28, height: 841.89, margin: 50 };
-    const fonts = { body: 'body', bold: 'bold', latin: (s: string) => s };
+    const { pdf, page, fonts } = framedPdf();
     const he = DOCUMENT_WORDS.he;
     const y = drawReportHeader(pdf, page, fonts, { company: 'צפון בע״מ', title: he.titles.statement, meta: [[he.period, '2026-11-01 – 2026-11-30']], color: '#111827', direction: 'rtl' });
     assert.ok(y > 80, 'the content starts under the header');
@@ -154,5 +158,59 @@ describe('C-88: the frame right to left (Hebrew)', () => {
     assert.ok(pageWord && footerWord, `footer words: ${foot.map(d => d.word).join(' | ')}`);
     assert.ok(pageWord.x < page.width / 2 && footerWord.x > page.width / 2, 'the page number on the left, the footer text on the right');
     assert.ok(drawn.some(d => Math.abs(d.y - (fy - 12)) < 0.5 && d.word === 'בלבד'), 'the Hebrew capability line above them');
+  });
+});
+
+describe('C-88: a long detail stays in its column (#1293 audit S3)', () => {
+  test('a 120-character addressee wraps under the title instead of running across the company name', async () => {
+    const { pdf, page, fonts } = framedPdf();
+    const longName = 'Northern Regional Hospitality and Catering Supplies Cooperative Society Limited of the Upper Galilee District West';
+    const shortPdf = framedPdf().pdf;
+    const short = drawReportHeader(shortPdf, page, fonts, { company: 'Acme', title: 'DELIVERY NOTE', meta: [['Number', 'DN-1'], ['To', 'Bob']], color: '#111827' });
+    shortPdf.end();
+    drawn = [];
+    const y = drawReportHeader(pdf, page, fonts, { company: 'Acme', title: 'DELIVERY NOTE', meta: [['Number', 'DN-1'], ['To', longName]], color: '#111827' });
+    pdf.end();
+    const details = drawn.filter(d => longName.split(' ').includes(d.word));
+    assert.ok(details.length >= longName.split(' ').length, 'every word of the addressee is printed');
+    for (const word of details) assert.ok(word.x >= 320, `"${word.word}" stays in the details column (x=${word.x.toFixed(1)})`);
+    assert.ok(new Set(details.map(d => d.y)).size > 1, 'the addressee wraps onto more than one line');
+    assert.ok(y > short, 'the header grows to fit, so the content starts below the last detail line');
+  });
+});
+
+describe('the rest of the #1293 audit (AI #3): S3 mirrored, and long payslips stay above the footer', () => {
+  const page = { width: 595.28, height: 841.89, margin: 50 };
+
+  test('S3, mirrored: on a Hebrew page the wrapped details stay left of the company column', () => {
+    const pdf = new PDFDocument({ size: 'A4', margin: 50, bufferPages: true });
+    const fontDir = path.join(process.cwd(), 'src/server/assets/fonts');
+    pdf.registerFont('body', path.join(fontDir, 'DejaVuSans.ttf'));
+    pdf.registerFont('bold', path.join(fontDir, 'DejaVuSans-Bold.ttf'));
+    const fonts = { body: 'body', bold: 'bold', latin: (s: string) => s };
+    const longHe = 'אגודה שיתופית אזורית למים ותשתיות של הגליל העליון, בניין ארבע, קריית שמונה, ליד הכיכר המרכזית';
+    drawReportHeader(pdf, page, fonts, { company: 'צפון בע״מ', title: DOCUMENT_WORDS.he.titles.statement, meta: [['אל', longHe]], color: '#111827', direction: 'rtl' });
+    pdf.end();
+    const words = new Set(longHe.split(' ').map(w => [...w].reverse().join('')).concat(longHe.split(' ')));
+    const details = drawn.filter(d => words.has(d.word));
+    assert.ok(details.length > 5, `the details are printed (${drawn.map(d => d.word).join(' | ')})`);
+    for (const d of details) assert.ok(d.x <= page.width - 320, `"${d.word}" at x=${d.x.toFixed(1)} stays in the left-hand column`);
+    assert.ok(new Set(details.map(d => d.y)).size >= 2, 'wrapped');
+  });
+
+  test('nit 5: a long payslip breaks pages above the footer, with the capability line on every page', async () => {
+    const line = { employeeId: 'ann', name: 'Ann Lee', grossCents: 500_000, deductionsCents: 0, withheldCents: 90_000, employerTaxCents: 0, netCents: 410_000,
+      taxes: { federalCents: 50_000, stateCents: 0, localCents: 0, socialSecurityCents: 31_000, medicareCents: 9_000 } };
+    const layout = layoutPayslip({ date: '2026-10-31' }, line, [{ date: '2026-10-31', status: 'processed', employees: [line] }], { name: 'Frame Books', currency: 'USD' });
+    const many = { ...layout, rows: Array.from({ length: 60 }, (_, i) => ({ label: `Deduction ${i + 1}`, amount: 'USD 1.00' })) };
+    const text = pdfText(await generatePayslipPdf(many));
+    assert.match(text, /Deduction 60/);
+    const fy = 792 - 54 + 10;
+    const pages = [...new Set(drawn.map(d => d.page))].sort((a, b) => a - b);
+    assert.ok(pages.length >= 2, 'more than one page');
+    for (const p of pages) {
+      assert.equal(lineAt(p, fy - 12)[0], 'Calculation', `page ${p + 1} carries the capability line`);
+      for (const d of drawn.filter(w => w.page === p && /^Deduction$/.test(w.word))) assert.ok(d.y <= 792 - 54 - FRAME_FOOTER_SPACE, `row at ${d.y} on page ${p + 1} stays above the footer`);
+    }
   });
 });

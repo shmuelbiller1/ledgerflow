@@ -1,7 +1,7 @@
 import ReportSchedule from '../reporting/ReportSchedule';
 import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, formatDate } from '../../lib/utils';
@@ -28,13 +28,16 @@ const masked = (account?: string) => (account ? `••••${account.slice(-4)
  * browser only), and the NACHA file to upload to the bank. Nothing is posted.
  */
 export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; workspace: { id: string; name?: string; currency?: string }; onClose: () => void }) {
-  const { dialogProps, titleId } = useDialog(onClose, true);
   useLedgerCollections('employees');
   const employees = useLedgerStore(s => (s.employees || []) as Employee[]);
   const setEmployees = useLedgerStore(s => s.setEmployees);
   const [company, setCompany] = useState<CompanyBank>(() => readCompany(workspace.id, workspace.name || ''));
+  const [savedCompanyJson, setSavedCompanyJson] = useState(() => JSON.stringify(readCompany(workspace.id, workspace.name || '')));
   const [editing, setEditing] = useState<{ id: string; bank: EmployeeBank } | null>(null);
   const [busy, setBusy] = useState(false);
+  const dirty = editing !== null || JSON.stringify(company) !== savedCompanyJson;
+  const requestClose = useGuardedClose(dirty, 'direct deposit', onClose, true);
+  const { dialogProps, titleId } = useDialog(requestClose, true);
   const bankOf = (id: string): EmployeeBank => {
     const e = employees.find(x => x.id === id);
     return { bankRouting: e?.bankRouting, bankAccount: e?.bankAccount, bankAccountType: e?.bankAccountType };
@@ -61,6 +64,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
   const download = () => {
     const file = nachaFile(company, lines, run.date, new Date());
     try { localStorage.setItem(companyKey(workspace.id), JSON.stringify(company)); } catch { /* kept for this visit only */ }
+    setSavedCompanyJson(JSON.stringify(company));
     const blob = new Blob([file.text], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -78,7 +82,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left font-sans">
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-base font-bold text-[var(--text)]">Direct deposit file: pay run of {formatDate(run.date)}</h2>
-          <button type="button" onClick={onClose} className="text-[var(--muted)] hover:underline">Close</button>
+          <button type="button" onClick={requestClose} className="text-[var(--muted)] hover:underline">Close</button>
         </div>
         <p className="text-[var(--text)]">A NACHA (ACH) file of each person's net pay, to upload to your bank's online banking. The money arrives on the pay date if the bank gets the file in time; nothing is posted again.</p>
         <fieldset className="space-y-2">

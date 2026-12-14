@@ -1,4 +1,4 @@
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useState, useMemo, useId } from 'react';
 import { useSavedViewsStore, computeSavedViewMetrics, SavedView, SavedViewFilter } from '../../stores/useSavedViewsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -45,7 +45,6 @@ interface SavedViewsManagerModalProps {
 }
 
 export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsManagerModalProps) {
-  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const formId = useId();
   const views = useSavedViewsStore(s => s.views);
   const activeViewId = useSavedViewsStore(s => s.activeViewId);
@@ -66,6 +65,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
   const [searchQuery, setSearchQuery] = useState('');
   const [editingView, setEditingView] = useState<SavedView | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [baselineJson, setBaselineJson] = useState('');
 
   // MU-01: the bounds are compared with an entry's size in the books' currency, so they are typed in its minor units
   const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
@@ -108,26 +108,28 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
   const handleStartCreate = () => {
     setEditingView(null);
-    setFormData({
+    const next = {
       name: 'New Custom View',
       description: 'Filter rule set tracking specific cash or ledger criteria',
       icon: 'Filter',
       color: '#10b981',
       isDefault: false,
       isPinned: true,
-      targetTab: 'all',
+      targetTab: 'all' as const,
       filter: {
         searchTerm: '',
-        status: 'all',
-        type: 'all'
+        status: 'all' as const,
+        type: 'all' as const
       }
-    });
+    };
+    setFormData(next);
+    setBaselineJson(JSON.stringify(next));
     setIsCreating(true);
   };
 
   const handleStartEdit = (view: SavedView) => {
     setEditingView(view);
-    setFormData({
+    const next = {
       name: view.name,
       description: view.description || '',
       icon: view.icon || 'Filter',
@@ -136,9 +138,16 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
       isPinned: !!view.isPinned,
       targetTab: view.targetTab || 'all',
       filter: { ...view.filter }
-    });
+    };
+    setFormData(next);
+    setBaselineJson(JSON.stringify(next));
     setIsCreating(true);
   };
+
+  const dirty = isCreating && JSON.stringify(formData) !== baselineJson;
+  const requestClose = useGuardedClose(dirty, 'saved view', onClose, isOpen);
+  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(requestClose, isOpen);
+  const cancelEditingView = useGuardedClose(dirty, 'saved view', () => setIsCreating(false), false);
 
   const handleSaveForm = () => {
     if (!formData.name.trim()) {
@@ -211,7 +220,8 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
           </div>
 
           <button
-            onClick={onClose}
+            type="button"
+            onClick={requestClose}
             className="p-2 text-[var(--muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--line)] transition-colors cursor-pointer"
            aria-label="Close saved views dialog">
             <X aria-hidden="true" size={18} />
@@ -261,7 +271,8 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                   {editingView ? `Edit View: ${editingView.name}` : 'Create New Saved View'}
                 </h3>
                 <button
-                  onClick={() => setIsCreating(false)}
+                  type="button"
+                  onClick={cancelEditingView}
                   className="text-xs text-[var(--muted)] hover:text-[var(--text)]"
                 >
                   Cancel
@@ -680,7 +691,8 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
           </div>
 
           <button
-            onClick={onClose}
+            type="button"
+            onClick={requestClose}
             className="px-4 py-1.5 font-semibold bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl hover:bg-[var(--line)]/50 transition-all cursor-pointer"
            aria-label="Close">
             Close

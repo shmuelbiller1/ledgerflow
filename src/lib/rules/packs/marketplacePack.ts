@@ -11,7 +11,7 @@
  * tax (most now do), the caller adds the local pack's result only after confirming that — the pack
  * says which states these are in its own notes, and never silently adds local tax on top.
  */
-import { US_MARKETPLACE_FACILITATORS, US_MARKETPLACE_ROW_LIMITS } from '../../tax/usMarketplaceFacilitator';
+import { US_MARKETPLACE_FACILITATORS, US_MARKETPLACE_ROW_LIMITS, type MarketplaceFacilitatorRow } from '../../tax/usMarketplaceFacilitator';
 import type { Rule } from '../rules';
 import { usSalesTaxPack } from './usSalesTaxPack';
 import { rateRule, slug, type MarketplaceEffect, type TaxRulePack, type UnmappedRow } from './shared';
@@ -23,8 +23,12 @@ function stateRateTargets(state: string): string[] {
     .map(rule => rule.id);
 }
 
-export function marketplaceChannelPack(): TaxRulePack {
-  const rules: Array<Rule<MarketplaceEffect>> = US_MARKETPLACE_FACILITATORS.map(row => {
+/** The shipped table's channel rules; `rows` and `limits` are only ever another table in a test (an ended row, a row with no note). */
+export function marketplaceChannelPack(
+  rows: readonly MarketplaceFacilitatorRow[] = US_MARKETPLACE_FACILITATORS,
+  limits: ReadonlyArray<{ state: string; stateName: string; reason: string }> = US_MARKETPLACE_ROW_LIMITS,
+): TaxRulePack {
+  const rules: Array<Rule<MarketplaceEffect>> = rows.map(row => {
     const targets = stateRateTargets(row.state);
     return rateRule<MarketplaceEffect>({
       id: `us-marketplace-${slug(row.state)}-${slug(row.validFrom)}`,
@@ -50,11 +54,10 @@ export function marketplaceChannelPack(): TaxRulePack {
         url: row.source,
         retrieved: row.checked,
       },
-      status: 'calculation',
     });
   });
 
-  const unmapped: UnmappedRow[] = US_MARKETPLACE_ROW_LIMITS.map(row => ({
+  const unmapped: UnmappedRow[] = limits.map(row => ({
     row: `${row.state} (${row.stateName})`,
     reason: row.reason,
   }));
@@ -68,7 +71,7 @@ export function marketplaceChannelPack(): TaxRulePack {
 }
 
 /** The rule id a state's channel exclusion has on a date, for screens that explain a line. */
-export function marketplaceRuleId(state: string, date: string): string | undefined {
-  const row = US_MARKETPLACE_FACILITATORS.find(r => r.state === state.toUpperCase() && r.validFrom <= date && (!r.validTo || date <= r.validTo));
+export function marketplaceRuleId(state: string, date: string, rows: readonly MarketplaceFacilitatorRow[] = US_MARKETPLACE_FACILITATORS): string | undefined {
+  const row = rows.find(r => r.state === state.toUpperCase() && r.validFrom <= date && (!r.validTo || date <= r.validTo));
   return row ? `us-marketplace-${slug(row.state)}-${slug(row.validFrom)}` : undefined;
 }

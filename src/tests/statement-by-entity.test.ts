@@ -264,3 +264,30 @@ test('A-72 review: a document split between two entities is in no single-entity 
   const whole = computeStatement(customer, [...invoices, split], [], pay, '2026-01-01', '2026-04-30', 'customer');
   assert.equal(whole.endingBalanceCents, 194000);
 });
+
+test('#1293 audit S1: what a statement leaves out is in the books\' currency, each payment at its own rate', () => {
+  // USD books; a yen payment of ¥100,000 at 0.0067 (= 670.00 dollars), all of it applied to Entity B's invoice
+  const yen = { id: 'PAY-JPY', contactId: 'C1', direction: 'received', status: 'posted', date: '2026-04-27', amountCents: 100_000,
+    currency: 'JPY', exchangeRate: 0.0067, allocations: [{ documentId: 'INV-B', documentType: 'invoice', amountCents: 100_000 }] } as unknown as Payment;
+  const a = scopeStatementDocuments({ invoices, bills: [], payments: [yen], credits: [] }, 'Entity A', 'world', { homeCurrency: 'USD' });
+  assert.equal(a.allocatedElsewhereCents, 67_000, 'reported as 670.00 dollars, not ¥100,000 read as 1,000.00 dollars');
+  assert.equal(a.paymentsWithoutScopeCents, 67_000);
+  // a payment in the books' own currency is unchanged, and lower-case codes are the same currency
+  const usd = { ...yen, id: 'PAY-USD', currency: 'usd', exchangeRate: 1 } as unknown as Payment;
+  assert.equal(scopeStatementDocuments({ invoices, bills: [], payments: [usd], credits: [] }, 'Entity A', 'world', { homeCurrency: 'USD' }).allocatedElsewhereCents, 100_000);
+  // money on account in yen, nothing applied: unapplied in dollars too
+  const onAccount = { ...yen, id: 'PAY-JPY2', allocations: [] } as unknown as Payment;
+  assert.equal(scopeStatementDocuments({ invoices, bills: [], payments: [onAccount], credits: [] }, 'Entity A', 'world', { homeCurrency: 'USD' }).unappliedCents, 67_000);
+  // no books' currency given: amounts are as stored, as before
+  assert.equal(scopeStatementDocuments({ invoices, bills: [], payments: [yen], credits: [] }, 'Entity A').allocatedElsewhereCents, 100_000);
+});
+
+test('#1300 audit: a three-decimal payment currency is scaled to the books\' two decimals', () => {
+  // USD books; 1.000 KWD (1,000 fils) at 3.25 = 3.25 dollars = 325 cents, not 3,250
+  const kwd = { id: 'PAY-KWD', contactId: 'C1', direction: 'received', status: 'posted', date: '2026-04-27', amountCents: 1_000,
+    currency: 'KWD', exchangeRate: 3.25, allocations: [{ documentId: 'INV-B', documentType: 'invoice', amountCents: 1_000 }] } as unknown as Payment;
+  assert.equal(scopeStatementDocuments({ invoices, bills: [], payments: [kwd], credits: [] }, 'Entity A', 'world', { homeCurrency: 'USD' }).allocatedElsewhereCents, 325);
+  // and dollars into KWD books: $3.25 at 0.3077 = 1.000 KWD (to the fils)
+  const usd = { ...kwd, id: 'PAY-USD', currency: 'USD', amountCents: 325, exchangeRate: 1 / 3.25, allocations: [{ documentId: 'INV-B', documentType: 'invoice', amountCents: 325 }] } as unknown as Payment;
+  assert.equal(scopeStatementDocuments({ invoices, bills: [], payments: [usd], credits: [] }, 'Entity A', 'world', { homeCurrency: 'KWD' }).allocatedElsewhereCents, 1_000);
+});

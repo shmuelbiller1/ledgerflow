@@ -1,6 +1,7 @@
-import { useDialog } from '../../hooks/useDialog';
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import React, { useState, useMemo } from 'react'
+import React, { useEffect, useState, useMemo } from 'react'
 import { GroupedRowTable } from '../ui/RowTable';
 import { User } from '../../lib/db/auth';
 import { ChartAccount, TaxRate } from '../../types';
@@ -60,17 +61,29 @@ const fieldClass = 'w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)]
  * (taxed, zero-rated, exempt, reverse charge, out of scope). `rate` keeps the total as a fraction
  * for older screens.
  */
-function TaxRateForm({ initial, onSave, onCancel }: { initial: TaxRate | null; onSave: (data: Partial<TaxRate>) => Promise<void>; onCancel: () => void }) {
+function TaxRateForm({ initial, onSave, onCancel, onDirtyChange }: { initial: TaxRate | null; onSave: (data: Partial<TaxRate>) => Promise<void>; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void }) {
+  const initialParts = useMemo<TaxComponent[]>(
+    () => (initial?.components?.length ? initial.components : [{ name: initial?.name || 'Tax', rate: Math.round((initial?.rate ?? 0) * 100 * 1000) / 1000 }]),
+    [initial],
+  );
   const [name, setName] = useState(initial?.name || '');
   const [type, setType] = useState<TaxRate['type']>(initial?.type || 'Sales');
   const [treatment, setTreatment] = useState<TaxTreatment>(initial?.treatment || 'standard');
   const [appliesTo, setAppliesTo] = useState<NonNullable<TaxRate['appliesTo']>>(initial?.appliesTo || 'both');
   const [parts, setParts] = useState<Array<TaxComponent & { key: string }>>(() =>
-    (initial?.components?.length ? initial.components : [{ name: initial?.name || 'Tax', rate: Math.round((initial?.rate ?? 0) * 100 * 1000) / 1000 }])
-      .map(c => ({ ...c, key: crypto.randomUUID() })));
+    initialParts.map(c => ({ ...c, key: crypto.randomUUID() })));
   const setPart = (key: string, patch: Partial<TaxComponent>) => setParts(ps => ps.map(p => (p.key === key ? { ...p, ...patch } : p)));
   const clean = parts.filter(p => p.name.trim() && p.rate >= 0).map(({ key: _key, ...p }) => ({ ...p, name: p.name.trim() }));
   const total = effectiveRate(clean);
+  const dirty =
+    name !== (initial?.name || '') ||
+    type !== (initial?.type || 'Sales') ||
+    treatment !== (initial?.treatment || 'standard') ||
+    appliesTo !== (initial?.appliesTo || 'both') ||
+    JSON.stringify(parts.map(({ key: _key, ...p }) => p)) !== JSON.stringify(initialParts);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   return (
     <form
@@ -158,7 +171,7 @@ interface TaxManagerProps {
   onDeleteTaxRate?: (id: string) => Promise<void>;
 }
 
-export default function TaxManager({ 
+function TaxManager({
   user: _user,
   workspaceId: _workspaceId = 'default',
   accounts: accountsProp,
@@ -194,7 +207,17 @@ export default function TaxManager({
   
   const [selectedYear, setSelectedYear] = useState(workspaceYearMonth().year);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { dialogProps: taxDialogProps } = useDialog(() => setIsModalOpen(false), isModalOpen);
+  const [taxFormDirty, setTaxFormDirty] = useState(false);
+  const requestCloseTaxModal = useGuardedClose(
+    isModalOpen && taxFormDirty,
+    'tax rate',
+    () => {
+      setTaxFormDirty(false);
+      setIsModalOpen(false);
+    },
+    isModalOpen,
+  );
+  const { dialogProps: taxDialogProps } = useDialog(requestCloseTaxModal, isModalOpen);
   const [editingRate, setEditingRate] = useState<TaxRate | null>(null);
   const [activeTab, setActiveTab] = useState<'rates' | 'contractors' | 'reporting'>('rates');
   const [includeSE, setIncludeSE] = useState(false);
@@ -493,7 +516,7 @@ export default function TaxManager({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setIsModalOpen(false)}
+              onClick={requestCloseTaxModal}
               className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
             />
             <motion.div
@@ -504,16 +527,18 @@ export default function TaxManager({
             >
               <div className="flex items-center justify-between mb-6">
                  <h2 id="tax-rate-form-title" className="text-xl font-bold text-[var(--text)]">{editingRate ? 'Edit tax' : 'New tax'}</h2>
-                 <button type="button" aria-label="Close" onClick={() => setIsModalOpen(false)} className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--muted)] border border-[var(--line)]">
+                 <button type="button" aria-label="Close" onClick={requestCloseTaxModal} className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--muted)] border border-[var(--line)]">
                     <Plus size={20} className="rotate-45" aria-hidden="true" />
                  </button>
               </div>
               <TaxRateForm
                 initial={editingRate}
-                onCancel={() => setIsModalOpen(false)}
+                onDirtyChange={setTaxFormDirty}
+                onCancel={requestCloseTaxModal}
                 onSave={async (data) => {
                   if (editingRate) await onUpdateTaxRate(editingRate.id, data);
                   else await onAddTaxRate(data);
+                  setTaxFormDirty(false);
                   setIsModalOpen(false);
                 }}
               />
@@ -523,4 +548,9 @@ export default function TaxManager({
       </AnimatePresence>
     </div>
   );
+}
+
+
+export default function TaxManagerScreen(props: TaxManagerProps) {
+  return <LinkedRecordBoundary types={['taxRate']}><TaxManager {...props} /></LinkedRecordBoundary>;
 }

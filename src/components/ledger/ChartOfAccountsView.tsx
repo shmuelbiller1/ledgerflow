@@ -21,6 +21,8 @@ import { isIncomeAccount } from '../../lib/accountUtils';
 import { saveChartAccount } from '../../lib/recordWrites';
 import { useReportText } from '../reporting/useReportText';
 import { useScopedRecord } from '../../hooks/useScopedRecord';
+import { useGuestSessionKey } from '../../hooks/useGuestSessionKey';
+import { workspaceActor } from '../../lib/guestActor';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -64,7 +66,8 @@ interface ChartOfAccountsViewProps {
 export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm, formatCurrency, onDrillDown, onDeleteAccount, onAddAccount }: ChartOfAccountsViewProps) {
   const requestedAccount = useUIStore(s => s.focusRecord?.type === 'account' ? s.focusRecord.id : null);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const actor = useAuthStore(s => s.user?.uid || '');
+  const actor = useAuthStore(s => workspaceActor(s)?.uid || '');
+  const guestKey = useGuestSessionKey();
   const guest = useAuthStore(s => s.isGuest && !s.user);
   const loadedWorkspace = useDataNeedsStore(s => s.loadedWorkspaceId);
   const loaded = useDataNeedsStore(s => s.loaded.accounts);
@@ -77,7 +80,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
     [allAccounts, requestedAccount, current, workspaceId, loaded, guest, failed]);
   const listedAccount = requestedAccount ? accounts.find(a => a.id === requestedAccount) : undefined;
   const direct = useScopedRecord<ChartAccount>({ enabled: Boolean(requestedAccount && current && loaded && !failed && capped && !listedAccount),
-    collection: 'chartAccounts', id: requestedAccount || '', workspaceId, sessionKey: guest ? 'guest' : actor });
+    collection: 'chartAccounts', id: requestedAccount || '', workspaceId, sessionKey: JSON.stringify([actor, guest ? guestKey : null]) });
   const reportText = useReportText();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [showOptionsId, setShowOptionsId] = useState<string | null>(null);
@@ -109,7 +112,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
     [listed, expandedIds]
   );
   const revealedAccount = React.useRef<string | null>(null);
-  const revealKey = requestedAccount ? JSON.stringify([workspaceId, actor, guest, requestedAccount]) : null;
+  const revealKey = requestedAccount ? JSON.stringify([workspaceId, actor, guest, guestKey, requestedAccount]) : null;
   React.useEffect(() => {
     if (!requestedAccount || !revealKey) { revealedAccount.current = null; return; }
     if (revealedAccount.current === revealKey) return;

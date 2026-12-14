@@ -1,6 +1,7 @@
 import { TransactionLine, Transaction, DimensionDefinition, SplitAllocation, DimensionNode } from '../types';
 import { byCodeUnit } from './codeUnitOrder';
 import { bracketDimensions } from './textShape';
+import { lineLabel } from './canonicalLineDimensions';
 
 export const DEFAULT_WORKSPACE_DIMENSIONS: DimensionDefinition[] = [
   { id: 'category', name: 'Category', systemDefault: true, sortOrder: 0 },
@@ -76,6 +77,49 @@ export function resolveDimensionLabel(
   }
 
   return storedValue;
+}
+
+/**
+ * ARCH-2: a line's value for one label as people read it: the map first (an old row's legacy field otherwise),
+ * a node id shown as its node's name. Since ARCH-2 step 1 the ledger door stores the map's node id in the legacy
+ * fields too, so `line.class` can hold "C1" where the screen should say "Retail".
+ */
+export function lineLabelText(line: Pick<TransactionLine, 'class' | 'location' | 'project' | 'department' | 'dimensions'>, dimensionId: string, nodes?: readonly DimensionNode[]): string | undefined {
+  const stored = lineLabel(line, dimensionId);
+  return stored === undefined ? undefined : labelName(nodes, dimensionId, stored);
+}
+
+/**
+ * resolveDimensionLabel remembered per node list: the list, its search, filters and sort ask for the same few values
+ * once per line and keystroke, and each answer scans every node. A node list is replaced, never changed in place.
+ */
+const labelNames = new WeakMap<readonly DimensionNode[], Map<string, string>>();
+function labelName(nodes: readonly DimensionNode[] | undefined, dimensionId: string, stored: string): string {
+  if (!nodes || nodes.length === 0) return resolveDimensionLabel(undefined, dimensionId, stored);
+  let names = labelNames.get(nodes);
+  if (!names) { names = new Map(); labelNames.set(nodes, names); }
+  const key = `${dimensionId}\u0000${stored}`;
+  let name = names.get(key);
+  if (name === undefined) { name = resolveDimensionLabel(nodes as DimensionNode[], dimensionId, stored); names.set(key, name); }
+  return name;
+}
+
+/**
+ * ARCH-2: whether a line's label for one dimension is one of `values`, compared by the name people read and by the
+ * stored value, so a filter saved with either still matches.
+ */
+export function lineLabelIsOneOf(line: Pick<TransactionLine, 'class' | 'location' | 'project' | 'department' | 'dimensions'>, dimensionId: string, values: readonly string[], nodes?: readonly DimensionNode[]): boolean {
+  const stored = lineLabel(line, dimensionId);
+  if (stored === undefined) return false;
+  return values.includes(stored) || values.includes(labelName(nodes, dimensionId, stored));
+}
+
+/** ARCH-2: the line with one label set through its map (a known node's name becomes its id), or removed when empty or "Unassigned". */
+export function withLineLabel(line: TransactionLine, dimensionId: 'class' | 'location' | 'project' | 'department', value: string, nodes?: readonly DimensionNode[]): TransactionLine {
+  const text = value.trim();
+  if (text && text !== 'Unassigned') return setLineDimension(line, dimensionId, text, nodes as DimensionNode[] | undefined);
+  const { [dimensionId]: _dropped, ...rest } = line.dimensions || {};
+  return { ...line, [dimensionId]: undefined, dimensions: rest };
 }
 
 /**

@@ -204,6 +204,39 @@ test('a draft pull request runs the quick tier: no time-zone, currency or full b
   assert.ok(runs([M('src/App.tsx')], undefined).has('timezones'));
 });
 
+test('a push that only merged main keeps everything but the five browser shards', () => {
+  const runs = (files, tier) => new Set(planJobs(applyTier(classifyChangedPaths(files), tier))
+    .filter(step => step.runs).flatMap(step => step.jobs));
+  const merged = runs([M('src/App.tsx')], 'merge');
+  for (const job of ['validate', 'unit', 'unit_gate', 'build', 'timezones', 'currencies', 'e2e']) assert.ok(merged.has(job), job);
+  for (const job of ['e2e_shards', 'e2e_targeted', 'security_cross_engine']) assert.ok(!merged.has(job), job);
+  const withSpec = applyTier(classifyChangedPaths([M('src/App.tsx'), M('e2e/reports.spec.ts')]), 'merge');
+  assert.equal(withSpec.tier, 'full', 'the time-zone and currency runs still need tier=full');
+  assert.equal(withSpec.browser_mode, 'targeted');
+  assert.deepEqual(withSpec.targeted_specs, ['e2e/reports.spec.ts']);
+  // a docs-only or spec-only change is decided as before
+  assert.deepEqual(applyTier(classifyChangedPaths([M('docs/PLAN.md')]), 'merge').docs_only, true);
+});
+
+test('the workflow names a merge of main only when it is safe, and falls back to the full tier', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const step = workflow.slice(workflow.indexOf('      - id: mergeonly'), workflow.indexOf('      - id: diff'));
+  assert.match(step, /if: \$\{\{ github\.event_name == 'pull_request' && github\.event\.action == 'synchronize' && !github\.event\.pull_request\.draft \}\}/);
+  assert.match(step, /continue-on-error: true/);
+  // a two-parent merge whose first parent is the previous head and whose other parent is in main
+  assert.match(step, /\[ "\$P1" != "\$BEFORE" \]/);
+  assert.match(step, /git rev-parse --verify -q "\$HEAD\^3"/);
+  assert.match(step, /git merge-base --is-ancestor "\$P2" "\$BASE"/);
+  // that touched only files main changed
+  assert.match(step, /\[ -z "\$EXTRA" \] \|\| \{/);
+  // and whose previous head passed all five browser shards in its newest finished run
+  assert.match(step, /head_sha=\$BEFORE&event=pull_request&status=completed/);
+  assert.match(step, /\[ "\$SHARDS" = 5 \] \|\|/);
+  // the only way to the merge tier is the last line
+  assert.equal((step.match(/tier=merge/g) || []).length, 1);
+  assert.match(workflow, /^  changes:\n(?:.*\n)*? {4}permissions:\n {6}contents: read\n {6}actions: read$/m);
+});
+
 test('the CLI reads CI_TIER for the quick tier', () => {
   const cli = new URL('./ci-change-scope.mjs', import.meta.url);
   const run = spawnSync(process.execPath, [cli.pathname], { input: 'M\0src/App.tsx\0M\0e2e/a.spec.ts\0', encoding: 'utf8', env: { ...process.env, CI_TIER: 'quick' } });
@@ -214,7 +247,7 @@ test('the CLI reads CI_TIER for the quick tier', () => {
 test('the workflow wires the tier: drafts are quick, and marking ready starts the full run', () => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.match(workflow, /pull_request:\n(?:\s+#.*\n)*\s+types: \[opened, synchronize, reopened, ready_for_review\]/);
-  assert.match(workflow, /CI_TIER: \$\{\{ github\.event\.pull_request\.draft && 'quick' \|\| 'full' \}\}/);
+  assert.match(workflow, /CI_TIER: \$\{\{ github\.event\.pull_request\.draft && 'quick' \|\| \(steps\.mergeonly\.outputs\.tier == 'merge' && 'merge'\) \|\| 'full' \}\}/);
   for (const job of ['timezones', 'currencies']) {
     const block = workflow.split(new RegExp(`^  ${job}:$`, 'm'))[1].split(/^ {2}[a-z_]+:$/m)[0];
     assert.match(block, /needs\.changes\.outputs\.tier == 'full'/, `${job} waits for the full tier`);

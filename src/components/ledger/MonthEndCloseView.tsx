@@ -28,6 +28,7 @@ import ClosingBalanceCheck from './ClosingBalanceCheck';
 import CloseStepsEditor from './CloseStepsEditor';
 import CloseJourneyPanel from './CloseJourneyPanel';
 import PeriodClosingPanel from './PeriodClosingPanel';
+import GroupCloseStatus from './GroupCloseStatus';
 import { closeStepItems } from '../../lib/closeSteps';
 import { closePackageSheets } from '../../lib/closePackage';
 import { computeNoTouchRate } from '../../lib/practiceAutomation';
@@ -503,6 +504,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
 
         {/* EG-3: the closing document of each closed year, every version, read-only and printable */}
         <PeriodClosingPanel key={`${workspace?.lockDate || ''}`} workspaceId={workspaceId} currency={workspace?.currency} onOpenMonth={chooseMonth} />
+        <GroupCloseStatus workspaceId={workspaceId} month={month} />
 
         {/* CA-06: a closed month's balances now, against the snapshot taken when it was closed */}
         {state !== 'open' && (

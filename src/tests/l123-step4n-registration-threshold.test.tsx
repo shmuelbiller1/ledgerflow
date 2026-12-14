@@ -79,6 +79,23 @@ describe('L-123 step 4n: registration threshold watch (no database)', () => {
     assert.ok(asked.some(u => u.includes(`/api/v1/balances/registration-threshold?workspaceId=${ws}&from=2025-01-01&to=${asOf}&entity=world&activity=activity`)), asked.join('\n'));
   });
 
+  test('ARCH-3 screen: a country in Settings → Facts from 2 March counts only S2 and shows S1 as not counted', async () => {
+    // no tax-profile country; the fact starts 2026-03-02, so S1 (1 March, ₪120,000.00) is not counted and S2 (₪2,833.00) is
+    const factSources = { labels: { 'world:E1': [{ attribute: 'country', value: 'IL', validFrom: '2026-03-02', evidence: { kind: 'declared' } }] } };
+    useAuthStore.setState({ workspaces: [{ ...workspace, taxProfiles: undefined, factSources } as Workspace] });
+    useLedgerStore.setState({ accounts: [sales(ws)], transactions: entries(ws), dimensionNodes: nodes(ws), truncatedCollections: {} } as never);
+    globalThis.fetch = (async () => { throw new Error('the loaded entries cover the windows: no server call'); }) as typeof fetch;
+    render(<RegistrationThresholdWatchReportView endDate={asOf} />);
+    const note = await waitFor(() => {
+      const found = document.querySelector('[data-not-counted]');
+      assert.ok(found, document.body.textContent!);
+      return found;
+    }, { timeout: 5000 });
+    assert.match(note.textContent || '', /Not counted:.*120,000\.00.*on days the entity’s facts did not meet this rule/);
+    assert.match(document.body.textContent || '', /2,833\.00/);
+    assert.equal(screen.queryByText(/No country fact is set/), null);
+  });
+
 });
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -98,5 +115,18 @@ describe('L-123 step 4n: GET /api/v1/balances/registration-threshold', { skip: !
     assert.equal(r.body.entriesRead, 3);
     assert.equal((await get({ ...q, from: '2026-01-01' })).status, 400, 'not the window start');
     assert.equal((await get(q, 'stranger')).status, 403);
+  });
+
+  test('ARCH-3: the route reads Settings → Facts and counts a sale only from the day the entity’s country starts', async () => {
+    const factSources = { labels: { 'world:E1': [{ attribute: 'country', value: 'IL', validFrom: '2026-03-02', evidence: { kind: 'declared' } }] } };
+    await api.db().collection('workspaces').doc(ws).update({ taxProfiles: null, factSources });
+    try {
+      const r = await get({ from: '2025-01-01', to: asOf, entity: 'world', activity: 'activity' });
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      assert.deepEqual(r.body.report.rows.map(row => [row.salesCents, row.notCountedCents, row.result]), [[283_300, 12_000_000, 'below']]);
+      assert.deepEqual(r.body.report.entitiesMissingCountry, []);
+    } finally {
+      await api.db().collection('workspaces').doc(ws).update({ taxProfiles, factSources: null });
+    }
   });
 });

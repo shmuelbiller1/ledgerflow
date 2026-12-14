@@ -114,6 +114,8 @@ describe('.vercelignore deployment context boundary', () => {
       'scripts/generate-commands.ts',
       // The compatibility seed is a required generator input, not generated output.
       'scripts/command-fragment-ids.json',
+      // G-22: vite.config.ts imports it to write screen-text-coverage.json beside the app.
+      'scripts/screen-text-coverage.ts',
       'src/server/commands/defaultRegistry.ts',
       'src/server/services/assistantToolDefinitions.ts',
       // The generator compiles this Markdown into the shipped assistant prompt.
@@ -510,9 +512,11 @@ describe('.vercelignore deployment context boundary', () => {
 
     // 9 Dec (#1277, owner sign-off): C-99's runtime code (~35 KB) took the context past 20 MiB with
     // nothing non-runtime left to cut (owner, 8 Dec: cut first, raise only when there is no good cut).
+    // Owner-approved internal safety ceiling (10 Dec), not a Vercel provider limit.
+    console.log(`Filtered deployment context: ${(keptBytes / 1048576).toFixed(2)} / 30 MiB`);
     assert.ok(
-      keptBytes < 21 * 1024 * 1024,
-      `Expected filtered Vercel context < 21 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
+      keptBytes < 30 * 1024 * 1024,
+      `Expected filtered Vercel context < 30 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
     );
   });
 

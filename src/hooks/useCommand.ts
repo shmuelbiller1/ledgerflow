@@ -86,8 +86,12 @@ export function offeredSteps(name: RegisteredCommandName | string): OfferedStep[
     : []));
 }
 
-export function useCommand<T = Record<string, unknown>>(name: RegisteredCommandName | string): UseCommandResult<T> {
+export function useCommand<T = Record<string, unknown>>(
+  name: RegisteredCommandName | string,
+  options?: { timeoutMs?: number },
+): UseCommandResult<T> {
   const entry = useMemo(() => entryFor(name), [name]);
+  const timeoutMs = options?.timeoutMs;
   // The route needs the workspace in the envelope (or embedded in the input, or on a developer key).
   // A screen should never have to think about that, so the hook sends the one the session is in; an
   // input that carries its own workspaceId wins, because some commands act on a named workspace.
@@ -97,6 +101,10 @@ export function useCommand<T = Record<string, unknown>>(name: RegisteredCommandN
   // A ref, not the state value: two presses in the same tick both read `saving === false` from the
   // closure and both send. The ref is set before the first await, so the second press sees it.
   const inFlight = useRef(false);
+  // #1316 H3: the key of a press whose answer never came back (a timeout, a dropped connection). The server may still
+  // have committed it, so pressing again with the same input re-sends the same key and the server replays the stored
+  // answer instead of running the command a second time. Any other input is a new intent with a new key.
+  const unanswered = useRef<{ request: string; key: string } | null>(null);
   const [refusal, setRefusal] = useState<CommandRefusal | null>(null);
   const [result, setResult] = useState<T | null>(null);
 
@@ -119,46 +127,66 @@ export function useCommand<T = Record<string, unknown>>(name: RegisteredCommandN
     inFlight.current = true;
     setSaving(true);
     setRefusal(null);
+    let request = '';
+    let key = '';
     try {
       const workspaceId = typeof input.workspaceId === 'string' && input.workspaceId
         ? input.workspaceId
         : sessionWorkspaceId || undefined;
       // PREV-1: one idempotency key per press, as `commandTransport` sends for the same route, so a request
-      // re-sent on the way (a proxy, a reconnect) is recorded once; the next press is a new intent and a new key.
+      // re-sent on the way (a proxy, a reconnect) is recorded once; the next press is a new intent and a new key —
+      // except the retry of a press that got no answer (H3 above).
+      const body = workspaceId ? { workspaceId, input } : { input };
+      request = JSON.stringify([entry.runPath, body]);
+      key = unanswered.current?.request === request ? unanswered.current.key : crypto.randomUUID().replaceAll('-', '');
+      unanswered.current = null;
       const answer = await runCommand<T>({
         path: entry.runPath,
         method: 'POST',
-        headers: { 'Idempotency-Key': crypto.randomUUID().replaceAll('-', '') },
-        body: workspaceId ? { workspaceId, input } : { input },
+        headers: { 'Idempotency-Key': key },
+        body,
+        timeoutMs,
       });
       setResult(answer);
       return answer;
     } catch (error) {
       const served = error instanceof ServerCommandError;
+      // no answer, or a 2xx whose answer could not be read: the command may have run (a 2xx: it did), so keep the key.
+      // Any 2xx counts, not only `accepted`: the transport marks a body that stopped mid-read (`res.text()` rejected)
+      // as not accepted, though the server had already answered 2xx (#1328 review).
+      const timedOut = served && (error.body as { code?: string } | undefined)?.code === 'REQUEST_TIMEOUT';
+      const answered2xx = served && (error.accepted || (error.status >= 200 && error.status < 300));
+      if ((!served || timedOut || answered2xx) && request && key) unanswered.current = { request, key };
       // A failure that never reached the route is not the command refusing: the browser's own
       // "Failed to fetch" tells a person nothing about what to do, so it gets its own sentence.
       if (!served) {
         setRefusal({
           message: 'The app could not reach the server. Check the connection, then try again.',
-          next: 'Nothing was saved. Try again once you are back online.',
+          next: 'Try again once you are back online. Pressing again with the same details will not save it twice.',
         });
         return null;
       }
       const code = typeof (error.body as { code?: string } | undefined)?.code === 'string'
         ? (error.body as { code: string }).code
         : undefined;
+      const lang = uiLanguageNow();
       setRefusal({
         code,
-        message: commandErrorMessage(error, uiLanguageNow()),
-        // the command's own offered next step for this refusal code
-        next: refusalSentence(entry, code),
+        message: commandErrorMessage(error, lang),
+        // the command's own offered next step for this refusal code, or the retry guidance on a timeout
+        next: refusalSentence(entry, code)
+          ?? (code === 'REQUEST_TIMEOUT'
+            ? (lang === 'he'
+              ? 'בדקו את החיבור ונסו שוב: לחיצה חוזרת עם אותם פרטים לא תשמור פעמיים. אם שיניתם משהו, רעננו קודם ובדקו אם זה נשמר.'
+              : 'Check your connection and try again: pressing again with the same details will not save it twice. If you change anything, reload first and check whether it was saved.')
+            : undefined),
       });
       return null;
     } finally {
       inFlight.current = false;
       setSaving(false);
     }
-  }, [entry, role, sessionWorkspaceId]);
+  }, [entry, role, sessionWorkspaceId, timeoutMs]);
 
   // What this command usually leads to, as command names the caller can look up and run. Empty when
   // the command declares none — offering a step nobody declared would be inventing a workflow.

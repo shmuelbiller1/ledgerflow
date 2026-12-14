@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import React, { useMemo, useState } from 'react';
 import { usePagedRows } from '../../hooks/usePagedRows';
@@ -29,7 +30,7 @@ function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   });
 }
 
-export default function PaymentsView() {
+function PaymentsView() {
   const reportText = useReportText();
   const role = useCurrentRole();
   // cheques (BE-13) are printed by the people who can pay bills
@@ -233,4 +234,8 @@ columns={[
       )}
     </div>
   );
+}
+
+export default function PaymentsViewScreen() {
+  return <LinkedRecordBoundary types={['payment']}><PaymentsView /></LinkedRecordBoundary>;
 }

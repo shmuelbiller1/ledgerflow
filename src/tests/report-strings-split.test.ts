@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 import { REPORTS_TRANSLATION_BUNDLE, translateReportString } from '../lib/i18n/reportTranslations';
 import { SHARED_REPORT_STRINGS, translateSharedReportString } from '../lib/i18n/reportTranslationsShared';
 import { MAIN_SCREEN_TRANSLATIONS, translateScreenString } from '../lib/i18n/screenTranslations';
-import { SCREEN_TRANSLATION_TABLE } from '../lib/i18n/allScreenTranslations';
+import { SCREEN_TRANSLATION_TABLE } from './helpers/allScreenTranslations';
 
 /**
  * D-62: the report strings (the largest translation table, ~180 KB gzip) come only with the screens that

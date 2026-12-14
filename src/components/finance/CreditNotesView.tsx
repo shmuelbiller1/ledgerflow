@@ -1,5 +1,6 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -34,7 +35,7 @@ import AttachmentsPanel from '../common/AttachmentsPanel';
 import { returnableBillLines, vendorReturnLines, vendorReturnProblem } from '../../lib/vendorReturns';
 import { useReportText } from '../reporting/useReportText';
 
-export default function CreditNotesView() {
+function CreditNotesView() {
   const reportText = useReportText();
   const [activeTab, setActiveTab] = useState<'customer' | 'vendor'>('customer');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -85,7 +86,8 @@ export default function CreditNotesView() {
   const [sentBack, setSentBack] = useState<Record<number, string>>({});
   const [amountStr, setAmountStr] = useState('');
   const [reason, setReason] = useState('');
-  const [dateStr, setDateStr] = useState(getLocalDateISO(new Date()));
+  const [dateStr, setDateStr] = useState(() => getLocalDateISO(new Date()));
+  const [baseDateStr] = useState(dateStr);
   const [saving, setSaving] = useState(false);
   // one save at a time (a double click made two credit notes)
   const once = (save: (e: React.FormEvent) => Promise<void>) => async (e: React.FormEvent) => {
@@ -204,13 +206,27 @@ export default function CreditNotesView() {
     setSentBack({});
     setAmountStr('');
     setReason('');
+    setDateStr(baseDateStr);
     setShowCreateModal(false);
   };
 
-  const closeCreateModal = () => {
-    dismissSaveFailure();
-    setShowCreateModal(false);
-  };
+  const createDirty = Boolean(
+    customerId ||
+    vendorId ||
+    invoiceId ||
+    billId ||
+    amountStr.trim() ||
+    reason.trim() ||
+    dateStr !== baseDateStr ||
+    Object.values(returned).some(v => v.trim() !== '') ||
+    Object.values(sentBack).some(v => v.trim() !== ''),
+  );
+  const closeCreateModal = useGuardedClose(
+    createDirty,
+    activeTab === 'customer' ? 'credit note' : 'vendor credit',
+    resetForm,
+    showCreateModal,
+  );
 
   const { dialogProps, titleId } = useDialog(closeCreateModal, showCreateModal);
 
@@ -593,4 +609,8 @@ columns={[
       )}
     </div>
   );
+}
+
+export default function CreditNotesViewScreen() {
+  return <LinkedRecordBoundary types={['creditNote', 'vendorCredit']}><CreditNotesView /></LinkedRecordBoundary>;
 }

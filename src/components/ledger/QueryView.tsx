@@ -1,4 +1,4 @@
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useState, useMemo } from 'react';
 import { useSavedViewsStore, SavedViewFilter } from '../../stores/useSavedViewsStore';
 import { getAbsoluteTotal } from '../../lib/txFilters';
@@ -48,7 +48,16 @@ export default function QueryView() {
   }
   const [savedQueryName, setSavedQueryName] = useState('');
   const [showSaveModal, setShowSaveModal] = useState(false);
-  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(() => setShowSaveModal(false), showSaveModal);
+  const closeSaveModal = useGuardedClose(
+    Boolean(savedQueryName.trim()),
+    'saved query',
+    () => {
+      setShowSaveModal(false);
+      setSavedQueryName('');
+    },
+    showSaveModal,
+  );
+  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(closeSaveModal, showSaveModal);
 
   // L-123 step 5c: the server's matches when the loaded entries are capped (src/lib/entryQuery.ts is the filter)
   const { results: queryResults, source, total } = useServerEntryQuery(queryFilter);
@@ -280,7 +289,7 @@ export default function QueryView() {
             />
             <div className="flex items-center justify-end gap-3">
               <button
-                onClick={() => setShowSaveModal(false)}
+                onClick={closeSaveModal}
                 className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl"
               >
                 Cancel

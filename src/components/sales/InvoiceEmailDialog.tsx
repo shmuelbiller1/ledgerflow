@@ -9,7 +9,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { deliveryLabel, deliveryPhrase, preferredDelivery } from '../../lib/delivery';
 import { approvalDetail, approvalStatus, isApproverRole } from '../../lib/invoiceApproval';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 
 /**
  * Email an invoice or a payment reminder to the customer, and see every email sent for it
@@ -43,10 +43,16 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
   const canSign = isApproverRole(useCurrentRole());
   const [to, setTo] = useState(() => String(invoice.metadata?.sentTo || customer?.email || ''));
   const [template, setTemplate] = useState<'invoice' | 'reminder'>(overdue && invoice.status !== 'pending' ? 'reminder' : 'invoice');
+  const [savedDraft, setSavedDraft] = useState(() => ({
+    to: String(invoice.metadata?.sentTo || customer?.email || ''),
+    template: (overdue && invoice.status !== 'pending' ? 'reminder' : 'invoice') as 'invoice' | 'reminder',
+  }));
   const [log, setLog] = useState<{ key: string; events?: LogEvent[]; error?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
-  const { dialogProps, titleId } = useDialog(onClose);
+  const dirty = to !== savedDraft.to || template !== savedDraft.template;
+  const requestClose = useGuardedClose(dirty, 'email', onClose);
+  const { dialogProps, titleId } = useDialog(requestClose);
   const base = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/emails`;
   const logKey = JSON.stringify([base, invoice.id, uid, version]);
   const events = log?.key === logKey ? log.events : undefined;
@@ -68,6 +74,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
     try {
       const data = await authorized(`${base}/invoices/${encodeURIComponent(invoice.id)}`, { method: 'POST', body: { template, to } });
       toast.success(`${template === 'reminder' ? 'Reminder' : 'Invoice'} emailed to ${data.to}.`);
+      setSavedDraft({ to, template });
       setVersion(v => v + 1);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'The email could not be sent');
@@ -83,7 +90,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
           <h2 id={titleId} className="text-sm font-bold text-[var(--text)] inline-flex items-center gap-2">
             <Mail className="w-4 h-4" aria-hidden="true" /> Email invoice {invoice.number || invoice.id}
           </h2>
-          <button type="button" onClick={onClose} className="p-1 text-[var(--muted)]" aria-label="Close"><X className="w-4 h-4" aria-hidden="true" /></button>
+          <button type="button" onClick={requestClose} className="p-1 text-[var(--muted)]" aria-label="Close"><X className="w-4 h-4" aria-hidden="true" /></button>
         </div>
         <div className="space-y-3 p-4 text-sm">
           <div>

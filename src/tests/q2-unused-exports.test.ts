@@ -17,12 +17,6 @@ const KEPT: Record<string, string> = {
   'src/lib/algorithms/sales-tax-liability.ts:normalizeTaxRate': 'tax lane (AI #4)',
   'src/lib/loanSchedule.ts:paidInstallmentNumbers': 'money lane (AI #1)',
   'src/lib/loans.ts:loanSentence': 'money lane (AI #1)',
-  'src/lib/tax/ilForeignResidentServices.ts:FOREIGN_RESIDENT_SERVICES_CSV_HEADERS': 'tax lane (AI #4)',
-  'src/lib/tax/us1099Preview.ts:US1099_THRESHOLDS': 'read by name by scripts/tax-table-catalog.ts',
-  'src/lib/tax/usMileageRates.ts:mileageRateForYear': 'tax tables (AI #4)',
-  'src/lib/tax/usMileageRates.ts:formatMileageRateUsd': 'tax tables (AI #4)',
-  'src/lib/tax/usNexus.ts:nexusWatchAll': 'tax lane (AI #4)',
-  'src/lib/tax/usProductTaxability.ts:US_PRODUCT_TAXABILITY_CATEGORIES': 'tax tables (AI #4)',
   // the browser db shim mirrors the Firestore API on purpose (localStore.ts)
   // where a data table comes from, kept beside the table
   'src/lib/goldenYearFixtures.ts:GOLDEN_YEAR_SOURCES': 'provenance of the fixture figures',

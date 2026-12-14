@@ -29,7 +29,7 @@ export function useServerRegistrationThreshold(input: Omit<RegistrationThreshold
   }, [workspaceId, accounts, transactions]);
   const loaded = useMemo(() => (input ? registrationThresholdWatch({ ...input, ...own, dimensionNodes }) : null), [input, own, dimensionNodes]);
   const query = useMemo(() => ({ entity: input?.entityDimensionId || '', activity: input?.activityDimensionId || '' }), [input?.entityDimensionId, input?.activityDimensionId]);
-  const extraKey = useMemo(() => JSON.stringify([own.accounts, dimensionNodes, input?.profiles ?? null, input?.baseCurrency ?? '']), [own.accounts, dimensionNodes, input?.profiles, input?.baseCurrency]);
+  const extraKey = useMemo(() => JSON.stringify([own.accounts, dimensionNodes, input?.profiles ?? null, input?.facts ?? null, input?.baseCurrency ?? '']), [own.accounts, dimensionNodes, input?.profiles, input?.facts, input?.baseCurrency]);
   const { report, source } = useServerRangeReport({
     path: 'registration-threshold', from: input ? thresholdWindowStart(input.asOf) : undefined, to: input?.asOf, query, extraKey,
     alsoIncomplete: capped || failed, parse: parseReport, loaded,

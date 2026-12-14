@@ -1,3 +1,4 @@
+import type { ScreenMessage } from './floScreenChat';
 import { runCommand, ServerCommandError, type CommandRequest } from './runCommand';
 
 /**
@@ -17,6 +18,8 @@ export interface FloTurnDeps {
   newId?: () => string;
   /** Called once when the connection dropped and the reply is being fetched. */
   onReconnecting?: () => void;
+  /** The last messages on screen, so Flo can follow the thread when memory is off (never stored). */
+  recent?: ReadonlyArray<ScreenMessage>;
 }
 
 /** How often, and how many times while the tab is active, the reply is asked for (about four minutes). */
@@ -25,7 +28,7 @@ export const RECOVERY_ATTEMPTS = 60;
 
 /** The connection dropped before the answer arrived: no answer at all, or an answer cut off mid-way. */
 export function isDroppedConnection(error: unknown): boolean {
-  if (error instanceof ServerCommandError) return error.accepted;
+  if (error instanceof ServerCommandError) return error.accepted || (error.status === 408 && (error.body as { code?: unknown } | undefined)?.code === 'REQUEST_TIMEOUT_CHECK_FIRST');
   return error instanceof TypeError; // what fetch throws when the network goes away
 }
 
@@ -39,7 +42,7 @@ export async function sendFloTurn<T>(path: string, question: string, deps: FloTu
   const active = deps.active ?? browserActive;
   const turnId = (deps.newId ?? (() => crypto.randomUUID()))();
   try {
-    return await run<T>({ path, method: 'POST', body: { question, turnId } });
+    return await run<T>({ path, method: 'POST', body: { question, turnId, ...(deps.recent?.length ? { recent: deps.recent } : {}) } });
   } catch (error) {
     if (!isDroppedConnection(error)) throw error;
     deps.onReconnecting?.();
@@ -51,7 +54,8 @@ export async function sendFloTurn<T>(path: string, question: string, deps: FloTu
       try {
         return await run<T>({ path: `${path}/${encodeURIComponent(turnId)}` });
       } catch (retryError) {
-        const notReady = retryError instanceof ServerCommandError && retryError.status === 404;
+        const notReady = retryError instanceof ServerCommandError && (retryError.status === 404 ||
+          (retryError.status === 409 && (retryError.body as { code?: unknown } | undefined)?.code === 'TURN_IN_PROGRESS'));
         if (!notReady && !isDroppedConnection(retryError)) throw retryError;
       }
     }

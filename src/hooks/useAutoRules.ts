@@ -225,7 +225,7 @@ export function useAutoRules() {
     setApplyError(null);
     try {
       const workspace = useAuthStore.getState().getCurrentWorkspace();
-      const dry = dryRunRules(rules, transactions, { workspaceId, accounts: useLedgerStore.getState().accounts, currency: workspace?.currency });
+      const dry = dryRunRules(rules, transactions, { workspaceId, accounts: useLedgerStore.getState().accounts, currency: workspace?.currency, nodes: useLedgerStore.getState().dimensionNodes });
       if (dry.errors.length) throw new Error(dry.errors[0].message);
       const byId = new Map(transactions.map(t => [t.id, t]));
       const lastMatches = new Map(dry.matches.map(match => [match.transactionId, match]));

@@ -71,6 +71,19 @@ describe('F-22 server half: requestId echoed in JSON error bodies and surfaced b
       await executeCommand(req, res, '', 'TEST_LEGACY', async () => ({ ok: true }));
     });
 
+    const frozenFailure = Object.freeze({ status: 'error', message: 'Could not read the balances' });
+    app.get('/raw-500-frozen', (_req, res) => {
+      res.status(500).json(frozenFailure);
+    });
+
+    app.get('/raw-500-explicit', (_req, res) => {
+      res.status(500).json({ error: 'Upstream failed', requestId: 'explicit-upstream-id' });
+    });
+
+    app.get('/raw-400-array', (_req, res) => {
+      res.status(400).json(['issue-1', 'issue-2']);
+    });
+
     server = app.listen(0, '127.0.0.1');
     await new Promise<void>(resolve => server.once('listening', resolve));
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -162,5 +175,29 @@ describe('F-22 server half: requestId echoed in JSON error bodies and surfaced b
     assert.equal(responseRequestId(null), undefined);
     assert.equal(responseRequestId({ getHeader: () => ['req-array-01', 'req-array-02'] }), 'req-array-01');
     assert.equal(responseRequestId({ getHeader: () => '   ' }), undefined);
+  });
+
+  test('requestContext attaches requestId to raw res.status(>=400).json object payloads without mutating frozen inputs, arrays, or explicit requestId', async () => {
+    const rawRes = await fetch(`${origin}/raw-500-frozen`, {
+      headers: { 'x-request-id': 'req-raw-balance-500' },
+    });
+    assert.equal(rawRes.status, 500);
+    assert.equal(rawRes.headers.get('x-request-id'), 'req-raw-balance-500');
+    const rawBody = (await rawRes.json()) as { status: string; message: string; requestId?: string };
+    assert.equal(rawBody.message, 'Could not read the balances');
+    assert.equal(rawBody.requestId, 'req-raw-balance-500');
+
+    const explicitRes = await fetch(`${origin}/raw-500-explicit`, {
+      headers: { 'x-request-id': 'req-outer-trace-01' },
+    });
+    assert.equal(explicitRes.status, 500);
+    const explicitBody = (await explicitRes.json()) as { error: string; requestId?: string };
+    assert.equal(explicitBody.requestId, 'explicit-upstream-id', 'existing requestId in body is preserved');
+
+    const arrRes = await fetch(`${origin}/raw-400-array`, {
+      headers: { 'x-request-id': 'req-arr-400' },
+    });
+    assert.equal(arrRes.status, 400);
+    assert.deepEqual(await arrRes.json(), ['issue-1', 'issue-2']);
   });
 });

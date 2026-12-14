@@ -130,8 +130,8 @@ export const UK_VAT_SCHEME_THRESHOLDS: UkSchemeThresholdRow[] = [
 ];
 
 /** The category row for a slug, on a date (the percentages have one dated generation today). */
-export function ukFrsCategory(slug: string, date: string): UkFrsCategoryRow | undefined {
-  return UK_FRS_CATEGORIES.find(row => row.category === slug && row.validFrom <= date && (!row.validTo || date <= row.validTo));
+export function ukFrsCategory(slug: string, date: string, rows: UkFrsCategoryRow[] = UK_FRS_CATEGORIES): UkFrsCategoryRow | undefined {
+  return rows.find(row => row.category === slug && row.validFrom <= date && (!row.validTo || date <= row.validTo));
 }
 
 /** The percent a scheme user pays on a date, with the first-year discount when asked for. */
@@ -141,18 +141,21 @@ export function ukFrsPercent(slug: string, date: string, firstYear = false): num
   return firstYear ? Math.max(0, row.percent - UK_FRS_FIRST_YEAR_DISCOUNT_POINTS) : row.percent;
 }
 
-/** Structural problems in the table (a bug in this file, not a tax opinion): never empty on the real table. */
-export function ukSchemeProblems(): string[] {
+/**
+ * Structural problems in the table (a bug in this file, not a tax opinion): never empty on the real table.
+ * The rows can be passed in, so each problem's own message can be checked (D-36).
+ */
+export function ukSchemeProblems(categories: UkFrsCategoryRow[] = UK_FRS_CATEGORIES, thresholds: UkSchemeThresholdRow[] = UK_VAT_SCHEME_THRESHOLDS): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
-  for (const row of UK_FRS_CATEGORIES) {
+  for (const row of categories) {
     if (seen.has(row.category)) problems.push(`${row.category}: duplicate category`);
     seen.add(row.category);
     if (!(row.percent > 0 && row.percent <= 16.5)) problems.push(`${row.category}: ${row.percent}% is outside the FRS range GOV.UK publishes (up to the 16.5% limited-cost-trader rate)`);
     if (!/^https:\/\/www\.gov\.uk\//.test(row.source)) problems.push(`${row.category}: the source must be a GOV.UK page`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(row.validFrom)) problems.push(`${row.category}: validFrom is not a date`);
   }
-  for (const row of UK_VAT_SCHEME_THRESHOLDS) {
+  for (const row of thresholds) {
     if (!(row.thresholdCents > 0)) problems.push(`${row.id}: the threshold must be positive`);
     if (row.currency !== 'GBP') problems.push(`${row.id}: a UK scheme threshold is in GBP`);
     if (!/^https:\/\/www\.gov\.uk\//.test(row.source)) problems.push(`${row.id}: the source must be a GOV.UK page`);

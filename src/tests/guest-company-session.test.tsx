@@ -6,6 +6,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { loadGuestCompany } from '../lib/guestCompany';
 import { guestSession, guestReady, endGuestDatabase, startGuestDatabase, initializeGuestDatabase, writeGuestBatch, guestRows } from '../lib/db/guestDatabase';
 import { workspaceActor } from '../lib/guestActor';
+import { guestSessionKey, subscribeGuestSession } from '../lib/guestSessionLifecycle';
 import { nextDocumentNumber } from '../services/documentNumbers';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { saveRecordFields } from '../lib/recordWrites';
@@ -262,4 +263,24 @@ test('an inline edit started in a discarded demo cannot write into a newly opene
   await assert.rejects(saveInlineRecordField(switchedAdapter, { collection: 'budgets', id: budget.id }, 'amountCents', budget.amountCents, 98765), /Workspace or permissions changed/);
   assert.equal(writes, 0);
   assert.notEqual(guestRows('budgets').find(row => row.id === budget.id)?.data.amountCents, 98765);
+});
+
+
+test('guest session observers cannot interrupt isolation or prevent erasure', () => {
+  useAuthStore.setState({ user: null, isGuest: false });
+  const stop = subscribeGuestSession(() => { throw new Error('broken observer'); });
+  try {
+    assert.doesNotThrow(() => useAuthStore.getState().setIsGuest(true));
+    loadGuestCompany();
+    const first = guestSessionKey();
+    assert.ok(first > 0);
+    writeGuestBatch([{ op: 'set', table: 'customers', id: 'observer-test', data: { workspaceId: 'guest', name: 'Sample' } }], guestSession()!);
+    assert.ok(sessionStorage.getItem('ledgerflow_sample_company_v1'));
+    assert.doesNotThrow(() => useAuthStore.getState().setIsGuest(false));
+    assert.equal(guestSessionKey(), 0);
+    assert.equal(guestSession(), null);
+    assert.equal(sessionStorage.getItem('ledgerflow_sample_company_v1'), null);
+    useAuthStore.getState().setIsGuest(true);
+    assert.notEqual(guestSessionKey(), first);
+  } finally { stop(); }
 });

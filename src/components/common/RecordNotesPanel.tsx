@@ -26,6 +26,8 @@ import {
   type ThreadComment,
 } from '../../lib/commentThreads';
 import type { Mentionable } from '../../lib/mentions';
+import { useScreenText } from '../../lib/i18n/screenText';
+import { RECORD_NOTES_TEXT } from '../../lib/i18n/screens/recordNotesText';
 
 const COMMENT_THREAD_METADATA_KEY = 'commentThread';
 
@@ -61,6 +63,7 @@ const when = (iso: string) => {
 
 /** Notes on one record: newest first, with add and edit-own, plus @mention comment thread (A-21). */
 export default function RecordNotesPanel({ entityType, entityId, entityName, metadata, canEdit = true }: RecordNotesPanelProps) {
+  const notesText = useScreenText(RECORD_NOTES_TEXT);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const user = useAuthStore(s => s.user);
@@ -213,24 +216,27 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
     }
   };
 
+  const someone = notesText('notes.someone', 'Someone');
+  const edited = notesText('notes.edited', ' · edited');
+  const cancel = notesText('notes.cancel', 'Cancel');
+
   return (
-    <section aria-label={`Notes on ${entityName}`} className="space-y-3">
-      <h3 className="text-sm font-semibold text-[var(--text)]">Notes</h3>
+    <section aria-label={notesText('notes.region', 'Notes on {name}', { name: entityName })} className="space-y-3">
+      <h3 className="text-sm font-semibold text-[var(--text)]">{notesText('notes.title', 'Notes')}</h3>
       <p className="text-xs text-[var(--muted)]">
-        Who wrote what, when, on <bdi>{entityName}</bdi>. Notes are kept on this record and never change an amount.
-        Card numbers in a note are masked before it is saved.
+        {notesText('notes.helpWho', 'Who wrote what, when, on')} <bdi>{entityName}</bdi>{notesText('notes.helpRest', '. Notes are kept on this record and never change an amount. Card numbers in a note are masked before it is saved.')}
       </p>
 
       {canEdit && (
         <div className="space-y-2" data-print-hide>
           <label className="flex flex-col gap-1 text-sm">
-            New note
+            {notesText('notes.new', 'New note')}
             <textarea
-              aria-label={`New note on ${entityName}`}
+              aria-label={notesText('notes.newOn', 'New note on {name}', { name: entityName })}
               rows={3}
               value={draft}
               onChange={e => { setDraft(e.target.value); if (problem) setProblem(''); }}
-              placeholder="What should someone know about this record?"
+              placeholder={notesText('notes.placeholder', 'What should someone know about this record?')}
               className="w-full border rounded px-3 py-2 bg-[var(--panel)] text-[var(--text)]"
               dir="auto"
             />
@@ -238,43 +244,43 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
           {problem && <p role="alert" className="text-xs text-red-600">{problem}</p>}
           <button type="button" onClick={add} disabled={busy}
             className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50">
-            {busy ? 'Saving…' : 'Add note'}
+            {busy ? notesText('notes.saving', 'Saving…') : notesText('notes.add', 'Add note')}
           </button>
         </div>
       )}
 
       <label className="flex flex-col gap-1 text-sm max-w-sm">
-        Search these notes
-        <input type="search" aria-label={`Search notes on ${entityName}`} value={filter}
-          onChange={e => setFilter(e.target.value)} placeholder="A word in the note or its author"
+        {notesText('notes.search', 'Search these notes')}
+        <input type="search" aria-label={notesText('notes.searchOn', 'Search notes on {name}', { name: entityName })} value={filter}
+          onChange={e => setFilter(e.target.value)} placeholder={notesText('notes.searchPlaceholder', 'A word in the note or its author')}
           className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" dir="auto" />
       </label>
 
       {shown.length === 0 && (
         <p className="text-sm text-[var(--muted)]">
-          {notes.length === 0 ? 'No notes on this record yet.' : 'No note matches this search.'}
+          {notes.length === 0 ? notesText('notes.none', 'No notes on this record yet.') : notesText('notes.noMatch', 'No note matches this search.')}
         </p>
       )}
       <ul className="space-y-2">
         {shown.map(note => (
           <li key={note.id} className="border border-[var(--line)] rounded p-2">
             <p className="text-xs text-[var(--muted)]">
-              <bdi>{note.authorName || 'Someone'}</bdi>
+              <bdi>{note.authorName || someone}</bdi>
               {' · '}
               <time dateTime={note.createdAt}>{when(note.createdAt)}</time>
-              {note.editedAt ? ' · edited' : ''}
+              {note.editedAt ? edited : ''}
             </p>
             {editingId === note.id ? (
               <div className="space-y-2">
-                <textarea aria-label={`Change note on ${entityName}`} rows={3} value={editDraft}
+                <textarea aria-label={notesText('notes.changeOn', 'Change note on {name}', { name: entityName })} rows={3} value={editDraft}
                   onChange={e => setEditDraft(e.target.value)}
                   className="w-full border rounded px-3 py-2 bg-[var(--panel)] text-[var(--text)]" dir="auto" />
                 {problem && <p role="alert" className="text-xs text-red-600">{problem}</p>}
                 <div className="flex gap-2">
                   <button type="button" onClick={() => edit(note)} disabled={busy}
-                    className="min-h-11 px-3 rounded border border-[var(--line)] disabled:opacity-50">Save note</button>
+                    className="min-h-11 px-3 rounded border border-[var(--line)] disabled:opacity-50">{notesText('notes.save', 'Save note')}</button>
                   <button type="button" onClick={() => { setEditingId(''); setProblem(''); }}
-                    className="min-h-11 px-3 rounded border border-[var(--line)]">Cancel</button>
+                    className="min-h-11 px-3 rounded border border-[var(--line)]">{cancel}</button>
                 </div>
               </div>
             ) : (
@@ -282,10 +288,10 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                 <p className="text-sm whitespace-pre-wrap" dir="auto">{note.body}</p>
                 {canEdit && authorUid && note.authorUid === authorUid && (
                   <button type="button" data-print-hide
-                    aria-label={`Change note on ${entityName}: ${notePreview(note)}`}
+                    aria-label={notesText('notes.changeNote', 'Change note on {name}: {preview}', { name: entityName, preview: notePreview(note) })}
                     onClick={() => { setEditingId(note.id); setEditDraft(note.body); setProblem(''); }}
                     className="text-xs text-[var(--muted)] hover:underline">
-                    Change
+                    {notesText('notes.change', 'Change')}
                   </button>
                 )}
               </>
@@ -297,15 +303,15 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
       {commentEntityType && (
         <div className="pt-3 border-t border-[var(--line)] space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold text-[var(--text)]">Comment thread (@mentions, 10-minute own-edit)</h4>
+            <h4 className="text-xs font-semibold text-[var(--text)]">{notesText('notes.thread', 'Comment thread (@mentions, 10-minute own-edit)')}</h4>
             {participants.length > 0 && (
               <span className="text-xs text-[var(--muted)]">
-                Participants: {participants.map(p => p.name || p.email || p.uid).join(', ')}
+                {notesText('notes.participants', 'Participants:')} {participants.map(p => p.name || p.email || p.uid).join(', ')}
               </span>
             )}
           </div>
           {thread.length === 0 ? (
-            <p className="text-xs text-[var(--muted)]">No thread comments on this record yet.</p>
+            <p className="text-xs text-[var(--muted)]">{notesText('notes.noThread', 'No thread comments on this record yet.')}</p>
           ) : (
             <ul className="space-y-2">
               {thread.map(comment => {
@@ -313,16 +319,16 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                 return (
                   <li key={comment.id} className="border border-[var(--line)] rounded p-2 text-xs space-y-1">
                     <div className="text-[var(--muted)]">
-                      <bdi>{comment.authorName || comment.authorEmail || comment.authorUid || 'Someone'}</bdi>
+                      <bdi>{comment.authorName || comment.authorEmail || comment.authorUid || someone}</bdi>
                       {' · '}
                       <span>{commentWhen(comment) || when(comment.createdAt)}</span>
-                      {comment.editedAt ? ' · edited' : ''}
-                      {comment.mentions.length > 0 ? ` · mentioned: ${comment.mentions.join(', ')}` : ''}
+                      {comment.editedAt ? edited : ''}
+                      {comment.mentions.length > 0 ? notesText('notes.mentioned', ' · mentioned: {names}', { names: comment.mentions.join(', ') }) : ''}
                     </div>
                     {threadEditId === comment.id ? (
                       <div className="space-y-1">
                         <textarea
-                          aria-label={`Edit comment on ${entityName}`}
+                          aria-label={notesText('notes.editOn', 'Edit comment on {name}', { name: entityName })}
                           rows={2}
                           value={threadEditDraft}
                           onChange={e => setThreadEditDraft(e.target.value)}
@@ -331,9 +337,9 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                         />
                         <div className="flex gap-2">
                           <button type="button" onClick={() => void editThreadReply(comment)} disabled={busy}
-                            className="px-2 py-1 rounded border border-[var(--line)]">Save comment</button>
+                            className="px-2 py-1 rounded border border-[var(--line)]">{notesText('notes.saveComment', 'Save comment')}</button>
                           <button type="button" onClick={() => { setThreadEditId(''); setThreadProblem(''); }}
-                            className="px-2 py-1 rounded border border-[var(--line)]">Cancel</button>
+                            className="px-2 py-1 rounded border border-[var(--line)]">{cancel}</button>
                         </div>
                       </div>
                     ) : (
@@ -343,7 +349,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                           <button
                             type="button"
                             data-print-hide
-                            aria-label={`Edit comment on ${entityName}`}
+                            aria-label={notesText('notes.editOn', 'Edit comment on {name}', { name: entityName })}
                             onClick={() => {
                               setThreadEditId(comment.id);
                               setThreadEditDraft(comment.body);
@@ -351,7 +357,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                             }}
                             className="text-xs text-[var(--muted)] hover:underline"
                           >
-                            Edit comment
+                            {notesText('notes.editComment', 'Edit comment')}
                           </button>
                         )}
                       </>
@@ -364,13 +370,13 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
           {canEdit && (
             <div className="space-y-1" data-print-hide>
               <label className="flex flex-col gap-1 text-xs">
-                Reply in thread (use @name or @email to mention teammates)
+                {notesText('notes.reply', 'Reply in thread (use @name or @email to mention teammates)')}
                 <input
                   type="text"
-                  aria-label={`New comment on ${entityName}`}
+                  aria-label={notesText('notes.newComment', 'New comment on {name}', { name: entityName })}
                   value={threadDraft}
                   onChange={e => { setThreadDraft(e.target.value); if (threadProblem) setThreadProblem(''); }}
-                  placeholder="Write a comment or @mention a teammate"
+                  placeholder={notesText('notes.replyPlaceholder', 'Write a comment or @mention a teammate')}
                   className="min-h-9 border rounded px-2 bg-[var(--panel)] text-[var(--text)] text-sm"
                   dir="auto"
                 />
@@ -382,7 +388,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                 disabled={busy}
                 className="px-3 py-1 rounded border border-[var(--line)] text-xs disabled:opacity-50"
               >
-                Post comment
+                {notesText('notes.post', 'Post comment')}
               </button>
             </div>
           )}

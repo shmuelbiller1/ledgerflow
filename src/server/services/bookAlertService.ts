@@ -74,7 +74,7 @@ export async function saveAlertSettingsInTransaction(
     alerts,
     previousAlerts: normalizeAlertSettings((ws.alerts || {}) as AlertSettings),
     // the alert's amounts are the book's: a workspace with no currency has nothing to say them in
-    currency: bookCurrencyFrom(ws),
+    currency: bookCurrencyFrom(ws) ?? '',
   };
 }
 

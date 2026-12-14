@@ -52,6 +52,12 @@ export interface UsSalesTaxReturn {
 }
 
 // the rate is per major unit: yen (0 digits) and dinars (3 digits) scale by their own minor units (#844)
+// An empty label set is no label: a credit note saved with `dimensions: {}` then follows its invoice's seller
+// (it was put on the books' profile and left out of the state return, so the tax looked too high).
+const statedLabels = (doc: UsSalesDocument) => {
+  const labels = documentEntityLabels(doc);
+  return labels && Object.keys(labels).length > 0 ? labels : undefined;
+};
 const toBase = (cents: number, rate: number | undefined, from: string | undefined) => (rate && rate > 0 ? convertMinorUnits(cents, rate, from, 'USD') : Math.round(cents));
 
 /**
@@ -99,7 +105,7 @@ export function usSalesTaxReturn(input: {
       if (!COUNTED_SALES.has(String(doc.status)) || date < input.startDate || date > input.endDate) continue;
       // a credit note follows its invoice: the same seller and destination when it records none itself
       const invoice = sign === -1 && doc.invoiceId ? invoicesById.get(doc.invoiceId) : undefined;
-      const seller = resolveSellerProfile(input.profiles, documentEntityLabels(doc) || (invoice ? documentEntityLabels(invoice) : undefined), input.order);
+      const seller = resolveSellerProfile(input.profiles, statedLabels(doc) || (invoice ? statedLabels(invoice) : undefined), input.order);
       if (!registrationsOn(seller, 'sales_tax', date).some(r => registrationKey(r) === input.registration)) continue;
       const customer = doc.customerId ? customers.get(doc.customerId) : undefined;
       const destination = usSaleDestination(doc, invoice, customer, placeState(seller.place));

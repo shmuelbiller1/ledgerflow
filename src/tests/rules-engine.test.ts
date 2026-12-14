@@ -66,11 +66,12 @@ describe('Rule actions', () => {
     }), tx({ tags: ['old', 'keep'] }));
     const line = modifiedTx.lines[0];
     assert.deepEqual([line.category, line.accountId, line.project, line.class, line.location], ['Dev Tools', 'tools', 'P9', 'eng', 'TLV']);
-    assert.deepEqual(line.dimensions, { dept: 'rnd' });
+    // ARCH-2: class, location and project go through the line's map
+    assert.deepEqual(line.dimensions, { project: 'P9', class: 'eng', location: 'TLV', dept: 'rnd' });
     assert.deepEqual(line.tags, ['saas', 'monthly']);
     assert.equal(modifiedTx.projectId, 'P9');
     assert.deepEqual(modifiedTx.tags, ['keep', 'monthly']);
-    assert.deepEqual(changes, ['Set project to "P9"', 'Added tags: monthly', 'Removed tags: old', 'Categorized to "Dev Tools"']);
+    assert.deepEqual(changes, ['Set project to "P9"', 'Set class to "eng"', 'Set location to "TLV"', 'Added tags: monthly', 'Removed tags: old', 'Categorized to "Dev Tools"']);
   });
 
   test('flag, prefix, suffix (once), notes; never the amount', () => {

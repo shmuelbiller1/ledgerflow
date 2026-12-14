@@ -106,3 +106,12 @@ Measured 2026-12-04 in Node 22 (`npx tsx --test src/tests/f18-print-200-lines-st
 | `generateDocumentPdf('vendorCredit')` | 3,000 ms | ~430–470 ms |
 | `GeneralLedgerView`, `ProfitAndLossView`, `BalanceSheetView`, `TrialBalanceView` (each) | 3,000 ms | ~50–90 ms |
 
+
+# Owner-approved performance budget policy (10 Dec 2026)
+
+PR #1334 adds bilingual release notes. Main e47d3599 (CI run 48688234662) measured 3307.7 KiB total JS; #1334 (48688261393) measured 3313.9 KiB. Both HTML-referenced startup measurements were 320.6 KiB; largest chunk 229.9 and CSS 36.6. The 3310 KiB total cap blocked 6.2 KiB of legitimate growth without evidence of startup regression. These historical startup figures use the old HTML-only measurement, not the new static closure.
+
+- Strict: 360 KiB compressed startup static import/CSS closure; 300 KiB largest JS chunk; 60 KiB all CSS. CI requires Vite's manifest; local builds without it explicitly report HTML-only figures. Static closure is not a stopwatch or all runtime dynamic requests.
+- Advisory: total JS target 4096 KiB (all lazy routes included). Any excess is reported; a rise of at least 200 KiB against a successful exact-base main artifact emits an additional review warning. Review warnings are not automatic merge blocks. Main publishes measurements for reuse, no second base build per PR. If the exact base was not built, predates this policy, or its artifact expired, comparison is unavailable; strict absolute checks still run. Do not fabricate a baseline.
+- Internal artifact safety ceilings: standalone source 5,000,000 B; minified API 10,000,000 B; filtered deployment context 30 MiB. Report sizes in the existing tests. These are internal ceilings, not provider quotas. All forbidden-module, package, isolation, .vercelignore, offline shell, latency, security and accounting checks remain strict and unchanged.
+- Continue per-route size reports and actual latency tests. A warning about unexpected growth calls for dependency and lazy-loading review, not cosmetic removal of useful content. Do not repeatedly raise caps within unrelated feature PRs.
