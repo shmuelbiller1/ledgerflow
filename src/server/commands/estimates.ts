@@ -1,7 +1,7 @@
 import { trimmedText, optionalBool, positiveNumber, recordId, nonnegativeSafeInteger, trimmedLabel120, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
-import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../lib/bookCurrency';
+import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { getLocalDateISO } from '../../lib/calendarDate';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';

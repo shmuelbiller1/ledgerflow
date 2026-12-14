@@ -43,6 +43,7 @@ export {
   parseDateInTimezone,
   parseLocalDate,
   workspaceYearMonth,
+  workspaceToday,
 };
 export { sanitizeCsvCell } from './csv';
 
