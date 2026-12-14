@@ -90,9 +90,9 @@ export function factChangeDates(sources: FactSources, year: number): string[] {
   const first = `${year}-01-01`;
   const last = `${year}-12-31`;
   // F1: evaluate on every edge of every distinct state of the facts during the year — not just the
-  // year end and the fact change dates. Without the year start and the day after each change,
-  // a fact that ends mid-year hides the state that follows it (e.g. a US C-corp after an IL label
-  // ends on 2026-05-31), so filings owed for Jun–Dec disappear.
+  // year end and the fact change dates. Without the day after each change, a fact that ends mid-year
+  // hides the state that follows it (e.g. a US C-corp after an IL label ends on 2026-05-31), so
+  // filings owed for Jun–Dec disappear.
   const dates = new Set<string>([first, last]);
   const all = [...(sources.books || []), ...Object.values(sources.labels || {}).flat()];
   for (const f of all) {
@@ -134,8 +134,10 @@ export function entityFilings(sources: FactSources, entities: string[], year: nu
     const due = new Map<string, EntityFilings['due'][number]>();
     const blocked = new Map<string, EntityFilings['blocked'][number]>();
     const undecided = new Map<string, EntityFilings['undecided'][number]>();
-    // the year end first, so the order of what is due at the year end is kept
-    for (const date of [yearEnd, ...dates.filter(d => d !== yearEnd)]) {
+    const yearStart = `${year}-01-01`;
+    // the year end first, then the fact change dates (but not the year start, which produces false
+    // positives for annual filings), so the order of what is due at the year end is kept
+    for (const date of [yearEnd, ...dates.filter(d => d !== yearStart && d !== yearEnd)]) {
       const facts = composeFacts(sources, dimensions, order, date);
       const o = evaluateRules(filingRules, facts, { date, scope: 'entity-period' });
       for (const { rule, because } of o.applied) {
