@@ -8,9 +8,9 @@ import { getDb } from "../db/firestore";
 import { isOpenBill, isOpenInvoice, isPostable, lineAmount } from "../../lib/txFilters";
 import { ReportRangeSchema, WorkspaceIdSchema } from "../../schemas";
 import { addDaysYMD, getDateInTimezoneISO } from "../../lib/calendarDate";
-import crypto from "crypto";
 import {
   computeProfitAndLoss,
+  profitAndLossPeriodEntries,
   computeBalanceSheet,
   computeTrialBalance,
   computeCashFlow,
@@ -29,73 +29,19 @@ import { itemDetails, stockAging, type StockMove } from '../../lib/stockMoves';
 import { openingDebitCents } from '../../lib/accountUtils';
 export { balanceRouter } from './balanceRoutes'; // L-123 step 3, mounted at /api/v1/balances
 import { grossOf, labelOpeningOf, openingBefore, openingKey } from '../reports/reportOpening';
-import { serverProvenance, type ReportProvenance } from '../../lib/reportProvenance';
 import { logSafe, logSafeDetail } from '../utils/logSafe';
 import { createOperationalReportRouter } from './operationalReportRoutes';
 import { createRegisteredReportRouter } from './registeredReportRoutes';
 import type { ReportOutput } from '../reports/registry';
 import { buildServerMigrationControls } from '../services/migrationVerificationService';
 import { reportReadScope } from '../reports/readScope';
-import { registerReportCacheInvalidator } from '../events/internalSubscribers';
+import { enforceRouteContract } from '../reports/reportContracts';
+import { chartWithoutOpenings, historyNote, activityNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, scopeCashFlowEntries, type LabelScopeNote } from '../reports/labelledReports';
+import { FULL_LABEL_SUPPORT, LabelExpressionError, scopeTransactionsToExpression, type LabelExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
 
-/** a P&L or balance sheet worked out in the last minute, with the moment it was (`at`) */
-const REPORT_CACHE = new Map<string, { data: object; expiry: number; at: number; workspaceId?: string }>();
-const CACHE_TTL_MS = 60000; // 60 seconds
-
-/** #1073 §2 (EVT-1): evict cached server reports for a workspace immediately when any domain event commits. */
-export function invalidateWorkspaceReportCache(workspaceId: string): number {
-  let evicted = 0;
-  for (const [key, entry] of REPORT_CACHE) {
-    if (entry.workspaceId === workspaceId) {
-      REPORT_CACHE.delete(key);
-      evicted++;
-    }
-  }
-  return evicted;
-}
-
-registerReportCacheInvalidator((workspaceId) => {
-  invalidateWorkspaceReportCache(workspaceId);
-});
-
-/** AUD-10: every report answer says where it comes from (reportProvenance.ts); a cached one says when */
-function withProvenance<T extends object>(data: T, cachedAt?: number): T & { provenance: ReportProvenance } {
-  return { ...data, provenance: serverProvenance(cachedAt) };
-}
-
-/**
- * #645: the cache is bounded, like the other in-process caches here (supabaseAuth.ts, cspViolations.ts). When it is
- * full, the entries the TTL has already expired are dropped; if it is still full, it starts again empty. An expired
- * entry is never served either way (the read checks `expiry`).
- */
-export const REPORT_CACHE_LIMIT = 500;
-
-export function rememberReport(key: string, data: object, now = Date.now(), workspaceId?: string) {
-  if (REPORT_CACHE.size >= REPORT_CACHE_LIMIT) {
-    for (const [k, v] of REPORT_CACHE) if (v.expiry <= now) REPORT_CACHE.delete(k);
-    if (REPORT_CACHE.size >= REPORT_CACHE_LIMIT) REPORT_CACHE.clear();
-  }
-  REPORT_CACHE.set(key, { data, expiry: now + CACHE_TTL_MS, at: now, ...(workspaceId ? { workspaceId } : {}) });
-}
-const remember = (key: string | null, data: object, workspaceId?: string) => {
-  if (key !== null) rememberReport(key, data, Date.now(), workspaceId);
-};
-
-/** The number of cached report answers (for the #645 test). */
-export function reportCacheSize(): number {
-  return REPORT_CACHE.size;
-}
-
-/**
- * L-123: `snapshot` is the balance snapshot the report reads (openingKey), so a stale or rebuilt one is never answered
- * from the cache. AUD-10: the cache is by URL, so a new URL (`&_read=…`) always reads fresh — callers rely on that.
- * #645: the key also carries the parsed parameters the report reads (`params`), and `rememberReport` bounds the cache,
- * so a burst of distinct URLs costs at most REPORT_CACHE_LIMIT entries. The user stays in it.
- */
-export function getCacheKey(req: express.Request, snapshot = 'none', params: object = {}): string {
-  const payload = JSON.stringify({ path: req.path, query: req.query, params, user: requestUser(req)?.uid, snapshot });
-  return crypto.createHash('sha256').update(payload).digest('hex');
-}
+// the report cache (reportCache.ts); its exports stay importable from here
+import { REPORT_CACHE, remember, withProvenance, getCacheKey } from '../reports/reportCache';
+export { invalidateWorkspaceReportCache, REPORT_CACHE_LIMIT, rememberReport, reportCacheSize, getCacheKey } from '../reports/reportCache';
 
 interface AuthUser extends DecodedIdToken {
   email_verified: boolean;
@@ -119,6 +65,11 @@ function sendError(res: express.Response, message: string, status: number = 500,
  * currency → 409 (the report's amounts would have no unit), else 500.
  */
 function reportError(res: express.Response, error: unknown, fallbackMessage = "Internal Reporting Error") {
+  // RCC-1: a label filter the report cannot honour is refused with its reason, never computed as something else
+  // (a label value found ambiguous while the entries are scoped, too: LabelExpressionError from labelExpression.ts)
+  if (error instanceof LabelFilterRefusal || error instanceof LabelExpressionError) {
+    return res.status(400).json({ status: 'error', code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) });
+  }
   const msg = errorMessage(error);
   if (msg === BOOK_CURRENCY_MISSING || isBookCurrencyMissing(error)) return sendError(res, BOOK_CURRENCY_MISSING, 409);
   if (/not a member|Unauthorized|FORBIDDEN/i.test(msg)) return sendError(res, "Forbidden", 403);
@@ -152,6 +103,8 @@ async function loadCashBasisPayments(db: ReturnType<typeof getDb>, workspaceId: 
 export function createReportRouter(live = getDb(), db = live): express.Router {
   const scope = reportReadScope(live, db);
   const reportRouter = express.Router();
+  // RCC-1: every route's declared parameters (reportContracts.ts); anything else is refused with a 400, never dropped
+  reportRouter.use(enforceRouteContract('reports'));
   if (db.sandboxId) reportRouter.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'private, no-store');
     next();
@@ -219,15 +172,37 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       // (¥ none, KWD three). A workspace that never set one cannot be reported in dollars by guess: the
       // route refuses the report instead (caught below as a 409 by money reports).
       baseCurrency: bookCurrency(ws as { currency?: string } | undefined),
+      workspaceData: (ws || {}) as Record<string, unknown>,
       defaultAccountMappings: (ws as { defaultAccountMappings?: Record<string, string | undefined> } | undefined)?.defaultAccountMappings,
     };
   }
+
+  /**
+   * RCC-1: the request's label filter (`labels`, or `labelDimension` + `labelValue`), read before anything is
+   * computed so a malformed one is a 400; resolved against the workspace's labels by `labelsOf`.
+   */
+  function requestLabels(res: express.Response, params: Record<string, unknown>): { expr: LabelExpression | null } | null {
+    try {
+      return { expr: labelExpressionFromParams(params) };
+    } catch (error) {
+      reportError(res, error);
+      return null;
+    }
+  }
+  const labelsOf = (workspaceId: string, workspaceData: Record<string, unknown>, expr: LabelExpression | null): Promise<ResolvedLabelExpression | null> =>
+    resolveRequestLabels(db, workspaceId, workspaceData, expr, FULL_LABEL_SUPPORT);
+  const BASIS = z.enum(['accrual', 'cash']).optional();
 
   reportRouter.get(["/profit-and-loss", "/pl"], async (req, res) => {
     const authReq = req as AuthenticatedRequest;
     const result = ReportRangeSchema.safeParse(req.query);
     if (!result.success) return sendError(res, "Invalid parameters", 400, result.error.issues);
+    // RCC-1: a basis other than accrual or cash is refused (it used to read as accrual)
+    const basisParsed = BASIS.safeParse(req.query.basis);
+    if (!basisParsed.success) return sendError(res, "basis must be accrual or cash", 400);
     const { workspaceId, startDate, endDate } = result.data;
+    const labelled = requestLabels(res, req.query);
+    if (!labelled) return;
     try {
       // AF-015: membership first, so someone removed from the workspace is not served its cached figures
       await authorizeWorkspace(authReq, workspaceId);
@@ -237,17 +212,21 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       // N-08: on cash basis, invoices and bills count when paid (cashBasis.ts): their postings may be
       // older than the period, so the whole history up to the end is read, with the payments
       if (req.query.basis === 'cash') {
-        const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, undefined, endDate || undefined);
+        const { accounts, transactions, baseCurrency, workspaceData } = await getReportContext(authReq, workspaceId, undefined, endDate || undefined);
+        const labels = await labelsOf(workspaceId, workspaceData, labelled.expr);
         const payments = await loadCashBasisPayments(db, workspaceId);
         // BM-04 (#651): the books' currency, so a payment in ¥ (no decimals) or KWD (three) is converted with
         // the minor-unit shift; the same rate-only conversion made cash-basis revenue 100x too small.
         const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, baseCurrency, endDate);
-        const pl = { ...computeProfitAndLoss(accounts, entries, startDate, endDate, baseCurrency), basis: 'cash', leftOut };
+        // RCC-1: the settlement copies keep their lines' labels, so the filter applies to the paid share
+        // only the period's entries are checked against the filter: an older ambiguous label cannot change this figure
+        const pl = { ...computeProfitAndLoss(accounts, scopeTransactionsToExpression(profitAndLossPeriodEntries(entries, startDate, endDate), labels), startDate, endDate, baseCurrency), basis: 'cash', leftOut, ...(labels ? { labelScope: activityNote(labels) } : {}) };
         remember(cacheKey, pl, workspaceId);
         return res.json(withProvenance(pl));
       }
-      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, startDate, endDate);
-      const pl = computeProfitAndLoss(accounts, transactions, startDate, endDate, baseCurrency);
+      const { accounts, transactions, baseCurrency, workspaceData } = await getReportContext(authReq, workspaceId, startDate, endDate);
+      const labels = await labelsOf(workspaceId, workspaceData, labelled.expr);
+      const pl = { ...computeProfitAndLoss(accounts, scopeTransactionsToExpression(transactions, labels), startDate, endDate, baseCurrency), ...(labels ? { labelScope: activityNote(labels) } : {}) };
       remember(cacheKey, pl, workspaceId);
       res.json(withProvenance(pl));
     } catch (error) {
@@ -257,11 +236,31 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
 
   reportRouter.get("/balance-sheet", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
-    const result = ReportRangeSchema.safeParse(req.query);
+    const result = ReportRangeSchema.extend({ asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).safeParse(req.query);
     if (!result.success) return sendError(res, "Invalid parameters", 400, result.error.issues);
-    const { workspaceId, endDate } = result.data;
+    const basisParsed = BASIS.safeParse(req.query.basis);
+    if (!basisParsed.success) return sendError(res, "basis must be accrual or cash", 400);
+    // RCC-1: asOfDate is the balance sheet's date too (it used to be ignored, giving every date); two different dates are refused
+    if (result.data.asOfDate && result.data.endDate && result.data.asOfDate !== result.data.endDate) {
+      return sendError(res, "asOfDate and endDate name different dates; give one", 400);
+    }
+    const { workspaceId } = result.data;
+    const endDate = result.data.endDate || result.data.asOfDate;
+    const labelled = requestLabels(res, req.query);
+    if (!labelled) return;
+    if (labelled.expr && req.query.basis === 'cash') {
+      return res.status(400).json({ status: 'error', code: 'LABEL_UNSUPPORTED', message: 'The cash-basis balance sheet cannot be filtered by label (it reworks whole entries); use accrual basis' });
+    }
     try {
       const cash = req.query.basis === 'cash';
+      if (labelled.expr) {
+        // RCC-1: every labelled line since the beginning, without the accounts' own opening balances (no label)
+        const { accounts, transactions, baseCurrency, workspaceData } = await getReportContext(authReq, workspaceId, undefined, endDate);
+        const labels = await labelsOf(workspaceId, workspaceData, labelled.expr);
+        const chart = chartWithoutOpenings(accounts);
+        const bs = computeBalanceSheet(chart.accounts, scopeTransactionsToExpression(transactions, labels), endDate, undefined, baseCurrency);
+        return res.json(withProvenance({ ...bs, ...(labels ? { labelScope: historyNote(labels, chart.excluded) } : {}) }));
+      }
       // L-123: the cache key carries the snapshot read, checked only once the person may see the workspace
       await authorizeWorkspace(authReq, workspaceId);
       const cacheKey = db.sandboxId ? null : getCacheKey(req, cash ? 'none' : await openingKey(db, workspaceId, endDate), { workspaceId, endDate, basis: cash ? 'cash' : 'accrual' });
@@ -360,11 +359,8 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       res.json({ startDate: q.startDate, endDate: q.endDate, items: itemDetails(moves, q.startDate, q.endDate) });
     } catch (error) {
       if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
-      // F5: only NOT_FOUND maps to "Workspace not found"; other "not found" messages keep their text.
-      const msg = errorMessage(error);
-      if (msg === "NOT_FOUND" || msg.includes("NOT_FOUND")) return sendError(res, "Workspace not found", 404);
-      if (/not found/i.test(msg)) return sendError(res, msg.slice(0, 200), 404);
-      sendError(res, "Could not read the stock history", 500, msg);
+      if (/not found/i.test(errorMessage(error))) return sendError(res, "Workspace not found", 404);
+      sendError(res, "Could not read the stock history", 500, errorMessage(error));
     }
   });
 
@@ -381,26 +377,27 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       res.json({ asOf: q.asOf, items: stockAging(moves, q.asOf) });
     } catch (error) {
       if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
-      // F5: only NOT_FOUND maps to "Workspace not found"; other "not found" messages keep their text.
-      const msg = errorMessage(error);
-      if (msg === "NOT_FOUND" || msg.includes("NOT_FOUND")) return sendError(res, "Workspace not found", 404);
-      if (/not.found/i.test(msg)) return sendError(res, msg.slice(0, 200), 404);
-      sendError(res, "Could not read the stock history", 500, msg);
+      if (/not.found/i.test(errorMessage(error))) return sendError(res, "Workspace not found", 404);
+      sendError(res, "Could not read the stock history", 500, errorMessage(error));
     }
   });
 
   const explainDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-  const explainFilters = { startDate: explainDay.optional(), endDate: explainDay.optional(), labelDimension: z.string().max(100).optional(), labelValue: z.string().max(200).optional() };
-  type ExplainQuery = { workspaceId: string; accountIds: string[]; startDate?: string; endDate?: string; labelDimension?: string; labelValue?: string };
+  const explainFilters = { startDate: explainDay.optional(), endDate: explainDay.optional(), labelDimension: z.string().max(100).optional(), labelValue: z.string().max(200).optional(), labels: z.string().max(2000).optional() };
+  type ExplainQuery = { workspaceId: string; accountIds: string[]; startDate?: string; endDate?: string; labelDimension?: string; labelValue?: string; labels?: string };
 
   async function sendExplanation(authReq: AuthenticatedRequest, res: express.Response, q: ExplainQuery) {
+    // RCC-1: one label filter for every report (labels, or the older labelDimension + labelValue); half a pair is refused
+    const labelled = requestLabels(res, { ...(q.labels !== undefined ? { labels: q.labels } : {}), ...(q.labelDimension !== undefined ? { labelDimension: q.labelDimension } : {}), ...(q.labelValue !== undefined ? { labelValue: q.labelValue } : {}) });
+    if (!labelled) return;
     try {
-      const { accounts, transactions, baseCurrency } = await getReportContext(authReq, q.workspaceId, undefined, q.endDate);
+      const { accounts, transactions, baseCurrency, workspaceData } = await getReportContext(authReq, q.workspaceId, undefined, q.endDate);
+      const labels = await labelsOf(q.workspaceId, workspaceData, labelled.expr);
       const explanation = explainFigure(accounts, transactions, {
         homeCurrency: baseCurrency,
         accountIds: q.accountIds, ...(q.startDate ? { startDate: q.startDate } : {}), ...(q.endDate ? { endDate: q.endDate } : {}),
         ...(q.labelDimension && q.labelValue ? { label: { dimensionId: q.labelDimension, value: q.labelValue } } : {}),
-      });
+      }, labels);
       // attached files, counted without reading them
       const documentIds = [...new Set(explanation.lines.map(l => l.document?.type !== 'transaction' ? l.document?.id : undefined).filter((x): x is string => Boolean(x)))];
       if (documentIds.length > 0) {
@@ -418,14 +415,14 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   }
 
   reportRouter.get("/explain", async (req, res) => {
-    const parsed = z.object({ workspaceId: nonempty, accountIds: nonempty.max(4000), ...explainFilters }).safeParse(req.query);
+    const parsed = z.object({ workspaceId: nonempty, accountIds: nonempty.max(4000), ...explainFilters, _read: z.string().max(200).optional() }).strict().safeParse(req.query);
     if (!parsed.success) return sendError(res, "Say which accounts and which period", 400, parsed.error.issues);
     await sendExplanation(req as AuthenticatedRequest, res, { ...parsed.data, accountIds: parsed.data.accountIds.split(',').filter(Boolean) });
   });
 
   /** The same, with the accounts in the body: a total over a large chart of accounts does not fit in a link. Reads only. */
   reportRouter.post("/explain", async (req, res) => {
-    const parsed = z.object({ workspaceId: id200, accountIds: z.array(id200).min(1).max(5000), ...explainFilters }).safeParse(req.body);
+    const parsed = z.object({ workspaceId: id200, accountIds: z.array(id200).min(1).max(5000), ...explainFilters }).strict().safeParse(req.body);
     if (!parsed.success) return sendError(res, "Say which accounts and which period", 400, parsed.error.issues);
     await sendExplanation(req as AuthenticatedRequest, res, parsed.data);
   });
@@ -497,6 +494,15 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     if (!result.success) return sendError(res, "Invalid parameters", 400, result.error.issues);
     const { workspaceId } = result.data;
 
+    // RCC-1: endDate is the same date; two different dates are refused rather than one silently winning
+    if (typeof req.query.asOfDate === 'string' && typeof req.query.endDate === 'string' && req.query.asOfDate && req.query.endDate && req.query.asOfDate !== req.query.endDate) {
+      return sendError(res, "asOfDate and endDate name different dates; give one", 400);
+    }
+    if (req.query.includeMigrationControls !== undefined && req.query.includeMigrationControls !== '1' && req.query.includeMigrationControls !== '0') {
+      return sendError(res, "includeMigrationControls must be 1 or 0", 400);
+    }
+    const labelled = requestLabels(res, req.query);
+    if (!labelled) return;
     const rawAsOfDate = req.query.asOfDate || req.query.endDate;
     if (rawAsOfDate !== undefined && typeof rawAsOfDate !== 'string') {
       return sendError(res, "Invalid parameters", 400, [{ path: ['asOfDate'], message: "Must be a single date string" }]);
@@ -509,6 +515,16 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     const includeMigrationControls = req.query.includeMigrationControls === '1';
 
     try {
+      if (labelled.expr) {
+        // RCC-1: gross debits and credits of every labelled line since the beginning, without the accounts' own
+        // opening balances (they carry no label); the migration controls are about whole books, so not with labels
+        if (includeMigrationControls) return sendError(res, "The migration controls cover the whole books; they cannot be combined with a label filter", 400);
+        const { accounts, transactions, baseCurrency, workspaceData } = await getReportContext(authReq, workspaceId, undefined, asOfDate);
+        const labels = await labelsOf(workspaceId, workspaceData, labelled.expr);
+        const chart = chartWithoutOpenings(accounts);
+        const tb = computeTrialBalance(chart.accounts, scopeTransactionsToExpression(transactions, labels), asOfDate, undefined, baseCurrency);
+        return res.json(withProvenance({ ...tb, ...(labels ? { labelScope: historyNote(labels, chart.excluded) } : {}) }));
+      }
       // L-123: the opening (gross debits and credits) from balancesAsOf, then the entries of the day
       if (asOfDate) {
         const day = await getReportContext(authReq, workspaceId, asOfDate, asOfDate);
@@ -555,13 +571,42 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     const result = ReportRangeSchema.safeParse(req.query);
     if (!result.success) return sendError(res, "Invalid parameters", 400, result.error.issues);
     const { workspaceId, startDate, endDate } = result.data;
+    const labelled = requestLabels(res, req.query);
+    if (!labelled) return;
 
     try {
+      if (labelled.expr) {
+        // RCC-1: the period's labelled cash movements; the opening cash is the labelled cash lines before the
+        // period (the whole history is read), without the cash accounts' own opening balances (they carry no label)
+        const { accounts, transactions, baseCurrency, workspaceData } = await getReportContext(authReq, workspaceId, undefined, endDate);
+        const labels = await labelsOf(workspaceId, workspaceData, labelled.expr);
+        const scoped = scopeCashFlowEntries(accounts, transactions, labels, baseCurrency, { startDate, endDate });
+        const cf = computeCashFlow(accounts, scoped, startDate, endDate, baseCurrency);
+        const cashIds = new Set(accounts.filter(isCashFlowCashAccount).map(a => a.id));
+        const openingCashCents = startDate ? scoped.filter(t => isPostable(t) && String(t.date || '').slice(0, 10) < startDate)
+          .reduce((sum, t) => sum + (t.lines || []).reduce((s2, l) => s2 + (cashIds.has(l.accountId) ? lineAmount(l, t, baseCurrency) : 0), 0), 0) : 0;
+        const excluded = chartWithoutOpenings(accounts, isCashFlowCashAccount).excluded;
+        const labelScope: LabelScopeNote | undefined = labels ? historyNote(labels, excluded) : undefined;
+        return res.json(withProvenance({ ...cf, openingCashCents, closingCashCents: openingCashCents + cf.netChange, ...(labelScope ? { labelScope } : {}) }));
+      }
       const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, startDate, endDate);
       const cf = computeCashFlow(accounts, transactions, startDate, endDate, baseCurrency);
       // L-123: the cash at the start (the accounts' opening balances and every entry before the period, from
       // balancesAsOf) and at the end (the start plus the net change)
-      const before = startDate ? (await openingBefore(db, workspaceId, accounts, startDate))?.accounts || {} : {};
+      let before: Record<string, number> = {};
+      if (startDate) {
+        const opening = await openingBefore(db, workspaceId, accounts, startDate);
+        if (opening) before = opening.accounts;
+        else {
+          // RCC-1: no usable snapshot means "read every entry" (reportOpening.ts), not "nothing before the period":
+          // the opening cash used to leave out every earlier entry in that case
+          const earlier = await getReportContext(authReq, workspaceId, undefined, addDaysYMD(startDate, -1));
+          for (const t of earlier.transactions) {
+            if (!isPostable(t) || String(t.date || '').slice(0, 10) >= startDate) continue;
+            for (const l of t.lines || []) before[l.accountId] = (before[l.accountId] || 0) + lineAmount(l, t, baseCurrency);
+          }
+        }
+      }
       const openingCashCents = accounts.filter(isCashFlowCashAccount).reduce((sum, acc) => sum + openingDebitCents(acc) + (before[acc.id] || 0), 0);
       res.json(withProvenance({ ...cf, openingCashCents, closingCashCents: openingCashCents + cf.netChange }));
     } catch (error) {
@@ -667,8 +712,18 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     const result = ReportRangeSchema.extend({ accountId: optionalText }).safeParse(req.query);
     if (!result.success) return sendError(res, "Invalid parameters", 400, result.error.issues);
     const { workspaceId, startDate, endDate, accountId } = result.data;
+    const labelled = requestLabels(res, req.query);
+    if (!labelled) return;
 
     try {
+      if (labelled.expr) {
+        // RCC-1: the opening line is the labelled entries before the period (whole history), without the accounts' own openings
+        const { accounts, transactions, baseCurrency, workspaceData } = await getReportContext(authReq, workspaceId, undefined, endDate);
+        const labels = await labelsOf(workspaceId, workspaceData, labelled.expr);
+        const chart = chartWithoutOpenings(accounts, a => !accountId || a.id === accountId);
+        const gl = computeGeneralLedger(chart.accounts, scopeTransactionsToExpression(transactions, labels), startDate, endDate, accountId, undefined, baseCurrency);
+        return res.json(withProvenance({ ...gl, ...(labels ? { labelScope: historyNote(labels, chart.excluded) } : {}) }));
+      }
       // L-123: the opening line from balancesAsOf (the day before the period), then the period's entries
       if (startDate) {
         const period = await getReportContext(authReq, workspaceId, startDate, endDate);
