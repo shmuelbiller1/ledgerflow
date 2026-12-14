@@ -368,6 +368,10 @@ export async function resolveSyncException(
     if (!existing || existing.workspaceId !== input.workspaceId) {
       throw Object.assign(new Error('Sync exception not found'), { status: 404, code: 'NOT_FOUND' });
     }
+    // Don't overwrite an operator's decision: only update if the exception is still open.
+    if (existing.status !== 'open') {
+      throw Object.assign(new Error(`Sync exception ${input.exceptionId} was already ${existing.status}`), { status: 409, code: 'ALREADY_RESOLVED' });
+    }
     const updated: SyncExceptionRecord = {
       ...existing,
       status: input.status,

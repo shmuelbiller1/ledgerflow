@@ -13,7 +13,6 @@ import {
   type ExternalLinkEntityType,
 } from './externalLinks';
 import {
-  listSyncExceptions,
   quarantineSyncException,
   resolveSyncException,
   type SyncExceptionReasonCode,
@@ -322,19 +321,19 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
       }),
     );
 
-    // Resolve by entityType+externalId directly instead of listing the 50 newest
-    // open exceptions per connection (W5: listing hides exceptions beyond the 50 most recent).
-    const snap = await params.db.collection('syncExceptions')
+    // Post-success path: resolve any open sync exceptions for this external record.
+    // This runs for all successful imports (new, updated, and unchanged/skipped) so that
+    // a repeat with identical content/version still retries exception resolution.
+    // Also recheck current status before overwriting an operator's decision.
+    const excSnap = await params.db.collection('syncExceptions')
       .where('workspaceId', '==', params.workspaceId)
       .where('entityType', '==', params.entityType)
       .where('externalId', '==', params.externalId)
       .where('status', '==', 'open')
       .get();
-    // W5: resolve each open exception, rechecking that it hasn't been handled by another operator
-    // since we read it (the transaction CAS in resolveSyncException enforces this).
-    for (const doc of snap.docs) {
-      const exception = doc.data() as { status?: string; ignored?: boolean };
-      if (exception.status === 'resolved' || exception.ignored === true) continue; // already handled
+    for (const doc of excSnap.docs) {
+      const exception = doc.data() as { status?: string };
+      if (exception.status !== 'open') continue; // already handled by another operator
       try {
         await resolveSyncException(params.db, {
           workspaceId: params.workspaceId,
@@ -345,7 +344,7 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
           now: nowFn,
         });
       } catch (err) {
-        // W5: if exception resolution fails, log but don't fail the import — the exception
+        // If exception resolution fails, log but don't fail the import — the exception
         // stays open and can be retried. The import succeeded; the exception is a secondary concern.
         const msg = err instanceof Error ? err.message : String(err);
         console.warn(`[commandIngestion] failed to resolve sync exception ${doc.id}: ${msg}`);
