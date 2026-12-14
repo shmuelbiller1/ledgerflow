@@ -32,7 +32,7 @@ import {
   type DocumentData,
   type SetOptions,
 } from './firestore';
-import { assertGuestSession, guestSession } from './guestDatabase';
+import { assertGuestSession, guestSession, readGuestTable, writeGuestBatch } from './guestDatabase';
 
 /**
  * Every entry point starts here: no guest session, no write. The message is the one the demo already
@@ -47,6 +47,23 @@ export async function localAdd(table: string, data: DocumentData): Promise<strin
   requireLocalStore();
   const ref = await addDoc(collection(db, table), data);
   return ref.id;
+}
+
+/** Create a stable-id record or replay the original create without replacing later edits.
+ * The guest read and write are synchronous in one session, so competing calls cannot both
+ * observe an absent row. This is only for the sample company, never a server write.
+ */
+export function localCreateOrReplay(table: string, id: string, fields: DocumentData): void {
+  const session = guestSession();
+  if (!session) throw new Error('The sample company is no longer open.');
+  const existing = readGuestTable(table, session).find(row => row.id === id)?.data;
+  if (existing) {
+    if (Object.entries(fields).some(([key, value]) => JSON.stringify(existing[key]) !== JSON.stringify(value))) {
+      throw new Error('This save identity already belongs to a different record.');
+    }
+    return;
+  }
+  writeGuestBatch([{ op: 'set', table, id, data: { ...fields, createdAt: new Date().toISOString() } }], session);
 }
 
 /** Write a record in the sample company, replacing it (`merge` keeps the fields it does not name). */
