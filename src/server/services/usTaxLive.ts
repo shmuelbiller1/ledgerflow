@@ -72,13 +72,49 @@ function attemptUsedPaidBudget(answer: UsTaxAnswer): boolean {
 
 /** One lookup for one person: a saved answer is free; a new one counts against their daily limit. */
 const DAILY_LIMIT_MESSAGE = `The daily limit of ${ADDRESS_LOOKUPS_PER_DAY} new address lookups is reached; addresses looked up before still answer. Try again tomorrow.`;
+type DailyLimitRefusal = { ok: false; reason: 'daily-limit'; message: string };
+type DailyLookup = UsTaxAnswer | DailyLimitRefusal;
 
-export async function lookupUsSalesTaxFor(
+/**
+ * D5DHl: the same person asking for the same uncached address while that lookup is in flight shares ONE
+ * daily reservation and ONE answer. Without this, every concurrent copy took its own slot and then
+ * `lookupUsSalesTax`'s in-flight map coalesced them to a single provider request — five simultaneous
+ * identical requests stored a count of five for one new lookup, so repeated duplicates could exhaust the
+ * person's daily allowance without that many new lookups.
+ *
+ * The map is per store handle (the live database in production, a separate one per test) and keyed by the
+ * person and the address cache key: two different people looking up the same address each count their own
+ * new lookup (the provider call is still shared inside `usTaxService`), and one person's waiters add nothing.
+ */
+let pendingByStore = new WeakMap<object, Map<string, Promise<DailyLookup>>>();
+/** Test hook: forget pending per-person lookups. */
+export function resetUsTaxLiveState(): void { pendingByStore = new WeakMap(); }
+
+export function lookupUsSalesTaxFor(
   q: UsTaxQuery,
   uid: string,
   deps: UsTaxDeps = usTaxDeps(),
   store: Firestore = getDb(),
-): Promise<UsTaxAnswer | { ok: false; reason: 'daily-limit'; message: string }> {
+): Promise<DailyLookup> {
+  const key = `${uid}\u0000${usTaxCacheKey(q)}`;
+  let pending = pendingByStore.get(store);
+  if (!pending) { pending = new Map(); pendingByStore.set(store, pending); }
+  const inFlight = pending.get(key);
+  if (inFlight) return inFlight;
+  const run = reserveAndLookup(q, uid, deps, store).finally(() => {
+    const map = pendingByStore.get(store);
+    if (map?.get(key) === run) map.delete(key);
+  });
+  pending.set(key, run);
+  return run;
+}
+
+async function reserveAndLookup(
+  q: UsTaxQuery,
+  uid: string,
+  deps: UsTaxDeps,
+  store: Firestore,
+): Promise<DailyLookup> {
   const cached = await deps.cache.read(usTaxCacheKey(q)).catch(() => undefined);
   if (cached) return { ...(cached as UsTaxAnswer & { ok: true }), route: 'cache' };
 

@@ -18,11 +18,17 @@
  *    deleting the entry (none of which touches the counter) cannot give back quota a workspace already used,
  *    and no client-sent field decides whether an entry counts.
  *  - **The same figure everywhere.** The usage screen reads this counter, so the refusal and the screen can
- *    never disagree.
+ *    never disagree. The month is recorded for every gated save — a workspace with no quota configured, or one
+ *    whose billing is covered by a grant — so the uncapped workspace's screen still shows how many journal
+ *    entries it saved this month; the entitlement only decides whether the quota may refuse, not whether use
+ *    is counted.
  *  - **The same entitlement answer as every other gate.** Whether this entry is charged is decided by
  *    `billedWorkspaceBypass` (#1335 A3's rule) *inside the save's transaction*, never by the `bypassBilling`
  *    mirror: a grant revoked or expired before the commit is honoured, and a workspace that a grant covers
  *    without ever having had the mirror written on it is not wrongly charged.
+ *  - **Fail closed.** A metered save whose workspace policy snapshot is missing (no workspace document, a
+ *    failed read, a non-object) is refused, never saved unmetered: an absent policy is not the same thing as a
+ *    plan with no quota, which is a workspace document whose limit is `null`.
  */
 import crypto from 'node:crypto';
 import { monthlyEntryLimit } from '../lib/quotaLimit';
@@ -33,6 +39,9 @@ export { ENTRY_CHARGE_CENTS, monthlyEntryLimit } from '../lib/quotaLimit';
 
 /** `capacity: 'transactions'` refusals carry this code, as they did when the count was read before the write. */
 export const QUOTA_REFUSED_CODE = 'PLAN_CAPACITY_EXCEEDED';
+
+/** Refusal code when the workspace policy the gate must read is unavailable (D5BW1: fail closed, never unmetered). */
+export const QUOTA_POLICY_UNAVAILABLE_CODE = 'QUOTA_POLICY_UNAVAILABLE';
 
 /** Where the monthly counters live; one row per workspace per month, written only by the quota gate. */
 export const QUOTA_METER_COLLECTION = 'quotaMeters';
@@ -61,6 +70,20 @@ export class QuotaRefused extends Error {
 }
 
 /**
+ * D5BW1: the workspace document a metered save needs could not be read (missing, or not a document at all). The
+ * save is refused rather than run unmetered — an unavailable policy is not an unlimited plan. A legitimately
+ * unlimited workspace is a document whose `monthlyEntryLimit()` is `null`, and still saves (and is counted).
+ */
+export class QuotaPolicyUnavailable extends Error {
+  readonly status = 503;
+  readonly code = QUOTA_POLICY_UNAVAILABLE_CODE;
+  constructor() {
+    super('The workspace\'s plan could not be read, so the entry was not saved. Try again.');
+    this.name = 'QuotaPolicyUnavailable';
+  }
+}
+
+/**
  * The refusal a client sees, from either gate: the middleware's early refusal and the in-transaction one answer
  * with the same body, so a caller cannot tell (or depend on) which of the two stopped it.
  */
@@ -76,7 +99,9 @@ interface MeterTransaction {
 
 /**
  * Run `save` inside the caller's transaction under this month's quota: refuse before it runs when the month has
- * no room for `amount` entries, otherwise take the slot and record it, then return what `save` returned.
+ * no room for `amount` entries (and no covering grant lifts the quota), otherwise record `amount` in the month's
+ * counter, then return what `save` returned. The counter is recorded even when the workspace is uncapped or
+ * covered by a grant; only the refusal depends on the entitlement. A missing workspace policy refuses outright.
  *
  * The counter's read happens BEFORE `save` and its write AFTER, and both are in `save`'s transaction. That order
  * is what a Firestore-shaped transaction requires (every read before every write) and it is also what makes the
@@ -98,22 +123,30 @@ export async function withMonthlyQuota<T>(
    */
   reserve?: (spend: () => void) => void,
 ): Promise<T> {
-  if (!workspace || typeof workspace !== 'object') return save();
+  // D5BW1: a missing policy snapshot is refused, never treated as unlimited: the save must not run unmetered.
+  if (!workspace || typeof workspace !== 'object' || Array.isArray(workspace)) throw new QuotaPolicyUnavailable();
+  if (amount <= 0) return save();
   const limit = monthlyEntryLimit(workspace);
-  if (limit === null || amount <= 0) return save();
 
-  // QT1 × #1335 A3: free access given by LedgerFlow lifts this gate too — but the answer is the grant's, not the
-  // `bypassBilling` mirror's, and it is read **inside this save's transaction** (see entitlementGate.ts). A grant
-  // revoked or expired between the middleware and this commit therefore charges the entry, and a workspace
-  // created after a grant is covered even though no mirror was ever written on it (#1339 A4). The read happens
-  // before the counter's, so the transaction keeps its all-reads-then-all-writes order.
-  if (await billedWorkspaceBypass(db, workspace, workspaceId, now, tx)) return save();
-
+  // The month's counter is read (and later written) for every gated save, whether or not a quota can refuse it:
+  // the usage screen reads this counter, and an uncapped or grant-covered workspace's journal entries must stay
+  // visible there (D5DHn). The read happens before `save` and the write after, inside `save`'s transaction.
   const month = quotaMonth(now);
   const ref = db.collection(QUOTA_METER_COLLECTION).doc(quotaMeterId(workspaceId, month));
   const existing = (await tx.get(ref)).data() as { count?: unknown; cutoverFrom?: unknown } | undefined;
   const used = Number(existing?.count || 0);
-  if (used + amount > limit) throw new QuotaRefused(limit, used);
+
+  if (limit !== null) {
+    // QT1 × #1335 A3: free access given by LedgerFlow lifts this gate too — but the answer is the grant's, not
+    // the `bypassBilling` mirror's, and it is read **inside this save's transaction** (see entitlementGate.ts). A
+    // grant revoked or expired between the middleware and this commit therefore charges the entry, and a
+    // workspace created after a grant is covered even though no mirror was ever written on it (#1339 A4). The
+    // read happens before the save's writes, so the transaction keeps its all-reads-then-all-writes order.
+    // A workspace with no quota has nothing to lift, so no grant read is spent on it.
+    if (!(await billedWorkspaceBypass(db, workspace, workspaceId, now, tx)) && used + amount > limit) {
+      throw new QuotaRefused(limit, used);
+    }
+  }
   // `cutoverFrom` is the first month this counter metered on its own: earlier months may hold entries saved
   // before the meter existed, so they are outside the reset policy (see docs/runbooks/quota-units.md).
   const cutoverFrom = typeof existing?.cutoverFrom === 'string' ? existing.cutoverFrom : month;

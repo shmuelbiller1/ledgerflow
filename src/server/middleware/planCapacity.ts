@@ -6,6 +6,7 @@ import { aiCreditBalance, RESERVED_TURN_CREDITS, type AiCreditBalance } from '..
 import { getDb, requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
 import { monthlyEntriesUsed, monthlyEntryLimit } from '../quotaMeter';
+import { billedWorkspaceBypass } from '../entitlementGate';
 
 export type MeteredResource =
   | 'entities'
@@ -44,7 +45,14 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
       }
 
       const wsData = wsDoc.data() || {};
-      if (wsData.bypassBilling === true) {
+      // QT1 × #1335 A3 (review D5DHi): admission asks the same entitlement question the commit-boundary gate
+      // asks. The pre-#1335 flag with no grant behind it decides without reading a grant record; otherwise an
+      // active covering grant of one of the workspace's owners bypasses, whatever the `bypassBilling` mirror
+      // says. Without this, a workspace whose counter is spent and that holds a covering grant without a
+      // mirrored flag was refused 402 here and never reached the in-transaction gate that resolves the grant.
+      // Admission is an outside-transaction read: it only spares a caller the early refusal; the save's own
+      // transaction decides whether the entry is charged.
+      if (await billedWorkspaceBypass(db, wsData, workspaceId)) {
         return next();
       }
 

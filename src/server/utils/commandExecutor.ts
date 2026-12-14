@@ -26,7 +26,7 @@ import {
   IMPLICIT_REPLAY_WINDOW_MS,
 } from './idempotency';
 import { logSafe, logSafeDetail } from './logSafe';
-import { pendingEntries, quotaRefusalBody, QuotaRefused, withMonthlyQuota } from '../quotaMeter';
+import { pendingEntries, QuotaPolicyUnavailable, quotaRefusalBody, QuotaRefused, withMonthlyQuota } from '../quotaMeter';
 import { ZodError, type ZodType } from 'zod';
 
 export interface CommandContext {
@@ -66,6 +66,16 @@ function withResponseRequestId<T>(res: Response, body: T): T {
   const value = Array.isArray(raw) ? raw[0] : raw;
   const requestId = typeof value === 'string' && value.trim() ? value.trim() : undefined;
   return requestId ? ({ ...body, requestId } as T) : body;
+}
+
+/**
+ * The body a quota refusal answers with, for either quota refusal: the limit reached (402) or the policy
+ * unreadable (503, fail closed — D5BW1). `undefined` for any other error.
+ */
+function quotaFailureBody(error: unknown): Record<string, unknown> | undefined {
+  if (error instanceof QuotaRefused) return quotaRefusalBody(error);
+  if (error instanceof QuotaPolicyUnavailable) return { status: 'error', message: error.message, code: error.code };
+  return undefined;
 }
 
 async function executeLegacyCommand<T>(
@@ -113,7 +123,9 @@ async function executeLegacyCommand<T>(
     if (options.capacity !== 'transactions') return action(ctx, t);
     const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
     const latest = snap.data();
-    if (snap.exists && !isWorkspaceMemberData(latest, user, ctx.workspaceId)) {
+    // A workspace that is gone is refused as before (the route's own membership check: 403), never saved
+    // unmetered; a present document whose policy cannot be read is refused inside withMonthlyQuota (D5BW1).
+    if (!snap.exists || !isWorkspaceMemberData(latest, user, ctx.workspaceId)) {
       throw new HttpError('Not a member', 403);
     }
     return withMonthlyQuota(t as never, db, ctx.workspaceId, latest, pendingEntries(req.body), () => action(ctx, t));
@@ -128,6 +140,10 @@ async function executeLegacyCommand<T>(
       });
       return res.json({ status: 'success', data: result, ...extra() });
     } catch (error) {
+      const quotaBody = quotaFailureBody(error);
+      if (quotaBody) {
+        return res.status((error as { status: number }).status).json(withResponseRequestId(res, quotaBody));
+      }
       const status = (error as { status?: number }).status || 500;
       if (status >= 500) {
         const correlationId = `err_${Date.now()}_${randomBytes(4).toString('hex')}`;
@@ -140,9 +156,7 @@ async function executeLegacyCommand<T>(
       }
       console.error('[CommandExecutor] Operation %s failed:', operationType, error);
       return res.status(status).json(withResponseRequestId(res,
-        error instanceof QuotaRefused
-          ? quotaRefusalBody(error)
-          : { status: 'error', message: errorMessage(error), details: (error as { details?: unknown }).details }));
+        { status: 'error', message: errorMessage(error), details: (error as { details?: unknown }).details }));
     }
   }
 
@@ -157,6 +171,10 @@ async function executeLegacyCommand<T>(
     if ((error as { status?: number }).status === 409 || errorMessage(error).includes('already in progress')) {
       return res.status(409).json(withResponseRequestId(res, { status: 'error', message: errorMessage(error) }));
     }
+    const quotaBody = quotaFailureBody(error);
+    if (quotaBody) {
+      return res.status((error as { status: number }).status).json(withResponseRequestId(res, quotaBody));
+    }
     const status = (error as { status?: number }).status || 500;
     if (status >= 500) {
       const correlationId = `err_${Date.now()}_${randomBytes(4).toString('hex')}`;
@@ -169,9 +187,7 @@ async function executeLegacyCommand<T>(
     }
     console.error('[CommandExecutor] Idempotent operation %s failed:', logSafe(scopedKey), logSafeDetail(error));
     return res.status(status).json(withResponseRequestId(res,
-      error instanceof QuotaRefused
-        ? quotaRefusalBody(error)
-        : { status: 'error', message: errorMessage(error), details: (error as { details?: unknown }).details }));
+      { status: 'error', message: errorMessage(error), details: (error as { details?: unknown }).details }));
   }
 }
 
@@ -265,6 +281,11 @@ function defaultResponse(outcome: CommandExecutionOutcome): { status: number; bo
 }
 
 export function errorOutcome(error: unknown, command: string): CommandExecutionOutcome {
+  // D5BW1: a metered save refused because its workspace policy could not be read keeps its own answer (503,
+  // QUOTA_POLICY_UNAVAILABLE) instead of being reported as an unexplained internal failure.
+  if (error instanceof QuotaPolicyUnavailable) {
+    return { ok: false, status: error.status, command, message: error.message, code: error.code, error };
+  }
   if (error instanceof ZodError) {
     return { ok: false, status: 400, command, message: 'Invalid command input', code: 'INVALID_INPUT', details: error.issues, error };
   }

@@ -171,11 +171,15 @@ describe('QT1 × #1335: the transactional gate reads the grant inside the save\'
     await db.runTransaction(tx => withMonthlyQuota(tx as never, db as never, 'ws_1', stale, 1, async () => undefined, DEC));
   });
 
-  it('a stale false mirror with an active grant is lifted: nothing is charged', async () => {
+  it('a stale false mirror with an active grant is lifted: the over-limit entry saves, and use is still counted', async () => {
+    // D5DHn: the month's counter is the usage screen's figure and is recorded for every gated save, so a
+    // grant-covered workspace still shows this month's entries. What the live grant lifts is the refusal: the
+    // month has its one entry used, and the next entry is saved rather than refused.
     const { db, put, docs } = gateDb();
     put('platformGrants', 'grant_1', { uid: 'owner_1', status: 'active', scope: 'all_owned_workspaces' });
+    put('quotaMeters', quotaMeterId('ws_1', '2026-12'), { workspaceId: 'ws_1', month: '2026-12', count: 1, cutoverFrom: '2026-12' });
     await db.runTransaction(tx => withMonthlyQuota(tx as never, db as never, 'ws_1', { ...ws, bypassBilling: false }, 1, async () => undefined, DEC));
-    assert.equal(meterCount(docs), 0, 'free access writes no counter');
+    assert.equal(meterCount(docs), 2, 'the entry saved past the cap, and its use was counted');
   });
 
   it('an entry saved after an in-transaction revocation is charged, one saved before it is not', async () => {
@@ -184,18 +188,20 @@ describe('QT1 × #1335: the transactional gate reads the grant inside the save\'
     const { db, put, docs } = gateDb();
     put('platformGrants', 'grant_1', { uid: 'owner_1', status: 'active', scope: 'all_owned_workspaces' });
     const before = { ...ws, bypassBilling: true, bypassBillingGrantId: 'grant_1' };
+    // the month's one entry is already used: with the grant live, the next save is not refused (and is counted)
+    put('quotaMeters', quotaMeterId('ws_1', '2026-12'), { workspaceId: 'ws_1', month: '2026-12', count: 1, cutoverFrom: '2026-12' });
     await db.runTransaction(tx => withMonthlyQuota(tx as never, db as never, 'ws_1', before, 1, async () => undefined, DEC));
-    assert.equal(meterCount(docs), 0, 'the live grant lifted the charge');
+    assert.equal(meterCount(docs), 2, 'the live grant lifted the refusal; the save still counted');
     // the revocation commits, the caller's workspace document does not change
     docs.set('platformGrants/grant_1', { uid: 'owner_1', status: 'revoked', scope: 'all_owned_workspaces' });
     await db.runTransaction(tx => withMonthlyQuota(tx as never, db as never, 'ws_1', before, 1, async () => undefined, DEC));
-    assert.equal(meterCount(docs), 1, 'the same stale document is now charged: the grant decides at commit');
+    assert.equal(meterCount(docs), 3, 'the same stale document is now charged: the grant decides at commit');
     await assert.rejects(
       db.runTransaction(tx => withMonthlyQuota(tx as never, db as never, 'ws_1', before, 1, async () => undefined, DEC)),
       QuotaRefused,
       'and the month is then spent, so the next entry is refused',
     );
-    assert.equal(meterCount(docs), 1, 'the refused save wrote no counter');
+    assert.equal(meterCount(docs), 3, 'the refused save wrote no counter');
   });
 
   it('reads the grants through the transaction, before the counter, never around it', async () => {
@@ -204,7 +210,7 @@ describe('QT1 × #1335: the transactional gate reads the grant inside the save\'
     const { db, put, docs } = gateDb();
     put('platformGrants', 'grant_1', { uid: 'owner_1', status: 'active', scope: 'all_owned_workspaces' });
     await db.runTransaction(tx => withMonthlyQuota(tx as never, db as never, 'ws_1', { ...ws, bypassBilling: false }, 1, async () => undefined, DEC));
-    assert.equal(meterCount(docs), 0);
+    assert.equal(meterCount(docs), 1, 'the save ran and was counted');
     // and the pure helper agrees with the in-transaction answer on the same rows
     assert.equal(billingBypassedFrom({ ...ws, id: 'ws_1' }, [grant()], DEC), true);
     assert.equal(await billedWorkspaceBypass(db as never, { ...ws, id: 'ws_1' }, 'ws_1', DEC), true);

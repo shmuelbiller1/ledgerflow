@@ -20,11 +20,11 @@ import assert from 'node:assert/strict';
 import { asManualJournal, isManualJournal } from '../server/journalEntryClass';
 import { MANUAL_JOURNAL_ENTRY_CLASS, MANUAL_JOURNAL_METADATA_KEY } from '../lib/manualJournalMarker';
 import {
-  ENTRY_CHARGE_CENTS, monthlyEntriesUsed, monthlyEntryLimit, pendingEntries, QuotaRefused, quotaMeterId,
-  quotaMonth, withMonthlyQuota,
+  ENTRY_CHARGE_CENTS, monthlyEntriesUsed, monthlyEntryLimit, pendingEntries, QuotaPolicyUnavailable, QuotaRefused,
+  quotaMeterId, quotaMonth, withMonthlyQuota,
 } from '../server/quotaMeter';
 import { requirePlanCapacity } from '../server/middleware/planCapacity';
-import { executeCommand } from '../server/utils/commandExecutor';
+import { errorOutcome, executeCommand } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, workspaceId } from './helpers/commandTestUtils';
 import type { CapturedResponse, TestResponseBody } from './helpers/mockTypes';
 
@@ -166,19 +166,52 @@ describe('QT1: the API transaction quota is this month\'s journal entries, from 
     assert.notEqual(quotaMeterId('ws_a', '2026-12'), quotaMeterId('ws_b', '2026-12'), 'one counter per workspace and month');
   });
 
-  it('a workspace with no quota — or none left to set — is never refused', async () => {
+  it('a workspace with no quota — or none left to set — is never refused, and its use is still counted', async () => {
+    // D5DHn: the month's counter is recorded for every gated save, not only when a quota can refuse it, so the
+    // usage screen's "journal entries this month" is real for an uncapped workspace too. What a quota decides
+    // is whether the entry is refused, never whether it is counted.
     const { db } = meterDb();
     assert.equal(monthlyEntryLimit({}), null);
     assert.equal(monthlyEntryLimit({ apiQuotaMonthlyLimitCents: 0 }), null);
     assert.equal(monthlyEntryLimit(quotaWorkspace(5)), 5);
     for (let i = 0; i < 50; i++) assert.equal(await take(db, 10, quotaWorkspace(null)), 'taken');
-    assert.equal(await used(db), 0, 'nothing is metered without a quota to hold it against');
+    assert.equal(await used(db), 500, 'every gated save is counted, with no quota to refuse it');
   });
 
   it('free access given by LedgerFlow lifts this gate too, as it lifts the others', async () => {
     const { db } = meterDb(undefined, { bypassBilling: true });
     for (let i = 0; i < 20; i++) assert.equal(await take(db, 1, quotaWorkspace(5, { bypassBilling: true })), 'taken');
-    assert.equal(await used(db), 0, 'a bypassed workspace writes no counter and is never refused');
+    assert.equal(await used(db), 20, 'a bypassed workspace is never refused, and its month is still counted');
+  });
+
+  it('fails closed when the workspace policy is unavailable: a missing read never saves unmetered (D5BW1)', async () => {
+    // The review's case: a metered save whose workspace snapshot is missing must be refused, not run. An
+    // unavailable policy is not an unlimited plan — the unlimited plan is a workspace document whose
+    // monthlyEntryLimit() is null, and it still saves (and is counted) below.
+    const { db } = meterDb();
+    for (const missing of [undefined, null, 'not-a-workspace', 42, []]) {
+      let saved = false;
+      await assert.rejects(
+        db.runTransaction(tx => withMonthlyQuota(tx as never, db as never, 'ws_qt1', missing as never, 1,
+          async () => { saved = true; }, new Date('2026-12-11T00:00:00.000Z'))),
+        (err: unknown) => err instanceof QuotaPolicyUnavailable && err.status === 503 && err.code === 'QUOTA_POLICY_UNAVAILABLE',
+        `a missing policy (${JSON.stringify(missing)}) is refused`,
+      );
+      assert.equal(saved, false, 'the save never ran, so nothing was written unmetered');
+    }
+    assert.equal(await used(db), 0, 'a refused save writes no counter');
+    // Separately: a legitimately unlimited plan saves, and is counted
+    assert.equal(await take(db, 1, quotaWorkspace(null)), 'taken', 'an unlimited plan is a document, not a missing read');
+    assert.equal(await used(db), 1);
+  });
+
+  it('the command runner reports a missing policy as 503 QUOTA_POLICY_UNAVAILABLE, not a generic 500', () => {
+    const outcome = errorOutcome(new QuotaPolicyUnavailable(), 'journal.create');
+    assert.equal(outcome.ok, false);
+    if (!outcome.ok) {
+      assert.equal(outcome.status, 503);
+      assert.equal(outcome.code, 'QUOTA_POLICY_UNAVAILABLE');
+    }
   });
 
   it('the unit is pinned: one metered entry costs $1 of the field, and every reader agrees', () => {
@@ -283,6 +316,15 @@ describe('QT1: the legacy routes (POST /transactions, /batch-create) take their 
     assert.equal((refused.captured.body as { code?: string }).code, 'PLAN_CAPACITY_EXCEEDED');
     assert.equal(saved, 1, 'the refused request never ran its handler');
     assert.equal(Number(db.entries('quotaMeters')[0]?.data.count), 2, 'nor took a slot');
+  });
+
+  it('refuses a metered legacy save whose workspace is missing instead of writing it (D5BW1)', async () => {
+    const db = new MemoryDb(); // no workspace document at all
+    const missing = legacy({ transaction: entry('legacy-missing') }, true);
+    await missing.run(db);
+    assert.equal(missing.captured.statusCode, 403, 'a gone workspace is refused, as the route always answered');
+    assert.equal(saved, 0, 'the handler never ran');
+    assert.equal(db.entries('quotaMeters').length, 0, 'and nothing was metered or written');
   });
 
   it('counts a batch in full, and refuses one that does not fit without taking anything', async () => {
