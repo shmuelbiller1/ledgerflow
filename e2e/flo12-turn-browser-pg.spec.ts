@@ -54,15 +54,19 @@ for (const width of [390, 1280]) test(`FLO-12 an interrupted Flo turn warns and 
     await page.route('**/api/**', proxyApi);
     // The server pre-opened a sandbox; the Copilot lists and selects it.
     await expect(page.getByLabel('Draft workspace')).toBeVisible();
+    // Capture EVERY turn POST the browser sends (registered before the first click) so the count and
+    // identity assertions below genuinely verify the no-reposting guarantee: a single waitForResponse
+    // resolves only once per click and would miss an accidental repost during recovery (Codex review).
     const turnPosts: Array<{ turnId: string }> = [];
-    // response.request is a method (APIResponse.request()), and APIRequest.postData() is the sync
-    // body string for a POST (request().body() is async — it returns a Promise).
-    const captureTurn = (response: { request: () => { postData: () => string | null } }) => {
-      try { turnPosts.push({ turnId: (JSON.parse(String(response.request().postData() ?? '')) as { turnId?: string }).turnId ?? '' }); } catch { /* ignore */ }
-    };
+    page.on('request', req => {
+      if (req.method() !== 'POST' || !new URL(req.url()).pathname.endsWith('/assistant/turn')) return;
+      let turnId = '';
+      try { turnId = (req.postDataJSON() as { turnId?: string } | undefined)?.turnId ?? ''; } catch { /* non-JSON body */ }
+      turnPosts.push({ turnId });
+    });
     await page.getByLabel('Your question').fill('Create all reminder tasks for overdue invoices.');
     await Promise.all([
-      page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname.endsWith('/assistant/turn')).then(captureTurn),
+      page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname.endsWith('/assistant/turn')),
       page.getByRole('button', { name: 'Send question' }).click(),
     ]);
     // The turn drafted a task (committed to PostgreSQL) and then the model threw: 503 TURN_UNCERTAIN.
@@ -78,7 +82,7 @@ for (const width of [390, 1280]) test(`FLO-12 an interrupted Flo turn warns and 
     // A retry is a new turn (a new id) and recovers with the answer; the draft is not reposted.
     await page.getByLabel('Your question').fill('Can you confirm the reminder is ready?');
     await Promise.all([
-      page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname.endsWith('/assistant/turn')).then(captureTurn),
+      page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname.endsWith('/assistant/turn')),
       page.getByRole('button', { name: 'Send question' }).click(),
     ]);
     await expect(page.getByText('The reminder task is ready for review.')).toBeVisible();
