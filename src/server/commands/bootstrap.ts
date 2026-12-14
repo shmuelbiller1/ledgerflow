@@ -1,6 +1,7 @@
 import { OWNERS } from './types';
 import { signInRequired } from './sharedRefusals';
 import { trimmedText, optionalBool, z } from '../../lib/validation';
+import { activeCoveringGrants, mirrorForOutcome } from '../services/platformGrantService';
 import type { CommandDefinition } from './types';
 
 /**
@@ -126,7 +127,15 @@ export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInp
       createdAt: new Date().toISOString(),
     };
     const { id: _rowId, ...row } = workspace;
-    tx.set(ref, row);
+    // A covering grant follows the person into their new workspace (review P2): live enforcement
+    // already honours it, and the stored mirror is what the seat gate reads — without this the
+    // future-workspace grant could never deliver unlimited access through the UI. All reads come
+    // before the write (transaction rule).
+    const covering = await activeCoveringGrants(ctx.db, [ctx.actor], ref.id, new Date(), tx);
+    const mirror = covering.length
+      ? mirrorForOutcome(row as Record<string, unknown>, covering, null, new Date().toISOString())
+      : {};
+    tx.set(ref, { ...row, ...mirror });
     return { workspace, created: true };
   },
   async preview(ctx, input: WorkspaceCreateInput) {

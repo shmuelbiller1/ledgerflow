@@ -1762,7 +1762,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "9467f97d8c0fe634db0c918a0732c1c130b8fa9d",
+  "sourceRevision": "0859c95b648494ab0828ade1a288c9f51a7aabc3",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -12322,6 +12322,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -12686,6 +12687,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -13050,6 +13052,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -13414,6 +13417,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -13778,6 +13782,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -14142,6 +14147,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -14506,6 +14512,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -14870,6 +14877,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -15234,6 +15242,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -15598,6 +15607,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -16870,6 +16880,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -17234,6 +17245,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -17598,6 +17610,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -17962,6 +17975,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -18326,6 +18340,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -18690,6 +18705,7 @@
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
         "src/tests/api-key-rate-limit.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/approval-delegation.test.tsx",
         "src/tests/approval-notifications.test.ts",
         "src/tests/ask-books.test.tsx",
@@ -20049,7 +20065,7 @@
       "operation": "user.provision",
       "source": "src/server/commands/bootstrap.ts",
       "line": 1,
-      "fingerprint": "2612a7c4856990ffa12ea848c4c7069ef7b30ec3d823e70c4bab32e765b09515",
+      "fingerprint": "f90ab082cc2a4f33859a1cdec73b6722001e252623446797dcdd5bd4844f12ec",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -20078,7 +20094,7 @@
       "operation": "workspace.create",
       "source": "src/server/commands/bootstrap.ts",
       "line": 1,
-      "fingerprint": "2612a7c4856990ffa12ea848c4c7069ef7b30ec3d823e70c4bab32e765b09515",
+      "fingerprint": "f90ab082cc2a4f33859a1cdec73b6722001e252623446797dcdd5bd4844f12ec",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -50139,6 +50155,7 @@
       },
       "relatedTests": [
         "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/pq3-hs256-callers.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -50161,6 +50178,7 @@
       },
       "relatedTests": [
         "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/pq3-hs256-callers.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -50183,6 +50201,7 @@
       },
       "relatedTests": [
         "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/pq3-hs256-callers.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -50205,6 +50224,7 @@
       },
       "relatedTests": [
         "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/api-key-suspension.test.ts",
         "src/tests/pq2-signin-algorithms.test.ts",
         "src/tests/pq3-hs256-callers.test.ts",
         "src/tests/recent-sign-in-941.test.ts",
@@ -52885,6 +52905,36 @@
       "line": 73,
       "operation": "public.lf_is_platform_admin",
       "fingerprint": "cc8307fbf5754d7c2b1a1e9bd37534c8ef7b9e0e2615a11617029d2c8ba5ed5e",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261211030000_admin_authority_boundary.sql:private.lf_admin_authority#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261211030000_admin_authority_boundary.sql",
+      "line": 13,
+      "operation": "private.lf_admin_authority",
+      "fingerprint": "4f72e10446760f2c8037fde5e80118b265fc56dda50466d6d4889e65b07cc458",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261211030000_admin_authority_boundary.sql:public.lf_is_platform_admin#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261211030000_admin_authority_boundary.sql",
+      "line": 35,
+      "operation": "public.lf_is_platform_admin",
+      "fingerprint": "b0400467dbe1ffd5567a53c6184c50caf5a21a44eace555c11c64d1b8086ed8d",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

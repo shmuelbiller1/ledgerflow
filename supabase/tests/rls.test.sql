@@ -535,7 +535,9 @@ select pg_temp.expect_denied('owner cannot insert loginAudits from browser', 'u-
 select pg_temp.expect_denied('owner cannot delete loginAudits from browser', 'u-owner',
   $$delete from "loginAudits" where id = 'la-owner'$$);
 
--- Platform admin comes from app_metadata (set by the server), never from an email address.
+-- Platform admin comes from the CURRENT directory (the admin index the server writes, or the
+-- profile role) — never from an email address, and never from the admin bit of an already-issued
+-- JWT: a demotion drops the index while old tokens keep their claims (#1335 review P1).
 do $$
 declare n bigint;
 begin
@@ -546,12 +548,26 @@ begin
   execute 'reset role';
   if n <> 0 then raise exception 'FAIL an admin-looking email reads other workspaces'; end if;
 
+  -- server context for the directory write (the browser guard keys off lf_is_client)
+  perform set_config('request.jwt.claims', '', true);
+  insert into admins(id, data) values ('u-admin', '{"isAdmin":true}'::jsonb)
+    on conflict (id) do update set data = excluded.data;
   perform set_config('request.jwt.claims',
     json_build_object('role', 'authenticated', 'sub', 'u-admin', 'app_metadata', json_build_object('admin', true))::text, true);
   execute 'set local role authenticated';
   select count(*) into n from workspaces where id = 'ws1';
   execute 'reset role';
   if n <> 1 then raise exception 'FAIL a platform admin cannot read workspaces'; end if;
+
+  -- demotion: the directory drops the index, the signed-in token's claims stay admin
+  perform set_config('request.jwt.claims', '', true);
+  delete from admins where id = 'u-admin';
+  perform set_config('request.jwt.claims',
+    json_build_object('role', 'authenticated', 'sub', 'u-admin', 'app_metadata', json_build_object('admin', true))::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from workspaces where id = 'ws1';
+  execute 'reset role';
+  if n <> 0 then raise exception 'FAIL a demoted admin kept the bypass on an old token'; end if;
 end $$;
 
 -- Profiles and balances the browser may not change

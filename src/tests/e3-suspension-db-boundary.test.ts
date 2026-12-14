@@ -30,6 +30,20 @@ test('the database-boundary suspension gate is wired into the row-rule helpers',
   assert.match(sql, /auth\.sessions/, 'the gate checks the session the token was issued for');
 });
 
+test('the admin-authority boundary reads current directory state, not the JWT', () => {
+  const sql = fs.readFileSync('supabase/migrations/20261211030000_admin_authority_boundary.sql', 'utf8');
+  const authority = sql.split('function private.lf_admin_authority(')[1] || '';
+  assert.match(authority, /private\.lf_active_user\(\)/, 'the admin boundary keeps the suspension gate');
+  assert.match(authority, /public\.admins/, 'authority comes from the admin index');
+  assert.match(authority, /public\.users/, 'authority comes from the users role union');
+  assert.match(authority, /security definer/, 'the directory read must not recurse through admin_read');
+  assert.ok(!/lf_claims\(\)/.test(authority), 'a stale admin claim in an issued JWT must not grant authority');
+  // the public entry point stays an invoker wrapper (sec13l: no non-trigger definer in public)
+  const wrapper = sql.split('function public.lf_is_platform_admin(')[1] || '';
+  assert.match(wrapper, /language sql stable set search_path/, 'the public function is invoker, not definer');
+  assert.match(wrapper, /private\.lf_admin_authority\(\)/, 'the row rules still resolve through the public name');
+});
+
 describe('E3/P1: the database boundary refuses a suspended person', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
   const tag = crypto.randomBytes(4).toString('hex');
   const uid = crypto.randomUUID();
@@ -116,5 +130,92 @@ describe('E3/P1: the database boundary refuses a suspended person', { skip: !has
     assert.equal(await readAsUser({ ...claims, session_id: sessionId }), 0, 'a revoked session refuses its own token');
     await db.pool.query('insert into auth.sessions (id, user_id) values ($1::uuid, $2::uuid)', [sessionId, uid]);
     assert.equal(await readAsUser({ ...claims, session_id: sessionId }), 1, 'the live session reads normally');
+  });
+});
+
+describe('R1/P1: a demoted administrator loses the RLS admin bypass on an already-issued JWT', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
+  const tag = crypto.randomBytes(4).toString('hex');
+  const adminUid = crypto.randomUUID();
+  const email = `e3admin.${tag}@example.test`;
+  let prevEnv: Record<string, string | undefined> = {};
+  let db: Awaited<ReturnType<(typeof import('../server/db/firestore'))['getDb']>>;
+  let client: Client;
+
+  /**
+   * The RLS platform-admin answer for these (possibly stale) claims, evaluated as the
+   * `authenticated` role exactly the way a row-rule would call it.
+   */
+  const holdsAdminBypass = async (claims: Record<string, unknown>): Promise<boolean> => {
+    await client.query('begin');
+    try {
+      await client.query('set local role authenticated');
+      await client.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(claims)]);
+      const { rows } = await client.query<{ a: boolean }>(
+        `select public.lf_is_platform_admin() as a`);
+      return rows[0].a;
+    } finally {
+      await client.query('rollback');
+    }
+  };
+
+  before(async () => {
+    prevEnv = useLiveApiEnv('e3-rls-admin');
+    const { getDb } = await import('../server/db/firestore');
+    db = getDb();
+    const { Client: PgClient } = await import('pg');
+    client = new PgClient({ connectionString: process.env.LF_TEST_DATABASE_URL });
+    await client.connect();
+
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
+       values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb)`,
+      [adminUid, email]);
+    await db.collection('users').doc(adminUid).set({
+      uid: adminUid, email, role: 'client',
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    });
+    await db.collection('admins').doc(adminUid).set({
+      uid: adminUid, email, isAdmin: true, updatedAt: new Date().toISOString(),
+    });
+  });
+
+  after(async () => {
+    if (client) await client.end();
+    if (db) {
+      await db.pool.query('delete from public.admins where id = $1', [adminUid]);
+      await db.pool.query('delete from public."users" where id = $1', [adminUid]);
+      await db.pool.query('delete from auth.users where id = $1::uuid', [adminUid]);
+      await db.terminate();
+    }
+    for (const [k, v] of Object.entries(prevEnv)) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  });
+
+  it('the directory decides, not the admin bit of an unexpired token', async () => {
+    // the token was issued while the person was an admin: claims still say so
+    const staleClaims: Record<string, unknown> = {
+      sub: adminUid, role: 'authenticated', aal: 'aal2',
+      app_metadata: { role: 'admin', admin: true },
+    };
+
+    assert.equal(await holdsAdminBypass(staleClaims), true, 'a current admin holds the bypass');
+
+    // demotion: the directory drops the index (role stays client) — claims are NOT re-issued
+    await db.collection('admins').doc(adminUid).delete();
+    assert.equal(await holdsAdminBypass(staleClaims), false,
+      'the already-issued admin JWT loses the RLS bypass the moment the directory demotes them');
+
+    // the role union still counts: listPlatformAdmins is index OR users.role
+    await db.collection('users').doc(adminUid).update({ role: 'admin' });
+    assert.equal(await holdsAdminBypass(staleClaims), true, 'a users.role admin holds the union');
+    await db.collection('users').doc(adminUid).update({ role: 'client' });
+    assert.equal(await holdsAdminBypass(staleClaims), false, 'removing the role removes the union');
+
+    // and the directory is authoritative again once re-granted
+    await db.collection('admins').doc(adminUid).set({
+      uid: adminUid, email, isAdmin: true, updatedAt: new Date().toISOString(),
+    });
+    assert.equal(await holdsAdminBypass(staleClaims), true, 're-granting restores the bypass');
   });
 });

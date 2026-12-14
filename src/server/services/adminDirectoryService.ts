@@ -299,6 +299,11 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
     const snap = await q.get();
     if (snap.empty) { exhausted = true; break; }
     let usedWholeBatch = true;
+    // Auth-derived state (banned/deleted) is resolved for the WHOLE batch BEFORE `matches`
+    // runs (review P2): relabeling after filtering left a Supabase-banned account invisible to
+    // the Suspended filter while the Active filter returned it — rejected rows can never be
+    // recovered by a later fill.
+    const batchAuth = await authSummaries(db, snap.docs.map(d => d.id));
     for (const d of snap.docs) {
       lastId = d.id;
       const data = d.data() || {};
@@ -307,7 +312,7 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
         .sort((a, b) => (b.grantedAt || '').localeCompare(a.grantedAt || ''));
       const row = buildRow(
         { uid, data },
-        undefined,
+        batchAuth.get(uid),
         adminUids.has(uid),
         userGrants[0] ? grantSummary(userGrants[0]) : null,
       );
@@ -321,19 +326,19 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
     if (snap.docs.length < limit * 2 && usedWholeBatch) exhausted = true;
   }
 
-  // auth-side facts for the page (E2)
-  const summaries = await authSummaries(db, rows.map(r => r.uid));
-  for (const row of rows) {
-    const auth = summaries.get(row.uid);
-    if (auth) {
-      row.auth = auth;
-      if (auth.deletedAt) row.accountState = 'deleted';
-      else if (row.accountState === 'active' && auth.bannedUntil && Date.parse(auth.bannedUntil) > Date.now()) {
-        row.accountState = 'suspended';
+  // Page rows already carry their batch auth (E2); this backfills only a rare miss.
+  const missingAuth = rows.filter(r => !r.auth.createdAt);
+  if (missingAuth.length) {
+    const summaries = await authSummaries(db, missingAuth.map(r => r.uid));
+    for (const row of missingAuth) {
+      const auth = summaries.get(row.uid);
+      if (auth) {
+        row.auth = auth;
+        if (auth.deletedAt) row.accountState = 'deleted';
+        else if (row.accountState === 'active' && auth.bannedUntil && Date.parse(auth.bannedUntil) > Date.now()) {
+          row.accountState = 'suspended';
+        }
       }
-      if (!row.email) row.email = null;
-    } else if (!row.email) {
-      row.email = null;
     }
   }
 

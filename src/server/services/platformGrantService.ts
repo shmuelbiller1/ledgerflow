@@ -246,7 +246,7 @@ function sortLongestFirst(grants: PlatformGrantRecord[]): PlatformGrantRecord[] 
  *   pre-grant baseline, else Free. A meter the grant never displaced is left alone, so an audited
  *   Pro override survives a tester grant's revocation.
  */
-function mirrorForOutcome(
+export function mirrorForOutcome(
   wsBefore: Record<string, unknown>,
   covering: PlatformGrantRecord[],
   endedPlan: PlanId | null,
@@ -778,7 +778,13 @@ export async function expireDuePlatformGrants(db: Firestore, now = new Date()): 
  * Naturally idempotent: a second pass finds nothing due.
  */
 export async function runDailyPlatformGrantExpiry(): Promise<ExpireDueResult> {
-  return expireDuePlatformGrants(getDb());
+  const result = await expireDuePlatformGrants(getDb());
+  if (result.failed.length) {
+    // A pass that failed to end a due grant is NOT a successful job (review P2): runCron records it.
+    const detail = result.failed.slice(0, 3).map(f => `${f.id}: ${f.message}`).join('; ');
+    throw new Error(`platform grant expiry ended ${result.expired.length} grant(s) but ${result.failed.length} failed — ${detail}`);
+  }
+  return result;
 }
 
 /** Grant rows (all, or one person's), newest first — the admin list behind B3. */

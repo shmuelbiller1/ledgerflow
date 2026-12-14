@@ -187,6 +187,39 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     }
   });
 
+  it('review P2: auth-derived state is resolved before the directory filters run', async () => {
+    const uid = crypto.randomUUID();
+    const em = `banned.${tag}@example.test`;
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
+       values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb)`, [uid, em]);
+    await db.collection('users').doc(uid).set({
+      uid, email: em, role: 'client',
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    });
+    try {
+      // banned at the auth provider; the profile never says 'suspended'
+      await db.pool.query(
+        `update auth.users set banned_until = now() + interval '1 day' where id = $1::uuid`, [uid]);
+
+      const suspendedList = await api('GET', `/api/v1/admin/users?status=suspended&search=${em}`, adminToken);
+      assert.equal(suspendedList.status, 200, JSON.stringify(suspendedList.json));
+      const suspendedBody = suspendedList.json as { users: { uid: string }[] };
+      assert.ok(suspendedBody.users.some(u => u.uid === uid),
+        'the Suspended filter must see an auth-banned account resolved before matching');
+
+      const activeList = await api('GET', `/api/v1/admin/users?status=active&search=${em}`, adminToken);
+      assert.equal(activeList.status, 200, JSON.stringify(activeList.json));
+      const activeBody = activeList.json as { users: { uid: string }[] };
+      assert.ok(!activeBody.users.some(u => u.uid === uid),
+        'the Active filter must not return an account the auth provider has banned');
+    } finally {
+      await db.pool.query('delete from auth.users where id = $1::uuid', [uid]);
+      await db.pool.query('delete from public."users" where id = $1', [uid]);
+      await db.pool.query(`delete from public."auditLogs" where workspace_id = 'system' and data->>'entityId' = $1`, [uid]);
+    }
+  });
+
   it('review P2: orphans are searchable beyond the newest batch and continue across pages', async () => {
     const oldUid = crypto.randomUUID();
     const midUid = crypto.randomUUID();

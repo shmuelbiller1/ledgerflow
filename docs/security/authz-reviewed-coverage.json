@@ -10441,7 +10441,7 @@
     },
     {
       "id": "command:src/server/commands/bootstrap.ts:user.provision#1",
-      "fingerprint": "2612a7c4856990ffa12ea848c4c7069ef7b30ec3d823e70c4bab32e765b09515",
+      "fingerprint": "f90ab082cc2a4f33859a1cdec73b6722001e252623446797dcdd5bd4844f12ec",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -10470,7 +10470,7 @@
     },
     {
       "id": "command:src/server/commands/bootstrap.ts:workspace.create#1",
-      "fingerprint": "2612a7c4856990ffa12ea848c4c7069ef7b30ec3d823e70c4bab32e765b09515",
+      "fingerprint": "f90ab082cc2a4f33859a1cdec73b6722001e252623446797dcdd5bd4844f12ec",
       "policy": "command-person",
       "details": {
         "roles": [

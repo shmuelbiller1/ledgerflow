@@ -2,7 +2,7 @@ import express from "express";
 import crypto from "crypto";
 import { getDb, FieldValue } from "../db/firestore";
 import { getShardedCounterValue } from "../services/shardedCounterService";
-import { verifyIdToken } from "./supabaseAuth";
+import { verifyIdToken, authUserBanned } from "./supabaseAuth";
 import { globalAdminConfig, refreshGlobalAdminConfigIfStale } from "../http/serverKit";
 import { apiKeyLimit, apiKeyRateLimiter } from "../middleware/rateLimiters";
 import type { AuthenticatedRequest, AuthUser } from "../http/serverKit";
@@ -138,6 +138,27 @@ export const apiAuthenticate = async (req: express.Request, res: express.Respons
          if (Number.isNaN(expiryDate.getTime()) || expiryDate.getTime() < Date.now()) {
             return res.status(401).json({ status: "error", message: "API key has expired." });
          }
+      }
+
+      // #1335 review P1: the issuer's suspension policy applies to keys too. A banned auth
+      // account or a suspended profile refuses this credential — session revocation alone never
+      // contained a suspended person's own API key, and the server-side DB operations behind
+      // this path bypass the browser RLS gate entirely.
+      const issuerUid = typeof docData?.uid === 'string'
+        && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(docData.uid)
+        ? docData.uid : '';
+      if (issuerUid) {
+        const profileState = await db.pool.query<{ status: string | null }>(
+          `select data->>'accountStatus' as status from ${db.tableSource('users')} where id = $1`,
+          [issuerUid]);
+        const suspended = await authUserBanned(issuerUid)
+          || profileState.rows[0]?.status === 'suspended';
+        if (suspended) {
+          return res.status(401).json({
+            status: "error",
+            message: "This account has been suspended by the platform team.",
+          });
+        }
       }
 
       // #941: a person's own account is never managed with a workspace key
