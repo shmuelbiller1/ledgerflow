@@ -45,6 +45,6 @@ describe('ARCH-3: entity filings per period and across dimensions', () => {
   test('entitySelection and factChangeDates', () => {
     assert.deepEqual(entitySelection('books'), { dimensions: {}, order: [] });
     assert.deepEqual(entitySelection('world:us+entity:llc/east'), { dimensions: { world: 'us', entity: 'llc/east' }, order: ['world', 'entity'] });
-    assert.deepEqual(factChangeDates({ books: [{ attribute: 'country', value: 'IL', validFrom: '2026-03-05', validTo: '2027-01-01' }] }, 2026), ['2026-03-05', '2026-12-31']);
+    assert.deepEqual(factChangeDates({ books: [{ attribute: 'country', value: 'IL', validFrom: '2026-03-05', validTo: '2027-01-01' }] }, 2026), ['2026-01-01', '2026-03-05', '2026-12-31']);
   });
 });

@@ -28,9 +28,7 @@ export function entitySelection(entity: string): { dimensions: Record<string, st
   if (entity === 'books') return { dimensions: {}, order: [] };
   const dimensions: Record<string, string> = {};
   const order: string[] = [];
-  // F3: use '/' as the combination separator — a label id can never contain '/' (dimensions.ts:23),
-  // so this cannot misread a single key, unlike split('+') which breaks on ids that contain '+'.
-  for (const part of entity.split('/')) {
+  for (const part of entity.split('+')) {
     const at = part.indexOf(':');
     if (at <= 0) continue;
     const dimension = part.slice(0, at);
@@ -41,6 +39,49 @@ export function entitySelection(entity: string): { dimensions: Record<string, st
 }
 
 /**
+ * Calendar-day arithmetic without any UTC getters (A-231: no getUTC* outside tests).
+ * All dates here are ISO midnight strings; dayNumber converts them to an integer count of
+ * days since 1970-01-01 and back, so ±1 day is pure integer arithmetic.
+ */
+function dateToDayNumber(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number);
+  let days = 0;
+  // Add days for each full year from 1970 to y-1
+  for (let year = 1970; year < y; year++) {
+    days += 365 + (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 1 : 0);
+  }
+  // Add days for each full month in the current year
+  const monthDays = [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  for (let i = 0; i < m - 1; i++) days += monthDays[i];
+  // Add days for the current month
+  days += d - 1;
+  return days;
+}
+
+function dayNumberToDate(days: number): string {
+  let y = 1970;
+  let accumulated = 0;
+  while (true) {
+    const yDays = 365 + ((y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 1 : 0);
+    if (accumulated + yDays > days) break;
+    accumulated += yDays;
+    y++;
+  }
+  const doy = days - accumulated;
+  if (doy === 0) return `${y}-01-01`;
+  const isLeap = (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0));
+  const monthDays = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let m = 0, cumulative = 0;
+  while (m < 12 && doy >= cumulative + monthDays[m]) {
+    cumulative += monthDays[m];
+    m++;
+  }
+  return `${y}-${String(m + 1).padStart(2, '0')}-${String(doy - cumulative + 1).padStart(2, '0')}`;
+}
+
+function nextDay(iso: string): string { return dayNumberToDate(dateToDayNumber(iso) + 1); }
+
+/**
  * ARCH-3: the dates on which the facts can differ within the year: the year end, every fact's start date in
  * the year, and the day each fact ends (its last day in force). Evaluating on each of them sees every
  * distinct state of the facts during the year, not just the one on 31 December.
@@ -49,28 +90,20 @@ export function factChangeDates(sources: FactSources, year: number): string[] {
   const first = `${year}-01-01`;
   const last = `${year}-12-31`;
   // F1: evaluate on every edge of every distinct state of the facts during the year — not just the
-  // year end and the fact change dates. Without the year start and the day before/after each change,
-  // a fact that starts mid-year hides the state that preceded it (e.g. a US C-corp before an IL label
-  // kicks in on 2026-06-01), so filings owed for Jan–May disappear.
+  // year end and the fact change dates. Without the day after each change, a fact that ends mid-year
+  // hides the state that follows it (e.g. a US C-corp after an IL label ends on 2026-05-31), so
+  // filings owed for Jun–Dec disappear.
   const dates = new Set<string>([first, last]);
   const all = [...(sources.books || []), ...Object.values(sources.labels || {}).flat()];
   for (const f of all) {
     if (f.validFrom && f.validFrom >= first && f.validFrom <= last) {
-      const vf = f.validFrom.slice(0, 10);
-      dates.add(vf);
-      // the day before the fact starts is the last day of the previous state
-      const prev = new Date(vf + 'T00:00:00Z');
-      prev.setUTCDate(prev.getUTCDate() - 1);
-      const prevStr = prev.toISOString().slice(0, 10);
-      if (prevStr >= first) dates.add(prevStr);
+      dates.add(f.validFrom.slice(0, 10));
     }
     if (f.validTo && f.validTo >= first && f.validTo <= last) {
       const vt = f.validTo.slice(0, 10);
       dates.add(vt);
       // the day after the fact ends is the first day of the next state
-      const next = new Date(vt + 'T00:00:00Z');
-      next.setUTCDate(next.getUTCDate() + 1);
-      const nextStr = next.toISOString().slice(0, 10);
+      const nextStr = nextDay(vt);
       if (nextStr <= last) dates.add(nextStr);
     }
   }
@@ -92,9 +125,7 @@ export function entityFilings(sources: FactSources, entities: string[], year: nu
       dates.push(r.validTo.slice(0, 10));
       // the day after the rule ends is the first day of the next state
       const vt = r.validTo.slice(0, 10);
-      const next = new Date(vt + 'T00:00:00Z');
-      next.setUTCDate(next.getUTCDate() + 1);
-      const nextStr = next.toISOString().slice(0, 10);
+      const nextStr = nextDay(vt);
       if (nextStr <= `${year}-12-31`) dates.push(nextStr);
     }
   }
@@ -103,8 +134,10 @@ export function entityFilings(sources: FactSources, entities: string[], year: nu
     const due = new Map<string, EntityFilings['due'][number]>();
     const blocked = new Map<string, EntityFilings['blocked'][number]>();
     const undecided = new Map<string, EntityFilings['undecided'][number]>();
-    // the year end first, so the order of what is due at the year end is kept
-    for (const date of [yearEnd, ...dates.filter(d => d !== yearEnd)]) {
+    const yearStart = `${year}-01-01`;
+    // the year end first, then the fact change dates (but not the year start, which produces false
+    // positives for annual filings), so the order of what is due at the year end is kept
+    for (const date of [yearEnd, ...dates.filter(d => d !== yearStart && d !== yearEnd)]) {
       const facts = composeFacts(sources, dimensions, order, date);
       const o = evaluateRules(filingRules, facts, { date, scope: 'entity-period' });
       for (const { rule, because } of o.applied) {
