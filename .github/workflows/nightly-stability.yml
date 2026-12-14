@@ -34,7 +34,7 @@ jobs:
           cache: 'npm'
       # --ignore-scripts: a dependency cannot run install hooks in CI.
       - run: npm ci --ignore-scripts
-      - run: node_modules/.bin/playwright install --with-deps chromium
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources && node_modules/.bin/playwright install --with-deps chromium
       - name: Compare three browser runs
         run: node_modules/.bin/tsx scripts/flaky-tests.ts --runs 3 || true
         continue-on-error: true
