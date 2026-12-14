@@ -1,7 +1,9 @@
 import type { Firestore, Transaction } from '../db/firestore';
+import { createHash } from 'crypto';
 import { writeAuditLogStrict } from '../http/serverKit';
 import { writeServerAuditLog } from './auditLogService';
 import { authAdmin } from '../auth/supabaseAuth';
+import { deriveScopedOperationKey, executeIdempotent } from '../utils/idempotency';
 
 /**
  * Platform-admin identity, one write path (#1335 B4/C1/C2/E3).
@@ -191,10 +193,25 @@ export async function setPlatformAdminRole(
   db: Firestore,
   actor: AdminIdentityActor,
   target: { uid: string; email: string },
-  opts: { makeAdmin?: boolean; removeAdmin?: boolean },
+  opts: { makeAdmin?: boolean; removeAdmin?: boolean; operationId?: string },
 ): Promise<{ madeAdmin: boolean; removedAdmin: boolean; before: Record<string, unknown> }> {
   assertPlatformAdminRoleAllowed(actor, target, opts);
   if (opts.removeAdmin) await assertNotLastPlatformAdmin(db, target);
+  const operationId = typeof opts.operationId === 'string' ? opts.operationId.trim() : '';
+  if (operationId) {
+    // A retried Give Access operation replays the RECORDED role outcome instead of running the
+    // mutation again (review P1): if another operator revoked the role between the two attempts,
+    // the retry must not silently reinstate it. A failed attempt stores nothing, so a genuine
+    // failure still retries normally.
+    const payloadHash = createHash('sha256').update(JSON.stringify({
+      uid: target.uid, email: target.email, makeAdmin: opts.makeAdmin === true, removeAdmin: opts.removeAdmin === true,
+    })).digest('hex');
+    return executeIdempotent(
+      deriveScopedOperationKey('system', 'GIVE_ACCESS_ROLE', operationId),
+      { actor: actor.uid, workspaceId: 'system', operationType: 'GIVE_ACCESS_ROLE', payloadHash, db },
+      t => stagePlatformAdminRole(db, t, actor, target, opts),
+    );
+  }
   return db.runTransaction(t => stagePlatformAdminRole(db, t, actor, target, opts));
 }
 

@@ -148,6 +148,9 @@ export function GiveAccessPanel() {
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== latestRevokeRequest.current) return;
       if (!res.ok) throw new Error(data?.message || 'Admin rights could not be removed');
+      // res.ok alone is not enough (review P1): the server reports an admin change that did not
+      // commit as an error, and a success toast must never claim rights were removed otherwise.
+      if (data?.removedAdmin !== true) throw new Error(data?.adminError || 'Admin rights could not be removed');
       setDone(`Removed platform admin rights from ${trimmed}.`);
       toast.success('Platform admin removed');
       await loadAdmins();

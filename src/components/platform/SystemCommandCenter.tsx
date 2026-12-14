@@ -70,6 +70,10 @@ function useSystemCommandCenterModel() {
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [usersQuery, setUsersQuery] = useState<UsersQuery>({ role: '', status: '', grant: '', plan: '', search: '' });
   const [usersNextStartAfter, setUsersNextStartAfter] = useState<string | null>(null);
+  // Whether the operator has loaded BEYOND the first page (review P2): a null cursor after the
+  // final page means the source is exhausted, not that paging never happened — polling must not
+  // treat those the same and replace the accumulated rows with page one.
+  const [usersPaged, setUsersPaged] = useState(false);
   const [usersCounts, setUsersCounts] = useState<{ profiles: number; orphaned: number } | null>(null);
   // B2: one person's full directory detail (identity agreement, grants, workspaces, drift).
   const [userDetail, setUserDetail] = useState<DirectoryUserDetail | null>(null);
@@ -459,12 +463,14 @@ function useSystemCommandCenterModel() {
     const setUsersFilter = (patch: Partial<UsersQuery>) => {
       const next: UsersQuery = { ...usersQuery, ...patch };
       setUsersQuery(next);
+      setUsersPaged(false); // a new query starts back at the un-paged view
       void fetchUsersData(next);
     };
 
     /** B1: keyset "load more" — appends the next directory page for the current query. */
     const loadMoreUsers = () => {
       if (!usersNextStartAfter) return;
+      setUsersPaged(true);
       void fetchUsersData(usersQuery, { startAfter: usersNextStartAfter, append: true });
     };
 
@@ -528,8 +534,9 @@ function useSystemCommandCenterModel() {
   });
   useVisibilityPolling(() => {
     // While the operator has paged past the first page, an auto-refresh would collapse their
-    // place in the directory back to page one — refresh only the un-paged first-page view.
-    if (!usersNextStartAfter) void fetchUsersData(usersQuery);
+    // place in the directory back to page one (review P2): a null cursor after the LAST page must
+    // not re-enable polling — only the never-paged first-page view refreshes in place.
+    if (!usersNextStartAfter && !usersPaged) void fetchUsersData(usersQuery);
   }, 15_000, {
     enabled: activeMainTab === 'users',
   });

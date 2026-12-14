@@ -10,6 +10,7 @@ import {
   createPlatformGrant,
 } from "../services/platformGrantService";
 import {
+  adminIdentityStatus,
   listPlatformAdmins,
   nextAdminCustomClaims,
   setPlatformAdminRole,
@@ -116,6 +117,9 @@ export async function giveAccess(
     try {
       const role = await setPlatformAdminRole(db, actor, target, {
         makeAdmin: input.makeAdmin, removeAdmin: input.removeAdmin,
+        // One operation identity for the WHOLE submission (review P1): a retried request replays
+        // the recorded role outcome instead of running the mutation again.
+        ...(input.operationId ? { operationId: input.operationId } : {}),
       });
       result.madeAdmin = role.madeAdmin;
       result.removedAdmin = role.removedAdmin;
@@ -157,11 +161,28 @@ export function registerGiveAccessRoutes(app: express.Express): void {
         target,
         { ...input, ...(operationId ? { operationId } : {}) },
       );
+      // An admin-only change that did not COMMIT is a FAILED request, not a success (review P1):
+      // the panel reads res.ok alone, so a swallowed directory failure would tell the operator
+      // access was removed while the person is still a platform admin. A claim-projection warning
+      // after a committed directory write stays a success with adminError, as before.
+      const adminOnly = !input.level && (input.makeAdmin === true || input.removeAdmin === true);
+      const adminChangeCommitted = result.madeAdmin === true || result.removedAdmin === true;
+      if (adminOnly && result.adminError && !adminChangeCommitted) {
+        return sendError(res, result.adminError, 500);
+      }
       let adminError = result.adminError;
       if (!adminError && (input.makeAdmin || input.removeAdmin) && (result.madeAdmin || result.removedAdmin)) {
-        adminError = await syncAdminClaims(target.uid, previousClaims, {
-          makeAdmin: input.makeAdmin, removeAdmin: input.removeAdmin,
-        });
+        // Replay-safe projection (review P1): push the claim only while the DIRECTORY still agrees
+        // with the recorded outcome — a retried operation must not re-admin someone another
+        // operator removed, nor strip a role that was re-granted after this request recorded it.
+        const dirNow = await adminIdentityStatus(getDb(), target.uid);
+        const dirIsAdmin = dirNow.index || dirNow.role === "admin";
+        const outcomeIsAdmin = result.madeAdmin === true;
+        if (dirIsAdmin === outcomeIsAdmin) {
+          adminError = await syncAdminClaims(target.uid, previousClaims, {
+            makeAdmin: input.makeAdmin, removeAdmin: input.removeAdmin,
+          });
+        }
       }
       res.json({ status: "success", ...result, ...(adminError ? { adminError } : {}) });
     } catch (err) {

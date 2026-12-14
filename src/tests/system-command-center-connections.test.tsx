@@ -2,7 +2,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import SystemCommandCenter from '../components/platform/SystemCommandCenter';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
@@ -112,4 +112,47 @@ test('AUP-04: while telemetry is still loading (even if it never answers), the t
   assert.equal(screen.queryByText(/Hooking operational datastream/), null, 'the spinner belongs to the Workspaces tab only');
   fireEvent.click(screen.getByRole('button', { name: /workspaces & tenants/i }));
   assert.ok(screen.getByText(/Hooking operational datastream/));
+});
+
+test('review P2: after paging to the final page, the 15s poll does not collapse the directory back to page one', async t => {
+  // Fake only setInterval (the poller); setTimeout stays real so waitFor keeps working.
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const userCalls: string[] = [];
+  const page1 = { uid: '11111111-1111-4111-8111-111111111111', email: 'page1@example.test', role: 'member', status: 'active', grant: null, plan: 'free' };
+  const page2 = { uid: '22222222-2222-4222-8222-222222222222', email: 'page2@example.test', role: 'member', status: 'active', grant: null, plan: 'free' };
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === '/api/v1/admin/telemetry') return Response.json({ status: 'success', tenants: [], liveLogs: [] });
+    if (url.startsWith('/api/v1/admin/users')) {
+      userCalls.push(url);
+      if (url.includes('startAfter=cursor1')) {
+        // Final page: null cursor means exhausted, not "never paged".
+        return Response.json({ status: 'success', users: [page2], counts: { profiles: 2, orphaned: 0 } });
+      }
+      return Response.json({ status: 'success', users: [page1], counts: { profiles: 2, orphaned: 0 }, nextStartAfter: 'cursor1' });
+    }
+    return Response.json({ status: 'success' });
+  });
+  render(<SystemCommandCenter />);
+  fireEvent.click(screen.getByRole('button', { name: /deep user matrix/i }));
+  await waitFor(() => assert.ok(screen.getAllByText('page1@example.test').length >= 1));
+  const callsAfterFirstPage = userCalls.length;
+  assert.ok(callsAfterFirstPage >= 1, 'first page fetched');
+  // Page to the final page (null cursor).
+  fireEvent.click(screen.getByRole('button', { name: /load more/i }));
+  await waitFor(() => assert.ok(screen.getAllByText('page2@example.test').length >= 1));
+  assert.ok(screen.getAllByText('page1@example.test').length >= 1, 'appended rows stay visible');
+  const callsAfterPaging = userCalls.length;
+  assert.ok(callsAfterPaging > callsAfterFirstPage, 'load-more fetched the next page');
+  // Advance past the 15s poll tick: with usersPaged=true the poller must NOT refetch page one.
+  await act(async () => {
+    t.mock.timers.tick(16_000);
+  });
+  // Flush any async fetch the tick may have started, then assert no new users fetch happened.
+  await act(async () => {
+    await new Promise(r => setTimeout(r, 0));
+  });
+  assert.equal(userCalls.length, callsAfterPaging,
+    'a null cursor after the LAST page must not re-enable polling and replace the accumulated rows');
+  assert.ok(screen.getAllByText('page2@example.test').length >= 1, 'paged rows survive the poll tick');
 });

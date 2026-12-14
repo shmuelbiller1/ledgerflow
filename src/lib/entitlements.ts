@@ -177,6 +177,8 @@ export interface EntitlementWorkspaceInput {
   subscriptionStatus?: unknown;
   subscriptionPlan?: unknown;
   planEndsAt?: unknown;
+  /** Legacy pre-#1335 bypass preserved across a grant's life (review P2: honored until the sweep clears it). */
+  legacyBypassBilling?: unknown;
   paymentStatus?: unknown;
   /** Operational suspension recorded on the owning person's profile (E3). */
   accountStatus?: unknown;
@@ -277,7 +279,11 @@ export function resolveEffectiveEntitlement(
     }
   }
 
-  const billingBypassed = grant ? true : (mirrorSaysBypass && !mirrorExpired && !mirrorGrantId);
+  // A preserved legacy bypass is independent of the grant mirror: while the sweep has not cleared
+  // the expired grant's mirror (or the until-date has passed), the legacy entitlement still stands
+  // (review P2: the workspace must not lose its unlimited seats between expiry and the sweep).
+  const billingBypassed = grant ? true
+    : ((mirrorSaysBypass && !mirrorExpired && !mirrorGrantId) || ws.legacyBypassBilling === true);
   // The tester label follows every active covering grant, not just the one that decides access:
   // a permanent complimentary grant may win the tie-break while a tester grant still applies.
   const tester = covering.some(g => g.kind === 'tester');

@@ -132,6 +132,7 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
 
           if (!wsSnap.empty) {
             const wsDoc = wsSnap.docs[0];
+            const wsData = wsDoc.data() || {};
             t.set(wsDoc.ref, {
               plan: 'starter',
               billingCycle: 'free',
@@ -142,6 +143,11 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               // plan as a current entitlement.
               subscriptionPlan: null,
               planEndsAt: null,
+              // The grant baseline captured the entitlement this cancellation just removed (review
+              // P1): leaving planBeforeGrant at 'pro' would restore Pro allowances once the grant
+              // ends, though Stripe no longer bills for it. Downgrade it to the plan they now have,
+              // which also lets the mirror's plan===planBeforeGrant rule clear it on the next run.
+              ...(typeof wsData.planBeforeGrant === 'string' ? { planBeforeGrant: 'starter' } : {}),
               lastDowngradedAt: new Date().toISOString()
             }, { merge: true });
           }

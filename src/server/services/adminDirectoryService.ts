@@ -398,7 +398,13 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
       [orphanLimit, cursorOrphanRaw || null, search || null]);
     const orphanSummaries = await authSummaries(db, orphanSnap.rows.map(r => r.uid));
     for (const r of orphanSnap.rows) {
-      const row = buildRow(null, orphanSummaries.get(r.uid), false, null);
+      // An orphan can still hold an active grant (review P2): a tester/complimentary grant may
+      // arrive before the first workspace, so the orphan's summary comes from the SAME active-grant
+      // index the profile rows use — otherwise grant=active misses them while their detail page
+      // shows the grant.
+      const orphanGrants = (grantsByUid.get(r.uid) || []).slice()
+        .sort((a, b) => (b.grantedAt || '').localeCompare(a.grantedAt || ''));
+      const row = buildRow(null, orphanSummaries.get(r.uid), false, orphanGrants[0] ? grantSummary(orphanGrants[0]) : null);
       row.uid = r.uid;
       row.email = r.email;
       if (matches(row)) orphaned.push(row);

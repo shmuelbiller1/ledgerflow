@@ -169,12 +169,16 @@ export async function workspaceGrantState(
   const until = untilRaw ? Date.parse(untilRaw) : null;
   const flagFresh = wsData.bypassBilling === true && (until === null || (Number.isFinite(until) && until > now.getTime()));
   const grantId = typeof wsData.bypassBillingGrantId === 'string' ? wsData.bypassBillingGrantId : '';
+  // A preserved legacy bypass is independent of any grant (review P2): it must answer in the LIVE
+  // enforcement path the moment an overlaid grant expires, not only after the daily sweep clears
+  // the mirror — the original indefinite access was never removed.
+  const legacyPreserved = wsData.legacyBypassBilling === true;
   if (flagFresh && !grantId) return { bypassed: true, covering: [] };
   // Same ownership definition as grant creation (review P1): creator AND co-owners.
   const owners = workspaceOwnerUids(wsData);
-  if (!owners.length) return { bypassed: false, covering: [] };
+  if (!owners.length) return { bypassed: legacyPreserved, covering: [] };
   const covering = await activeCoveringGrants(db, owners, workspaceId || String(wsData.id || ''), now, t);
-  return { bypassed: covering.length > 0, covering };
+  return { bypassed: legacyPreserved || covering.length > 0, covering };
 }
 
 /**

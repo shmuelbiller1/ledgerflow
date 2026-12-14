@@ -220,6 +220,34 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     }
   });
 
+  it('review P2: an orphan identity with an active grant matches grant=active, not grant=none', async () => {
+    const orphUid = crypto.randomUUID();
+    const orphEmail = `orphan.grant.${tag}@example.test`;
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data, created_at)
+       values ($1::uuid, $2, now(), '{"provider":"password"}', now())`, [orphUid, orphEmail]);
+    const grantId = `lf_grant_orph_${tag}`;
+    await db.collection('platformGrants').doc(grantId).set({
+      id: grantId, uid: orphUid, email: orphEmail, kind: 'tester', scope: 'all_owned_workspaces',
+      reason: 'grant before the first workspace', grantedBy: { uid: adminUid, email: adminEmail },
+      grantedAt: new Date().toISOString(), expiresAt: null, status: 'active',
+    });
+    try {
+      const active = await api('GET', `/api/v1/admin/users?grant=active&search=${orphEmail}`, adminToken);
+      assert.equal(active.status, 200, JSON.stringify(active.json));
+      const activeBody = active.json as { orphaned: { uid: string }[] };
+      assert.ok(activeBody.orphaned.some(o => o.uid === orphUid),
+        'an orphan with an active grant is active access — the SAME index the profile rows use');
+      const none = await api('GET', `/api/v1/admin/users?grant=none&search=${orphEmail}`, adminToken);
+      const noneBody = none.json as { orphaned: { uid: string }[] };
+      assert.ok(!noneBody.orphaned.some(o => o.uid === orphUid),
+        'and must not also be counted as grant=none while the grant is live');
+    } finally {
+      await db.collection('platformGrants').doc(grantId).delete();
+      await db.pool.query('delete from auth.users where id = $1::uuid', [orphUid]);
+    }
+  });
+
   it('review P2: orphans are searchable beyond the newest batch and continue across pages', async () => {
     const oldUid = crypto.randomUUID();
     const midUid = crypto.randomUUID();

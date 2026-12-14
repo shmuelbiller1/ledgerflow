@@ -133,6 +133,18 @@ describe('ACC-7 resolver rules (pure)', () => {
     const creatorOnly = resolveEffectiveEntitlement(ws, [coGrant], now);
     assert.equal(creatorOnly.billingBypassed, false, 'without the owner set only the creator counts (as before)');
   });
+
+  it('review P2: a preserved legacy bypass keeps the resolver’s live answer through the pre-sweep window', () => {
+    // The grant expired, the mirror still points at it (until passed, id set): the OLD conditions
+    // answer false and the workspace loses its original indefinite access until the sweep runs.
+    const e = resolveEffectiveEntitlement(
+      { id: 'ws_legacy_win', uid, plan: 'free', legacyBypassBilling: true,
+        bypassBilling: true, bypassBillingGrantId: 'grant_gone', bypassBillingUntil: '2026-12-10T00:00:00.000Z' },
+      [], now);
+    assert.equal(e.billingBypassed, true,
+      'the preserved legacy entitlement is honored in the live answer, not only after mirror cleanup');
+    assert.equal(e.effectivePlan, 'free', 'legacy bypass answers the seats/API gates, not a plan upgrade');
+  });
 });
 
 describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
@@ -504,6 +516,27 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
     assert.equal(ws.bypassBilling, true, 'the original legacy bypass is still there');
     assert.equal(ws.bypassBillingGrantId, null);
     assert.equal(await workspaceBillingBypassed(db, ws, wsLegacy), true);
+  });
+
+  it('review P2: the preserved legacy bypass answers in the expiry window, before the sweep clears the mirror', async () => {
+    const uid = `legacywin_${tag}`;
+    const wsId = `ws_acc7_legacywin_${tag}`;
+    wsIds.push(wsId);
+    await db.collection('workspaces').doc(wsId).set({
+      currency: 'USD', uid, name: 'Acc7 Legacy Window', plan: 'free',
+      bypassBilling: true, members: [uid], createdAt: new Date().toISOString(),
+    });
+    const expiresAt = new Date(Date.now() + 1200).toISOString();
+    const { grant } = await createPlatformGrant(db, actor, {
+      uid, email: `legacywin.${tag}@example.test`, kind: 'tester',
+      reason: 'short grant over a legacy bypass', expiresAt,
+    });
+    while (Date.parse(expiresAt) > Date.now()) await sleep(50);
+    const ws = (await db.collection('workspaces').doc(wsId).get()).data()!;
+    assert.ok(ws.bypassBillingGrantId, 'precondition: the mirror still carries the expired grant (no sweep yet)');
+    assert.equal(await workspaceBillingBypassed(db, ws, wsId), true,
+      'the preserved legacy entitlement answers immediately, not only after the daily sweep');
+    await revokePlatformGrant(db, actor, grant.id, 'cleanup');
   });
 
   it('P1 sweep: an extension landed after the snapshot wins — the sweep skips, never expires it', async () => {
