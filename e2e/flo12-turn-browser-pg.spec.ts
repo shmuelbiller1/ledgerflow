@@ -44,8 +44,9 @@ for (const width of [390, 1280]) test(`FLO-12 an interrupted Flo turn warns and 
     // The server pre-opened a sandbox; the Copilot lists and selects it.
     await expect(page.getByLabel('Draft workspace')).toBeVisible();
     const turnPosts: Array<{ turnId: string }> = [];
-    const captureTurn = (response: { request: { body: unknown } }) => {
-      try { turnPosts.push({ turnId: (JSON.parse(String(response.request.body())) as { turnId?: string }).turnId ?? '' }); } catch { /* ignore */ }
+    // request().body() is async (returns a Promise); postData() is the sync body string for a POST.
+    const captureTurn = (response: { request: { postData: () => string | null } }) => {
+      try { turnPosts.push({ turnId: (JSON.parse(String(response.request.postData())) as { turnId?: string }).turnId ?? '' }); } catch { /* ignore */ }
     };
     await page.getByLabel('Your question').fill('Create all reminder tasks for overdue invoices.');
     await Promise.all([
