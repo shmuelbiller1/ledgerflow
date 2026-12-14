@@ -286,8 +286,10 @@ function useSystemCommandCenterModel() {
   // Each one confirms first, then reports the server's effective result (sessions revoked, sign-in
   // blocked) and refreshes the list so the before/after is visible on the row.
   const handleSuspendUser = async (u: AdminUser): Promise<boolean> => {
-    const requestId = ++suspendSeq.current;
+    // The busy guard runs BEFORE the sequence bump (AI #1): a refused request must not mark the
+    // in-flight one stale, or its success would be dropped and the busy state never cleared.
     if (suspendingUid) return false;
+    const requestId = ++suspendSeq.current;
     const reason = window.prompt(
       `Suspend ${u.email || u.uid}? Their sessions are deleted and their sign-in tokens stop working immediately. ` +
       'Enter a reason (at least 8 characters); books and data are never touched.');
@@ -313,7 +315,8 @@ function useSystemCommandCenterModel() {
       const result = data.data || {};
       toast.success(
         `Suspended — sessions ${result.sessionsRevoked ? 'revoked' : 'revocation FAILED'}, ` +
-        `sign-in ${result.authBanned ? 'blocked' : 'ban FAILED'} (accountStatus: ${result.accountStatus || 'suspended'})`);
+        `sign-in ${result.authBanned ? 'blocked' : 'ban FAILED'} ` +
+        `(accountStatus: ${result.accountStatus || 'suspended'}, enforcement: ${result.enforcement || 'complete'})`);
       await fetchUsersData(usersQuery);
       if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;
@@ -326,8 +329,8 @@ function useSystemCommandCenterModel() {
   };
 
   const handleReactivateUser = async (u: AdminUser): Promise<boolean> => {
-    const requestId = ++suspendSeq.current;
     if (suspendingUid) return false;
+    const requestId = ++suspendSeq.current;
     if (!window.confirm(`Reactivate ${u.email || u.uid}? Their account can sign in again; grants and roles are unchanged.`)) return false;
     setSuspendingUid(u.uid);
     try {
@@ -342,7 +345,7 @@ function useSystemCommandCenterModel() {
       }
       if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
-      toast.success(`Reactivated — accountStatus: ${result.accountStatus || 'active'}`);
+      toast.success(`Reactivated — accountStatus: ${result.accountStatus || 'active'}, enforcement: ${result.enforcement || 'complete'}`);
       await fetchUsersData(usersQuery);
       if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;

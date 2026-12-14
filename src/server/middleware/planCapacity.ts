@@ -3,9 +3,10 @@ import { errorMessage, requestUser } from '../auth/requestUser';
 import express from 'express';
 import { PLANS, planFor, type PlanLimits } from '../../lib/plans';
 import { aiCreditBalance, RESERVED_TURN_CREDITS, type AiCreditBalance } from '../../lib/aiCredits';
+import { resolveEffectiveEntitlement, type PlatformGrantRecord } from '../../lib/entitlements';
 import { getDb, requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
-import { workspaceBillingBypassed } from '../services/platformGrantService';
+import { workspaceBillingBypassed, workspaceGrantState } from '../services/platformGrantService';
 
 export type MeteredResource =
   | 'entities'
@@ -58,12 +59,20 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
 
       const wsData = wsDoc.data() || {};
       // #1335 A3: the one bypass answer — legacy flag or an active covering grant — so a revoked or
-      // expired grant stops bypassing and a workspace created after the grant still bypasses.
-      if (await workspaceBillingBypassed(db, wsData, workspaceId)) {
+      // expired grant stops bypassing and a workspace created after the grant still bypasses. The
+      // SAME state yields the plan to enforce (review P1): when a grant expires before the daily
+      // sweep runs, the mirrored plan is stale and a Free workspace must not keep Enterprise
+      // capacity because of it.
+      const grantState = await workspaceGrantState(db, wsData, workspaceId);
+      if (grantState.bypassed) {
         return next();
       }
 
-      const plan = String(wsData.plan || 'free').toLowerCase();
+      const plan = String(resolveEffectiveEntitlement(
+        { ...wsData, id: workspaceId, plan: String(wsData.plan ?? 'free').toLowerCase() },
+        grantState.covering,
+        new Date(),
+      ).effectivePlan || 'free').toLowerCase();
       const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.free;
 
       if (resource === 'transactions') {
@@ -214,9 +223,20 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
   requireLiveDb(db, 'Assistant usage');
   const workspace = ws ?? (await db.collection('workspaces').doc(workspaceId).get()).data();
   if (!workspace) return null;
-  // #1335 A3: same bypass answer as every other gate. Callers that already hold a dedicated
-  // connection (reserveAssistantModelTurn) pass it in so no second pool slot is needed.
-  const bypassed = billingBypassed ?? await workspaceBillingBypassed(db, workspace, workspaceId, now);
+  // #1335 A3: same bypass answer as every other gate, and the plan meter resolves from the SAME
+  // covering grants (review P1: expiry must end the granted allowances — a Free workspace must not
+  // keep Enterprise limits or its 125k AI credits because the sweep has not run yet). Callers that
+  // already hold a dedicated connection (reserveAssistantModelTurn) pass `billingBypassed` in so
+  // no second pool slot is needed; their false answer already comes from this same state.
+  let bypassed: boolean;
+  let covering: PlatformGrantRecord[] = [];
+  if (billingBypassed !== undefined) {
+    bypassed = billingBypassed;
+  } else {
+    const state = await workspaceGrantState(db, workspace, workspaceId, now);
+    bypassed = state.bypassed;
+    covering = state.covering;
+  }
   const month = now.toISOString().slice(0, 7);
   const { rows } = await runner.query<{ turns: number; model_turns: number; input: string; output: string; cents: string | null; unpriced: number; credits: string; legacy_cents: string }>(
     `select count(*)::int as turns,
@@ -236,7 +256,15 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
       where workspace_id = $1 and data->>'algorithmName' = 'ASSISTANT_TURN' and left(data->>'timestamp', 7) = $2`,
     [workspaceId, month, new Date(now.getTime() - HOLD_LAPSES_AFTER_MS).toISOString()]);
   const row = rows[0];
-  const plan = String(workspace.aiCreditsPlanOverride || workspace.plan || 'free').toLowerCase();
+  const normalizedStoredPlan = String(workspace.plan ?? 'free').toLowerCase();
+  const enforcedPlan = bypassed
+    ? normalizedStoredPlan
+    : String(resolveEffectiveEntitlement(
+        { ...workspace, id: workspaceId, plan: normalizedStoredPlan },
+        covering,
+        now,
+      ).effectivePlan || normalizedStoredPlan).toLowerCase();
+  const plan = String(workspace.aiCreditsPlanOverride || enforcedPlan || 'free').toLowerCase();
   const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.free;
   return {
     month,
@@ -252,8 +280,9 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
     },
     // The balance must see the ONE bypass answer (A3), not the raw mirror: a stale
     // `bypassBilling: true` left behind by an expired grant would keep credits unlimited (review).
+    // Its plan is the same enforced plan the limits above use (review P1).
     credits: withBypassUnlimited(
-      aiCreditBalance({ ...workspace, bypassBilling: bypassed }, Number(row?.legacy_cents ?? 0), now, Number(row?.credits ?? 0)),
+      aiCreditBalance({ ...workspace, plan: enforcedPlan, bypassBilling: bypassed }, Number(row?.legacy_cents ?? 0), now, Number(row?.credits ?? 0)),
       bypassed),
   };
 }
@@ -291,7 +320,14 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   requireLiveDb(db, 'Workspace usage');
   const ws = (await db.collection('workspaces').doc(workspaceId).get()).data();
   if (!ws) return null;
-  const plan = String(ws.plan || 'free').toLowerCase();
+  // The meter shown here is the one enforcement uses (review P1): with a grant that expired before
+  // the sweep, the stored plan is still the grant's mirror and would overstate the allowance.
+  const grantState = await workspaceGrantState(db, ws, workspaceId);
+  const plan = String(resolveEffectiveEntitlement(
+    { ...ws, id: workspaceId, plan: String(ws.plan ?? 'free').toLowerCase() },
+    grantState.covering,
+    new Date(),
+  ).effectivePlan || 'free').toLowerCase();
   const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.free;
   const ownerUid = String(ws.uid || '');
   const currentMonth = new Date().toISOString().slice(0, 7);
@@ -338,7 +374,7 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
 
   return {
     plan,
-    unlimited: await workspaceBillingBypassed(db, ws, workspaceId),
+    unlimited: grantState.bypassed,
     entries: {
       used: txRes.rows[0]?.n || 0,
       limit: ws.apiQuotaMonthlyLimitCents ? Math.floor(Number(ws.apiQuotaMonthlyLimitCents) / 100) : null,

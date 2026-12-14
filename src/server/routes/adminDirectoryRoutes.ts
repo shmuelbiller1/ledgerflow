@@ -4,6 +4,7 @@ import { authenticate, requireAdmin, handleApiError, sendError } from '../http/s
 import type { AuthenticatedRequest } from '../http/serverKit';
 import { getDb } from '../db/firestore';
 import { authAdmin } from '../auth/supabaseAuth';
+import { extractCanonicalOperationId } from '../utils/idempotency';
 import { writeServerAuditLog } from '../services/auditLogService';
 import {
   directoryUserDetail,
@@ -242,6 +243,9 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         expiresAt = new Date(body.expiresAt).toISOString();
       }
 
+      // Stable operation identity (review P2): x-operation-id / idempotency-key header or
+      // body.operationId — a retry after a lost response replays the committed grant.
+      const operationId = extractCanonicalOperationId(req);
       const result = await createPlatformGrant(db,
         { uid: authReq.user.uid, email: authReq.user.email || '' },
         {
@@ -254,6 +258,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
           reason: body.reason,
           ...(body.purpose ? { purpose: body.purpose } : {}),
           expiresAt,
+          ...(operationId ? { operationId } : {}),
         });
       res.json({ status: 'success', data: result });
     } catch (err) {

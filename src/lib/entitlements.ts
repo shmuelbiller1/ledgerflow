@@ -152,7 +152,7 @@ export interface EffectiveEntitlement {
   /** No platform charges/seat/API/credit gates apply while true (the legacy `bypassBilling`). */
   billingBypassed: boolean;
   effectivePlan: PlanId;
-  planSource: 'paid_subscription' | 'platform_grant' | 'plan_override' | 'legacy_bypass' | 'default_free';
+  planSource: 'paid_subscription' | 'platform_grant' | 'plan_override' | 'legacy_bypass' | 'default_free' | 'grant_baseline';
   /** True while a covering tester grant is active (label only: never admin, never other books). */
   tester: boolean;
   /** The grant that decided access, if any. */
@@ -180,6 +180,12 @@ export interface EntitlementWorkspaceInput {
   paymentStatus?: unknown;
   /** Operational suspension recorded on the owning person's profile (E3). */
   accountStatus?: unknown;
+  /**
+   * Every current owner of this workspace (creator plus co-owners from `roles`) — the SAME
+   * ownership definition `workspaceOwnerUids` gives enforcement, so a co-owner's grant decides
+   * here exactly as it does in `workspaceBillingBypassed` (review P2). Absent: the creator only.
+   */
+  ownerUids?: unknown[];
 }
 
 function str(v: unknown): string | null {
@@ -217,8 +223,12 @@ export function resolveEffectiveEntitlement(
   if (suspended) sources.push('account suspended by a platform operator');
 
   // The covering grants, longest-lasting first — each one of them bypasses billing (A3.5).
+  // Ownership follows enforcement (review P2): every current owner counts, not just the creator.
+  const ownerSet = (Array.isArray(ws.ownerUids) && ws.ownerUids.length
+    ? ws.ownerUids.filter((u): u is string => typeof u === 'string' && Boolean(u))
+    : [str(ws.uid)].filter((u): u is string => Boolean(u)));
   const covering = ownerGrants
-    .filter(g => platformGrantCoversWorkspace(g, { uid: ws.uid, id: ws.id }, now))
+    .filter(g => ownerSet.includes(g.uid) && platformGrantCoversWorkspace(g, { uid: g.uid, id: ws.id }, now))
     .sort((a, b) => {
       const ax = a.expiresAt ? Date.parse(a.expiresAt) : Number.POSITIVE_INFINITY;
       const bx = b.expiresAt ? Date.parse(b.expiresAt) : Number.POSITIVE_INFINITY;
@@ -295,9 +305,17 @@ export function resolveEffectiveEntitlement(
     planSource = 'paid_subscription';
     sources.push(`Stripe subscription ${paid.subscriptionId} (${paid.status || 'unknown'})`);
   } else if (str(ws.planBeforeGrant)) {
-    effectivePlan = storedPlan;
-    planSource = 'plan_override';
-    sources.push(`explicit plan override (was ${String(ws.planBeforeGrant)})`);
+    // A baseline value is written only when a grant displaces the meter, and every grant-end path
+    // clears it — so a value with no covering grant means the sweep has not released the mirror
+    // yet (the grant expired before `platformGrantExpiry` ran). Enforce the plan the workspace
+    // actually pays for: Stripe's plan first, else the recorded baseline — never the stale grant
+    // plan (review P1: a Free workspace must not keep Enterprise capacity or its 125k AI credits).
+    const baseline = String(ws.planBeforeGrant);
+    effectivePlan = planFor(paid.subscriptionPlan || baseline).id;
+    planSource = 'grant_baseline';
+    sources.push(paid.subscriptionPlan
+      ? `stale grant mirror released to Stripe plan ${paid.subscriptionPlan} (baseline ${baseline})`
+      : `stale grant mirror released to baseline ${baseline}`);
   } else if (storedPlan !== 'free') {
     effectivePlan = storedPlan;
     planSource = paid.subscribed ? 'paid_subscription' : 'plan_override';

@@ -1,6 +1,8 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { getDb } from '../db/firestore';
 import type { Firestore, Transaction, Query } from '../db/firestore';
 import { writeAuditLogStrict } from '../http/serverKit';
+import { deriveScopedOperationKey, executeIdempotent } from '../utils/idempotency';
 import {
   platformGrantActive,
   platformGrantCoversWorkspace,
@@ -151,6 +153,31 @@ export async function activeCoveringGrant(
 }
 
 /**
+ * The one enforcement state: the bypass answer together with the covering grants it was decided
+ * from, so a caller that also needs the plan meter (capacity gates, assistant usage) pays for ONE
+ * grants query instead of two (review P1: expiry must end the granted allowances, not only the
+ * bypass).
+ */
+export async function workspaceGrantState(
+  db: Firestore,
+  wsData: Record<string, unknown>,
+  workspaceId?: string,
+  now = new Date(),
+  t?: Transaction,
+): Promise<{ bypassed: boolean; covering: PlatformGrantRecord[] }> {
+  const untilRaw = typeof wsData.bypassBillingUntil === 'string' ? wsData.bypassBillingUntil : '';
+  const until = untilRaw ? Date.parse(untilRaw) : null;
+  const flagFresh = wsData.bypassBilling === true && (until === null || (Number.isFinite(until) && until > now.getTime()));
+  const grantId = typeof wsData.bypassBillingGrantId === 'string' ? wsData.bypassBillingGrantId : '';
+  if (flagFresh && !grantId) return { bypassed: true, covering: [] };
+  // Same ownership definition as grant creation (review P1): creator AND co-owners.
+  const owners = workspaceOwnerUids(wsData);
+  if (!owners.length) return { bypassed: false, covering: [] };
+  const covering = await activeCoveringGrants(db, owners, workspaceId || String(wsData.id || ''), now, t);
+  return { bypassed: covering.length > 0, covering };
+}
+
+/**
  * THE enforcement answer to "does this workspace bypass billing?" (A3: frontend, backend and gates
  * agree). Fast path: the legacy `bypassBilling` flag with no grant behind it is trusted exactly as
  * today (existing rows keep working). Otherwise the owner's active covering grant decides — so a
@@ -164,15 +191,7 @@ export async function workspaceBillingBypassed(
   now = new Date(),
   t?: Transaction,
 ): Promise<boolean> {
-  const untilRaw = typeof wsData.bypassBillingUntil === 'string' ? wsData.bypassBillingUntil : '';
-  const until = untilRaw ? Date.parse(untilRaw) : null;
-  const flagFresh = wsData.bypassBilling === true && (until === null || (Number.isFinite(until) && until > now.getTime()));
-  const grantId = typeof wsData.bypassBillingGrantId === 'string' ? wsData.bypassBillingGrantId : '';
-  if (flagFresh && !grantId) return true;
-  // Same ownership definition as grant creation (review P1): creator AND co-owners.
-  const owners = workspaceOwnerUids(wsData);
-  if (!owners.length) return false;
-  return Boolean(await activeCoveringGrant(db, owners, workspaceId || String(wsData.id || ''), now, t));
+  return (await workspaceGrantState(db, wsData, workspaceId, now, t)).bypassed;
 }
 
 type OwnedWorkspace = { id: string; ref: ReturnType<ReturnType<Firestore['collection']>['doc']>; data: () => Record<string, unknown> };
@@ -248,8 +267,15 @@ function mirrorForOutcome(
     if (storedPlan !== bestPlan) {
       // The baseline is recorded independently of the bypass flag, so a tester grant that already
       // set the flag cannot stop a complimentary grant from saving what was there (review P1).
-      if (wsBefore.planBeforeGrant === undefined) {
-        mirror.planBeforeGrant = wsBefore.plan === undefined ? null : wsBefore.plan;
+      // A cleared `null` is a fresh baseline too — otherwise a second grant cycle restores Free
+      // instead of the plan it displaced (review P2). When another active grant still owns the
+      // meter `storedPlan === bestPlan` and this branch never runs, so an in-flight baseline is
+      // never overwritten. Always record a VALUE (an absent plan is `free`) so "a grant displaced
+      // this meter" stays detectable at read time after the sweep has missed this workspace.
+      if (wsBefore.planBeforeGrant === undefined || wsBefore.planBeforeGrant === null) {
+        mirror.planBeforeGrant = wsBefore.plan === undefined || wsBefore.plan === null
+          ? 'free'
+          : String(wsBefore.plan);
       }
       mirror.plan = bestPlan;
     }
@@ -278,6 +304,12 @@ export interface CreateGrantInput {
   reason: string;
   purpose?: string;
   expiresAt?: string | null;
+  /**
+   * Stable operation identity for this create (review P2): the client generates one id per form
+   * submission and reuses it on retry, so a lost response replays the committed grant instead of
+   * creating a duplicate. Absent: no deduplication, every call is a new operation.
+   */
+  operationId?: string;
 }
 
 export interface CreateGrantResult {
@@ -293,6 +325,11 @@ export interface CreateGrantResult {
 /**
  * Grant complimentary or tester access. One transaction: the grant row, every covered workspace's
  * mirrors, and one audit row per workspace (plus the grant row itself) commit together.
+ *
+ * `input.operationId` gives the request a STABLE operation identity (review P2): a retry after a
+ * lost response replays the original committed grant instead of creating a second active one, and
+ * the same id with a different actor or payload is refused (409). Without an id the call behaves
+ * exactly as before — genuinely separate operations always get distinct ids.
  */
 export async function createPlatformGrant(
   db: Firestore,
@@ -314,9 +351,53 @@ export async function createPlatformGrant(
     throw httpError(400, 'Select at least one workspace for a scoped grant');
   }
 
+  // Validate the scope against the owned set before touching anything (A4, C5); the transaction
+  // re-reads it, so a selection that goes stale in between is still rejected.
+  const owned = await ownedWorkspaces(db, input.uid);
+  const { rejected } = coveredWorkspaces(owned, scope, input.workspaceIds);
+  if (scope === 'selected_workspaces' && rejected.length) {
+    throw httpError(400, `Not owned by this person: ${rejected.join(', ')}`);
+  }
+  if (scope === 'selected_workspaces' && coveredWorkspaces(owned, scope, input.workspaceIds).covered.length === 0) {
+    throw httpError(409, 'This person owns none of the selected workspaces; nothing was changed');
+  }
+
+  const operationId = typeof input.operationId === 'string' && input.operationId.trim() ? input.operationId.trim() : '';
+  if (operationId) {
+    // The hash covers only stable fields (never the expiry derived from `durationDays` at the
+    // route, which shifts with every retry) so a replay of the same request matches.
+    const payloadHash = createHash('sha256').update(JSON.stringify({
+      uid: input.uid, kind: input.kind, level: input.level ?? null, scope,
+      workspaceIds: scope === 'selected_workspaces' ? (input.workspaceIds || []).map(String) : null,
+      reason, purpose: input.purpose ? String(input.purpose) : null,
+    })).digest('hex');
+    return executeIdempotent(
+      deriveScopedOperationKey('system', 'PLATFORM_GRANT_CREATE', operationId),
+      { actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_GRANT_CREATE', payloadHash, db },
+      t => stagePlatformGrant(db, t, actor, input, scope, reason),
+    );
+  }
+  return db.runTransaction(t => stagePlatformGrant(db, t, actor, input, scope, reason));
+}
+
+/**
+ * The transaction body of `createPlatformGrant`, exposed so a route can run it inside
+ * `executeIdempotent` while the plain entry point wraps it directly — one reviewed write path
+ * (C1), with or without a stable operation id.
+ */
+export async function stagePlatformGrant(
+  db: Firestore,
+  t: Transaction,
+  actor: PlatformGrantActor,
+  input: CreateGrantInput,
+  scope: PlatformGrantScope,
+  reason: string,
+): Promise<CreateGrantResult> {
   const now = new Date();
   const nowIso = now.toISOString();
-  const grantId = `${GRANT_ID_PREFIX}${now.getTime().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  // CodeQL (js/unsafe-random): identifiers generated here must come from the CSPRNG even though
+  // this id is a document key rather than a secret — unpredictable ids are the house rule.
+  const grantId = `${GRANT_ID_PREFIX}${now.getTime().toString(36)}_${randomBytes(6).toString('hex')}`;
   const grant: PlatformGrantRecord = {
     id: grantId,
     uid: input.uid,
@@ -333,25 +414,15 @@ export async function createPlatformGrant(
     status: 'active',
   };
 
-  // Validate the scope against the owned set before touching anything (A4, C5).
-  const owned = await ownedWorkspaces(db, input.uid);
-  const { covered, rejected } = coveredWorkspaces(owned, scope, input.workspaceIds);
-  if (scope === 'selected_workspaces' && rejected.length) {
-    throw httpError(400, `Not owned by this person: ${rejected.join(', ')}`);
-  }
-  if (scope === 'selected_workspaces' && covered.length === 0) {
-    throw httpError(409, 'This person owns none of the selected workspaces; nothing was changed');
-  }
-
   const result: CreateGrantResult = {
     grant,
     workspaces: [],
-    coversFutureWorkspaces: scope === 'all_owned_workspaces' && covered.length === 0,
-    rejectedWorkspaceIds: rejected,
+    coversFutureWorkspaces: false,
+    rejectedWorkspaceIds: [],
     stillBilled: [],
   };
 
-  await db.runTransaction(async t => {
+  {
     result.workspaces = [];
     result.stillBilled = [];
     // reads first: the grant row must not exist — then the ownership decision is RE-READ inside
@@ -400,7 +471,7 @@ export async function createPlatformGrant(
       `${input.kind} grant for ${input.email}: ${reason}`, 'system',
       null, { grantId, uid: input.uid, kind: input.kind, level: input.level ?? null, scope,
         workspaceIds: grant.workspaceIds ?? null, expiresAt: grant.expiresAt ?? null }, t);
-  });
+  }
   return result;
 }
 

@@ -16,6 +16,7 @@ import {
   syncAdminClaims,
 } from "../services/adminIdentityService";
 
+import { extractCanonicalOperationId } from "../utils/idempotency";
 import { BRAND_NAME } from '../../config/brand';
 
 /**
@@ -34,6 +35,9 @@ export const GiveAccessSchema = z.object({
   level: z.enum(["full", "pro", "growth", "tester", "none"]).optional(),
   makeAdmin: optionalBool,
   removeAdmin: optionalBool,
+  // Stable operation identity (review P2): one id per form submission, reused on retry, so a lost
+  // response replays the committed grant instead of creating a duplicate.
+  operationId: z.string().trim().min(8).max(64).optional(),
 }).superRefine((val, ctx) => {
   if (val.makeAdmin && val.removeAdmin) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Cannot grant and remove platform admin in the same request" });
@@ -78,7 +82,7 @@ export async function giveAccess(
   db: Firestore,
   actor: { uid: string; email: string },
   target: { uid: string; email: string },
-  input: { level?: AccessLevel; makeAdmin?: boolean; removeAdmin?: boolean },
+  input: { level?: AccessLevel; makeAdmin?: boolean; removeAdmin?: boolean; operationId?: string },
 ): Promise<GiveAccessResult> {
   if (input.removeAdmin && actor.uid === target.uid) {
     throw Object.assign(new Error("You cannot remove your own platform admin rights"), { status: 400 });
@@ -95,6 +99,7 @@ export async function giveAccess(
       ...(input.level === "full" ? { level: "full" as const } : {}),
       scope: "all_owned_workspaces",
       reason: `Give access: ${input.level}`,
+      ...(input.operationId ? { operationId: input.operationId } : {}),
     });
     result.workspaces = granted.workspaces;
     result.stillBilled = granted.stillBilled;
@@ -145,11 +150,12 @@ export function registerGiveAccessRoutes(app: express.Express): void {
 
       // directory first (giveAccess), then the claim projection — a claim failure is reported and
       // repaired on retry; requireAdmin reads the directory, so access is never left inconsistent (C2)
+      const operationId = extractCanonicalOperationId(req) ?? input.operationId;
       const result = await giveAccess(
         getDb(),
         { uid: authReq.user.uid, email: authReq.user.email || "" },
         target,
-        input,
+        { ...input, ...(operationId ? { operationId } : {}) },
       );
       let adminError = result.adminError;
       if (!adminError && (input.makeAdmin || input.removeAdmin) && (result.madeAdmin || result.removedAdmin)) {

@@ -40,6 +40,10 @@ export function GiveAccessPanel() {
   const latestGrantRequest = useRef(0);
   const latestRevokeRequest = useRef(0);
   const latestAdminListSeq = useRef(0);
+  // Stable operation identity for the grant submission (review P2): kept across retries of the
+  // same submission so a lost response replays the committed grant; a fresh id after each success
+  // so genuinely separate grants stay separate.
+  const grantOperationId = useRef('');
   const mountedRef = useRef(true);
   const actionPending = busy || removingEmail !== null;
 
@@ -87,16 +91,19 @@ export function GiveAccessPanel() {
     e.preventDefault();
     if (busy || removingEmail !== null) return;
     const requestId = ++latestGrantRequest.current;
+    if (!grantOperationId.current) grantOperationId.current = crypto.randomUUID();
+    const operationId = grantOperationId.current;
     setBusy(true); setDone(null);
     try {
       const res = await fetchWithAuth('/api/v1/admin/give-access', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, level, makeAdmin }),
+        body: JSON.stringify({ email, level, makeAdmin, operationId }),
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== latestGrantRequest.current) return;
       if (!res.ok) throw new Error(data?.message || 'Access could not be given');
+      grantOperationId.current = '';
       const names = (data.workspaces as { name: string }[]).map(w => w.name);
       setDone(
         names.length

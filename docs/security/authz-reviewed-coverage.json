@@ -22638,7 +22638,7 @@
     },
     {
       "id": "express-route:src/server/routes/giveAccessRoutes.ts:app.post \"/api/v1/admin/give-access\"#1",
-      "fingerprint": "42e481d49ebda61c66fffcd58f3deef8cdc42f651b4ee7c4534380e38e630fe1",
+      "fingerprint": "b4e5fedb46eaed0baa38e051839e79a0cf94b6acf4efa48208f3c47dd8a5f38a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

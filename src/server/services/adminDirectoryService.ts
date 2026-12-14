@@ -1,6 +1,7 @@
 import type { Firestore } from '../db/firestore';
 import { FieldPath } from '../db/firestore';
 import { listPlatformAdmins, adminIdentityStatus } from './adminIdentityService';
+import { workspaceOwnerUids } from './platformGrantService';
 import { resolveEffectiveEntitlement, type PlatformGrantRecord } from '../../lib/entitlements';
 import type { EffectiveEntitlement } from '../../lib/entitlements';
 import type { PlanId } from '../../lib/plans';
@@ -352,7 +353,10 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
   return {
     users: rows,
     orphaned,
-    ...(rows.length === limit && !exhausted ? { nextStartAfter: lastId } : {}),
+    // A continuation cursor whenever the SOURCE is not exhausted — even if the scan budget ran
+    // out before the filters filled this page (review P2: with only-suspended deep in a large
+    // directory, an empty page without a cursor made the match unreachable).
+    ...(!exhausted ? { nextStartAfter: lastId } : {}),
   };
 }
 
@@ -395,11 +399,11 @@ export async function directoryUserDetail(db: Firestore, uid: string): Promise<D
   for (const d of ownedSnap.docs) wsById.set(d.id, { data: d.data() || {}, relationship: 'owner' });
 
   // The resolver (A3) needs the GRANTS OF EACH WORKSPACE'S OWNER: the target's own for their
-  // workspaces, and the co-owners' for workspaces they merely belong to — one query for all of them.
+  // workspaces, and every co-creator's — `workspaceOwnerUids` is the SAME ownership definition
+  // enforcement uses (review P2: a grant to a roles-co-owner must decide here too).
   const ownerUids = new Set<string>();
   for (const [, entry] of wsById) {
-    const owner = str(entry.data.uid);
-    if (owner) ownerUids.add(owner);
+    for (const owner of workspaceOwnerUids(entry.data)) ownerUids.add(owner);
   }
   ownerUids.add(uid);
   const ownerGrants = new Map<string, PlatformGrantRecord[]>();
@@ -433,15 +437,20 @@ export async function directoryUserDetail(db: Firestore, uid: string): Promise<D
 
     // The one answer (A3): the same resolver the customer billing screens and the gates' contract
     // describe — sources and discrepancies travel with it so the panel can show where each value
-    // came from (B2) instead of re-deriving entitlements here.
+    // came from (B2) instead of re-deriving entitlements here. Every current owner's grants travel
+    // with the workspace's owner set, exactly as `workspaceBillingBypassed` queries them (review
+    // P2: a co-owner's grant decides here as it does in enforcement).
+    const wsOwnerUids = workspaceOwnerUids(data);
+    const wsGrants = wsOwnerUids.flatMap(owner => ownerGrants.get(owner) || []);
     const entitlement = resolveEffectiveEntitlement(
       {
         ...data,
         id,
         // suspension of the owning person is only known for the person this page is about
         accountStatus: ownerUid === uid ? profileAccountStatus : undefined,
+        ownerUids: wsOwnerUids,
       },
-      ownerGrants.get(ownerUid) || [],
+      wsGrants,
       new Date(),
     );
 
@@ -460,7 +469,7 @@ export async function directoryUserDetail(db: Firestore, uid: string): Promise<D
     if (str(data.planBeforeGrant) && !entitlement.grant) {
       drift.push({
         code: 'stale_plan_override', workspaceId: id,
-        message: `planBeforeGrant is set (${data.planBeforeGrant}) with no active grant — the override should be released back to the stored plan.`,
+        message: `planBeforeGrant is set (${data.planBeforeGrant}) with no active grant — enforcement already resolves ${entitlement.effectivePlan}; the sweep must release the stale mirror.`,
       });
     }
     // the resolver's own mirror-versus-grant findings (C5) — surfaced, not hidden

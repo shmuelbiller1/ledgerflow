@@ -37,7 +37,7 @@ import {
   type PlatformGrantRecord,
 } from '../lib/entitlements';
 import { chargeUsageAndTrace } from '../server/services/usageBilling';
-import { assistantUsage } from '../server/middleware/planCapacity';
+import { assistantUsage, requirePlanCapacity } from '../server/middleware/planCapacity';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -102,6 +102,36 @@ describe('ACC-7 resolver rules (pure)', () => {
       { id: 'ws3', uid, plan: 'free', bypassBilling: true, bypassBillingGrantId: 'grant_other', bypassBillingUntil: null },
       [g], now);
     assert.ok(other.discrepancies.some(d => d.includes('while grant grant_a decides access')), JSON.stringify(other.discrepancies));
+  });
+
+  it('review P1: a grant that expired before the sweep releases the stale plan mirror at read time', () => {
+    // Free workspace, complimentary grant raised the meter to enterprise, the sweep has not run:
+    // no covering grant and the baseline still recorded — enforcement must resolve the REAL plan.
+    const stale = resolveEffectiveEntitlement(
+      { id: 'ws_stale', uid, plan: 'enterprise', planBeforeGrant: 'free',
+        bypassBilling: true, bypassBillingGrantId: 'grant_gone', bypassBillingUntil: null },
+      [], now);
+    assert.equal(stale.billingBypassed, false, 'the expired grant stops bypassing billing');
+    assert.equal(stale.effectivePlan, 'free', 'the Free workspace must not keep Enterprise capacity');
+    assert.equal(stale.planSource, 'grant_baseline');
+    // Stripe wrote its own plan meanwhile: Stripe wins, exactly like mirrorForOutcome's restore
+    const paid = resolveEffectiveEntitlement(
+      { id: 'ws_stale_paid', uid, plan: 'enterprise', planBeforeGrant: 'free',
+        subscriptionPlan: 'pro', stripeSubscriptionId: 'sub_x', subscriptionStatus: 'active' },
+      [], now);
+    assert.equal(paid.effectivePlan, 'pro', "the current Stripe plan wins over the stale mirror");
+    assert.equal(paid.planSource, 'grant_baseline');
+  });
+
+  it('review P2: a co-owner grant decides here exactly as it does in enforcement', () => {
+    const coGrant = grantRow('owner-B', { id: 'grant_co', level: 'full' });
+    const ws = { id: 'ws_co', uid: 'owner-A', plan: 'free',
+      bypassBilling: true, bypassBillingGrantId: 'grant_co', bypassBillingUntil: null };
+    const withOwners = resolveEffectiveEntitlement({ ...ws, ownerUids: ['owner-A', 'owner-B'] }, [coGrant], now);
+    assert.equal(withOwners.billingBypassed, true, "the co-owner's grant covers the workspace");
+    assert.deepEqual(withOwners.discrepancies, [], JSON.stringify(withOwners.discrepancies));
+    const creatorOnly = resolveEffectiveEntitlement(ws, [coGrant], now);
+    assert.equal(creatorOnly.billingBypassed, false, 'without the owner set only the creator counts (as before)');
   });
 });
 
@@ -244,6 +274,96 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
     const ws = (await db.collection('workspaces').doc(wsPlan).get()).data()!;
     assert.equal(ws.plan, 'pro', 'a tester grant must not turn the audited Pro override into Free');
     assert.equal(ws.bypassBilling, false);
+  });
+
+  it('review P2: a second grant cycle restores the displaced plan, not Free', async () => {
+    const uid = `cycle_${tag}`;
+    grantUids.push(uid);
+    const wsId = `ws_acc7_cycle_${tag}`;
+    wsIds.push(wsId);
+    await db.collection('workspaces').doc(wsId).set({
+      currency: 'USD', uid, name: 'Acc7 Cycle', plan: 'pro',
+      members: [uid], createdAt: new Date().toISOString(),
+    });
+    const first = await createPlatformGrant(db, actor, {
+      uid, email: `cycle.${tag}@example.test`, kind: 'complimentary', level: 'full', reason: 'first cycle',
+    });
+    let ws = (await db.collection('workspaces').doc(wsId).get()).data()!;
+    assert.equal(ws.plan, 'enterprise');
+    assert.equal(ws.planBeforeGrant, 'pro');
+    await revokePlatformGrant(db, actor, first.grant.id, 'end of the first cycle');
+    ws = (await db.collection('workspaces').doc(wsId).get()).data()!;
+    assert.equal(ws.plan, 'pro');
+    assert.equal(ws.planBeforeGrant, null);
+
+    const second = await createPlatformGrant(db, actor, {
+      uid, email: `cycle.${tag}@example.test`, kind: 'complimentary', level: 'full', reason: 'second cycle',
+    });
+    ws = (await db.collection('workspaces').doc(wsId).get()).data()!;
+    assert.equal(ws.plan, 'enterprise');
+    assert.equal(ws.planBeforeGrant, 'pro', 'a cleared baseline is fresh again for the next cycle');
+    await revokePlatformGrant(db, actor, second.grant.id, 'end of the second cycle');
+    ws = (await db.collection('workspaces').doc(wsId).get()).data()!;
+    assert.equal(ws.plan, 'pro', 'the second cycle must restore Pro, not Free');
+    assert.equal(ws.planBeforeGrant, null);
+  });
+
+  it('review P2: a retried create with the same operation id replays the committed grant', async () => {
+    const uid = `opid_${tag}`;
+    grantUids.push(uid);
+    const operationId = `op-${tag}-${crypto.randomBytes(4).toString('hex')}`;
+    const input = { uid, email: `opid.${tag}@example.test`, kind: 'tester' as const, reason: 'stable operation identity', operationId };
+    const first = await createPlatformGrant(db, actor, input);
+    const retry = await createPlatformGrant(db, actor, input);
+    assert.equal(retry.grant.id, first.grant.id, 'the replay returns the ORIGINAL committed grant');
+    let rows = await db.collection('platformGrants').where('uid', '==', uid).get();
+    assert.equal(rows.size, 1, 'the retry must not create a second active grant');
+
+    // a genuinely separate operation carries its own id and creates its own grant
+    const separate = await createPlatformGrant(db, actor, { ...input, operationId: `${operationId}-b` });
+    assert.notEqual(separate.grant.id, first.grant.id);
+    rows = await db.collection('platformGrants').where('uid', '==', uid).get();
+    assert.equal(rows.size, 2);
+
+    // the same operation id with a different payload is refused, never silently replayed
+    await assert.rejects(
+      () => createPlatformGrant(db, actor, { ...input, reason: 'a different request under the same id' }),
+      (err: Error & { status?: number }) => err.status === 409,
+      'an operation id is bound to its payload');
+  });
+
+  it('P1 expiry-before-sweep: capacity and assistant limits resolve the plan, not the stale mirror', async () => {
+    const uid = `staleplan_${tag}`;
+    grantUids.push(uid);
+    const wsId = `ws_acc7_staleplan_${tag}`;
+    wsIds.push(wsId);
+    // A Free workspace whose grant raised the mirror to enterprise, expired before the sweep ran.
+    await db.collection('workspaces').doc(wsId).set({
+      currency: 'USD', uid, name: 'Acc7 StalePlan', plan: 'enterprise', planBeforeGrant: 'free',
+      bypassBilling: false, bypassBillingGrantId: null, bypassBillingUntil: null,
+      entityCount: 3, members: [uid], createdAt: new Date().toISOString(),
+    });
+
+    // Free allows 1 entity; the stale Enterprise mirror (50) must not let entity #4 through.
+    const res = {
+      statusCode: 200, jsonBody: null as unknown,
+      status(code: number) { this.statusCode = code; return this; },
+      json(body: unknown) { this.jsonBody = body; return this; },
+    };
+    let nextCalled = false;
+    const handler = requirePlanCapacity('entities', db);
+    await handler(
+      { body: { workspaceId: wsId } } as never,
+      res as never,
+      (() => { nextCalled = true; }) as never,
+    );
+    assert.equal(nextCalled, false, 'the stale Enterprise mirror must not grant Enterprise capacity');
+    assert.equal(res.statusCode, 402, JSON.stringify(res.jsonBody));
+
+    // Assistant limits follow the same enforced plan: Free = 50 turns, not Enterprise's 25,000.
+    const usage = await assistantUsage(db, wsId);
+    assert.ok(usage?.limits, 'a non-bypassed workspace reports its limits');
+    assert.equal(usage!.limits!.modelTurns, 50, 'the Free allowance applies until the sweep releases the mirror');
   });
 
   it('P1 multi-grant: revoking the full grant leaves the tester bypass but restores the plan meter', async () => {

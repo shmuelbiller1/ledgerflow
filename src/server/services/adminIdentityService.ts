@@ -129,6 +129,37 @@ export async function stagePlatformAdminRole(
   const userSnap = await t.get(userRef);
   const before = userSnap.data() || {};
   const adminRef = db.collection("admins").doc(target.uid);
+
+  // The pre-transaction guards are snapshots: with admins A and B, concurrent A-removes-B and
+  // B-removes-A both pass them and would leave zero administrators. Recheck inside this
+  // SERIALIZABLE transaction (all reads before the first write, per the transaction rule): the
+  // competing revocation conflicts, this callback retries, and the retry sees the committed state
+  // — either the target is no longer the last admin, or the acting administrator's own authority
+  // is gone and the removal is refused (review P1).
+  if (opts.removeAdmin) {
+    const [adminsSnap, roleSnap] = await Promise.all([
+      t.get(db.collection("admins").where("isAdmin", "==", true).limit(200)),
+      t.get(db.collection("users").where("role", "==", "admin").limit(200)),
+    ]);
+    const union = new Set<string>();
+    for (const doc of adminsSnap.docs) {
+      const data = doc.data() || {};
+      if (doc.id !== "globalConfig" && data.isAdmin !== false) union.add(doc.id);
+    }
+    for (const doc of roleSnap.docs) if (doc.id !== "globalConfig") union.add(doc.id);
+    const others = [...union].filter(uid => uid !== target.uid);
+    if (union.has(target.uid) && others.length === 0) {
+      throw httpError(400, "This would leave no platform administrator; grant the role to someone else first");
+    }
+    const [actorUserSnap, actorAdminSnap] = await Promise.all([
+      t.get(db.collection("users").doc(actor.uid)),
+      t.get(db.collection("admins").doc(actor.uid)),
+    ]);
+    const actorIsAdmin = actorUserSnap.data()?.role === "admin" || actorAdminSnap.data()?.isAdmin === true;
+    if (!actorIsAdmin) {
+      throw httpError(403, "Your platform admin rights were removed; reload and try again");
+    }
+  }
   // the audit line keeps describing what actually happened: a first-time row is a creation (#826)
   const description = !userSnap.exists
     ? `Created user ${target.uid}`
@@ -256,12 +287,57 @@ export interface SuspensionResult {
   accountStatus: 'suspended' | 'active';
   authBanned: boolean;
   sessionsRevoked: boolean;
+  /**
+   * Where the auth-side enforcement stands when this call returns (AGENTS L76: committed,
+   * refused and partial outcomes must be distinguishable): `complete` — the ban and the session
+   * rows match the profile; `partial` — the profile is committed but enforcement failed, and the
+   * SAME request retried finishes it (the duplicate-refusal guards only fire on `complete`).
+   */
+  enforcement: 'complete' | 'partial';
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * What the auth side says about a suspension right now — one direct read, never the 30s cache,
+ * because a retry must see the effect of its own previous attempt (review P1).
+ */
+async function authSuspensionState(db: Firestore, uid: string): Promise<{ authRow: boolean; banned: boolean; sessions: number }> {
+  if (!UUID_RE.test(uid)) return { authRow: false, banned: false, sessions: 0 }; // synthetic ids have no auth row
+  const [userRows, sessionRows] = await Promise.all([
+    db.pool.query<{ auth_row: boolean; banned: boolean }>(
+      `select exists(select 1 from auth.users where id = $1::uuid and deleted_at is null) as auth_row,
+              coalesce((select banned_until > now() from auth.users where id = $1::uuid), false) as banned`,
+      [uid]),
+    db.pool.query<{ n: number }>('select count(*)::int as n from auth.sessions where user_id = $1::uuid', [uid]),
+  ]);
+  return {
+    authRow: userRows.rows[0]?.auth_row === true,
+    banned: userRows.rows[0]?.banned === true,
+    sessions: sessionRows.rows[0]?.n ?? 0,
+  };
+}
+
+/** The profile's committed status — the desired state every retry converges the auth side to. */
+async function profileAccountStatus(db: Firestore, uid: string): Promise<string | null> {
+  const snap = await db.collection('users').doc(uid).get();
+  const status = snap.data()?.accountStatus;
+  return typeof status === 'string' ? status : null;
+}
+
+function enforcementComplete(state: { authRow: boolean; banned: boolean; sessions: number }, wantBanned: boolean): boolean {
+  const banOk = wantBanned ? (!state.authRow || state.banned) : !state.banned;
+  return banOk && state.sessions === 0;
 }
 
 /**
  * Suspend a person: profile status + reason/actor/time, the auth ban (so tokens and new sign-ins
  * stop) and session revocation (so outstanding tokens die at once). Books, billing facts, grants and
  * roles are untouched — suspension never deletes data (E3).
+ *
+ * Retrying is safe and completes what a failed attempt left behind (review P1): a profile that is
+ * already suspended but not fully enforced re-runs the enforcement instead of being refused, and a
+ * reactivation that committed while we enforced wins — the auth side converges to the profile.
  */
 export async function suspendPlatformUser(
   db: Firestore,
@@ -278,12 +354,14 @@ export async function suspendPlatformUser(
   }
 
   const now = new Date().toISOString();
+  let alreadySuspended = false;
   await db.runTransaction(async t => {
     const userRef = db.collection('users').doc(target.uid);
     const snap = await t.get(userRef);
     const before = snap.data() || {};
     if (before.accountStatus === 'suspended') {
-      throw httpError(409, 'This account is already suspended');
+      alreadySuspended = true;
+      return;
     }
     t.set(userRef, {
       ...before,
@@ -300,6 +378,13 @@ export async function suspendPlatformUser(
       { accountStatus: 'suspended', reason: trimmed, suspendedAt: now }, t);
   });
 
+  if (alreadySuspended) {
+    // Only a suspension whose auth side already matches is refused as a duplicate; one left
+    // half-enforced by a failed attempt falls through and is finished by this retry.
+    const state = await authSuspensionState(db, target.uid);
+    if (enforcementComplete(state, true)) throw httpError(409, 'This account is already suspended');
+  }
+
   let authBanned = false;
   let sessionsRevoked = false;
   try {
@@ -310,21 +395,51 @@ export async function suspendPlatformUser(
   } catch (err) {
     console.warn('[Suspension] auth enforcement incomplete:', err);
   }
-  return { uid: target.uid, accountStatus: 'suspended', authBanned, sessionsRevoked };
+
+  // A reactivation that committed while we were enforcing is the newer intent: lift the ban again
+  // instead of leaving profile=active with the auth side banned (review P1, concurrent updates).
+  const finalStatus = await profileAccountStatus(db, target.uid);
+  if (finalStatus === 'active') {
+    let lifted = false;
+    try {
+      await authAdmin.setUserBanned(target.uid, false);
+      lifted = true;
+    } catch (err) {
+      console.warn('[Suspension] auth ban not lifted:', err);
+    }
+    const after = await authSuspensionState(db, target.uid);
+    return {
+      uid: target.uid, accountStatus: 'active', authBanned: lifted, sessionsRevoked: false,
+      enforcement: enforcementComplete(after, false) ? 'complete' : 'partial',
+    };
+  }
+  const after = await authSuspensionState(db, target.uid);
+  return {
+    uid: target.uid, accountStatus: 'suspended', authBanned, sessionsRevoked,
+    enforcement: enforcementComplete(after, true) ? 'complete' : 'partial',
+  };
 }
 
-/** Lift a suspension: profile status, the auth ban and an audit row (the person signs in again). */
+/**
+ * Lift a suspension: profile status, the auth ban and an audit row (the person signs in again).
+ * Symmetric with suspension: an active profile whose ban survived a failed first attempt is
+ * repaired by this retry instead of being refused, and a suspend that commits concurrently wins.
+ */
 export async function reactivatePlatformUser(
   db: Firestore,
   actor: AdminIdentityActor,
   target: { uid: string; email: string },
 ): Promise<SuspensionResult> {
   const now = new Date().toISOString();
+  let alreadyActive = false;
   await db.runTransaction(async t => {
     const userRef = db.collection('users').doc(target.uid);
     const snap = await t.get(userRef);
     const before = snap.data() || {};
-    if (before.accountStatus !== 'suspended') throw httpError(409, 'This account is not suspended');
+    if (before.accountStatus !== 'suspended') {
+      alreadyActive = true;
+      return;
+    }
     t.set(userRef, {
       accountStatus: 'active',
       suspendedAt: null,
@@ -340,12 +455,41 @@ export async function reactivatePlatformUser(
       { accountStatus: 'active', reactivatedAt: now }, t);
   });
 
-  let authBanned = false;
+  if (alreadyActive) {
+    const state = await authSuspensionState(db, target.uid);
+    if (!state.banned) throw httpError(409, 'This account is not suspended');
+    // profile active + ban still set = a partial first attempt; this call lifts it.
+  }
+
+  let banLifted = false;
   try {
     await authAdmin.setUserBanned(target.uid, false);
-    authBanned = true;
+    banLifted = true;
   } catch (err) {
     console.warn('[Suspension] auth ban not lifted:', err);
   }
-  return { uid: target.uid, accountStatus: 'active', authBanned, sessionsRevoked: false };
+
+  const finalStatus = await profileAccountStatus(db, target.uid);
+  if (finalStatus === 'suspended') {
+    let applied = false;
+    let sessionsRevoked = false;
+    try {
+      await authAdmin.setUserBanned(target.uid, true);
+      applied = true;
+      await authAdmin.revokeRefreshTokens(target.uid);
+      sessionsRevoked = true;
+    } catch (err) {
+      console.warn('[Suspension] re-applied suspension incomplete:', err);
+    }
+    const after = await authSuspensionState(db, target.uid);
+    return {
+      uid: target.uid, accountStatus: 'suspended', authBanned: applied, sessionsRevoked,
+      enforcement: enforcementComplete(after, true) ? 'complete' : 'partial',
+    };
+  }
+  const after = await authSuspensionState(db, target.uid);
+  return {
+    uid: target.uid, accountStatus: 'active', authBanned: banLifted, sessionsRevoked: false,
+    enforcement: enforcementComplete(after, false) ? 'complete' : 'partial',
+  };
 }

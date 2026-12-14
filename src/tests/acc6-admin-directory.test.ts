@@ -158,6 +158,37 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     assert.equal(orphan!.email, lonelyEmail);
   });
 
+  it('B1/P2: a selective filter deep in the directory still returns a continuation cursor', async () => {
+    // A match placed past the eight-round scan budget (limit 2 → 32 ids per page pass): the page
+    // that runs out of budget collects nothing, and without a cursor the account is unreachable.
+    const deep = await db.pool.query<{ id: string }>(
+      `select id::text from public."users" order by id limit 1 offset 40`);
+    assert.ok(deep.rows.length >= 1, 'the directory is deep enough to test the scan budget');
+    const deepId = deep.rows[0].id;
+    await db.pool.query(
+      `update public."users" set data = data || '{"accountStatus":"suspended"}'::jsonb, updated_at = now() where id = $1`,
+      [deepId]);
+    try {
+      let cursor: string | undefined;
+      let found = false;
+      for (let page = 0; page < 80 && !found; page += 1) {
+        const qs = new URLSearchParams({ status: 'suspended', limit: '2' });
+        if (cursor) qs.set('startAfter', cursor);
+        const res = await api('GET', `/api/v1/admin/users?${qs}`, adminToken);
+        assert.equal(res.status, 200, JSON.stringify(res.json));
+        const body = res.json as { users: { uid: string }[]; nextStartAfter?: string };
+        if (body.users.some(u => u.uid === deepId)) { found = true; break; }
+        assert.ok(body.nextStartAfter,
+          `page ${page} ended with no match and no cursor — a source that is not exhausted must always pass its last id on (review P2)`);
+        cursor = body.nextStartAfter;
+      }
+      assert.ok(found, 'following the cursors discovers the deep suspended account');
+    } finally {
+      await db.pool.query(
+        `update public."users" set data = data - 'accountStatus', updated_at = now() where id = $1`, [deepId]);
+    }
+  });
+
   it('B2/E7/E8: detail shows relationships, grants and effective entitlements — and no transactions', async () => {
     const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
       uid: targetUid, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces',
@@ -251,6 +282,108 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
           and data->>'action' in ('ACCOUNT_SUSPENDED', 'ACCOUNT_REACTIVATED', 'AUTH_SESSIONS_REVOKED')`,
       [adminUid]);
     assert.ok(audits.rows[0].n >= 3, 'every lifecycle action left an audit row');
+  });
+
+  it('B4/P1: concurrent mutual revocation serializes and leaves exactly one administrator', async () => {
+    const { setPlatformAdminRole, listPlatformAdmins } = await import('../server/services/adminIdentityService');
+    const aUid = crypto.randomUUID();
+    const bUid = crypto.randomUUID();
+    const aEmail = `rev-a.${tag}@example.test`;
+    const bEmail = `rev-b.${tag}@example.test`;
+    const stamp = new Date().toISOString();
+    await db.collection('users').doc(aUid).set({ uid: aUid, email: aEmail, role: 'admin', updatedAt: stamp });
+    await db.collection('admins').doc(aUid).set({ uid: aUid, email: aEmail, isAdmin: true, updatedAt: stamp });
+    await db.collection('users').doc(bUid).set({ uid: bUid, email: bEmail, role: 'admin', updatedAt: stamp });
+    await db.collection('admins').doc(bUid).set({ uid: bUid, email: bEmail, isAdmin: true, updatedAt: stamp });
+    try {
+      // A removes B while B removes A: both pass any pre-transaction snapshot, so the invariant
+      // must be re-checked inside the serializable transaction (review P1).
+      const results = await Promise.allSettled([
+        setPlatformAdminRole(db, { uid: aUid, email: aEmail }, { uid: bUid, email: bEmail }, { removeAdmin: true }),
+        setPlatformAdminRole(db, { uid: bUid, email: bEmail }, { uid: aUid, email: aEmail }, { removeAdmin: true }),
+      ]);
+      const done = results.filter(r => r.status === 'fulfilled');
+      assert.equal(done.length, 1,
+        `exactly one revocation commits under concurrency (got ${results.map(r => r.status).join(',')})`);
+      for (const r of results) {
+        if (r.status === 'rejected') {
+          const status = (r.reason as { status?: number }).status;
+          assert.ok(status === 400 || status === 403,
+            `the loser is refused by a guard, not an infra error (got ${status}: ${String((r.reason as Error).message)})`);
+        }
+      }
+      const admins = await listPlatformAdmins(db);
+      const remaining = admins.filter(a => a.uid === aUid || a.uid === bUid);
+      assert.equal(remaining.length, 1, 'at least one effective administrator remains — never zero, never both');
+    } finally {
+      await db.collection('users').doc(aUid).delete();
+      await db.collection('admins').doc(aUid).delete();
+      await db.collection('users').doc(bUid).delete();
+      await db.collection('admins').doc(bUid).delete();
+    }
+  });
+
+  it('E3/P1: failed suspension enforcement is retried to completion; a concurrent pair converges', async () => {
+    const { suspendPlatformUser, reactivatePlatformUser } = await import('../server/services/adminIdentityService');
+    const { authAdmin, verifyIdToken } = await import('../server/auth/supabaseAuth');
+    const actor = { uid: adminUid, email: adminEmail };
+    const target = { uid: targetUid, email: targetEmail };
+    const reason = 'Injected provider failure during the suspension recovery drill';
+    const original = authAdmin.setUserBanned;
+    let failNext: 'ban' | 'unban' | null = null;
+    authAdmin.setUserBanned = (async (uid: string, banned: boolean) => {
+      if (failNext === 'ban' && banned) { failNext = null; throw new Error('injected provider failure'); }
+      if (failNext === 'unban' && !banned) { failNext = null; throw new Error('injected provider failure'); }
+      return original.call(authAdmin, uid, banned);
+    }) as typeof authAdmin.setUserBanned;
+    try {
+      // 1. the ban fails after the profile commits: the response says partial, not success
+      failNext = 'ban';
+      const first = await suspendPlatformUser(db, actor, target, reason);
+      assert.equal(first.accountStatus, 'suspended');
+      assert.equal(first.authBanned, false);
+      assert.equal(first.enforcement, 'partial', 'a partial outcome is explicit (AGENTS L76)');
+
+      // 2. the SAME request retried is not refused — it finishes the enforcement
+      const second = await suspendPlatformUser(db, actor, target, reason);
+      assert.equal(second.enforcement, 'complete', 'the retry completes what the first attempt left behind');
+      await assert.rejects(() => verifyIdToken(targetToken), /disabled|suspended/i,
+        'after the retry the unexpired token is refused (real auth refusal)');
+
+      // 3. symmetric: the unban fails, the profile is active, the retry lifts the ban
+      failNext = 'unban';
+      const third = await reactivatePlatformUser(db, actor, target);
+      assert.equal(third.accountStatus, 'active');
+      assert.equal(third.enforcement, 'partial', 'an active profile with a surviving ban is partial, not a 409');
+      const fourth = await reactivatePlatformUser(db, actor, target);
+      assert.equal(fourth.enforcement, 'complete');
+      await verifyIdToken(targetToken); // real recovery: the token works again
+
+      // 4. concurrent suspend + reactivate with an injected failure: whichever intent wins, a
+      //    retry of the incomplete side converges profile and auth, then we normalize to active.
+      failNext = 'ban';
+      await Promise.allSettled([
+        suspendPlatformUser(db, actor, target, reason),
+        reactivatePlatformUser(db, actor, target),
+      ]);
+      let profile = (await db.collection('users').doc(targetUid).get()).data()?.accountStatus;
+      let banned = await authAdmin.authUserBanned(targetUid);
+      if (profile === 'suspended' && !banned) await suspendPlatformUser(db, actor, target, reason);
+      if (profile === 'active' && banned) await reactivatePlatformUser(db, actor, target);
+      profile = (await db.collection('users').doc(targetUid).get()).data()?.accountStatus;
+      banned = await authAdmin.authUserBanned(targetUid);
+      assert.equal(profile === 'suspended', banned,
+        `profile (${profile}) and auth (banned=${banned}) agree after the concurrent pair`);
+      if (profile === 'suspended') await reactivatePlatformUser(db, actor, target);
+      const finalBanned = await authAdmin.authUserBanned(targetUid);
+      assert.equal(finalBanned, false, 'the suite leaves the target active and usable');
+      await verifyIdToken(targetToken);
+    } finally {
+      authAdmin.setUserBanned = original;
+      // never leave the shared target suspended for the tests that follow
+      const profile = (await db.collection('users').doc(targetUid).get()).data()?.accountStatus;
+      if (profile === 'suspended') await reactivatePlatformUser(db, actor, target);
+    }
   });
 
   it('C2/E16: a revoked admin\'s still-valid token stops working at the directory gate', async () => {
