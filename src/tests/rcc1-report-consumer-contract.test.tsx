@@ -19,7 +19,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type express from 'express';
 import type { Firestore } from '../server/db/firestore';
 import { seedSandbox } from './helpers/sandbox';
-import { RCC1_ACCOUNTS, RCC1_EXPECTED, RCC1_P1_CASH, RCC1_PERIOD as P, removeRcc1Books, seedRcc1Books } from './helpers/rcc1Books';
+import { RCC1_ACCOUNTS, RCC1_EXPECTED, RCC1_NODES, RCC1_P1_CASH, RCC1_PERIOD as P, removeRcc1Books, seedRcc1Books } from './helpers/rcc1Books';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import ProfitAndLossView from '../components/ledger/ProfitAndLossView';
 import CashFlowView from '../components/ledger/CashFlowView';
@@ -358,6 +358,53 @@ for (const currency of ['USD', 'JPY'] as const) {
       } finally {
         await db.pool.query('delete from public."transactions" where id = $1', [id('T13')]);
       }
+    });
+
+    test('a value’s code wins over another value’s alias; a name two values share is refused, never merged', async () => {
+      // Codex P2 on #1349: House 1 given the alias "P2" made property=P2 resolve to House 1 and take House 2's lines
+      // as well (124,134 instead of House 2's 30,734: T2 30,000 + T10 1,234 − T6 500)
+      const node = (key: string, extra: Record<string, unknown>) => {
+        const n = RCC1_NODES.find(x => x.id === key)!;
+        return db.collection('dimensionNodes').doc(`${ws}_${n.dimensionId}_${n.id}`).set({ ...n, ...extra, workspaceId: ws });
+      };
+      const net = async (labels: string, tag: string) => (await ok('profit-and-loss', { ...P, labels, _read: tag })).netIncome;
+      try {
+        await node('P1', { aliases: ['P2'] });
+        assert.equal(await net('property=P2', 'alias-p2'), 30_734, 'P2 is House 2’s code, whatever House 1 is also called');
+        assert.equal(await net('property=P1', 'alias-p1'), RCC1_EXPECTED.p1.net);
+        assert.equal(registryRow(await ok('registry/profit-and-loss', { ...P, labels: 'property=P2', _read: 'alias-reg' }), 'Net Income'), 30_734, 'the registry too');
+
+        // a name two values carry (and neither has as its code): asked for by that name, refused with both named
+        await node('P3', { aliases: ['House 1'] });
+        for (const path of ['profit-and-loss', 'registry/profit-and-loss']) {
+          const r = await report(path, { ...P, labels: 'property=House 1', _read: `shared-${path}` });
+          assert.equal(r.status, 400, `${path}: ${JSON.stringify(r.body)}`);
+          assert.equal((r.body as Json).code, 'LABEL_AMBIGUOUS');
+          assert.match(String((r.body as Json).message), /House 1 \[P1\].*House 3 \[P3\]|House 3 \[P3\].*House 1 \[P1\]/);
+        }
+        const flo = await tool('run_report', { report: 'profit-and-loss', params: { ...P, labels: 'property=House 1' } });
+        assert.equal((flo.body as Json).code, 'LABEL_AMBIGUOUS');
+        assert.equal(await net('property=P1', 'shared-p1'), RCC1_EXPECTED.p1.net, 'by its code House 1 is still answered');
+
+        // a line that stores that shared name cannot be said to be either house: refused (400, not 500), on both routes
+        await db.collection('transactions').doc(id('T14')).set({
+          workspaceId: ws, date: '2026-11-03', description: 'T14', status: 'completed', type: 'actual', currency, dimensions: {},
+          lines: [{ accountId: id('cash'), amountCents: 777 }, { accountId: id('sales'), amountCents: -777, dimensions: { property: 'House 1' } }],
+        });
+        for (const path of ['profit-and-loss', 'registry/profit-and-loss', 'balance-sheet', 'general-ledger']) {
+          const params = path === 'balance-sheet' ? { endDate: P.endDate } : { ...P };
+          const r = await report(path, { ...params, labels: 'property=P1', _read: `t14-${path}` });
+          assert.equal(r.status, 400, `${path}: ${JSON.stringify(r.body)}`);
+          assert.equal((r.body as Json).code, 'LABEL_AMBIGUOUS', path);
+          assert.match(String((r.body as Json).message), /A line carries property "House 1"/);
+        }
+        assert.equal((await ok('profit-and-loss', { ...P, _read: 't14-whole' })).netIncome, RCC1_EXPECTED.whole.net + 777, 'the whole company is unaffected');
+      } finally {
+        await db.pool.query('delete from public."transactions" where id = $1', [id('T14')]);
+        await node('P1', {});
+        await node('P3', {});
+      }
+      assert.equal(await net('property=P2', 'alias-restored'), 30_734);
     });
 
     test('Flo reads every label a question names, and asks when two values could mean two answers', async () => {

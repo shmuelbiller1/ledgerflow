@@ -36,7 +36,7 @@ import { buildServerMigrationControls } from '../services/migrationVerificationS
 import { reportReadScope } from '../reports/readScope';
 import { enforceRouteContract } from '../reports/reportContracts';
 import { chartWithoutOpenings, historyNote, activityNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, scopeCashFlowEntries, type LabelScopeNote } from '../reports/labelledReports';
-import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression, type LabelExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
+import { FULL_LABEL_SUPPORT, LabelExpressionError, scopeTransactionsToExpression, type LabelExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
 
 // the report cache (reportCache.ts); its exports stay importable from here
 import { REPORT_CACHE, remember, withProvenance, getCacheKey } from '../reports/reportCache';
@@ -65,7 +65,8 @@ function sendError(res: express.Response, message: string, status: number = 500,
  */
 function reportError(res: express.Response, error: unknown, fallbackMessage = "Internal Reporting Error") {
   // RCC-1: a label filter the report cannot honour is refused with its reason, never computed as something else
-  if (error instanceof LabelFilterRefusal) {
+  // (a label value found ambiguous while the entries are scoped, too: LabelExpressionError from labelExpression.ts)
+  if (error instanceof LabelFilterRefusal || error instanceof LabelExpressionError) {
     return res.status(400).json({ status: 'error', code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) });
   }
   const msg = errorMessage(error);

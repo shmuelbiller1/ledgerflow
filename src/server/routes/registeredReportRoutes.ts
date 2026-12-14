@@ -1,6 +1,7 @@
 import express from 'express';
 import { trimmedNonempty, z } from '../../lib/validation';
 import { errorMessage, requestUser } from '../auth/requestUser';
+import { LabelExpressionError } from '../../lib/labelExpression';
 import type { ReportReadScope } from '../reports/readScope';
 import { serverProvenance } from '../../lib/reportProvenance';
 import { formatRegisteredReportCsv, type ReportOutput } from '../reports/registry';
@@ -28,6 +29,11 @@ const RESERVED_KEYS = new Set(['workspaceId', 'format', 'locale', '_read']);
 function mapRegistryError(res: express.Response, err: unknown): void {
   if (err instanceof ReportRegistryError) {
     res.status(err.status).json({ status: 'error', code: err.code, message: err.message, ...(err.details !== undefined ? { details: err.details } : {}) });
+    return;
+  }
+  // RCC-1: a label value found ambiguous while a report scopes its entries is refused like any label problem
+  if (err instanceof LabelExpressionError) {
+    res.status(400).json({ status: 'error', code: err.code, message: err.message, ...(err.details !== undefined ? { details: err.details } : {}) });
     return;
   }
   const msg = errorMessage(err);

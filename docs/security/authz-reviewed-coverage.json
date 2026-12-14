@@ -24847,7 +24847,7 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/cash-flow\"#1",
-      "fingerprint": "4ff9e116599586818159c0520746252e31868415a79be240778e157b081a57f9",
+      "fingerprint": "e69cb0b42c6b0197a7380cf2240429d142ec4242a39f0920584d402b44b223bc",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24866,9 +24866,9 @@
         "src/tests/af007-report-cache-bound.test.ts",
         "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract. Unattributable labelled cash (an unlabelled bank line for lines inside and outside the filter) is a 400 LABEL_UNSUPPORTED, after authorization.",
-      "reviewedAtRevision": "b59aa45ee5513a254911716e805219c7a7a50fa6",
-      "reviewedFingerprint": "4ff9e116599586818159c0520746252e31868415a79be240778e157b081a57f9",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract. Unattributable labelled cash (an unlabelled bank line for lines inside and outside the filter) is a 400 LABEL_UNSUPPORTED, after authorization. Re-reviewed at 18ff3fef5 (Codex P1 on #1349): the handler now passes the reported period to scopeCashFlowEntries so an in-period cash transfer between two labels is refused (400 LABEL_UNSUPPORTED); getReportContext (workspace authorization) still runs before any label resolution or scoping, and the signed-out/stranger/other-books/viewer matrix in rcc1-report-consumer-contract still passes on both mounts.",
+      "reviewedAtRevision": "18ff3fef5547f749138e83d45efb12e0cb4e7a2d",
+      "reviewedFingerprint": "e69cb0b42c6b0197a7380cf2240429d142ec4242a39f0920584d402b44b223bc",
       "reviewedPolicy": "route-unreviewed"
     },
     {

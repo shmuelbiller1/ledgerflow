@@ -20,7 +20,7 @@
  * nothing to expand from, or a form a report has declared it cannot honour.
  */
 import type { DimensionNode, Transaction, TransactionLine } from '../types';
-import { getLineDimension, stableLabelValue } from './dimensionUtils';
+import { getLineDimension, labelValueNodes, stableLabelValue } from './dimensionUtils';
 import { lineAllocationParts } from './labelShares';
 import { descendants } from './labelTree';
 
@@ -162,6 +162,24 @@ export interface ResolvedLabelExpression {
 
 const norm = (s: string) => s.normalize('NFC').toLowerCase().trim();
 
+/**
+ * A typed or stored value's node id: an exact id first, else the one value whose name or alias it is. A name or alias
+ * two values share (and no value has as its id) is refused (LABEL_AMBIGUOUS): picking one would move the other's
+ * figures into it, or merge both (Codex on #1349).
+ */
+function stableFilterValue(raw: string, dimensionId: string, dimensionName: string, own: readonly DimensionNode[], whose: 'filter' | 'line'): string {
+  const { byId, byName } = labelValueNodes(raw, dimensionId, own);
+  if (byId) return byId.id;
+  if (byName.length > 1) {
+    const named = byName.map(n => `${n.description || n.id} [${n.id}]`).join(', ');
+    throw new LabelExpressionError('LABEL_AMBIGUOUS', whose === 'filter'
+      ? `"${raw}" names more than one value of ${dimensionName} (${named}). Filter by the value's code instead.`
+      : `A line carries ${dimensionName} "${raw}", which names more than one value (${named}), so it cannot be said which value that line is. Give one of them another name or alias, then filter again.`,
+      { label: dimensionId, value: raw, candidates: byName.map(n => n.id) });
+  }
+  return stableLabelValue(raw, dimensionId, own);
+}
+
 /** The value a line without one has (getLineDimension); a filter may name it to select the unlabelled lines. */
 export const LABEL_UNASSIGNED = 'Unassigned';
 
@@ -199,7 +217,7 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
         if (c.beneath) throw new LabelExpressionError('LABEL_UNSUPPORTED', `"${LABEL_UNASSIGNED}" has no values beneath it`, { label: dim.id, value: v });
         return LABEL_UNASSIGNED;
       }
-      const id = stableLabelValue(v, dim.id, own);
+      const id = stableFilterValue(v, dim.id, dim.name || dim.id, own, 'filter');
       const node = own.find(n => n.id === id);
       // a label with values defined only knows those; a label kept as free text (tags) takes what is written
       if (own.length > 0 && !node) {
@@ -234,7 +252,7 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
 function valueKey(line: TransactionLine, tx: Transaction | undefined, dimensionId: string, nodes: readonly DimensionNode[]): string {
   const raw = getLineDimension(line, tx, dimensionId);
   if (!raw || raw === 'Unassigned') return '';
-  return norm(stableLabelValue(raw, dimensionId, nodes.filter(n => norm(n.dimensionId) === norm(dimensionId))));
+  return norm(stableFilterValue(raw, dimensionId, dimensionId, nodes.filter(n => norm(n.dimensionId) === norm(dimensionId)), 'line'));
 }
 
 /** Does this line (or allocation part) meet every clause? */

@@ -286,6 +286,52 @@ describe('EU-E4: the label filter across report families', () => {
     await waitFor(() => assert.ok(view.getByRole('row', { name: 'Open the customer aging detail for Bob' }), 'capped: the filter is off, every party shows'));
   });
 
+  test('RCC-1 ageing CSV: a filtered file ends with its "Label filter" row; an unfiltered one has none', async () => {
+    stubFetch(404);
+    setComponentWorkspace('owner', 'USD');
+    useAuthStore.setState(state => ({ workspaces: state.workspaces.map(w => ({ ...w, dimensions: [{ id: 'location', name: 'Location' }] })) }) as never);
+    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills');
+    useLedgerStore.setState({
+      truncatedCollections: {}, isDataTruncated: false,
+      customers: [makeCustomer({ id: 'a', name: 'Acme' }), makeCustomer({ id: 'b', name: 'Bob' })],
+      vendors: [],
+      invoices: [
+        makeInvoice({ id: 'i1', customerId: 'a', amountCents: 50000, date: ago(10), dueDate: ago(-20), status: 'sent',
+          items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 50000, amountCents: 50000, accountId: 'sales', dimensions: { location: 'Tel Aviv' } }] }),
+        makeInvoice({ id: 'i2', customerId: 'b', amountCents: 10000, date: ago(150), dueDate: ago(120), status: 'overdue',
+          items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 10000, amountCents: 10000, accountId: 'sales', dimensions: { location: 'Haifa' } }] }),
+      ],
+      bills: [],
+      dimensionNodes: [],
+    });
+    const created = URL.createObjectURL;
+    const revoked = URL.revokeObjectURL;
+    let blob: Blob | undefined;
+    URL.createObjectURL = (value => { blob = value as Blob; return 'blob:aging'; }) as typeof URL.createObjectURL;
+    URL.revokeObjectURL = () => {};
+    const download = async (): Promise<string[]> => {
+      blob = undefined;
+      fireEvent.click(view.getByRole('button', { name: /Export CSV/i }));
+      await waitFor(() => assert.ok(blob, 'exported'));
+      return (await blob!.text()).replace(/^\uFEFF/, '').split('\r\n');
+    };
+    const view = render(<ARAgingReportView />);
+    try {
+      const whole = await download();
+      assert.equal(whole.length, 3, 'header, Acme, Bob');
+      assert.ok(!whole.some(row => row.includes('Label filter')), 'no filter, no row');
+      await labelValue(view, 'Tel Aviv');
+      await waitFor(() => assert.equal(view.queryByRole('row', { name: 'Open the customer aging detail for Bob' }), null));
+      const filtered = await download();
+      assert.deepEqual(filtered.map(row => row.split(',')[0]), ['"Customer"', '"Acme"', '"Label filter"']);
+      assert.match(filtered.at(-1)!, /^"Label filter","Location is Tel Aviv"(,"")+$/);
+      assert.equal(filtered.at(-1)!.split(',').length, filtered[0].split(',').length, 'one cell per column');
+    } finally {
+      URL.createObjectURL = created;
+      URL.revokeObjectURL = revoked;
+    }
+  });
+
   test('EU-E4 tax return: Location = Tel Aviv keeps its boxes, credits follow their invoice', async () => {
     stubFetchWithBodies(200, { returns: [] });
     primeTaxLedger();

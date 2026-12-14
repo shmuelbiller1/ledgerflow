@@ -27,7 +27,7 @@ import type {
   StatementKind,
   StatementRow,
 } from "../../lib/reportColumns";
-import { downloadCsv } from "../../lib/csvExport";
+import { downloadCsv, labelFilterCsvRows } from "../../lib/csvExport";
 import { isPostable, isTransactionInDateRange } from "../../lib/txFilters";
 import {
   ACCOUNT_GROUP_INDENT_PX,
@@ -94,6 +94,7 @@ export function StatementColumns(props: StatementColumnsProps) {
   const reportDates = useReportDates();
   const reportText = useReportText();
   const currency = useAuthStore(state => state.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceDimensions = useAuthStore(state => state.getCurrentWorkspace()?.dimensions);
   const formId = useId();
   // K-14: a group starts open, so a report with groups shows every account it showed before.
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(
@@ -211,9 +212,10 @@ export function StatementColumns(props: StatementColumnsProps) {
   const exportCsv = () => {
     try {
       const csv = statementColumnCsv(visibleRows, displayedColumns, showPercent, compare, accounts, compareLabel, currency);
+      // RCC-1: the columns follow the label filter, and the file says so (never read as the whole company's)
       downloadCsv(
         `${kind === "pl" ? "Profit_and_Loss" : "Balance_Sheet"}_${startDate}_${endDate}_${mode}.csv`,
-        csv.headers, csv.rows,
+        csv.headers, [...csv.rows, ...labelFilterCsvRows(csv.headers.length, props.labelFilter, workspaceDimensions || [])],
       );
     } catch {
       toast.error(reportText('r.report-csv-unavailable', 'CSV could not be created. Check the book currency and report amounts.'));

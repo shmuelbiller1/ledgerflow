@@ -160,3 +160,30 @@ test('Codex on #1349: "Unassigned" (the breakdown\'s column for lines without a 
   // the complement still adds back to the whole
   assert.equal(salesWhere('property=P1|P2|P3') + salesWhere('property=Unassigned'), ALL);
 });
+
+test('the P&L screen’s one-label scoping (reportLabelScope.ts) keeps exactly the lines the server’s rule keeps', async () => {
+  // ProfitAndLossView still scopes its fallback figures, columns and drill-down lists with scopeTransactionsToLabel;
+  // pinned equal to the server's scopeTransactionsToExpression for every one-label case, so the two cannot drift
+  const { scopeTransactionsToLabel } = await import('./reportLabelScope');
+  const { LABEL_UNASSIGNED } = await import('./labelExpression');
+  const entry = (id: string, lines: TransactionLine[], dims: Record<string, string> = {}) =>
+    ({ id, date: '2026-03-01', status: 'completed', type: 'actual', currency: 'USD', dimensions: dims, lines }) as unknown as Transaction;
+  const books = [
+    entry('line', [{ accountId: 'sales', amountCents: -10_000, dimensions: { property: 'P1' } }, { accountId: 'cash', amountCents: 10_000 }]),
+    entry('entry', [{ accountId: 'sales', amountCents: -2_000 }, { accountId: 'cash', amountCents: 2_000 }], { property: 'P1' }),
+    entry('override', [{ accountId: 'sales', amountCents: -300, dimensions: { property: 'P2' } }, { accountId: 'cash', amountCents: 300 }], { property: 'P1' }),
+    entry('split', [{ accountId: 'repairs', amountCents: 1_001, splitAllocations: [{ weight: 60, dimensions: { property: 'P1' } }, { weight: 40, dimensions: { property: 'P3' } }] } as TransactionLine, { accountId: 'cash', amountCents: -1_001 }]),
+    entry('alias', [{ accountId: 'sales', amountCents: -50, dimensions: { property: '1 ocean ave' } }, { accountId: 'cash', amountCents: 50 }]),
+    entry('name', [{ accountId: 'sales', amountCents: -70, dimensions: { property: 'House 2' } }, { accountId: 'cash', amountCents: 70 }]),
+    entry('child', [{ accountId: 'sales', amountCents: -400, dimensions: { property: 'P2' } }, { accountId: 'cash', amountCents: 400 }]),
+    entry('none', [{ accountId: 'fees', amountCents: 30 }, { accountId: 'cash', amountCents: -30 }]),
+  ];
+  const shape = (rows: Transaction[]) => rows.map(t => `${t.id}:${(t.lines || []).map(l => `${l.accountId}${l.amountCents}`).join(',')}`);
+  for (const value of ['P1', 'House 1', '1 Ocean Ave', 'P2', 'P3', 'NORTH', LABEL_UNASSIGNED]) {
+    const filter = { dimensionId: 'property', value };
+    const server = scopeTransactionsToExpression(books, resolveLabelExpression(singleLabelExpression(filter)!, { dimensions, nodes }));
+    assert.deepEqual(shape(scopeTransactionsToLabel(books, filter, nodes)), shape(server), value);
+  }
+  // and the figures differ per value, so an equality of empty lists proves nothing
+  assert.deepEqual(shape(scopeTransactionsToLabel(books, { dimensionId: 'property', value: 'P1' }, nodes)), ['line:sales-10000', 'entry:sales-2000,cash2000', 'override:cash300', 'split:repairs601', 'alias:sales-50']);
+});

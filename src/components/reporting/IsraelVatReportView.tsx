@@ -10,7 +10,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
-import { downloadCsv } from '../../lib/csvExport';
+import { downloadCsv, labelFilterCsvRows, type CsvValue } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { printElementById } from '../../lib/printRoot';
 import TaxCapabilityNotice from './TaxCapabilityNotice';
@@ -96,7 +96,7 @@ export default function IsraelVatReportView({ startDate: pageStartDate, endDate:
   // EU-E4: one label's documents only — a credit note follows the invoice/bill it credits; the filter is
   // offered only while every list behind the return is complete (hidden, not ignored)
   const labelNodes = useLedgerStore(state => state.dimensionNodes);
-  const { filter: labelFilter, control: labelControl } = useReportLabelFilter();
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter();
   // A list behind the return is incomplete: the label filter is off everywhere (and the control hidden),
   // so a partial ledger never shows scoped boxes with no control left to clear (Codex P2 on #1160)
   const partial = Boolean(
@@ -162,6 +162,7 @@ export default function IsraelVatReportView({ startDate: pageStartDate, endDate:
     mixedBillsCount={mixedBillsCount}
     embedded={embedded}
     labelControl={partial ? null : labelControl}
+    labelFilterRows={labelFilterCsvRows(ilVatReportCsvHeaders().length + 1, effectiveFilter, labelDimensions)}
   />;
 }
 
@@ -192,6 +193,7 @@ export function IsraelVatReportPanel({
   mixedBillsCount = 0,
   embedded = false,
   labelControl = null,
+  labelFilterRows = [],
 }: {
   report: IlVatReturn | null;
   registrations: Array<{ registration: string; number: string; from: string; filing?: string }>;
@@ -214,6 +216,8 @@ export function IsraelVatReportPanel({
   embedded?: boolean;
   /** EU-E4: the label filter this return can honour, or nothing while its lists are incomplete. */
   labelControl?: React.ReactNode;
+  /** RCC-1: the "Label filter" row the CSV ends with while the figures are one label's (none otherwise). */
+  labelFilterRows?: ReadonlyArray<ReadonlyArray<CsvValue>>;
 }) {
   const reportText = useReportText();
   const Heading = embedded ? 'h2' : 'h1';
@@ -257,7 +261,7 @@ export function IsraelVatReportPanel({
             disabled={!report || loading || partial || failedKeys.length > 0 || missingRegistration}
             onClick={() => {
               if (report) {
-                downloadCsv(`israel-vat-report-${report.startDate}-to-${report.endDate}.csv`, [...csvHeaders, 'Capability'], ilVatReportCsvRows(report, currency).map(row => [...row, taxCapabilityCsvValue('israel-vat-report')]));
+                downloadCsv(`israel-vat-report-${report.startDate}-to-${report.endDate}.csv`, [...csvHeaders, 'Capability'], [...ilVatReportCsvRows(report, currency).map(row => [...row, taxCapabilityCsvValue('israel-vat-report')]), ...labelFilterRows.map(row => [...row])]);
               }
             }}
             className="min-h-11 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--panel)] text-sm flex items-center gap-2 disabled:opacity-50"

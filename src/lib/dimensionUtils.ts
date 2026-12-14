@@ -626,12 +626,10 @@ export function normalizeLabel(label: string | null | undefined): string {
  * `/child` path) resolves to its stable node id; a value no node knows stays as written (trimmed).
  */
 export function stableLabelValue(raw: string, dimensionId: string, nodes: readonly DimensionNode[] = []): string {
-  const normalize = (value: string) => value.normalize('NFC').toLowerCase().trim();
-  const dimension = normalize(dimensionId);
+  // an exact id always wins: another value's name or alias may equal it (Codex on #1349: P1 aliased "P2" took P2's lines)
   const matches = (value: string) => {
-    const key = normalize(value);
-    return nodes.find(node => normalize(node.dimensionId) === dimension &&
-      [node.id, node.description, ...(node.aliases || [])].some(label => normalize(label) === key));
+    const found = labelValueNodes(value, dimensionId, nodes);
+    return found.byId || found.byName[0];
   };
   const target = raw.trim();
   const exactNode = matches(target);
@@ -640,6 +638,21 @@ export function stableLabelValue(raw: string, dimensionId: string, nodes: readon
   if (!suffix.length) return target;
   const rootNode = matches(root);
   return rootNode ? [rootNode.id, ...suffix].join('/') : target;
+}
+
+/**
+ * The values a typed or stored label value names: the one whose id it is, else every one whose description or alias
+ * it is. More than one name match and no id is ambiguous — report filters refuse that (labelExpression.ts) rather
+ * than merge two values' figures; other callers take the first.
+ */
+export function labelValueNodes(raw: string, dimensionId: string, nodes: readonly DimensionNode[] = []): { byId: DimensionNode | null; byName: DimensionNode[] } {
+  const normalize = (value: string) => value.normalize('NFC').toLowerCase().trim();
+  const dimension = normalize(dimensionId);
+  const key = normalize(raw);
+  const own = nodes.filter(node => normalize(node.dimensionId) === dimension);
+  const byId = own.find(node => normalize(node.id) === key) || null;
+  const byName = byId ? [] : own.filter(node => [node.description, ...(node.aliases || [])].some(label => typeof label === 'string' && normalize(label) === key));
+  return { byId, byName: byName.filter((node, i) => byName.findIndex(other => other.id === node.id) === i) };
 }
 
 /** AU-2: does this line carry `filter.value` for `filter.dimensionId` (by id, name or alias)? */
