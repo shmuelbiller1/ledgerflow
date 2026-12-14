@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import {
   sourceSeverity,
   gradeFromHeading,
@@ -17,6 +18,8 @@ import {
   parseIssueBody,
   extractSourceId,
   inferStatus,
+  parseAuditTables,
+  listOpenIssues,
 } from './open-registry.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -471,5 +474,80 @@ test('code checks: a drifted code fingerprint flips open rows to needs-verificat
   } finally {
     if (orig !== null) fs.writeFileSync(ckPath, orig);
     else if (fs.existsSync(ckPath)) fs.unlinkSync(ckPath);
+  }
+});
+
+test('audit issue identifiers stay distinct titles (no shared severity override key)', () => {
+  const fixture = [
+    '## Verified open defects',
+    '',
+    '| Issue | Sev | What it is | State | Lane |',
+    '|---|---|---|---|---|',
+    '| #143 | P1 | RMA approvals atomic on the server | Open | AI #1 |',
+    '| #141 | P1 | Account Statement PDF ignores period | Open | AI #1 |',
+    '| #131 | P1 | Inventory valuation mixes ledgers | Open | AI #1 |',
+    '| #130 | P1 | Inventory cost edits change valuation | Open | AI #1 |',
+  ].join('\n');
+  const rows = parseAuditTables('audit/fixture-issues.md', fixture, 'audit-frozen', 'audit');
+  assert.equal(rows.length, 4, 'all four issue rows parse');
+  const ids = rows.map(r => r.title);
+  assert.deepEqual(ids, ['#143', '#141', '#131', '#130'], 'issue identifiers are kept as titles');
+  assert.equal(new Set(ids).size, 4, 'no two rows collapse onto one override key');
+  // An ordinal column (no issue identity) still gets its finding text as the title.
+  const ordinal = [
+    '| # | Finding | Answer |',
+    '|---|---|---|',
+    '| 1 | Codex P1: figures labeled ILS | fixed |',
+  ].join('\n');
+  const ord = parseAuditTables('audit/fixture-ordinal.md', ordinal, 'audit-frozen', 'audit');
+  assert.equal(ord[0].title, 'Codex P1: figures labeled ILS', 'ordinal rows take the finding column');
+});
+
+test('open-issue listing paginates to exhaustion and refuses a truncated inventory', () => {
+  // Page 1 full → must fetch page 2; short page 2 → stop.
+  const calls = [];
+  const pages = [
+    Array.from({ length: 100 }, (_, i) => ({ number: i + 1, title: `issue ${i + 1}` })),
+    Array.from({ length: 3 }, (_, i) => ({ number: 200 + i, title: `tail ${i}` })),
+  ];
+  const runner = args => {
+    const m = String(args[1]).match(/[?&]page=(\d+)/);
+    calls.push(Number(m[1]));
+    return JSON.stringify(pages[Number(m[1]) - 1]);
+  };
+  const all = listOpenIssues(runner, 100, 50);
+  assert.deepEqual(calls, [1, 2], 'exactly two pages: full then short');
+  assert.equal(all.length, 103, 'both pages concatenated');
+  // A short first page stops immediately.
+  calls.length = 0;
+  const single = args => {
+    calls.push(String(args[1]));
+    return JSON.stringify([{ number: 9, title: 'only' }]);
+  };
+  assert.equal(listOpenIssues(single, 100, 50).length, 1);
+  assert.equal(calls.length, 1, 'no second fetch after a short page');
+  // Hitting the safety bound throws instead of returning a silently capped list.
+  const always = () => JSON.stringify(Array.from({ length: 100 }, (_, i) => ({ number: i, title: 'x' })));
+  assert.throws(() => listOpenIssues(always, 100, 3), /incomplete inventory/, 'refuses truncation');
+});
+
+test('--recheck-code in the writing branch refreshes persisted fingerprints', () => {
+  const ckPath = path.join(ROOT, 'docs/open-registry-code-checks.json');
+  const orig = fs.existsSync(ckPath) ? fs.readFileSync(ckPath) : null;
+  try {
+    assert.ok(orig, 'code-checks cache exists after a regen');
+    const before = JSON.parse(orig.toString('utf8'));
+    // Codex repro: the generator branch that writes the cache must honour the flag.
+    execFileSync(process.execPath, [path.join(ROOT, 'scripts/open-registry.mjs'), '--recheck-code'], {
+      cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const after = JSON.parse(fs.readFileSync(ckPath, 'utf8'));
+    assert.equal(Object.keys(after).length, Object.keys(before).length, 'same fingerprint set');
+    assert.ok(
+      Object.keys(after).some(k => before[k] && after[k].at !== before[k].at),
+      'at least one fingerprint was re-recorded with a fresh timestamp',
+    );
+  } finally {
+    if (orig !== null) fs.writeFileSync(ckPath, orig);
   }
 });

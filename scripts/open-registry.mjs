@@ -341,6 +341,7 @@ export function parseAuditTables(file, text, kind, owner) {
   let statusCol = -1;
   let firstColIsFinding = false;
   let titleCol = 0; // column holding the finding text ("#" is a row number, not a title)
+  let titleHdr = ''; // that column's header, to tell ordinals from issue identifiers
   const isSep = cells => cells.length > 0 && cells.every(c => /^(-+|:?-+:?)$/.test(c));
   const looksLikeFinding = s =>
     /^(\*\*|\[|[A-Z]{1,4}-\d|#\d|PR-\d)/.test(s) &&
@@ -363,6 +364,7 @@ export function parseAuditTables(file, text, kind, owner) {
       firstColIsFinding = /^(id|issue|item|finding|title|#)/.test(hdr[0] || '');
       titleCol = hdr.findIndex(s => /^(finding|issue|item|title|bug|problem|summary)/.test(s));
       if (titleCol < 0) titleCol = 0;
+      titleHdr = hdr[titleCol] || '';
       inTable = true;
       continue;
     }
@@ -383,11 +385,15 @@ export function parseAuditTables(file, text, kind, owner) {
       ? { check: ' ', stated: false }
       : auditStatusCell(body[statusCol]);
     let title = c0.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 220);
-    // A row-number cell ("1", "#3") is not a title: take the next cell's text.
-    if (!title || /^[#\d.\s]+$/.test(title)) {
+    // A pure row-number cell ("1", "2") is not a title: take the next cell's text —
+    // but only when the column header is itself an ordinal. Issue identifiers like
+    // "#143" are identities (an "Issue" column) and must be kept: swapping them for
+    // the severity cell gave four different issues the same "…:P1" override key.
+    const isOrdinalHdr = /^(#|no\.?|n|num(ber)?|index|row|seq|checkpoint)?$/.test(titleHdr);
+    if ((!title || /^[\d.\s]+$/.test(title)) && isOrdinalHdr) {
       const altSrc = body[titleCol === 0 ? 1 : titleCol] || body[1] || '';
       const alt = altSrc.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 220);
-      if (alt && !/^[#\d.\s]+$/.test(alt)) title = alt;
+      if (alt && !/^[\d.\s]+$/.test(alt)) title = alt;
     }
     if (!title) continue;
     const all = body.join(' ');
@@ -1295,6 +1301,26 @@ export function parseIssueBody(body) {
   return checkboxes;
 }
 
+// Open-issue inventory, paginated to exhaustion. A fixed `--limit` would silently drop
+// issues once the repository grows past one page's worth (Codex P3); this walks pages
+// until a short page, and refuses to return a truncated list (the caller falls back to
+// the cached inventory and marks the refresh STALE instead of pretending completeness).
+// Exported with an injectable runner so the page boundary is testable.
+export function listOpenIssues(runGh = gh, perPage = 100, maxPages = 50) {
+  const all = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const batch = JSON.parse(runGh([
+      'api',
+      `repos/{owner}/{repo}/issues?state=open&per_page=${perPage}&page=${page}`,
+      '--jq', '[.[] | select(.pull_request == null) | {number, title}]',
+    ]));
+    if (!Array.isArray(batch)) throw new Error('unexpected issue-list payload');
+    all.push(...batch);
+    if (batch.length < perPage) return all;
+  }
+  throw new Error(`open-issue listing hit the ${maxPages}-page safety bound — refusing an incomplete inventory`);
+}
+
 function refreshGithub() {
   // Previous cache: a failed refresh must never shrink or empty it (Codex P2 — a broken
   // `gh` used to wipe the populated cache and exit 0).
@@ -1308,7 +1334,7 @@ function refreshGithub() {
   let openList = [];
   let listed = false;
   try {
-    openList = JSON.parse(gh(['issue', 'list', '--state', 'open', '--limit', '500', '--json', 'number,title']));
+    openList = listOpenIssues();
     listed = true;
   } catch (e) {
     console.warn(`refresh-gh: issue list failed (${e.message.slice(0, 100)}) — using cached inventory (STALE)`);
@@ -1428,7 +1454,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const registry = buildRegistry({ recheckCode: args.includes('--recheck-code') });
     process.stdout.write(JSON.stringify(registry, null, 2) + '\n');
   } else {
-    const registry = buildRegistry();
+    // The branch that persists docs/open-registry-code-checks.json must honour
+    // --recheck-code, or a completed re-check can never clear the stored drift.
+    const registry = buildRegistry({ recheckCode: args.includes('--recheck-code') });
     const md = renderOpenMd(registry);
     fs.writeFileSync(OPEN_MD, md);
     const idsJson = JSON.stringify(registry.idAssignments, null, 2) + '\n';
