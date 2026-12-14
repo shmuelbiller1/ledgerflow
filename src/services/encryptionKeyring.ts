@@ -29,7 +29,12 @@ const LEGACY_TEST_FALLBACK = 'test-ledgerflow-secure-key-32b';
 export const MIN_VERSIONED_SECRET_LENGTH = 32;
 
 const deriveKey = (secret: string): Buffer => crypto.createHash('sha256').update(secret).digest();
-/**\n * #1316 L4: only an exact `FIELD_ENCRYPTION_KEY_V<digits>` name is a key version. `parseInt('3_PENDING')` is 3, so a\n * staged `FIELD_ENCRYPTION_KEY_V3_PENDING` used to make v3 "current" while `FIELD_ENCRYPTION_KEY_V3` was unset, and\n * every encrypted write then failed inside the cipher.\n */\nconst VERSIONED_KEY_NAME = /^FIELD_ENCRYPTION_KEY_V(\\d+)$/;
+/**
+ * #1316 L4: only an exact `FIELD_ENCRYPTION_KEY_V<digits>` name is a key version. `parseInt('3_PENDING')` is 3, so a
+ * staged `FIELD_ENCRYPTION_KEY_V3_PENDING` used to make v3 "current" while `FIELD_ENCRYPTION_KEY_V3` was unset, and
+ * every encrypted write then failed inside the cipher.
+ */
+const VERSIONED_KEY_NAME = /^FIELD_ENCRYPTION_KEY_V(\d+)$/;
 
 function versionSecret(version: number): string | undefined {
   if (version === FIRST_VERSIONED_KEY) return process.env.FIELD_ENCRYPTION_KEY;
