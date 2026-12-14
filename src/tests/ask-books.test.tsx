@@ -135,6 +135,14 @@ describe('Reading the question', () => {
     const minus = readQuestion('rent on the Roof job excluding House 2 in 2026', c);
     assert.equal(minus.filter?.labels, 'project=ROOF;property!=H2');
     assert.match(String(minus.understood.label), /Property ≠ House 2/);
+    // Codex P2 on #1349: an account left out does not carry the cut onto a value named after it — "Utilities
+    // excluding Water at House 1" was read as property!=H1 (every house but House 1). It is asked, not guessed.
+    const mixed = readQuestion('Utilities excluding Water at House 1 in 2026', { ...c, accounts });
+    assert.equal(mixed.filter, null, 'no total for a guessed reading');
+    assert.match(String(mixed.problem), /"House 1" comes after "excluding".*left out, or is the question only about House 1\?/);
+    assert.equal(readQuestion('Utilities at House 1 excluding Water in 2026', { ...c, accounts }).filter?.label?.value, 'H1', 'named before the cut, House 1 is where it is asked');
+    // values listed right after the cut are all left out
+    assert.equal(readQuestion('rent on the Roof job excluding House 1 and House 2 in 2026', c).filter?.labels, 'project=ROOF;property!=H1|H2');
     // a value with values beneath it takes them in, and says how many
     const region = readQuestion('rent in North region in 2026', c);
     assert.equal(region.filter?.labels, 'property=NORTH*');

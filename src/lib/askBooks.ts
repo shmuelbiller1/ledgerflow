@@ -99,6 +99,8 @@ export function readPeriod(text: string, today: string, fiscalYearStartMonth = 1
   return { startDate: b.startDate, endDate: today, said: `this ${calendar ? '' : 'fiscal '}year so far (${b.startDate} to ${today}), as no period was named` };
 }
 
+/** Words that may join the values an exclusion lists ("excluding House 2 and House 3"); anything else ends the list. */
+const EXCLUSION_LIST_WORDS = new Set(['and', 'or', 'nor', 'the', 'both', 'either', 'או', 'ו']);
 const EXCLUDING = /\s(?:excluding|exclude|except(?: for)?|other than|without|apart from|but not|not counting|minus|ללא|בלי|למעט)\s/;
 // Hebrew words are whole words between spaces (\b only knows Latin letters)
 const HE_SPEND = ['הוצאה', 'הוצאות', 'הוצאנו', 'שילמנו', 'עלות', 'עלויות'];
@@ -129,18 +131,23 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
     let maskedQ = ` ${q} `;
     for (const n of live.map(a => norm(a.name)).filter(n => n.length >= 3 && EXCLUDING.test(` ${n} `))) maskedQ = maskedQ.split(` ${n} `).join(` ${'#'.repeat(n.length)} `);
     const m = EXCLUDING.exec(maskedQ);
-    return m ? m.index : -1;
+    return m ? { at: m.index, end: m.index + m[0].length, word: m[0].trim() } : null;
   })();
   const hits: Array<{ node: DimensionNode; exclude: boolean; at: number }> = [];
   let left = ` ${q} `;
   for (const c of candidates) {
     const at = left.indexOf(` ${c.say} `);
     if (at < 0 || hits.some(h => h.node === c.node)) continue;
-    hits.push({ node: c.node, exclude: cutAt >= 0 && at >= cutAt, at });
+    hits.push({ node: c.node, exclude: cutAt !== null && at >= cutAt.at, at });
     left = `${left.slice(0, at)} ${' '.repeat(c.say.length)} ${left.slice(at + c.say.length + 2)}`;
   }
   // in the order the question names them, so the same question always gives the same filter
   hits.sort((a, b) => a.at - b.at);
+  // Codex P2 on #1349: "excluding" leaves out what it names — the values right after it ("excluding House 2 and
+  // House 3"). A value further on, past other words ("Utilities excluding Water at House 1"), may be where the
+  // question is asked or part of what is left out (House 1's water), so it is asked, never read as an exclusion.
+  const strayAfterCut = cutAt === null ? undefined : hits.find(h => h.exclude
+    && left.slice(cutAt.end, h.at).split(/[\s,&]+/).some(w => w && !EXCLUSION_LIST_WORDS.has(w)));
   if (hits.length) {
     rest = left.replace(/\s+/g, ' ').trim();
     const dimName = (id: string) => dims.get(id)?.name || id;
@@ -152,7 +159,10 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
       byDim.set(h.node.dimensionId, g);
     }
     const clash = [...byDim.entries()].find(([, g]) => g.include.length > 1);
-    if (clash) {
+    if (strayAfterCut && cutAt) {
+      const v = say(strayAfterCut.node);
+      labelProblem = `"${v}" comes after "${cutAt.word}" and other words. Should ${v} be left out, or is the question only about ${v}? Ask again with ${v} before "${cutAt.word}", or say which.`;
+    } else if (clash) {
       // two values of one label: "together" and "each on its own" are different totals — ask, never pick one
       labelProblem = `You named ${clash[1].include.map(say).join(' and ')} (all ${dimName(clash[0])}). Should the answer add them together, or give each on its own?`;
     } else {

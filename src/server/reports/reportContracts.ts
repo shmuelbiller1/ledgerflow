@@ -102,8 +102,10 @@ export function routeContract(mount: RouteContract['mount'], method: string, pat
   // trailing slashes trimmed in one pass (a regex /\/+$/ backtracks on a long run of slashes; the path is the caller's)
   let end = path.length;
   while (end > 1 && path.charCodeAt(end - 1) === 47) end--;
-  const p = path.slice(0, end);
-  return ROUTE_CONTRACTS.find(c => c.mount === mount && c.method === method.toUpperCase() && c.path === p);
+  // Codex P2 on #1349: Express matches routes case-insensitively, so the contract must too — /AGING reaches the /aging
+  // handler, and must not slip past the contract with labels= it would ignore
+  const p = path.slice(0, end).toLowerCase();
+  return ROUTE_CONTRACTS.find(c => c.mount === mount && c.method === method.toUpperCase() && c.path.toLowerCase() === p);
 }
 
 /** Why these parameters cannot be taken (null when they can). */

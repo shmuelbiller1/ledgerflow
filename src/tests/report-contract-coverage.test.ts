@@ -96,3 +96,19 @@ test('routeContract trims trailing slashes in linear time (Sonar on #1349: no ba
   assert.equal(routeContract('reports', 'GET', `/a${'/'.repeat(200_000)}b`), undefined);
   assert.ok(Date.now() - started < 200);
 });
+
+test('routeContract matches paths the way Express does, ignoring case (Codex P2 on #1349: /AGING must not bypass the contract)', async () => {
+  const { contractProblem, routeContract } = await import('../server/reports/reportContracts');
+  const aging = routeContract('reports', 'GET', '/aging');
+  for (const path of ['/AGING', '/Aging', '/aGiNg/']) assert.equal(routeContract('reports', 'GET', path), aging, path);
+  assert.equal(contractProblem(routeContract('reports', 'GET', '/AGING')!, { workspaceId: 'w', type: 'ar', labels: 'department=OPS' })?.code, 'LABEL_UNSUPPORTED');
+  assert.equal(routeContract('balances', 'GET', '/ACTIVITY'), routeContract('balances', 'GET', '/activity'));
+});
+
+test('coverage table cells escape backslashes before pipes, so no cell can end early (CodeQL on #1349)', async () => {
+  const { markdownCell } = await import('../server/reports/reportCoverage');
+  assert.equal(markdownCell('a|b'), 'a\\|b');
+  assert.equal(markdownCell('a\\|b'), 'a\\\\\\|b', 'the backslash stays text and the pipe stays escaped');
+  assert.equal(markdownCell('one\ntwo\r\nthree'), 'one two three');
+  for (const text of ['x\\', '\\|\\|', 'p\\\\|q']) assert.equal(markdownCell(text).split(/(?<!\\)(?:\\\\)*\|/).length, 1, text);
+});

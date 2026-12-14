@@ -27,7 +27,10 @@ function openingCell(c: ReportContract): string {
   return c.labels.openingBalancesWithLabels === 'excluded-unattributable' ? `${plain}; with labels: left out (carry no label), said in labelScope` : plain;
 }
 
-const row = (cells: string[]) => `| ${cells.map(c => c.replace(/\|/g, '\\|')).join(' | ')} |`;
+// a Markdown table cell: backslashes first (CodeQL js/incomplete-sanitization on #1349 — `a\|b` would otherwise end
+// the cell), then the pipes, then line breaks, which end the row
+export const markdownCell = (c: string) => c.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+const row = (cells: string[]) => `| ${cells.map(markdownCell).join(' | ')} |`;
 
 export function renderReportFilterCoverage(): string {
   const out: string[] = [

@@ -7,6 +7,7 @@ import { formatCurrency, cn, getLocalDateISO, monthBoundsISO } from '../../lib/u
 import { currentReportExportContext, exportToExcel } from '../../lib/excelExport';
 import { computeCashFlow, scopeCashFlowToLabels } from '../../server/reports/computeReports';
 import { LabelExpressionError, resolveLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
+import { isTransactionInDateRange } from '../../lib/txFilters';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { Calendar, FileSpreadsheet, Waves, SplitSquareHorizontal } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -44,22 +45,6 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const accounts = useMemo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   }, [computedAccounts, rawAccounts]);
-  // RCC-1: the server's rule (computeReports.ts scopeCashFlowToLabels), so the screen, the routes and Flo agree. A
-  // receipt whose unlabelled bank line serves lines inside and outside the label cannot be attributed: the screen says
-  // so, as the server refuses, instead of silently leaving that cash out. An unknown value is said, not shown as 0.
-  const labelScope = useMemo((): { transactions: typeof transactions; description?: string; refusal?: string } => {
-    const expr = singleLabelExpression(effectiveFilter);
-    if (!expr) return { transactions };
-    try {
-      const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [] });
-      return { transactions: scopeCashFlowToLabels(accounts, transactions, resolved), description: resolved.description };
-    } catch (err) {
-      if (err instanceof LabelExpressionError) return { transactions: [], refusal: err.message };
-      throw err;
-    }
-  }, [transactions, effectiveFilter, labelDimensions, nodes, accounts]);
-  const scopedTransactions = labelScope.transactions;
-  const labelRefusal = labelScope.refusal;
 
   const [dateRange, setDateRange] = usePageSyncedState(
     JSON.stringify([startDate, endDate]),
@@ -85,6 +70,27 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     const prev = getComparePeriod(start, end, 'previous');
     return { start: prev?.startDate || start, end: prev?.endDate || end };
   }, [compareStartDate, compareEndDate]);
+
+  // RCC-1: the server's rule (computeReports.ts scopeCashFlowToLabels), so the screen, the routes and Flo agree. A
+  // receipt whose unlabelled bank line serves lines inside and outside the label cannot be attributed: the screen says
+  // so, as the server refuses, instead of silently leaving that cash out. An unknown value is said, not shown as 0.
+  // Codex P2 on #1349: only the entries of the periods on screen (and the comparison's) are checked — the screen shows
+  // their activity and no opening cash, so an unattributable receipt in another month cannot make this one unanswerable
+  const labelScope = useMemo((): { transactions: typeof transactions; description?: string; refusal?: string } => {
+    const expr = singleLabelExpression(effectiveFilter);
+    if (!expr) return { transactions };
+    const prev = isComparative ? getPrevPeriod(dateRange.start, dateRange.end) : null;
+    const shown = transactions.filter(t => isTransactionInDateRange(t, dateRange.start, dateRange.end) || (prev !== null && isTransactionInDateRange(t, prev.start, prev.end)));
+    try {
+      const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [] });
+      return { transactions: scopeCashFlowToLabels(accounts, shown, resolved), description: resolved.description };
+    } catch (err) {
+      if (err instanceof LabelExpressionError) return { transactions: [], refusal: err.message };
+      throw err;
+    }
+  }, [transactions, effectiveFilter, labelDimensions, nodes, accounts, isComparative, getPrevPeriod, dateRange.start, dateRange.end]);
+  const scopedTransactions = labelScope.transactions;
+  const labelRefusal = labelScope.refusal;
 
   const loadServerReport = useCallback(async () => {
     try {

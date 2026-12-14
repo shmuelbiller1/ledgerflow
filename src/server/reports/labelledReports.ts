@@ -150,9 +150,9 @@ export function labelScopeRow(note: LabelScopeNote | undefined): string {
  * The entries a labelled cash flow reads (scopeCashEntriesToExpression), with the chart's cash accounts deciding
  * which unlabelled lines are cash. Cash that cannot be attributed to the filter is a 400 refusal, never a figure.
  */
-export function scopeCashFlowEntries<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null): T[] {
+export function scopeCashFlowEntries<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null, period?: { startDate?: string; endDate?: string }): T[] {
   try {
-    return scopeCashFlowToLabels(accounts, transactions, expr);
+    return scopeCashFlowToLabels(accounts, transactions, expr, period);
   } catch (err) {
     if (err instanceof LabelExpressionError) throw new LabelFilterRefusal(err.code, err.message, err.details);
     throw err;

@@ -220,6 +220,16 @@ for (const currency of ['USD', 'JPY'] as const) {
       assert.equal((await report('profit-and-loss', { ...P, basis: 'modified-cash' })).status, 400, 'an unknown basis is not read as accrual');
       const aging = await refused('aging', { type: 'ar', property: 'P1' }, 'LABEL_UNSUPPORTED');
       assert.match(String(aging.message), /refused rather than ignored/);
+      // Codex P2 on #1349: Express routes ignore case, so /AGING reaches the aging handler; the contract must catch it too,
+      // on both mounts, rather than let the handler drop the filter and answer for the whole company
+      for (const mount of ['/api/v1/reports', '/api/reports']) {
+        for (const path of ['AGING', 'Aging/', 'PROFIT-AND-LOSS']) {
+          const params: Record<string, string> = path.startsWith('PROFIT') ? { ...P, currency: 'EUR' } : { type: 'ar', labels: 'property=P1' };
+          const cased = await send(`${mount}/${path}?${new URLSearchParams({ workspaceId: ws, ...params })}`);
+          assert.equal(cased.status, 400, `${mount}/${path}: ${JSON.stringify(cased.body)}`);
+          assert.equal((cased.body as Json).code, path.startsWith('PROFIT') ? 'UNSUPPORTED_PARAMETER' : 'LABEL_UNSUPPORTED', `${mount}/${path}`);
+        }
+      }
       await refused('budget-vs-actual', { month: '2026-03', labels: 'property=P1' }, 'LABEL_UNSUPPORTED');
       await refused('balance-sheet', { endDate: P.endDate, basis: 'cash', labels: 'property=P1' }, 'LABEL_UNSUPPORTED');
       assert.equal((await report('registry/ar-aging-summary', { asOfDate: P.endDate, labels: 'property=P1' })).status, 400, 'a registered report without labels refuses them');
@@ -306,6 +316,48 @@ for (const currency of ['USD', 'JPY'] as const) {
         await db.pool.query('delete from public."transactions" where id = $1', [id('T12')]);
       }
       assert.equal((await ok('cash-flow', { ...P, labels: 'property=P1' })).closingCashCents, RCC1_P1_CASH, 'answered again once the entry is gone');
+    });
+
+    test('cash moved between two properties’ bank lines: refused in the period, part of the opening cash before it', async () => {
+      // Codex P1 on #1349: T13 moves 10,000 of cash from House 1's bank line to House 2's. Scoped to House 1 only its
+      // −10,000 leg is left, which no cash-flow section can show: it used to be dropped from the net change while the
+      // labelled cash balance fell, so closing cash ≠ opening + net change. Refused on both reports and through Flo.
+      const transfer = (date: string) => db.collection('transactions').doc(id('T13')).set({
+        workspaceId: ws, date, description: 'T13', status: 'completed', type: 'actual', currency, dimensions: {},
+        lines: [{ accountId: id('cash'), amountCents: 10_000, dimensions: { property: 'P2' } }, { accountId: id('cash'), amountCents: -10_000, dimensions: { property: 'P1' } }],
+      });
+      const wholeBefore = await ok('cash-flow', { ...P });
+      try {
+        await transfer('2026-11-02');
+        for (const labels of ['property=P1', 'property=P2', 'property!=P1']) {
+          const legacy = await report('cash-flow', { ...P, labels, _read: `t13-${labels}` });
+          assert.equal(legacy.status, 400, `${labels}: ${JSON.stringify(legacy.body)}`);
+          assert.equal((legacy.body as Json).code, 'LABEL_UNSUPPORTED');
+          assert.match(String((legacy.body as Json).message), /1 entry moves cash on lines inside .* a transfer between labels/);
+          const registry = await report('registry/cash-flow-statement', { ...P, labels, _read: `t13-${labels}` });
+          assert.equal(registry.status, 400, `registry ${labels}: ${JSON.stringify(registry.body)}`);
+          assert.equal((registry.body as Json).code, 'LABEL_UNSUPPORTED');
+        }
+        const flo = await tool('run_report', { report: 'cash-flow', params: { ...P, labels: 'property=P1' } });
+        assert.equal(flo.status, 400);
+        assert.equal((flo.body as Json).code, 'LABEL_UNSUPPORTED');
+        // the whole company's cash did not move, and a filter on another label (no T13 line in it) is still answered
+        const whole = await ok('cash-flow', { ...P, _read: 't13-whole' });
+        assert.deepEqual([whole.netChange, whole.closingCashCents], [wholeBefore.netChange, wholeBefore.closingCashCents]);
+        assert.equal((await report('cash-flow', { ...P, labels: 'project=ROOF', _read: 't13-roof' })).status, 200);
+
+        // the same transfer in 2025: House 1's 2026 statement is answered, the transfer in its opening cash, and adds up
+        await transfer('2025-12-20');
+        const p1 = await ok('cash-flow', { ...P, labels: 'property=P1', _read: 't13-2025-p1' });
+        assert.deepEqual([p1.openingCashCents, p1.netChange, p1.closingCashCents], [50_000 - 10_000, RCC1_P1_CASH - 50_000, RCC1_P1_CASH - 10_000]);
+        const sheet = await ok('balance-sheet', { endDate: P.endDate, labels: 'property=P1', _read: 't13-2025-bs' });
+        assert.equal(sheet.assets[id('cash')], p1.closingCashCents, 'the cash flow ends where the labelled balance sheet does');
+        const p2 = await ok('cash-flow', { ...P, labels: 'property=P2', _read: 't13-2025-p2' });
+        assert.equal(p2.closingCashCents, p2.openingCashCents + p2.netChange);
+        assert.equal(p2.openingCashCents, 10_000, 'House 2 had no cash before 2026 but the transfer');
+      } finally {
+        await db.pool.query('delete from public."transactions" where id = $1', [id('T13')]);
+      }
     });
 
     test('Flo reads every label a question names, and asks when two values could mean two answers', async () => {
@@ -504,6 +556,24 @@ for (const currency of ['USD', 'JPY'] as const) {
           assert.ok(sheet.flat().map(String).some(cell => /^Filter: .*Property is House 1/.test(cell)), 'a filtered file says its filter');
           const netRow = sheet.find(row => /^NET /.test(String(row[0])));
           assert.equal(minor(netRow?.[1]), server.netChange, 'the screen’s House 1 net change is the server’s');
+
+          // Codex P2 on #1349: the same split receipt in January 2027, after the period on screen, does not hide the
+          // 2026 statement — the screen shows the period's activity (no opening cash), and that receipt is not in it
+          await db.collection('transactions').doc(id('T12')).set({
+            workspaceId: ws, date: '2027-01-15', description: 'T12', status: 'completed', type: 'actual', currency, dimensions: {},
+            lines: [{ accountId: id('cash'), amountCents: 10_000 }, { accountId: id('sales'), amountCents: -6_000, dimensions: { property: 'P1' } }, { accountId: id('sales'), amountCents: -4_000, dimensions: { property: 'P2' } }],
+          });
+          await act(async () => { await load(); });
+          assert.equal((await report('cash-flow', { ...P, labels: 'property=P1', _read: 't12-2027' })).status, 200, 'the server reads to the period end');
+          assert.equal(screen.queryByTestId('cf-label-refusal'), null, 'a receipt outside the period on screen refuses nothing');
+          blob = undefined;
+          fireEvent.click(screen.getByRole('button', { name: 'Export to Excel' }));
+          await waitFor(() => assert.ok(blob, 'exported again'), { timeout: 10_000 });
+          const again = await createWorkbook();
+          await again.xlsx.load(await blob!.arrayBuffer());
+          const againRows: unknown[][] = [];
+          again.worksheets[0].eachRow(row => { againRows.push((row.values as unknown[]).slice(1)); });
+          assert.equal(minor(againRows.find(row => /^NET /.test(String(row[0])))?.[1]), server.netChange, 'still the server’s House 1 figure');
 
           // T12: 10,000 in, 6,000 House 1's and 4,000 House 2's, one unlabelled bank line. The server refuses; the
           // screen used to leave that cash out silently (a smaller House 1 figure). Now it shows the server's words.
