@@ -234,7 +234,7 @@ export const SCREEN_HELP_DOCS: readonly ScreenHelpDoc[] = [
     docPath: 'docs/help/forensics.md',
     titleEn: 'Data Health, Period Close & Audit Trail',
     titleHe: 'תקינות נתונים, סגירת תקופה ונתיב ביקורת',
-    summaryEn: 'Check ledger balance health, review the immutable audit log, prepare workpapers, and lock closed months.',
+    summaryEn: 'Check ledger balance health, review the audit log (hash-chained, so an edit or gap shows when it is checked), prepare workpapers, and lock closed months.',
     summaryHe: 'בדיקת שלמות הספרים, צפייה ביומן הביקורת, ניהול ניירות עבודה ונעילת חודשים סגורים.',
     keyTasksEn: ['Inspect Data Health for duplicates, missing accounts, or imbalances.', 'Attach month-end workpapers and lock completed periods.', 'Review consolidated Group Summary across multiple books.'],
     keyTasksHe: ['בדיקת תקינות נתונים לאיתור כפילויות או חוסר איזון.', 'צירוף ניירות עבודה ונעילת תקופות חשבונאיות.', 'צפייה בדוח מאוחד לקבוצת חברות וייצואו ל-CSV.'],

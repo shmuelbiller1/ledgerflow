@@ -44,6 +44,15 @@ export interface Vendor {
   importBatchId?: string;
   /** Where payment runs send the money (K-24, src/lib/paymentRun.ts). */
   bankDetails?: { accountName?: string; accountNumber?: string; routingCode?: string };
+  /** Written by the vendor commands (src/server/commands/vendors.ts). */
+  website?: string;
+  taxId?: string;
+  taxNumber?: string;
+  paymentTerms?: string;
+  terms?: string;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 /** A bill's expense spread over months (K-17): the entries are in `transactionIds`, the first one moves it to Prepaid. */
@@ -415,6 +424,9 @@ export interface Customer {
   /** Customer portal (K-27): the private link's token and when it was made; written by the server only. */
   portalToken?: string | null;
   portalTokenAt?: string | null;
+  /** Written by the customer commands (src/server/commands/customers.ts). */
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CustomTemplate {

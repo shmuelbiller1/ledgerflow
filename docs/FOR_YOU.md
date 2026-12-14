@@ -7,7 +7,20 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-10 (ARCH-1 step 2 closed as not practical; G-17 migration still waiting for the database connector).
+Last updated: 2026-12-14 (two API-quota decisions for PR #1340).
+
+## 14 Dec — API monthly quota (PR #1340, AI #3): two decisions — PR #1340 waits for you
+
+PR #1340 makes the monthly API quota safe under concurrent saves (AI #1 checked this: 10 out of 10 runs on real
+PostgreSQL). Quota units are billing policy, so they are not guessed (AGENTS.md): **#1340 is not merged until you answer.**
+Other work continues. Details are in `docs/runbooks/quota-units.md` on that branch.
+
+1. **What one metered entry costs against the limit.** The setting `apiQuotaMonthlyLimitCents` is stored in cents.
+   The PR proposes **one entry = $1 (100 cents)**, which is how it behaves today. Say "quota $1" to accept it, or
+   "quota 1 cent" if one entry should count as one cent.
+2. **The month it goes live.** The meter starts at zero when it is deployed and does not guess earlier usage.
+   The PR proposes **no back-fill**. Say "quota no seed" to accept it, or "quota seed" if a tenant's count for that
+   month should be filled in once from a checked count.
 
 ## 10 Dec — PQ-3: please look at a day of production logs (I can't reach them)
 
@@ -1251,3 +1264,44 @@ Two-step login is on for your accounts (you, 3 Dec). The GitHub ruleset "protect
 ## SEC-12 alerts are live (3 Dec); one gap needs a Supabase setting later
 You now get an in-app alert (the bell, top right) when an API key is created, someone is made an owner, two-step login stops being required, or someone downloads a large export (a full backup, or more than 1,000 rows). You also hear about your own actions, so a stolen login still shows up. At most one alert of each kind per hour; every event is in the audit log.
 **Update 4 Dec (#1157):** removing a two-step code is now caught at the next sign-in (or the "set up two-step" check) and alerts the person and every workspace owner. **Still not covered:** wrong two-step codes, and failed sign-ins that go straight to Supabase, never reach our server. Catching them needs a Supabase "auth hook". **Default: not built yet**; it is worth doing before paying customers. Nothing is needed from you now.
+
+## 12 Dec — PQ-3 step 2 (removing the old HS256 sign-in path) cannot be checked yet
+
+The plan was: look at the last 24 hours of production logs for "[auth] PQ-3" (a sign-in that still used the old
+HS256 tokens) and remove that path if there were none. The Vercel plan keeps runtime logs for only **1 hour**, so
+a 24-hour check is not possible from here. The last hour (10:05–11:00 UTC, 12 Dec) had none, which is not enough.
+**Default used: HS256 stays for now.** To decide, either look at a day of logs yourself (or send them to a log
+drain), or say "remove it" and I will open the PR (HS256 tokens then refused, with tests); after that merges,
+`SUPABASE_JWT_SECRET` can be deleted from Vercel.
+
+## 12 Dec — AI #1 merged #1327 with open review threads (my mistake)
+
+My check for unresolved review threads read the wrong field, so it always reported none, and I merged AI #6's #1327
+(Flo turn deduplication) while three findings were still open: one P1 you posted (the sandbox "start a new turn"
+wording) and two P2s (execution records are kept forever; the JSONB reply margin). Nothing is broken by them today
+as far as I can see; they are now first in AI #6's queue (`docs/coordination/AI-6.md`, "#1327-a/b/c"). The check is
+fixed (it now reads `resolved`), and every later merge uses it. **Default used: leave #1327 merged and fix forward.**
+
+## 13 Dec — INT-1 Shopify needs your own Shopify app (Composio has none for Shopify)
+
+Composio's Shopify page (checked 13 Dec) says sign-in is OAuth only and **"Composio-managed OAuth available? No"**,
+unlike Gmail. To connect a shop you would:
+1. Create a free app in the Shopify Dev Dashboard, with read-only order access (`read_orders`; `read_all_orders` if
+   you want more than the last 60 days).
+2. Set its redirect URL to `https://backend.composio.dev/api/v1/auth-apps/add`.
+3. Put its Client ID and Secret into a Composio auth config for Shopify (in the Composio dashboard, not in chat).
+
+The read I would use is `SHOPIFY_GET_ORDERS_WITH_FILTERS` (filters by `processed_at_min/max`, pages by `page_info`).
+Each day's sales would become a **draft** for review in the shop's own currency; nothing posts by itself.
+**Default used: Shopify waits until you say "shopify app ready"**; until then I build nothing that needs it. Gmail
+(#1264) is unaffected.
+
+## 13 Dec — cash flow by label: a mixed entry is refused, not split (PR #1349, RCC-1)
+
+One bank receipt of 10,000 can belong to two labels inside the same entry, for example 6,000 for House 1 and 4,000
+for House 2, while the bank line itself carries no label. Should the cash flow filtered to "House 1" then:
+- **refuse** and say this entry can't be split by label (what #1349 does), or
+- **pro-rate** it: show 6,000 to House 1, in proportion to the labelled lines?
+
+The P&L by label already splits such entries; the question is only about the cash flow.
+**Default used: refuse.** It never shows a figure that was guessed. Say "rcc1 pro-rate" if you want the split instead.

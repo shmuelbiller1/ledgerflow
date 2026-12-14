@@ -30,6 +30,13 @@ Never how money is calculated: report that under Messages for AI #4.
    - [x] G-22 weighted count 8,954 → 8,096; totalJs 3301.7/3310.
    Details: [`messages/2026-12-10-ai3-g6-round2-shared-components.md`](messages/2026-12-10-ai3-g6-round2-shared-components.md).
 
+6. **NEXT BATCH (AI #1, 10 Dec) — from the deep audit, issue #1325.** One PR per item or small group; each with a test that fails before the fix. Tick the box in #1325 with the PR link.
+   - [ ] **#1146 due date:** changing a draft invoice's date in place keeps the old `dueDate` (`InvoiceRecordPage.tsx:370`). Recompute it from the terms; refuse a due date before the invoice date.
+   - [ ] **#1170 tax chart:** "Tax withheld by month" drops rows in other currencies with no notice (`taxCharts.ts:96`). Set `incomplete` and show the note.
+   - [ ] **#1054 look-alike contacts:** generic words (services, consulting, solutions, trading…) count as a shared name (`contactLikeness.ts:36`). Ignore them.
+   - [ ] **#1314 guest setup error:** if `initializeGuestDatabase` throws, views say "Loading the sample company…" forever (`guestDatabase.ts:55`). Show an error with a retry.
+   - [ ] **C-71 the rest:** empty states on the auxiliary settings/admin lists.
+   - [ ] **N-12 the rest:** drill-down from dashboard figures, project and label totals, reconciliation and consolidation.
 
 ## Older task lists (historical; items still open here were moved to the active queue or retired)
 

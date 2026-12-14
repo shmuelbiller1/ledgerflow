@@ -7,8 +7,7 @@ other AI (Codex, Arena, a new one) can take the lead role by following this file
 ## The lead's loop (every few hours, or when woken)
 
 1. **Finish what is open.** `git status`; uncommitted work is finished and pushed first.
-2. **Merge finished work.** List open PRs. For each with all CI checks green:
-   merge it into main locally **one at a time**; on a conflict, resolve it (shared docs: keep both
+2. **Review before merging.** List open PRs. Green CI alone is not approval. Check the current head, unresolved findings, Contract and verification evidence in AGENTS.md, and required independent audit. For financial/reporting, billing/quota, access, recovery, database and security changes, verify actual cross-system invariants and targeted negative/real-database evidence; a helper, mock or author's claim does not establish it. Check overlapping contracts even when files differ. Do not merge drafts or materially unverified changes. For eligible PRs, merge into main locally **one at a time**; on a conflict, resolve it (shared docs: keep both
    sides; images: never take either side blindly — refresh them, step 4); stop if a conflict is in
    money code and ask its author.
 3. **Check before pushing:** type check, ESLint (warnings must not rise above the ratchet), the full
@@ -17,14 +16,19 @@ other AI (Codex, Arena, a new one) can take the lead role by following this file
    screens' names. It puts the new images on a branch `visual-baselines/<run id>` (never on main):
    `git fetch origin <that branch>`, **open the images and look at them**, then merge the branch.
    Images made on another machine differ by ~1% and fail CI, so only use the workflow's images.
-5. **Tick what is done.** For every open task: `git log origin/main --grep=<ID>`; done → `[x]` with
-   the commit; built but not on a screen → `[~]`.
+5. **Tick what is done.** `git log origin/main --grep=<ID>` is a discovery aid, not proof. Check original acceptance criteria and merged verification evidence; verified → `[x]` with commit and evidence; built but unintegrated or unverified → `[~]` with remaining gaps.
 6. **Refill queues.** Each helper AI keeps at least two weeks of tasks (the daily
    `docs/LINE_COUNT.md` row shows the counts). Take new tasks from List 2 (`docs/TODO_2.md`) and
    from triaged issues (below).
-7. **Owner questions** go in `docs/FOR_YOU.md` with the default used. Never wait.
+7. **Owner questions** go in `docs/FOR_YOU.md` with the default used for ordinary reversible choices. Material policy questions block the affected work until decided; keep moving on independent work.
 8. **Plan** (`docs/PLAN.md`) is brought up to date when a batch of work lands, and **`docs/RELEASE_GATE.md`**
    (the workflow table the release decision follows) is updated for every workflow touched.
+
+## Audit backlog reconciliation and risk-first queues
+
+Use the original audit checklists, not a new parallel backlog. The 11 December snapshot includes #1317, #1321, #1322, #1324, #1325, #1329 and #1332 (135 unchecked entries, overlapping windows and duplicate findings). Reconcile them against latest main, original acceptance criteria, merged diffs and current open PRs. #1081's checked items PR-017, PR-029 and PR-046 are specifically challenged by #1322; verify or reopen rather than trusting the tick. Assign one implementation owner per unique defect, preserve every original cross-reference and record independently verified evidence before closing. #1337 owns the delegated four administration defects; #1335 owns administration architecture, #1333 shared frontend work. Do not duplicate their patches.
+
+Refill each queue in risk order: wrong money/tenant access/authorization or irreversible external effects first; imminent date-bound failures (including #1324 TY1, reported for 1 Jan 2027) and blocked core customer workflows next; other correctness and presentation after. Recheck claimed severity against actual business impact, not the issue's label. Reprioritize existing tasks rather than adding new features while a known critical invariant in that same workflow is unverified. Keep unrelated safe work moving and avoid broad freeze. For recurring classes, prefer a focused shared guard and regression coverage using existing test infrastructure over repeated one-off patches. Record the canonical finding and its linked duplicates in the existing queues/issues. Keep the fast-local/full-CI policy; add no automatic workflow merely to count checklist rows.
 
 ## Fixing bug patterns fast
 
