@@ -37,6 +37,10 @@ describePostgresEs256('PR-029 persisted batch lineage authority', 'pr029pg', [
       lines: [{ accountId: account('cash'), amountCents: 1000 }, { accountId: account('sales'), amountCents: -1000 }] });
     const key = await makeApiKey(f.db, `lf_id_${f.wsA}_${randomUUID().slice(0, 8)}`, f.wsA, f.uids.bookkeeperA, ['write:transactions']);
     const snapshot = async () => {
+      // A preceding successful command schedules detached outbox delivery. Compare
+      // settled states, not an in-flight delivery against its completed record.
+      // Keep the outbox in the snapshot so refused writes cannot hide new events.
+      await flushScheduledOutboxDrains();
       const state: Record<string, unknown> = {};
       for (const table of tables) state[table] = (await reader.query(`SELECT * FROM public."${table}" WHERE workspace_id=ANY($1::text[]) ORDER BY id`, [[f.wsA, f.wsB]])).rows;
       return state;

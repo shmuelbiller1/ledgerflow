@@ -202,3 +202,17 @@ existing server protections; these author checks do not reinstate lead approval
 or claim full-suite CI success. The pre-fix CI registry-status failure on45d4f154
 was independently fixed upstream by `dc5234be`; integrate that main correction
 without weakening the registry test.
+
+### CI follow-up: settle detached outbox work before snapshot comparisons
+
+Full-tier run49395345341, Auckland1/3, caught the new command test comparing
+an in-flight successful batch event (`completedSubscribers:[]`, no deliveredAt)
+against its normally completed outbox record after the refused metadata call.
+The saved note and400 were correct; asynchronous delivery from the prior200
+raced the negative-control baseline. The snapshot helper now awaits the existing
+`flushScheduledOutboxDrains` before **both** SQL snapshots. Outbox rows and every
+other table/column stay in the equality assertion; no normalization/exclusion,
+sleep/retry, test skip or production change. Settled regression neighborhood:
+**41 PASS each USD/JPY/KWD Auckland**, zero skips, touched ESLint zero warnings.
+This test-only correction requires a fresh final-head CI run; ec9284fa's approval
+was conditional on green CI, not permission to ignore this failure.
