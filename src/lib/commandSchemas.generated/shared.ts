@@ -993,11 +993,6 @@ const schemaPart_c8c820ffcf2c8e7b1a53f1f51c2a6885e68d8cd54015f0a09126638fd8a4635
   "taxBreakdown": schemaPart293,
   "pricesIncludeTax": schemaPart30
 } as const;
-const schemaPart_56cb67f5f12510c94fa71a503c7517bc2e66f23a45d29eb25fbae27eb84cec33 = {
-  "type": "object",
-  "properties": schemaPart_c8c820ffcf2c8e7b1a53f1f51c2a6885e68d8cd54015f0a09126638fd8a4635d,
-  "required": schemaPart_bf96a156ec8a05adcf328491819b37e30d9b3d23c77d355d00116fd1578a9523
-} as const;
 
 export const COMMAND_SCHEMA_PARTS = {
   part0: schemaPart0,
@@ -1341,5 +1336,4 @@ export const COMMAND_SCHEMA_PARTS = {
   part322: schemaPart322,
   part323: schemaPart323,
   part_c8c820ffcf2c8e7b1a53f1f51c2a6885e68d8cd54015f0a09126638fd8a4635d: schemaPart_c8c820ffcf2c8e7b1a53f1f51c2a6885e68d8cd54015f0a09126638fd8a4635d,
-  part_56cb67f5f12510c94fa71a503c7517bc2e66f23a45d29eb25fbae27eb84cec33: schemaPart_56cb67f5f12510c94fa71a503c7517bc2e66f23a45d29eb25fbae27eb84cec33,
 } as const;

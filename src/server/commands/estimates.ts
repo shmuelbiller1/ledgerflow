@@ -278,6 +278,8 @@ const commandError = (message: string, status: number, code: string): never => {
 // the order's progress) inside that transaction, so a repeat or a race finds the invoice that exists instead
 // of creating another one.
 export const estimateConvertInput = invoiceCreateInput.extend({
+  // Preserve unknown invoice keys so the conversion allowlist can refuse fields added by new callers/schema versions.
+  invoice: invoiceCreateInput.shape.invoice.passthrough(),
   id: idSchema,
   /** Bills part of an accepted order instead of converting the whole quote: the exact cents this invoice stands for. */
   partCents: cents.optional(),
@@ -361,15 +363,16 @@ function convertedInvoiceId(est: EstimateRow): string {
  * lines. Checked before anything is written and re-checked inside the transaction against the quote as it is
  * then, so a quote edited between prepare and commit cannot be converted by a stale invoice.
  */
-/**
- * The document fields a quote's conversion cannot carry: tax, discount and posting state the quote
- * does not name. A direct caller matching the quote's totals must not change what is posted.
- */
-const NOT_A_CONVERSION_FIELDS = [
-  'taxCodeId', 'taxTreatment', 'taxBreakdown', 'pricesIncludeTax', 'taxVersion', 'lineSumCents',
-  'taxCents', 'salesTaxCents', 'taxInclusive', 'discountCents', 'retainageCents', 'depositCents',
-  'posted', 'progressPercentage', 'milestone',
-];
+/** Only fields the converter/screen actually sends are accepted; new InvoiceSchema fields fail closed. */
+const CONVERSION_DOCUMENT_FIELDS = new Set([
+  'id', 'number', 'customerId', 'customerName', 'date', 'dueDate', 'amountCents', 'amountPaidCents',
+  'status', 'items', 'currency', 'metadata',
+]);
+function conversionDocumentFieldProblem(invoice: InvoiceDocumentInput): string | undefined {
+  const carried = Object.keys(invoice as unknown as Record<string, unknown>)
+    .filter(field => !CONVERSION_DOCUMENT_FIELDS.has(field));
+  return carried.length > 0 ? `it carries fields a quote's conversion does not allow (${carried.join(', ')})` : undefined;
+}
 
 function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace'>, est: EstimateRow, invoice: InvoiceDocumentInput): void {
   if (String(est.status || 'draft') === 'declined') {
@@ -377,10 +380,9 @@ function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'work
   }
   const problems = quoteInvoiceProblems(ctx, est, invoice);
   if (Number(invoice.amountCents) !== Number(est.amountCents)) problems.push('its total is not the quote\'s');
-  const document = invoice as unknown as Record<string, unknown>;
-  const carried = NOT_A_CONVERSION_FIELDS.filter(field => document[field] !== undefined);
-  if (carried.length > 0) problems.push(`it carries fields a quote's conversion does not have (${carried.join(', ')})`);
-  if (Number(document.amountPaidCents ?? 0) !== 0) problems.push('it is already paid');
+  const fieldProblem = conversionDocumentFieldProblem(invoice);
+  if (fieldProblem) problems.push(fieldProblem);
+  if (Number(invoice.amountPaidCents ?? 0) !== 0) problems.push('it is already paid');
   const expected = convertEstimateToInvoice(est as unknown as Estimate).items || [];
   const actual = invoice.items || [];
   if (expected.length !== actual.length) {
@@ -453,6 +455,8 @@ function assertPartBillable(
     commandError(`That part is more than the order has left (${progress.leftCents} cents).`, 409, 'CONFLICT');
   }
   const problems = quoteInvoiceProblems(ctx, est, invoice);
+  const fieldProblem = conversionDocumentFieldProblem(invoice);
+  if (fieldProblem) problems.push(fieldProblem);
   if (Number(invoice.amountCents) !== Number(partCents)) problems.push('its total is not the part named');
   if (problems.length > 0) {
     commandError(`This invoice is not that part of the order: ${problems.join('; ')}.`, 400, 'INVALID_INPUT');
@@ -498,6 +502,19 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
         items: (input.invoice.items ?? []).map(item => [item.description, item.quantity, item.rateCents, item.amountCents]),
       },
     });
+  },
+  // Part billing can be repeated after a draft invoice is voided, cancelled, or deleted. Reuse the
+  // original result for real retries, but let a replacement execute and replace the key's result
+  // when that invoice no longer counts toward the order.
+  async idempotencyReplay(ctx, tx, input, result) {
+    if (input.partCents === undefined || !result.created || !result.invoiceId) return true;
+    const snapshot = await tx.get(ctx.db.collection('invoices').doc(result.invoiceId));
+    const invoice = (snapshot.exists ? snapshot.data() : undefined) as Record<string, unknown> | undefined;
+    const metadata = invoice?.metadata as Record<string, unknown> | undefined;
+    return Boolean(invoice
+      && String(invoice.workspaceId || '') === ctx.workspaceId
+      && String(metadata?.convertedFromEstimateId || '') === input.id
+      && !['void', 'cancelled'].includes(String(invoice.status || '')));
   },
   resolveDate(ctx, input) {
     return invoiceCreateCommand.resolveDate!(ctx, invoiceCreateArgs(input));
@@ -590,6 +607,27 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
     const preview = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs(input));
     return { ...preview, lines: [...preview.lines, `Quote ${quote} is marked converted with it`] };
   },
+  emits(input: ConvertInput, result: EstimateConvertResult) {
+    if (!result.created) return null;
+    const part = input.partCents !== undefined;
+    return {
+      type: 'invoice.created',
+      entityType: 'invoices',
+      entityId: result.invoiceId,
+      payload: {
+        action: 'INVOICE_CREATED',
+        description: part
+          ? `Billed ${input.partCents} cents of order ${result.estimateId} as invoice ${result.invoiceNumber}`
+          : `Converted quote ${result.estimateId} to draft invoice ${result.invoiceNumber}`,
+        details: {
+          estimateId: result.estimateId,
+          postingDay: input.postingDay ?? null,
+          ...(part ? { partCents: input.partCents } : {}),
+          ...(typeof result.body?.count === 'number' ? { postingCount: result.body.count } : {}),
+        },
+      },
+    };
+  },
   audit(input: ConvertInput, result: EstimateConvertResult) {
     // A replay or a second click wrote nothing, so it leaves no line of its own.
     if (!result.created) return null;
@@ -625,7 +663,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
     },
     refusals: [
       { code: 'CONFLICT', when: 'The quote is already converted — a second click, a retry, or two screens at once — or it is declined; a part is asked for on something that is not an accepted order, or for more cents than the order has left; the whole is asked for on an order (or a quote) that already has an invoice from it.', next: 'Open the invoice the first conversion made; a declined quote becomes a new quote, not an invoice; a part is billed only while the order has something left; an order already invoiced in part is finished with the part dialog.' },
-      { code: 'INVALID_INPUT', when: 'The invoice is not what it claims to be: another customer, currency or lines, a line carrying a tax, account, item, cost or dimension the quote does not have, a status other than draft, a total that is not the quote\'s or the part named, an amount already paid, or it does not name the quote.', next: 'Build it from the row\'s Convert to invoice or Invoice actions so the server receives the quote\'s own figures.' },
+      { code: 'INVALID_INPUT', when: 'The invoice is not what it claims to be: another customer, currency or lines, a line carrying a tax, account, item, cost or dimension the quote does not have, an unsupported document field (including taxRate or taxAmountCents), a status other than draft, a total that is not the quote\'s or the part named, an amount already paid, or it does not name the quote.', next: 'Build it from the row\'s Convert to invoice or Invoice actions so the server receives only the quote\'s own fields and figures.' },
       quoteMissing,
       { code: 'NOT_FOUND', when: 'A converted quote names an invoice that is missing or held by another workspace — both are the same refusal.', next: 'Reload the quote; the invoice a conversion names lives in this workspace.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to convert it.' },

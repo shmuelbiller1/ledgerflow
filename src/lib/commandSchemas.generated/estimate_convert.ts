@@ -4,7 +4,12 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "invoice": COMMAND_SCHEMA_PARTS.part_56cb67f5f12510c94fa71a503c7517bc2e66f23a45d29eb25fbae27eb84cec33,
+    "invoice": {
+      "type": "object",
+      "properties": COMMAND_SCHEMA_PARTS.part_c8c820ffcf2c8e7b1a53f1f51c2a6885e68d8cd54015f0a09126638fd8a4635d,
+      "required": COMMAND_SCHEMA_PARTS.part_bf96a156ec8a05adcf328491819b37e30d9b3d23c77d355d00116fd1578a9523,
+      "additionalProperties": COMMAND_SCHEMA_PARTS.part1
+    },
     "postingDay": COMMAND_SCHEMA_PARTS.part27,
     "creditLimitOverride": COMMAND_SCHEMA_PARTS.part239,
     "id": COMMAND_SCHEMA_PARTS.part112,

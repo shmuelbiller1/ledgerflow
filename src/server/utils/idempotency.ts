@@ -112,6 +112,8 @@ export async function executeIdempotent<T>(
     /** ID-01: an implicit (content-derived) key only replays within this window; after it, the same
      * content is a new business event (a second identical installment) and executes again */
     replayWindowMs?: number;
+    /** Domain-specific validation for success records whose durable effect can later be voided or deleted. */
+    shouldReplay?(tx: FirestoreTransaction, result: T): boolean | Promise<boolean>;
   },
   transactionHandler: (t: FirestoreTransaction) => Promise<T>,
   onTransactionAttempt?: () => void,
@@ -128,7 +130,10 @@ export async function executeIdempotent<T>(
       const data = doc.data() as IdempotencyRecord;
       if (data.status === 'success' && !implicitKeyExpired(data, metadata.replayWindowMs)) {
         assertSameRequest(data, metadata.actor, metadata.payloadHash);
-        return data.result as T;
+        const result = data.result as T;
+        if (!metadata.shouldReplay || await metadata.shouldReplay(t, result)) return result;
+        // The request is a replacement for an effect that no longer exists; execute and replace this
+        // success record in the same transaction, so concurrent replacements still serialize.
       }
       if (data.status === 'pending') {
         const createdAt = new Date(data.createdAt).getTime();

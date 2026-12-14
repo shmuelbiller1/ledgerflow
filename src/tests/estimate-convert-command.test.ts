@@ -17,6 +17,7 @@ process.env.SYSTEM_SALT ||= 'estimate-convert-test-salt-0123456789abcdef';
 
 import { runRegisteredCommand, type CommandRunnerDependencies } from '../server/utils/commandExecutor';
 import { estimateConvertCommand, estimateStatusCommand } from '../server/commands/estimates';
+import type { DomainEventEnvelope } from '../server/events/domainEvents';
 import { convertEstimateToInvoice } from '../lib/estimateConverter';
 import { orderPartInvoice, orderProgress } from '../lib/salesOrders';
 import { MemoryDb, fakeRequest, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
@@ -81,7 +82,12 @@ test('one request creates the draft invoice and marks the quote converted togeth
   const db = new MemoryDb();
   seedBooks(db, workspaceId);
   db.seed('estimates/est_1', quote());
-  const outcome = await runConvert(db, { id: 'est_1', invoice: buildWholeInvoice(quote()), postingDay: '2026-12-11' });
+  const events: DomainEventEnvelope[] = [];
+  const dependencies = runnerDependencies(db);
+  dependencies.outboxWriter = (_ctx, _tx, envelopes) => { events.push(...envelopes); return []; };
+  const input = { id: 'est_1', invoice: buildWholeInvoice(quote()), postingDay: '2026-12-11' };
+  const operationId = 'estimate-whole-created-event';
+  const outcome = await runConvert(db, input, owner, dependencies, operationId);
   assert.equal(outcome.ok, true, JSON.stringify(outcome));
   const data = (outcome as { data: { invoiceId: string; invoiceNumber: string; created: boolean; converted?: boolean } }).data;
   assert.equal(data.created, true);
@@ -93,6 +99,17 @@ test('one request creates the draft invoice and marks the quote converted togeth
   const est = db.read('estimates/est_1')!;
   assert.equal(est.status, 'converted');
   assert.equal(est.convertedInvoiceId, data.invoiceId, 'the quote names the invoice that took it over');
+  assert.equal(events.length, 1);
+  assert.equal(events[0].type, 'invoice.created');
+  assert.equal(events[0].entityId, data.invoiceId);
+  assert.equal(events[0].payload.action, 'INVOICE_CREATED');
+
+  const retry = await runConvert(db, {
+    ...input, invoice: buildWholeInvoice(quote(), 'INV-1002'),
+  }, owner, dependencies, operationId);
+  assert.equal(retry.ok, true);
+  assert.equal((retry as { replayed?: boolean }).replayed, true);
+  assert.equal(events.length, 1, 'a replay does not emit a second invoice.created event');
 });
 
 test('a repeat — a second click or a retry with a fresh number — returns the invoice that exists, never a second one', async () => {
@@ -323,6 +340,60 @@ test('a resend under one operation id replays even with a freshly allocated numb
   assert.equal(db.read('estimates/est_1')!.status, 'accepted', 'a replayed part does not re-run the write');
 });
 
+test('a voided, cancelled, or deleted part can be replaced; a live retry still replays and events stay exactly once', async () => {
+  for (const inactiveStatus of ['void', 'cancelled', 'deleted'] as const) {
+    const db = new SerialDb();
+    seedBooks(db, workspaceId);
+    const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+    db.seed('estimates/est_1', order);
+    const events: DomainEventEnvelope[] = [];
+    const dependencies = runnerDependencies(db);
+    dependencies.outboxWriter = (_ctx, _tx, envelopes) => { events.push(...envelopes); return []; };
+    const operationId = `estconv_est_1_p100000_i0_${inactiveStatus}`;
+    const makePart = (number: string) => {
+      const progress = orderProgress(order as unknown as Estimate, db.entries('invoices').map(row => row.data as never));
+      const draft = orderPartInvoice(order as unknown as Estimate, progress, 100_000, 'Part 1 of order EST-1042');
+      return { id: 'est_1', invoice: { ...draft, number, currency: 'USD' }, postingDay: '2026-12-11', partCents: 100_000 };
+    };
+
+    const first = await runConvert(db, makePart('INV-P1'), owner, dependencies, operationId);
+    assert.equal(first.ok, true, `${inactiveStatus}: ${JSON.stringify(first)}`);
+    const firstData = (first as { data: { invoiceId: string; created: boolean } }).data;
+    assert.equal(firstData.created, true);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].type, 'invoice.created');
+
+    if (inactiveStatus === 'deleted') {
+      await db.collection('invoices').doc(firstData.invoiceId).delete();
+    } else {
+      const oldInvoice = db.read(`invoices/${firstData.invoiceId}`)!;
+      db.seed(`invoices/${firstData.invoiceId}`, { ...oldInvoice, status: inactiveStatus });
+    }
+
+    const replacementInput = makePart('INV-P2');
+    const replacement = await runConvert(db, replacementInput, owner, dependencies, operationId);
+    assert.equal(replacement.ok, true, `${inactiveStatus}: ${JSON.stringify(replacement)}`);
+    assert.equal((replacement as { replayed?: boolean }).replayed, false, `${inactiveStatus}: stale success must not replay`);
+    const replacementData = (replacement as { data: { invoiceId: string; invoiceNumber: string; created: boolean } }).data;
+    assert.equal(replacementData.created, true);
+    assert.notEqual(replacementData.invoiceId, firstData.invoiceId);
+    assert.equal(replacementData.invoiceNumber, 'INV-P2');
+    assert.equal(events.length, 2, 'the replacement is a new invoice.created event');
+    assert.equal(events[1].type, 'invoice.created');
+    assert.equal(events[1].entityId, replacementData.invoiceId);
+
+    const retry = await runConvert(db, {
+      ...replacementInput,
+      invoice: { ...replacementInput.invoice, number: 'INV-P3' },
+    }, owner, dependencies, operationId);
+    assert.equal(retry.ok, true, `${inactiveStatus}: ${JSON.stringify(retry)}`);
+    assert.equal((retry as { replayed?: boolean }).replayed, true, 'a genuine retry replays the replacement');
+    assert.equal((retry as { data: { invoiceId: string } }).data.invoiceId, replacementData.invoiceId);
+    assert.equal(events.length, 2, 'replay does not emit a duplicate event');
+    assert.equal(db.read('estimates/est_1')!.status, 'accepted');
+  }
+});
+
 test('the whole of an order with something already invoiced is refused: the part that is left is the only draft', async () => {
   const db = new MemoryDb();
   seedBooks(db, workspaceId);
@@ -440,6 +511,9 @@ test('the draft is the quote\'s own line for line: tax, account, item, cost and 
     ['the stock item dropped', withoutItem()],
     ['another stock item', withItem({ itemId: 'item-other' })],
     ['the document tax code', { ...base, taxCodeId: 'tax_std' }],
+    ['a document tax rate', { ...base, taxRate: 20 }],
+    ['a legacy explicit document tax amount', { ...base, taxAmountCents: 2_000 }],
+    ['an unknown future document field', { ...base, futurePostingField: 'unapproved' }],
     ['a discount', { ...base, discountCents: 100 }],
     ['an amount already paid', { ...base, amountPaidCents: 100 }],
     ['a posting stamp', { ...base, posted: true }],

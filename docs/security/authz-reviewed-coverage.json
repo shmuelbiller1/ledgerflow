@@ -12109,7 +12109,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.dropship#1",
-      "fingerprint": "5fa5954b04e861d5433bb1f9271efd1c3ee256fee358c5e1ad02012a66cb8148",
+      "fingerprint": "89f9ca636937800e3c9c0da15c8dec0b981ea04dc764b120f307220a0f46c0df",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12140,7 +12140,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.save#1",
-      "fingerprint": "5fa5954b04e861d5433bb1f9271efd1c3ee256fee358c5e1ad02012a66cb8148",
+      "fingerprint": "89f9ca636937800e3c9c0da15c8dec0b981ea04dc764b120f307220a0f46c0df",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12171,7 +12171,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.status#1",
-      "fingerprint": "5fa5954b04e861d5433bb1f9271efd1c3ee256fee358c5e1ad02012a66cb8148",
+      "fingerprint": "89f9ca636937800e3c9c0da15c8dec0b981ea04dc764b120f307220a0f46c0df",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -31412,7 +31412,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.convert#1",
-      "fingerprint": "5fa5954b04e861d5433bb1f9271efd1c3ee256fee358c5e1ad02012a66cb8148",
+      "fingerprint": "89f9ca636937800e3c9c0da15c8dec0b981ea04dc764b120f307220a0f46c0df",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -31435,7 +31435,7 @@
       "tests": [
         "src/tests/estimate-convert-command.test.ts"
       ],
-      "assertions": "One request creates the draft invoice and marks the quote converted; a repeat or a concurrent second screen returns the invoice that exists with no second invoice; declined, mismatched figures and viewers are refused; a part stops at what the order has left and the finishing part closes it.",
+      "assertions": "A clean quote draft converts once; concurrent requests and active retries return the same invoice without a second invoice or duplicate event. A part invoice is replaced after its prior draft is voided, cancelled, or deleted, while retries of the live replacement replay it. The conversion emits invoice.created only for a newly created invoice. Customer, total, currency, line, document-field (including taxRate/taxAmountCents), paid-state, and authorization mismatches are refused with no write.",
       "reviewedAtRevision": "81e25f847de2207f64ff4050b66678628b20b0b8"
     }
   ]

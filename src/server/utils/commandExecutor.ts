@@ -553,7 +553,7 @@ export async function runRegisteredCommand(
       const scopedKey = deriveScopedOperationKey(workspaceId, operationType, operationId);
       const previous = await db.collection('idempotencyKeys').doc(scopedKey).get();
       const record = previous.data();
-      if (record?.status === 'success' && !implicitKeyExpired(record, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined)) {
+      if (!command.idempotencyReplay && record?.status === 'success' && !implicitKeyExpired(record, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined)) {
         assertSameRequest(record, idempotencyActor, payloadHash);
         return { ok: true, status: 200, command: command.name, data: record.result, replayed: true };
       }
@@ -633,6 +633,7 @@ export async function runRegisteredCommand(
         // an implicit key never had a pre-upgrade legacy record, and one would replay with no age limit
         ...(command.legacyKey && !implicitKey ? { legacyKey: command.legacyKey(workspaceId, operationId) } : {}),
         ...(implicitKey ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}),
+        ...(command.idempotencyReplay ? { shouldReplay: (tx, storedResult) => command.idempotencyReplay!(initialContext, tx, input, storedResult) } : {}),
       }, handlerInTransaction, () => {
         afterCommitCallbacks.length = 0;
         didRunHandler = false;
