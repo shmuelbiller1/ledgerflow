@@ -305,6 +305,41 @@ describe('an invoice or a bill links to its trail', () => {
     }
   });
 
+  test('opening a viewer link in a fresh tab (or reloading it) keeps the document; a stale focus on another report is dropped', async () => {
+    setComponentWorkspace('accountant');
+    markComponentCollectionsLoaded('transactions', 'accounts', 'invoices', 'bills', 'customers', 'vendors', 'inventory');
+    const ws = useAuthStore.getState().getCurrentWorkspace()!;
+    useAuthStore.setState({ isGuest: true, workspaces: [{ ...ws, currency: 'USD', taxProfiles: { books: { name: 'Austin Co', place: { country: 'US', state: 'TX' } } } } as never] });
+    useLedgerStore.setState({
+      accounts: [], transactions: [], bills: [], customers: [], vendors: [], inventory: [], truncatedCollections: {},
+      invoices: [
+        { id: 'inv-first', invoiceNumber: 'INV-FIRST', customerName: 'First Buyer', status: 'sent', date: '2026-05-10', metadata: { taxPlace: { country: 'US', state: 'TX' } }, items: [] },
+        { id: 'inv-9', invoiceNumber: 'INV-9', customerName: 'Linked Buyer', status: 'sent', date: '2026-05-10', metadata: { taxPlace: { country: 'US', state: 'TX' } }, items: [{ id: 'l1', description: 'Consulting' }] },
+      ],
+    } as never);
+    // a fresh tab: the store still has its default report, as on a reload
+    useUIStore.setState({ activeReportTab: 'pnl' } as never);
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify({ banks: [], years: [2026], rows: [] }), { status: 200 })) as typeof fetch;
+    try {
+      window.history.replaceState(null, '', '/?report=rule-outcomes&start=2026-05-10&end=2026-05-10&focus=invoice:inv-9#reports');
+      render(<Reports />);
+      await waitFor(() => assert.equal(useUIStore.getState().activeReportTab, 'rule-outcomes'));
+      const heading = await screen.findByRole('heading', { level: 3, name: /INV-9 · Linked Buyer/ }, { timeout: 5000 });
+      assert.ok(heading);
+      assert.equal(readRuleTrailFocus(window.location.search), 'invoice:inv-9');
+      cleanup();
+      // a focus left on another report's link is cleaned from the address
+      useUIStore.setState({ activeReportTab: 'pnl' } as never);
+      window.history.replaceState(null, '', '/?report=pnl&focus=invoice:inv-9#reports');
+      render(<Reports />);
+      await waitFor(() => assert.equal(new URLSearchParams(window.location.search).get('focus'), null));
+      assert.match(window.location.search, /report=pnl/);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
   test('only a well-formed focus is read from the address bar', () => {
     assert.equal(readRuleTrailFocus('?focus=invoice:abc-1'), 'invoice:abc-1');
     assert.equal(readRuleTrailFocus('?focus=entity:world:hq'), 'entity:world:hq');

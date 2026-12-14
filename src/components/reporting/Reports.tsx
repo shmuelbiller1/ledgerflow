@@ -221,14 +221,19 @@ const Reports = React.memo(() => {
       window.removeEventListener('popstate', syncFromUrl);
     };
   }, [setActiveTab]);
+  const previousTab = useRef(activeTab);
   useEffect(() => {
     const url = new URL(window.location.href);
     const params = reportStateToParams({ report: activeTab, year: selectedYear, timeframe, quarter: selectedQuarter, month: selectedMonth, compare: compareMode, ...customPeriod }, url.searchParams);
-    // a document chosen in the rule outcome viewer does not follow the reader to another report
-    if (activeTab !== RULE_TRAIL_REPORT) params.delete('focus');
+    // A document chosen in the rule outcome viewer does not follow the reader to another report. It is dropped when the
+    // reader leaves that report, or when the link was for another report. It is kept while a link to the viewer is
+    // still opening: the first render has the default report, and the switch to the linked one comes after it.
+    const leftTrail = previousTab.current === RULE_TRAIL_REPORT && activeTab !== RULE_TRAIL_REPORT;
+    previousTab.current = activeTab;
+    if (leftTrail || (activeTab !== RULE_TRAIL_REPORT && linked.report !== RULE_TRAIL_REPORT)) params.delete('focus');
     const next = `${url.pathname}?${params.toString()}${url.hash}`;
     if (next !== `${url.pathname}${url.search}${url.hash}`) window.history.replaceState(window.history.state, '', next);
-  }, [activeTab, selectedYear, timeframe, selectedQuarter, selectedMonth, compareMode, customPeriod]);
+  }, [activeTab, selectedYear, timeframe, selectedQuarter, selectedMonth, compareMode, customPeriod, linked.report]);
 
   // Keep state synchronized when transactions stream in from Firestore
   useEffect(() => {
