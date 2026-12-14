@@ -63,3 +63,33 @@ for (const { currency, jan, feb, delta, closing } of examples) {
     }
   });
 }
+
+for (const currency of ['JPY', 'USD'] as const) test(`RCC-1: a label-filtered P&L columns CSV ends with its "Label filter" row; an unfiltered one has none (${currency})`, async () => {
+  const ws = setComponentWorkspace();
+  useAuthStore.setState({ workspaces: [{ ...ws, currency, dimensions: [{ id: 'location', name: 'Location' }] }] });
+  const needs = useDataNeedsStore.getState();
+  needs.resetLoaded(ws.id);
+  for (const k of ['transactions', 'accounts'] as const) needs.markLoaded(k);
+  const accounts = [makeChartAccount({ id: 'cash', type: 'asset' }), makeChartAccount({ id: 'sales', type: 'income' })];
+  // Tel Aviv sells 300 and Haifa 200 (minor units): the filtered file holds Tel Aviv's 300 and says so
+  const sale = (id: string, n: number, location: string) => makeTransaction({ id, currency, date: '2026-02-16', lines: [{ accountId: 'cash', amountCents: n }, { accountId: 'sales', amountCents: -n, dimensions: { location } }] });
+  const all = [sale('ta', 30000, 'Tel Aviv'), sale('hf', 20000, 'Haifa')];
+  const telAviv = all.filter(t => t.id === 'ta').map(t => ({ ...t, lines: t.lines.filter(l => l.accountId === 'sales') }));
+  useLedgerStore.setState({ accounts, transactions: all, truncatedCollections: {}, isDataTruncated: false });
+  stubFetch(503);
+  const start = '2026-02-01', end = '2026-02-28';
+  const draw = (transactions: typeof all, labelFilter?: { dimensionId: string; value: string }) => render(
+    <StatementColumns kind="pl" title="Columns" accounts={accounts} transactions={transactions} startDate={start} endDate={end} labelFilter={labelFilter}
+      compare={false} previousTotalData={computeProfitAndLoss(accounts, transactions, start, end)} mode="total" onModeChange={() => {}} showPercent={false} onPercentChange={() => {}} totalData={computeProfitAndLoss(accounts, transactions, start, end)}
+      totalAuthoritative formatMoney={n => formatCurrency(n, currency)} onSort={() => {}} onDrillDown={() => {}} />);
+  const whole = draw(all);
+  const unfiltered = await csvFromButton('Export columns CSV');
+  assert.ok(!unfiltered.some(r => r[0] === 'Label filter'), 'no filter, no row');
+  whole.unmount();
+  draw(telAviv, { dimensionId: 'location', value: 'Tel Aviv' });
+  const filtered = await csvFromButton('Export columns CSV');
+  const last = filtered[filtered.length - 1];
+  assert.deepEqual(last.slice(0, 2), ['Label filter', 'Location is Tel Aviv']);
+  assert.equal(last.length, filtered[0].length, 'one cell per column');
+  assert.equal(filtered.find(r => r[0] === 'Net income')?.[2], currency === 'JPY' ? '30000' : '300.00', 'Tel Aviv’s figure, not the whole company’s');
+});

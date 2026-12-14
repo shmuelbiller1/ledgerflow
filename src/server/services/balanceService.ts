@@ -315,7 +315,11 @@ export async function registrationThresholdOver(db: Firestore, workspaceId: stri
     db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).get(),
   ]);
   const ws = (workspaceSnap.data() || {}) as { taxProfiles?: TaxProfiles | null; factSources?: FactSources | null; currency?: string };
-  const dimensionNodes = nodesSnap.docs.map(d => ({ ...d.data(), id: d.id }) as DimensionNode);
+  // a value row is `${workspace}_${label}_${code}` with the code in `data.id`; the row id is only a fallback for old rows
+  const dimensionNodes = nodesSnap.docs.map(d => {
+    const raw = d.data() as Partial<DimensionNode>;
+    return { ...raw, id: typeof raw.id === 'string' && raw.id ? raw.id : d.id } as DimensionNode;
+  });
   const report = registrationThresholdWatch({
     accounts, transactions: entries as unknown as Transaction[], profiles: ws.taxProfiles, facts: ws.factSources, dimensionNodes, ...dims, asOf: to, baseCurrency: ws.currency,
   });

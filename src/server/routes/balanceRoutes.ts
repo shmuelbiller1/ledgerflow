@@ -12,6 +12,7 @@ import { assetRegisterAsOf, depreciationLedgerOver } from '../services/assetRegi
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { PROFITABILITY_BY, type ProfitabilityBy } from '../../lib/profitabilityLines';
 import { logSafe, logSafeDetail } from '../utils/logSafe';
+import { enforceRouteContract } from '../reports/reportContracts';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -26,6 +27,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export function createBalanceRouter(live = getDb(), db = live): express.Router {
   const { authorize } = reportReadScope(live, db);
   const balanceRouter = express.Router();
+  // RCC-1: every route's declared parameters (reports/reportContracts.ts); anything else is refused, never dropped
+  balanceRouter.use(enforceRouteContract('balances'));
   if (db.sandboxId) balanceRouter.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'private, no-store');
     next();

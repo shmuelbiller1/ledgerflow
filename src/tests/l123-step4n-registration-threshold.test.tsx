@@ -130,3 +130,31 @@ describe('L-123 step 4n: GET /api/v1/balances/registration-threshold', { skip: !
     }
   });
 });
+
+/**
+ * RCC-1: label values are stored as rows `${workspace}_${label}_${code}` holding the code in `data.id` (commands/dimensions.ts
+ * nodeRowId). The route read the row id as the value, so a line labelled by the value's name ("Israeli entity") resolved
+ * to the row id, never matched the entity's tax profile (`world:E1`) and its sales were left out of the comparison.
+ */
+describe('L-123 step 4n: the route reads label values by their code, not the stored row id', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
+  const api = balanceRouteHarness('ws_l123r', 'L-123 step 4n rows');
+  const ws = api.ws;
+  const byName = (id: string, date: string, cents: number) => makeTransaction({
+    id: `${ws}_${id}`, workspaceId: ws, date, totalAmountCents: cents, status: 'completed',
+    lines: [
+      { accountId: `${ws}_cash`, amountCents: cents, dimensions: { world: 'Israeli entity', activity: 'OSEK' } },
+      { accountId: `${ws}_sales`, amountCents: -cents, dimensions: { world: 'Israeli entity', activity: 'OSEK' } },
+    ],
+  }) as Transaction;
+  before(async () => {
+    await api.start({ chartAccounts: [sales(ws), cash(ws)], transactions: [byName('S1', '2026-03-01', 12_000_000), byName('S2', '2026-12-31', 283_300)] }, { currency: 'ILS', dimensions, taxProfiles });
+    for (const node of nodes(ws)) await api.db().collection('dimensionNodes').doc(`${ws}_${node.dimensionId}_${node.id}`).set(node as never);
+  });
+  after(() => api.stop());
+
+  test('a line labelled by the entity name counts for that entity (12,000,000 + 283,300 agorot at the 2026 ceiling)', async () => {
+    const r = await api.get<{ report: RegistrationThresholdWatch }>('registration-threshold', { workspaceId: ws, from: '2025-01-01', to: asOf, entity: 'world', activity: 'activity' });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual(brief(r.body.report), ['2026-01-01…2026-12-31 at 12283300/12283300']);
+  });
+});

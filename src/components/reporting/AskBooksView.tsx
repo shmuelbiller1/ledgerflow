@@ -47,7 +47,8 @@ export default function AskBooksView() {
   const key = workspace && filter && filter.accountIds.length > 0 && filter.startDate <= filter.endDate
     ? new URLSearchParams({
       workspaceId: workspace.id, accountIds: filter.accountIds.join(','), startDate: filter.startDate, endDate: filter.endDate,
-      ...(filter.label ? { labelDimension: filter.label.dimensionId, labelValue: filter.label.value } : {}),
+      // RCC-1: every label the question named (several labels, exclusions, values beneath), else the one chosen
+      ...(filter.labels ? { labels: filter.labels } : filter.label ? { labelDimension: filter.label.dimensionId, labelValue: filter.label.value } : {}),
     }).toString()
     : '';
   useEffect(() => {
@@ -94,7 +95,7 @@ export default function AskBooksView() {
       {reading && (
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
           <h3 className="font-semibold text-[var(--text)]">{reportText('r.read-as', 'Read as')}</h3>
-          {reading.problem && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{reading.problem}.</p>}
+          {reading.problem && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{reading.problem}{/[.?!]$/.test(reading.problem) ? '' : '.'}</p>}
           <dl className="grid gap-2 sm:grid-cols-[8rem_1fr]">
             <dt className="text-[var(--muted)]">{reportText('r.accounts', 'Accounts')}</dt>
             <dd>
@@ -119,13 +120,15 @@ export default function AskBooksView() {
             <dd>
               <label className="sr-only" htmlFor="ask-books-label">{reportText('r.label', 'Label')}</label>
               <select id="ask-books-label" className={field} disabled={!filter}
-                value={filter?.label ? `${filter.label.dimensionId}\u0000${filter.label.value}` : ''}
+                value={filter?.labels && !filter.label ? '\u0001read' : filter?.label ? `${filter.label.dimensionId}\u0000${filter.label.value}` : ''}
                 onChange={e => setFilter(f => {
                   if (!f) return f;
+                  if (e.target.value === '\u0001read') return f;
                   const [dimensionId, value] = e.target.value.split('\u0000');
-                  const { label: _old, ...rest } = f;
+                  const { label: _old, labels: _read, ...rest } = f;
                   return e.target.value ? { ...rest, label: { dimensionId, value } } : rest;
                 })}>
+                {filter?.labels && !filter.label && <option value={'\u0001read'}>{reading.understood.label || filter.labels}</option>}
                 <option value="">{reportText('r.any-no-label', 'Any (no label)')}</option>
                 {dimensions.map(d => (
                   <optgroup key={d.id} label={d.name}>

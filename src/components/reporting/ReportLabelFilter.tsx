@@ -1,11 +1,10 @@
-import { useId, useState, type ReactElement } from 'react';
+import { useId, useMemo, useState, type ReactElement } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { displayDimensionName } from '../../lib/dimensionUtils';
+import { displayDimensionName, reportFilterLabels } from '../../lib/dimensionUtils';
 import type { ReportLabelFilterValue } from '../../lib/reportLabelScope';
 import { useReportText } from './useReportText';
 
-const DEFAULT_LABELS = [{ id: 'location', name: 'Location' }, { id: 'class', name: 'Class' }, { id: 'project', name: 'Project' }, { id: 'department', name: 'Department' }];
 
 const field = 'bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal';
 
@@ -13,12 +12,13 @@ const field = 'bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line
  * EU-E4: the label filter a report shows when it can honour it — one of the workspace's labels (not Category) and
  * one of its values. A report that cannot honour it does not render this (hidden, never ignored).
  */
-export function useReportLabelFilter(): { filter: ReportLabelFilterValue | null; control: ReactElement | null } {
+/** `dimensions`: the labels the control offers, so a screen resolves the filter against the same list (labelExpression.ts). */
+export function useReportLabelFilter(): { filter: ReportLabelFilterValue | null; control: ReactElement | null; dimensions: ReadonlyArray<{ id: string; name?: string }> } {
   const reportText = useReportText();
   const formId = useId();
   // the workspace's labels, else the P&L's usual four (AU-2), so the filter is there before any label is set up
-  const own = (useAuthStore(s => s.getCurrentWorkspace()?.dimensions) || []).filter(d => d.id !== 'category');
-  const labels = own.length ? own : DEFAULT_LABELS;
+  const workspaceLabels = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
+  const labels = useMemo(() => reportFilterLabels(workspaceLabels), [workspaceLabels]);
   const nodes = useLedgerStore(s => s.dimensionNodes) || [];
   const [dimensionId, setDimensionId] = useState('');
   const [value, setValue] = useState('');
@@ -40,5 +40,5 @@ export function useReportLabelFilter(): { filter: ReportLabelFilterValue | null;
       </>}
     </div>
   );
-  return { filter, control };
+  return { filter, control, dimensions: labels };
 }
