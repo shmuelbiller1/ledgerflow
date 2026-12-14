@@ -121,7 +121,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                   </div>
                   <div className="px-4 pt-4 flex flex-wrap items-end gap-3">
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Role</span>
+                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">Role</span>
                       <select
                         value={usersQuery.role}
                         onChange={e => setUsersFilter({ role: e.target.value })}
@@ -133,7 +133,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                       </select>
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Status</span>
+                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">Status</span>
                       <select
                         value={usersQuery.status}
                         onChange={e => setUsersFilter({ status: e.target.value })}
@@ -145,7 +145,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                       </select>
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Grant</span>
+                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">Grant</span>
                       <select
                         value={usersQuery.grant}
                         onChange={e => setUsersFilter({ grant: e.target.value })}
@@ -157,7 +157,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                       </select>
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Plan</span>
+                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">Plan</span>
                       <select
                         value={usersQuery.plan}
                         onChange={e => setUsersFilter({ plan: e.target.value })}
@@ -175,7 +175,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                           lastPushedSearch.current = '';
                           setUsersFilter({ role: '', status: '', grant: '', plan: '', search: '' });
                         }}
-                        className="h-9 px-3 rounded-lg border border-[var(--line)] text-[10px] font-black uppercase tracking-widest text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
+                        className="h-9 px-3 rounded-lg border border-[var(--line)] text-xs font-black uppercase tracking-widest text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
                       >
                         Reset filters
                       </button>
