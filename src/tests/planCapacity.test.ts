@@ -101,6 +101,34 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
     assert.strictEqual(nextCalled, false);
   });
 
+  it('lets a workspace through at admission when an active grant covers it, even with the counter spent (D5DHi)', async () => {
+    // The pre-#1335 mirror is absent here: the workspace was created after the grant, or the mirror was never
+    // written. Previously the early 402 fired and the in-transaction gate that resolves the grant never ran.
+    // The middleware now resolves the same entitlement question the commit-boundary gate asks. Admission only
+    // spares the caller the friendly refusal; what the commit does is decided in the save's own transaction.
+    const mockReq = { body: { workspaceId: 'ws-grant-admit' } } as unknown as Request;
+    const mockRes = makeRes();
+    let nextCalled = false;
+    const grants = [{ uid: 'owner-1', status: 'active', scope: 'all_owned_workspaces' }];
+    const fakeDb = {
+      collection: (col: string) => {
+        if (col === 'workspaces') {
+          return { doc: (id: string) => ({ get: async () => ({ exists: true, data: () => ({ plan: 'free', workspaceId: id, uid: 'owner-1', apiQuotaMonthlyLimitCents: 10000 }) }) }) };
+        }
+        if (col === 'quotaMeters') {
+          return { doc: () => ({ get: async () => ({ exists: true, data: () => ({ count: 100, month: '2026-12' }) }) }) };
+        }
+        if (col === 'platformGrants') {
+          return { where: (field: string, _op: string, value: unknown) => ({ get: async () => ({ docs: grants.filter(g => g.uid === value).map(g => ({ id: 'grant_1', data: () => g })) }) }) };
+        }
+        throw new Error(`the quota gate must not read ${col}`);
+      },
+    };
+    await requirePlanCapacity('transactions', fakeDb)(mockReq, mockRes, () => { nextCalled = true; });
+    assert.strictEqual(nextCalled, true, 'the active grant covers this workspace, so admission spares it the 402');
+    assert.strictEqual(mockRes.statusCode, 200);
+  });
+
   it('lets a request through while the counter still has room for it', async () => {
     const mockReq = { body: { workspaceId: 'ws-api-quota-room' } } as unknown as Request;
     const mockRes = makeRes();

@@ -12,7 +12,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { lookupUsSalesTaxFor, ADDRESS_LOOKUPS_PER_DAY } from '../server/services/usTaxLive';
+import { lookupUsSalesTaxFor, ADDRESS_LOOKUPS_PER_DAY, resetUsTaxLiveState } from '../server/services/usTaxLive';
+import { resetUsTaxState } from '../server/services/usTaxService';
 import type { UsTaxDeps, UsTaxQuery } from '../server/services/usTaxService';
 import { MemoryDb } from './helpers/commandTestUtils';
 
@@ -106,6 +107,42 @@ describe('W11: the per-person daily address-lookup limit is atomic', () => {
     assert.equal(answer.ok, false);
     assert.equal(calls.get, 0, 'no provider call was made');
     assert.equal(usageDoc(db, uid)?.count, 0, 'a refusal that cost nothing releases the slot it reserved');
+  });
+
+  it('coalesces concurrent identical requests from one person: one slot, one provider call (D5DHl)', async () => {
+    // Five simultaneous copies of the same person asking for the same uncached address. Previously each copy
+    // took its own daily slot and `usTaxService`'s in-flight map then coalesced them into ONE provider call:
+    // a usage count of five for a single new lookup. The reservation is now the lookup's: one slot, one answer.
+    resetUsTaxLiveState();
+    resetUsTaxState();
+    const db = new MemoryDb();
+    const uid = 'user-w11-dedup';
+    const { calls, deps: d } = deps();
+    d.get = async () => { calls.get++; await new Promise(r => setTimeout(r, 25)); return freeAnswer as never; };
+    const q = query('dedup');
+    const answers = await Promise.all(Array.from({ length: 5 }, () => lookupUsSalesTaxFor(q, uid, d, db as never)));
+    assert.ok(answers.every(a => a.ok === true), 'every copy gets the same answer');
+    assert.equal(calls.get, 1, 'the five copies share one provider request');
+    assert.equal(usageDoc(db, uid)?.count, 1, 'one daily slot is reserved for one new lookup');
+  });
+
+  it('gives two different people the same address their own slots, with one provider call (D5DHl)', async () => {
+    // The dedup is per person: two people look up the same address at the same time and each counts their own
+    // new lookup (the cache key is shared, so the provider call is still one).
+    resetUsTaxLiveState();
+    resetUsTaxState();
+    const db = new MemoryDb();
+    const { calls, deps: d } = deps();
+    d.get = async () => { calls.get++; await new Promise(r => setTimeout(r, 25)); return freeAnswer as never; };
+    const q = query('shared');
+    const [a, b] = await Promise.all([
+      lookupUsSalesTaxFor(q, 'user-w11-dedup-a', d, db as never),
+      lookupUsSalesTaxFor(q, 'user-w11-dedup-b', d, db as never),
+    ]);
+    assert.ok(a.ok === true && b.ok === true);
+    assert.equal(calls.get, 1, 'the shared address is one provider call');
+    assert.equal(db.entries('external_api_cache').filter(({ id }) => id.startsWith('opentaxrate_usage_')).length, 2,
+      'each person reserved their own slot');
   });
 
   it('refuses up front when the reservation cannot be recorded, and makes no billable call', async () => {

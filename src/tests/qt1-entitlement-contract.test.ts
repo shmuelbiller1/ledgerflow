@@ -194,14 +194,12 @@ describe('QT1 × #1335: the transactional gate reads the grant inside the save\'
     assert.equal(meterCount(docs), 2, 'the live grant lifted the refusal; the save still counted');
     // the revocation commits, the caller's workspace document does not change
     docs.set('platformGrants/grant_1', { uid: 'owner_1', status: 'revoked', scope: 'all_owned_workspaces' });
-    await db.runTransaction(tx => withMonthlyQuota(tx as never, db as never, 'ws_1', before, 1, async () => undefined, DEC));
-    assert.equal(meterCount(docs), 3, 'the same stale document is now charged: the grant decides at commit');
     await assert.rejects(
       db.runTransaction(tx => withMonthlyQuota(tx as never, db as never, 'ws_1', before, 1, async () => undefined, DEC)),
-      QuotaRefused,
-      'and the month is then spent, so the next entry is refused',
+      (err: unknown) => err instanceof QuotaRefused && err.current === 2,
+      'the same stale document is now refused: the grant decides at commit',
     );
-    assert.equal(meterCount(docs), 3, 'the refused save wrote no counter');
+    assert.equal(meterCount(docs), 2, 'the refused save wrote no counter');
   });
 
   it('reads the grants through the transaction, before the counter, never around it', async () => {

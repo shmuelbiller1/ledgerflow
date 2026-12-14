@@ -335,7 +335,9 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
 
   return {
     plan,
-    unlimited: ws.bypassBilling === true,
+    // the same entitlement answer the gates ask: the mirror is not the authority, and a covered workspace
+    // that was created after its grant still shows as unlimited (D5DHi)
+    unlimited: await billedWorkspaceBypass(db, ws, workspaceId),
     entries: {
       used: txRes.rows[0]?.n || 0,
       limit: monthlyEntryLimit(ws),

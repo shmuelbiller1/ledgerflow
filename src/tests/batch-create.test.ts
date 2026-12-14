@@ -82,8 +82,11 @@ describe('Batch create (database)', { skip: !url && 'LF_TEST_DATABASE_URL not se
     const month = new Date().toISOString().slice(0, 7);
     const meterId = `qm_${month}_${crypto.createHash('sha256').update(`${ws}\u0000${month}`).digest('hex').slice(0, 32)}`;
     const meter = async () => Number((await db.collection('quotaMeters').doc(meterId).get()).data()?.count || 0);
+    // The earlier tests saved entries through the same (uncapped) workspace, so the month is already metered:
+    // start this test by clearing the counter, so the batch's own accounting is the only thing it sees.
+    await db.collection('quotaMeters').doc(meterId).delete().catch(() => undefined);
     await db.collection('workspaces').doc(ws).update({ apiQuotaMonthlyLimitCents: 400 });
-    assert.equal(await meter(), 0, 'no quota before this test, so nothing was ever metered');
+    assert.equal(await meter(), 0, 'the counter is cleared, so the batch takes it from zero');
     const before = await count();
     const fits = await send([entry('2026-10-06', 100), entry('2026-10-07', 100), entry('2026-10-08', 100)]);
     assert.equal(fits.status, 200, JSON.stringify(fits.body));

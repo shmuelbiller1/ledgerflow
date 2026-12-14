@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "1e0c3eb7fa1dbd6e9cc51bc1038ce7701669d42a",
+  "sourceRevision": "cfc345a17736b7433d96d14c78c823dd60164b20",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -22798,6 +22798,7 @@
         "src/tests/qt1-entitlement-contract-pg.test.ts",
         "src/tests/qt1-journal-create-marker.test.ts",
         "src/tests/qt1-monthly-api-quota-pg.test.ts",
+        "src/tests/qt1-monthly-api-quota.test.ts",
         "src/tests/report-date-display-guard.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",

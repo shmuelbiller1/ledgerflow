@@ -92,7 +92,7 @@ test('QT1 on PostgreSQL × #1335: the grant decides the charge at commit, not th
 
     // ---- case 2: stale false mirror, grant active: nothing is charged ---------------------------------------
     const wsBLike = ctx.wsA2;
-    await db.collection('workspaces').doc(wsBLike).update({ apiQuotaMonthlyLimitCents: 100, bypassBilling: false, bypassBillingGrantId: null });
+    await db.collection('workspaces').doc(wsBLike).update({ apiQuotaMonthlyLimitCents: 300, bypassBilling: false, bypassBillingGrantId: null });
     await db.collection('platformGrants').doc(`${grantId}_2`).set({
       uid: owner, kind: 'tester', scope: 'all_owned_workspaces', reason: 'QT1 entitlement test (test 2)',
       grantedAt: new Date().toISOString(), expiresAt: null, status: 'active',
@@ -103,12 +103,13 @@ test('QT1 on PostgreSQL × #1335: the grant decides the charge at commit, not th
       { definition: journalCreateCommand, workspaceId: wsBLike, input: journal(id, wsBLike) }, deps);
     const lifted = await runB(`qt1ent_${tag}_c`, `idem_qt1ent_${tag}_c`);
     assert.equal(lifted.ok, true, `the live grant lifts the quota: ${JSON.stringify(lifted)}`);
-    assert.equal(await monthlyEntriesUsed(db, wsBLike), 0, 'a bypassed workspace writes no counter');
-    assert.equal((await db.collection('quotaMeters').doc(quotaMeterId(wsBLike, month())).get()).exists, false);
+    // The usage is still recorded: a covered workspace is never refused, but its month is counted (D5DHn).
+    assert.equal(await monthlyEntriesUsed(db, wsBLike), 1, 'a bypassed workspace is counted, not refused');
+    assert.equal(Number((await db.collection('quotaMeters').doc(quotaMeterId(wsBLike, month())).get()).data()?.count), 1, 'the counter records the month despite the grant');
     // revoke it: the very next save is charged, proving case 2 was the grant and not an absent quota
     await db.collection('platformGrants').doc(`${grantId}_2`).update({ status: 'revoked', revokedAt: new Date().toISOString(), revokeReason: 'test' });
     await runB(`qt1ent_${tag}_d`, `idem_qt1ent_${tag}_d`);
-    assert.equal(await monthlyEntriesUsed(db, wsBLike), 1, 'once the grant is revoked the entry is charged');
+    assert.equal(await monthlyEntriesUsed(db, wsBLike), 2, 'once the grant is revoked the entry is charged');
 
     // ---- case 3: a workspace created after the grant has no mirror, and is still covered (A4) ---------------
     const lateId = `${ctx.wsA2}_late`;
@@ -129,7 +130,7 @@ test('QT1 on PostgreSQL × #1335: the grant decides the charge at commit, not th
     const late = await runRegisteredCommand(fakeRequest(user, lateJournal, `idem_qt1ent_${tag}_e`),
       { definition: journalCreateCommand, workspaceId: lateId, input: lateJournal }, deps);
     assert.equal(late.ok, true, `the grant covers a workspace created after it: ${JSON.stringify(late)}`);
-    assert.equal((await db.collection('quotaMeters').doc(quotaMeterId(lateId, month())).get()).exists, false, 'no mirror was ever written, and nothing was charged');
+    assert.equal(Number((await db.collection('quotaMeters').doc(quotaMeterId(lateId, month())).get()).data()?.count), 1, 'no mirror was ever written, and the month is still recorded');
 
     // ---- case 4: expiry, not revocation: same answer ------------------------------------------------------
     // wsA's grant is revoked; make it active but already expired, and give the month room again.
@@ -159,7 +160,7 @@ test('QT1 on PostgreSQL × #1335: the grant decides the charge at commit, not th
     // A grant with no workspace is person-scoped, so the harness's workspace sweep cannot delete it; the finally
     // block below removes it with the others.
     assert.equal(unlimited.ok, true, `an unlimited tenant is never refused: ${JSON.stringify(unlimited)}`);
-    assert.equal((await db.collection('quotaMeters').doc(quotaMeterId(lateId, month())).get()).exists, false, 'and never charged');
+    assert.equal(Number((await db.collection('quotaMeters').doc(quotaMeterId(lateId, month())).get()).data()?.count), 2, 'and the month is still recorded');
   } finally {
     // the grants are person-scoped (no workspace_id), so the harness's cleanup cannot know them
     for (const id of [grantId, `${grantId}_2`, `grant_${tag}_late`, `grant_${tag}_unlimited`]) {
