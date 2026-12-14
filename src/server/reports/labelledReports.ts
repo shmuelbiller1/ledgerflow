@@ -21,6 +21,7 @@ import {
   type ResolvedLabelExpression,
 } from '../../lib/labelExpression';
 import { openingDebitCents } from '../../lib/accountUtils';
+import { REPORT_DEFAULT_LABELS } from '../../lib/dimensionUtils';
 import { scopeCashFlowToLabels } from './computeReports';
 
 export interface LabelScopeNote {
@@ -42,11 +43,15 @@ export interface LabelScopeNote {
 
 /** The workspace's labels and their values (the node's own code is its id, not the storage row id). */
 export async function loadLabelCatalog(db: Firestore, workspaceId: string, workspaceData: Record<string, unknown>) {
-  const dimensions = Array.isArray(workspaceData.dimensions)
+  const configured = Array.isArray(workspaceData.dimensions)
     ? (workspaceData.dimensions as Array<{ id?: unknown; name?: unknown }>)
       .filter(d => typeof d?.id === 'string' && d.id)
       .map(d => ({ id: String(d.id), ...(typeof d.name === 'string' ? { name: d.name } : {}) }))
     : [];
+  // the report filter's own rule (reportFilterLabels): a workspace with no labels of its own (Category aside) filters
+  // by the four built in, as the screens offer them, rather than refusing every label as unknown; configured labels
+  // are all kept, Category included
+  const dimensions = configured.some(d => d.id !== 'category') ? configured : [...configured, ...REPORT_DEFAULT_LABELS];
   const snap = await db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).get();
   // the stored row id is `${workspace}_${label}_${code}`; the value lines carry is the code (`data.id`)
   const nodes = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as DimensionNode);
@@ -150,9 +155,9 @@ export function labelScopeRow(note: LabelScopeNote | undefined): string {
  * The entries a labelled cash flow reads (scopeCashEntriesToExpression), with the chart's cash accounts deciding
  * which unlabelled lines are cash. Cash that cannot be attributed to the filter is a 400 refusal, never a figure.
  */
-export function scopeCashFlowEntries<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null, period?: { startDate?: string; endDate?: string }): T[] {
+export function scopeCashFlowEntries<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null, homeCurrency: string | undefined, period?: { startDate?: string; endDate?: string }): T[] {
   try {
-    return scopeCashFlowToLabels(accounts, transactions, expr, period);
+    return scopeCashFlowToLabels(accounts, transactions, expr, homeCurrency, period);
   } catch (err) {
     if (err instanceof LabelExpressionError) throw new LabelFilterRefusal(err.code, err.message, err.details);
     throw err;

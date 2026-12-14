@@ -333,7 +333,7 @@ for (const currency of ['USD', 'JPY'] as const) {
           const legacy = await report('cash-flow', { ...P, labels, _read: `t13-${labels}` });
           assert.equal(legacy.status, 400, `${labels}: ${JSON.stringify(legacy.body)}`);
           assert.equal((legacy.body as Json).code, 'LABEL_UNSUPPORTED');
-          assert.match(String((legacy.body as Json).message), /1 entry moves cash on lines inside .* a transfer between labels/);
+          assert.match(String((legacy.body as Json).message), /1 entry moves cash on lines inside .*that do not net to zero.*a transfer between labels/);
           const registry = await report('registry/cash-flow-statement', { ...P, labels, _read: `t13-${labels}` });
           assert.equal(registry.status, 400, `registry ${labels}: ${JSON.stringify(registry.body)}`);
           assert.equal((registry.body as Json).code, 'LABEL_UNSUPPORTED');
@@ -357,6 +357,30 @@ for (const currency of ['USD', 'JPY'] as const) {
         assert.equal(p2.openingCashCents, 10_000, 'House 2 had no cash before 2026 but the transfer');
       } finally {
         await db.pool.query('delete from public."transactions" where id = $1', [id('T13')]);
+      }
+    });
+
+    test('a foreign transfer inside one property: PostgreSQL stores balanced home amounts, so its cash nets and is answered', async () => {
+      // owner review on #1349. EUR between House 1's bank lines. Read at the rate alone these would leave a rounding
+      // unit on cash — JPY books at 161.37: 101 + 110 − 211 → 163 + 178 − 340 = +1 yen; USD books at 1.0837: 101 + 101 −
+      // 202 → 109 + 109 − 219 = −1 cent — but the posting trigger stores home amounts that sum to zero (the difference on
+      // the last line), and a stored amount is what every report counts. (Entries with no stored home amounts are
+      // rounded in the books' minor unit: rcc1-label-identity-and-fx.test.ts, in JPY and KWD.)
+      const [rate, cents, stored] = currency === 'JPY' ? [161.37, [101, 110, -211], [163, 178, -341]] : [1.0837, [101, 101, -202], [109, 109, -218]];
+      await db.collection('transactions').doc(id('T16')).set({
+        workspaceId: ws, date: '2026-11-05', description: 'T16', status: 'completed', type: 'actual', currency: 'EUR', exchangeRate: rate, dimensions: {},
+        lines: cents.map(amountCents => ({ accountId: id('cash'), amountCents, dimensions: { property: 'P1' } })),
+      });
+      const labels = 'property=P1';
+      try {
+        const lines = ((await db.collection('transactions').doc(id('T16')).get()).data() as Json).lines as Json[];
+        assert.deepEqual(lines.map(l => l.baseAmountCents), stored, 'the home amounts PostgreSQL settled');
+        const flow = await ok('cash-flow', { ...P, labels, _read: 'fx-t16' });
+        assert.deepEqual([flow.netChange, flow.closingCashCents], [RCC1_P1_CASH - 50_000, RCC1_P1_CASH], 'nothing moved in the books');
+        assert.equal(((await ok('registry/cash-flow-statement', { ...P, labels, _read: 'fx-t16-reg' })).metadata as Json).netChangeCents, RCC1_P1_CASH - 50_000);
+        assert.equal((await ok('balance-sheet', { endDate: P.endDate, labels, _read: 'fx-t16-bs' })).assets[id('cash')], flow.closingCashCents, 'the cash flow ends where the labelled balance sheet does');
+      } finally {
+        await db.pool.query('delete from public."transactions" where id = $1', [id('T16')]);
       }
     });
 
@@ -386,6 +410,13 @@ for (const currency of ['USD', 'JPY'] as const) {
         assert.equal((flo.body as Json).code, 'LABEL_AMBIGUOUS');
         assert.equal(await net('property=P1', 'shared-p1'), RCC1_EXPECTED.p1.net, 'by its code House 1 is still answered');
 
+        // Codex P2 on #1349: a draft carrying that shared name is in no report, so it refuses nothing
+        await db.collection('transactions').doc(id('T15')).set({
+          workspaceId: ws, date: '2026-11-04', description: 'T15', status: 'draft', type: 'actual', currency, dimensions: {},
+          lines: [{ accountId: id('cash'), amountCents: 555 }, { accountId: id('sales'), amountCents: -555, dimensions: { property: 'House 1' } }],
+        });
+        assert.equal(await net('property=P1', 'draft-p1'), RCC1_EXPECTED.p1.net, 'the draft is skipped before its labels are read');
+        assert.equal(registryRow(await ok('registry/profit-and-loss', { ...P, labels: 'property=P1', _read: 'draft-reg' }), 'Net Income'), RCC1_EXPECTED.p1.net);
         // a line that stores that shared name cannot be said to be either house: refused (400, not 500), on both routes
         await db.collection('transactions').doc(id('T14')).set({
           workspaceId: ws, date: '2026-11-03', description: 'T14', status: 'completed', type: 'actual', currency, dimensions: {},
@@ -400,11 +431,45 @@ for (const currency of ['USD', 'JPY'] as const) {
         }
         assert.equal((await ok('profit-and-loss', { ...P, _read: 't14-whole' })).netIncome, RCC1_EXPECTED.whole.net + 777, 'the whole company is unaffected');
       } finally {
-        await db.pool.query('delete from public."transactions" where id = $1', [id('T14')]);
+        await db.pool.query('delete from public."transactions" where id = any($1)', [[id('T14'), id('T15')]]);
         await node('P1', {});
         await node('P3', {});
       }
       assert.equal(await net('property=P2', 'alias-restored'), 30_734);
+    });
+
+    test('a label’s id wins over another label’s name; a workspace with no labels of its own filters by the built-in ones', async () => {
+      const workspace = (await db.collection('workspaces').doc(ws).get()).data() as Record<string, unknown>;
+      const withLabels = (dimensions: unknown) => {
+        const { dimensions: _old, ...rest } = workspace;
+        return db.collection('workspaces').doc(ws).set(dimensions === undefined ? rest : { ...rest, dimensions });
+      };
+      const front = RCC1_EXPECTED.front.net; // 127,234: the department FRONT
+      try {
+        // Codex P1 on #1349: the label `property` displayed as "Department" took department=FRONT to property=FRONT
+        await withLabels([{ id: 'property', name: 'Department' }, { id: 'project', name: 'Project' }, { id: 'department', name: 'Unit' }]);
+        for (const [labels, tag] of [['department=FRONT', 'id'], ['Unit=FRONT', 'name'], ['Department=FRONT', 'id-any-case']]) {
+          assert.equal((await ok('profit-and-loss', { ...P, labels, _read: `dim-${tag}` })).netIncome, front, labels);
+        }
+        assert.equal(registryRow(await ok('registry/profit-and-loss', { ...P, labels: 'department=FRONT', _read: 'dim-reg' }), 'Net Income'), front);
+        // a display name two labels share, and neither has as its id: refused, never one of them
+        await withLabels([{ id: 'property', name: 'Site' }, { id: 'project', name: 'Site' }, { id: 'department', name: 'Department' }]);
+        const shared = await report('profit-and-loss', { ...P, labels: 'Site=ROOF', _read: 'dim-shared' });
+        assert.deepEqual([shared.status, (shared.body as Json).code], [400, 'LABEL_AMBIGUOUS']);
+
+        // Codex P2 on #1349: a legacy workspace with no labels stored filters by the labels the app gives it (Company,
+        // Class, Location, Project), as the screens offer; Roof job = T1 100,000 + T3 7,000 + T10 1,234 − T6 500 − T7 1,000
+        await withLabels(undefined);
+        assert.equal((await ok('profit-and-loss', { ...P, labels: 'project=ROOF', _read: 'legacy-roof' })).netIncome, 106_734);
+        assert.equal(registryRow(await ok('registry/profit-and-loss', { ...P, labels: 'Project=ROOF', _read: 'legacy-roof-reg' }), 'Net Income'), 106_734);
+        for (const labels of ['property=P1', 'department=FRONT']) {
+          const notBuiltIn = await report('profit-and-loss', { ...P, labels, _read: `legacy-${labels}` });
+          assert.deepEqual([notBuiltIn.status, (notBuiltIn.body as Json).code], [400, 'LABEL_UNKNOWN'], `${labels}: not a label such a workspace has, and the screen does not offer it`);
+        }
+      } finally {
+        await withLabels(workspace.dimensions);
+      }
+      assert.equal((await ok('profit-and-loss', { ...P, labels: 'property=P1', _read: 'dim-restored' })).netIncome, RCC1_EXPECTED.p1.net);
     });
 
     test('Flo reads every label a question names, and asks when two values could mean two answers', async () => {

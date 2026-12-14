@@ -21,6 +21,7 @@
  */
 import type { DimensionNode, Transaction, TransactionLine } from '../types';
 import { getLineDimension, labelValueNodes, stableLabelValue } from './dimensionUtils';
+import { isPostable } from './txFilters';
 import { lineAllocationParts } from './labelShares';
 import { descendants } from './labelTree';
 
@@ -196,7 +197,14 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
     if (c.exclude && !support.exclusion) unsupported('an exclusion (!=)');
     if (c.beneath && !support.hierarchy) unsupported('a value and the values beneath it (*)');
     const wanted = norm(c.dimensionId);
-    const dim = catalog.dimensions.find(d => norm(d.id) === wanted || norm(d.name || '') === wanted);
+    // a label's id first; a display name only when one label has it (Codex P1 on #1349: a label named "Project" with
+    // the id `class` took project=P1 to class=P1) — a name two labels share is refused, never guessed
+    const byName = catalog.dimensions.filter(d => norm(d.name || '') === wanted);
+    if (!catalog.dimensions.some(d => norm(d.id) === wanted) && byName.length > 1) {
+      throw new LabelExpressionError('LABEL_AMBIGUOUS', `"${c.dimensionId}" is the name of more than one label (${byName.map(d => d.id).join(', ')}). Filter by the label's id instead.`,
+        { label: c.dimensionId, candidates: byName.map(d => d.id) });
+    }
+    const dim = catalog.dimensions.find(d => norm(d.id) === wanted) || byName[0];
     if (!dim) {
       throw new LabelExpressionError('LABEL_UNKNOWN', `Unknown label "${c.dimensionId}". Labels in this workspace: ${catalog.dimensions.map(d => d.name || d.id).join(', ') || 'none'}`,
         { label: c.dimensionId, known: catalog.dimensions.map(d => d.id) });
@@ -284,6 +292,9 @@ export function scopeTransactionsToExpression<T extends Transaction>(transaction
   if (!expr) return [...transactions];
   const scoped: T[] = [];
   for (const t of transactions) {
+    // a draft, void or deleted entry counts in no report, so its labels are never read (Codex P2 on #1349: an
+    // ambiguous name on a draft refused a statement it is not part of); every report computation skips it anyway
+    if (!isPostable(t)) continue;
     const lines = (t.lines || []).flatMap(l => matchingParts(l, t, expr));
     if (lines.length) scoped.push({ ...t, lines });
   }

@@ -231,7 +231,7 @@ export function isCashFlowCashAccount(acc: ChartAccount): boolean {
  * Throws LabelExpressionError (LABEL_UNSUPPORTED) when an unlabelled cash line serves lines both inside and outside
  * the filter: the books do not say how much of that cash is the filter's (labelExpression.ts).
  */
-export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null, period?: { startDate?: string; endDate?: string }): T[] {
+export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null, homeCurrency: string | undefined, period?: { startDate?: string; endDate?: string }): T[] {
   if (!expr) return [...transactions];
   const cashIds = new Set(accounts.filter(isCashFlowCashAccount).map(a => a.id));
   const scoped = scopeCashEntriesToExpression(transactions.filter(t => isPostable(t)), expr, line => cashIds.has(line.accountId));
@@ -243,12 +243,14 @@ export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly 
   const transfers = scoped.filter(t => {
     if (period && !isTransactionInDateRange(t, period.startDate, period.endDate)) return false;
     const lines = t.lines || [];
-    return lines.length > 0 && lines.every(l => cashIds.has(l.accountId)) && lines.reduce((sum, l) => sum + lineAmount(l, t), 0) !== 0;
+    // in the books' currency, as computeCashFlow and the labelled opening cash count it (owner review on #1349: a
+    // foreign entry with no stored home amounts rounds each line at the books' minor unit, not a dollar's)
+    return lines.length > 0 && lines.every(l => cashIds.has(l.accountId)) && lines.reduce((sum, l) => sum + lineAmount(l, t, homeCurrency), 0) !== 0;
   });
   if (transfers.length) {
     const shown = transfers.slice(0, 5).map(t => `${String(t.date || '').slice(0, 10)} ${String(t.id ?? '')}`.trim()).join(', ');
     throw new LabelExpressionError('LABEL_UNSUPPORTED',
-      `${transfers.length} entr${transfers.length === 1 ? 'y moves' : 'ies move'} cash on lines inside ${expr.text} while every other line of the entry is outside it (${shown}${transfers.length > 5 ? ', …' : ''}): a transfer between labels, which no cash-flow section can show. Give the entry's cash lines one label, or read that cash on the general ledger.`,
+      `${transfers.length} entr${transfers.length === 1 ? 'y moves' : 'ies move'} cash on lines inside ${expr.text} that do not net to zero, with every other line of the entry outside it (${shown}${transfers.length > 5 ? ', …' : ''}), so the labelled cash moves with nothing in the filter to say what for (a transfer between labels, or a rounding difference left on cash), which no cash-flow section can show. Give the entry's cash lines one label, or read that cash on the general ledger.`,
       { count: transfers.length, entries: transfers.slice(0, 20).map(t => ({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) })) });
   }
   return scoped;

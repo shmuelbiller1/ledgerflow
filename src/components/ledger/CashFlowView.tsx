@@ -76,6 +76,8 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   // so, as the server refuses, instead of silently leaving that cash out. An unknown value is said, not shown as 0.
   // Codex P2 on #1349: only the entries of the periods on screen (and the comparison's) are checked — the screen shows
   // their activity and no opening cash, so an unattributable receipt in another month cannot make this one unanswerable
+  // the books' currency, for the server's cash rule (foreign lines without stored home amounts round at its unit)
+  const booksCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const labelScope = useMemo((): { transactions: typeof transactions; description?: string; refusal?: string } => {
     const expr = singleLabelExpression(effectiveFilter);
     if (!expr) return { transactions };
@@ -83,12 +85,12 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     const shown = transactions.filter(t => isTransactionInDateRange(t, dateRange.start, dateRange.end) || (prev !== null && isTransactionInDateRange(t, prev.start, prev.end)));
     try {
       const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [] });
-      return { transactions: scopeCashFlowToLabels(accounts, shown, resolved), description: resolved.description };
+      return { transactions: scopeCashFlowToLabels(accounts, shown, resolved, booksCurrency), description: resolved.description };
     } catch (err) {
       if (err instanceof LabelExpressionError) return { transactions: [], refusal: err.message };
       throw err;
     }
-  }, [transactions, effectiveFilter, labelDimensions, nodes, accounts, isComparative, getPrevPeriod, dateRange.start, dateRange.end]);
+  }, [transactions, effectiveFilter, labelDimensions, nodes, accounts, isComparative, getPrevPeriod, dateRange.start, dateRange.end, booksCurrency]);
   const scopedTransactions = labelScope.transactions;
   const labelRefusal = labelScope.refusal;
 

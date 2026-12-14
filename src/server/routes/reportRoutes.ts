@@ -578,7 +578,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         // period (the whole history is read), without the cash accounts' own opening balances (they carry no label)
         const { accounts, transactions, baseCurrency, workspaceData } = await getReportContext(authReq, workspaceId, undefined, endDate);
         const labels = await labelsOf(workspaceId, workspaceData, labelled.expr);
-        const scoped = scopeCashFlowEntries(accounts, transactions, labels, { startDate, endDate });
+        const scoped = scopeCashFlowEntries(accounts, transactions, labels, baseCurrency, { startDate, endDate });
         const cf = computeCashFlow(accounts, scoped, startDate, endDate, baseCurrency);
         const cashIds = new Set(accounts.filter(isCashFlowCashAccount).map(a => a.id));
         const openingCashCents = startDate ? scoped.filter(t => isPostable(t) && String(t.date || '').slice(0, 10) < startDate)

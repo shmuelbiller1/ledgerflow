@@ -11,6 +11,22 @@ export const DEFAULT_WORKSPACE_DIMENSIONS: DimensionDefinition[] = [
   { id: 'project', name: 'Project', sortOrder: 4 }
 ];
 
+/**
+ * RCC-1: the labels a report can filter by when the workspace has set up none of its own — the ones such a workspace's
+ * entries are labelled with (the journal entry, line labels and label settings all fall back to
+ * DEFAULT_WORKSPACE_DIMENSIONS), Category aside. The report label filter offers these and the server's label catalog
+ * (labelledReports.ts) accepts the same, so a legacy workspace's `project=Roof` is answered on the screen and by the
+ * routes alike (Codex P2 on #1349), and no label is offered that such an entry could never carry.
+ */
+export const REPORT_DEFAULT_LABELS: ReadonlyArray<{ id: string; name: string }> = DEFAULT_WORKSPACE_DIMENSIONS
+  .filter(d => d.id !== 'category').map(d => ({ id: d.id, name: d.name }));
+
+/** The labels a report filter offers and accepts: the workspace's own (not Category), else REPORT_DEFAULT_LABELS. */
+export function reportFilterLabels<T extends { id: string; name?: string }>(own: readonly T[] | null | undefined): ReadonlyArray<T | { id: string; name: string }> {
+  const configured = (own || []).filter(d => d && d.id !== 'category');
+  return configured.length ? configured : REPORT_DEFAULT_LABELS;
+}
+
 /** Display legacy built-in names without changing stored IDs or custom names. */
 export function displayDimensionName(axis: Pick<DimensionDefinition, 'id' | 'name'>): string {
   return axis.id === 'world' && axis.name === 'World / Entity' ? 'Company' : axis.name;

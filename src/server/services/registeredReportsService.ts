@@ -374,7 +374,7 @@ export const cashFlowStatementReport = defineReport({
     const { accounts, transactions } = await loadWorkspaceAccountsAndTransactions(ctx.db, ctx.scope.workspaceId, startDate, endDate);
     let scoped: typeof transactions;
     try {
-      scoped = scopeCashFlowEntries(accounts, transactions, labels, { startDate, endDate });
+      scoped = scopeCashFlowEntries(accounts, transactions, labels, ctx.scope.baseCurrency, { startDate, endDate });
     } catch (err) {
       if (err instanceof LabelFilterRefusal) throw new ReportRegistryError(400, err.code, err.message, err.details);
       throw err;

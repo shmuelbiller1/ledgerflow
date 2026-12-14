@@ -24847,7 +24847,7 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/cash-flow\"#1",
-      "fingerprint": "e69cb0b42c6b0197a7380cf2240429d142ec4242a39f0920584d402b44b223bc",
+      "fingerprint": "de60dea187e02e9abc1d5009bfe341490dd90e51b8595a6e568d44142f6d6aee",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24866,9 +24866,9 @@
         "src/tests/af007-report-cache-bound.test.ts",
         "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract. Unattributable labelled cash (an unlabelled bank line for lines inside and outside the filter) is a 400 LABEL_UNSUPPORTED, after authorization. Re-reviewed at 18ff3fef5 (Codex P1 on #1349): the handler now passes the reported period to scopeCashFlowEntries so an in-period cash transfer between two labels is refused (400 LABEL_UNSUPPORTED); getReportContext (workspace authorization) still runs before any label resolution or scoping, and the signed-out/stranger/other-books/viewer matrix in rcc1-report-consumer-contract still passes on both mounts.",
-      "reviewedAtRevision": "18ff3fef5547f749138e83d45efb12e0cb4e7a2d",
-      "reviewedFingerprint": "e69cb0b42c6b0197a7380cf2240429d142ec4242a39f0920584d402b44b223bc",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract. Unattributable labelled cash (an unlabelled bank line for lines inside and outside the filter) is a 400 LABEL_UNSUPPORTED, after authorization. Re-reviewed at 18ff3fef5 (Codex P1 on #1349): the handler now passes the reported period to scopeCashFlowEntries so an in-period cash transfer between two labels is refused (400 LABEL_UNSUPPORTED); getReportContext (workspace authorization) still runs before any label resolution or scoping, and the signed-out/stranger/other-books/viewer matrix in rcc1-report-consumer-contract still passes on both mounts. Re-reviewed on 513ca00b0 (owner review on #1349): the only change passes baseCurrency, taken from the context getReportContext returns after workspace authorization, into scopeCashFlowEntries so the cash-transfer check counts in the books' currency; no guard, middleware or order changed, and the signed-out/stranger/other-books/viewer matrix in rcc1-report-consumer-contract still passes on both mounts.",
+      "reviewedAtRevision": "513ca00b0b107fea57b55d6853ce34b5a83016be",
+      "reviewedFingerprint": "de60dea187e02e9abc1d5009bfe341490dd90e51b8595a6e568d44142f6d6aee",
       "reviewedPolicy": "route-unreviewed"
     },
     {
