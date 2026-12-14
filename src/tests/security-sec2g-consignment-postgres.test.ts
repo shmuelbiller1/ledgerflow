@@ -34,7 +34,13 @@ describePostgresEs256('SEC-2g: persisted consignment item/location/supplier auth
     const move = (patch: Record<string, unknown> = {}, token = ctx.tokens.ownerA, workspaceId = ctx.wsA) =>
       ctx.call('POST', '/api/v1/commands/inventory.consignmentmove', token, { workspaceId, input: { ...input, ...patch } });
     const snapshot = async () => {
-      const rows: Record<string, unknown> = { workspaces: (await reader.query('SELECT * FROM public.workspaces WHERE id = ANY($1::text[]) ORDER BY id', [[ctx.wsA, ctx.wsB]])).rows };
+      // `ledgerHealth` is written by the ledger health job, which another test file running at the same time can
+      // start for every workspace in the database (runLedgerHealthMonitor with no ids); a stock movement never
+      // writes it, so it and the row's `updated_at` (bumped by that same write) are left out of the before/after
+      // comparison (nightly #1343: it changed mid-test)
+      const workspaces = (await reader.query<{ data: Record<string, unknown>; updated_at?: unknown }>('SELECT * FROM public.workspaces WHERE id = ANY($1::text[]) ORDER BY id', [[ctx.wsA, ctx.wsB]])).rows
+        .map(({ updated_at: _updated, ...row }) => { const { ledgerHealth: _health, ...data } = row.data; return { ...row, data }; });
+      const rows: Record<string, unknown> = { workspaces };
       for (const table of tables) rows[table] = (await reader.query(`SELECT * FROM public."${table}" WHERE workspace_id = ANY($1::text[]) ORDER BY id`, [[ctx.wsA, ctx.wsB]])).rows;
       return rows;
     };
