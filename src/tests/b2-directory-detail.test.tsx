@@ -98,10 +98,11 @@ test('#1335 B2: the detail view shows identity, grants, effective access with pr
   assert.ok(screen.getByText(/Profile row exists without a matching admin index entry/));
   // Grants with their reason (A5: durable, explained, not a hidden flag).
   assert.ok(screen.getByText(/Complimentary access for the acceptance run/));
-  // Effective access with provenance and the workspace's own discrepancy surfaced.
-  assert.ok(screen.getByText(/plan meter: enterprise from grant/));
+  // Effective access with provenance, sources, limits — and the workspace's own discrepancy surfaced.
+  assert.ok(screen.getByText(/plan meter: enterprise from grant \(sources: platformGrants\)/));
   assert.ok(screen.getByText(/bypassBilling mirror disagrees with the grant records/));
   assert.ok(screen.getByText(/subscription: active \/ paid/));
+  assert.ok(screen.getByText(/limits: 900 compute credits/));
   // Drift is shown, not hidden (C5).
   assert.ok(screen.getByText(/Workspace bypassBilling mirror is stale/));
   assert.ok(screen.getByText(/bypass_mirror_stale/));

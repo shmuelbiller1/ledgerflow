@@ -293,10 +293,13 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                                 <li key={w.id} className="border border-[var(--line)] rounded-lg p-2">
                                   <div className="font-bold">{`${w.name} (${w.relationship})`}</div>
                                   <div>
-                                    {`plan meter: ${w.entitlement.effectivePlan} from ${w.entitlement.planSource}${w.entitlement.tester ? ' · tester' : ''}${w.entitlement.suspended ? ' · suspended' : ''}${w.billingBypassed ? ' · billing bypassed by grant' : ''}`}
+                                    {`plan meter: ${w.entitlement.effectivePlan} from ${w.entitlement.planSource} (sources: ${w.entitlement.sources.join(', ') || 'none'})${w.entitlement.tester ? ' · tester' : ''}${w.entitlement.suspended ? ' · suspended' : ''}${w.billingBypassed ? ' · billing bypassed by grant' : ''}`}
                                   </div>
                                   <div className="text-[var(--muted)]">
                                     {`subscription: ${w.subscription.subscriptionStatus || 'none'}${w.subscription.paymentStatus ? ` / ${w.subscription.paymentStatus}` : ''}${w.planBeforeGrant ? ` · plan before grant: ${w.planBeforeGrant}` : ''}`}
+                                  </div>
+                                  <div className="text-[var(--muted)]">
+                                    {`limits: ${w.limits.computeCreditBalance ?? 'unknown'} compute credits · ${w.limits.apiQuotaMonthlyLimitCents ?? 'unknown'}¢/month API · ${w.limits.maxSeats ?? 'plan default'} seats`}
                                   </div>
                                   {w.entitlement.discrepancies.length > 0 ? (
                                     <ul className="mt-1 text-amber-700">
