@@ -51,6 +51,10 @@ function buildWholeInvoice(est: Row, number = 'INV-1001'): Record<string, unknow
   const { id: _id, uid: _uid, workspaceId: _ws, ...draft } = convertEstimateToInvoice(est as unknown as Estimate);
   return {
     ...draft,
+    id: `invoice-${number.toLowerCase()}`,
+    uid: owner.uid,
+    workspaceId,
+    createdAt: '2026-12-11T10:00:00.000Z',
     number,
     currency: String(est.currency || 'USD'),
     metadata: { convertedFromEstimateId: est.id, convertedFromEstimateNumber: est.number },
@@ -340,6 +344,30 @@ test('a resend under one operation id replays even with a freshly allocated numb
   assert.equal(db.read('estimates/est_1')!.status, 'accepted', 'a replayed part does not re-run the write');
 });
 
+test('a committed part replays before remaining-balance checks even when it used most of the order', async () => {
+  const db = new SerialDb();
+  seedBooks(db, workspaceId);
+  const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  db.seed('estimates/est_1', order);
+  const progress = orderProgress(order as unknown as Estimate, []);
+  const draft = orderPartInvoice(order as unknown as Estimate, progress, 200_000, 'Part 1 of order EST-1042');
+  const operationId = 'part-over-half-retry';
+  const firstInput = { id: 'est_1', invoice: { ...draft, number: 'INV-200K', currency: 'USD' }, postingDay: '2026-12-11', partCents: 200_000 };
+  const first = await runConvert(db, firstInput, owner, undefined, operationId);
+  assert.equal(first.ok, true, JSON.stringify(first));
+  const firstInvoiceId = (first as { data: { invoiceId: string } }).data.invoiceId;
+  assert.equal(orderProgress(order as unknown as Estimate, db.entries('invoices').map(row => row.data as never)).leftCents, 50_000);
+
+  const retry = await runConvert(db, {
+    ...firstInput,
+    invoice: { ...firstInput.invoice, number: 'INV-200K-RETRY' },
+  }, owner, undefined, operationId);
+  assert.equal(retry.ok, true, JSON.stringify(retry));
+  assert.equal((retry as { replayed?: boolean }).replayed, true, 'a committed retry is replayed before current billability is checked');
+  assert.equal((retry as { data: { invoiceId: string } }).data.invoiceId, firstInvoiceId);
+  assert.equal(db.entries('invoices').length, 1);
+});
+
 test('a voided, cancelled, or deleted part can be replaced; a live retry still replays and events stay exactly once', async () => {
   for (const inactiveStatus of ['void', 'cancelled', 'deleted'] as const) {
     const db = new SerialDb();
@@ -353,7 +381,7 @@ test('a voided, cancelled, or deleted part can be replaced; a live retry still r
     const makePart = (number: string) => {
       const progress = orderProgress(order as unknown as Estimate, db.entries('invoices').map(row => row.data as never));
       const draft = orderPartInvoice(order as unknown as Estimate, progress, 100_000, 'Part 1 of order EST-1042');
-      return { id: 'est_1', invoice: { ...draft, number, currency: 'USD' }, postingDay: '2026-12-11', partCents: 100_000 };
+      return { id: 'est_1', invoice: { ...draft, id: `invoice-${number.toLowerCase()}`, uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number, currency: 'USD' }, postingDay: '2026-12-11', partCents: 100_000 };
     };
 
     const first = await runConvert(db, makePart('INV-P1'), owner, dependencies, operationId);
@@ -520,6 +548,9 @@ test('the draft is the quote\'s own line for line: tax, account, item, cost and 
     ['the document tax code', { ...base, taxCodeId: 'tax_std' }],
     ['a document tax rate', { ...base, taxRate: 20 }],
     ['a legacy explicit document tax amount', { ...base, taxAmountCents: 2_000 }],
+    ['a different workspace stamp', { ...base, workspaceId: 'another-workspace' }],
+    ['a different creator stamp', { ...base, uid: 'another-user' }],
+    ['an invalid creation timestamp', { ...base, createdAt: 'not-a-timestamp' }],
     ['an unknown future document field', { ...base, futurePostingField: 'unapproved' }],
     ['a discount', { ...base, discountCents: 100 }],
     ['an amount already paid', { ...base, amountPaidCents: 100 }],
@@ -530,7 +561,7 @@ test('the draft is the quote\'s own line for line: tax, account, item, cost and 
     assert.equal(refused.ok, false, label);
     if (!refused.ok) {
       assert.equal(refused.code, 'INVALID_INPUT', label);
-      assert.match(String(refused.message), /own line|carries fields|already paid/, label);
+      assert.match(String(refused.message), /own line|carries fields|already paid|workspace|creator|creation time/, label);
     }
     assert.equal(db.entries('invoices').length, 0, `${label}: nothing was written`);
     assert.notEqual(db.read('estimates/est_1')!.status, 'converted', `${label}: the quote is untouched`);

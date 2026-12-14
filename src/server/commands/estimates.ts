@@ -365,8 +365,8 @@ function convertedInvoiceId(est: EstimateRow): string {
  */
 /** Only fields the converter/screen actually sends are accepted; new InvoiceSchema fields fail closed. */
 const CONVERSION_DOCUMENT_FIELDS = new Set([
-  'id', 'number', 'customerId', 'customerName', 'date', 'dueDate', 'amountCents', 'amountPaidCents',
-  'status', 'items', 'currency', 'metadata',
+  'id', 'uid', 'workspaceId', 'createdAt', 'approval', 'number', 'customerId', 'customerName', 'date', 'dueDate',
+  'amountCents', 'amountPaidCents', 'status', 'items', 'currency', 'metadata',
 ]);
 function conversionDocumentFieldProblem(invoice: InvoiceDocumentInput): string | undefined {
   const carried = Object.keys(invoice as unknown as Record<string, unknown>)
@@ -374,7 +374,7 @@ function conversionDocumentFieldProblem(invoice: InvoiceDocumentInput): string |
   return carried.length > 0 ? `it carries fields a quote's conversion does not allow (${carried.join(', ')})` : undefined;
 }
 
-function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace'>, est: EstimateRow, invoice: InvoiceDocumentInput): void {
+function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): void {
   if (String(est.status || 'draft') === 'declined') {
     commandError('A declined quote is not converted into an invoice; write a new quote the customer accepts.', 409, 'CONFLICT');
   }
@@ -408,8 +408,13 @@ function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'work
 }
 
 /** What every bill from a quote must share: a draft, the quote's customer, the quote's currency, and it names the quote. */
-function quoteInvoiceProblems(ctx: Pick<CommandContext, 'workspaceId' | 'workspace'>, est: EstimateRow, invoice: InvoiceDocumentInput): string[] {
+function quoteInvoiceProblems(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): string[] {
   const problems: string[] = [];
+  if (invoice.workspaceId !== undefined && String(invoice.workspaceId) !== ctx.workspaceId) problems.push('its workspace is not this workspace');
+  if (invoice.uid !== undefined && String(invoice.uid) !== ctx.user.uid) problems.push('its creator is not the caller');
+  if (invoice.createdAt !== undefined && (typeof invoice.createdAt !== 'string' || !Number.isFinite(Date.parse(invoice.createdAt)))) {
+    problems.push('its creation time is invalid');
+  }
   if (String(invoice.status) !== 'draft') problems.push('it is not a draft');
   if (String(invoice.customerId || '') !== String(est.customerId || '')) problems.push('its customer is not the quote\'s');
   // A legacy quote names no currency: its amounts are the books' minor units, so the draft must
@@ -441,7 +446,7 @@ async function orderLeftCents(est: EstimateRow, readInvoices: InvoiceDocsReader)
  * shrunk what is left.
  */
 function assertPartBillable(
-  ctx: Pick<CommandContext, 'workspaceId' | 'workspace'>,
+  ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>,
   est: EstimateRow,
   invoice: InvoiceDocumentInput,
   partCents: number,

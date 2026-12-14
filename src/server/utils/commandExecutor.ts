@@ -557,6 +557,28 @@ export async function runRegisteredCommand(
         assertSameRequest(record, idempotencyActor, payloadHash);
         return { ok: true, status: 200, command: command.name, data: record.result, replayed: true };
       }
+      if (command.idempotencyReplay && record?.status === 'success' && !implicitKeyExpired(record, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined)) {
+        // Resolve a committed effect before prepare-time eligibility checks. For example, the same
+        // part invoice may now exceed the order's remaining balance because that very invoice was
+        // committed, or the final part may have moved the order to converted.
+        const replay = await db.runTransaction(async tx => {
+          let currentKey = scopedKey;
+          let current = await tx.get(db.collection('idempotencyKeys').doc(currentKey));
+          while (current.exists) {
+            const stored = current.data() as { status?: string; result?: unknown; createdAt?: unknown; updatedAt?: unknown; actor?: unknown; payloadHash?: unknown };
+            if (stored.status !== 'success' || implicitKeyExpired(stored, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined)) return undefined;
+            assertSameRequest(stored, idempotencyActor, payloadHash);
+            const result = stored.result;
+            if (await command.idempotencyReplay!(initialContext, tx, input, result)) return result;
+            const nextKey = command.idempotencyReplacementKey?.(currentKey, input, result);
+            if (!nextKey || nextKey === currentKey) return undefined;
+            currentKey = nextKey;
+            current = await tx.get(db.collection('idempotencyKeys').doc(currentKey));
+          }
+          return undefined;
+        });
+        if (replay !== undefined) return { ok: true, status: 200, command: command.name, data: replay, replayed: true };
+      }
     } catch (error) {
       return errorOutcome(error, command.name);
     }

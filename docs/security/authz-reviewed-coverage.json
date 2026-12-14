@@ -12109,7 +12109,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.dropship#1",
-      "fingerprint": "d01d780fd62a15a1c86e90da138ccb9c65aebf0a9bb48dc7753be184444536ae",
+      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12140,7 +12140,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.save#1",
-      "fingerprint": "d01d780fd62a15a1c86e90da138ccb9c65aebf0a9bb48dc7753be184444536ae",
+      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12171,7 +12171,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.status#1",
-      "fingerprint": "d01d780fd62a15a1c86e90da138ccb9c65aebf0a9bb48dc7753be184444536ae",
+      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -31412,7 +31412,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.convert#1",
-      "fingerprint": "d01d780fd62a15a1c86e90da138ccb9c65aebf0a9bb48dc7753be184444536ae",
+      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -31435,7 +31435,7 @@
       "tests": [
         "src/tests/estimate-convert-command.test.ts"
       ],
-      "assertions": "A clean quote draft converts once; concurrent requests and active retries return the same invoice without a second invoice or duplicate event. A part invoice is replaced after its prior draft is voided, cancelled, or deleted under a distinct durable operation identity, while retries replay the live replacement and preserve the prior identity. The conversion emits invoice.created only for a newly created invoice. Customer, total, currency, line, document-field (including taxRate/taxAmountCents), paid-state, and authorization mismatches are refused with no write.",
+      "assertions": "A clean quote draft converts once; concurrent requests and active retries return the same invoice without a second invoice or duplicate event. Screen stamps for id, uid, workspaceId, createdAt, and approval are accepted only when workspace/creator scope and timestamp are valid. A committed part replays before billability checks. A part invoice is replaced after its prior draft is voided, cancelled, or deleted under a distinct durable operation identity, while retries replay the live replacement and preserve the prior identity. The conversion emits invoice.created only for a newly created invoice. Customer, total, currency, line, document-field (including taxRate/taxAmountCents), paid-state, and authorization mismatches are refused with no write.",
       "reviewedAtRevision": "0937e45fae7d8e26bf87dc49ea7f456005615f0e"
     }
   ]
