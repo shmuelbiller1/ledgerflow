@@ -32,11 +32,17 @@ for (const width of [390, 1280]) test(`FLO-12 an interrupted Flo turn warns and 
     // after mountJourney (which adds its own /api/** stub) so this proxy is the last-registered
     // handler and wins — the first request must reach the real server, not the fixture's `{}` stub.
     const proxyApi = async (route: { request: () => { url: string; method: string; headers: () => Record<string, string>; postDataBuffer: () => Buffer | null }; fulfill: (opts: { response: unknown }) => Promise<void> }) => {
-      const req = route.request(), url = new URL(req.url());
-      const response = await page.request.fetch(`${server.base}${url.pathname}${url.search}`, {
-        method: req.method(), headers: req.headers(), data: req.postDataBuffer() ?? undefined,
-      });
-      await route.fulfill({ response });
+      try {
+        const req = route.request(), url = new URL(req.url());
+        const response = await page.request.fetch(`${server.base}${url.pathname}${url.search}`, {
+          method: req.method(), headers: req.headers(), data: req.postDataBuffer() ?? undefined,
+        });
+        await route.fulfill({ response });
+      } catch (err) {
+        // Surface a proxy failure as a real response instead of letting the request hang until
+        // waitForResponse times out — the test then fails on a clear status, not a mystery timeout.
+        await route.fulfill({ status: 502, json: { status: 'error', code: 'JOURNEY_PROXY_FAILED', message: String(err) } });
+      }
     };
     await page.route('**/api/**', proxyApi);
     const { errors } = await mountJourney(page, { workspaceId, ledger: {}, mounts: [{ module: '/src/components/intelligence/Copilot.tsx' }] });
@@ -57,7 +63,9 @@ for (const width of [390, 1280]) test(`FLO-12 an interrupted Flo turn warns and 
     await expect(page.getByRole('alert')).toContainText(/draft.*before retrying/i);
     // The committed draft is reloaded from PostgreSQL and shown for review.
     await expect(page.getByRole('heading', { name: /Waiting for you: 1 change/i })).toBeVisible();
-    await expect(page.getByText(/Chase overdue invoice/)).toBeVisible();
+    // .first(): the title also appears inside the step's list item, so a regex would match both
+    // and trip Playwright's strict-mode; the step's own title element is the first match.
+    await expect(page.getByText(/Chase overdue invoice/).first()).toBeVisible();
     // Exactly one turn was posted, with a stable turn id.
     expect(turnPosts).toHaveLength(1);
     expect(turnPosts[0].turnId).toMatch(/^[0-9a-f-]{36}$/);
