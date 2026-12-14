@@ -56,7 +56,13 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
     if (problem || saving) return;
     setSaving(true);
     try {
-      await onCreate(part);
+      try {
+        await onCreate(part);
+      } catch {
+        // The action reported the failure itself (its toast); keep the dialog open with the chosen
+        // part, record no milestone and do not close — the invoice does not exist (AGENTS.md L8).
+        return;
+      }
       if (milestone && part.mode === 'percent' && part.percent === milestone.percent) {
         const done = milestones.map(m => (m.id === milestone.id ? { ...m, invoicedAt: new Date().toISOString() } : m));
         await saveEstimate(estimate.workspaceId, { id: estimate.id, milestones: done });

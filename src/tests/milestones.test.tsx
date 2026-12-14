@@ -64,4 +64,25 @@ describe('On screen', () => {
     assert.ok(marked[0].invoicedAt, 'Signing is invoiced');
     assert.equal(marked[1].invoicedAt, undefined);
   });
+
+  test('a failed invoice leaves the dialog open and records no milestone', async () => {
+    setComponentWorkspace('owner');
+    const estimate = { id: 'est1', number: 'EST-1', customerId: 'c1', customerName: 'Acme', status: 'accepted', orderedAt: '2026-10-01', amountCents: 100000, date: '2026-10-01',
+      lines: [{ description: 'Kitchen', quantity: 1, unitPriceCents: 100000, amountCents: 100000 }],
+      milestones: [{ id: 'm1', label: 'Signing', percent: 30 }] } as unknown as Estimate;
+    const writes: Array<{ input?: { id?: string; milestones?: Milestone[] } }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/commands/estimate.save') && typeof init?.body === 'string') writes.push(JSON.parse(init.body));
+      return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    let closed = false;
+    render(<OrderInvoiceDialog estimate={estimate} progress={orderProgress(estimate, [])} currency="USD"
+      onCreate={async () => { throw new Error('the server said no'); }} onClose={() => { closed = true; }} />);
+    fireEvent.click(screen.getByRole('button', { name: /Invoice the next milestone: Signing \(30%\)/ }));
+    assert.equal((screen.getByLabelText('Percentage of the order') as HTMLInputElement).value, '30');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Create .*300\.00 invoice/ })); });
+    assert.equal(closed, false, 'a failed invoice does not close the dialog');
+    assert.equal(writes.length, 0, 'no milestone was marked invoiced');
+    assert.ok(screen.queryByRole('button', { name: /Create .*300\.00 invoice/ }), 'the dialog is still open with the part chosen');
+  });
 });

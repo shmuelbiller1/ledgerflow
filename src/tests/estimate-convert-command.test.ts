@@ -16,7 +16,7 @@ import test from 'node:test';
 process.env.SYSTEM_SALT ||= 'estimate-convert-test-salt-0123456789abcdef';
 
 import { runRegisteredCommand, type CommandRunnerDependencies } from '../server/utils/commandExecutor';
-import { estimateConvertCommand } from '../server/commands/estimates';
+import { estimateConvertCommand, estimateStatusCommand } from '../server/commands/estimates';
 import { convertEstimateToInvoice } from '../lib/estimateConverter';
 import { orderPartInvoice, orderProgress } from '../lib/salesOrders';
 import { MemoryDb, fakeRequest, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
@@ -69,6 +69,12 @@ class SerialDb extends MemoryDb {
 function runConvert(db: MemoryDb, input: unknown, user = owner, deps?: CommandRunnerDependencies, operationId?: string) {
   return runRegisteredCommand(fakeRequest(user, { workspaceId, input }, operationId), { definition: estimateConvertCommand, workspaceId, input },
     deps ?? runnerDependencies(db));
+}
+
+/** The stage command the legacy two-write path used — a bookkeeper can still set a conversion's link. */
+function runStatus(db: MemoryDb, input: Record<string, unknown>, user = owner) {
+  return runRegisteredCommand(fakeRequest(user, { workspaceId, input }), { definition: estimateStatusCommand, workspaceId, input },
+    runnerDependencies(db));
 }
 
 test('one request creates the draft invoice and marks the quote converted together', async () => {
@@ -171,7 +177,7 @@ test('a declined quote is not converted into an invoice, and a viewer cannot con
 test('an already-converted quote hands back the invoice it names (the legacy two-write path included)', async () => {
   const db = new MemoryDb();
   seedBooks(db, workspaceId);
-  db.seed('invoices/inv_old', { id: 'inv_old', workspaceId, number: 'INV-OLD', status: 'draft', amountCents: 250_000, currency: 'USD' });
+  db.seed('invoices/inv_old', { id: 'inv_old', workspaceId, number: 'INV-OLD', status: 'draft', amountCents: 250_000, currency: 'USD', metadata: { convertedFromEstimateId: 'est_1' } });
   db.seed('estimates/est_1', quote({ status: 'converted', convertedInvoiceId: 'inv_old' }));
   const outcome = await runConvert(db, { id: 'est_1', invoice: buildWholeInvoice(quote(), 'INV-1009'), postingDay: '2026-12-11' });
   assert.equal(outcome.ok, true);
@@ -281,4 +287,177 @@ test('one operation id bills one part: concurrent tabs and a lost response repla
   assert.equal((resend as { replayed?: boolean }).replayed, true, 'the resend replays the stored result');
   assert.equal((resend as { data: { invoiceId: string } }).data.invoiceId, results[0]);
   assert.equal(db.entries('invoices').length, 1, 'the resend wrote nothing new');
+});
+
+test('a resend under one operation id replays even with a freshly allocated number and a new posting day', async () => {
+  // The tab's stamps are not the attempt: next-number allocates a different number once the first
+  // invoice exists, and midnight rolls the posting day over — still the same logical request, so it
+  // replays the stored invoice instead of being refused as "the same id for a different request".
+  const db = new SerialDb();
+  seedBooks(db, workspaceId);
+  const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  db.seed('estimates/est_1', order);
+  const operationId = 'estconv_est_1_p100000_i0';
+  const bill = (draftId: string, number: string, postingDay: string) => {
+    const progress = orderProgress(order as unknown as Estimate, []);
+    const draft = orderPartInvoice(order as unknown as Estimate, progress, 100_000, 'Part 1 of order EST-1042');
+    return runConvert(db, {
+      id: 'est_1',
+      invoice: { ...draft, id: draftId, number, currency: 'USD' },
+      postingDay,
+      partCents: 100_000,
+    }, owner, undefined, operationId);
+  };
+
+  const first = await bill('inv_r1', 'INV-R1', '2026-12-11');
+  assert.equal(first.ok, true, JSON.stringify(first));
+  const firstId = (first as { data: { invoiceId: string } }).data.invoiceId;
+
+  const retry = await bill('inv_r2', 'INV-R2', '2026-12-12');
+  assert.equal(retry.ok, true, JSON.stringify(retry));
+  assert.equal((retry as { replayed?: boolean }).replayed, true, 'the retry replays the stored result');
+  const retryData = (retry as { data: { invoiceId: string; invoiceNumber: string } }).data;
+  assert.equal(retryData.invoiceId, firstId, 'the retry holds the invoice the first attempt made');
+  assert.equal(retryData.invoiceNumber, 'INV-R1', 'and the number that attempt actually used — not the fresh one it sent');
+  assert.equal(db.entries('invoices').length, 1, 'the retry wrote nothing new');
+  assert.equal(db.read('estimates/est_1')!.status, 'accepted', 'a replayed part does not re-run the write');
+});
+
+test('the whole of an order with something already invoiced is refused: the part that is left is the only draft', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  db.seed('estimates/est_1', order);
+  const progress0 = orderProgress(order as unknown as Estimate, []);
+  const partDraft = orderPartInvoice(order as unknown as Estimate, progress0, 100_000, 'Part 1 of order EST-1042');
+  const firstPart = await runConvert(db, { id: 'est_1', invoice: { ...partDraft, number: 'INV-P1', currency: 'USD' }, postingDay: '2026-12-11', partCents: 100_000 });
+  assert.equal(firstPart.ok, true, JSON.stringify(firstPart));
+  assert.equal(db.read('estimates/est_1')!.status, 'accepted', 'a part does not convert the order');
+
+  // the whole quote's conversion arrives — its total would bill the invoiced 100_000 a second time
+  const whole = await runConvert(db, { id: 'est_1', invoice: buildWholeInvoice(order, 'INV-W1'), postingDay: '2026-12-12' });
+  assert.equal(whole.ok, false, 'the whole conversion is refused');
+  if (!whole.ok) {
+    assert.equal(whole.code, 'CONFLICT');
+    assert.match(String(whole.message), /bill what is left as a part/);
+  }
+  assert.equal(db.entries('invoices').length, 1, 'no second invoice was made');
+  assert.equal(db.read('estimates/est_1')!.status, 'accepted', 'the order is untouched');
+});
+
+test('a whole conversion and a part at once: one wins, the other refuses, and one invoice exists', async () => {
+  const db = new SerialDb();
+  seedBooks(db, workspaceId);
+  const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  db.seed('estimates/est_1', order);
+  const partRun = (async () => {
+    const progress = orderProgress(order as unknown as Estimate, []);
+    const draft = orderPartInvoice(order as unknown as Estimate, progress, 100_000, 'Part 1 of order EST-1042');
+    return runConvert(db, { id: 'est_1', invoice: { ...draft, number: 'INV-RACE-P', currency: 'USD' }, postingDay: '2026-12-11', partCents: 100_000 });
+  })();
+  const wholeRun = runConvert(db, { id: 'est_1', invoice: buildWholeInvoice(order, 'INV-RACE-W'), postingDay: '2026-12-11' });
+  const outcomes = await Promise.all([partRun, wholeRun]);
+  assert.equal(outcomes.filter(outcome => outcome.ok).length, 1, JSON.stringify(outcomes));
+  const refusedOutcome = outcomes.find(outcome => !outcome.ok)!;
+  assert.equal(refusedOutcome.code, 'CONFLICT', 'whichever lost, it refused as a conflict');
+  assert.equal(db.entries('invoices').length, 1, 'one invoice, whichever won');
+  const survivor = String(db.entries('invoices')[0].data.number);
+  assert.ok(['INV-RACE-P', 'INV-RACE-W'].includes(survivor), 'the survivor is the winner\'s invoice');
+  assert.equal(db.read('estimates/est_1')!.status, survivor === 'INV-RACE-P' ? 'accepted' : 'converted',
+    'a part leaves the order open; the whole walks the one-way door');
+});
+
+test('the conversion link is scoped: missing and foreign are one refusal, and only this quote\'s invoice can be linked or read back', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  db.seed('estimates/est_1', quote());
+  // an invoice held by ANOTHER workspace, an invoice here that names a different quote, and this
+  // quote's own invoice — the three a bookkeeper can pass to estimate.status
+  db.seed('invoices/inv_foreign', { id: 'inv_foreign', workspaceId: 'other_ws', number: 'INV-FOREIGN', status: 'draft', amountCents: 250_000, currency: 'USD', metadata: { convertedFromEstimateId: 'est_9' } });
+  db.seed('invoices/inv_wrong', { id: 'inv_wrong', workspaceId, number: 'INV-WRONG', status: 'draft', amountCents: 1, currency: 'USD', metadata: { convertedFromEstimateId: 'est_9' } });
+  db.seed('invoices/inv_ok', { id: 'inv_ok', workspaceId, number: 'INV-OK', status: 'draft', amountCents: 250_000, currency: 'USD', metadata: { convertedFromEstimateId: 'est_1' } });
+
+  const setLink = (convertedInvoiceId: string) => runStatus(db, { id: 'est_1', status: 'converted', convertedInvoiceId });
+  const foreign = await setLink('inv_foreign');
+  const missing = await setLink('inv_ghost');
+  assert.equal(foreign.ok, false, 'a foreign invoice cannot be linked');
+  assert.equal(missing.ok, false, 'a missing invoice cannot be linked');
+  if (!foreign.ok && !missing.ok) {
+    assert.equal(foreign.code, 'NOT_FOUND');
+    assert.equal(missing.code, 'NOT_FOUND');
+    assert.equal(String(foreign.message), String(missing.message), 'missing and foreign are one refusal — the id says nothing about another workspace');
+  }
+  const wrongQuote = await setLink('inv_wrong');
+  assert.equal(wrongQuote.ok, false, 'an invoice from another quote cannot be linked');
+  if (!wrongQuote.ok) assert.equal(wrongQuote.code, 'INVALID_INPUT');
+  assert.equal(db.read('estimates/est_1')!.convertedInvoiceId, undefined, 'the quote names no invoice after every refusal');
+
+  const linked = await setLink('inv_ok');
+  assert.equal(linked.ok, true, JSON.stringify(linked));
+  assert.equal(db.read('estimates/est_1')!.convertedInvoiceId, 'inv_ok', 'its own invoice links');
+
+  // the read-back (estimate.convert on a converted quote) refuses with the same words
+  db.seed('estimates/est_2', quote({ id: 'est_2', status: 'converted', convertedInvoiceId: 'inv_foreign' }));
+  db.seed('estimates/est_3', quote({ id: 'est_3', status: 'converted', convertedInvoiceId: 'inv_ghost' }));
+  db.seed('estimates/est_4', quote({ id: 'est_4', status: 'converted', convertedInvoiceId: 'inv_wrong' }));
+  const readBack = async (estId: string) => runConvert(db, { id: estId, invoice: buildWholeInvoice(quote({ id: estId })), postingDay: '2026-12-11' });
+  const readForeign = await readBack('est_2');
+  const readMissing = await readBack('est_3');
+  assert.equal(readForeign.ok, false, 'a converted quote pointing abroad cannot be read back');
+  assert.equal(readMissing.ok, false, 'a converted quote pointing nowhere cannot be read back');
+  if (!readForeign.ok && !readMissing.ok) {
+    assert.equal(readForeign.code, 'NOT_FOUND');
+    assert.equal(readMissing.code, 'NOT_FOUND');
+    assert.equal(String(readForeign.message), String(missing.message), 'set and read refuse with the same words');
+    assert.equal(String(readMissing.message), String(missing.message), 'set and read refuse with the same words');
+  }
+  const readWrong = await readBack('est_4');
+  assert.equal(readWrong.ok, false, 'an invoice from another quote is not read back as this one\'s');
+  if (!readWrong.ok) assert.equal(readWrong.code, 'INVALID_INPUT');
+  assert.equal(db.entries('invoices').length, 3, 'no invoice was created by any of it');
+});
+
+test('the draft is the quote\'s own line for line: tax, account, item, cost and dimensions cannot be smuggled', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  // a quote that sells a stock item: its derived line carries the item, so dropping or swapping it
+  // changes what stock and cost the invoice would move — with the amounts untouched
+  const stockQuote = quote({ lines: [{ itemId: 'item-chair', description: 'Five chairs', quantity: 5, unitPriceCents: 50_000, amountCents: 250_000 }] });
+  db.seed('estimates/est_1', stockQuote);
+  const base = buildWholeInvoice(stockQuote);
+  const firstLine = () => ({ ...(base.items as Array<Record<string, unknown>>)[0] });
+  const withItem = (changes: Record<string, unknown>) => ({ ...base, items: [{ ...firstLine(), ...changes }] });
+  const withoutItem = () => {
+    const { itemId: _dropped, ...rest } = firstLine();
+    return { ...base, items: [rest] };
+  };
+
+  const smuggling: Array<[string, Record<string, unknown>]> = [
+    ['a line tax rate', withItem({ taxRate: 15 })],
+    ['a revenue account', withItem({ accountId: `${workspaceId}_sales` })],
+    ['a reporting dimension', withItem({ dimensions: { Project: 'P1' } })],
+    ['a cost snapshot', withItem({ unitCostCents: 4500 })],
+    ['the stock item dropped', withoutItem()],
+    ['another stock item', withItem({ itemId: 'item-other' })],
+    ['the document tax code', { ...base, taxCodeId: 'tax_std' }],
+    ['a discount', { ...base, discountCents: 100 }],
+    ['an amount already paid', { ...base, amountPaidCents: 100 }],
+    ['a posting stamp', { ...base, posted: true }],
+  ];
+  for (const [label, invoice] of smuggling) {
+    const refused = await runConvert(db, { id: 'est_1', invoice, postingDay: '2026-12-11' });
+    assert.equal(refused.ok, false, label);
+    if (!refused.ok) {
+      assert.equal(refused.code, 'INVALID_INPUT', label);
+      assert.match(String(refused.message), /own line|carries fields|already paid/, label);
+    }
+    assert.equal(db.entries('invoices').length, 0, `${label}: nothing was written`);
+    assert.notEqual(db.read('estimates/est_1')!.status, 'converted', `${label}: the quote is untouched`);
+  }
+
+  // and the untouched converter draft still converts — the strictness is the derivation itself
+  const clean = await runConvert(db, { id: 'est_1', invoice: buildWholeInvoice(stockQuote), postingDay: '2026-12-11' });
+  assert.equal(clean.ok, true, JSON.stringify(clean));
+  assert.equal(db.entries('invoices').length, 1, 'the quote\'s own draft goes through');
+  assert.equal(db.read('estimates/est_1')!.status, 'converted');
 });

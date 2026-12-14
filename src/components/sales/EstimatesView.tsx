@@ -264,7 +264,10 @@ function EstimatesView() {
       const finished = progress.invoicedCents + cents >= progress.totalCents;
       toast.success(`Draft invoice ${converted.invoiceNumber} for ${formatCurrency(cents, est.currency)} created${finished ? ': the order is fully invoiced' : `; ${formatCurrency(progress.leftCents - cents, est.currency)} left on the order`}. Review it in Sales, then send it.`);
     } catch (err) {
+      // The dialog's create() records the milestone and closes only on success — rethrow so a
+      // failure keeps it open with the chosen part instead of walking on as if the invoice existed.
       toast.error((err as Error).message || 'The part invoice could not be created');
+      throw err;
     }
   };
 
@@ -452,7 +455,9 @@ columns={[
                       <button type="button" onClick={() => setPreviewEstimate(est)} aria-label={`Preview PDF for estimate ${est.number || est.id}`}
                         className="inline-flex min-h-11 items-center justify-center gap-1 px-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Preview PDF">
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span className="text-xs font-semibold">Preview</span>
+                        {/* WCAG AA: slate-500 on the dark row's panel is 3.36:1; slate-300 reaches
+                            ~10:1 and keeps the label readable in both themes. */}
+                        <span className="text-xs font-semibold dark:text-slate-300">Preview</span>
                       </button>
                       <button type="button" onClick={() => downloadDocumentPdf('estimate', est.id, currentWorkspaceId || 'default', `estimate_${est.number || est.id}.pdf`)} aria-label={`Download PDF for estimate ${est.number || est.id}`}
                         className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Download PDF">
