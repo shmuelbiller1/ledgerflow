@@ -40,7 +40,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -979,7 +979,7 @@ function refreshGithub() {
   let openList = [];
   let listed = false;
   try {
-    openList = JSON.parse(execSync('gh issue list --state open --limit 500 --json number,title', { encoding: 'utf8', cwd: ROOT }));
+    openList = JSON.parse(execFileSync('gh', ['issue', 'list', '--state', 'open', '--limit', '500', '--json', 'number,title'], { encoding: 'utf8', cwd: ROOT }));
     listed = true;
   } catch (e) {
     console.warn(`refresh-gh: issue list failed (${e.message.slice(0, 100)}) — using cached inventory (STALE)`);
@@ -993,7 +993,7 @@ function refreshGithub() {
   //    unassigned pending reconciliation; do not dispatch from guesses.
   const ownerByIssue = new Map();
   try {
-    const prs = JSON.parse(execSync('gh pr list --state open --limit 300 --json number,title', { encoding: 'utf8', cwd: ROOT }));
+    const prs = JSON.parse(execFileSync('gh', ['pr', 'list', '--state', 'open', '--limit', '300', '--json', 'number,title'], { encoding: 'utf8', cwd: ROOT }));
     for (const pr of prs) {
       const ai = pr.title.match(/\[AI #(\d+)\]/);
       if (!ai) continue;
@@ -1010,7 +1010,7 @@ function refreshGithub() {
   for (const entry of inventory) {
     const n = entry.number;
     try {
-      const data = JSON.parse(execSync(`gh issue view ${n} --json title,body,state,assignees`, { encoding: 'utf8', cwd: ROOT }));
+      const data = JSON.parse(execFileSync('gh', ['issue', 'view', String(n), '--json', 'title,body,state,assignees'], { encoding: 'utf8', cwd: ROOT }));
       const checkboxes = parseIssueBody(data.body);
       const login = ((data.assignees || [])[0] || {}).login || '';
       const aiLogin = login.match(/^ai-?(\d+)$/i);
@@ -1044,12 +1044,12 @@ function refreshGithub() {
   const refNums = [...new Set([...forYou.matchAll(/^## .*#(\d{3,4})\b/gm)].map(m => m[1]))];
   for (const num of refNums) {
     try {
-      const state = execSync(`gh pr view ${num} --json state --jq .state`, { encoding: 'utf8', cwd: ROOT }).trim().toLowerCase();
+      const state = execFileSync('gh', ['pr', 'view', String(num), '--json', 'state', '--jq', '.state'], { encoding: 'utf8', cwd: ROOT }).trim().toLowerCase();
       out.refs[num] = { type: 'pr', state: state === 'merged' ? 'merged' : 'open' };
       console.log(`ref #${num}: PR ${out.refs[num].state}`);
     } catch {
       try {
-        const state = execSync(`gh issue view ${num} --json state --jq .state`, { encoding: 'utf8', cwd: ROOT }).trim().toLowerCase();
+        const state = execFileSync('gh', ['issue', 'view', String(num), '--json', 'state', '--jq', '.state'], { encoding: 'utf8', cwd: ROOT }).trim().toLowerCase();
         out.refs[num] = { type: 'issue', state };
         console.log(`ref #${num}: issue ${state}`);
       } catch {

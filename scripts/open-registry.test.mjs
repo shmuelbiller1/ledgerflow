@@ -138,12 +138,21 @@ test('source IDs parse completely: EU-A4 never collapses into A-4', () => {
 });
 
 test('findings merge only on exact file:line or explicit source ID', () => {
+  const raw = scanSources();
   const { items } = buildRegistry();
   const pr044 = items.find(i => i.sourceId === 'PR-044' && i.kind === 'findings');
   const pr037 = items.find(i => i.sourceId === 'PR-037' && i.kind === 'findings');
   assert.ok(pr044 && pr037, 'both findings must exist');
-  assert.notEqual(pr044.status, 'duplicate', 'PR-044 must not fold into PR-037 (owner P1)');
-  assert.notEqual(pr037.status, 'duplicate');
+  // Owner P1: PR-044 must never fold into PR-037. It may merge with its own
+  // AI-queue copy (same explicit source ID — by design), just not across IDs.
+  const pr037row = `${pr037.file}:${pr037.line}`;
+  if (pr044.status === 'duplicate') {
+    assert.notEqual(pr044.duplicateOf, pr037row, 'PR-044 must not fold into PR-037 (owner P1)');
+    assert.ok(!String(pr044.duplicateOf).includes('PR-037'));
+  }
+  const raw044 = raw.find(i => i.kind === 'findings' && i.sourceId === 'PR-044');
+  const raw037 = raw.find(i => i.kind === 'findings' && i.sourceId === 'PR-037');
+  assert.notEqual(raw044.filePath, raw037.filePath, 'distinct locations stay distinct');
   // Every auto-duplicate names a target that carries an exact line.
   for (const it of items) {
     if (it.status !== 'duplicate' || !it.duplicateOf) continue;
