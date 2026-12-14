@@ -31,11 +31,16 @@ for (const width of [390, 1280]) test(`FLO-12 an interrupted Flo turn warns and 
     // before Copilot's mount effect fires its first sandbox-list request, then register it again
     // after mountJourney (which adds its own /api/** stub) so this proxy is the last-registered
     // handler and wins — the first request must reach the real server, not the fixture's `{}` stub.
-    const proxyApi = async (route: { request: () => { url: string; method: string; headers: () => Record<string, string>; postDataBuffer: () => Buffer | null }; fulfill: (opts: { response: unknown }) => Promise<void> }) => {
+    // route.fetch() is the context-correct way to proxy inside a route handler: it reuses the route's
+    // own request context (page.request.fetch can misbehave when called from inside a handler).
+    const proxyApi = async (route: { fetch: (opts: { url: string; method: string; headers: Record<string, string>; postData?: Buffer }) => Promise<{ status: number }>; fulfill: (opts: { response: unknown }) => Promise<void>; request: () => { url: string; method: string; headers: () => Record<string, string>; postDataBuffer: () => Buffer | null } }) => {
       try {
         const req = route.request(), url = new URL(req.url());
-        const response = await page.request.fetch(`${server.base}${url.pathname}${url.search}`, {
-          method: req.method(), headers: req.headers(), data: req.postDataBuffer() ?? undefined,
+        const response = await route.fetch({
+          url: `${server.base}${url.pathname}${url.search}`,
+          method: req.method(),
+          headers: req.headers(),
+          postData: req.postDataBuffer() ?? undefined,
         });
         await route.fulfill({ response });
       } catch (err) {
