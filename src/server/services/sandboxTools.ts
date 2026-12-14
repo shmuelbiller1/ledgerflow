@@ -6,6 +6,7 @@ import type { ChartAccount, DimensionDefinition, DimensionNode } from '../../typ
 import { FieldPath, type Firestore, type Query } from '../db/firestore';
 import { parseFields, pickFields } from '../http/sparseFields';
 import { CommandRefusal } from '../utils/commandExecutor';
+import { runReportParamsDescription } from '../reports/reportContracts';
 import { applyFieldPolicy, fieldPolicyFor, isReadablePath } from './assistantFieldPolicy';
 
 /**
@@ -180,14 +181,19 @@ export const explainNumberInput = z.object({
   endDate: day.optional(),
   labelDimension: z.string().max(100).optional(),
   labelValue: z.string().max(200).optional(),
+  /** RCC-1: a label filter in the report's text form (labelExpression.ts), e.g. `property=P1|P2;department!=SALES` */
+  labels: z.string().max(2000).optional()
+    .describe('Label filter: property=P1|P2;project=ROOF;department!=SALES. Without startDate the answer is a balance: completeness "balance" includes opening balances; "labelled-balance" is the labelled entries only (opening balances carry no label) — say which.'),
 }).strict();
 
 export const runReportInput = z.object({
   /** the report's address under /api/v1/reports (e.g. `profit-and-loss`, `registry/profit-and-loss`, `registry/ar-aging-summary`, `trial-balance`) or /api/v1/balances */
   report: trimmedNonempty.max(80).regex(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/, 'Name the report by its address'),
   source: z.enum(['reports', 'balances']).default('reports'),
-  /** its query parameters (period, basis, label filters); `workspaceId` is supplied */
-  params: z.record(z.string().max(80), z.union([z.string().max(2000), z.number(), z.boolean()])).default({}),
+  /** its query parameters (period, basis, `labels`); `workspaceId` is supplied. A parameter the report does not take is refused (400). */
+  params: z.record(z.string().max(80), z.union([z.string().max(2000), z.number(), z.boolean()])).default({})
+    // RCC-1: written from the report contracts (reports/reportContracts.ts), so Flo is told which reports take labels
+    .describe(runReportParamsDescription()),
 }).strict();
 
 function refuse(message: string, status = 400, code = 'INVALID_INPUT', details?: unknown): never {
@@ -306,7 +312,9 @@ export async function readBooksQuestion(db: Firestore, workspaceId: string, work
   const reading = readQuestion(input.question, {
     accounts: accounts.docs.map(doc => ({ ...doc.data(), id: doc.id }) as ChartAccount),
     dimensions: Array.isArray(workspace.dimensions) ? workspace.dimensions as DimensionDefinition[] : [],
-    nodes: nodes.docs.map(doc => ({ ...doc.data(), id: doc.id }) as DimensionNode),
+    // RCC-1: the value's own code is `data.id` (the row id is `${workspace}_${label}_${code}`); reading the row id as the
+    // value made every labelled answer match nothing
+    nodes: nodes.docs.map(doc => ({ id: doc.id, ...doc.data() }) as DimensionNode),
     today,
     ...(typeof workspace.fiscalYearStartMonth === 'number' ? { fiscalYearStartMonth: workspace.fiscalYearStartMonth } : {}),
   });

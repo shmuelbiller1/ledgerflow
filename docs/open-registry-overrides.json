@@ -1,6 +1,78 @@
 {
   "$comment": "Manual corrections for docs/OPEN.md (never hand-edit OPEN.md itself). Key: '<file>:<sourceId>' or '<sourceId>', or — for findings with no source ID — '<file>:<line>' (their exact location; GitHub checkbox rows use '<file>:<title prefix>'). Values: severity P0-P3 or unrated, owner, status (open|in-progress|needs-owner|needs-verification|parked|decided|duplicate|done), evidence, and duplicateOf. For status 'duplicate', set duplicateOf to '<file>:<line>' of the canonical row (manual merges are never targetless). Severity/status changes here must be evidence-based (checked), never a wording guess. Top-level 'mergeIds' maps a source ID to the exact files that share its identity: rows with the same ID in different files merge only when both files are named here (an ID alone is not an identity — independently numbered queues reuse IDs for unrelated tasks). To let a new file join an existing identity, add its path to that ID's list. Re-run: node scripts/open-registry.mjs",
-  "overrides": {},
+  "overrides": {
+    "GitHub #1322:RC1": {
+      "status": "in-progress",
+      "owner": "PR #1331 author",
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: reconciliationWriteService.ts:332-349 still merges op.data (minus workspaceId/uid) into the entry — a bookkeeper can set status void, re-date, or overwrite metadata (unlinking invoiceId) on a non-certified entry; only line rewrites on linked entries and certified/void entries are refused. Still a real P0. Fix in flight in draft PR #1331 (single allowlist), CI red there."
+    },
+    "GitHub #1333:P0.1": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.2": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.3": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.4": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.5": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.6": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.7": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1324:TY1": {
+      "status": "open",
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: reproduced. runDataChecks with the filing-party-details check and today=2027-01-01 throws \"No IRS 1099 threshold is recorded for 2027 yet\" (dataChecks.ts:434 takes the year from today; dataQualityChecks.ts:211 calls threshold1099Cents; us1099Thresholds.ts:89 throws; runDataChecks at dataChecks.ts:613 has no try/catch). 2026-12-31 runs fine. Breaks on 1 Jan 2027 — 18 days away.",
+      "owner": "AI #4"
+    },
+    "FINDINGS.md:PR-034": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRoutes.ts:340 books the payment with createPaymentIdempotent first; sendTransfer (:288) runs only after, with idempotency key payout_<ws>_<operationId> (no date), and a replay resends only when no reference is stored."
+    },
+    "FINDINGS.md:PR-035": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). workspaceApiRoutes.ts:150-155 refuses the backup export (403) unless the caller has a ledger-writer role, so a viewer no longer gets employees/payRuns."
+    },
+    "FINDINGS.md:PR-057": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234."
+    },
+    "GitHub #1081:PR-034": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRoutes.ts:340 books the payment with createPaymentIdempotent first; sendTransfer (:288) runs only after, with idempotency key payout_<ws>_<operationId> (no date), and a replay resends only when no reference is stored."
+    },
+    "GitHub #1081:PR-035": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). workspaceApiRoutes.ts:150-155 refuses the backup export (403) unless the caller has a ledger-writer role, so a viewer no longer gets employees/payRuns."
+    },
+    "GitHub #1081:PR-057": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234."
+    },
+    "GitHub #1325:#1171 src/server/routes/giveAccessRoutes.ts:144 — Removing platform admin only clears the DB row and the app_metadata claim. `requireAdmin` trusts the JWT claim (supabaseAuth.ts:238), and the target's sessions are not re": {
+      "status": "open",
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: still open. serverKit.ts:341 (authenticate) sets admin=true from the token claim alone and reads users.role only when the claim is absent; requireAdmin (serverKit.ts:388) trusts that flag. A removed admin keeps admin rights until the token expires. PR #1339 head 5ff27e79c leaves this code unchanged."
+    },
+    "GitHub #1329:MA4": {
+      "status": "in-progress",
+      "evidence": "Fixed by #1355 (merged 14 Dec, 989a1e945): metadata removed from BATCH_FIELDS and batchWrites re-checks the allowlist; PG tests prove forged metadata → 400, nothing written. Close by ticking MA4 on GitHub #1329."
+    }
+  },
   "mergeIds": {
     "A-103": [
       "docs/COORDINATION.md",

@@ -66,6 +66,19 @@ describe('Reading the question', () => {
     assert.match(String(readQuestion('rent per property', ctx).problem), /none of its values/);
   });
 
+  test('RCC-1: a chart typed "revenue" and "cogs" answers like one typed "income" and "expense" (the P&L\'s own reading)', () => {
+    const typed = [
+      makeChartAccount({ id: 'rev', name: 'Room rentals', type: 'revenue' as ChartAccount['type'] }),
+      makeChartAccount({ id: 'stock', name: 'Stock cost', type: 'cogs' as ChartAccount['type'] }),
+      makeChartAccount({ id: 'fix', name: 'Repairs', type: 'expense' }),
+      makeChartAccount({ id: 'bank', name: 'Bank', type: 'asset', category: 'Cash' }),
+    ];
+    const earned = readQuestion('income in 2026', { ...ctx, accounts: typed });
+    assert.equal(earned.problem, null, 'it used to say "Name an account": nothing was typed "income"');
+    assert.deepEqual(earned.filter?.accountIds, ['rev']);
+    assert.deepEqual(readQuestion('what did we spend in 2026', { ...ctx, accounts: typed }).filter?.accountIds.sort(), ['fix', 'stock'], 'cost of sales is spending too');
+  });
+
   test('A-283: "excluding / except / other than / without X" leaves X (and its sub-accounts) out, and says so', () => {
     const r = readQuestion('Utilities and rent excluding water in 2026', ctx);
     assert.deepEqual(r.filter?.accountIds.sort(), ['elec', 'rent', 'util']);
@@ -97,6 +110,46 @@ describe('Reading the question', () => {
     const mixed = [...vat, makeChartAccount({ id: 'ship', name: 'Shipping costs', type: 'expense' }), makeChartAccount({ id: 'rent2', name: 'Rent', type: 'expense' })];
     const rev = readQuestion('Revenue excluding Shipping costs in 2026', { ...ctx, accounts: mixed });
     assert.deepEqual([rev.sense, rev.filter?.accountIds.sort()], ['earned', ['svc', 'sxv']]);
+  });
+
+  test('RCC-1: every label named is read — intersections, exclusions, values beneath; two values of one label are asked about', () => {
+    const dims: DimensionDefinition[] = [{ id: 'property', name: 'Property' }, { id: 'project', name: 'Project' }];
+    const tree: DimensionNode[] = [
+      { id: 'NORTH', dimensionId: 'property', description: 'North region' },
+      { id: 'H1', dimensionId: 'property', description: 'House 1', parentId: 'NORTH' },
+      { id: 'H2', dimensionId: 'property', description: 'House 2', parentId: 'NORTH' },
+      { id: 'ROOF', dimensionId: 'project', description: 'Roof job' },
+    ];
+    const c = { ...ctx, dimensions: dims, nodes: tree };
+    // two labels must both hold: before, only the first value matched was read
+    const both = readQuestion('Repairs... rent for House 1 on the Roof job in 2026', c);
+    assert.equal(both.problem, null);
+    assert.equal(both.filter?.labels, 'property=H1;project=ROOF');
+    assert.equal(both.filter?.label, undefined, 'never one of them alone');
+    assert.equal(both.understood.label, 'Property = House 1 and Project = Roof job');
+    // two values of one label: "together" or "each" are different totals, so it asks and computes nothing
+    const two = readQuestion('rent for House 1 and House 2 in 2026', c);
+    assert.equal(two.filter, null);
+    assert.match(String(two.problem), /House 1 and House 2 .*add them together, or give each on its own\?/);
+    // a value after "excluding" is left out, not included
+    const minus = readQuestion('rent on the Roof job excluding House 2 in 2026', c);
+    assert.equal(minus.filter?.labels, 'project=ROOF;property!=H2');
+    assert.match(String(minus.understood.label), /Property ≠ House 2/);
+    // Codex P2 on #1349: an account left out does not carry the cut onto a value named after it — "Utilities
+    // excluding Water at House 1" was read as property!=H1 (every house but House 1). It is asked, not guessed.
+    const mixed = readQuestion('Utilities excluding Water at House 1 in 2026', { ...c, accounts });
+    assert.equal(mixed.filter, null, 'no total for a guessed reading');
+    assert.match(String(mixed.problem), /"House 1" comes after "excluding".*left out, or is the question only about House 1\?/);
+    assert.equal(readQuestion('Utilities at House 1 excluding Water in 2026', { ...c, accounts }).filter?.label?.value, 'H1', 'named before the cut, House 1 is where it is asked');
+    // values listed right after the cut are all left out
+    assert.equal(readQuestion('rent on the Roof job excluding House 1 and House 2 in 2026', c).filter?.labels, 'project=ROOF;property!=H1|H2');
+    // a value with values beneath it takes them in, and says how many
+    const region = readQuestion('rent in North region in 2026', c);
+    assert.equal(region.filter?.labels, 'property=NORTH*');
+    assert.match(String(region.understood.label), /with the 2 values beneath it/);
+    // one plain value keeps the one-label form (the screen's selector)
+    assert.deepEqual(readQuestion('rent for House 1 in 2026', c).filter?.label, { dimensionId: 'property', value: 'H1' });
+    assert.equal(readQuestion('rent for House 1 in 2026', c).filter?.labels, undefined);
   });
 
   test('periods, in the fiscal year when it starts later; none named is this year so far, and said', () => {

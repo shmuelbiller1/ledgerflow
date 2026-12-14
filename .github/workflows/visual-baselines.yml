@@ -37,7 +37,7 @@ jobs:
       - run: npm ci --ignore-scripts
         env:
           HUSKY: 0
-      - run: node_modules/.bin/playwright install --with-deps chromium
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources && node_modules/.bin/playwright install --with-deps chromium
       - name: Generate candidate reference images
         env:
           # Read in the shell, never interpolated into the script text: the spec wraps this line in

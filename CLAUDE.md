@@ -17,6 +17,8 @@ after the review queue is clear.
 latest `main` (a force-with-lease push is fine when the branch holds only merged work), so old commits never cause
 conflicts. If your setup cannot do that, carry on as before: this never blocks you.
 
+**The owner does not review every PR (owner, 14 Dec).** Big PRs are fine. AI #1 does the full check of every PR itself, and tells the owner only about PRs that touch money, currency, security, access, billing or quotas, with a short plain summary of what was checked and what needs their eye. Everything else AI #1 merges on its own review.
+
 **Before any merge, review it yourself (owner, 13 Dec).** Green CI, no bot comments and no open threads are not
 enough: read the diff, check the risky parts (money and currency, dates, security, concurrency, migrations), run
 anything suspicious, and leave a review comment with what you checked and found. Count open threads from the

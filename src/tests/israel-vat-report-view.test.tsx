@@ -11,7 +11,7 @@ import {
   ilVatReportCsvHeaders,
   ilVatReportCsvRows,
 } from '../lib/ilVatReportCsv';
-import { csvMoney, toCsv } from '../lib/csvExport';
+import { csvMoney, labelFilterCsvRows, toCsv } from '../lib/csvExport';
 import { taxCapabilityCsvValue } from '../lib/tax/capability';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
@@ -365,6 +365,20 @@ describe('C-40: Israel VAT Report View (IsraelVatReportView)', () => {
       await act(async () => {
         assert.deepEqual(Buffer.from(await downloadedBlob.arrayBuffer()), Buffer.from('\uFEFF' + toCsv([...IL_VAT_REPORT_CSV_HEADERS, 'Capability'], ilVatReportCsvRows(report).map(row => [...row, taxCapabilityCsvValue('israel-vat-report')]))));
         await new Promise(resolve => setTimeout(resolve, 0));
+      });
+      // RCC-1: while the return is one label's documents, the file ends with the registry's "Label filter" row
+      const width = IL_VAT_REPORT_CSV_HEADERS.length + 1;
+      const filterRow = labelFilterCsvRows(width, { dimensionId: 'location', value: 'Tel Aviv' }, [{ id: 'location', name: 'Location' }]);
+      rerender(<IsraelVatReportPanel {...props} labelFilterRows={filterRow} />);
+      blob = undefined;
+      fireEvent.click(exportButton);
+      assert.ok(blob);
+      const filteredBlob: Blob = blob;
+      await act(async () => {
+        const text = Buffer.from(await filteredBlob.arrayBuffer()).toString('utf8');
+        assert.equal(text, '\uFEFF' + toCsv([...IL_VAT_REPORT_CSV_HEADERS, 'Capability'], [...ilVatReportCsvRows(report).map(row => [...row, taxCapabilityCsvValue('israel-vat-report')]), ...filterRow]));
+        assert.match(text.split('\r\n').at(-1)!, /^"Label filter","Location is Tel Aviv"(,"")+$/);
+        assert.equal(filterRow[0].length, width, 'one cell per column');
       });
     } finally {
       URL.createObjectURL = originalCreateObjectURL;

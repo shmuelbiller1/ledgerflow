@@ -27,7 +27,7 @@ import type {
   StatementKind,
   StatementRow,
 } from "../../lib/reportColumns";
-import { downloadCsv } from "../../lib/csvExport";
+import { downloadCsv, labelFilterCsvRows } from "../../lib/csvExport";
 import { isPostable, isTransactionInDateRange } from "../../lib/txFilters";
 import {
   ACCOUNT_GROUP_INDENT_PX,
@@ -37,6 +37,7 @@ import {
 import { movePeriod, readPeriodLayout, savePeriodLayout, validPeriodLayout, visiblePeriods, type ReportPeriodLayout } from "../../lib/reportPeriodLayout";
 import { GroupedRowTable } from "../ui/RowTable";
 import { AccountGroupToggle } from "./AccountGroupControls";
+import { formatLabelExpression, singleLabelExpression } from "../../lib/labelExpression";
 
 interface StatementColumnsProps {
   kind: StatementKind;
@@ -93,6 +94,7 @@ export function StatementColumns(props: StatementColumnsProps) {
   const reportDates = useReportDates();
   const reportText = useReportText();
   const currency = useAuthStore(state => state.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceDimensions = useAuthStore(state => state.getCurrentWorkspace()?.dimensions);
   const formId = useId();
   // K-14: a group starts open, so a report with groups shows every account it showed before.
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(
@@ -118,6 +120,11 @@ export function StatementColumns(props: StatementColumnsProps) {
         : [],
     [compare, compareStartDate, compareEndDate, mode, fiscalStart],
   );
+  // RCC-1: the server's columns follow the same label filter as the transactions passed in (and as the total)
+  const labelsText = useMemo(() => {
+    const expr = singleLabelExpression(props.labelFilter);
+    return expr ? formatLabelExpression(expr) : "";
+  }, [props.labelFilter]);
   const report = useStatementColumns(
     kind,
     accounts,
@@ -126,6 +133,7 @@ export function StatementColumns(props: StatementColumnsProps) {
     previousPeriods,
     mode !== "total",
     currency,
+    labelsText,
   );
   const columns = useMemo(
     () =>
@@ -204,9 +212,10 @@ export function StatementColumns(props: StatementColumnsProps) {
   const exportCsv = () => {
     try {
       const csv = statementColumnCsv(visibleRows, displayedColumns, showPercent, compare, accounts, compareLabel, currency);
+      // RCC-1: the columns follow the label filter, and the file says so (never read as the whole company's)
       downloadCsv(
         `${kind === "pl" ? "Profit_and_Loss" : "Balance_Sheet"}_${startDate}_${endDate}_${mode}.csv`,
-        csv.headers, csv.rows,
+        csv.headers, [...csv.rows, ...labelFilterCsvRows(csv.headers.length, props.labelFilter, workspaceDimensions || [])],
       );
     } catch {
       toast.error(reportText('r.report-csv-unavailable', 'CSV could not be created. Check the book currency and report amounts.'));
@@ -246,7 +255,7 @@ export function StatementColumns(props: StatementColumnsProps) {
           type="button"
           onClick={exportCsv}
           disabled={
-            columns.length === 0 || report.loading || (truncated && !complete)
+            columns.length === 0 || report.loading || (truncated && !complete) || Boolean(report.refusal)
           }
           className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50"
         >
@@ -273,7 +282,8 @@ export function StatementColumns(props: StatementColumnsProps) {
           <button type="button" className="min-h-11 px-3 border rounded" onClick={() => updateLayout(validPeriodLayout(null, ids))}>Reset period columns</button>
         </fieldset>
       </details>}
-      {active && (
+      {active && report.refusal && <p role="alert" data-testid="statement-columns-refusal" className="text-sm">{report.refusal}</p>}
+      {active && !report.refusal && (
         <>
           <p className="text-xs text-[var(--muted)]">
             {/* H-8 (AI #10): the reader's date format, not the stored ISO string */}

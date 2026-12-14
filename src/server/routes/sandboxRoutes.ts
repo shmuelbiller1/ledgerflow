@@ -271,8 +271,9 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
       case 'ask_books': {
         const { question, reading, today } = await readBooksQuestion(books, workspaceId, workspace, input);
         if (!reading.filter) return ok({ question, today, reading, answer: null });
-        const { accountIds, startDate, endDate, label } = reading.filter;
-        const body = { workspaceId, accountIds, startDate, endDate, ...(label ? { labelDimension: label.dimensionId, labelValue: label.value } : {}) };
+        const { accountIds, startDate, endDate, label, labels } = reading.filter;
+        // RCC-1: every label the question named, as one filter (askBooks.ts `labels`), or its one plain value
+        const body = { workspaceId, accountIds, startDate, endDate, ...(labels ? { labels } : label ? { labelDimension: label.dimensionId, labelValue: label.value } : {}) };
         const explained = await captured(routers().reports, req, res, 'POST', '/explain', body);
         const explanation = explained.body as { totalCents?: number } | undefined;
         return typeof explanation?.totalCents === 'number'
