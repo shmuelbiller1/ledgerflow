@@ -677,6 +677,55 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
     assert.equal(bypassed?.credits?.unlimited, true, 'an active bypass is still unlimited');
   });
 
+  it('the daily expiry job fails loudly when a due grant cannot be ended', async () => {
+    const { runDailyPlatformGrantExpiry } = await import('../server/services/platformGrantService');
+    const tag2 = crypto.randomBytes(3).toString('hex');
+    const wsF = `ws_cronfail_${tag2}`;
+    const gF = `pg_cronfail_${tag2}`;
+    const ownerF = crypto.randomUUID();
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
+       values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb)`,
+      [ownerF, `cronfail.${tag2}@example.test`]);
+    await db.collection('users').doc(ownerF).set({
+      uid: ownerF, email: `cronfail.${tag2}@example.test`, role: 'client',
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    });
+    // a due grant whose end transaction fails transiently — the sweep reports it in `failed`
+    await db.collection('platformGrants').doc(gF).set({
+      workspaceId: wsF, uid: ownerF, scope: 'billing-bypass', status: 'active',
+      reason: 'review', durationDays: 1,
+      expiresAt: new Date(Date.now() - 60_000).toISOString(),
+      createdBy: ownerF, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    });
+    const { getDb } = await import('../server/db/firestore');
+    const realDb = getDb();
+    const realRun = realDb.runTransaction.bind(realDb);
+    let first = true;
+    (realDb as unknown as { runTransaction: unknown }).runTransaction = async (fn: unknown) => {
+      if (first) {
+        first = false;
+        throw new Error('transient transaction failure');
+      }
+      return realRun(fn as Parameters<typeof realRun>[0]);
+    };
+    try {
+      await assert.rejects(
+        () => runDailyPlatformGrantExpiry(),
+        /failed/i,
+        'the cron job must throw instead of reporting success while a due grant survived',
+      );
+      assert.equal(first, false, 'the failure came from the due grant’s end transaction');
+    } finally {
+      (realDb as unknown as { runTransaction: unknown }).runTransaction = realRun;
+      await db.collection('platformGrants').doc(gF).delete();
+      await db.collection('users').doc(ownerF).delete();
+      await db.pool.query('delete from auth.sessions where user_id = $1::uuid', [ownerF]);
+      await db.pool.query('delete from auth.users where id = $1::uuid', [ownerF]);
+      await db.pool.query(`delete from public."auditLogs" where workspace_id in ('system', $1)`, [wsF]);
+    }
+  });
+
   it('B3: the grant list orders by grant time before the page limit', async () => {
     const rows = await listPlatformGrants(db);
     assert.ok(rows.length >= 1, 'the fixture grants exist');
