@@ -25,7 +25,11 @@ as $$
     else exists (
       select 1
       from auth.users u
-      where u.id = public.lf_uid()::uuid
+      -- the uuid cast sits inside a CASE (same pattern as private.lf_mfa_ok): a non-uuid subject
+      -- must become NULL, never an error, even where the planner hoists the expression out of the
+      -- CASE arm it belongs to
+      where u.id = (case when public.lf_uid() ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                         then public.lf_uid() end)::uuid
         and u.deleted_at is null
         and (u.banned_until is null or u.banned_until <= now())
         and not exists (
