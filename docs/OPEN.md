@@ -46,7 +46,7 @@ Severity coverage of those 963: **556 carry no severity** (no source states a gr
 
 **Code check — read against the actual code, not just the citation:** 212 of 212 open rows that cite code have been read (on 2026-12-14): 166 still open in the code, 46 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 751 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
-How bad the 166 code-verified-still-open rows are, judged from the code: 1 P2 · 114 P3 · 51 none.
+How bad the 166 code-verified-still-open rows are, judged from the code: 51 none · 1 P2 · 114 P3.
 
 Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the files that share these IDs, so they stay separate instead of merging by guess. Add the files to mergeIds in docs/open-registry-overrides.json once the identity is confirmed.
 
