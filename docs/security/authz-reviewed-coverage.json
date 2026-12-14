@@ -25036,7 +25036,7 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get [\"/profit-and-loss\", \"/pl\"]#1",
-      "fingerprint": "4d02329ebeb1a80b0c45e25c0eace9875d00454109b0c1ccf70bbc09a7510eca",
+      "fingerprint": "022c36e0ecabc8bba327c97a92e672679a6045b4c3211078a4bd73dad337fd73",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -25055,9 +25055,9 @@
         "src/tests/af007-report-cache-bound.test.ts",
         "src/tests/rcc1-report-consumer-contract.test.tsx"
       ],
-      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract.",
-      "reviewedAtRevision": "d4a322ef84f3e5394b0b1708db5c9764ac333ff7",
-      "reviewedFingerprint": "4d02329ebeb1a80b0c45e25c0eace9875d00454109b0c1ccf70bbc09a7510eca",
+      "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads. RCC-1: label filters are resolved only after authorizeWorkspace (getReportContext or scope.authorize); signed-out 401, a stranger and other books 403, viewer reads, verified on both mounts in rcc1-report-consumer-contract. Re-reviewed at 3e9a14bfa (Codex P2 on #1349): on cash basis the settled entries are limited to the reported period (profitAndLossPeriodEntries) before the label filter is checked, so an older entry's ambiguous label no longer refuses the period; authorizeWorkspace still runs first and getReportContext before any label resolution or scoping, and the signed-out/stranger/other-books/viewer matrix in rcc1-report-consumer-contract still passes on both mounts.",
+      "reviewedAtRevision": "3e9a14bfac55ed3fcf0575a4bb4c6cd86ebdeaa9",
+      "reviewedFingerprint": "022c36e0ecabc8bba327c97a92e672679a6045b4c3211078a4bd73dad337fd73",
       "reviewedPolicy": "route-unreviewed"
     },
     {
