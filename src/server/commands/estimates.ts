@@ -391,7 +391,9 @@ function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'work
       const got = actual[i] as Record<string, unknown>;
       // exactly the line the converter derives from the quote: the same fields, the same values —
       // a smuggled tax rate, account, item, cost snapshot or dimension is a line the quote never wrote
-      const same = Object.keys(want).sort().join(',') === Object.keys(got).sort().join(',')
+      const sameKeys = Object.keys(want).length === Object.keys(got).length
+        && Object.keys(want).every(key => Object.hasOwn(got, key));
+      const same = sameKeys
         && Object.keys(want).every(key => typeof want[key] === 'number'
           ? Number(got[key]) === want[key]
           : String(got[key] ?? '') === String(want[key] ?? ''));
