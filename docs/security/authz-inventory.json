@@ -1762,7 +1762,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "33f2e996590452dd5e4990f2760acddf49f26fdb",
+  "sourceRevision": "cd25a6162384427765fcd66fa977a31506f90bd9",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -52824,7 +52824,7 @@
       "source": "supabase/migrations/20261211020000_suspension_rls_boundary.sql",
       "line": 18,
       "operation": "private.lf_active_user",
-      "fingerprint": "7e9e6871a2decec784f4f6dcf372d953003ad54ab51fff69f6e0e1c7a48c59d3",
+      "fingerprint": "5d1cc8f53fa03397cdf41592c4ff873e91d743dca9fc81e4af0d1f54c36127bd",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,
@@ -52837,7 +52837,7 @@
       "id": "sql-function-definition:supabase/migrations/20261211020000_suspension_rls_boundary.sql:private.lf_mfa_ok#1",
       "kind": "sql-function-definition",
       "source": "supabase/migrations/20261211020000_suspension_rls_boundary.sql",
-      "line": 77,
+      "line": 81,
       "operation": "private.lf_mfa_ok",
       "fingerprint": "89b1d814c58125415ca5ebd01323c08ad7e8a852da86c84ef7a83b482eb144c2",
       "policy": "sql-unreviewed",
@@ -52852,7 +52852,7 @@
       "id": "sql-function-definition:supabase/migrations/20261211020000_suspension_rls_boundary.sql:private.lf_ws_role#1",
       "kind": "sql-function-definition",
       "source": "supabase/migrations/20261211020000_suspension_rls_boundary.sql",
-      "line": 54,
+      "line": 58,
       "operation": "private.lf_ws_role",
       "fingerprint": "ffad7fdc8698b7ab90ca43b524b73e63d34828bdbb48737a540f6315781c15ae",
       "policy": "sql-unreviewed",
@@ -52867,7 +52867,7 @@
       "id": "sql-function-definition:supabase/migrations/20261211020000_suspension_rls_boundary.sql:public.lf_is_member#1",
       "kind": "sql-function-definition",
       "source": "supabase/migrations/20261211020000_suspension_rls_boundary.sql",
-      "line": 46,
+      "line": 50,
       "operation": "public.lf_is_member",
       "fingerprint": "b88c66230e2ce868b1338431f7c2a49976024c9c27c198c73a77f941185e98bd",
       "policy": "sql-unreviewed",
@@ -52882,7 +52882,7 @@
       "id": "sql-function-definition:supabase/migrations/20261211020000_suspension_rls_boundary.sql:public.lf_is_platform_admin#1",
       "kind": "sql-function-definition",
       "source": "supabase/migrations/20261211020000_suspension_rls_boundary.sql",
-      "line": 69,
+      "line": 73,
       "operation": "public.lf_is_platform_admin",
       "fingerprint": "cc8307fbf5754d7c2b1a1e9bd37534c8ef7b9e0e2615a11617029d2c8ba5ed5e",
       "policy": "sql-unreviewed",
