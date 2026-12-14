@@ -15,6 +15,7 @@ import { printElementById } from '../../lib/printRoot';
 import { useReportDates } from '../reporting/useReportDates';
 import { useReportLabelFilter } from '../reporting/ReportLabelFilter';
 import { LabelExpressionError, resolveLabelExpression, scopeTransactionsToExpression, singleLabelExpression } from '../../lib/labelExpression';
+import { isTransactionInDateRange } from '../../lib/txFilters';
 import { useReportText } from '../reporting/useReportText';
 
 function keyedLedgerEntries(entries: ReturnType<typeof computeGeneralLedger>['accounts'][number]['entries']) {
@@ -166,12 +167,15 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
     const expr = capped ? null : singleLabelExpression(labelFilter);
     if (!expr) return null;
     try {
-      return { transactions: scopeTransactionsToExpression(allTransactions || [], resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [], homeCurrency: booksCurrency })) };
+      // entries up to the end date (earlier ones make the opening balance), as the server's ledger loads them: a later
+      // entry cannot change this ledger, so its label is not checked (Codex P2 on #1349: an April "Twin" refused March)
+      const through = (allTransactions || []).filter(t => !endDate || isTransactionInDateRange(t, undefined, endDate));
+      return { transactions: scopeTransactionsToExpression(through, resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [], homeCurrency: booksCurrency })) };
     } catch (err) {
       if (err instanceof LabelExpressionError) return { refusal: err.message };
       throw err;
     }
-  }, [capped, labelFilter, allTransactions, labelDimensions, nodes, booksCurrency]);
+  }, [capped, labelFilter, allTransactions, labelDimensions, nodes, booksCurrency, endDate]);
   const labelRefusal = labelScope?.refusal;
   const ledger = useMemo(() => (labelScope
     // the chart's opening balance belongs to the whole company, not to one label: it is left out here

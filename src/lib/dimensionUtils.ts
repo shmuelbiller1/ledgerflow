@@ -148,8 +148,21 @@ export function getLineDimension(
   dimensionId: string,
   nodes?: DimensionNode[]
 ): string {
+  const rawVal = storedLineDimension(line, tx, dimensionId) ?? 'Unassigned';
+  if (nodes && rawVal && rawVal !== 'Unassigned') {
+    return resolveDimensionLabel(nodes, dimensionId, rawVal);
+  }
+  return rawVal;
+}
+
+/**
+ * The value a line (or its entry) stores for a label, or null when it stores none. getLineDimension shows a missing
+ * value as "Unassigned"; this keeps the two apart, so a real value whose id is "Unassigned" is not taken for a line
+ * without one (Codex on #1349).
+ */
+export function storedLineDimension(line: TransactionLine, tx: Transaction | undefined, dimensionId: string): string | null {
   const normDim = (dimensionId || '').normalize('NFC').toLowerCase().trim();
-  let rawVal = 'Unassigned';
+  let rawVal: string | null = null;
 
   // 1. Check line.dimensions map
   if (line.dimensions && Object.hasOwn(line.dimensions, normDim) && line.dimensions[normDim]) {
@@ -179,7 +192,7 @@ export function getLineDimension(
       }
     }
 
-    if (rawVal === 'Unassigned') {
+    if (rawVal === null || rawVal === 'Unassigned') {
       // 4. Transaction-level dimensions & legacy aliases
       if (tx?.dimensions && Object.hasOwn(tx.dimensions, normDim) && tx.dimensions[normDim]) {
         rawVal = tx.dimensions[normDim];
@@ -191,10 +204,7 @@ export function getLineDimension(
     }
   }
 
-  if (nodes && rawVal && rawVal !== 'Unassigned') {
-    return resolveDimensionLabel(nodes, dimensionId, rawVal);
-  }
-
+  // an empty tag value (`project:`) stays '' as getLineDimension always gave it
   return rawVal;
 }
 
@@ -669,6 +679,22 @@ export function labelValueNodes(raw: string, dimensionId: string, nodes: readonl
   const byId = own.find(node => normalize(node.id) === key) || null;
   const byName = byId ? [] : own.filter(node => [node.description, ...(node.aliases || [])].some(label => typeof label === 'string' && normalize(label) === key));
   return { byId, byName: byName.filter((node, i) => byName.findIndex(other => other.id === node.id) === i) };
+}
+
+/**
+ * The values a stored or typed label value could mean when it is a name two or more of them share (one's description
+ * is another's alias) and no value has it as its id — or its root, for a path value (`Twin/Unit`). Empty when it means
+ * one value or none. Budgets (budgetByLabel.ts) and label filters (labelExpression.ts) refuse such a name.
+ */
+export function valuesSharingName(raw: string, dimensionId: string, nodes: readonly DimensionNode[] = []): DimensionNode[] {
+  const target = raw.trim();
+  const exact = labelValueNodes(target, dimensionId, nodes);
+  if (exact.byId || exact.byName.length === 1) return [];
+  if (exact.byName.length > 1) return exact.byName;
+  const [root, ...suffix] = target.split('/');
+  if (!suffix.length) return [];
+  const rooted = labelValueNodes(root, dimensionId, nodes);
+  return !rooted.byId && rooted.byName.length > 1 ? rooted.byName : [];
 }
 
 /** AU-2: does this line carry `filter.value` for `filter.dimensionId` (by id, name or alias)? */

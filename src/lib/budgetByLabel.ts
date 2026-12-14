@@ -5,7 +5,7 @@
  * budget once per month, a quarterly one a third per month, a yearly one a twelfth per month).
  */
 import type { Budget, ChartAccount, DimensionNode } from '../types';
-import { labelValueNodes, stableLabelValue } from './dimensionUtils';
+import { stableLabelValue, valuesSharingName } from './dimensionUtils';
 import { isIncomeAccount } from './accountUtils';
 
 export interface BudgetLabel { dimensionId: string; value: string }
@@ -24,21 +24,6 @@ export function monthsCovered(start: string, end: string): number {
 }
 
 const PER_MONTH: Record<string, number> = { monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
-
-/**
- * The values a stored or shown label value could mean when it is a name two or more of them share (P1's description
- * is P3's alias) and no value has it as its id — or its root, for a path value. Empty when it means one value or none.
- */
-export function valuesSharingName(raw: string, dimensionId: string, nodes: readonly DimensionNode[] = []): DimensionNode[] {
-  const target = raw.trim();
-  const exact = labelValueNodes(target, dimensionId, nodes);
-  if (exact.byId || exact.byName.length === 1) return [];
-  if (exact.byName.length > 1) return exact.byName;
-  const [root, ...suffix] = target.split('/');
-  if (!suffix.length) return [];
-  const rooted = labelValueNodes(root, dimensionId, nodes);
-  return !rooted.byId && rooted.byName.length > 1 ? rooted.byName : [];
-}
 
 /**
  * The one value a budget's label means, as a comparable key — or null when it is a shared name. Then the budget is

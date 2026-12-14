@@ -20,7 +20,7 @@
  * nothing to expand from, or a form a report has declared it cannot honour.
  */
 import type { DimensionNode, Transaction, TransactionLine } from '../types';
-import { getLineDimension, labelValueNodes, stableLabelValue } from './dimensionUtils';
+import { stableLabelValue, storedLineDimension, valuesSharingName } from './dimensionUtils';
 import { isPostable, lineAmount } from './txFilters';
 import { lineAllocationParts } from './labelShares';
 import { descendants } from './labelTree';
@@ -187,8 +187,9 @@ const norm = (s: string) => s.normalize('NFC').toLowerCase().trim();
  * figures into it, or merge both (Codex on #1349).
  */
 function stableFilterValue(raw: string, dimensionId: string, dimensionName: string, own: readonly DimensionNode[], whose: 'filter' | 'line'): string {
-  const { byId, byName } = labelValueNodes(raw, dimensionId, own);
-  if (byId) return byId.id;
+  // the whole value, or a path's root (`Twin/Unit` with two values named Twin: Codex P1 on #1349 — the path fallback
+  // took the first, so P2's unit counted as P1's)
+  const byName = valuesSharingName(raw, dimensionId, own);
   if (byName.length > 1) {
     const named = byName.map(n => `${n.description || n.id} [${n.id}]`).join(', ');
     throw new LabelExpressionError('LABEL_AMBIGUOUS', whose === 'filter'
@@ -276,9 +277,12 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
 
 /** A line's value for a label, compared NFC-lowercased by node id ('' when it has none). */
 function valueKey(line: TransactionLine, tx: Transaction | undefined, dimensionId: string, nodes: readonly DimensionNode[]): string {
-  const raw = getLineDimension(line, tx, dimensionId);
-  if (!raw || raw === 'Unassigned') return '';
-  return norm(stableFilterValue(raw, dimensionId, dimensionId, nodes.filter(n => norm(n.dimensionId) === norm(dimensionId)), 'line'));
+  // what the line stores, not getLineDimension's display ("Unassigned" for nothing): a real value whose id is
+  // "Unassigned" is that value, as resolution treats it (Codex P2 on #1349: its lines were read as unlabelled)
+  const raw = storedLineDimension(line, tx, dimensionId);
+  const own = nodes.filter(n => norm(n.dimensionId) === norm(dimensionId));
+  if (!raw || (raw === LABEL_UNASSIGNED && !own.some(n => n.id === LABEL_UNASSIGNED))) return '';
+  return norm(stableFilterValue(raw, dimensionId, dimensionId, own, 'line'));
 }
 
 /** Does this line (or allocation part) meet every clause? */

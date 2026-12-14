@@ -100,6 +100,8 @@ export function readPeriod(text: string, today: string, fiscalYearStartMonth = 1
 }
 
 /** Words that may join the values an exclusion lists ("excluding House 2 and House 3"); anything else ends the list. */
+/** "or" between two labels' values (English and Hebrew): either one, which a label filter cannot say. */
+const OR_WORDS = new Set(['or', 'either', 'או']);
 const EXCLUSION_LIST_WORDS = new Set(['and', 'or', 'nor', 'the', 'both', 'either', 'או', 'ו']);
 const EXCLUDING = /\s(?:excluding|exclude|except(?: for)?|other than|without|apart from|but not|not counting|minus|ללא|בלי|למעט)\s/;
 // Hebrew words are whole words between spaces (\b only knows Latin letters)
@@ -133,12 +135,12 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
     const m = EXCLUDING.exec(maskedQ);
     return m ? { at: m.index, end: m.index + m[0].length, word: m[0].trim() } : null;
   })();
-  const hits: Array<{ node: DimensionNode; exclude: boolean; at: number }> = [];
+  const hits: Array<{ node: DimensionNode; exclude: boolean; at: number; len: number }> = [];
   let left = ` ${q} `;
   for (const c of candidates) {
     const at = left.indexOf(` ${c.say} `);
     if (at < 0 || hits.some(h => h.node === c.node)) continue;
-    hits.push({ node: c.node, exclude: cutAt !== null && at >= cutAt.at, at });
+    hits.push({ node: c.node, exclude: cutAt !== null && at >= cutAt.at, at, len: c.say.length });
     left = `${left.slice(0, at)} ${' '.repeat(c.say.length)} ${left.slice(at + c.say.length + 2)}`;
   }
   // in the order the question names them, so the same question always gives the same filter
@@ -159,7 +161,15 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
       byDim.set(h.node.dimensionId, g);
     }
     const clash = [...byDim.entries()].find(([, g]) => g.include.length > 1);
-    if (strayAfterCut && cutAt) {
+    // Codex P2 on #1349: "House 1 or Roof job" joins two labels with "or": either one. A filter can only say both
+    // (an entry carrying each), so it is asked, never answered as "and" (that gave 2,000 for 12,000)
+    const includedHits = hits.filter(h => !h.exclude);
+    const eitherOr = includedHits.findIndex((h, i) => i > 0 && h.node.dimensionId !== includedHits[i - 1].node.dimensionId
+      && ` ${q} `.slice(includedHits[i - 1].at + includedHits[i - 1].len + 2, h.at).split(/[\s,]+/).some(w => OR_WORDS.has(w)));
+    if (eitherOr > 0) {
+      const [a, b] = [includedHits[eitherOr - 1].node, includedHits[eitherOr].node];
+      labelProblem = `You asked about ${say(a)} or ${say(b)}, which are different labels (${dimName(a.dimensionId)} and ${dimName(b.dimensionId)}). Do you mean only entries that are both, or everything for either one? Ask again with "and" for entries that are both, or ask about each on its own.`;
+    } else if (strayAfterCut && cutAt) {
       const v = say(strayAfterCut.node);
       labelProblem = `"${v}" comes after "${cutAt.word}" and other words. Should ${v} be left out, or is the question only about ${v}? Ask again with ${v} before "${cutAt.word}", or say which.`;
     } else if (clash) {
