@@ -74,5 +74,13 @@ test('the intercompany guide describes the audit chain as tamper evidence, the w
   assert.equal(verifyAuditHashChain([chain[0], { ...chain[1], action: 'edited' }, chain[2]]).valid, false, 'an edited record fails');
   assert.equal(verifyAuditHashChain([chain[0], chain[2]]).valid, false, 'a gap between present records fails');
   assert.equal(verifyAuditHashChain(chain.slice(0, 2)).valid, true, 'records cut from the end still verify');
+  assert.equal(verifyAuditHashChain(chain.slice(1)).valid, true, 'records cut from the start still verify');
+  assert.match(guide, /cut from either end/);
   assert.equal(verifyAuditHashChain([]).valid, true, 'an empty log verifies');
+  // review on #1346: a kept head hash anchors history up to its record, not after it; the hash covers some fields only
+  assert.doesNotMatch(guide, /shows nothing after it was cut/);
+  assert.match(guide, /nothing up to that record was changed, removed or rewritten; it says nothing about records after it/);
+  assert.equal(chain.slice(0, 2)[1].entryHash, chain[1].entryHash, 'cutting record 3 leaves record 2 and its hash as they were');
+  assert.match(guide, /fields outside the hash such as the email, can change without a failure/);
+  assert.equal(verifyAuditHashChain(chain.map((r, i) => (i === 1 ? { ...r, userEmail: 'other@example.test' } : r))).valid, true, 'the email is not hashed');
 });

@@ -12,7 +12,20 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-10 (ARCH-1 step 2 closed as not practical; G-17 migration still waiting for the database connector).
+Last updated: 2026-12-14 (two API-quota decisions for PR #1340).
+
+## 14 Dec — API monthly quota (PR #1340, AI #3): two decisions — PR #1340 waits for you
+
+PR #1340 makes the monthly API quota safe under concurrent saves (AI #1 checked this: 10 out of 10 runs on real
+PostgreSQL). Quota units are billing policy, so they are not guessed (AGENTS.md): **#1340 is not merged until you answer.**
+Other work continues. Details are in `docs/runbooks/quota-units.md` on that branch.
+
+1. **What one metered entry costs against the limit.** The setting `apiQuotaMonthlyLimitCents` is stored in cents.
+   The PR proposes **one entry = $1 (100 cents)**, which is how it behaves today. Say "quota $1" to accept it, or
+   "quota 1 cent" if one entry should count as one cent.
+2. **The month it goes live.** The meter starts at zero when it is deployed and does not guess earlier usage.
+   The PR proposes **no back-fill**. Say "quota no seed" to accept it, or "quota seed" if a tenant's count for that
+   month should be filled in once from a checked count.
 
 ## 10 Dec — PQ-3: please look at a day of production logs (I can't reach them)
 

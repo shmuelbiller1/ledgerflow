@@ -259,7 +259,7 @@ export default function SecuritySettings() {
           </div>
           <div>
             <h2 className="text-2xl font-black text-[var(--text)] uppercase tracking-wider">Fiscal Period Locking</h2>
-            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">Immutable Ledger Storage Compliance</p>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">Closed dates are changed only with an override</p>
           </div>
         </div>
 

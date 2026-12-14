@@ -47,12 +47,20 @@ Each entry has two lines:
      both currencies, and verify shows it on each pair.
    - Pairing does not use the hash, and verify does not recompute it. Two entries with different hashes still pair,
      so the hash is neither the pairing key nor a tamper seal.
-   - The audit trail's hash chain does not cover this either. It is **tamper evidence** for the audit records it is
-     given: an edited record, or a gap in the sequence between records that are present, fails verification. It is
-     not proof that the history is complete. `verifyAuditHashChain` (`src/lib/auditHashChain.ts`) accepts an empty
-     log, and records cut from the end (or the whole log) leave a shorter chain that still verifies. Only a head
-     hash kept somewhere the books cannot rewrite would show that, and none is kept. The chain also does not compare
-     audit records with the posted entries, so an entry edited afterwards leaves the chain valid.
+   - The audit trail's hash chain does not cover this either. It is **tamper evidence** for the hash-chained audit
+     records it is given, and only for the fields it hashes (who as a user id, the action, the record touched, the
+     time, the details): an edit to one of those, or a gap in the sequence between records that are present, fails
+     verification. Records from before chaining, and fields outside the hash such as the email, can change without
+     a failure. It is not proof that the history is complete. `verifyAuditHashChain` (`src/lib/auditHashChain.ts`)
+     accepts an empty log, and records cut from either end (or the whole log) leave a shorter chain that still
+     verifies: a slice is checked from its own first record. Over every record of a workspace the chain starts at
+     record 1, so the full check in Settings → Security → Audit evidence pack (and the lender certificate) reports a
+     missing start; nothing can see the newest records removed. Anyone who can write the log can also recompute
+     every hash. A head hash kept somewhere the books cannot rewrite, with its record number, shows that nothing up
+     to that record was changed, removed or rewritten; it says nothing about records after it, which need a newer
+     kept hash. The product does not keep one, but the evidence pack shows the head hash and its record number so
+     an auditor can record it. The chain also does not compare audit records with the posted entries, so an entry
+     edited afterwards leaves the chain valid.
 6. **Period locks apply on both sides.** Inside the commit, each entry's date is checked against its own company's
    lock (`postingLock`), so a closed period in either company refuses the transfer.
 7. **Nothing changes under it.** Both charts and both currencies are read again inside the commit. A change since
