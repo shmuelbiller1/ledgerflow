@@ -58,6 +58,11 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
   const receiptDocumentId = useRef<string | null>(null);
   const receiptDocumentPayload = useRef<Record<string, unknown> | null>(null);
   const billSaveIdentity = useRef<ReceiptSaveIdentity | null>(null);
+  const billDraftForDocument = useRef<((docId: string) => Parameters<ReceiptWrites['saveBill']>[0]) | null>(null);
+  const billSavePayload = useRef<Parameters<ReceiptWrites['saveBill']>[0] | null>(null);
+  const billLinkLabel = useRef('');
+  const loadingPhoto = useRef(false);
+  const [photoLoading, setPhotoLoading] = useState(false);
   const requestClose = () => { if (!savingRef.current) onClose(); };
   const { dialogProps, titleId } = useDialog(requestClose, true);
   // the signed-in person, or the sample company's local editor (the same actor addEntity uses)
@@ -104,32 +109,42 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
   }, [scope, onClose]);
 
   const choose = async (picked: File | undefined) => {
+    if (!picked || loadingPhoto.current || savingRef.current || busy === 'reading' || billSaveIdentity.current) return;
     setError('');
-    if (!picked) return;
     if (!picked.type.startsWith('image/')) { setError('Choose a photo of the receipt.'); return; }
     if (picked.size > MAX_RECEIPT_BYTES) { setError('This photo is larger than 700 KB. Take it again at a lower resolution.'); return; }
-    if (currentPhoto.current !== picked) {
-      // A replacement photo starts a new capture attempt; retries for the current image keep the
-      // same document and bill identities so an uncertain network response cannot duplicate them.
-      receiptDocumentId.current = null;
-      receiptDocumentPayload.current = null;
-      billSaveIdentity.current = null;
-      setRetryingDraft(false);
-    }
+    loadingPhoto.current = true;
+    setPhotoLoading(true);
     currentPhoto.current = picked;
     try {
       const url = await readAsDataUrl(picked);
-      if (currentPhoto.current !== picked) return; // stale: another photo was chosen meanwhile
+      if (!mounted.current || currentPhoto.current !== picked) return;
+      // Only a successfully read replacement becomes the selected photo.
+      receiptDocumentId.current = null;
+      receiptDocumentPayload.current = null;
+      billSaveIdentity.current = null;
+      billDraftForDocument.current = null;
+      billSavePayload.current = null;
+      billLinkLabel.current = '';
+      setRetryingDraft(false);
       setPreview(url);
       setFile(picked);
     } catch (err) {
+      if (!mounted.current || currentPhoto.current !== picked) return;
+      currentPhoto.current = file;
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      // An older FileReader must not unlock Save while a newer one is still loading.
+      if (mounted.current && (currentPhoto.current === picked || currentPhoto.current === file)) {
+        loadingPhoto.current = false;
+        setPhotoLoading(false);
+      }
     }
   };
 
   const readIt = async () => {
     const asked = file;
-    if (!asked) return;
+    if (!asked || loadingPhoto.current || savingRef.current || billSaveIdentity.current) return;
     setBusy('reading');
     setError('');
     try {
@@ -151,15 +166,15 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
 
   const amountCents = parseReceiptAmount(amount, currency);
   const vendor = vendors.find(v => v.id === vendorId);
-  const problem = !file ? 'Take a photo of the receipt first.'
+  const problem = retryingDraft ? null : !file ? 'Take a photo of the receipt first.'
     : amountCents === null ? `Type the amount as a number in ${currency}.`
       : purpose === 'reimbursement'
         ? receiptClaimProblem({ amountCents, receiptDocId: 'pending' })
         : receiptDraftProblem({ vendorId, amountCents, date, receiptDocId: 'pending' });
 
   const save = async () => {
-    if (savingRef.current || problem || !file || amountCents === null) return;
-    if (purpose === 'business' && !vendor) return;
+    if (savingRef.current || loadingPhoto.current || busy === 'reading' || problem || !file || amountCents === null) return;
+    if (!billDraftForDocument.current && purpose === 'business' && !vendor) return;
     if (!user || !workspace?.id) { setError('Sign in to save receipts.'); return; }
     setBusy('saving');
     savingRef.current = true;
@@ -174,6 +189,16 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         postingDay: getLocalDateISO(),
       };
       billSaveIdentity.current = identity;
+      // Capture the first attempt's facts before any await, including subscribed vendor data.
+      // The server hashes the request, so a later subscription update must not change a retry.
+      if (!billDraftForDocument.current) {
+        const vendorName = vendor?.name || '';
+        const common = { amountCents, date, currency };
+        billDraftForDocument.current = purpose === 'reimbursement'
+          ? docId => receiptClaimDraft({ ...common, receiptDocId: docId, createdBy: user.uid, now: identity.timestamp })
+          : docId => receiptDraftBill({ ...common, receiptDocId: docId, vendorId, vendorName });
+        billLinkLabel.current = purpose === 'reimbursement' ? 'Receipt claim (draft)' : `${vendorName} receipt (draft)`;
+      }
       if (!receiptDocId) {
         const payload = receiptDocumentPayload.current || {
           uid: user.uid,
@@ -191,20 +216,15 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
       }
       // G-18: a reimbursement is not a payable to a vendor yet — the person who paid has not been
       // named — so it is saved as a claim draft in Purchases → Expense claims, still unposted.
-      const billId = purpose === 'reimbursement'
-        ? await io.saveBill(receiptClaimDraft({
-            amountCents, date, currency, receiptDocId,
-            createdBy: user.uid, now: identity.timestamp,
-          }), identity)
-        : await io.saveBill(receiptDraftBill({
-            vendorId: vendor!.id, vendorName: vendor!.name, amountCents, date, currency, receiptDocId,
-          }), identity);
+      const billPayload = billSavePayload.current ?? billDraftForDocument.current(receiptDocId);
+      billSavePayload.current = billPayload;
+      const billId = await io.saveBill(billPayload, identity);
       if (!billId) throw new Error('the draft bill was not saved');
       // the bill exists now: a failed link must not invite a second save (and a second bill)
       try {
         await io.linkDocument(receiptDocId, {
           linkedCollection: 'bills', linkedId: billId,
-          linkedLabel: purpose === 'reimbursement' ? 'Receipt claim (draft)' : `${vendor!.name} receipt (draft)`,
+          linkedLabel: billLinkLabel.current,
         });
         if (mounted.current) toast.success(purpose === 'reimbursement'
           ? 'Receipt saved as an expense claim draft. Say who paid in Purchases to submit it.'
@@ -239,10 +259,10 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
             ? <img src={preview} alt="Snapped receipt" className="max-h-40 rounded-lg object-contain" />
             : <><Camera aria-hidden="true" size={18} /> Take or choose a photo</>}
         </label>
-        <input id={ids.photo} data-testid="snap-receipt-photo" type="file" accept="image/*" capture="environment" disabled={busy === 'saving'} className="sr-only"
+        <input id={ids.photo} data-testid="snap-receipt-photo" type="file" accept="image/*" capture="environment" disabled={busy !== '' || photoLoading || retryingDraft} className="sr-only"
           onChange={e => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
         {file && (
-          <button type="button" disabled={busy !== '' || retryingDraft} onClick={() => void readIt()} className="w-full min-h-11 rounded-xl border border-[var(--line)] text-sm disabled:opacity-50">
+          <button type="button" disabled={busy !== '' || photoLoading || retryingDraft} onClick={() => void readIt()} className="w-full min-h-11 rounded-xl border border-[var(--line)] text-sm disabled:opacity-50">
             {busy === 'reading' ? 'Reading…' : 'Read the amount and date for me'}
           </button>
         )}
@@ -279,11 +299,13 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
             <input id={ids.date} type="date" value={date} disabled={busy !== '' || retryingDraft} onChange={e => setDate(e.target.value)} className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
           </div>
         </div>
+        {photoLoading && <p role="status" className="text-xs text-[var(--muted)]">Loading receipt photo…</p>}
+        {retryingDraft && <p className="text-xs text-[var(--muted)]">Retry here before closing or refreshing. If you leave, check Documents and Bills or Expense claims before capturing this receipt again.</p>}
         {(error || problem) && <p role={error ? 'alert' : undefined} className="text-sm text-[var(--muted)]">{error || problem}</p>}
         <p className="text-xs text-[var(--muted)]">{purpose === 'reimbursement'
           ? 'Saved as an expense claim draft with the photo attached. Nothing is claimed or posted until you say who paid and it is approved.'
           : 'Saved as a draft bill with the photo attached. Nothing is posted until it is approved; match it to the bank payment later.'}</p>
-        <button type="button" disabled={Boolean(problem) || busy !== ''} onClick={() => void save()} className="w-full min-h-11 rounded-xl bg-[var(--text)] text-[var(--surface)] font-semibold disabled:opacity-50">
+        <button type="button" disabled={Boolean(problem) || busy !== '' || photoLoading} onClick={() => void save()} className="w-full min-h-11 rounded-xl bg-[var(--text)] text-[var(--surface)] font-semibold disabled:opacity-50">
           {busy === 'saving' ? 'Saving…' : retryingDraft ? 'Retry draft save' : purpose === 'reimbursement' ? 'Save claim draft' : 'Save draft'}
         </button>
       </div>
