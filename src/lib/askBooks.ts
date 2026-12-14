@@ -129,9 +129,11 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
     .sort((a, b) => b.say.length - a.say.length);
   // RCC-1: every value named (longest first, each words used once), and whether it comes after "excluding"
   const cutAt = (() => {
-    // an account named with "excluding" in it ("Sales excluding VAT") is not a cut (as for accounts below)
+    // an account or a label value named with "excluding" in it ("Sales excluding VAT", "House without garage") is not
+    // a cut (Codex P2 on #1349: the value's own "without" negated the Roof job named after it)
     let maskedQ = ` ${q} `;
-    for (const n of live.map(a => norm(a.name)).filter(n => n.length >= 3 && EXCLUDING.test(` ${n} `))) maskedQ = maskedQ.split(` ${n} `).join(` ${'#'.repeat(n.length)} `);
+    const named = [...live.map(a => norm(a.name)), ...candidates.map(c => c.say)].filter(n => n.length >= 3 && EXCLUDING.test(` ${n} `)).sort((a, b) => b.length - a.length);
+    for (const n of named) maskedQ = maskedQ.split(` ${n} `).join(` ${'#'.repeat(n.length)} `);
     const m = EXCLUDING.exec(maskedQ);
     return m ? { at: m.index, end: m.index + m[0].length, word: m[0].trim() } : null;
   })();

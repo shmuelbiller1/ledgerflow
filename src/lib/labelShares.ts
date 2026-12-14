@@ -16,7 +16,9 @@ export interface LabelShare { value: string; line: TransactionLine }
 
 function shares(total: number, weights: number[]): number[] | null {
   try {
-    return allocateCents(total, weights);
+    // sign-symmetric: -5 splits as the exact negation of +5 ([-3, -2] for [3, 2]), so a reversal (a voided payment's
+    // copy) cancels its original part by part (Codex P2 on #1349: the floor-based split left -1 and +1 cent)
+    return total < 0 ? allocateCents(-total, weights).map(v => 0 - v) : allocateCents(total, weights);
   } catch {
     return null; // weights that cannot share anything out: the line stays whole
   }

@@ -243,7 +243,10 @@ export function isCashFlowCashAccount(acc: ChartAccount): boolean {
 export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null, homeCurrency: string | undefined, period?: { startDate?: string; endDate?: string }): T[] {
   if (!expr) return [...transactions];
   const cashIds = new Set(accounts.filter(isCashFlowCashAccount).map(a => a.id));
-  const scoped = scopeCashEntriesToExpression(transactions.filter(t => isPostable(t)), expr, line => cashIds.has(line.accountId));
+  // an entry with no cash line is never in the cash flow and moves no opening cash, so its labels are not checked
+  // (Codex P2 on #1349: an unpaid invoice storing a shared name refused P1's cash flow)
+  const withCash = transactions.filter(t => isPostable(t) && (t.lines || []).some(l => cashIds.has(l.accountId)));
+  const scoped = scopeCashEntriesToExpression(withCash, expr, line => cashIds.has(line.accountId));
   // Codex P1 on #1349: an entry whose kept lines are all cash and do not net to zero moves cash between the filter and
   // the rest — a transfer from one label's cash to another's, or a bank line labelled apart from what it paid for.
   // computeCashFlow classifies cash by its other lines and has none here, so it would drop the movement while the

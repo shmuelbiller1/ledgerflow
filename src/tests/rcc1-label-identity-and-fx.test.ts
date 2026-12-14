@@ -118,10 +118,11 @@ test('Codex P1: a split foreign line is split after conversion in the books’ c
   };
   // JPY books, 150 yen per dollar (1 cent = 1.5 yen): the line is 2 × 1.5 = 3 yen. Converted part by part it was
   // round(1.5) + round(1.5) = 1 + 1 = 2 yen, so A|B lost a yen. Now the 3 yen are shared out with the cents:
-  // A 1 yen, B 2 yen (largest remainder), and every filter adds back to 3.
+  // A 2 yen, B 1 yen (largest remainder, the odd unit to the first part), and every filter adds back to 3.
   // KWD books, 0.3337 dinar per euro (1 cent = 3.337 fils): the line is round(6.674) = 7 fils, part by part 3 + 3 = 6;
-  // now A 3 fils, B 4 fils.
-  for (const [books, currency, rate, whole, a, b] of [['JPY', 'USD', 150, 3, 1, 2], ['KWD', 'EUR', 0.3337, 7, 3, 4]] as const) {
+  // now A 4 fils, B 3 fils. (Income is a negative line; since the split is sign-symmetric — a voided copy must cancel
+  // its original part by part, Codex P2 on #1349 — it goes the way a positive line does. It was A 1 / B 2 and A 3 / B 4.)
+  for (const [books, currency, rate, whole, a, b] of [['JPY', 'USD', 150, 3, 2, 1], ['KWD', 'EUR', 0.3337, 7, 4, 3]] as const) {
     const txs = [sale(currency, rate)];
     assert.equal(income(books, txs), whole, `${books}: the whole line`);
     assert.equal(income(books, txs, 'project=A|B'), whole, `${books}: both halves are the whole line`);

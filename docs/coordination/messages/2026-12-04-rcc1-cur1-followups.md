@@ -10,8 +10,8 @@ every part is rounded separately and the parts no longer add up to the whole lin
 `lineAllocationParts(line, dims, homeCents)` / `lineLabelShares(line, tx, dim, homeCurrency)` /
 `entriesByLabelValue(…, homeCurrency)` in `src/lib/labelShares.ts`. The server's Profit by Label (`byLabel.ts`), the
 explain drill-down (`explain.ts`) and the label-expression engine (`labelExpression.ts`) now use them. Worked figures:
-JPY (USD 2 cents at 150, split 50/50) gives 1 + 2 = 3 yen (before: 2), and KWD (EUR 2 cents at 0.3337) gives 3 + 4 = 7 fils
-(before: 6). The tests are in `src/tests/rcc1-label-identity-and-fx.test.ts`.
+JPY (USD 2 cents at 150, split 50/50) gives 2 + 1 = 3 yen (before: 2), and KWD (EUR 2 cents at 0.3337) gives 4 + 3 = 7 fils
+(before: 6). The split is sign-symmetric, so a voided copy cancels its original part by part. The tests are in `src/tests/rcc1-label-identity-and-fx.test.ts`.
 
 **Still converting part by part (not changed in #1349):**
 
