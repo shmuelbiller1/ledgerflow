@@ -1,0 +1,1334 @@
+{
+  "FINDINGS.md:PR-034": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "paymentRoutes.ts now calls createPaymentIdempotent (line 340) BEFORE sendTransfer (line 363, ref = await sendTransfer after created) — validation no longer follows the money; the replay branch only re-sends for already-booked payments.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-035": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "workspaceApiRoutes.ts:150-157: the non-CSV export now requires roleInWorkspace in LEDGER_WRITER_ROLES, else 403 FORBIDDEN (the comment cites PR-035); a viewer can no longer pull payroll/employee bank data.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-057": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "paymentRun.ts bankFileRows uses csvMoneyForCurrency(options.currency) (csvExport.ts:27, per-currency digits) — comment: whole yen, three-decimal dinars rather than the fixed two-decimal csvMoney.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:server-partial-batch-commit src/server/services/maintenanceService.ts:25 — batch.commit": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "batch.commit in loop present (maintenanceService.ts:25): chunked DELETE of expired jobRuns (limit 450) — idempotent purge that resumes next run; the 500-op Firestore batch cap requires chunking. No partial-apply harm for deletes.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:server-partial-batch-commit src/server/services/notificationService.ts:164 — batch.commit": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "batch.commit in loop present (notificationService.ts:164): pruneNotifications deletes read/expired notifications in 500-doc chunks — idempotent, re-run continues; no integrity harm from a failed chunk.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:server-partial-batch-commit src/server/services/retentionService.ts:94 — batch.commit": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "batch.commit in loop present (retentionService.ts:94 deleteAll): chunked delete loop over a query — same idempotent purge pattern; a later-chunk failure just leaves docs for the next run.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:server-partial-batch-commit src/server/services/workspacePurgeService.ts:82 — batch.commit": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "batch.commit in loop present (workspacePurgeService.ts:82): cursor-chunked delete of a purged workspace with a checkpoint (jobRunRef cursor) after each commit — resumable by design, partial state is expected mid-purge.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:server-unkeyed-payment-path src/server/commands/payments.ts:105 — createPaymentInTransaction (#114)": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "Issue #114 is CLOSED; this call site (payments.ts:105) runs inside previewPayment on a readonly dry-run transaction whose writes never commit — it cannot move money, and payment.receive carries implicitIdempotency + legacyKey + idempotencyHash.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:server-unkeyed-payment-path src/server/commands/payments.ts:161 — createPaymentInTransaction (#114)": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "The handler call (payments.ts:161) sits under the command framework idempotency (implicitIdempotency: true, legacyKey, idempotencyHash payments.ts:143-158): a retried request replays instead of double-posting. Issue #114 CLOSED.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20260924190000_init.sql:198 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20260924190000_init.sql:198): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20260924190000_init.sql:279 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20260924190000_init.sql:279): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20260924210000_server_ids.sql:29 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20260924210000_server_ids.sql:29): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20260925000000_workspace_fields.sql:32 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20260925000000_workspace_fields.sql:32): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261008000000_invoice_approval_guard.sql:11 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20261008000000_invoice_approval_guard.sql:11): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261020120000_inventory_cost_server_only.sql:11 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20261020120000_inventory_cost_server_only.sql:11): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261021010000_inventory_cost_editable_at_zero.sql:13 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20261021010000_inventory_cost_editable_at_zero.sql:13): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261022000000_rma_server_only.sql:13 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20261022000000_rma_server_only.sql:13): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:54 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:54): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:133 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:133): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:40 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:40): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:180 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:180): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261115000000_document_commands_server_only.sql:34 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20261115000000_document_commands_server_only.sql:34): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:24 — lf_guard": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "checkedAt": "2026-12-14",
+    "evidence": "lf_is_client() guard present (supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:24): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'."
+  },
+  "FINDINGS.md:PR-043": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "pdfService.ts imports currencyDigits and formats with per-currency digits (line 220) — amounts are no longer forced to two-decimal cents.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-046": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "CashMovementDialog amount parse is TruthEngine.parseAmountToCents(amount, workspace currency) — currency-aware, no fixed ×100/÷100.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-051": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "corporateCardImport writes amountText via formatDecimal(signedCents, expectedCurrency) with a comment that the round trip is per-currency, not fixed two-decimal.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-052": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "txFilters lineAmount now routes through toHomeMinor(amountCents, rate, tx currency, home currency) — comment: yen and dinars scale by their own minor units (#844).",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-060": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "xeroDocumentsImport xeroMoneyCents parses with currencyDigits(currency) — comment: whole yen, three-decimal dinars, not a fixed two decimals.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-061": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "nl-parser parseNaturalLanguageEntry(text, currency): MU-01 — the amount is read in currency minor units, parseAmountToCents(full, {currency}) + currencyDigits places.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-001": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "SST_MEMBER_STATES now lists the 23 full members per the Governing Board FAQ (LA/MS removed, TN documented as associate-only, GA/UT added) — the exact defect of PR-001 is corrected.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-013": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "caFilingCalendar QST rows carry per-frequency revenue bands, due dates (three months after FY end / one month after period), source RQ, validFrom 2026-01-01, checked.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-015": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "itemReports PR-015 logic present: net each line tax out when pricesIncludeTax === true so Sales by Item matches posted revenue (comment explains the taxVersion edge cases).",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-025": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "documentPostService.ts:305: guardAction = existing && action === create ? update : action — a create-with-existing-id now runs every action:update guard (the comment names the merge-skip this fixes).",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-026": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "chartAccountDelete runs server-side inside the delete transaction over ACCOUNT_REFERENCES (transactions, journalEntries, budgets, billLines, invoiceLines, bankRules): referenced accounts are archived, not deleted.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-029": {
+    "verdict": "still-open",
+    "assessed": "P2",
+    "evidence": "metadata is still in BATCH_FIELDS (ledgerBatchUpdate.ts:54) with no write gate; the source-document guard (lines 155-158) only fires on lines/status — a batch sending {metadata:{}} strips the link, then a second batch can move the entry lines (the two-batch detach of PR-029).",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-038": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "txFilters deep audit: acc.type === income || revenue now adds to income (income += -amt) — income accounts are no longer read as no-revenue.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-039": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "recategorizeService implements the PR-039 server refusals: documentEntryRefusal, locked/reversal/event guards, two-line tax/split refusal, balanced-pair check, assertPostingOpen, cross-currency target refusal.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-048": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "strategicEngine.ts:458 PR-048 comment: projected balance starts from the cash the business actually holds (startingCash from cash-account balances, minor units) instead of the old net-based start.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-049": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "compliance-1099: threshold from threshold1099CentsFor(dated IRS table), never hard-coded 600 (comment lines46-47); cash-basis year test uses paidAt/paymentDate first, part-paid bills count amounts paid.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-050": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "TaxReserveWidget passes taxRate to calculateSafeToSpend({taxRatePercent}) with taxRate in deps (widget line74); tax-set-aside PR-050/PR-054: signed amounts so credit notes/reversals reduce revenue, isPostable filter.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-056": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "lenderReadyPackage: every book figure written with csvMoneyForBook(workspace currency) in the currency own minor units (comment line216) + convertMinorUnits — no forced two-decimal certification.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-058": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "intercompanyElimination PR-058 fixes all three: transactions.filter(isPostable), signed home-currency lineAmount by account role, elimination only of matched intercompany P&L lines (bank/AR/AP transfers left alone).",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-003": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "usNexus now carries dated Indiana rows: simple(IN, validFrom 2024-01-01, 200-transaction test removed) plus either200(IN, validTo 2023-12-31) — the history PR-003 asked for.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-004": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "sandboxTools LIVE_SENSITIVE_KEY blocks bankRouting/bankAccount/salaryCents (and SSN/tax ids) with normalized-key matching on top of HIDDEN_KEY — the PR-004 leak names are covered.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-014": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "profile.ts resolveSellerProfile inherits locality fields (county/city/district/postalCode) only when the less specific profile is in the same state — comment: a Texas branch never picks up a California city.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-017": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "planCapacity.ts:72-73 unchanged: txCap = floor(apiQuotaMonthlyLimitCents/100) compared against count of ALL transactions rows, no month filter — a lifetime count still faces a monthly figure.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-019": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "commandExecutor: adapters surface only an explicit details field, a fixed 5xx message is applied centrally (line266), and status-less errors are forced to 500 (line756) — raw internal error text no longer reaches clients.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-020": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "Partial fix only: estimateSignService refuses links whose creator lost the writer role (PR-020 comments, rotation + signEstimate check), but CustomerQuotesReportView still exports /e/<signToken> in the CSV (line205) and a viewer can read it while the creator keeps the role.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-021": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "billing.recordcompute now meters per-user monthly weight from billingLedgerTraces and refuses with 409 at PER_USER_MONTHLY_COMPUTE_WEIGHT_CAP (PR-021 comment) — the unbounded drain is capped.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-023": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "Handlers pass the command tx through: invoice.writeoff -> writeOffInvoice(db, input, outerTx) and bill.spread -> spreadBillExpense(..., tx); badDebtService uses outerTx ? work(outerTx) : db.runTransaction — no nested connection when called from a command.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-027": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "PR-027 guards landed in the preview paths (attachments/chartAccounts/inventoryStock): a preview must not read a foreign workspace record by id — comments cite PR-027.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-028": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "plainRecordGuards ESTIMATE_DEAL_KEYS now includes amountCents and milestones (line17) — record.save can no longer move an accepted order total through the generic path.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-030": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "auditlog.append prefixes CLIENT_ onto the action and stamps details.source = client (PR-030 comment) — a client note can no longer wear a server-reserved action name.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-031": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "vendor.update audit now records bankAccount/bankRouting/bankAccountName in the trail (PR-031 comment) — bank-detail changes are audited with values, not just the vendor name.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-032": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "billingRoutes verify-session refuses payment-mode sessions (session.mode !== payment, PR-032 comment) — an invoice-payment Checkout session can no longer grant plan/compute credits.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-033": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "logsUploadRoutes date reader maps parts through resolvedDateOrder (day-first honoured explicitly) and validates with civilDateParts — ambiguous day-first dates are no longer silently read US-style.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-036": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "stockGate (inventoryRoutes:227-231) refuses when body/param/query workspaceIds disagree and remembers the one it checked (PR-036 comment) — the cross-workspace GET-body vector is closed.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-037": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "approvesInPlace still only checks d.to === uid && until >= today — no check that the delegator (from) still holds an approving role, and nothing clears approvalDelegates on member removal/role change; the grant-time delegationProblem check does not run again.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-040": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "fileTaxReturn computes period OVERLAPS (r.startDate <= input.endDate && input.startDate <= r.endDate) inside the same serializable transaction and refuses workspace-vs-registration and same-registration overlaps (CON-4b comment).",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-041": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "contactMergeService SIDES.refs now re-point payments.customerId and payments.vendorId (customer side lines36, vendor side line51) in addition to contactId — unapplied deposits are no longer stranded.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-042": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "aiRoutes: degraded answers refund the compute charge (PR-042 comment: a canned result is not work done) — incrementShardedCounter(+weight) when result.degraded.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-045": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "bookAlertService detects the capped 20000-row read (truncated) and skips the cash/budget figures entirely rather than reporting a partial subset (PR-045 comment), still recording the fingerprint.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-047": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "Currency half fixed (runMonteCarlo prints no money; startingCash is internal minorToMajor), but the crash half remains: strategicEngine:323 metrics.timeSeries.filter with no guard, and DiagnosticConsole still passes a kpis-only metrics object (as unknown cast) — analyze() throws and the console falls back to the generic error.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-053": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "cashForecast13Week:254 formats the CSV through csvMoneyForBook(report.homeCurrency) — the export is in the report currency own minor units, not forced two decimals.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-055": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "billColumns overdue badge now uses daysOverdue with the stated rule: whole local days past the due date, excluding closed, draft and settled bills — due-date/draft false positives removed.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-059": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "cash-runway prose fixed (formatCurrency(cents, ctx.reportingCurrency) for cash/burn), but the cash-flow chart still divides by a hard 100 (line161) and labels the axis Net Cash Flow ($) (line175) — two-decimal and $ assumptions remain in this file.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-062": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "salesColumns:141 and billColumns:158 now call formatCurrency(amountCents, row.original.currency) — foreign invoices/bills show their own currency.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-064": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "CashForecast13WeekView centsFromText now reads readAmountCents(value, { currency }) (MU-01 comment: the typed amount is read in the currency own minor units, not a fixed x100).",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-065": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "TransactionGridBody Min/Max inputs parse with parseAmountToCents(value, { currency: baseCurrency }) then minorToMajor — the scale follows the base currency instead of a bare parseFloat.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-054": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "dupont-analysis PR-054: revenue uses signed amounts (+ isIncome ? -amt : amt) with the comment that a credit note/reversal reduces the correct side — credit notes no longer count as more revenue.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-002": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "usNexus gives AK/LA/ME/WY dated rows: either200 with validTo (2024-12-31 / 2023-07-31 / 2021-12-31 / 2024-06-30) plus simple rows from the repeal date — the repealed 200-transaction tests no longer apply after their end dates.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-009": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "ilWithholdingDefaults: if (input.date < row.validFrom) return undefined, with the PR-009 reasoning — a screen can no longer pre-fill a rate from before the table starts.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-010": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "lf_period_open (migration 20261013030000) compares left(d, 10) <= lockDate (and soft-lock/exception dates) — the text-comparison that let a same-day timestamp past the lock is gone.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-012": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "holidayCalendarMonthsForYear labels a window that started in the previous year under the first month of this year (${year}-01) — a 2027 view never shows a 2026-10 row (comment at line257).",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-016": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "safeFetch isPrivateOrReservedIPv6 expands hextets and checks IPv4-mapped ::ffff:0:0/96, IPv4-compatible ::/96, NAT64 64:ff9b::/96 and 6to4 against isPrivateOrReservedIPv4 (PR-016 comment; unparseable -> refuse).",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-018": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "origins.ts: shared-platform wildcards gone — AI Studio origins only when behind that proxy (comment: do not trust every google.com), private-LAN origins refused in production.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-022": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "fiscalYearStart leap-year fix asserted by a231-utc-dates.test: fiscalYearStart(2025-02-28) = 2024-03-01 (the year before ended 2024-02-29) — the one-day-early start is gone.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-024": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "prepareIntercompany refuses amountCents <= 0 (PR-024 comment: a negative amount would flip only one side across currencies) — negative intercompany transfers are rejected at the gate.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-063": {
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "TaxReserveWidget: bills use calculateAmountDue (partial payments) converted to books currency, drafts/voids excluded (PR-050 comment); the four reserve templates all default active:false; annualCost scaled by currencyDigits — face-value and auto-on reserves are gone.",
+    "checkedAt": "2026-12-14"
+  },
+  "FINDINGS.md:PR-011": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "postPaymentLedger still exists (ledgerPost/paymentPosting.ts, re-exported as LedgerPostService.postPaymentLedger) with no non-test caller and its USD/exchangeRate defaults intact — PR-011 asked for removal; harmless until someone revives it.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/assets/MaintenanceLog.tsx:60 — save": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "MaintenanceLog:60 catch only unwraps the error JSON (/* already plain text */); the save failure is surfaced at line61 setError(\"Not saved: ...\") and returns false — nothing swallowed.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/collaboration/TimeTimer.tsx:30 — start": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "TimeTimer:30 localStorage.setItem catch /* runs for this visit only */ — timer state itself is in React state; the cache is documented session-scope.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/collaboration/TimeTimer.tsx:36 — stop": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "TimeTimer:36 localStorage.removeItem catch /* nothing kept */ — onStop already recorded the minutes; removal is a cache clear.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "DashboardWidgets:111 resetLayout resets layout in state first; the catch only covers localStorage.removeItem (/* nothing kept to remove */).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/finance/CreditNotesView.tsx:95 — (anonymous)": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "CreditNotesView:97 once() wrapper swallows the save rejection with /* already reported; the form stays open */ — credit note is lost only if a save path rejects without its own toast; the form stays open for retry.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/finance/PettyCashView.tsx:69 — writePreference": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "PettyCashView:69 writePreference localStorage catch /* a full or blocked localStorage only loses the convenience of remembering the pick */ — preference only.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/forensics/Vault.tsx:324 — handleInjectTransaction": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "Vault:320-322 inner catch drops the cryptographic link write (/* Local state updated; non-blocking for guest/offline */) while line325 still toasts success — the ledger entry exists but its document link can be silently missing.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/hr/DirectDepositDialog.tsx:18 — readCompany": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "DirectDepositDialog:18 readCompany localStorage JSON.parse catch /* nothing kept */ — falls back to empty bank fields; a read, not a write.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/hr/DirectDepositDialog.tsx:63 — download": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "DirectDepositDialog:66 download() swallows the localStorage save of company bank details (/* kept for this visit only */) — the NACHA file still downloads, but the details are not remembered for the next run.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "AICustomBlueprint:60 catch console.warn + deterministic fallback below (/* falling back to deterministic matching */) — generation still produces data.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "ReconciliationWizard:188 finalize catch only console.error — if the finalize call fails the dialog stays open with no error message, so the user is not told the reconciliation did not complete.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/StatementImporter.tsx:335 — saveColumnLayout": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "StatementImporter:335 saveColumnLayout catch /* Saving the layout is a convenience; the import itself already succeeded */ — import path unaffected.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/TransactionGridShared.tsx:56 — handleEvaluateAndSave": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "TransactionGridShared:56 parse-failure catch falls through to onSave(input) at line60 (/* Fallback to saving raw input */) — the save still happens.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "BillingSettings:27 fetchStatus catch only console.error(\"Failed to fetch billing status\") — the billing panel silently shows stale/empty status with no user-facing error.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/platform/ToolsCatalog.tsx:139 — (anonymous)": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "ToolsCatalog:139 speed-dial localStorage persist logs console.error(e); preference only.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/platform/useApiHubModel.ts:94 — loadBillingStatus": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "useApiHubModel:94 loadBillingStatus catch console.error only — seat-count/plan display can silently go stale.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/purchases/BillModal.tsx:110 — fetchNextNumber": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "BillModal:111 fetchNextNumber catch console.error only — the next bill number is not prefilled, leaving the user to type one (duplicate-number risk per the EU-I3 comment elsewhere).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/purchases/ExpenseClaims.tsx:29 — saveRates": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "ExpenseClaims:30 saveRates localStorage catch /* private window: nothing remembered */ — rate convenience only.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "EstimatesView nextInvoiceNumber: catch logs then toast.error(\"Could not get the next invoice number...\") and returns undefined; handleConvertToInvoice aborts when undefined — failure is reported and no invoice is written.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/components/sales/InvoiceModal.tsx:156 — fetchNextNumber": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "InvoiceModal fetchNextNumber same shape as BillModal — console.error only, next number silently missing for a new invoice.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "postingHelpers:121 recordRulePattern catch console.warn(\"Rule learning deferred\") — optional rule learning, the posting itself already succeeded.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/hooks/useCollaborators.ts:79 — updatePresence": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "useCollaborators:79 presence catch console.warn(\"Presence update deferred\") — presence display only.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/hooks/useEntityOperations.ts:144 — syncEntityBalance": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "useEntityOperations:144 syncEntityBalance catch console.warn(\"balanceCents sync deferred\") — the customer/vendor balance card stays stale until a reload.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/hooks/useEntityOperations.ts:161 — recordLearnedPattern": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "useEntityOperations:161 recordLearnedPattern catch console.warn(\"Soft learning deferred\") — optional autorule learning.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/hooks/useLedgerData.ts:426 — (anonymous)": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "useLedgerData:426 catch sits inside the failure handler; comment /* reported in the data status bar with \"Try again\" */ — the error is surfaced elsewhere.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/hooks/useTransactionColumnLayout.ts:18 — persistLayout": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "useTransactionColumnLayout:18 persistLayout localStorage catch /* Kept for this visit when storage is blocked */ — state updated in memory first.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "useTransactionColumnLayout:35 toggleColumnVisibility localStorage catch /* Kept for this visit. */ — state updated first.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/services/strategicEngine.ts:634 — (anonymous)": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/stores/useRecentRecordsStore.ts:29 — remember": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "useRecentRecordsStore:29 remember localStorage catch /* Readable for this visit when storage is blocked */ — recents list, state updated first.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:166 — loadViewsFromStorage": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "useSavedViewsStore:166 loadViewsFromStorage catch logs and returns DEFAULT_PRESET_VIEWS — corrupt storage silently swaps the user saved views for presets.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:213 — (anonymous)": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "useSavedViewsStore:213 create persist catch console.warn; set() still returns the new view — works this session, silently lost on reload.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:236 — (anonymous)": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "useSavedViewsStore:236 update persist catch console.warn — edits work this session, silently lost on reload.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:248 — (anonymous)": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "useSavedViewsStore:248 delete persist catch console.warn — deletion works this session, silently reappears after reload.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:262 — (anonymous)": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "useSavedViewsStore:262 default-toggle persist catch console.warn — silently lost on reload.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:274 — (anonymous)": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "useSavedViewsStore:274 pin-toggle persist catch console.warn — silently lost on reload.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "useSavedViewsStore:295 resetToDefaultViews: removeItem can fail while set() applies defaults — the old storage survives, so the reset is undone by the next reload.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:silent-catch src/stores/useUIStore.ts:460 — setDeveloperMode": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "useUIStore:462 setDeveloperMode localStorage catch /* private window: this session only */ — session flag.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:stale-async src/components/assets/ConstructionActions.tsx:64 — placeInService": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "ConstructionActions placeInService: setState after await addAssetCost with no workspace guard — but the store map is keyed by asset.id, so after a workspace switch it matches nothing (no-op); the server write itself targeted workspaceId. Harmless stale toast only.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "SystemCommandCenter handleSaveWorkspaceLimits: setState after await fetchWithAuth with no stale-request guard — a second edit started mid-flight can be clobbered by the first response; admin console, saving flag limits the window.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:132 — handleBulkApplyBaseline": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "SystemCommandCenter handleBulkApplyBaseline: sequential bulk apply updates progress state after awaits with no cancellation — switching away or re-running can show stale progress; admin-only tool.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:234 — handleSaveUser": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "SystemCommandCenter handleSaveUser: setState after await with no request token — stale user-form state if two saves interleave; admin console.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:268 — handleSaveGlobalConfig": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "SystemCommandCenter handleSaveGlobalConfig: setState after await with no request token — stale global-config form state on interleaved saves; admin console.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:299 — fetchTelemetry": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "SystemCommandCenter fetchTelemetry: setTelemetry after await with no seq/abort — an older response can overwrite a newer refresh; display-only, next refresh corrects.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:318 — fetchUsersData": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "SystemCommandCenter fetchUsersData: setUsers after await with no seq/abort — same last-resolved-wins staleness on the admin users list; display-only.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:336 — fetchGlobalConfig": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "SystemCommandCenter fetchGlobalConfig: setGlobalConfig after await with no seq/abort — stale admin config display possible until the next fetch; display-only.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:success-after-call src/components/inventory/Inventory.tsx:218 — recordOpeningStock": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "Inventory recordOpeningStock: its own try/catch toasts either \"added with N in stock\" or warning \"added with no stock — Opening stock not recorded: <reason>\" (lines194-199); the caller check saved?.id plus that warning means every path reports — no silent success.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:success-after-call src/components/platform/settings/BlueprintSettings.tsx:130 — handleCloseMonth": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "BlueprintSettings awaits txActions.handleCloseMonth, which runs its own toast.loading -> toast.success/error (workspaceActions:160-181) — the callee reports the outcome; the caller adds no false success.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:success-after-call src/components/platform/settings/SecuritySettings.tsx:223 — handleCloseMonth": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "SecuritySettings awaits the same handleCloseMonth with its own loader/success/error toasts — outcome reported by the action itself.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:success-after-call src/hooks/transactionActions/entryActions.ts:607 — recordAudit": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "entryActions:611 awaits recordAudit after the committed update with no result check; recordAudit catches internally into handleFirestoreError (shared.ts:94-96), so a failed audit append cannot change the save outcome — the trail can miss the UPDATE_TRANSACTION line (reported only generically).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:success-after-call src/hooks/transactionActions/entryActions.ts:694 — recordAudit": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "entryActions:698 awaits recordAudit(TRANSACTION_REVERSED) after the store write with no result check — same internal swallow: the reversal commits while its audit line can be silently missing (generic error at best).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:success-after-call src/hooks/transactionActions/integrityActions.ts:51 — handleBulkRepair": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "handleIntegrityAction awaits handleBulkRepair, which toasts \"Ledger chain cryptographically certified\" on success and \"Sync failed: ...\" in its own catch (integrityActions:31-35) — the outcome is reported by the callee.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:unchecked-write src/components/platform/SystemCommandCenter.tsx:159 — fetchWithAuth": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "SystemCommandCenter bulk apply: fetchWithAuth is a plain fetch wrapper that does not throw on !res.ok, and the loop never checks res.ok — a failed per-workspace PUT still advances progress and ends in setShowBulkSuccess(true); partial bulk sync reports success (outer catch only sees network errors).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:write-in-loop src/components/ledger/MonthEndCloseView.tsx:230 — updateEntity": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "MonthEndCloseView repost loop: one awaited updateEntity per mismatch with a per-item toast.error and a scope guard — correct but strictly sequential (N round-trips, no batching); failures are reported.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:write-in-loop src/components/migration/QBOMigrationWizard.tsx:501 — addEntity": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "QBOMigrationWizard account-creation loop is documented fail-fast (PREV-0 comment: a failed account stops the import before any entry, accounts reused on retry) — the loop shape is the deliberate safety design.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:write-in-loop src/services/bulkDocumentActions.ts:33 — post": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "bulkDocumentActions payment loop: each POST has try/catch pushing done/failed and an idempotency operationId (retries reuse the same key) — per-item failures are returned to the caller and exactly-once is protected.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:write-in-loop src/services/bulkDocumentActions.ts:63 — post": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "emailInvoices loop collects sent[] and failed[] per invoice — failures are tracked and reported, not dropped.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/assets/ConstructionActions.tsx:34 — addCost": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/assets/ConstructionActions.tsx addCost: catch body -> toast.error(commandErrorMessage(err, uiLanguageNow())); } finally { setBusy(false); } }; // the address lives here, not in the screen: — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/auth/AcceptInviteView.tsx:63 — handleAcceptInvite": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/auth/AcceptInviteView.tsx handleAcceptInvite: catch body -> toast.error('Acceptance error', { description: (err as Error).message }); } finally { setAccepting(false); } }; const userEmail = (use — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/banking/Banking.tsx:71 — handleSyncNow": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/banking/Banking.tsx handleSyncNow: catch body -> if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return; console.error('Error syncing bank feed:', err); toast.error(`Unable t — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/AccountRegisterView.tsx:157 — handleToggleCleared": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/finance/AccountRegisterView.tsx handleToggleCleared: catch body -> toast.error(err instanceof Error ? err.message : String(err)); } }; const confirmCleared = async (txId: string) => { try { await setCl — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/IntercompanyManager.tsx:55 — handlePostIntercompany": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/finance/IntercompanyManager.tsx handlePostIntercompany: catch body -> toast.error((err as Error).message); } }; return ( <div className=\"max-w-6xl mx-auto space-y-12 pb-24\"> {/* Header */} <div clas — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:188 — saveLoan": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/finance/LoansView.tsx saveLoan: catch body -> setRefused(error instanceof Error ? error.message : 'The loan could not be saved.'); } finally { setBusy(false); } }; const recordMone — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:229 — recordMoneyArriving": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/finance/LoansView.tsx recordMoneyArriving: catch body -> toast.error(error instanceof Error ? error.message : 'The entry was refused.'); } finally { setBusy(false); } }; const recordPayment = — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:246 — recordPayment": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/finance/LoansView.tsx recordPayment: catch body -> toast.error(error instanceof Error ? error.message : 'The entry was refused.'); } finally { setBusy(false); } }; if (loading) return ( — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:177 — recordSpend": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/finance/PettyCashView.tsx recordSpend: catch body -> refuse('spend', error instanceof Error ? error.message : 'The entry was refused.'); } finally { setBusy(false); } }; const recordTopUp — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:199 — recordTopUp": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/finance/PettyCashView.tsx recordTopUp: catch body -> refuse('top-up', error instanceof Error ? error.message : 'The entry was refused.'); } finally { setBusy(false); } }; const recordCoun — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:221 — recordCount": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/finance/PettyCashView.tsx recordCount: catch body -> refuse('count', error instanceof Error ? error.message : 'The entry was refused.'); } finally { setBusy(false); } }; const heading = ( — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:107 — handleFileUpload": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/forensics/Vault.tsx handleFileUpload: catch body -> // not saved: it doesn't stay on the list as if it were setDocuments(prev => prev.filter(d => d.id !== generatedId)); toast — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:199 — handleScanReceipt": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/forensics/Vault.tsx handleScanReceipt: catch body -> if (!sameBooks()) { toast.dismiss(toastId); return; } toast.error('AI processing failed', { id: toastId, description: (err as Error)?.message || 'U — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:240 — handleInjectTransaction": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/forensics/Vault.tsx handleInjectTransaction: catch body -> // Local state updated; non-blocking for guest/offline } — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:337 — handleDelete": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/forensics/Vault.tsx handleDelete: catch body -> toast.error(err instanceof Error && err.message ? err.message : 'The document could not be removed.'); } }; const tagged = filterTag ? documents — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/hr/DirectDepositDialog.tsx:47 — saveBank": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/hr/DirectDepositDialog.tsx saveBank: catch body -> toast.error(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); } }; const download = () => { const file = nachaFile(compan — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/hr/PayrollView.tsx:167 — handleSaveEmployee": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "catch sets setEmployeeError(message) (PayrollView handleSaveEmployee) — employee draft retained, error shown.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/hr/PayrollView.tsx:213 — handlePostPayRunToLedger": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/hr/PayrollView.tsx handlePostPayRunToLedger: catch body -> setEmployeeError(error instanceof Error ? error.message : 'Could not save the employee. Your draft is retained.'); } finally { employeeBusy.current =  — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/intelligence/AICustomBlueprint.tsx:44 — handleGenerate": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "src/components/intelligence/AICustomBlueprint.tsx handleGenerate: catch body -> console.warn(\"AI generation failed, falling back to deterministic matching:\", aiError); — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/intelligence/DiagnosticConsole.tsx:54 — handleCommand": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "src/components/intelligence/DiagnosticConsole.tsx handleCommand: catch body -> newHistory.pop(); newHistory.push('Error: AI service unavailable. Please check your connection.'); — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:129 — handleUpdate": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/inventory/Inventory.tsx handleUpdate: catch body -> toast.error('Failed to update item'); } }; const recordOpeningStock = async (itemId: string, name: string, quantity: number) => { if (isGues — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:166 — recordOpeningStock": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/inventory/Inventory.tsx recordOpeningStock: catch body -> toast.error('Failed to update item'); } }; const recordOpeningStock = async (itemId: string, name: string, quantity: number) => { if (isGues — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:182 — handleAdd": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/inventory/Inventory.tsx handleAdd: catch body -> toast.error('Failed to update item'); } }; const recordOpeningStock = async (itemId: string, name: string, quantity: number) => { if (isGues — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/AskLoop.tsx:49 — handleResolve": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/ledger/AskLoop.tsx handleResolve: catch body -> toast.error(`Failed to update transaction: ${(err as Error)?.message || 'Double-entry integrity check failed'}`); } }; return ( <div classNa — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:72 — handleUpload": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/ledger/BankFeedImport.tsx handleUpload: catch body -> // every date in the file could be read either way: nothing was imported, the person chooses and uploads again. // Only that refusal. Every other 4 — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:122 — handleAutoMap": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/ledger/BankFeedImport.tsx handleAutoMap: catch body -> reportError(err, OperationType.SYNC, 'plaid_sync'); } finally { setIsUploading(false); } }; const handleAutoMap = async (transactions: — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:134 — saveTemplate": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/ledger/JournalEntryModal.tsx saveTemplate: catch body -> toast.error(err instanceof Error ? err.message : String(err)); } }; const removeTemplate = async () => { if (!chosenTemplate || !safeConfirm — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:149 — removeTemplate": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/ledger/JournalEntryModal.tsx removeTemplate: catch body -> toast.error(err instanceof Error ? err.message : String(err)); } }; const removeTemplate = async () => { if (!chosenTemplate || !safeConfirm — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:253 — handleSubmit": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "catch toasts \"Journal entry not recorded: ...\" with a remedy (JournalEntryModal handleSubmit:185-189).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/Ledger.tsx:185 — handleAddAccount": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/ledger/Ledger.tsx handleAddAccount: catch body -> const existing = useLedgerStore.getState().accounts.find(a => a.code === '3900'); if (!existing) throw createErr; obeId = e — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/ReconciliationWizard.tsx:171 — handleFinalize": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/ledger/ReconciliationWizard.tsx handleFinalize: catch body -> console.error('Finalization error:', err); } finally { setIsFinalizing(false); } }; if (!isOpen) return null; return ( <ModalSh — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:158 — handleFileUpload": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "catch sets setFileError + toast.error(message) + console.error (StatementImporter handleFileUpload:286-291).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:320 — saveColumnLayout": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "src/components/ledger/StatementImporter.tsx saveColumnLayout: catch body -> // Saving the layout is a convenience; the import itself already succeeded } }; const handleParse = async () => { if (!rawText.trim()) retur — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:340 — handleParse": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "src/components/ledger/StatementImporter.tsx handleParse: catch body -> if (!sameBooks()) return; // silent-catch: a failed read used to stop the spinner and say nothing, as if there was nothing to import toast.er — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:247 — handleAutoReconcile": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/ledger/useReconciliationModel.ts handleAutoReconcile: catch body -> toast.error(\"Could not finish automatic matching.\", { description: `Please try again. (${errorMessage(e) || 'Network error'})` }); — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:262 — handleUndoAlignment": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/ledger/useReconciliationModel.ts handleUndoAlignment: catch body -> toast.error(\"Could not undo the match: \" + errorMessage(e)); } finally { setIsProcessing(false); } }; const selectedBankLine = useMemo — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/migration/QBOMigrationWizard.tsx:426 — handleNext": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "catch toasts \"Failed to commit migration: ...\" (QBOMigrationWizard handleNext:218-220).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/planning/BudgetManager.tsx:78 — handleAddBudget": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/planning/BudgetManager.tsx handleAddBudget: catch body -> toast.error(budgetText('budgets.saveFailed', 'Could not save budget objective. Please try again.')); } }; const budgetAnalysis = useMemo(() => { — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/AppearanceSettings.tsx:60 — handleTimezoneChange": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/AppearanceSettings.tsx handleTimezoneChange: catch body -> console.error(\"[Settings] Failed to save workspace timezone:\", err); toast.error('The time zone could not be saved (owners and accountants can chan — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/AppearanceSettings.tsx:82 — handleFiscalStartChange": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/AppearanceSettings.tsx handleFiscalStartChange: catch body -> console.error(\"[Settings] Failed to save fiscal year start:\", err); toast.error('The fiscal year start could not be saved (owners and accountants c — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BackupExportSettings.tsx:206 — handleFileSelect": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/BackupExportSettings.tsx handleFileSelect: catch body -> if (isCurrent()) setRestoreError(error instanceof SyntaxError ? 'The backup is not readable JSON.' : commandErrorMessage(error, uiLanguageNow())); } — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BillingSettings.tsx:71 — handleCheckout": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/BillingSettings.tsx handleCheckout: catch body -> toast.error('Checkout Error', { description: commandErrorMessage(e, uiLanguageNow()) }); } }; const handleOpenPortal = async () => { if (!cu — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BillingSettings.tsx:91 — handleOpenPortal": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/BillingSettings.tsx handleOpenPortal: catch body -> toast.error('Portal Error', { description: commandErrorMessage(e, uiLanguageNow()) }); } }; const activePlan = planFor(billingStatus?.plan || cu — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BlueprintSettings.tsx:87 — handleSaveMappings": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/BlueprintSettings.tsx handleSaveMappings: catch body -> console.error(\"Failed to commit default account mappings:\", err); toast.error('Saving Failed', { description: (err as Error).message || String(err) — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BlueprintSettings.tsx:140 — handleSaveCurrency": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/BlueprintSettings.tsx handleSaveCurrency: catch body -> console.error(\"Failed to persist currency:\", err); toast.error(`Currency not changed: ${err instanceof Error ? err.message : String(err)}`); — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:281 — handleSaveChanges": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/DimensionsSettings.tsx handleSaveChanges: catch body -> console.error('Failed to save dimension settings:', err); toast.error(`Save failed: ${(err as Error).message || err}`); } finally { setIs — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:315 — handleRunMigration": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/DimensionsSettings.tsx handleRunMigration: catch body -> // 404 is the older server without the bulk migration: fall back to writing in batches if (err instanceof ServerCommandError && err.status — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:384 — handleRunBackfillOnly": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/DimensionsSettings.tsx handleRunBackfillOnly: catch body -> console.error('Backfill failed:', err); toast.error(`Backfill failed: ${(err as Error).message || err}`); } finally { setIsMigrating(fals — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/RulesSettings.tsx:91 — handleToggleGroup": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/RulesSettings.tsx handleToggleGroup: catch body -> setGroupError(error instanceof Error ? error.message : 'The group was not saved.'); } }; const handleRenameGroup = async (name: string, next: string | — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/RulesSettings.tsx:286 — handleGenerateAiRule": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "catch sets setAiError(...) (RulesSettings handleGenerateAiRule:36-37).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/SecuritySettings.tsx:233 — handleSystemPurge": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/SecuritySettings.tsx handleSystemPurge: catch body -> const described = describeError(err, 'delete', uiLanguageNow()); toast.error(described.title, { description: described.remedy }); } finally — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:110 — handleRemoveMember": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/TeamSettings.tsx handleRemoveMember: catch body -> if (isCurrent()) setRemoveError((error as Error).message); } }; const handleRevokeInvite = async (inviteId: string) => { try { await r — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:122 — handleRevokeInvite": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/settings/TeamSettings.tsx handleRevokeInvite: catch body -> if (isCurrent()) toast.error('Error revoking invite', { description: (err as Error).message }); } }; const handleCopyInviteLink = (inviteToken: — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:137 — handleOpenMemberActivity": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "src/components/platform/settings/TeamSettings.tsx handleOpenMemberActivity: catch body -> if (isCurrent()) toast.error('Failed to load member activity history'); } finally { if (isCurrent()) setLogsLoading(false); } }; retur — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/useApiHubModel.ts:99 — handleCheckout": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/platform/useApiHubModel.ts handleCheckout: catch body -> toast.error('Checkout Error', { description: errorMessage(e) }); } }; const loadWorkspaceKeys = useCallback(async function loadWorkspaceKeys() { — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:125 — handleAddProject": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/projects/Projects.tsx handleAddProject: catch body -> toast.error('Failed to initialize project'); } finally { setSaving(false); } }; const handleUpdateProject = async () => { if (!edi — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:148 — handleUpdateProject": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/projects/Projects.tsx handleUpdateProject: catch body -> toast.error('Failed to initialize project'); } finally { setSaving(false); } }; const handleUpdateProject = async () => { if (!edi — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:162 — handleDeleteProject": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/projects/Projects.tsx handleDeleteProject: catch body -> toast.error('Failed to initialize project'); } finally { setSaving(false); } }; const handleUpdateProject = async () => { if (!edi — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/EstimatesView.tsx:101 — handleCreateEstimate": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/sales/EstimatesView.tsx handleCreateEstimate: catch body -> toast.error('Not saved: no estimate number', { description: e instanceof Error ? e.message : String(e) }); return; — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/EstimatesView.tsx:176 — handleConvertToInvoice": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/sales/EstimatesView.tsx handleConvertToInvoice: catch body -> console.error('Failed to fetch next invoice number', e); } toast.error('Could not get the next invoice number. Please try again.'); return un — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/OrderDeliveryDialog.tsx:79 — recordReturn": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/sales/OrderDeliveryDialog.tsx recordReturn: catch body -> toast.error(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); } }; const deliver = async () => { if ( — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/PublicInvoicePage.tsx:46 — handlePay": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/sales/PublicInvoicePage.tsx handlePay: catch body -> console.error(err); toast.error('Payment error'); setIsPaying(false); } }; if (loading) { return <div className=\"min-h-screen fl — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/ReceivePaymentModal.tsx:198 — handleSubmit": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/sales/ReceivePaymentModal.tsx handleSubmit: catch body -> console.error('Failed to post payment:', err); // #939: a 2xx whose answer was cut off is a recorded payment. Saying \"not recorded\" invites a secon — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/WriteOffModal.tsx:39 — handleWriteOff": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/sales/WriteOffModal.tsx handleWriteOff: catch body -> const described = describeError(err, 'create', uiLanguageNow()); toast.error(`Not written off: ${described.title.charAt(0).toLowerCase()}${describe — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/support/SupportView.tsx:119 — handleCreateTicket": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/support/SupportView.tsx handleCreateTicket: catch body -> console.error(err); alert(supportText('supportView.failedCreate', 'Failed to create ticket')); } finally { setIsSending(false); } } — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/support/SupportView.tsx:159 — handleSendMessage": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/support/SupportView.tsx handleSendMessage: catch body -> console.error(err); alert(supportText('supportView.failedCreate', 'Failed to create ticket')); } finally { setIsSending(false); } } — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/components/support/SupportView.tsx:183 — updateStatus": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/components/support/SupportView.tsx updateStatus: catch body -> console.error(err); alert(supportText('supportView.failedSend', 'Failed to send message')); } finally { setIsSending(false); } }; — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/importActions.ts:196 — handleParseReceipt": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "catch toasts \"AI processing failed for <file>\" (importActions handleParseReceipt:109-111).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/integrityActions.ts:18 — handleBulkRepair": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/integrityActions.ts handleBulkRepair: catch body -> toast.error('Sync failed: ' + (errorMessage(error) || 'Network error'), { id: loader }); } }; const handleIntegrityAction = async (action: strin — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/postingHelpers.ts:18 — recordRulePattern": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "catch console.warn(\"Rule learning deferred\", e) — optional rule learning only.",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:30 — handleReconcileMatch": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/reconcileActions.ts handleReconcileMatch: catch body -> toast.error('Could not save the match: ' + (errorMessage(error) || 'Network error')); } finally { setIsSyncing(false); } }; const hand — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:45 — handleReconcileIgnore": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/reconcileActions.ts handleReconcileIgnore: catch body -> toast.error('Action failed: ' + (errorMessage(error) || 'Network error')); } finally { setIsSyncing(false); } }; /** * Create an en — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:62 — handleReconcileCreate": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/reconcileActions.ts handleReconcileCreate: catch body -> handleFirestoreError(error, OperationType.WRITE, 'bankLines/create'); toast.error('Could not create the entry: ' + (errorMessage(error) || 'Network — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:127 — handleReconcileUndo": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/reconcileActions.ts handleReconcileUndo: catch body -> toast.error('Failed to undo match.'); } finally { setIsSyncing(false); } }; /** * Matches pending bank lines to open entries with c — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:149 — handleAutoReconcile": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "catch toasts \"Could not finish automatic matching: ...\" (reconcileActions handleAutoReconcile:115-116).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:24 — handleAddRule": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/ruleActions.ts handleAddRule: catch body -> if (isActiveRuleContext(actorUid, originWorkspaceId)) { toast.error('Failed to save rule', { description: error instanceof Error ? error.message : Str — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:51 — handleDeleteRule": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/ruleActions.ts handleDeleteRule: catch body -> toast.error('Failed to delete rule', { description: error instanceof Error ? error.message : String(error) }); } }; const handleUpdateRule = asy — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:65 — handleUpdateRule": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/ruleActions.ts handleUpdateRule: catch body -> if (guestSession() || currentWorkspaceId === SAMPLE_WORKSPACE_ID) handleFirestoreError(error, OperationType.UPDATE, `autoRules/${id}`); toast.error — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:86 — handleApplyRules": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "catch toasts \"Rule execution aborted.\" (ruleActions handleApplyRules:148-151).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/shared.ts:75 — recordAudit": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/shared.ts recordAudit: catch body -> handleFirestoreError(e, OperationType.CREATE, 'auditLogs'); } }; // Closed for the signed-in user (src/lib/periodLock.ts: hard close, soft close — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/workspaceActions.ts:39 — handleResetWorkspace": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/workspaceActions.ts handleResetWorkspace: catch body -> const described = describeError(error, 'delete', uiLanguageNow()); toast.error(described.title, { description: described.remedy }); } }; c — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/workspaceActions.ts:108 — handleDeleteAccount": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/workspaceActions.ts handleDeleteAccount: catch body -> handleFirestoreError(e, OperationType.DELETE, `chartAccounts/${id}`); toast.error('Decommissioning sequence failed'); } finally { setIsSy — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/workspaceActions.ts:157 — handleCloseMonth": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/transactionActions/workspaceActions.ts handleCloseMonth: catch body -> toast.error(errorMessage(error) || 'Month-end close failed.', { id: loader }); } finally { setIsSyncing(false); } }; const handleProce — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useAIActions.ts:23 — handleAnalyzeTrends": {
+    "verdict": "still-open",
+    "assessed": "P3",
+    "evidence": "src/hooks/useAIActions.ts handleAnalyzeTrends: catch body -> reportError(error, OperationType.SYNC, 'analyze_trends'); } finally { setIsAnalyzing(false); } }; const handleAIQuery = async (query: — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useCollaborators.ts:69 — updatePresence": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "src/hooks/useCollaborators.ts updatePresence: catch body -> console.warn('Presence update deferred:', err); — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  },
+  "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useEntityOperations.ts:149 — recordLearnedPattern": {
+    "verdict": "still-open",
+    "assessed": "none",
+    "evidence": "src/hooks/useEntityOperations.ts recordLearnedPattern: catch body -> console.warn('Soft learning deferred', e); } }; const approvalStamp = ( merged: Invoice, wasIssued: boolean, now: string, ): { app — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss).",
+    "checkedAt": "2026-12-14"
+  }
+}
