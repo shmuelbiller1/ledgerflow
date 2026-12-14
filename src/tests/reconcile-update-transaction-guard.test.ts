@@ -41,28 +41,44 @@ function makeTransaction(overrides: Record<string, unknown> = {}): Transaction {
 test('RC1: reconciliation updateTransaction allowlist refuses document-protection fields', () => {
   const tx = makeTransaction();
 
-  // RC1 allowlist: only reconciliation fields are permitted
-  const RECONCILE_FIELDS = new Set(['isCleared', 'reconciled', 'isReconciled', 'reconciledAt', 'clearedDate', 'reconciliationId', 'updatedAt']);
+  // RC1 allowlist: only reconciliation fields are permitted (including status with transition guard)
+  const RECONCILE_FIELDS = new Set(['isCleared', 'reconciled', 'isReconciled', 'reconciledAt', 'clearedDate', 'reconciliationId', 'status', 'updatedAt']);
 
   // Simulate the RC1 guard: build safeData from op.data, refusing anything outside the allowlist
-  function buildSafeData(opData: Record<string, unknown>): Record<string, unknown> {
+  // Also enforce transition guard for status changes
+  function buildSafeData(opData: Record<string, unknown>, existingStatus: string = 'completed'): Record<string, unknown> {
     const safeData: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(opData)) {
       if (!RECONCILE_FIELDS.has(k)) {
         throw new ReconcileError(409, `Reconciliation only clears or reconciles an entry; edit ${k} with journal.edit`);
+      }
+      // Transition guard for status changes
+      if (k === 'status') {
+        const newStatus = v as string;
+        if (newStatus !== existingStatus) {
+          const allowedTransitions: Record<string, string[]> = {
+            'pending': ['completed'],
+            'matched': ['completed'],
+            'completed': ['reconciled'],
+          };
+          const allowed = allowedTransitions[existingStatus] || [];
+          if (!allowed.includes(newStatus)) {
+            throw new ReconcileError(409, `Reconciliation cannot change status from '${existingStatus}' to '${newStatus}'; use journal.edit for other status changes`);
+          }
+        }
       }
       safeData[k] = v;
     }
     return safeData;
   }
 
-  // Test 1: void status is refused
+  // Test 1: void status is refused (not in allowed transitions)
   assert.throws(
-    () => buildSafeData({ status: 'void' }),
+    () => buildSafeData({ status: 'void' }, 'completed'),
     (err: unknown) => {
       assert.ok(err instanceof ReconcileError, 'a ReconcileError');
       assert.equal((err as ReconcileError).status, 409, '409 Conflict');
-      assert.ok((err as ReconcileError).message.includes('journal.edit'), 'points to journal.edit');
+      assert.ok((err as ReconcileError).message.includes('journal.edit') || (err as ReconcileError).message.includes('cannot change status'), 'points to journal.edit or transition guard');
       return true;
     },
     'voiding an entry via reconciliation must be refused',
@@ -112,31 +128,45 @@ test('RC1: reconciliation updateTransaction allowlist refuses document-protectio
     'rewriting lines via reconciliation must be refused',
   );
 
-  // Test 6: changing status to draft is refused
+  // Test 6: changing status to draft is refused (not in allowed transitions)
   assert.throws(
-    () => buildSafeData({ status: 'draft' }),
+    () => buildSafeData({ status: 'draft' }, 'completed'),
     (err: unknown) => {
       assert.ok(err instanceof ReconcileError);
       assert.equal((err as ReconcileError).status, 409);
+      assert.ok((err as ReconcileError).message.includes('cannot change status'), 'transition guard should reject draft');
       return true;
     },
     'changing status to draft via reconciliation must be refused',
   );
 
-  // Test 7: changing status to pending is refused
+  // Test 7: changing status to pending is refused when current is completed (not in allowed transitions)
   assert.throws(
-    () => buildSafeData({ status: 'pending' }),
+    () => buildSafeData({ status: 'pending' }, 'completed'),
     (err: unknown) => {
       assert.ok(err instanceof ReconcileError);
       assert.equal((err as ReconcileError).status, 409);
+      assert.ok((err as ReconcileError).message.includes('cannot change status'), 'transition guard should reject pending');
       return true;
     },
-    'changing status to pending via reconciliation must be refused',
+    'changing status to pending from completed via reconciliation must be refused',
+  );
+
+  // Test 8: status change from completed to reconciled is allowed
+  assert.doesNotThrow(
+    () => buildSafeData({ status: 'reconciled' }, 'completed'),
+    'changing status from completed to reconciled should be allowed',
+  );
+
+  // Test 9: status change from pending to completed is allowed
+  assert.doesNotThrow(
+    () => buildSafeData({ status: 'completed' }, 'pending'),
+    'changing status from pending to completed should be allowed',
   );
 });
 
 test('RC1: reconciliation updateTransaction allowlist permits reconciliation fields', () => {
-  const RECONCILE_FIELDS = new Set(['isCleared', 'reconciled', 'isReconciled', 'reconciledAt', 'clearedDate', 'reconciliationId', 'updatedAt']);
+  const RECONCILE_FIELDS = new Set(['isCleared', 'reconciled', 'isReconciled', 'reconciledAt', 'clearedDate', 'reconciliationId', 'status', 'updatedAt']);
 
   function buildSafeData(opData: Record<string, unknown>): Record<string, unknown> {
     const safeData: Record<string, unknown> = {};
