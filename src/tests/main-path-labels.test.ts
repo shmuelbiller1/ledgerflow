@@ -172,7 +172,7 @@ describe('The main path with labels', { skip: !url && 'LF_TEST_DATABASE_URL not 
     const edited = { ...stored, id: unlabelledBill, splits: [{ accountId: acct['6000'].id, amountCents: 5000, description: 'Coffee', dimensions: { location: 'HFA' } }] };
     await postBillLedger(unlabelledBill, edited, ws, OWNER, { collection: 'bills', docId: unlabelledBill, action: 'update', data: edited }, await context());
     assert.equal((await check()).length, 0);
-    const pl = await report('/profit-and-loss?startDate=2026-05-01&endDate=2026-05-31&after=edit');
+    const pl = await report('/profit-and-loss?startDate=2026-05-01&endDate=2026-05-31&_read=edit');
     assert.deepEqual([pl.income.total, pl.expense.total], [100000, 30000], 'the edit moved a label, not money');
     // the old unlabelled entry and its reversal are both in May now, so "Unassigned" nets to zero
     assert.deepEqual(await byLocation(), { TLV: { income: 60000, expense: 15000 }, HFA: { income: 40000, expense: 15000 }, Unassigned: { income: 0, expense: 0 } });

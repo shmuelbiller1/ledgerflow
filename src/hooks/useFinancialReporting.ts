@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { runCommand } from '../lib/runCommand';
+import { runCommand, ServerCommandError } from '../lib/runCommand';
 import { useAuthStore } from '../stores/useAuthStore';
 
 export interface ServerPLData {
@@ -53,14 +53,27 @@ export interface ReportLoadingStates {
 }
 
 
+/**
+ * RCC-1 (Codex P1 on #1349): the server refused the label filter (LABEL_UNKNOWN, LABEL_AMBIGUOUS…). Thrown, not
+ * returned as null: null means "not reached", and a screen keeps its own figures then; a refusal is the answer, with a
+ * reason to show and no figure to put in its place.
+ */
+export class ReportLabelRefusal extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+    this.name = 'ReportLabelRefusal';
+  }
+}
+
 type ReportKind = 'pl' | 'bs' | 'tb' | 'cf';
 const LONG_NAME = { pl: 'profitAndLoss', bs: 'balanceSheet', tb: 'trialBalance', cf: 'cashFlow' } as const;
 const PATH = { pl: 'profit-and-loss', bs: 'balance-sheet', tb: 'trial-balance', cf: 'cash-flow' } as const;
 
 /**
  * The four statements from the server (/api/v1/reports/*). Each fetch returns the report, or null
- * when it fails (the screens then keep what they computed locally). It used to also keep a P&L of
- * the whole ledger, recomputed on every change and read by no screen.
+ * when it fails (the screens then keep what they computed locally), and throws ReportLabelRefusal when the
+ * server refuses its label filter. It used to also keep a P&L of the whole ledger, recomputed on every
+ * change and read by no screen.
  */
 export function useFinancialReporting() {
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -85,6 +98,8 @@ export function useFinancialReporting() {
       const data = await runCommand<{ data?: T } & T>({ path: `/api/v1/reports/${PATH[kind]}?${query}` });
       return (data.data || data) as T;
     } catch (e) {
+      const code = e instanceof ServerCommandError && e.status === 400 ? (e.body as { code?: unknown } | undefined)?.code : undefined;
+      if (typeof code === 'string' && code.startsWith('LABEL_')) throw new ReportLabelRefusal(code, e instanceof Error ? e.message : code);
       console.warn(`${PATH[kind]} server fetch fallback:`, e);
       return null;
     } finally {
@@ -93,8 +108,9 @@ export function useFinancialReporting() {
   }, [currentWorkspaceId]);
 
   // N-08: basis 'cash' counts invoices and bills when paid (the server's cashBasis.ts)
-  const fetchPL = useCallback((startDate?: string, endDate?: string, basis?: 'cash') =>
-    fetchReport<ServerPLData>('pl', { startDate, endDate, basis }), [fetchReport]);
+  // RCC-1: `labels` is the label filter's text form (src/lib/labelExpression.ts); the server applies it or refuses it
+  const fetchPL = useCallback((startDate?: string, endDate?: string, basis?: 'cash', labels?: string) =>
+    fetchReport<ServerPLData>('pl', { startDate, endDate, basis, labels }), [fetchReport]);
   const fetchBalanceSheet = useCallback((endDate?: string, basis?: 'cash') =>
     fetchReport<ServerBalanceSheetData>('bs', { endDate, basis }), [fetchReport]);
   const fetchTrialBalance = useCallback((asOfDate?: string) =>

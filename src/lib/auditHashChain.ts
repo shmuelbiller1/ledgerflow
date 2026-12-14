@@ -213,6 +213,12 @@ export interface AuditChainVerification {
   brokenAtSeq: number | null;
   brokenEntryId: string | null;
   reason: string | null;
+  /**
+   * The seq of the oldest and of the newest hash-chained record checked, on a chain that verifies. Optional so a
+   * result from an older server still reads; a reader that lacks them claims nothing about where the chain starts.
+   */
+  firstSeq?: number;
+  headSeq?: number;
 }
 
 /**
@@ -355,6 +361,89 @@ export function verifyAuditHashChain(entries: readonly HashChainableAuditEntry[]
     brokenAtSeq: null,
     brokenEntryId: null,
     reason: null,
+    firstSeq: chained[0].seq,
+    headSeq: expectedSeq - 1,
+  };
+}
+
+/**
+ * #1319 Trust (line 89): what a chain check may honestly claim. The chain is tamper evidence for the hash-chained
+ * records it was given, and only for the fields `canonicalAuditPayload` hashes (who as a user id, the action, the
+ * record touched, the time and the details): an edit to one of those, or a missing record between two that are
+ * present, fails. It is not proof the trail is complete or untouched:
+ *  - records from before chaining are not hashed at all, and fields outside the payload (the email shown, the
+ *    target id) can change without a failure;
+ *  - `verifyAuditHashChain` accepts an empty log and a slice cut from either end (a window is anchored on its own
+ *    first `prevHash`). Over every record of a workspace, the chain starts at seq 1 (`auditLogService` gives the
+ *    first record seq 1 and nothing prunes audit logs), so the full check reports a later first record as missing
+ *    records; a browser window cannot;
+ *  - anyone who can write the log can recompute every hash. Only a head hash kept outside the books, with its
+ *    record number, shows that nothing up to that record was changed, removed or rewritten; it says nothing about
+ *    records after it.
+ * Every place that shows a result says so, through this.
+ */
+export type AuditChainScope = 'all-records' | 'loaded-window';
+export type AuditChainState = 'intact' | 'no-chained-records' | 'broken';
+export interface AuditChainSummary {
+  state: AuditChainState;
+  headline: string;
+  limits: string;
+  /** Why the chain does not verify, when `state` is 'broken'. */
+  reason: string | null;
+  /** The newest record checked and its hash, given only on a chain that verifies: a failure point is not a head. */
+  head: { seq: number | null; hash: string } | null;
+}
+
+export const AUDIT_CHAIN_LIMITS =
+  'Tamper evidence only, and only for hash-chained records. The hash covers who (as a user id), the action, the ' +
+  'record touched, the time and the event details: an edit to one of those, or a missing record between two that ' +
+  'are present, fails the check. These still pass: records from before chaining, fields outside the hash (such as ' +
+  'the email shown), the newest records removed, and a log rewritten with fresh hashes by someone who can write to ' +
+  'it. A check of only some records also passes when the oldest are removed; the full check reports those. To ' +
+  'catch the rest, keep the head hash and its record number outside the books: a later full check that passes ' +
+  'with that record still carrying that hash shows nothing up to it was changed, removed or rewritten. Records ' +
+  'after it need a newer kept hash.';
+
+function seqRange(verification: AuditChainVerification): string {
+  const { firstSeq, headSeq } = verification;
+  if (typeof firstSeq !== 'number' || typeof headSeq !== 'number') return '';
+  return firstSeq === headSeq ? ` (record ${firstSeq})` : ` (records ${firstSeq} to ${headSeq})`;
+}
+
+export function describeAuditChain(verification: AuditChainVerification, scope: AuditChainScope): AuditChainSummary {
+  const where = scope === 'all-records' ? 'in this workspace' : 'loaded in this browser';
+  const records = (n: number) => `${n} hash-chained audit record${n === 1 ? '' : 's'}`;
+  const broken = (reason: string): AuditChainSummary => ({
+    state: 'broken',
+    headline: scope === 'all-records'
+      ? `The audit chain does not verify: ${reason}`
+      : `The audit records loaded in this browser do not verify: ${reason}. Run the full check to confirm.`,
+    limits: AUDIT_CHAIN_LIMITS,
+    reason,
+    head: null,
+  });
+  if (!verification.valid) return broken(verification.reason || 'the check failed without a reason');
+  if (verification.chainedCount === 0) {
+    const legacy = verification.legacyUnchainedCount;
+    return {
+      state: 'no-chained-records',
+      headline: `No hash-chained audit records ${where}, so there is nothing to verify${legacy ? ` (${legacy} older record${legacy === 1 ? '' : 's'} from before chaining)` : ''}.`,
+      limits: AUDIT_CHAIN_LIMITS,
+      reason: null,
+      head: null,
+    };
+  }
+  // every record of a workspace: the chain begins at record 1, so a later first record means the oldest are gone
+  if (scope === 'all-records' && typeof verification.firstSeq === 'number' && verification.firstSeq > 1) {
+    const last = verification.firstSeq - 1;
+    return broken(`the oldest hash-chained record is number ${verification.firstSeq}, so record${last === 1 ? ' 1 is' : `s 1 to ${last} are`} missing`);
+  }
+  return {
+    state: 'intact',
+    headline: `No tampering found in the ${records(verification.chainedCount)} ${where}${seqRange(verification)}.`,
+    limits: AUDIT_CHAIN_LIMITS,
+    reason: null,
+    head: { seq: typeof verification.headSeq === 'number' ? verification.headSeq : null, hash: verification.headHash },
   };
 }
 

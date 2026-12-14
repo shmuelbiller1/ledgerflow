@@ -166,11 +166,11 @@ const GUIDE_SECTIONS: SectionDoc[] = [
       "Budgets (budgets): Establish department and account fiscal budgets and track real-time variance against actuals.",
       "Consolidation (consolidation): A view across entities. For your groups of companies side by side, in one currency, with what they owe each other taken out, use Reports → Group Summary; dealings between them are checked, not yet eliminated from sales (docs/CAPABILITIES.md).",
       "Time Machine (time-machine): Inspect the exact historical state of the entire financial ledger at any prior timestamp.",
-      "Vault (vault): Secure, tamper-proof repository for invoices, bill receipts, tax forms, and compliance documents.",
+      "Vault (vault): One place for invoices, bill receipts, tax forms, and compliance documents. Documents here can be deleted, so it is not tamper-proof storage.",
       "Forecaster (forecaster): Monte Carlo cash flow simulation and runway projection engine.",
       "Ask your books (copilot): Natural language financial queries, pattern recognition, and ledger analysis.",
       "Account Register (register): Single-account checkbook register with inline transaction recording.",
-      "Audit Trail (audit-trail): Immutable forensic log of every write, reversal, and user modification.",
+      "Audit Trail (audit-trail): A log of every write, reversal, and user modification. Each record carries the hash of the one before it, so an edited or missing record shows when the chain is checked; it is evidence of tampering, not proof that none happened.",
       "API Platform (api-hub): Manage webhook endpoints, API tokens, and programmatic integrations."
     ],
     tips: [

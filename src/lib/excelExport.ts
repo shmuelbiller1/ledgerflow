@@ -14,6 +14,8 @@ export interface ReportExportContext {
   basis: string;
   currency: string;
   generatedAt: string;
+  /** RCC-1: every filter the figures are scoped by (a label filter, in words), one header row each */
+  filters?: string[];
 }
 
 export interface ExportToExcelOptions {
@@ -39,6 +41,7 @@ export function reportTitleRows(context: ReportExportContext): CellValue[][] {
     [reportHeaderCell(`Entity: ${context.entity}`)],
     [reportHeaderCell(`Period: ${context.period}`)],
     [reportHeaderCell(`Basis: ${context.basis}`)],
+    ...(context.filters || []).map(filter => [reportHeaderCell(`Filter: ${filter}`)]),
     [reportHeaderCell(`Currency: ${context.currency}`)],
     [reportHeaderCell(`Generated at: ${context.generatedAt}`)],
     [],
