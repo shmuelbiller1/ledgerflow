@@ -15,6 +15,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write  # gh workflow run ci.yml below dispatches CI on the bot PR
 
 concurrency:
   group: open-registry-refresh
@@ -42,7 +43,9 @@ jobs:
         with:
           branch: automation/open-registry-refresh
           delete-branch: true
-          add-paths: docs/OPEN.md
+          add-paths: |
+            docs/OPEN.md
+            docs/open-registry-ids.json
           commit-message: 'chore: refresh docs/OPEN.md from its sources'
           title: 'chore: refresh docs/OPEN.md automatically'
           body: |

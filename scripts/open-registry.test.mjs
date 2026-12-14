@@ -3,6 +3,8 @@
 // wording guesses; staleness is caught by --lint (structure) without blocking.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   sourceSeverity,
   gradeFromHeading,
@@ -121,6 +123,51 @@ test('severity vocabulary: only P0–P3 or unrated', () => {
 test('lintRegistry passes on the committed repo', () => {
   const { ok, errors } = lintRegistry();
   assert.ok(ok, `lint failed:\n${errors.join('\n')}`);
+});
+
+test('source IDs parse completely: EU-A4 never collapses into A-4', () => {
+  const raw = scanSources();
+  const euA4 = raw.filter(i => i.sourceId && i.sourceId.startsWith('EU-A4'));
+  assert.ok(euA4.length >= 1, 'expected EU-A4 rows in AI-14');
+  for (const it of euA4) assert.notEqual(it.sourceId, 'A-4');
+  // No row may claim a parenthetical section reference as its ID.
+  const bogus = raw.filter(i => i.sourceId === 'A-4' && i.file === 'docs/coordination/AI-14.md');
+  assert.equal(bogus.length, 0, 'AI-14 rows must keep their EU-… IDs');
+});
+
+test('findings merge only on exact file:line or explicit source ID', () => {
+  const { items } = buildRegistry();
+  const pr044 = items.find(i => i.sourceId === 'PR-044' && i.kind === 'findings');
+  const pr037 = items.find(i => i.sourceId === 'PR-037' && i.kind === 'findings');
+  assert.ok(pr044 && pr037, 'both findings must exist');
+  assert.notEqual(pr044.status, 'duplicate', 'PR-044 must not fold into PR-037 (owner P1)');
+  assert.notEqual(pr037.status, 'duplicate');
+  // Every auto-duplicate names a target that carries an exact line.
+  for (const it of items) {
+    if (it.status !== 'duplicate' || !it.duplicateOf) continue;
+    if (it.duplicateOf.startsWith('manual merge')) continue;
+    assert.match(it.duplicateOf, /:\d+/, `${it.openId} duplicate target lacks a line`);
+  }
+});
+
+test('parked [P] boxes stay in the backlog instead of vanishing', () => {
+  const { items } = buildRegistry();
+  const parked = items.filter(i => i.status === 'parked');
+  assert.ok(parked.length > 0, 'expected parked [P] rows');
+  for (const it of parked) assert.ok((it.verifyNote || '').includes('parked'), it.openId);
+});
+
+test('OPEN IDs are stable across rebuilds', () => {
+  const a = buildRegistry();
+  const b = buildRegistry();
+  assert.deepEqual(a.items.map(i => i.openId), b.items.map(i => i.openId));
+  const byId = new Map(b.items.map(i => [i.openId, i]));
+  assert.equal(byId.size, b.items.length, 'IDs must be unique');
+  // The persisted assignment file must exist once generated (committed to the repo).
+  assert.ok(
+    fs.existsSync(path.join(process.cwd(), 'docs/open-registry-ids.json')),
+    'docs/open-registry-ids.json missing — run the generator',
+  );
 });
 
 test('renderOpenMd is deterministic for a fixed date', () => {

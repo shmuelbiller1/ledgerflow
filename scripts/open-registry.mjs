@@ -47,6 +47,9 @@ const ROOT = path.resolve(__dirname, '..');
 const OPEN_MD = path.join(ROOT, 'docs/OPEN.md');
 const OVERRIDES_PATH = path.join(ROOT, 'docs/open-registry-overrides.json');
 const GITHUB_PATH = path.join(ROOT, 'docs/open-registry-github.json');
+// Stable OPEN-### IDs: key -> id, persisted so adding or re-grading one finding never
+// renumbers the rest (Codex P2: one new checkbox shifted all 1,354 IDs).
+const IDS_PATH = path.join(ROOT, 'docs/open-registry-ids.json');
 
 const SOURCES = [
   { file: 'docs/TRACKER.md', kind: 'tracker', owner: 'AI #1' },
@@ -81,28 +84,22 @@ function read(rel) {
   return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
 }
 
-function normalizeTitle(s) {
-  return s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
-function tokens(s) {
-  return new Set(normalizeTitle(s).split(' ').filter(w => w.length > 2));
-}
-
-function jaccard(a, b) {
-  const A = tokens(a), B = tokens(b);
-  if (!A.size || !B.size) return 0;
-  let inter = 0;
-  for (const t of A) if (B.has(t)) inter++;
-  return inter / (A.size + B.size - inter);
-}
+// (Title-similarity merging was removed on 13 Dec: wording resemblance is not
+// evidence that two findings are the same — only an exact code location or an
+// explicit shared source ID may merge rows.)
 
 function extractSourceId(text) {
-  // TRACKER/TODO style: **G-27**, **P2-5**, **FLO-11**, **KBD-1**, **CA-05**, etc.
-  const m = text.match(/\*\*([A-Z]{1,4}-\d+[A-Z]?)\b/);
-  if (m) return m[1];
-  const m2 = text.match(/\b([A-Z]{1,4}-\d+[A-Z]?)\b/);
-  if (m2 && /[A-Z]/.test(m2[1])) return m2[1];
+  // TRACKER/TODO style: **G-27**, **P2-5**, **FLO-11**, **KBD-1**, **CA-05**;
+  // EU queue style: **EU-A4**, **EU-A4b** (letter before the digits); dotted: P0.1.
+  // Order matters: bold first, then the start of the line, then anywhere — otherwise a
+  // parenthetical like "(§A-4)" inside an EU-A4 row wins the scan and the real ID is lost.
+  const core = '([A-Z]{1,4}\\d?(?:-[A-Z]?\\d+[A-Za-z]?)*(?:\\.\\d+)*)';
+  const m = text.match(new RegExp('\\*\\*' + core));
+  if (m && m[1].includes('-')) return m[1];
+  const lead = text.match(new RegExp('^\\s*(?:[-*]\\s*)?(?:\\*\\*)?' + core));
+  if (lead && lead[1].includes('-')) return lead[1];
+  const any = text.match(new RegExp('\\b' + core + '\\b'));
+  if (any && any[1].includes('-') && /[A-Z]/.test(any[1])) return any[1];
   return null;
 }
 
@@ -246,9 +243,9 @@ function parseCheckboxes(file, text, kind, owner) {
       inHistorical = /historical queue snapshot/i.test(section);
     }
     if (inHistorical) continue;
-    const m = line.match(/^\s*-\s*\[([ x~])\]\s*(.*)/);
+    const m = line.match(/^\s*-\s*\[([ x~pP])\]\s*(.*)/);
     if (!m) continue;
-    const check = m[1];
+    const check = m[1].toLowerCase();
     let title = m[2].trim();
     // BUG_PATTERNS lines are like: `kind` file:line — name
     let filePath = null;
@@ -280,10 +277,11 @@ function parseFindings(text) {
     const id = m[1];
     const title = m[2].trim();
     // Severity: only the grade the title itself states — (High) → P1 etc. via sourceSeverity.
-    // find first code path in next 15 lines
+    // Exact code location in the next 15 lines — a path WITHOUT a line number is not a
+    // location and must not be stored (bare module paths made PR-044 merge into PR-037).
     let filePath = '';
     for (let j = i + 1; j < Math.min(i + 16, lines.length); j++) {
-      const fm = lines[j].match(/`([^`]+\.(ts|tsx|sql))(?::\d+)?`/);
+      const fm = lines[j].match(/`([^`]+\.(?:ts|tsx|sql):\d+(?:-\d+)?(?:,\d+(?:-\d+)*)?)`/);
       if (fm) { filePath = fm[1]; break; }
     }
     items.push({
@@ -298,18 +296,37 @@ function parseFindings(text) {
 function parseForYou(text) {
   const items = [];
   const lines = text.split('\n');
+  let section = null; // current ## heading (null = inside the archive or before any heading)
   for (let i = 0; i < lines.length; i++) {
-    const m = lines[i].match(/^## (.*)/);
-    if (!m) continue;
-    const title = m[1].trim();
-    // Skip the two meta sections A/B which are containers, not items
-    if (/^A\. Settings only|^B\. Decisions/.test(title)) continue;
-    // Skip archive pointer
-    if (/^Done and decided/.test(title)) continue;
+    const h = lines[i].match(/^## (.*)/);
+    if (h) {
+      const title = h[1].trim();
+      if (/^Done and decided/.test(title)) { section = null; continue; }
+      if (/^A\. Settings only|^B\. Decisions/.test(title)) {
+        // Container: no row for the heading itself, but its numbered owner
+        // actions below are rows (Codex P2 — they were skipped entirely).
+        section = title;
+        continue;
+      }
+      section = title;
+      items.push({
+        file: 'docs/FOR_YOU.md', line: i + 1, kind: 'foryou', owner: 'Owner',
+        section: 'Owner decisions', check: ' ',
+        title, raw: title, sourceId: null, prRefs: [...title.matchAll(/#(\d{3,4})\b/g)].map(x => x[1]),
+        filePath: null,
+      });
+      continue;
+    }
+    if (!section) continue;
+    const n = lines[i].match(/^(\d+)\.\s+(.*)/);
+    if (!n) continue;
+    const body = n[2].trim();
     items.push({
       file: 'docs/FOR_YOU.md', line: i + 1, kind: 'foryou', owner: 'Owner',
-      section: 'Owner decisions', check: ' ',
-      title, raw: title, sourceId: null, prRefs: [...title.matchAll(/#(\d{3,4})\b/g)].map(x => x[1]),
+      section, check: ' ', numbered: true,
+      title: body.replace(/\*\*/g, '').replace(/\s+/g, ' ').slice(0, 220),
+      raw: body.slice(0, 600), sourceId: null,
+      prRefs: [...body.matchAll(/#(\d{3,4})\b/g)].map(x => x[1]),
       filePath: null,
     });
   }
@@ -378,10 +395,12 @@ export function scanSources(root = ROOT) {
 export function findDuplicates(items) {
   const groups = [];
   const used = new Set();
-  // Exact file:line duplicates (BUG_PATTERNS double-counts same site)
+  // Exact file:line duplicates only (BUG_PATTERNS double-counts the same site).
+  // A bare file path is NOT a location: two different findings in one module must
+  // never merge (owner P1, 13 Dec — PR-044 was folded into PR-037 this way).
   const bySite = new Map();
   for (const it of items) {
-    if (it.filePath) {
+    if (it.filePath && /:\d+/.test(it.filePath)) {
       const key = it.filePath;
       if (!bySite.has(key)) bySite.set(key, []);
       bySite.get(key).push(it);
@@ -393,22 +412,20 @@ export function findDuplicates(items) {
       for (const it of list) used.add(it);
     }
   }
-  // Title similarity
-  for (let i = 0; i < items.length; i++) {
-    if (used.has(items[i])) continue;
-    const cluster = [items[i]];
-    for (let j = i + 1; j < items.length; j++) {
-      if (used.has(items[j])) continue;
-      if (items[i].sourceId && items[j].sourceId && items[i].sourceId === items[j].sourceId) {
-        cluster.push(items[j]);
-        continue;
-      }
-      const sim = jaccard(items[i].title, items[j].title);
-      if (sim >= 0.62) cluster.push(items[j]);
-    }
-    if (cluster.length > 1) {
-      groups.push({ reason: `similar title (Jaccard ≥ 0.62)`, items: cluster });
-      for (const it of cluster) used.add(it);
+  // Same explicit source ID (G-17, PR-034 …) across files — display only;
+  // the automatic merge for these lives in buildRegistry() so evidence/conflicts
+  // are computed there. No title-similarity merging: wording guesses are banned.
+  const bySourceId = new Map();
+  for (const it of items) {
+    if (used.has(it) || !it.sourceId) continue;
+    if (!/^[A-Z]{1,4}\d?-[A-Z]?\d/.test(it.sourceId)) continue;
+    if (!bySourceId.has(it.sourceId)) bySourceId.set(it.sourceId, []);
+    bySourceId.get(it.sourceId).push(it);
+  }
+  for (const [id, list] of bySourceId) {
+    if (list.length > 1) {
+      groups.push({ reason: `same source ID ${id}`, items: list });
+      for (const it of list) used.add(it);
     }
   }
   return groups;
@@ -432,6 +449,7 @@ function verifyItem(item) {
   }
   if (item.check === 'x') return { status: 'done', note: 'ticked in source' };
   if (item.check === '~') return { status: 'in-progress', note: 'partially done in source' };
+  if (item.check === 'p') return { status: 'parked', note: 'parked [P] in source — deferred, kept in the backlog' };
   return { status: 'open', note: 'still open in source' };
 }
 
@@ -444,14 +462,21 @@ function loadOverrides() {
 // several files. Active AI queues carry the real owner, TRACKER carries the
 // feature truth, COORDINATION.md queues are superseded history.
 function sourcePriority(it) {
-  if (it.kind === 'ai-queue') return 0;
-  if (it.kind === 'tracker') return 1;
-  if (it.kind === 'todo2') return 2;
-  if (it.kind === 'findings') return 3;
-  if (it.kind === 'foryou') return 4;
-  if (it.kind === 'coordination') return 6;
-  if (it.kind === 'bugpatterns') return 7;
-  return 8;
+  // CURRENT_WORK.md §1: the six working lanes AI #2–#7 (plus the lead's TRACKER) are
+  // active; AI #8+ are retired historical lanes. When the same ID sits in both, the
+  // active lane owns it (SEC-10 must not be canonical in AI-20.md over AI-4.md).
+  if (it.kind === 'ai-queue') {
+    const n = Number((it.file.match(/AI-(\d+)\.md$/) || [])[1]);
+    return Number.isFinite(n) && n >= 2 && n <= 7 ? 0 : 1;
+  }
+  if (it.kind === 'tracker') return 2;
+  if (it.kind === 'todo2') return 3;
+  if (it.kind === 'findings') return 4;
+  if (it.kind === 'foryou') return 5;
+  if (it.kind === 'coordination') return 7;
+  if (it.kind === 'bugpatterns') return 8;
+  if (it.kind === 'github') return 10;
+  return 9;
 }
 
 const SEV_RANK = { P0: 0, P1: 1, P2: 2, P3: 3, unrated: 4 };
@@ -481,12 +506,15 @@ export function buildRegistry() {
   }
 
   // Pass 2: same source ID across files (G-17 open in TRACKER AND in AI-7's
-  // queue AND in COORDINATION.md is one item, not three). Skip GitHub checkbox
-  // IDs (issue-local, e.g. F1/W1) and frozen audit snapshots.
+  // queue AND in COORDINATION.md is one item, not three). GitHub rows participate
+  // too: a ticked #1081 checkbox for PR-034 must reconcile with its FINDINGS.md
+  // row (conflict → needs-verification, named evidence) instead of silently
+  // leaving the local row open. Skip frozen audit snapshots; issue-local IDs
+  // without a dash (F1, W11, P0.1) never cluster.
   const clusters = new Map(); // sourceId -> items[]
   for (const it of raw) {
-    if (it.kind === 'github' || it.kind === 'audit-frozen') continue;
-    if (!it.sourceId || !/^[A-Z]{1,4}-\d/.test(it.sourceId)) continue;
+    if (it.kind === 'audit-frozen') continue;
+    if (!it.sourceId || !/^[A-Z]{1,4}\d?-[A-Z]?\d/.test(it.sourceId)) continue;
     if (!clusters.has(it.sourceId)) clusters.set(it.sourceId, []);
     clusters.get(it.sourceId).push(it);
   }
@@ -524,7 +552,17 @@ export function buildRegistry() {
     let status = o.status || (it.kind === 'foryou' ? inferStatus(it, refs) : v.status);
     let evidence = o.evidence || evidenceFor(it);
     if (it.kind === 'foryou' && status === 'done') {
-      evidence = `${evidence} · PRs verified merged (GitHub cache)`;
+      // A merged PR does not close a section that still lists numbered owner
+      // actions — count them first (structural check, not a wording guess).
+      const outstanding = raw.filter(r =>
+        r.kind === 'foryou' && r.numbered && r.section === it.title
+        && inferStatus(r, refs) === 'needs-owner').length;
+      if (outstanding > 0) {
+        status = 'needs-verification';
+        evidence = `${evidence} · ${outstanding} numbered action(s) still outstanding in this section`;
+      } else {
+        evidence = `${evidence} · PRs verified merged (GitHub cache)`;
+      }
     }
     let duplicateOf = null;
 
@@ -552,13 +590,60 @@ export function buildRegistry() {
         evidence = `${evidence} · ${conflict}`;
       }
     }
+    // Manual merge via overrides: {"status": "duplicate", "duplicateOf": "<file>:<line>"}.
+    // The target is mandatory in spirit — default to a visible marker so the row never
+    // renders an empty "Duplicate of" cell and the duplicate invariant holds.
+    if (o.status === 'duplicate' && !duplicateOf) {
+      duplicateOf = o.duplicateOf || 'manual merge — set "duplicateOf": "<file>:<line>" in overrides';
+      if (!evidence.includes('duplicate of')) evidence = `${evidence} · duplicate of ${duplicateOf}`;
+    }
     return { ...it, key, severity, owner, status, evidence, verifyNote: v.note, override: o, duplicateOf };
   });
 
   enriched.sort((a, b) => ((SEV_RANK[a.severity] ?? 4) - (SEV_RANK[b.severity] ?? 4)) || cmpStr(a.file, b.file) || a.line - b.line);
-  enriched.forEach((it, idx) => { it.openId = `OPEN-${String(idx + 1).padStart(3, '0')}`; });
 
-  return { items: enriched, dupGroups, rawCount: raw.length, overrides };
+  // Stable IDs: reuse the persisted assignment (docs/open-registry-ids.json); only new
+  // rows get fresh numbers, appended after the current max. Saved IDs of rows that no
+  // longer exist stay reserved, so a returning row keeps the ID it had.
+  let savedIds = {};
+  try { savedIds = JSON.parse(fs.readFileSync(IDS_PATH, 'utf8')); } catch { /* first run */ }
+  let maxSaved = 0;
+  for (const id of Object.values(savedIds)) {
+    const n = Number(String(id).split('-')[1]);
+    if (Number.isFinite(n) && n > maxSaved) maxSaved = n;
+  }
+  const reserved = new Set(Object.values(savedIds).map(String));
+  const claimed = new Set();
+  const occurrence = new Map();
+  let nextNum = maxSaved + 1;
+  const freshIds = {};
+  for (const it of enriched) {
+    const base = it.sourceId
+      ? `${it.kind}:${it.githubIssue ?? it.file}:${it.sourceId}`
+      : `${it.file}:${it.line}:${it.title.slice(0, 40)}`;
+    const n = (occurrence.get(base) || 0) + 1;
+    occurrence.set(base, n);
+    const k = n === 1 ? base : `${base}#${n}`;
+    let id = savedIds[k];
+    if (!id || claimed.has(id)) {
+      do { id = `OPEN-${String(nextNum).padStart(3, '0')}`; nextNum += 1; } while (claimed.has(id) || reserved.has(id));
+    }
+    claimed.add(id);
+    freshIds[k] = id;
+    it.openId = id;
+  }
+  const idAssignments = { ...savedIds, ...freshIds };
+
+  // dupGroups hold raw scan rows (no openId) — attach the enriched row IDs so the
+  // render never prints "undefined" (owner audit, 13 Dec: OPEN.md:1171).
+  const idByIdentity = new Map(enriched.map(it => [`${it.file}:${it.line}:${it.title}`, it.openId]));
+  for (const g of dupGroups) {
+    for (const rawIt of g.items) {
+      rawIt.openId = idByIdentity.get(`${rawIt.file}:${rawIt.line}:${rawIt.title}`) || "(unassigned)";
+    }
+  }
+
+  return { items: enriched, dupGroups, rawCount: raw.length, overrides, idAssignments };
 }
 
 // Escape backslashes FIRST, then pipes: escaping only `|` leaves input backslashes
@@ -610,7 +695,9 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   L.push(``);
   L.push(`## How to read this`);
   L.push(``);
-  L.push(`- **ID** \`OPEN-001\` is the canonical ID. The source ID (e.g. \`G-27\`, \`PR-034\`) is kept in the Source column.`);
+  L.push(`- **ID** \`OPEN-001\` is the canonical ID and is **stable**: persisted in`);
+  L.push(`  \`docs/open-registry-ids.json\`, so adding or re-grading one finding never renumbers the others.`);
+  L.push(`  The source ID (e.g. \`G-27\`, \`PR-034\`) is kept in the Source column.`);
   L.push(`- **Severity is what a source states — never guessed from prose.** Recognised: a grade in the item's own title`);
   L.push(`  (\`(High)\`, \`[P1]\`, \`P0.4\`), the grade of the GitHub issue section it sits under (\`## Major\`), the BUG_PATTERNS kind`);
   L.push(`  table (server/SQL trust-boundary kinds = P1, client kinds = P2), and roadmap \`Later P0\` (= P3 backlog).`);
@@ -618,7 +705,8 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   L.push(`  \`unrated\` = the source grades nothing: assign severity in the check pass via \`docs/open-registry-overrides.json\`.`);
   L.push(`- **P0** = wrong money / security / data loss, fix first. **P1** = major bug or blocked journey. **P2** = minor. **P3** = backlog.`);
   L.push(`- **Owner** is which AI (or the Owner) works it next. See \`CURRENT_WORK.md\` §1 for lanes.`);
-  L.push(`- **Status**: \`open\` / \`in-progress\` / \`needs-owner\` / \`needs-verification\` (code file moved — verify by hand) /`);
+  L.push(`- **Status**: \`open\` / \`in-progress\` / \`needs-owner\` / \`needs-verification\` (file moved, or two sources`);
+  L.push(`  disagree — a tick here, open there; verify by hand) / \`parked\` ([P] in source, deferred) /`);
   L.push(`  \`decided\` (the source records the decision/default as taken — transcribed, **not** verified against code) /`);
   L.push(`  \`duplicate\` (merged into a canonical row) / \`done\` (**checked**: source tick \`[x]\`, GitHub issue tick, or a`);
   L.push(`  referenced PR verified merged — never because a title "sounds done").`);
@@ -666,18 +754,19 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
     for (const it of dups) L.push(`| ${it.openId} | ${esc(it.title)} | ${esc(it.file)}:${it.line} | ${esc(it.duplicateOf || '')} |`);
     L.push(``);
   }
-  if (dupGroups.length) {
-    L.push(`## Likely duplicates — merge by hand, then record in overrides (${dupGroups.length} groups)`);
+  const manualGroups = dupGroups.filter(g => !g.reason.startsWith("same code site"));
+  if (manualGroups.length) {
+    L.push(`## Likely duplicates — same source ID across files, merged automatically (${manualGroups.length} groups)`);
     L.push(``);
-    L.push(`These groups share a code site or a very similar title. They are **not** auto-merged: check them, keep one OPEN row as canonical, and mark the others \`duplicate\` in \`docs/open-registry-overrides.json\`.`);
+    L.push(`Each group is one finding tracked in several files; the canonical row is the active lane. Exact-code-site dups (same \`file:line\`) are merged the same way. Anything else is **never** merged automatically — title similarity is not evidence. To merge by hand: mark rows \`duplicate\` (plus \`duplicateOf\`) in \`docs/open-registry-overrides.json\`.`);
     L.push(``);
-    dupGroups.slice(0, 60).forEach((g, gi) => {
+    manualGroups.slice(0, 60).forEach((g, gi) => {
       L.push(`### Group ${gi + 1}: ${g.reason}`);
       L.push(``);
-      for (const it of g.items) L.push(`- ${it.openId} ${it.file}:${it.line} — ${esc(it.title.slice(0, 140))}`);
+      for (const it of g.items) L.push(`- ${it.openId || ""} ${it.file}:${it.line} — ${esc(it.title.slice(0, 140))}`);
       L.push(``);
     });
-    if (dupGroups.length > 60) L.push(`…and ${dupGroups.length - 60} more groups (see \`--json\`).`);
+    if (manualGroups.length > 60) L.push(`…and ${manualGroups.length - 60} more groups (see \`--json\`).`);
     L.push(``);
   }
   L.push(`## Done (${done.length}) — kept for audit, not counted as open`);
@@ -703,7 +792,7 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
 }
 
 const SEVERITIES = ['P0', 'P1', 'P2', 'P3', 'unrated'];
-const STATUSES = ['open', 'in-progress', 'needs-owner', 'needs-verification', 'decided', 'duplicate', 'done'];
+const STATUSES = ['open', 'in-progress', 'needs-owner', 'needs-verification', 'parked', 'decided', 'duplicate', 'done'];
 
 /**
  * `--lint`: structural validation only — OPEN.md exists, keeps its generated shape, rows are
@@ -716,6 +805,9 @@ export function lintRegistry() {
   if (!fs.existsSync(OPEN_MD)) {
     errors.push('docs/OPEN.md is missing. Run: node scripts/open-registry.mjs');
     return { ok: false, errors, registry };
+  }
+  if (!fs.existsSync(IDS_PATH)) {
+    errors.push('docs/open-registry-ids.json is missing (stable OPEN IDs). Run: node scripts/open-registry.mjs');
   }
   const actual = fs.readFileSync(OPEN_MD, 'utf8');
   if (!actual.includes('# OPEN — the one list')) {
@@ -779,7 +871,13 @@ export function checkRegistry() {
 function refreshGithub() {
   const issues = [1317, 1321, 1322, 1324, 1325, 1329, 1332, 1333, 1335, 1319, 1337, 1345, 1343, 1081, 1029, 1067, 1207, 1223];
   const owners = { 1317: 'AI #5', 1321: 'AI #5', 1322: 'AI #5', 1324: 'AI #5', 1325: 'AI #1', 1329: 'AI #5', 1332: 'AI #6', 1333: 'AI #3', 1335: 'AI #1', 1319: 'AI #1', 1337: 'AI #1', 1345: 'AI #6', 1343: 'AI #1', 1081: 'AI #4', 1029: 'AI #4', 1067: 'AI #6', 1207: 'AI #6', 1223: 'AI #7' };
-  const out = { generatedAt: new Date().toISOString(), issues: [], refs: {} };
+  // Previous cache: a failed refresh must never shrink or empty it (Codex P2 — a broken
+  // `gh` used to wipe the populated cache and exit 0).
+  let previous = { issues: [], refs: {} };
+  try { previous = JSON.parse(fs.readFileSync(GITHUB_PATH, 'utf8')); } catch { /* no cache yet */ }
+  const previousByNumber = new Map((previous.issues || []).map(i => [i.number, i]));
+  const out = { generatedAt: new Date().toISOString(), issues: [], refs: { ...(previous.refs || {}) } };
+  let failures = 0;
   for (const n of issues) {
     try {
       const title = execSync(`gh issue view ${n} --json title --jq .title`, { encoding: 'utf8', cwd: ROOT }).trim();
@@ -792,16 +890,32 @@ function refreshGithub() {
         const m = line.match(/^\s*-\s*\[([ x])\]\s*(.*)/);
         if (!m) continue;
         const text = m[2].replace(/\*\*/g, '').trim();
-        const idm = text.match(/^([A-Z]{1,4}\d+)\b/);
+        // IDs: F1, W11, QT1, P0.1 (dotted subtasks must stay distinct), PR-044
+        // (dash form, often wrapped in [brackets] as a link label).
+        const idm = text.match(/^\[?([A-Z]{1,4}\d*(?:-[A-Z0-9]+)*(?:\.\d+)*)(?![A-Za-z0-9])/);
+        // Every real ID form carries a digit (F1, W11, P0.1, PR-044, SEC-10); reject
+        // bare letter runs like a leading "AI" so they never become source IDs.
+        const id = idm && /\d/.test(idm[1]) ? idm[1] : null;
         // The grade the source states: the section label the box sits under (## Major, ## P0).
         const grade = gradeFromHeading(heading);
-        checkboxes.push({ id: idm ? idm[1] : null, checked: m[1] === 'x', text: text.slice(0, 500), ...(grade ? { grade } : {}) });
+        checkboxes.push({ id, checked: m[1] === 'x', text: text.slice(0, 500), ...(grade ? { grade } : {}) });
       }
       out.issues.push({ number: n, title, owner: owners[n] || 'AI #1', checkboxes });
       console.log(`#${n}: ${checkboxes.length} checkboxes`);
     } catch (e) {
-      console.warn(`#${n}: failed (${e.message.slice(0, 120)})`);
+      failures += 1;
+      const cached = previousByNumber.get(n);
+      if (cached) {
+        out.issues.push(cached);
+        console.warn(`#${n}: fetch failed (${e.message.slice(0, 80)}) — kept previous cache entry`);
+      } else {
+        console.warn(`#${n}: failed and no cached entry (${e.message.slice(0, 80)})`);
+      }
     }
+  }
+  if (failures === issues.length && (previous.issues || []).length > 0) {
+    console.error(`refresh-gh: all ${issues.length} fetches failed — NOT writing the cache (previous cache preserved)`);
+    process.exit(1);
   }
   // States of every #N referenced by docs/FOR_YOU.md titles: a FOR_YOU section counts as
   // `done` only when its PRs are verified merged (checked fact, not a wording guess).
@@ -855,6 +969,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const registry = buildRegistry();
     const md = renderOpenMd(registry);
     fs.writeFileSync(OPEN_MD, md);
+    const idsJson = JSON.stringify(registry.idAssignments, null, 2) + '\n';
+    if (!fs.existsSync(IDS_PATH) || fs.readFileSync(IDS_PATH, 'utf8') !== idsJson) {
+      fs.writeFileSync(IDS_PATH, idsJson);
+    }
     const open = registry.items.filter(isOpen).length;
     const dups = registry.items.filter(i => i.status === 'duplicate').length;
     const done = registry.items.filter(i => i.status === 'done').length;

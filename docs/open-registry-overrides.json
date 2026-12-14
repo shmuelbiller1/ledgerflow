@@ -1,4 +1,4 @@
 {
-  "$comment": "Manual corrections for docs/OPEN.md (never hand-edit OPEN.md itself). Key: '<file>:<sourceId>' or '<sourceId>'. Values: severity P0-P3 or unrated, owner, status (open|in-progress|needs-owner|needs-verification|decided|duplicate|done), evidence. Severity/status changes here must be evidence-based (checked), never a wording guess. Re-run: node scripts/open-registry.mjs",
+  "$comment": "Manual corrections for docs/OPEN.md (never hand-edit OPEN.md itself). Key: '<file>:<sourceId>' or '<sourceId>'. Values: severity P0-P3 or unrated, owner, status (open|in-progress|needs-owner|needs-verification|parked|decided|duplicate|done), evidence, and duplicateOf. For status 'duplicate', set duplicateOf to '<file>:<line>' of the canonical row (manual merges are never targetless). Severity/status changes here must be evidence-based (checked), never a wording guess. Re-run: node scripts/open-registry.mjs",
   "overrides": {}
 }

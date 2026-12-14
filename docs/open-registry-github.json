@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T23:54:22.745Z",
+  "generatedAt": "2026-12-14T05:24:29.702Z",
   "issues": [
     {
       "number": 1317,
@@ -859,259 +859,259 @@
       "owner": "AI #3",
       "checkboxes": [
         {
-          "id": "P0",
+          "id": "P0.1",
           "checked": false,
           "text": "P0.1 Put Estimates & Quotes in the ordinary Sales workflow with a clearly labeled Estimates tab or equivalent directly visible entry, no Pro mode necessary when module enabled. Reuse existing screen, data and route; preserve bookmarks, deep links, back navigation and module settings.",
           "grade": "P0"
         },
         {
-          "id": "P0",
+          "id": "P0.2",
           "checked": false,
           "text": "P0.2 Make New Estimate, edit, send/preview, accept/order and Convert to invoice obvious; use understandable labels rather than only icons or “Convert”. Make the resulting draft invoice easy to open and edit. Existing estimate remains linked; no retyping, no silent posting.",
           "grade": "P0"
         },
         {
-          "id": "P0",
+          "id": "P0.3",
           "checked": false,
           "text": "P0.3 Add end-to-end fresh-account browser journey starting from ordinary Sales (not direct hash or mounting only the component), create estimate, convert to draft, open invoice, verify customer/lines/quantity/amount/currency/link. Exercise existing order/partial invoicing too. Preserve legitimate permissions.",
           "grade": "P0"
         },
         {
-          "id": "P0",
+          "id": "P0.4",
           "checked": false,
           "text": "P0.4 Audit existing conversion's separate invoice-create and estimate-status writes, retries/double clicks/concurrency, missing currency fallback, expiry/declined states and permission checks. Do not simply add a new UI wrapper that preserves duplicate-invoice risk. If still present, fix via one atomic, idempotent command and targeted tests; mark STRONG REVIEW, coordinate accounting owner. Separate PR if needed.",
           "grade": "P0"
         },
         {
-          "id": "P0",
+          "id": "P0.5",
           "checked": false,
           "text": "P0.5 Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic foreground/background pairs instead of ad hoc hardcoded white/black.",
           "grade": "P0"
         },
         {
-          "id": "P0",
+          "id": "P0.6",
           "checked": false,
           "text": "P0.6 Make InlineEdit / RecordInlineField visibly editable without hover (consistent unobtrusive pencil/border/underline or equivalent), including touch; read-only display remains noninteractive. Preserve keyboard, save/retry, validation, focus and layout.",
           "grade": "P0"
         },
         {
-          "id": "P0",
+          "id": "P0.7",
           "checked": false,
           "text": "P0.7 Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preserve file limits, ticket/attachment retry and workspace isolation. Test actual visible activation, not only setInputFiles.",
           "grade": "P0"
         },
         {
-          "id": "P1",
+          "id": "P1.1",
           "checked": false,
           "text": "P1.1 Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc.; extract shared base if necessary).",
           "grade": "P1"
         },
         {
-          "id": "P1",
+          "id": "P1.2",
           "checked": false,
           "text": "P1.2 Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules.",
           "grade": "P1"
         },
         {
-          "id": "P1",
+          "id": "P1.3",
           "checked": false,
           "text": "P1.3 Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn every text link into a heavy filled button.",
           "grade": "P1"
         },
         {
-          "id": "P1",
+          "id": "P1.4",
           "checked": false,
           "text": "P1.4 Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color alone.",
           "grade": "P1"
         },
         {
-          "id": "P1",
+          "id": "P1.5",
           "checked": false,
           "text": "P1.5 Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable.",
           "grade": "P1"
         },
         {
-          "id": "P1",
+          "id": "P1.6",
           "checked": false,
           "text": "P1.6 Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX button tags.",
           "grade": "P1"
         },
         {
-          "id": "P1",
+          "id": "P1.7",
           "checked": false,
           "text": "P1.7 Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors, custom state styles, potential plain-text affordance, visibility gates and exception reason. Dynamic styles require rendered verification; scanner findings are candidates not proof.",
           "grade": "P1"
         },
         {
-          "id": "P1",
+          "id": "P1.8",
           "checked": false,
           "text": "P1.8 Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances.",
           "grade": "P1"
         },
         {
-          "id": "P1",
+          "id": "P1.9",
           "checked": false,
           "text": "P1.9 Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button.",
           "grade": "P1"
         },
         {
-          "id": "P1",
+          "id": "P1.10",
           "checked": false,
           "text": "P1.10 Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with owner/reason. Reduce existing baseline, never silently expand it or suppress real failures.",
           "grade": "P1"
         },
         {
-          "id": "P1",
+          "id": "P1.11",
           "checked": false,
           "text": "P1.11 Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget increases.",
           "grade": "P1"
         },
         {
-          "id": "P2",
+          "id": "P2.1",
           "checked": false,
           "text": "P2.1 Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands.",
           "grade": "P2"
         },
         {
-          "id": "P2",
+          "id": "P2.2",
           "checked": false,
           "text": "P2.2 Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata.",
           "grade": "P2"
         },
         {
-          "id": "P2",
+          "id": "P2.3",
           "checked": false,
           "text": "P2.3 Map ordinary features into logical business areas: Sales (invoices, estimates, orders, customers, credits, payments); Purchases (bills, vendors, POs, vendor credits, expenses); Banking (accounts, imports, matching, transfers), plus other appropriate areas. These are examples, not instructions to expose unavailable or unauthorized functions.",
           "grade": "P2"
         },
         {
-          "id": "P2",
+          "id": "P2.4",
           "checked": false,
           "text": "P2.4 Ensure every enabled everyday feature is reachable from its natural area without Pro mode, exact-name knowledge or a hidden hover. Keep All tools complete for permitted enabled tools and explain disabled modules. Don't overcrowd the main sidebar.",
           "grade": "P2"
         },
         {
-          "id": "P2",
+          "id": "P2.5",
           "checked": false,
           "text": "P2.5 Preserve existing drag/reorder, saved layouts, bookmarks/pins and per-device preferences; make available tools discoverable before customization. Add clear “add to my shortcuts”/pin from the catalog, suggestions and relevant screens using existing pin mechanisms.",
           "grade": "P2"
         },
         {
-          "id": "P2",
+          "id": "P2.6",
           "checked": false,
           "text": "P2.6 Provide understandable paths/breadcrumbs and clear next actions across related screens, with back/return-to-record behavior and no duplicate implementations. Test mobile and RTL navigation.",
           "grade": "P2"
         },
         {
-          "id": "P2",
+          "id": "P2.7",
           "checked": false,
           "text": "P2.7 Create or extend one shared local feature-search matcher: normalized text, synonyms, token matching, typo tolerance, relevant context, deterministic ranked results, English/Hebrew. Examples estimates/quotes/proposals, bank matching/reconciliation, customer owes me money/receivables. Reuse existing search helpers where appropriate; no external API required.",
           "grade": "P2"
         },
         {
-          "id": "P2",
+          "id": "P2.8",
           "checked": false,
           "text": "P2.8 Reuse matcher in All tools, command palette, support feedback and Flo navigation where appropriate; don't add separate competing search catalogs. Flo uses same vetted destinations and policy.",
           "grade": "P2"
         },
         {
-          "id": "P2",
+          "id": "P2.9",
           "checked": false,
           "text": "P2.9 Match permissions/modules at query and click time, distinguish unavailable/disabled/permission-limited from missing; explain how authorized users enable a module or request access. Never disclose restricted record data, bypass roles, auto-enable modules or execute mutations.",
           "grade": "P2"
         },
         {
-          "id": "P2",
+          "id": "P2.10",
           "checked": false,
           "text": "P2.10 Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog entries and paths checked against registries.",
           "grade": "P2"
         },
         {
-          "id": "P3",
+          "id": "P3.1",
           "checked": false,
           "text": "P3.1 Extend existing FeedbackWidget: when a customer types a missing-feature report/question (or strong “cannot find” intent), debounce local matching and show a few relevant “You may be looking for…” suggestions before send.",
           "grade": "P3"
         },
         {
-          "id": "P3",
+          "id": "P3.2",
           "checked": false,
           "text": "P3.2 Each suggestion has a plain-language description, actual destination and explicit Open feature / Add to my shortcuts controls. “Estimate to invoice” should find Estimates, not merely invoice list. Never generate arbitrary URLs or auto-run a command.",
           "grade": "P3"
         },
         {
-          "id": "P3",
+          "id": "P3.3",
           "checked": false,
           "text": "P3.3 Handle disabled module, permission restriction, partial feature and no reliable match truthfully; don't claim every keyword match resolves the user's request. Do not block submission or automatically close/dismiss tickets.",
           "grade": "P3"
         },
         {
-          "id": "P3",
+          "id": "P3.4",
           "checked": false,
           "text": "P3.4 Preserve unsent text, category, screenshot and existing attachment state if customer follows a suggestion and returns. Respect unsaved-change guard, saved-ticket retry, workspace/user changes and accessible focus. Never carry draft into another user's/workspace's context.",
           "grade": "P3"
         },
         {
-          "id": "P3",
+          "id": "P3.5",
           "checked": false,
           "text": "P3.5 Keep typed feedback local for matching; do not send drafts/screenshots/customer records to external AI or analytics. If optional discovery metrics are added, only privacy-reviewed feature IDs/counts/outcomes with appropriate scope/consent; do not invent tracking infrastructure unnecessarily.",
           "grade": "P3"
         },
         {
-          "id": "P3",
+          "id": "P3.6",
           "checked": false,
           "text": "P3.6 Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error.",
           "grade": "P3"
         },
         {
-          "id": "P3",
+          "id": "P3.7",
           "checked": false,
           "text": "P3.7 Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls.",
           "grade": "P3"
         },
         {
-          "id": "P4",
+          "id": "P4.1",
           "checked": false,
           "text": "P4.1 Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance.",
           "grade": "P3"
         },
         {
-          "id": "P4",
+          "id": "P4.2",
           "checked": false,
           "text": "P4.2 Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions.",
           "grade": "P3"
         },
         {
-          "id": "P4",
+          "id": "P4.3",
           "checked": false,
           "text": "P4.3 Fresh user journeys using visible UI only: estimate to invoice to payment; partial payment/bank reconciliation; vendor bill/upload/payment; correct entry; customer statement; find an old transaction; find an unfamiliar enabled tool; report missing feature. Record blocked steps, confusing labels, clicks and improvements. Do not mark complete from direct-route/unit tests alone.",
           "grade": "P3"
         },
         {
-          "id": "P4",
+          "id": "P4.4",
           "checked": false,
           "text": "P4.4 Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening.",
           "grade": "P3"
         },
         {
-          "id": "P4",
+          "id": "P4.5",
           "checked": false,
           "text": "P4.5 Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up.",
           "grade": "P3"
         },
         {
-          "id": "P4",
+          "id": "P4.6",
           "checked": false,
           "text": "P4.6 Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green test.",
           "grade": "P3"
         },
         {
-          "id": "P4",
+          "id": "P4.7",
           "checked": false,
           "text": "P4.7 Independent review of central primitives, navigation permission boundaries, conversion accounting changes and visual/customer experience. Owner/tester acceptance of original estimates, unreadable selection, plain-text actions and feedback upload complaints.",
           "grade": "P3"
         },
         {
-          "id": "P4",
+          "id": "P4.8",
           "checked": false,
           "text": "P4.8 Close only when every checklist item is evidenced or explicitly deferred by owner with a linked issue. A real blocker remains unchecked; do not mark a partially implemented feature done.",
           "grade": "P3"
@@ -1160,12 +1160,12 @@
         },
         {
           "id": "B1",
-          "checked": false,
+          "checked": true,
           "text": "B1 Single admin Users & Access landing with search by verified email/ID, pagination, role/plan/tester/grant/status filters, last updated and truthful empty/error/loading states."
         },
         {
           "id": "B2",
-          "checked": false,
+          "checked": true,
           "text": "B2 User detail: account identity, effective platform role, tester status, owned/member workspaces, selected workspace commercial plan and paid subscription status, access grants/expiry/reason, actual effective entitlements and usage/limits. Show source of each and discrepancies. No sensitive bank, tax, password, token or private customer accounting data in this view."
         },
         {
@@ -1577,391 +1577,391 @@
       "owner": "AI #4",
       "checkboxes": [
         {
-          "id": null,
+          "id": "PR-034",
           "checked": true,
           "text": "[PR-034](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L553) · Money movement · `src/server/routes/paymentRoutes.ts:285-345` · `POST /payments/payout-run` creates the live Stripe transfer (`stripe.transfers.create`, `:309`) before `createPaymentIdempotent` validates and books the payment (`:311`). ✅ fixed in PR #1094",
           "grade": "P1"
         },
         {
-          "id": null,
+          "id": "PR-035",
           "checked": true,
           "text": "[PR-035](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L582) · Security (access) · `src/server/routes/workspaceApiRoutes.ts:105-189` · `GET /api/v1/workspaces/:id/export` (and `/api/workspaces/:id/export`) checks only membership (`authorizeWorkspace`, any role). ✅ fixed in PR #1094",
           "grade": "P1"
         },
         {
-          "id": null,
+          "id": "PR-057",
           "checked": true,
           "text": "[PR-057](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1121) 💱 · Payments · `src/lib/paymentRun.ts:84` · The payment-run bank file (\"Pay and download bank file\", which online banking imports) writes each amount with two decimals beside the workspace currency. ✅ fixed in PR #1094",
           "grade": "P1"
         },
         {
-          "id": null,
+          "id": "PR-001",
           "checked": true,
           "text": "[PR-001](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L99) · Sales tax · `src/lib/tax/usExemptionCertificates.ts:95-98` · The SST member list includes LA and MS (not members) and TN (associate only), and leaves out GA and UT (full members). ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-013",
           "checked": true,
           "text": "[PR-013](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L177) · Canada tax · `src/lib/tax/caFilingCalendar.ts:70-90` · QST bands use $1.2M where Revenu Québec uses $1.5M, and the annual due date is \"four months after year end\" where Revenu Québec says three months. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-015",
           "checked": true,
           "text": "[PR-015](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L203) · Reports · `src/server/reports/itemReports.ts:114` · Sales by Item adds `line.amountCents` as entered. On a tax-inclusive invoice that figure includes VAT, but the posting books revenue net of tax… ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-025",
           "checked": true,
           "text": "[PR-025](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L366) · Document integrity · `src/server/services/documentPostService.ts:170-268` · `invoice/bill/creditnote/vendorcredit.create` accept a caller-supplied `id`. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-026",
           "checked": true,
           "text": "[PR-026](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L402) · Ledger integrity · `src/server/commands/chartAccounts.ts:291-326` · `chartaccount.delete` checks only top-level fields (`transactions.accountId/categoryId/fromAccountId/toAccountId`, …), but posted entries name their accounts in `lines[].accountId`. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-029",
           "checked": true,
           "text": "[PR-029](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L464) 💱 · Ledger integrity · `src/server/services/ledgerBatchUpdate.ts:29-34` · `journal.batchupdate` (bookkeeper+, or an API key with `write:transactions`) may replace an entry's `metadata`. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-038",
           "checked": true,
           "text": "[PR-038](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L651) · Reports (paid analysis) · `src/server/services/deepAuditWorker.ts:46-49` · The paid deep audit (`audit.deep`, 1,200 credits) counts revenue only for accounts of type `revenue`… ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-039",
           "checked": true,
           "text": "[PR-039](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L686) · Ledger integrity · `src/server/services/recategorizeService.ts:49-100` · The server moves every non-bank line of any posted entry. Only the client rules engine refuses document postings, locked, split, taxed and cross-currency entries. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-043",
           "checked": true,
           "text": "[PR-043](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L782) 💱 · Documents / currency · `src/server/services/pdfService.ts:177-180` · Every PDF amount is `cents / 100` with 2 decimals, whatever the currency. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-044",
           "checked": true,
           "text": "[PR-044](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L807) · Approval control · `src/server/services/documentEmailService.ts:99-111` · With the two-person rule on, an accountant's own over-limit invoice stays \"awaiting\", and approving it by a save is refused. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-046",
           "checked": true,
           "text": "[PR-046](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L858) · Data entry / currency · `src/modules/integrity/TruthEngine.ts` · The app offers decimal-comma money locales (de-DE, fr-FR, es-ES, it-IT, nl-NL, de-CH) and its main parser reads \"12,50\" as 12.50 (AF-011). ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-048",
           "checked": true,
           "text": "[PR-048](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L913) · Forecast · `src/services/strategicEngine.ts:450` · The cash-flow forecast's projected balance starts from last month's net income-minus-expense, not from the cash the business holds. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-049",
           "checked": true,
           "text": "[PR-049](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L942) · 1099 · `src/lib/algorithms/compliance-1099.ts:28-35` · The Intelligence tool \"1099-NEC Contractor Totals\" uses a $600 threshold by default, not the product's own $2,000 for payments made in 2026 (`lib/tax/us1099Thresholds.ts`). ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-050",
           "checked": true,
           "text": "[PR-050](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L967) · Dashboard tax · `src/components/finance/TaxReserveWidget.tsx:26` · The Dashboard \"Est. Tax Set-Aside 30%\" figure ignores its own slider. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-051",
           "checked": true,
           "text": "[PR-051](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L991) 💱 · Expense claims · `src/lib/corporateCardImport.ts:238` · Corporate-card statement import writes each line as `(minor / 100).toFixed(2)` and reads it back in the claim currency's minor units. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-052",
           "checked": true,
           "text": "[PR-052](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1008) · Export · `src/lib/ofx-exporter.ts:15` · The OFX export declares `CURDEF` as the account's currency, but writes the home-currency amount (`lineAmount`) divided by 100. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-054",
           "checked": true,
           "text": "[PR-054](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1060) · Intelligence · `src/lib/algorithms/dupont-analysis.ts:34-39` · Intelligence algorithms add `Math.abs` of every revenue, COGS and expense line, so credit notes and reversal entries raise revenue and cost instead of lowering them. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-056",
           "checked": true,
           "text": "[PR-056](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1102) 💱 · Lender package · `src/lib/lenderReadyPackage.ts:10` · The lender-ready package (Settings > Audit evidence pack) writes every figure with the two-decimal `csvMoney`, so JPY books certify ¥1,000,000 of revenue as \"10000.00 JPY\". ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-058",
           "checked": true,
           "text": "[PR-058](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1141) · Consolidation · `src/lib/intercompanyElimination.ts:56-108` · The Consolidation screen counts drafts, voids and forecasts (no `isPostable`), adds \\|line\\| for revenue and expense, and \"eliminates\" half of \\|every line\\| of any intercompany entry from both revenue and expense, bank lines included. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-060",
           "checked": true,
           "text": "[PR-060](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1187) 💱 · Import · `src/lib/xeroDocumentsImport.ts:128-143` · The Xero documents import always reads amounts as two-decimal and multiplies by 100, with no guard for the workspace currency (the bank statement importer refuses non-two-decimal currencies). ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-061",
           "checked": true,
           "text": "[PR-061](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1208) 💱 · Quick entry · `src/components/ledger/MagicEntry.tsx:89` · Quick entry parses typed text without the books' currency (the command palette passes it) and edits amounts as two-decimal hundredths, then posts in the books' currency. ✅ fixed in PR #1094",
           "grade": "P2"
         },
         {
-          "id": null,
+          "id": "PR-002",
           "checked": true,
           "text": "[PR-002](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L118) · Sales tax · `src/lib/tax/usNexus.ts:43` · AK (local), LA, ME and WY still apply the 200-transaction test that each state has repealed, so the watch reports \"crossed\" for a seller with $50,000 of sales and 250 orders. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-023",
           "checked": true,
           "text": "[PR-023](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L324) · Reliability / money integrity · `src/server/utils/commandExecutor.ts:550-584` · These handlers open their own transaction while the command's outer transaction holds a pool connection. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-036",
           "checked": true,
           "text": "[PR-036](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L612) · Security (tenant isolation) · `src/server/routes/inventoryRoutes.ts:144-168` · `GET /inventory/deliveries/:deliveryId/note`: `stockGate` authorizes `body.workspaceId \\|\\| params \\|\\| query`, the handler loads `req.query.workspaceId`. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-041",
           "checked": true,
           "text": "[PR-041](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L740) · Receivables / payables · `src/server/services/contactMergeService.ts:17-37` · A contact merge re-points `payments.contactId` but not `payments.customerId` / `vendorId`. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-045",
           "checked": true,
           "text": "[PR-045](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L834) · Monitoring · `src/server/services/bookAlertService.ts:130-147` · The daily book-alert job reads at most 20,000 transactions, unordered, and works out cash on hand and budget use from them. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-053",
           "checked": true,
           "text": "[PR-053](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1027) 💱 · Export / migration · `src/lib/cashForecast13Week.ts:254-255` · CSV exports and the migration acceptance check assume 2 decimals. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-062",
           "checked": true,
           "text": "[PR-062](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1233) 💱 · Invoice and bill lists · `src/components/sales/salesColumns.tsx:141` · The Amount column of the invoice list and the bill list formats `amountCents` (held in the document's own currency) with `formatCurrency(cents)` and no currency, so it uses the workspace's. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-063",
           "checked": true,
           "text": "[PR-063](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1254) 💱 · Dashboard safe-to-spend · `src/components/finance/TaxReserveWidget.tsx:27` · The \"Live tax and spending\" autopilot subtracts each open bill due before payday at its full face value (ignores `amountPaidCents` and the bill's currency), subtracts two reserves that are switched on by default and were never entered (insurance $1,200/yr, sof… ✅ fixe",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-064",
           "checked": true,
           "text": "[PR-064](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1288) 💱 · Planning and report inputs · `src/components/reporting/CashForecast13WeekView.tsx:21-27` · Three input boxes turn the typed amount into minor units with a fixed `× 100`, then use and show it in the books' or receipt's currency… ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-065",
           "checked": true,
           "text": "[PR-065](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1314) 💱 · Register filters · `src/components/ledger/TransactionGridBody.tsx:345` · The register's Min Value / Max Value boxes and the AI query filter put a raw number into `filterCriteria.minAmount/maxAmount`, compared at `lib/TransactionQueryEngine.ts:399-400` with `absAmount` (base minor units / 100). ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-003",
           "checked": true,
           "text": "[PR-003](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L132) · Sales tax · `src/lib/tax/usNexus.ts:57-58` · Indiana is recorded as sales-only from 2019. It had the 200-transaction test until 1 Jan 2024. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-004",
           "checked": true,
           "text": "[PR-004](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L136) · AI privacy · `src/server/services/sandboxTools.ts:31` · The sandbox read door (`policy = 'sandbox'`) returns employee `bankRouting`, `bankAccount` and `salaryCents` in clear. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-005",
           "checked": true,
           "text": "[PR-005](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L146) · Database · `supabase/migrations/20261122070000_invoice_unit_cost_micro.sql:4-6` · The migration turns `invoices` from server-only (`allowed_keys = '{}'`) into a one-key browser allowlist, and its comment says the field is \"client-writable\". ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-006",
           "checked": true,
           "text": "[PR-006](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L146) · Database · `20261122070000_invoice_unit_cost_micro.sql:10-12` · `unitCostMicroCents` was made browser-allowed on `inventory`, but the stock-on-hand cost guard checks only `unitCostCents`. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-007",
           "checked": true,
           "text": "[PR-007](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L154) · Validation · `src/lib/tax/vatNumberFormat.ts:115-119` · A French VAT number whose two-character key happens to be a country code (for example `AT123456789`) is flagged \"prefix does not match the selected country\". ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-008",
           "checked": true,
           "text": "[PR-008](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L154) · Validation · `src/lib/tax/vatNumberFormat.ts:64` · UK 12-digit branch VAT numbers and `HA` health-authority numbers are flagged as the wrong format. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-009",
           "checked": true,
           "text": "[PR-009](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L160) · Israel tax · `src/lib/tax/ilWithholdingDefaults.ts:186-195` · For a date before the table starts (2026-01-01), the function still returns `ratePercent… ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-010",
           "checked": true,
           "text": "[PR-010](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L164) · Database · `20260924190000_init.sql` · The lock check compares dates as text, `d > lockDate`. A date carrying a time (`2026-01-31T10:00`) counts as after a lock date of `2026-01-31`. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-012",
           "checked": true,
           "text": "[PR-012](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L172) · Sales tax · `src/lib/tax/usSalesTaxHolidayCalendar.ts:253-262` · Windows that span two years (Skagway, Oct 2026 to Mar 2027) appear in the 2027 month list under month `2026-10`. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-014",
           "checked": true,
           "text": "[PR-014](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L192) · Tax profile · `src/lib/tax/profile.ts:118` · When the seller profile is assembled, a blank `city`, `postalCode` or `district` is filled in from a less specific profile even when that profile is in a different state. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-016",
           "checked": true,
           "text": "[PR-016](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L219) · Security (latent) · `src/server/utils/safeFetch.ts:82-109` · The SSRF guard lets IPv4-mapped and other embedded-IPv4 IPv6 literals through… ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-017",
           "checked": true,
           "text": "[PR-017](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L235) · Billing · `src/server/middleware/planCapacity.ts:66-83` · The \"monthly\" API quota in dollars is enforced as a cap on the count of every ledger entry ever made, counting invoice and payment postings too, while only manual journals are refused. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-018",
           "checked": true,
           "text": "[PR-018](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L255) 💱 · Security (defense in depth) · `src/server/http/origins.ts:26-48` · The CORS and CSRF origin allowlist trusts every subdomain of shared hosting (`*.web.app`, `*.run.app`, `*.googleusercontent.com`, …) and any private-LAN origin. ❌ not yet fixed ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-019",
           "checked": true,
           "text": "[PR-019](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L267) · Security (information) · `src/server/utils/legacyCommandRoute.ts:46` · Seven legacy response adapters, and four token-bearer public routes reachable without signing in, put the raw internal `error.message` back into 500 responses, which `errorOutcome` had replaced with a generic message. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-020",
           "checked": true,
           "text": "[PR-020](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L285) · Access control · `member_read` · The public-link credentials `signToken`, `paymentToken` and `portalToken` can be read by every member, viewers included. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-021",
           "checked": true,
           "text": "[PR-021](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L296) · Billing / availability · `src/server/commands/billingCompute.ts:36-58` · `billing.recordcompute` is open to every role (viewer included), and the caller states its own `weightScore` (1–1000). ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-022",
           "checked": true,
           "text": "[PR-022](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L310) · Period close · `src/server/commands/periods.ts:44-49` · `fiscalYearStart('2025-02-28')` returns `2024-02-29`. The prior year ended on 2024-02-29, so that day's income and expense are counted in both year-close P&Ls (`period.yearclose` net income and the stored `periodClosings` record). ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-024",
           "checked": true,
           "text": "[PR-024](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L348) · Intercompany · `src/server/commands/journalIntercompany.ts:15` · `amountCents` may be negative (only 0 is refused), but the cross-currency `targetAmountCents` must be positive. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-027",
           "checked": true,
           "text": "[PR-027](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L423) · Tenant isolation · `chartAccounts.ts:331-334` · Several command `preview` handlers read a record by id and return its fields without checking `workspaceId === ctx.workspaceId` (their `handler`s do check). ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-028",
           "checked": true,
           "text": "[PR-028](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L447) · Sales orders · `src/server/commands/plainRecordGuards.ts:15` · `record.save` locks an accepted or converted estimate's `ESTIMATE_DEAL_KEYS` (`status, items, lines, subtotalCents, taxCents, discountCents, totalCents, customerId, currency`), but estimates store their total in `amountCents`. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-030",
           "checked": true,
           "text": "[PR-030](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L490) · Audit trail · `src/server/commands/audit.ts:24-64` · `auditlog.append` (bookkeeper+, API keys included) accepts any `^[A-Z][A-Z0-9_]{2,63}$` action, including server-reserved names. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-031",
           "checked": true,
           "text": "[PR-031](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L502) · Internal control · `src/server/commands/vendors.ts:109-142` · `vendor.update` (bookkeeper+, API keys included: not `peopleOnly`) can replace `bankDetails.accountNumber/routingCode` with no second approval, no owner notification and no before/after audit. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-032",
           "checked": true,
           "text": "[PR-032](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L513) · Billing · `src/server/routes/billingRoutes.ts:124-170` · `POST /billing/verify-session` grants plan credits for any paid Checkout session whose `metadata.workspaceId` matches. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-033",
           "checked": true,
           "text": "[PR-033](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L534) · Import / dates · `src/server/routes/logsUploadRoutes.ts:95-118` · The bank-feed CSV upload reads every `a/b/yyyy` date as month/day with no date-order choice and no use of the workspace locale. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-037",
           "checked": true,
           "text": "[PR-037](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L630) · Approval control · `src/lib/approvalDelegation.ts:15-17` · An approval delegation (up to 92 days) keeps working after the delegator is removed from the workspace or demoted. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-040",
           "checked": true,
           "text": "[PR-040](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L722) · Tax filing · `src/server/services/taxReturnService.ts` · \"Already filed\" matches only an identical start and end date. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-042",
           "checked": true,
           "text": "[PR-042](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L767) · AI / billing · `src/server/services/aiBackendService.ts:70-79` · With no model key (or no history), `generate-forecast` returns the past points as the \"forecast\" with confidence 88 and no `degraded` flag. ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-047",
           "checked": true,
           "text": "[PR-047](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L889) · Client analytics · `src/services/strategicEngine.ts:316-317` · The diagnostics console's analysis always fails (\"Error: AI service unavailable\")… ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-055",
           "checked": true,
           "text": "[PR-055](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1088) · Bills list · `src/components/purchases/billColumns.tsx:111` · The bills list marks a bill \"Overdue\" with `new Date(dueDate) < new Date()`… ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-059",
           "checked": true,
           "text": "[PR-059](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1163) 💱 · Intelligence · `src/lib/algorithms/*.ts` · Intelligence metrics print money as `` `$${cents / 100}` ``, ignoring `ctx.reportingCurrency` (used by only 11 algorithms). ✅ fixed in PR #1094",
           "grade": "P3"
         },
         {
-          "id": null,
+          "id": "PR-011",
           "checked": true,
           "text": "[PR-011](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L168) · Dead code · `src/services/ledgerPost/paymentPosting.ts:12-129` · `postPaymentLedger` has no callers. Payments are posted by `paymentService` on the server. ✅ fixed in PR #1094"
         },
@@ -1986,12 +1986,12 @@
           "text": "Make `currency` required in the money helper signatures last, once the counts are near zero."
         },
         {
-          "id": null,
+          "id": "CUR-1",
           "checked": true,
           "text": "CUR-1 💱 `src/lib/txFilters.ts:103-106`: `toHomeMinor` defaults the home currency to `'USD'`. `lineAmount()` (`:94`, 166 callers) and `calculateFilteredTotals()` (`:481,486`) never pass it, so a foreign line with no `baseAmountCents` is converted ×100 too big on JPY books (÷10 on KWD). Hits the totals bar, the Journal Sheet (`computeJournalSheet`) and the registration-threshold watch. — completed in #1083, #1086"
         },
         {
-          "id": null,
+          "id": "CUR-2",
           "checked": true,
           "text": "CUR-2 💱 `magic-entry-lines.test.tsx`: quick entry hangs (\"Promise resolution is still pending\") under non-USD books. Triage: it may be a real bug. — completed in #1086"
         }
