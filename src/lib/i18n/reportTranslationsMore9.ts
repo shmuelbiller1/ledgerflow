@@ -46,6 +46,4 @@ export const REPORT_STRINGS_9: ScreenStringEntry[] = [
   { key: 'r.rov.line-none', en: 'None', he: 'אין' },
   { key: 'r.rov.not-set-by-rules', en: 'The rules are worked out from the facts on the document and its labels. The tax charged on a document is the tax code chosen on it: the rules suggest a rate, they do not set it.', he: 'החוקים מחושבים מתוך העובדות שבמסמך ובתוויות שלו. המס שנגבה במסמך הוא קוד המס שנבחר בו: החוקים מציעים שיעור, הם אינם קובעים אותו.' },
   { key: 'r.rov.focus-missing', en: 'The document from the link is not among the entries for these dates, or it is not loaded.', he: 'המסמך מהקישור אינו בין הרשומות לתאריכים אלה, או שלא נטען.' },
-  { key: 'r.rov.link', en: 'Why this tax? See the rules found for this document', he: 'למה המס הזה? החוקים שנמצאו למסמך זה' },
-  { key: 'r.rov.link-note', en: 'Which tax rules apply to each line and why, which do not and why, and the official source of each. The tax charged is the tax code chosen on the document; the rules suggest it, they do not set it.', he: 'אילו חוקי מס חלים על כל שורה ומדוע, אילו אינם חלים ומדוע, והמקור הרשמי של כל אחד. המס שנגבה הוא קוד המס שנבחר במסמך; החוקים מציעים אותו, הם אינם קובעים אותו.' },
 ];

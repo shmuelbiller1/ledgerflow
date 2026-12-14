@@ -3,7 +3,7 @@ import { Scale } from 'lucide-react';
 import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
 import { reportStateToParams } from '../../lib/reportPermalink';
 import { ruleTrailFocusId } from '../../lib/rules/ruleTrailFocus';
-import { useReportText } from '../reporting/useReportText';
+import { useSharedReportText } from '../reporting/reportTextShared';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 
@@ -13,7 +13,7 @@ import { useUIStore } from '../../stores/useUIStore';
  * click away. The viewer is the one place the trail is worked out; this only opens it.
  */
 export default function TaxRuleTrailLink({ kind, id, date }: { kind: 'invoice' | 'bill'; id: string; date: string }) {
-  const text = useReportText();
+  const text = useSharedReportText();
   const fiscalStart = useAuthStore(s => s.getCurrentWorkspace()?.fiscalYearStartMonth) || 1;
   const day = /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : '';
   if (!id || !day) return null;
