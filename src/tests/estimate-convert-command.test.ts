@@ -381,6 +381,13 @@ test('a voided, cancelled, or deleted part can be replaced; a live retry still r
     assert.equal(events.length, 2, 'the replacement is a new invoice.created event');
     assert.equal(events[1].type, 'invoice.created');
     assert.equal(events[1].entityId, replacementData.invoiceId);
+    const durableOperations = db.entries('idempotencyKeys');
+    assert.equal(durableOperations.length, 2, 'replacement receives its own durable identity; the original record remains');
+    assert.notEqual(durableOperations[0].id, durableOperations[1].id);
+    assert.ok(durableOperations.some(row => (row.data.result as { invoiceId?: string })?.invoiceId === firstData.invoiceId),
+      'the original identity still names the first invoice');
+    assert.ok(durableOperations.some(row => (row.data.result as { invoiceId?: string })?.invoiceId === replacementData.invoiceId),
+      'the replacement identity names the new invoice');
 
     const retry = await runConvert(db, {
       ...replacementInput,

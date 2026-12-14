@@ -114,38 +114,44 @@ export async function executeIdempotent<T>(
     replayWindowMs?: number;
     /** Domain-specific validation for success records whose durable effect can later be voided or deleted. */
     shouldReplay?(tx: FirestoreTransaction, result: T): boolean | Promise<boolean>;
+    /** Route a replacement to a new key, preserving the prior operation identity and its result. */
+    replacementKey?(currentKey: string, result: T): string;
   },
   transactionHandler: (t: FirestoreTransaction) => Promise<T>,
   onTransactionAttempt?: () => void,
 ): Promise<T> {
   const db = metadata.db ?? getDb();
-  const keyRef = db.collection('idempotencyKeys').doc(scopedOperationId);
-
   return await db.runTransaction(async (t) => {
     onTransactionAttempt?.();
-    // 1. Read idempotency record (and optional pre-upgrade legacy key) before any writes
-    const doc = await t.get(keyRef);
-
-    if (doc.exists) {
+    // 1. Follow durable replacement identities in order. Each old success remains untouched; a
+    // replacement is serialized at its own key and a retry walks the same chain to its live effect.
+    let currentKey = scopedOperationId;
+    let doc = await t.get(db.collection('idempotencyKeys').doc(currentKey));
+    while (doc.exists) {
       const data = doc.data() as IdempotencyRecord;
       if (data.status === 'success' && !implicitKeyExpired(data, metadata.replayWindowMs)) {
         assertSameRequest(data, metadata.actor, metadata.payloadHash);
         const result = data.result as T;
         if (!metadata.shouldReplay || await metadata.shouldReplay(t, result)) return result;
-        // The request is a replacement for an effect that no longer exists; execute and replace this
-        // success record in the same transaction, so concurrent replacements still serialize.
+        const nextKey = metadata.replacementKey?.(currentKey, result);
+        if (!nextKey || nextKey === currentKey) break;
+        currentKey = nextKey;
+        doc = await t.get(db.collection('idempotencyKeys').doc(currentKey));
+        continue;
       }
       if (data.status === 'pending') {
         const createdAt = new Date(data.createdAt).getTime();
         const now = Date.now();
         // Allow retry if stuck in pending for > 5 minutes
         if (now - createdAt < 5 * 60 * 1000) {
-          throw Object.assign(new Error(`Operation ${scopedOperationId} is currently in progress.`), { status: 409 });
+          throw Object.assign(new Error(`Operation ${currentKey} is currently in progress.`), { status: 409 });
         }
       }
+      break;
     }
 
-    if (metadata.legacyKey && metadata.legacyKey !== scopedOperationId) {
+    const keyRef = db.collection('idempotencyKeys').doc(currentKey);
+    if (currentKey === scopedOperationId && metadata.legacyKey && metadata.legacyKey !== scopedOperationId) {
       const legacySnap = await t.get(db.collection('idempotencyKeys').doc(metadata.legacyKey));
       if (legacySnap.exists) {
         const legacyData = legacySnap.data() as Record<string, unknown> | undefined;
@@ -160,7 +166,7 @@ export async function executeIdempotent<T>(
 
     // 3. Write idempotency success record inside the same transaction
     const record: IdempotencyRecord = {
-      id: scopedOperationId,
+      id: currentKey,
       actor: metadata.actor,
       workspaceId: metadata.workspaceId,
       operationType: metadata.operationType,

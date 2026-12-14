@@ -516,6 +516,12 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
       && String(metadata?.convertedFromEstimateId || '') === input.id
       && !['void', 'cancelled'].includes(String(invoice.status || '')));
   },
+  idempotencyReplacementKey(scopedKey, input, result) {
+    if (input.partCents === undefined || !result.created || !result.invoiceId) return scopedKey;
+    // A replacement is a new durable operation, derived from the previous invoice identity.
+    // Retries walk this same key; another void/delete advances to a further child key.
+    return `${scopedKey}:replacement:${result.invoiceId}`;
+  },
   resolveDate(ctx, input) {
     return invoiceCreateCommand.resolveDate!(ctx, invoiceCreateArgs(input));
   },

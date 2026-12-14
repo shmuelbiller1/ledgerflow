@@ -634,6 +634,7 @@ export async function runRegisteredCommand(
         ...(command.legacyKey && !implicitKey ? { legacyKey: command.legacyKey(workspaceId, operationId) } : {}),
         ...(implicitKey ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}),
         ...(command.idempotencyReplay ? { shouldReplay: (tx, storedResult) => command.idempotencyReplay!(initialContext, tx, input, storedResult) } : {}),
+        ...(command.idempotencyReplacementKey ? { replacementKey: (scopedKey, storedResult) => command.idempotencyReplacementKey!(scopedKey, input, storedResult) } : {}),
       }, handlerInTransaction, () => {
         afterCommitCallbacks.length = 0;
         didRunHandler = false;
