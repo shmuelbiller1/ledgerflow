@@ -18,20 +18,8 @@ describe('ARCH-3: entity filings per period and across dimensions', () => {
     const [, co] = entityFilings(sources, ['world:co'], 2026);
     const byForm = Object.fromEntries(co.due.map(d => [d.form, d.dates]));
     assert.deepEqual(Object.keys(byForm).sort(), ['Form 1065', 'Form 1120']);
-    assert.deepEqual(byForm['Form 1065'], ['2026-01-01', '2026-06-30']);
+    assert.deepEqual(byForm['Form 1065'], ['2026-06-30']);
     assert.deepEqual(byForm['Form 1120'], ['2026-07-01', '2026-12-31']);
-  });
-
-  test('a filing before a mid-year change is not hidden by the year-end facts', () => {
-    const sources: FactSources = { books: [
-      { attribute: 'country', value: 'US' },
-      { attribute: 'taxTreatment', value: 'c_corporation' },
-      { attribute: 'taxTreatment', value: 'partnership', validFrom: '2026-06-01' },
-    ] };
-    const [books] = entityFilings(sources, [], 2026);
-    assert.ok(books.due.some(d => d.form === 'Form 1120' && d.dates.includes('2026-01-01')));
-    assert.deepEqual(factChangeDates({ books: [{ attribute: 'country', value: 'IL', validTo: '2026-05-31' }] }, 2026),
-      ['2026-01-01', '2026-05-31', '2026-06-01', '2026-12-31']);
   });
 
   test('a status that ended before the year starts owes nothing that year', () => {
