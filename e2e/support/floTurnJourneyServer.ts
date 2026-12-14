@@ -1,11 +1,12 @@
 import { fork } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 
 /** Isolate the real TSX server/DB from Playwright's browser-module transformer. */
-export async function floTurnJourneyServer(workspaceId: string) {
+export async function floTurnJourneyServer(workspaceId: string, uid = `journey-user-${randomUUID()}`) {
   if (!process.env.LF_TEST_DATABASE_URL) throw new Error('Set LF_TEST_DATABASE_URL to isolated test Postgres.');
   const child = fork(new URL('./floTurnJourneyApp.ts', import.meta.url), [], {
     execArgv: ['--import', 'tsx'], silent: true,
-    env: { ...process.env, NODE_ENV: 'test', SYSTEM_SALT: 'test-ledgerflow-salt-32b-deterministic', FLO_TURN_WORKSPACE_ID: workspaceId, FLO_TURN_TEST_UID: 'journey-user' },
+    env: { ...process.env, NODE_ENV: 'test', SYSTEM_SALT: 'test-ledgerflow-salt-32b-deterministic', FLO_TURN_WORKSPACE_ID: workspaceId, FLO_TURN_TEST_UID: uid },
   });
   const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
   let sequence = 0, diagnostics = '';
@@ -18,6 +19,9 @@ export async function floTurnJourneyServer(workspaceId: string) {
     child.on('message', (message: { ready?: string; sandboxId?: string; id?: number; value?: unknown; error?: string }) => {
       if (message.ready) { clearTimeout(timer); resolve({ base: message.ready, sandboxId: message.sandboxId! }); }
       else if (message.id !== undefined) { const pending = waiting.get(message.id); waiting.delete(message.id); if (message.error) pending?.reject(new Error(message.error)); else pending?.resolve(message.value); }
+      // A startup failure sends { error } with no id: reject with the actual cause instead of letting
+      // the exit handler report only stderr (which may be empty).
+      else if (message.error) { clearTimeout(timer); reject(new Error(`FLO-12 turn server failed to start: ${message.error}`)); }
     });
   });
   const close = async () => {

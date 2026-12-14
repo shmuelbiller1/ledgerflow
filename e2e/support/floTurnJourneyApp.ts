@@ -32,8 +32,9 @@ async function start() {
   const db = getDb();
   const owner = { uid, email: 'owner@example.test', aal: 'aal2' };
   // Safety net: a previous run that crashed before cleanup can leave this person's open sandboxes
-  // behind, which would trip the three-sandbox limit. Clear them at startup (this spec is the only
-  // one that opens sandboxes for this person, and it cleans up on close).
+  // behind, which would trip the three-sandbox limit. The server gets a unique uid per test case
+  // (floTurnJourneyServer), so this cleanup — keyed by that uid — only touches this case's rows and
+  // cannot invalidate a concurrently running viewport case.
   await db.pool.query('delete from sandbox."sandboxSteps" where sandbox_id in (select id from sandbox.sandboxes where person_id = $1)', [uid]);
   await db.pool.query('delete from sandbox.sandboxes where person_id = $1', [uid]);
   await db.collection('workspaces').doc(workspaceId).set({
