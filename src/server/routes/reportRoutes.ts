@@ -10,6 +10,7 @@ import { ReportRangeSchema, WorkspaceIdSchema } from "../../schemas";
 import { addDaysYMD, getDateInTimezoneISO } from "../../lib/calendarDate";
 import {
   computeProfitAndLoss,
+  profitAndLossPeriodEntries,
   computeBalanceSheet,
   computeTrialBalance,
   computeCashFlow,
@@ -218,7 +219,8 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         // the minor-unit shift; the same rate-only conversion made cash-basis revenue 100x too small.
         const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, baseCurrency, endDate);
         // RCC-1: the settlement copies keep their lines' labels, so the filter applies to the paid share
-        const pl = { ...computeProfitAndLoss(accounts, scopeTransactionsToExpression(entries, labels), startDate, endDate, baseCurrency), basis: 'cash', leftOut, ...(labels ? { labelScope: activityNote(labels) } : {}) };
+        // only the period's entries are checked against the filter: an older ambiguous label cannot change this figure
+        const pl = { ...computeProfitAndLoss(accounts, scopeTransactionsToExpression(profitAndLossPeriodEntries(entries, startDate, endDate), labels), startDate, endDate, baseCurrency), basis: 'cash', leftOut, ...(labels ? { labelScope: activityNote(labels) } : {}) };
         remember(cacheKey, pl, workspaceId);
         return res.json(withProvenance(pl));
       }

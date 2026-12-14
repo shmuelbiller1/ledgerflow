@@ -11,6 +11,7 @@ import {
   computeBalanceSheet,
   computeCashFlow,
   computeProfitAndLoss,
+  profitAndLossPeriodEntries,
   computeTrialBalance,
 } from '../reports/computeReports';
 import { cashBasisBalanceSheet, cashBasisEntries, type CashBasisPayment } from '../reports/cashBasis';
@@ -148,7 +149,8 @@ export const profitAndLossReport = defineReport({
       const conv = cashBasisEntries(accounts, transactions, payments, baseCurrency, endDate);
       leftOut = conv.leftOut;
       // the settlement copies keep their lines' labels (cashBasis.ts), so the filter applies to the paid share
-      pl = computeProfitAndLoss(accounts, scopeTransactionsToExpression(conv.entries, labels), startDate, endDate, baseCurrency);
+      // only the period's entries are checked against the filter (as /profit-and-loss does)
+      pl = computeProfitAndLoss(accounts, scopeTransactionsToExpression(profitAndLossPeriodEntries(conv.entries, startDate, endDate), labels), startDate, endDate, baseCurrency);
     } else {
       const { accounts, transactions } = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, startDate, endDate);
       pl = computeProfitAndLoss(accounts, scopeTransactionsToExpression(transactions, labels), startDate, endDate, baseCurrency);

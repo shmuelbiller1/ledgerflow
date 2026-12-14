@@ -418,6 +418,26 @@ for (const currency of ['USD', 'JPY'] as const) {
         });
         assert.equal(await net('property=P1', 'draft-p1'), RCC1_EXPECTED.p1.net, 'the draft is skipped before its labels are read');
         assert.equal(registryRow(await ok('registry/profit-and-loss', { ...P, labels: 'property=P1', _read: 'draft-reg' }), 'Net Income'), RCC1_EXPECTED.p1.net);
+        // Codex P2 on #1349: an entry before the period carrying that shared name cannot change a period's profit and
+        // loss; on cash basis (the whole history is read for settlement) it used to refuse P1 for 2026. Balances read it.
+        await db.collection('transactions').doc(id('T16')).set({
+          workspaceId: ws, date: '2025-12-20', description: 'T16', status: 'completed', type: 'actual', currency, dimensions: {},
+          lines: [{ accountId: id('cash'), amountCents: 444 }, { accountId: id('sales'), amountCents: -444, dimensions: { property: 'House 1' } }],
+        });
+        for (const path of ['profit-and-loss', 'registry/profit-and-loss']) {
+          for (const basis of ['accrual', 'cash']) {
+            const r = await report(path, { ...P, basis, labels: 'property=P1', _read: `t16-${path}-${basis}` });
+            assert.equal(r.status, 200, `${path} ${basis}: ${JSON.stringify(r.body)}`);
+            const net = path === 'profit-and-loss' ? (r.body as Json).netIncome : registryRow(r.body as Json, 'Net Income');
+            assert.equal(net, RCC1_EXPECTED.p1.net, `${path} ${basis}: P1's 2026 figure, untouched by the 2025 entry`);
+          }
+        }
+        for (const path of ['balance-sheet', 'general-ledger']) {
+          const params = path === 'balance-sheet' ? { endDate: P.endDate } : { ...P };
+          const r = await report(path, { ...params, labels: 'property=P1', _read: `t16-${path}` });
+          assert.equal((r.body as Json).code, 'LABEL_AMBIGUOUS', `${path}: a labelled balance includes the 2025 entry, so it is still refused`);
+        }
+        await db.pool.query('delete from public."transactions" where id = $1', [id('T16')]);
         // a line that stores that shared name cannot be said to be either house: refused (400, not 500), on both routes
         await db.collection('transactions').doc(id('T14')).set({
           workspaceId: ws, date: '2026-11-03', description: 'T14', status: 'completed', type: 'actual', currency, dimensions: {},
@@ -432,7 +452,7 @@ for (const currency of ['USD', 'JPY'] as const) {
         }
         assert.equal((await ok('profit-and-loss', { ...P, _read: 't14-whole' })).netIncome, RCC1_EXPECTED.whole.net + 777, 'the whole company is unaffected');
       } finally {
-        await db.pool.query('delete from public."transactions" where id = any($1)', [[id('T14'), id('T15')]]);
+        await db.pool.query('delete from public."transactions" where id = any($1)', [[id('T14'), id('T15'), id('T16')]]);
         await node('P1', {});
         await node('P3', {});
       }

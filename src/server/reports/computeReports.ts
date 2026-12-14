@@ -8,6 +8,15 @@ import { LabelExpressionError, scopeCashEntriesToExpression, type ResolvedLabelE
 export { INVOICE_IS_ISSUED, BILL_IS_ISSUED };
 
 /** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
+/**
+ * The entries a profit and loss for startDate..endDate reads: the same dates computeProfitAndLoss applies. A label
+ * filter is checked only against these. On cash basis the whole history is loaded for settlement, and an ambiguous
+ * label on an older entry refused a later period whose figure it cannot change (Codex on #1349).
+ */
+export function profitAndLossPeriodEntries<T extends Transaction>(transactions: readonly T[], startDate?: string, endDate?: string): T[] {
+  return transactions.filter(tx => isTransactionInDateRange(tx, startDate || "1970-01-01", endDate || "2099-12-31"));
+}
+
 export function computeProfitAndLoss(accounts: ChartAccount[], transactions: Transaction[], startDate?: string, endDate?: string, homeCurrency?: string) {
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
