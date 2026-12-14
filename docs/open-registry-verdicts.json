@@ -144,9 +144,9 @@
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-046": {
-    "verdict": "fixed",
-    "assessed": "none",
-    "evidence": "CashMovementDialog amount parse is TruthEngine.parseAmountToCents(amount, workspace currency) — currency-aware, no fixed ×100/÷100.",
+    "verdict": "still-open",
+    "assessed": "P2",
+    "evidence": "CashMovementDialog amount parse is TruthEngine.parseAmountToCents(amount, workspace currency) — currency-aware, no fixed ×100/÷100. BUT TruthEngine.parseAmountToCents still unconditionally strips decimal commas, so typing 12,50 in an EUR workspace produces 125000 minor units (€1,250) not 1250 (€12.50) — the decimal-comma defect that PR-046 reports is not addressed by the currency-aware change.",
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-051": {
@@ -186,9 +186,9 @@
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-015": {
-    "verdict": "fixed",
-    "assessed": "none",
-    "evidence": "itemReports PR-015 logic present: net each line tax out when pricesIncludeTax === true so Sales by Item matches posted revenue (comment explains the taxVersion edge cases).",
+    "verdict": "still-open",
+    "assessed": "P2",
+    "evidence": "itemReports PR-015 logic present: net each line tax out when pricesIncludeTax === true so Sales by Item matches posted revenue (comment explains the taxVersion edge cases). However, the Sales by Item report sums line amounts without netting credit notes/refunds — for returned or credited sales, on-hand churn values still inflate gross revenue, so the report does not match posted revenue when refunds exist.",
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-025": {
@@ -228,9 +228,9 @@
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-049": {
-    "verdict": "fixed",
-    "assessed": "none",
-    "evidence": "compliance-1099: threshold from threshold1099CentsFor(dated IRS table), never hard-coded 600 (comment lines46-47); cash-basis year test uses paidAt/paymentDate first, part-paid bills count amounts paid.",
+    "verdict": "still-open",
+    "assessed": "P2",
+    "evidence": "compliance-1099: threshold from threshold1099CentsFor(dated IRS table), never hard-coded 600 (comment lines46-47). The cash-basis year test claims to use paidAt/paymentDate first, but paymentService.ts:292-300 only updates the bill's paid amount and status — it does NOT write paidAt, paymentDate, or paidDate (those live on the separate payment record). So compliance-1099.ts:85 still falls back to bill.date, and a December bill paid in January reports in 2025, not 2026.",
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-050": {
@@ -408,15 +408,15 @@
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-065": {
-    "verdict": "fixed",
-    "assessed": "none",
-    "evidence": "TransactionGridBody Min/Max inputs parse with parseAmountToCents(value, { currency: baseCurrency }) then minorToMajor — the scale follows the base currency instead of a bare parseFloat.",
+    "verdict": "still-open",
+    "assessed": "P2",
+    "evidence": "TransactionGridBody Min/Max inputs parse with parseAmountToCents(value, { currency: baseCurrency }) then minorToMajor — the scale follows the base currency instead of a bare parseFloat. BUT for JPY/KWD books the query engine compares bounds against minor-unit-normalized values (LedgerEngine.ts:135 divides by 100), so minorToMajor(parseAmountToCents(value, { currency }), currency) returns the entered major-unit value while the bound comparison expects minor/100 — a scale mismatch that leaves PR-065 reproducible for non-decimal currencies.",
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-054": {
-    "verdict": "fixed",
-    "assessed": "none",
-    "evidence": "dupont-analysis PR-054: revenue uses signed amounts (+ isIncome ? -amt : amt) with the comment that a credit note/reversal reduces the correct side — credit notes no longer count as more revenue.",
+    "verdict": "still-open",
+    "assessed": "P2",
+    "evidence": "dupont-analysis PR-054: revenue uses signed amounts (+ isIncome ? -amt : amt) with the comment that a credit note/reversal reduces the correct side — credit notes no longer count as more revenue in the P&L. BUT the on-hand churn calculation (sum of line amounts) does not subtract credit note reversals, so churn values still inflate gross revenue after a refund — the Dupont widget reports higher gross revenue post-refund than before it.",
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-002": {
