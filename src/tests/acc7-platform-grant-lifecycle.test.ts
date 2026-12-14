@@ -514,7 +514,7 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
       currency: 'USD', uid, name: 'Acc7 Sweep', plan: 'free', members: [uid],
       createdAt: new Date().toISOString(),
     });
-    const soon = new Date(Date.now() + 120).toISOString();
+    const soon = new Date(Date.now() + 1500).toISOString();
     const { grant } = await createPlatformGrant(db, actor, {
       uid, email: `sweep.${tag}@example.test`, kind: 'tester', reason: 'short-lived tester', expiresAt: soon,
     });
@@ -545,7 +545,7 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
       currency: 'USD', uid, name: 'Acc7 Sweep2', plan: 'free', members: [uid],
       createdAt: new Date().toISOString(),
     });
-    const soon = new Date(Date.now() + 120).toISOString();
+    const soon = new Date(Date.now() + 1500).toISOString();
     const a = await createPlatformGrant(db, actor, {
       uid, email: `sweep.${tag}@example.test`, kind: 'tester', reason: 'due grant A', expiresAt: soon,
     });
@@ -573,7 +573,7 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
     assert.equal((await db.collection('platformGrants').doc(b.grant.id).get()).data()!.status, 'expired');
 
     // A transient per-grant failure is reported, and the other due grant still runs.
-    const soon2 = new Date(Date.now() + 120).toISOString();
+    const soon2 = new Date(Date.now() + 1500).toISOString();
     const c = await createPlatformGrant(db, actor, {
       uid, email: `sweep.${tag}@example.test`, kind: 'tester', reason: 'due grant C', expiresAt: soon2,
     });
@@ -621,7 +621,7 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
   it('P1 billing: the charge path consumes the ONE bypass answer — a stale mirror cannot zero the charge', async () => {
     const uid = `stale_${tag}`;
     const wsId = wsStale;
-    const soon = new Date(Date.now() + 120).toISOString();
+    const soon = new Date(Date.now() + 1500).toISOString();
     await db.collection('workspaces').doc(wsId).set({
       currency: 'USD', uid, name: 'Acc7 Stale', plan: 'free',
       members: [uid], createdAt: new Date().toISOString(),
