@@ -74,7 +74,14 @@ export function currentKeyVersion(): number {
  */
 export function currentEncryptKey(): { version: number; key: Buffer } {
   const version = currentKeyVersion();
-  if (version >= FIRST_VERSIONED_KEY) return { version, key: versionKey(version)! };
+  if (version >= FIRST_VERSIONED_KEY) {
+    const key = versionKey(version);
+    if (!key) {
+      const keyName = version === FIRST_VERSIONED_KEY ? 'FIELD_ENCRYPTION_KEY' : `FIELD_ENCRYPTION_KEY_V${version}`;
+      throw new Error(`misconfigured: key version v${version} is configured but ${keyName} is not set`);
+    }
+    return { version, key };
+  }
   return { version: LEGACY_KEY_VERSION, key: legacyDecryptCandidates()[0] };
 }
 

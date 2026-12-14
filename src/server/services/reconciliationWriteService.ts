@@ -331,18 +331,18 @@ export async function reconcileInTransaction(
       const existingTxData = txSnap.data() as unknown as Transaction;
       const revalLock = revaluationEntryLock(existingTxData);
       if (revalLock) throw new ReconcileError(400, revalLock);
-      if ((existingTxData.status === 'certified' || existingTxData.status === 'void') && !actor.admin) {
-        throw new ReconcileError(403, `Forbidden: Transaction ${op.id} status is locked.`);
-      }
+
+      // RC1: reconciliation should change only reconciliation fields. Anything else (status, date,
+      // metadata, totalAmountCents, lines) must go through journal.edit, which enforces the document,
+      // posted-status and metadata/status locks. This is the same gate journal.edit applies.
+      // The status lock check (certified/void) is enforced by TransactionValidator.validateAndPrepare,
+      // which is called below via validateForBatch — one authoritative validation, not two competing gates.
       const existingMeta = (existingTxData.metadata || {}) as Record<string, unknown>;
       const existingLines = op.data?.lines;
       if (existingLines !== undefined && (existingMeta.invoiceId || existingMeta.billId || existingMeta.paymentId || existingMeta.creditNoteId || existingMeta.vendorCreditId)) {
         throw new ReconcileError(400, `Transaction ${op.id} belongs to a source document; lines cannot be rewritten during reconciliation.`);
       }
 
-      // RC1: reconciliation should change only reconciliation fields. Anything else (status, date,
-      // metadata, totalAmountCents, lines) must go through journal.edit, which enforces the document,
-      // posted-status and metadata/status locks. This is the same gate journal.edit applies.
       const RECONCILE_FIELDS = new Set(['isCleared', 'reconciled', 'isReconciled', 'reconciledAt', 'clearedDate', 'reconciliationId', 'updatedAt']);
       const safeData: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(op.data || {})) {
