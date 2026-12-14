@@ -14,7 +14,7 @@ import { missingLabels } from './requiredLabels';
 import { labelRoleFindings } from './labelRoles';
 import { stockHistoryProblem, type StockMove } from './stockMoves';
 import { STOCK_INVARIANT_CHECKS, type StockClosing } from './stockInvariants';
-import { contactsMissingFilingDetails, itemsMissingPricing } from './dataQualityChecks';
+import { contactsMissingFilingDetails, filingDetailsSkippedChecks, itemsMissingPricing } from './dataQualityChecks';
 import { formatCurrency } from './moneyFormat';
 import { openingDebitCents, resolveAccountRole } from './accountUtils';
 import type { RecordType } from './recordLinks';
@@ -432,7 +432,7 @@ export const DATA_CHECKS: DataCheck[] = [
     remedy: 'Add the contact\'s tax/VAT ID and postal address on Sales or Purchases before preparing the return.',
     run: ({ customers, vendors, invoices, bills, payments, today, baseCurrency, workspaceCountry }) => {
       const taxYear = Number(today.slice(0, 4)) || 2026;
-      return contactsMissingFilingDetails({
+      const findings: CheckFinding[] = contactsMissingFilingDetails({
         customers,
         vendors,
         invoices,
@@ -449,6 +449,13 @@ export const DATA_CHECKS: DataCheck[] = [
         description: `${row.filingReasons.join('; ')}. Tax ID status: ${row.maskedTaxId}.`,
         record: row.record,
       }));
+      return [...filingDetailsSkippedChecks(taxYear, baseCurrency).map(row => ({
+        id: 'filing-party-details-1099-threshold-unavailable',
+        checkId: 'filing-party-details',
+        severity: 'low' as const,
+        title: `${row.check}: not checked`,
+        description: row.reason,
+      })), ...findings];
     },
   },
   {
@@ -610,5 +617,17 @@ function shiftDays(ymd: string, days: number): string {
 
 export function runDataChecks(ctx: CheckContext, checks: DataCheck[] = DATA_CHECKS): CheckFinding[] {
   const order: Record<CheckSeverity, number> = { high: 0, medium: 1, low: 2 };
-  return checks.flatMap(check => check.run(ctx)).sort((a, b) => order[a.severity] - order[b.severity]);
+  return checks.flatMap(check => {
+    try {
+      return check.run(ctx);
+    } catch {
+      // A broken check is an unavailable result, not an all-clear or a blank
+      // dashboard. Do not expose exception text that could contain record data.
+      return [{
+        id: `check-error-${check.id}`, checkId: check.id, severity: 'medium' as const,
+        title: `${check.label}: unavailable`,
+        description: 'This check could not finish. Its results are unavailable; other checks still ran. Try again, and contact support if the problem persists.',
+      }];
+    }
+  }).sort((a, b) => order[a.severity] - order[b.severity]);
 }

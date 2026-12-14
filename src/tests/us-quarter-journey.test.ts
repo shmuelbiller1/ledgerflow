@@ -457,3 +457,16 @@ test('#1081 (currency): the journey CSV writes amounts in the book\'s digits', (
   assert.ok(!/\./.test(String(jpy[amountColumns])), `JPY has no decimal point: ${jpy[amountColumns]}`);
   assert.equal(jpy[amountColumns], String(Number(jpy[amountColumns])), 'a whole number of yen writes no point');
 });
+
+test('TY1: a 2027 quarter still runs, with an explicit paused 1099 step and no guessed figures', () => {
+  const report = usQuarterJourney({ quarter: '2027-Q1', today: '2027-01-01', currency: 'USD', profiles, order: ['world'], customers,
+    invoices: [], bills: [], vendors, payments: [], periods: [],
+  });
+  assert.equal(report.steps.length, 6);
+  const step = report.steps.find(s => s.id === 'form-1099')!;
+  assert.equal(step.status, 'attention');
+  assert.match(step.detail, /2027.*1099.*threshold.*not recorded.*paused/i);
+  assert.deepEqual(step.figures, [], 'no zero or previous-year threshold is implied');
+  assert.equal(report.steps.find(s => s.id === 'close')!.status, 'attention');
+  assert.match(JSON.stringify(usQuarterJourneyCsvRows(report, 'USD')), /2027.*1099.*threshold.*not recorded.*paused/i);
+});
