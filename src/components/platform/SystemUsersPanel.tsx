@@ -1,5 +1,6 @@
 
 import { Users, Wrench } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 import { cn } from '../../lib/utils';
 
@@ -10,7 +11,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel }) {
- const { usersList, usersError, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, startEditingUser, handleSaveUser, suspendingUid, handleSuspendUser, handleReactivateUser } = model;
+ const { usersList, usersError, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, startEditingUser, handleSaveUser, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers } = model;
 
   /**
    * One row per platform user: who they are, their role, their directory state, and the explicit
@@ -18,7 +19,24 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
    * Limit" columns and the "Unlimit (God Mode)"/"Restrict" presets are gone: the server never
    * enforced those per-user fields (E15 trace — no reader exists), so showing or editing them
    * implied limits that did nothing.
+   *
+   * B1: filters and search go to the directory server-side (the grid's search box is wired
+   * through a debounce), "Load more" follows the keyset cursor, and the caption reports the
+   * response's own counts instead of a hardcoded page-size caveat.
    */
+
+  // Mirrors PLAN_IDS in adminDirectoryRoutes.ts (the server rejects anything else).
+  const PLAN_FILTERS = ['free', 'growth', 'pro', 'enterprise'] as const;
+  const [searchDraft, setSearchDraft] = useState(usersQuery.search);
+  const lastPushedSearch = useRef(usersQuery.search);
+  useEffect(() => {
+    if (searchDraft === lastPushedSearch.current) return;
+    const timer = setTimeout(() => {
+      lastPushedSearch.current = searchDraft;
+      setUsersFilter({ search: searchDraft });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchDraft, setUsersFilter]);
   const columns: ColumnDef<(typeof usersList)[number], unknown>[] = [
     { id: 'user', accessorFn: row => `${row.email || 'Unknown Email'} ${row.uid}`, header: 'User Details', cell: info => {
       const row = info.row.original as (typeof usersList)[number];
@@ -47,6 +65,14 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
         'text-xs font-black tracking-widest uppercase px-2 py-0.5 rounded-full border',
         styles[state] || styles.deleted,
       )}>{state}</span>;
+    } },
+    { id: 'updatedAt', accessorFn: row => row.updatedAt || '', header: 'Last Updated', cell: info => {
+      // E2: distinguish "the directory does not know" from a real timestamp.
+      const raw = String(info.getValue());
+      if (!raw) return <span className="text-xs text-[var(--muted)]">Unknown</span>;
+      const when = new Date(raw);
+      if (Number.isNaN(when.getTime())) return <span className="text-xs text-[var(--muted)]">Unknown</span>;
+      return <span className="text-xs font-mono text-[var(--muted)]">{when.toLocaleString()}</span>;
     } },
     { id: 'actions', header: 'Actions', cell: info => {
       const row = info.row.original as (typeof usersList)[number];
@@ -93,7 +119,75 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                       <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Platform User Ledger</h2>
                     </div>
                   </div>
-                  <p className="px-4 pt-4 text-sm text-[var(--muted)]">Showing at most 100 users; this is not a complete directory.</p>
+                  <div className="px-4 pt-4 flex flex-wrap items-end gap-3">
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Role</span>
+                      <select
+                        value={usersQuery.role}
+                        onChange={e => setUsersFilter({ role: e.target.value })}
+                        className="h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
+                      >
+                        <option value="">Any role</option>
+                        <option value="client">Client</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Status</span>
+                      <select
+                        value={usersQuery.status}
+                        onChange={e => setUsersFilter({ status: e.target.value })}
+                        className="h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
+                      >
+                        <option value="">Any status</option>
+                        <option value="active">Active</option>
+                        <option value="suspended">Suspended</option>
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Grant</span>
+                      <select
+                        value={usersQuery.grant}
+                        onChange={e => setUsersFilter({ grant: e.target.value })}
+                        className="h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
+                      >
+                        <option value="">Any grant</option>
+                        <option value="active">Active grant</option>
+                        <option value="none">No grant</option>
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--muted)]">Plan</span>
+                      <select
+                        value={usersQuery.plan}
+                        onChange={e => setUsersFilter({ plan: e.target.value })}
+                        className="h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
+                      >
+                        <option value="">Any plan</option>
+                        {PLAN_FILTERS.map(id => <option key={id} value={id}>{id}</option>)}
+                      </select>
+                    </label>
+                    {(usersQuery.role || usersQuery.status || usersQuery.grant || usersQuery.plan || usersQuery.search) ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchDraft('');
+                          lastPushedSearch.current = '';
+                          setUsersFilter({ role: '', status: '', grant: '', plan: '', search: '' });
+                        }}
+                        className="h-9 px-3 rounded-lg border border-[var(--line)] text-[10px] font-black uppercase tracking-widest text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
+                      >
+                        Reset filters
+                      </button>
+                    ) : null}
+                  </div>
+                  <p className="px-4 pt-3 text-sm text-[var(--muted)]">
+                    {usersCounts
+                      ? `Showing ${usersList.length} loaded of ${usersCounts.profiles} profiles${usersCounts.orphaned > 0 ? ` · ${usersCounts.orphaned} orphaned identities listed with their state` : ''}`
+                      : `Showing ${usersList.length} profiles`}
+                    {usersQuery.role || usersQuery.status || usersQuery.grant || usersQuery.plan || usersQuery.search ? ' (filtered view; counts are unfiltered totals)' : ''}
+                    {usersNextStartAfter ? ' · more pages available below' : ''}
+                  </p>
                   {usersError && <p role="alert" className="p-4 text-sm text-rose-700">{usersError}</p>}
                   {!usersError && <TanStackDataGrid
                     caption="Platform users"
@@ -101,14 +195,28 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                     columns={columns}
                     rowHeaderColumn="user"
                     pageSize={25}
-                    searchPlaceholder="Search users, roles and status..."
+                    searchPlaceholder="Search by email or id (server-side)..."
                     searchLabel="Search platform users"
+                    searchValue={searchDraft}
+                    onSearchChange={setSearchDraft}
                     columnScope="platform-users"
                     columnLabel="Platform users columns"
-                    columnNames={['User Details', 'Role', 'Status', 'Actions']}
+                    columnNames={['User Details', 'Role', 'Status', 'Last Updated', 'Actions']}
                     emptyState={<EmptyState title="No user records yet" description="Users appear here when they sign in to this deployment." />}
                     filteredEmptyState={<EmptyState title="No user matches your search" description="Try another email, role or id." />}
                   />}
+                  {usersNextStartAfter ? (
+                    <div className="p-4 border-t border-[var(--line)]">
+                      <button
+                        type="button"
+                        onClick={() => loadMoreUsers()}
+                        disabled={loadingUsers}
+                        className="w-full py-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-black uppercase tracking-widest text-slate-600 hover:bg-[var(--ink)] transition-all disabled:opacity-50"
+                      >
+                        {loadingUsers ? 'Loading…' : `Load more (${usersList.length} loaded)`}
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               </div>
 

@@ -11,6 +11,8 @@ export type AdminUser = Pick<User, 'uid' | 'email' | 'role'> & {
    * them (#1335 E15), and the panel no longer displays or edits them.
    */
   accountState?: 'active' | 'suspended' | 'unprovisioned' | 'deleted';
+  /** Profile row's last update (B1 "Last Updated"); null when the directory does not know. */
+  updatedAt?: string | null;
 };
 
 export type TenantTelemetry = Required<Pick<Workspace,

@@ -24,6 +24,14 @@ function parseGlobalConfig(value: unknown) {
     maxRegistrationLimit: maxRegistrationLimit as number, freeWorkspaceTxCap: freeWorkspaceTxCap as number };
 }
 
+/** B1 directory query: every value maps 1:1 to a GET /api/v1/admin/users query parameter. */
+type UsersQuery = { role: string; status: string; grant: string; plan: string; search: string };
+/**
+ * The unfiltered first page. Module-level so `fetchUsersData`'s default argument reads no
+ * component state — the mount effect can call it with an empty dependency list.
+ */
+const EMPTY_USERS_QUERY: UsersQuery = { role: '', status: '', grant: '', plan: '', search: '' };
+
 /** Provides tenant telemetry, global billing controls, and tab-scoped polling for SystemCommandCenter. */
 function useSystemCommandCenterModel() {
   const formId = useId();
@@ -54,9 +62,14 @@ function useSystemCommandCenterModel() {
   const [showBulkSuccess, setShowBulkSuccess] = useState(false);
   const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(() => setShowBulkSuccess(false), showBulkSuccess);
 
-  // User Management Engine
+  // User Management Engine — B1: the landing owns its directory query (filters, server search,
+  // keyset paging) so the grid shows exactly what GET /api/v1/admin/users returned, plus the
+  // response's counts instead of a hardcoded "first 100" caveat.
   const [usersList, setUsersList] = useState<AdminUser[]>([]);
-  const [, setLoadingUsers] = useState(false);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [usersQuery, setUsersQuery] = useState<UsersQuery>({ role: '', status: '', grant: '', plan: '', search: '' });
+  const [usersNextStartAfter, setUsersNextStartAfter] = useState<string | null>(null);
+  const [usersCounts, setUsersCounts] = useState<{ profiles: number; orphaned: number } | null>(null);
   const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit'>('workspaces');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [savingUser, setSavingUser] = useState(false);
@@ -253,7 +266,7 @@ function useSystemCommandCenterModel() {
       toast.success('User updated successfully');
 
       // Re-fetch users instantly so the row shows the confirmed after-state.
-      await fetchUsersData();
+      await fetchUsersData(usersQuery);
       setEditingUser(null);
     } catch (err) {
       toast.error(errorMessage(err));
@@ -294,7 +307,7 @@ function useSystemCommandCenterModel() {
       toast.success(
         `Suspended — sessions ${result.sessionsRevoked ? 'revoked' : 'revocation FAILED'}, ` +
         `sign-in ${result.authBanned ? 'blocked' : 'ban FAILED'} (accountStatus: ${result.accountStatus || 'suspended'})`);
-      await fetchUsersData();
+      await fetchUsersData(usersQuery);
       return true;
     } catch (err) {
       toast.error(errorMessage(err));
@@ -322,7 +335,7 @@ function useSystemCommandCenterModel() {
       if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
       toast.success(`Reactivated — accountStatus: ${result.accountStatus || 'active'}`);
-      await fetchUsersData();
+      await fetchUsersData(usersQuery);
       return true;
     } catch (err) {
       toast.error(errorMessage(err));
@@ -382,22 +395,55 @@ function useSystemCommandCenterModel() {
       }
     };
 
-    const fetchUsersData = async () => {
-      setLoadingUsers(true);
+    const fetchUsersData = async (query: UsersQuery = EMPTY_USERS_QUERY, opts: { startAfter?: string; append?: boolean } = {}) => {
+      const append = opts.append === true;
+      if (!append) setLoadingUsers(true);
       try {
-        const res = await fetchWithAuth('/api/v1/admin/users');
+        // No params until a filter is set: the server's default page is the landing's first page.
+        const params = new URLSearchParams();
+        if (query.role) params.set('role', query.role);
+        if (query.status) params.set('status', query.status);
+        if (query.grant) params.set('grant', query.grant);
+        if (query.plan) params.set('plan', query.plan);
+        if (query.search) params.set('search', query.search);
+        if (opts.startAfter) params.set('startAfter', opts.startAfter);
+        const qs = params.toString();
+        const res = await fetchWithAuth(`/api/v1/admin/users${qs ? `?${qs}` : ''}`);
         if (!res.ok) throw new Error(`Admin users returned HTTP ${res.status}.`);
         const data: unknown = await res.json();
         if (!data || typeof data !== 'object' || !('status' in data) || data.status !== 'success' ||
             !('users' in data) || !Array.isArray(data.users)) throw new Error('The admin users response was not readable.');
-        setUsersList(data.users as AdminUser[]);
+        const payload = data as { users: AdminUser[]; orphaned?: AdminUser[]; counts?: { profiles: number; orphaned: number }; nextStartAfter?: string };
+        // Orphaned auth identities ride along with the first page (the server only returns them
+        // there), already labelled with their explicit state — never silently omitted (E1).
+        const rows = [...payload.users, ...(Array.isArray(payload.orphaned) ? payload.orphaned : [])];
+        setUsersList(prev => (append ? [...prev, ...rows] : rows));
+        setUsersNextStartAfter(payload.nextStartAfter ?? null);
+        setUsersCounts(payload.counts ?? null);
         setUsersError('');
       } catch (error) {
-        setUsersList([]);
+        if (!append) {
+          setUsersList([]);
+          setUsersNextStartAfter(null);
+          setUsersCounts(null);
+        }
         setUsersError(errorMessage(error));
       } finally {
-        setLoadingUsers(false);
+        if (!append) setLoadingUsers(false);
       }
+    };
+
+    /** B1: apply a filter/search change — always a fresh first page, never a stale merge. */
+    const setUsersFilter = (patch: Partial<UsersQuery>) => {
+      const next: UsersQuery = { ...usersQuery, ...patch };
+      setUsersQuery(next);
+      void fetchUsersData(next);
+    };
+
+    /** B1: keyset "load more" — appends the next directory page for the current query. */
+    const loadMoreUsers = () => {
+      if (!usersNextStartAfter) return;
+      void fetchUsersData(usersQuery, { startAfter: usersNextStartAfter, append: true });
     };
 
     const fetchGlobalConfig = async () => {
@@ -431,7 +477,11 @@ function useSystemCommandCenterModel() {
   useVisibilityPolling(fetchTelemetry, 15_000, {
     enabled: activeMainTab === 'workspaces' || activeMainTab === 'audit',
   });
-  useVisibilityPolling(fetchUsersData, 15_000, {
+  useVisibilityPolling(() => {
+    // While the operator has paged past the first page, an auto-refresh would collapse their
+    // place in the directory back to page one — refresh only the un-paged first-page view.
+    if (!usersNextStartAfter) void fetchUsersData(usersQuery);
+  }, 15_000, {
     enabled: activeMainTab === 'users',
   });
 
@@ -441,7 +491,7 @@ function useSystemCommandCenterModel() {
 
   useAuthStore(s => s.isAdmin);
 
-  return { overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors, suspendingUid, handleSuspendUser, handleReactivateUser };
+  return { overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers };
 }
 
 export type SystemCommandCenterModel = ReturnType<typeof useSystemCommandCenterModel>;
