@@ -78,6 +78,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -99,6 +100,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -120,6 +122,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -141,6 +144,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -162,6 +166,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -183,6 +188,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -204,6 +210,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -225,6 +232,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -246,6 +254,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -267,6 +276,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -288,6 +298,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/extensibility-guardrails.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
@@ -49099,6 +49110,7 @@
         "src/tests/sandbox-effects.test.ts",
         "src/tests/sandbox-review.test.ts",
         "src/tests/scheduled-reports.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/thank-you-email.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -49130,6 +49142,7 @@
         "src/tests/sandbox-effects.test.ts",
         "src/tests/sandbox-review.test.ts",
         "src/tests/scheduled-reports.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/thank-you-email.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -49161,6 +49174,7 @@
         "src/tests/sandbox-effects.test.ts",
         "src/tests/sandbox-review.test.ts",
         "src/tests/scheduled-reports.test.ts",
+        "src/tests/security-pr044-email-approval-postgres.test.ts",
         "src/tests/thank-you-email.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"

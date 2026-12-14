@@ -14,8 +14,8 @@ hand) in at least two currencies, one of them JPY or KWD. AI #1 reviews every li
 5. The old Arena list: **A-32, A-33, A-70, A-123, A-131, A-154, A-164, A-166, A-180, A-183, A-185, A-215, A-290, A-293, A-294**.
 6. Israeli files: **E-33, E-34, E-50, E-51, E-56**.
 7. [x] **#1294 audit follow-ups (AI #1):** empty document labels now permit invoice-seller fallback; unknown-rate foreign-resident rows no longer claim eligibility. USD/JPY/KWD cross-report worked figures and CSV warning regressions added. Author validation complete; independent review required. Details: `messages/2026-12-04-ai4-tax-audit-followups.md`.
-8. [ ] **PR-044 (AI #1, 14 Dec, risk-first)** — `FINDINGS.md:807` (table row :74) PR-044: emailing a held invoice approves it and bypasses the two-person rule (Medium, approval control). **Verify on current main first** (`documentEmailService.ts` send path vs `invoiceApprovalGuard.ts`); if it reproduces, refuse the send (or send without approving) at the server boundary for every door that emails a document (route, Flo, API key, sandbox acceptance). Real-PostgreSQL test: held invoice + second approver required → email refused or invoice stays held; red on the old code. Not a duplicate of PR-037 (delegation), whatever `OPEN.md` drafts say.
-9. [ ] **#1322 challenged ticks (AI #1, 14 Dec, per `docs/LEAD_RUNBOOK.md`)** — #1081 marks PR-017, PR-029 and PR-046 done; #1322 challenges them. For each: find the claimed fix commit, check the failing path on current main, and either **reopen with a reproduction** (then fix with a real-boundary regression) or **confirm with evidence** (test name + file). Record the outcome on #1322/#1081; never re-tick from a title.
+8. [~] **PR-044 (AI #1, 14 Dec, risk-first)** — `FINDINGS.md:807` (table row :74) PR-044: emailing a held invoice approves it and bypasses the two-person rule (Medium, approval control). **Verify on current main first** (`documentEmailService.ts` send path vs `invoiceApprovalGuard.ts`); if it reproduces, refuse the send (or send without approving) at the server boundary for every door that emails a document (route, Flo, API key, sandbox acceptance). Re-audit: original preparer bypass already refused; new real-PG cases reproduce missing live-delegate recognition and held scheduled-send leakage at the service boundary. Both repaired locally; 4 new PG cases, awaiting CI/independent review. See `../security/approval-lineage-reaudit.md`. Not a duplicate of PR-037 (delegation), whatever `OPEN.md` drafts say.
+9. [~] **#1322 challenged ticks (AI #1, 14 Dec, per `docs/LEAD_RUNBOOK.md`)** — #1081 marks PR-017, PR-029 and PR-046 done; #1322 challenges them. For each: find the claimed fix commit, check the failing path on current main, and either **reopen with a reproduction** (then fix with a real-boundary regression) or **confirm with evidence** (test name + file). Adjudicated all three on pinned main: BU1 source metadata erasure reproduced via both HTTP doors and repaired here (3 new PG cases); DC1 parser misreads reproduced; QT1 persisted old invoice count reproduced with bypassBilling false. Reopen false completion claims; DC1 dedicated money-input fix remains open, QT1 already owned by #1340 with policy decisions pending. Record outcomes on #1322/#1081; never re-tick from a title.
 
 
 **AI #4 activity (4–6 Dec 2026 — PR #1159 & PR #1171 merged, 30 `[x]` items + `SEC-10 [~]`):** PR #1159 delivered S-49 (`createExpressApp.ts` + `security-s49-response-headers.test.ts`), S-48 (`accountDeletionService` invite cleanup + `security-s48-deletion-email-scan.test.ts`), SEC-8 (`DEF-079` `PARTIAL`), SEC-10 `[~]` (owner default decision pending), and ticked completed main pins SEC-0/3/4/5/6/7/9, S-6/11/13/15/21/22/26/28/47, A-215/230/231. PR #1171 delivered **S-5/#942** (`stripeService` payout-run idempotency + `s5-942-payout-run-idempotency.test.ts`), **S-46** (20-parallel PostgreSQL sandbox isolation under load), **A-123** (`setSalesReps` preserving `groupRates` + `SalesRepsSettings` + multi-currency USD/JPY/KWD tests), **S-27** (`giveAccessRoutes` + `GiveAccessPanel` platform-admin grant/revoke), **E-34** (`saftLedgerExport.ts` + `SaftLedgerExport.tsx` SAF-T-like XML export & validator across USD/JPY/KWD/ILS), **BF-05 phase 1** (`consignment` mark on Location `DimensionNode`s, held-units archive/unassign guard, `ConsignmentStockPanel` consignee stock report from `stockMoves`, `ConsigneeInvoiceWarning` on `InvoiceModal`, worked USD/JPY/KWD tests), and **A-164** (`ilForeignResidentServices.ts` + `IlForeignResidentServiceCheck.tsx` modelling Israel VAT Law §30(a)(5)/§30(c)/Reg. §12A zero-rating on services to foreign residents with `status: 'calculation'` and worked ILS/JPY/KWD tests).
@@ -32,17 +32,25 @@ command-authority gates **27 pass**; types/touched lint pass. No new GL calculat
 schema or RLS change. Broader independent audit remains open; see
 `../security/sec2g-consignment-authority.md`. SEC-1/SEC-2 remain partial.
 
-**AI #4 SEC-2h / supplier authority at sale commit — author-complete, awaiting CI/review:**
+**AI #4 SEC-2h / supplier authority at sale commit — maintainer-merged #1347:**
 sibling-path audit reproduced six 200s posting consigned-sale liabilities to
 missing/foreign/unscoped suppliers via command and legacy document posting.
 `prepareStockMoves` now batch-reads new-sale suppliers in the same commit
 transaction. Eleven real HTTP/PG cases cover both doors, sandbox invalidation,
 roles/envelopes/no sign-in, concurrent last-stock sales and historical void after
-supplier deletion. **28 tests pass each USD/JPY/KWD** with SEC-2g/BF-05 neighbors;
+supplier deletion. **28 tests pass each USD/JPY/KWD** with SEC-2g/BF-05 neighbors; independent lead check 11/11 passed, main-version negative control 7 failures;
 28 stock/reversal/commit neighbors and 19 inventory gates pass. No new posting
 formula/migration/policy. Historical reversals remain possible, while new sales
 require a live local supplier. [Contract/evidence](../security/sec2h-consignment-sale-authority.md).
 SEC-1/SEC-2 are still partial; owner and external-source blockers unchanged.
+
+**AI #4 broader approval / source-lineage re-audit:** new7 persisted cases +
+batch/delegation neighbors **19/19 each USD/JPY/KWD Auckland**; wider emails,
+dunning, credit/concurrency and batch checks46/46. Original PR-044 self-send
+refusal confirmed; scheduled held send + legitimate delegation corrected. BU1
+metadata detach/fabrication now refused at the shared batch writer. False
+PR-017/029/046 completion claims are reopened with scoped evidence, not re-ticked.
+[Contract, red-before results and omissions](../security/approval-lineage-reaudit.md).
 
 ## Current disposition of the scope above
 

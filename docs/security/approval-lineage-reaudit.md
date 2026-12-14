@@ -1,0 +1,132 @@
+# AI #4: held-invoice delivery and journal source-lineage re-audit
+
+## Scope / pinned contract
+
+Queue items 8 (PR-044) and 9 (#1322 challenges to #1081) were added by AI #1 in
+`messages/2026-12-14-ai1-ai4-refill.md`. Pre-edit revision:
+`11eeb730623404a2bdc5ce8a2b2fce4c4a71f56f`, current main `acb7520c` merged on
+the fixed Arena branch. #1347 was independently verified and maintainer-merged;
+this work does not duplicate it. Atlas was generated at that pre-edit revision;
+impacts reviewed for both service owners, coordination and inventory metadata.
+
+| Contract | Owner / producer → consumer | Required invariant |
+| --- | --- | --- |
+| Held invoice delivery | `serverApproval`/workspace policy → `documentEmailService.emailInvoice` → mail provider, invoice approval/send log | A preparer cannot sign their own held invoice under two-person policy; a job never signs or sends a held invoice; permitted delegates use the same existing workspace-day delegation helper as saves. |
+| Batch posting annotations | command + legacy batch router → `ledgerBatchUpdate.batchWrites` → `transactions`, audit/outbox, document repost/reversal lookup | A generic batch cannot erase or fabricate source/reversal metadata. Source postings remain linked; legitimate annotation/flag edits remain available. |
+
+## PR-044: original bypass NOT_REPRODUCED; sibling failures REPRODUCED_LOCAL
+
+At the pinned revision, sending as the accountant who prepared the held invoice
+already returns409 with no provider call or invoice change. Do not claim this
+batch invented the existing two-person check. A second owner can approve/send;
+viewers, foreign owners and no sign-in receive403/403/401. A request-supplied
+`system:true` is rejected400 by the strict route schema.
+
+Two additional regressions were reproduced before changes:
+1. A live bookkeeper delegate (different preparer) returned409 instead of200,
+   despite invoice saves permitting that delegation. The send gate checked only
+   roles; the later approval-write branch already recognized delegates.
+2. Direct production scheduled-send service input (`system:true`) sent a held
+   invoice instead of refusing409. Cron normally filters held invoices first;
+   this demonstrates a missing send-boundary recheck, **not** an observed public
+   ability to forge system input or a forced cron/approval race.
+
+Fix: compute approver eligibility once with the existing `approvesInPlace` /
+`workspaceToday` policy and retain the two-person check for delegates too. Refuse
+held scheduled sends at the shared send owner. The job can still send genuinely
+approved invoices and does not replace their approving identity.
+
+`security-pr044-email-approval-postgres.test.ts`: **4 cases** via production
+Express/ES256 and migrated PG, replacing only the external mail transport:
+- preparer, all-issued-scope workspace key, viewer, bookkeeper, foreign owner,
+  unsigned and forged system-field refusals; owner send positive;
+- expired delegate, live self-preparing delegate refusals; valid different-person
+  delegate send positive, stored decidedBy;
+- held job refusal and approved job positive;
+- scoped sandbox effect capture refusal, before provider or live persistence.
+
+API-key403 here is a **scope-only** refusal: issued scopes do not include the
+route's required `write:workspaces`. No ownership/approval execution is claimed
+for that key. There is no registered invoice-email command: bulk UI sends use the
+same email route; server call search finds the route and reminder/dunning jobs.
+Sandbox effects are refused at `guardEffect`, not staged for later delivery;
+this test is service effect-capture evidence, not a fabricated sandbox command.
+
+Independent SQL snapshots read both books' invoices, customers, transactions,
+emailEvents, auditLogs, outboxEvents, notifications and idempotencyKeys. Refused
+calls leave them identical and the captured provider count zero. Sending changes
+no journal or amount. Provider mocks establish local admission, not live email
+acceptance, exactly-once delivery, or atomic policy revocation after the read.
+
+## PR-029 / BU1: REPRODUCED_LOCAL and repaired
+
+At the pinned revision both command and legacy HTTP accepted a batch that erased
+a real posted invoice accrual's `metadata` (200 instead of400). Direct service
+also accepted it. This is the first step of the already-documented duplicate-AR
+probe: later document saves cannot find the detached posting. Three baseline
+regressions failed; they were not mere fixture/scope refusals.
+
+Remove `metadata` from the existing batch field allowlist; validate the same
+allowlist inside `batchWrites` as well as the command's early check. No parallel
+posting engine, new ledger model or new document metadata policy is introduced.
+A source posting's lineage and a synthetic manual reversal can no longer be
+rewritten through a batch. Review flags, descriptions, notes and current allowed
+line reallocations remain governed by their existing checks. No UI caller was
+found sending metadata in a batch; deliberate integrations doing so now receive
+an explicit400 and must use supported annotation fields.
+
+`security-pr029-batch-lineage-postgres.test.ts`: **3 cases**, real ES256 HTTP/PG:
+- command and legacy: session and valid `write:transactions` key refusals for
+  empty/null/retyped metadata, whole-batch rollback of an accompanying note,
+  and forged manual invoice-reversal lineage;
+- wrong role, foreign member/envelope and unsigned403/403/401 controls;
+- original source-posting line rewrite still refused;
+- same scoped key can set the linked entry's review flag and a manual note;
+- subsequent ordinary invoice edit keeps invoice-attributed A/R at50000 book
+  minor, not100000; independent SQL includes originals and reversing journals;
+- direct service refuses metadata too, not only transport checks.
+
+Hand figures: one service invoice = DrAR50000 / CrRevenue50000; balanced, no cash
+or stock. This is USD500.00, JPY50000, KWD50.000. Reposting may create reversal and
+replacement rows but their net must remain50000. A generic batch changes neither
+the amount nor source identity. Both-books snapshots include journals, invoices,
+customers, accounts, audit, outbox, notifications, numbering, idempotency,
+periodBalances and repostQueue. API usage metrics are not asserted unchanged.
+
+## Challenged completion ticks: adjudication, not title-based confirmation
+
+Claimed fix: PR #1094, merge commit
+`c98dfb9cb619fda9ea5dd1ea302140a59a5c8a65`. GitHub's changed-file list includes
+none of `ledgerBatchUpdate.ts`, `TruthEngine.ts`, `planCapacity.ts`. Its title or
+#1081 ticks therefore cannot establish those fixes. #1322 already disputes all
+three; retain them open until their actual fixes merge.
+
+| Finding | Current pinned-main result | Disposition |
+| --- | --- | --- |
+| PR-029 / BU1 | Real command and legacy200 accept source metadata erasure; direct service accepts too. | Reopen false #1081 tick; repaired here, awaiting CI/independent review. |
+| PR-046 / DC1 | Production `TruthEngine.parseAmountToCents` with EUR: `12,50`→125000; `0,99`→9900; `1.234,56`→123. Expected1250,99,123456 for documented decimal-comma input. Four free-text callers still invoke it without locale context. | Reopen false tick. Parser execution + caller trace, not a newly exercised UI or persisted payment. Separate money-input repair remains open; do not rewrite the general expression parser without auditing its other callers. |
+| PR-017 / QT1 | Real PG old invoice posting dated2020-01-01 + `bypassBilling:false`, configured100 quota: production `requirePlanCapacity('transactions')` returns402, cap1/current1. No month filter or usage-charge lineage. | Reopen false tick. Persisted middleware boundary, not claimed full HTTP quota/charge proof. Open #1340 already owns QT1/monthly usage and unresolved owner units; no competing implementation here. |
+
+The first quota probe returned200 because the existing harness deliberately seeds
+`bypassBilling:true`; correcting that fixture to false produced the stated402.
+A malformed initial test API-key ID similarly returned401 and was corrected
+before claiming scoped-key admission. Neither fixture result is security evidence.
+
+## Checks / independent audit
+
+- New7 + existing batch/delegation neighbors: **19 PASS each USD/JPY/KWD**, Auckland,
+  zero skips. Wider initial batch: **46 PASS** (emails, dunning/schedule, persisted
+  credit/dunning concurrency, command/batch and delegation); final7 retain same
+  total and add key positives/refusals and the original line guard.
+- Inventory + untested ratchet **19 PASS**; only14 related-test navigation lists
+  refreshed, with policies/source pins/fingerprints/manual coverage asserted
+  unchanged. No manual certification was promoted. RLS suite PASS.
+- Types and touched ESLint PASS at author check; final CI and independent review
+  still required. No migration, RLS, schema, tax or posting arithmetic changes.
+- Overlap: #1340 owns quota, #1331 owns reconciliation/recovery (not batchWrites),
+  #1349 touches sandbox report routes but not these services. Several open PRs
+  share inventory JSON; preserve their policy/provenance when integrating.
+- Reviewer must inspect both shared owners, role/delegation/self-preparation and
+  job behavior, forbidden metadata transport/internal calls, source-document
+  repost lookup and SQL/no-provider-effect controls. Neither author tests nor
+  discovery indexing are independent certification of all SEC-1/SEC-2.
