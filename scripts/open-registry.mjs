@@ -1094,7 +1094,7 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   const unclear = checked.filter(i => i.codeVerdict === 'unclear');
   const unchecked = cited.length - checked.length;
   const noCited = open.length - cited.length;
-  const checkedDates = [...new Set(checked.map(i => i.verdictCheckedAt).filter(Boolean))].sort();
+  const checkedDates = [...new Set(checked.map(i => i.verdictCheckedAt).filter(Boolean))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
   const checkedRange = checkedDates.length
     ? (checkedDates.length === 1 ? `on ${checkedDates[0]}` : `between ${checkedDates[0]} and ${checkedDates[checkedDates.length - 1]}`)
     : 'so far';
@@ -1103,7 +1103,7 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   if (checked.length) {
     const assessedCounts = {};
     for (const i of stillOpen) assessedCounts[i.assessedSeverity || 'unassessed'] = (assessedCounts[i.assessedSeverity || 'unassessed'] || 0) + 1;
-    L.push(`How bad the ${stillOpen.length} code-verified-still-open rows are, judged from the code: ${Object.entries(assessedCounts).sort().map(([k, v]) => `${v} ${k}`).join(' · ')}.`);
+    L.push(`How bad the ${stillOpen.length} code-verified-still-open rows are, judged from the code: ${Object.entries(assessedCounts).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => `${v} ${k}`).join(' · ')}.`);
     L.push(``);
   }
   const unmergedEntries = Object.entries(unmergedSameId);
