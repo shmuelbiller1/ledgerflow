@@ -7,15 +7,25 @@ name: OPEN.md refresh
 # opens (or updates) ONE reviewable PR — the same reviewed pattern as eslint-warning-ratchet.yml:
 # propose, never push straight to protected main, and dispatch CI on the bot PR because
 # GITHUB_TOKEN PRs do not trigger pull_request events.
+#
+# The GitHub issue cache is refreshed too (owner P1, 13 Dec): issue edits/open/close/reopen
+# and a bounded 6-hourly schedule run the read-only --refresh-gh before regenerating, so
+# checkbox changes reach OPEN.md without a code merge. The bot PR only opens when something
+# actually changed, so triggers cannot loop.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+  issues:
+    types: [opened, edited, closed, reopened]
 
 permissions:
   contents: write
   pull-requests: write
   actions: write  # gh workflow run ci.yml below dispatches CI on the bot PR
+  issues: read    # --refresh-gh reads issue bodies (read-only)
 
 concurrency:
   group: open-registry-refresh
@@ -23,7 +33,7 @@ concurrency:
 
 jobs:
   refresh:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -34,7 +44,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
-      # The generator uses only Node builtins — no npm ci, no network (the GitHub cache is committed).
+      # Read-only refresh of the committed issue cache (gh CLI, GITHUB_TOKEN). On partial
+      # failure it keeps prior data and records staleness; if every fetch fails it exits
+      # non-zero without writing, so a transient outage can never wipe the cache.
+      - name: Refresh the GitHub issue cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/open-registry.mjs --refresh-gh
+      # The generator itself uses only Node builtins — no npm ci.
       - name: Regenerate docs/OPEN.md from its sources
         run: node scripts/open-registry.mjs
       - name: Propose the refresh as a reviewable PR
@@ -46,6 +63,7 @@ jobs:
           add-paths: |
             docs/OPEN.md
             docs/open-registry-ids.json
+            docs/open-registry-github.json
           commit-message: 'chore: refresh docs/OPEN.md from its sources'
           title: 'chore: refresh docs/OPEN.md automatically'
           body: |

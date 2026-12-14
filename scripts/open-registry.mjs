@@ -243,10 +243,24 @@ function parseCheckboxes(file, text, kind, owner) {
       inHistorical = /historical queue snapshot/i.test(section);
     }
     if (inHistorical) continue;
-    const m = line.match(/^\s*-\s*\[([ x~pP])\]\s*(.*)/);
-    if (!m) continue;
-    const check = m[1].toLowerCase();
-    let title = m[2].trim();
+    // Standard dash checkbox: - [x] …
+    let m = line.match(/^\s*-\s*\[([ x~pP])\]\s*(.*)/);
+    let check;
+    let rest;
+    if (m) {
+      check = m[1].toLowerCase();
+      rest = m[2];
+    } else {
+      // Active-lane numbered format (AI-7): "1. **B-6 [~] — …**" — the status marker
+      // sits inside the entry, not in a leading bracket. Only entries that carry a
+      // marker are tasks; plain numbered prose is skipped.
+      const num = line.match(/^\s*\d+\.\s+(.*)/);
+      const marker = num && num[1].match(/\[([ x~pP])\]/);
+      if (!marker) continue;
+      check = marker[1].toLowerCase();
+      rest = num[1].replace(/\[[ x~pP]\]/, ' ').replace(/\s+/g, ' ');
+    }
+    let title = rest.trim();
     // BUG_PATTERNS lines are like: `kind` file:line — name
     let filePath = null;
     const bp = title.match(/`([^`]+)`\s+(\S+:\d+)\s*[—-]\s*(.*)/);
@@ -255,13 +269,13 @@ function parseCheckboxes(file, text, kind, owner) {
       title = `${bp[1]} ${bp[2]} — ${bp[3]}`;
     }
     // Strip markdown bold markers for title but keep source ID
-    const sourceId = extractSourceId(m[2]);
-    const prRefs = [...m[2].matchAll(/#(\d{3,4})\b/g)].map(x => x[1]);
+    const sourceId = extractSourceId(rest);
+    const prRefs = [...rest.matchAll(/#(\d{3,4})\b/g)].map(x => x[1]);
     // Truncate very long titles for table, keep full in detail
     const cleanTitle = title.replace(/\*\*/g, '').replace(/\s+/g, ' ').slice(0, 220);
     items.push({
       file, line: i + 1, kind, owner, section, check,
-      title: cleanTitle, raw: m[2].slice(0, 600),
+      title: cleanTitle, raw: rest.slice(0, 600),
       sourceId, prRefs, filePath,
     });
   }
@@ -281,6 +295,9 @@ function parseFindings(text) {
     // location and must not be stored (bare module paths made PR-044 merge into PR-037).
     let filePath = '';
     for (let j = i + 1; j < Math.min(i + 16, lines.length); j++) {
+      // Never read past the next finding: short entries would otherwise inherit
+      // the following entry's location and get merged with it (PR-010 ← PR-013).
+      if (/^## /.test(lines[j])) break;
       const fm = lines[j].match(/`([^`]+\.(?:ts|tsx|sql):\d+(?:-\d+)?(?:,\d+(?:-\d+)*)?)`/);
       if (fm) { filePath = fm[1]; break; }
     }
@@ -344,7 +361,7 @@ function parseGithub() {
         // by --refresh-gh. Body prose is never scanned for grade words — unrated if none.
         items.push({
           file: `GitHub #${issue.number}`, line: 0, kind: 'github',
-          owner: issue.owner || 'AI #5', section: issue.title,
+          owner: issue.owner || 'unassigned', section: issue.title,
           check: cb.checked ? 'x' : ' ',
           title: cb.text.slice(0, 220), raw: cb.text.slice(0, 600),
           sourceId: cb.id || null, prRefs: [...cb.text.matchAll(/#(\d{3,4})\b/g)].map(x => x[1]),
@@ -356,7 +373,7 @@ function parseGithub() {
       if (!issue.checkboxes || issue.checkboxes.length === 0) {
         items.push({
           file: `GitHub #${issue.number}`, line: 0, kind: 'github',
-          owner: issue.owner || 'AI #5', section: issue.title,
+          owner: issue.owner || 'unassigned', section: issue.title,
           check: ' ', title: issue.title, raw: issue.title,
           sourceId: null, prRefs: [], filePath: null, githubIssue: issue.number,
         });
@@ -547,7 +564,7 @@ export function buildRegistry() {
     const key = `${it.file}:${it.sourceId || it.title.slice(0, 40)}`;
     const o = ov[key] || ov[it.sourceId] || {};
     let severity = o.severity || sourceSeverity(it);
-    const owner = o.owner || it.owner;
+    let owner = o.owner || it.owner;
     const v = verifyItem(it);
     let status = o.status || (it.kind === 'foryou' ? inferStatus(it, refs) : v.status);
     let evidence = o.evidence || evidenceFor(it);
@@ -580,9 +597,13 @@ export function buildRegistry() {
       const also = clusterItems.filter(i => i !== it)
         .map(i => `${i.file}:${i.line}`).join(', ');
       if (also) evidence = `${evidence} · also ${also}`;
-      for (const i of clusterItems) {
-        const s = sourceSeverity(i);
-        if (sevRankOf(s) < sevRankOf(severity)) severity = s;
+      // An explicit severity override wins over every cluster member's source
+      // grade — the correction mechanism must be able to lower a severity.
+      if (!o.severity) {
+        for (const i of clusterItems) {
+          const s = sourceSeverity(i);
+          if (sevRankOf(s) < sevRankOf(severity)) severity = s;
+        }
       }
       const conflict = idConflict.get(it);
       if (conflict && status !== 'in-progress') {
@@ -596,6 +617,30 @@ export function buildRegistry() {
     if (o.status === 'duplicate' && !duplicateOf) {
       duplicateOf = o.duplicateOf || 'manual merge — set "duplicateOf": "<file>:<line>" in overrides';
       if (!evidence.includes('duplicate of')) evidence = `${evidence} · duplicate of ${duplicateOf}`;
+    }
+    // Retired lanes (AI #8+, CURRENT_WORK §1) are historical records, not dispatch
+    // targets: rows stay visible but the owner is unassigned pending reconciliation
+    // (owner P1 — no guessing from topic defaults), and an explicit in-source
+    // transfer ("moved to AI #3 as A-225") maps the row onto its target.
+    if (it.kind === 'ai-queue' && !o.owner) {
+      const lane = Number((it.file.match(/AI-(\d+)\.md$/) || [])[1]);
+      const active = Number.isFinite(lane) && lane >= 2 && lane <= 7;
+      if (!active && !duplicateOf) {
+        owner = 'unassigned';
+        const moved = String(it.raw || '').match(/moved to[^*\n~]{0,60}?as\s+([A-Z]{1,4}-\d+[A-Za-z]?)/i);
+        if (moved) {
+          const target = raw.find(r => r !== it && r.sourceId === moved[1]);
+          if (target) {
+            status = 'duplicate';
+            duplicateOf = `${target.file}:${target.line}`;
+            evidence = `${evidence} · source records the transfer to ${moved[1]} (${target.file}:${target.line})`;
+          } else {
+            evidence = `${evidence} · source records a transfer to ${moved[1]} — target row not found, reconcile`;
+          }
+        } else {
+          evidence = `${evidence} · retired lane AI #${lane} (historical) — reassign or close`;
+        }
+      }
     }
     return { ...it, key, severity, owner, status, evidence, verifyNote: v.note, override: o, duplicateOf };
   });
@@ -786,7 +831,18 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   for (const [k, v] of Object.entries(bySource).sort((a, b) => b[1] - a[1])) L.push(`| ${esc(k)} | ${v} |`);
   L.push(``);
   L.push(`Frozen history (not counted as open truth, scanned for checkboxes only): \`audit/FINAL_ACCURATE_LIST_*.md\`, \`audit/AI*FINAL*.md\` — each carries a banner pointing here.`);
-  L.push(`GitHub audit issues are cached in \`docs/open-registry-github.json\` (refresh: \`node scripts/open-registry.mjs --refresh-gh\`).`);
+  // Cache timestamp must be visible in the document (owner P1, 13 Dec), not only
+  // inside the JSON — and a partial refresh reports exactly what is stale.
+  let cacheGenerated = 'never refreshed';
+  let cacheStale = '';
+  try {
+    const cache = JSON.parse(fs.readFileSync(GITHUB_PATH, 'utf8'));
+    if (cache.generatedAt) cacheGenerated = cache.generatedAt;
+    if (Array.isArray(cache.stale) && cache.stale.length) {
+      cacheStale = `(STALE for #${cache.stale.join(', #')} — last fetch failed, cached data kept) `;
+    }
+  } catch { /* no cache yet */ }
+  L.push(`GitHub audit issues are cached in \`docs/open-registry-github.json\` - cache generated: ${cacheGenerated} ${cacheStale}; refresh: \`node scripts/open-registry.mjs --refresh-gh\`).`);
   L.push(``);
   return L.join('\n');
 }
@@ -868,42 +924,103 @@ export function checkRegistry() {
 }
 
 // ---------- GitHub refresh (optional, needs `gh`) ----------
+// Pure inventory: every currently-open issue (discovered dynamically — no fixed
+// array, so a newly opened issue needs no script edit) plus previously cached
+// issues that are no longer open, so closed/reopened history is retained.
+export function buildIssueInventory(openList, previousIssues) {
+  const cached = new Map((previousIssues || []).map(i => [i.number, i]));
+  const out = [];
+  const seen = new Set();
+  for (const o of openList || []) {
+    out.push({ number: o.number, title: o.title || '', state: 'open', cached: cached.get(o.number) || null });
+    seen.add(o.number);
+  }
+  for (const p of previousIssues || []) {
+    if (seen.has(p.number)) continue;
+    out.push({ number: p.number, title: p.title || '', state: p.state || 'closed', cached: p });
+    seen.add(p.number);
+  }
+  return out;
+}
+
+// Checkboxes of one issue body (pure — testable without network).
+export function parseIssueBody(body) {
+  const checkboxes = [];
+  let heading = '';
+  for (const line of String(body || '').split('\n')) {
+    const h = line.match(/^#{1,4}\s+(.*)/);
+    if (h) { heading = h[1].replace(/\*\*/g, '').trim(); continue; }
+    const m = line.match(/^\s*-\s*\[([ x])\]\s*(.*)/);
+    if (!m) continue;
+    const text = m[2].replace(/\*\*/g, '').trim();
+    // IDs: F1, W11, QT1, P0.1 (dotted subtasks stay distinct), PR-044 (dash form,
+    // often wrapped in [brackets] as a link label).
+    const idm = text.match(/^\[?([A-Z]{1,4}\d*(?:-[A-Z0-9]+)*(?:\.\d+)*)(?![A-Za-z0-9])/);
+    // Every real ID form carries a digit (F1, W11, P0.1, PR-044, SEC-10); reject
+    // bare letter runs like a leading "AI" so they never become source IDs.
+    const id = idm && /\d/.test(idm[1]) ? idm[1] : null;
+    // The grade the source states: the section label the box sits under (## Major, ## P0).
+    const grade = gradeFromHeading(heading);
+    checkboxes.push({ id, checked: m[1] === 'x', text: text.slice(0, 500), ...(grade ? { grade } : {}) });
+  }
+  return checkboxes;
+}
+
 function refreshGithub() {
-  const issues = [1317, 1321, 1322, 1324, 1325, 1329, 1332, 1333, 1335, 1319, 1337, 1345, 1343, 1081, 1029, 1067, 1207, 1223];
-  const owners = { 1317: 'AI #5', 1321: 'AI #5', 1322: 'AI #5', 1324: 'AI #5', 1325: 'AI #1', 1329: 'AI #5', 1332: 'AI #6', 1333: 'AI #3', 1335: 'AI #1', 1319: 'AI #1', 1337: 'AI #1', 1345: 'AI #6', 1343: 'AI #1', 1081: 'AI #4', 1029: 'AI #4', 1067: 'AI #6', 1207: 'AI #6', 1223: 'AI #7' };
   // Previous cache: a failed refresh must never shrink or empty it (Codex P2 — a broken
   // `gh` used to wipe the populated cache and exit 0).
   let previous = { issues: [], refs: {} };
   try { previous = JSON.parse(fs.readFileSync(GITHUB_PATH, 'utf8')); } catch { /* no cache yet */ }
   const previousByNumber = new Map((previous.issues || []).map(i => [i.number, i]));
-  const out = { generatedAt: new Date().toISOString(), issues: [], refs: { ...(previous.refs || {}) } };
-  let failures = 0;
-  for (const n of issues) {
-    try {
-      const title = execSync(`gh issue view ${n} --json title --jq .title`, { encoding: 'utf8', cwd: ROOT }).trim();
-      const body = execSync(`gh issue view ${n} --json body --jq .body`, { encoding: 'utf8', cwd: ROOT });
-      const checkboxes = [];
-      let heading = '';
-      for (const line of body.split('\n')) {
-        const h = line.match(/^#{1,4}\s+(.*)/);
-        if (h) { heading = h[1].replace(/\*\*/g, '').trim(); continue; }
-        const m = line.match(/^\s*-\s*\[([ x])\]\s*(.*)/);
-        if (!m) continue;
-        const text = m[2].replace(/\*\*/g, '').trim();
-        // IDs: F1, W11, QT1, P0.1 (dotted subtasks must stay distinct), PR-044
-        // (dash form, often wrapped in [brackets] as a link label).
-        const idm = text.match(/^\[?([A-Z]{1,4}\d*(?:-[A-Z0-9]+)*(?:\.\d+)*)(?![A-Za-z0-9])/);
-        // Every real ID form carries a digit (F1, W11, P0.1, PR-044, SEC-10); reject
-        // bare letter runs like a leading "AI" so they never become source IDs.
-        const id = idm && /\d/.test(idm[1]) ? idm[1] : null;
-        // The grade the source states: the section label the box sits under (## Major, ## P0).
-        const grade = gradeFromHeading(heading);
-        checkboxes.push({ id, checked: m[1] === 'x', text: text.slice(0, 500), ...(grade ? { grade } : {}) });
+  const out = { generatedAt: new Date().toISOString(), issues: [], refs: { ...(previous.refs || {}) }, stale: [] };
+
+  // 1) Discover the open issue set dynamically. On failure fall back to the cached
+  //    inventory and mark the refresh stale (owner P1: no fixed issue array).
+  let openList = [];
+  let listed = false;
+  try {
+    openList = JSON.parse(execSync('gh issue list --state open --limit 500 --json number,title', { encoding: 'utf8', cwd: ROOT }));
+    listed = true;
+  } catch (e) {
+    console.warn(`refresh-gh: issue list failed (${e.message.slice(0, 100)}) — using cached inventory (STALE)`);
+  }
+  const inventory = listed
+    ? buildIssueInventory(openList, previous.issues || [])
+    : (previous.issues || []).map(p => ({ number: p.number, title: p.title || '', state: p.state || 'closed', cached: p }));
+
+  // 2) Owner = GitHub assignee, else the [AI #N] author of an open PR that works
+  //    the issue — never a hardcoded topic default (owner P1, 13 Dec). Unknown →
+  //    unassigned pending reconciliation; do not dispatch from guesses.
+  const ownerByIssue = new Map();
+  try {
+    const prs = JSON.parse(execSync('gh pr list --state open --limit 300 --json number,title', { encoding: 'utf8', cwd: ROOT }));
+    for (const pr of prs) {
+      const ai = pr.title.match(/\[AI #(\d+)\]/);
+      if (!ai) continue;
+      for (const ref of pr.title.matchAll(/#(\d{3,4})\b/g)) {
+        const num = Number(ref[1]);
+        if (!ownerByIssue.has(num)) ownerByIssue.set(num, `AI #${ai[1]}`);
       }
-      out.issues.push({ number: n, title, owner: owners[n] || 'AI #1', checkboxes });
-      console.log(`#${n}: ${checkboxes.length} checkboxes`);
+    }
+  } catch (e) {
+    console.warn(`refresh-gh: pr list failed (${e.message.slice(0, 80)}) — owners fall back to assignee/unassigned`);
+  }
+
+  let failures = 0;
+  for (const entry of inventory) {
+    const n = entry.number;
+    try {
+      const data = JSON.parse(execSync(`gh issue view ${n} --json title,body,state,assignees`, { encoding: 'utf8', cwd: ROOT }));
+      const checkboxes = parseIssueBody(data.body);
+      const login = ((data.assignees || [])[0] || {}).login || '';
+      const aiLogin = login.match(/^ai-?(\d+)$/i);
+      const owner = aiLogin ? `AI #${aiLogin[1]}` : (ownerByIssue.get(n) || 'unassigned');
+      const state = String(data.state || 'open').toLowerCase();
+      out.issues.push({ number: n, title: data.title, state, owner, checkboxes });
+      console.log(`#${n}: ${checkboxes.length} checkboxes · owner ${owner}${state !== 'open' ? ` · ${state}` : ''}`);
     } catch (e) {
       failures += 1;
+      out.stale.push(n);
       const cached = previousByNumber.get(n);
       if (cached) {
         out.issues.push(cached);
@@ -913,10 +1030,14 @@ function refreshGithub() {
       }
     }
   }
-  if (failures === issues.length && (previous.issues || []).length > 0) {
-    console.error(`refresh-gh: all ${issues.length} fetches failed — NOT writing the cache (previous cache preserved)`);
+  if (failures > 0) {
+    console.warn(`refresh-gh: INCOMPLETE — ${failures}/${inventory.length} issue(s) failed; stale entries kept (numbers: ${out.stale.join(', ')})`);
+  }
+  if (failures === inventory.length && inventory.length > 0 && (previous.issues || []).length > 0) {
+    console.error('refresh-gh: every fetch failed — NOT writing the cache (previous cache preserved)');
     process.exit(1);
   }
+  out.issues.sort((a, b) => a.number - b.number); // deterministic cache diffs
   // States of every #N referenced by docs/FOR_YOU.md titles: a FOR_YOU section counts as
   // `done` only when its PRs are verified merged (checked fact, not a wording guess).
   const forYou = fs.existsSync(path.join(ROOT, 'docs/FOR_YOU.md')) ? fs.readFileSync(path.join(ROOT, 'docs/FOR_YOU.md'), 'utf8') : '';

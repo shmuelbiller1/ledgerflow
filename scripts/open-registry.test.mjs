@@ -13,6 +13,8 @@ import {
   buildRegistry,
   renderOpenMd,
   lintRegistry,
+  buildIssueInventory,
+  parseIssueBody,
 } from './open-registry.mjs';
 
 test('sourceSeverity only reads grades a source states', () => {
@@ -168,6 +170,67 @@ test('OPEN IDs are stable across rebuilds', () => {
     fs.existsSync(path.join(process.cwd(), 'docs/open-registry-ids.json')),
     'docs/open-registry-ids.json missing — run the generator',
   );
+});
+
+test('issue inventory is dynamic: a new issue needs no script edit', () => {
+  const previous = [{ number: 999, title: 'Old cached issue', checkboxes: [] }];
+  const inv = buildIssueInventory([{ number: 150, title: 'Independent audit gate' }], previous);
+  const nums = inv.map(i => i.number);
+  assert.ok(nums.includes(150), 'newly opened issue must be discovered');
+  assert.ok(nums.includes(999), 'previously cached issue must be retained (closed/reopened history)');
+  assert.equal(inv.find(i => i.number === 999).state, 'closed');
+});
+
+test('parseIssueBody reads ids, brackets and section grades', () => {
+  const body = [
+    '## Major',
+    '- [ ] P0.1 First subtask of the audit.',
+    '- [ ] [PR-044](https://example.invalid/x) approval bypass.',
+    '- [x] F1 done one.',
+    '## Nitpicks',
+    '- [ ] A nitpick.',
+  ].join('\n');
+  const cbs = parseIssueBody(body);
+  assert.deepEqual(cbs.map(c => [c.id, c.checked, c.grade]), [
+    ['P0.1', false, 'P1'],
+    ['PR-044', false, 'P1'],
+    ['F1', true, 'P1'],
+    [null, false, 'P3'],
+  ]);
+});
+
+test('active AI-7 numbered queue entries are rows with their inline status', () => {
+  const raw = scanSources();
+  const ai7 = raw.filter(i => i.file === 'docs/coordination/AI-7.md' && i.line >= 13 && i.line <= 22);
+  assert.equal(ai7.length, 10, 'AI-7 lines 13–22 are ten numbered [~] tasks');
+  for (const it of ai7) {
+    assert.equal(it.check, '~', `${it.sourceId} keeps its inline [~] marker`);
+    assert.ok(it.sourceId, `${it.line} must parse a source ID`);
+  }
+});
+
+test('finding locations never bleed across headings', () => {
+  const raw = scanSources();
+  const pr010 = raw.find(i => i.kind === 'findings' && i.sourceId === 'PR-010');
+  const pr013 = raw.find(i => i.kind === 'findings' && i.sourceId === 'PR-013');
+  assert.ok(pr010 && pr013);
+  assert.notEqual(pr010.filePath, pr013.filePath, 'PR-010 must not inherit PR-013’s location');
+  const { items } = buildRegistry();
+  const row013 = items.find(i => i.kind === 'findings' && i.sourceId === 'PR-013');
+  assert.notEqual(row013.status, 'duplicate', 'PR-013 stays its own row');
+});
+
+test('retired-lane rows are unassigned, not dispatched to retired agents', () => {
+  const { items } = buildRegistry();
+  const retired = items.filter(i =>
+    i.kind === 'ai-queue' && /AI-(\d+)\.md$/.test(i.file)
+    && Number(i.file.match(/AI-(\d+)\.md$/)[1]) > 7
+    && i.status !== 'duplicate');
+  assert.ok(retired.length > 0, 'expected retired-lane rows');
+  for (const it of retired) {
+    assert.equal(it.owner, 'unassigned', `${it.file}:${it.line} must not dispatch to a retired lane`);
+    assert.ok(/retired lane|transfer/.test(it.evidence), `${it.openId} explains why it is unassigned`);
+  }
 });
 
 test('renderOpenMd is deterministic for a fixed date', () => {
