@@ -1585,5 +1585,11 @@
   "ai-queue:docs/coordination/AI-9.md:BF-05#2": "OPEN-1584",
   "ai-queue:docs/coordination/AI-9.md:BF-05#3": "OPEN-1585",
   "ai-queue:docs/coordination/AI-9.md:BF-05#4": "OPEN-1586",
-  "ai-queue:docs/coordination/AI-9.md:BF-05#5": "OPEN-1587"
+  "ai-queue:docs/coordination/AI-9.md:BF-05#5": "OPEN-1587",
+  "docs/COORDINATION.md:86:In `docs/TRACKER.md`, tick the items the": "OPEN-1588",
+  "docs/TRACKER.md:50:factSources: the last self-committing co": "OPEN-1589",
+  "docs/coordination/AI-2.md:8:✅ SEC-13 (moved here from AI #4, owner 4": "OPEN-1590",
+  "docs/coordination/AI-2.md:49:Nits: dead `useDialog` in `useApiHubMode": "OPEN-1591",
+  "docs/coordination/AI-6.md:37:One item at a time, to done. Take FLO-11": "OPEN-1592",
+  "docs/coordination/AI-6.md:100:#1298-2 FLO-12 Deduplicate `POST /assist": "OPEN-1593"
 }

@@ -15,7 +15,11 @@ import {
   lintRegistry,
   buildIssueInventory,
   parseIssueBody,
+  extractSourceId,
+  inferStatus,
 } from './open-registry.mjs';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
 test('sourceSeverity only reads grades a source states', () => {
   const base = { kind: 'tracker', title: '' };
@@ -76,12 +80,18 @@ test('registry: duplicates are merged, never double-counted as open', () => {
   const dups = items.filter(i => i.status === 'duplicate');
   assert.ok(dups.length > 0, 'expected merged duplicates');
   for (const d of dups) assert.ok(d.duplicateOf, `${d.openId} must name its canonical row`);
-  // No two non-duplicate rows share the same source ID outside GitHub issue-local IDs.
+  // For every ID whose files are named in mergeIds, exactly one non-duplicate row may
+  // survive among those files. Rows from files NOT named in the mapping are an
+  // independently numbered queue (AI-12's N-12 is a bill-approval task, not TRACKER's
+  // drill-down) and must stay separate — an ID alone is not an identity (Codex P2).
+  const mergeIds = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/open-registry-overrides.json'), 'utf8')).mergeIds || {};
   const seen = new Map();
   for (const it of items) {
     if (it.status === 'duplicate' || it.kind === 'github' || it.kind === 'audit-frozen') continue;
     if (!it.sourceId || !/^[A-Z]{1,4}-\d/.test(it.sourceId)) continue;
-    assert.ok(!seen.has(it.sourceId), `source ID ${it.sourceId} open twice: ${seen.get(it.sourceId)} and ${it.openId}`);
+    const mapped = new Set(mergeIds[it.sourceId] || []);
+    if (!mapped.has(it.file)) continue;
+    assert.ok(!seen.has(it.sourceId), `source ID ${it.sourceId} open twice among mapped files: ${seen.get(it.sourceId)} and ${it.openId}`);
     seen.set(it.sourceId, it.openId);
   }
 });
@@ -109,8 +119,10 @@ test('status honesty: FOR_YOU questions are never done, defaults are decided not
     if (it.status !== 'done') continue;
     const fromTick = it.check === 'x';
     const fromGithub = it.kind === 'github' && it.check === 'x';
+    // A closed GitHub issue is lifecycle evidence — the cache records state 'closed'.
+    const fromGithubClosed = it.kind === 'github' && it.githubClosed === true;
     const fromPr = it.kind === 'foryou' && it.evidence.includes('PRs verified merged');
-    assert.ok(fromTick || fromGithub || fromPr, `unverified done: ${it.file} ${it.title.slice(0, 60)}`);
+    assert.ok(fromTick || fromGithub || fromGithubClosed || fromPr, `unverified done: ${it.file} ${it.title.slice(0, 60)}`);
   }
 });
 
@@ -252,5 +264,85 @@ test('renderOpenMd is deterministic for a fixed date', () => {
   // Rows are single lines (newlines escaped) so the markdown tables stay parseable.
   for (const line of a.split('\n')) {
     if (line.startsWith('| OPEN-')) assert.ok(!/[^\\]\n/.test(line));
+  }
+});
+
+test('extractSourceId: incidental mentions are not identities, labelled leads are', () => {
+  // The anywhere-in-text fallback is gone: a nit that merely mentions SEC-13(n)
+  // must not inherit SEC-13 and be suppressed as its duplicate (Codex P2).
+  assert.equal(
+    extractSourceId('- [ ] Nits: dead useDialog in useApiHubModel.ts:51; SEC-13(n) reviewedAtRevision'),
+    null);
+  // The lead position still reads IDs behind checkbox/numbering markers.
+  assert.equal(extractSourceId('- [ ] C-71 the rest: empty states on lists.'), 'C-71');
+  assert.equal(extractSourceId('1. N-12 the rest: drill-down from dashboard figures.'), 'N-12');
+  // Bold labels and the EU-A4 pattern are unchanged.
+  assert.equal(extractSourceId('**EU-A4 "Coming from QuickBooks?" on the first screen** (§A-4): offer'), 'EU-A4');
+  assert.equal(extractSourceId('- [x] **N-12 "Held for approval" says who and why** — a bill'), 'N-12');
+});
+
+test('inferStatus requires EVERY referenced PR to be fetched and merged', () => {
+  const heading = { kind: 'foryou', check: ' ', title: '3 Dec — saved facts (PRs #1142 and #1143)', prRefs: ['1142', '1143'] };
+  // Only #1143 cached — the old filter(Boolean) closed the section anyway (Codex P2).
+  assert.notEqual(inferStatus(heading, { '1143': { type: 'pr', state: 'merged' } }), 'done');
+  // An open earlier PR blocks done even when the later one is merged.
+  assert.notEqual(inferStatus(heading, { '1142': { type: 'pr', state: 'open' }, '1143': { type: 'pr', state: 'merged' } }), 'done');
+  // Complete and merged — and only then.
+  assert.equal(inferStatus(heading, { '1142': { type: 'pr', state: 'merged' }, '1143': { type: 'pr', state: 'merged' } }), 'done');
+});
+
+test('N-12 identity: AI-12 approval stays its own row, drill-down cluster still merges', () => {
+  const { items } = buildRegistry();
+  const a12 = items.find(i => i.file === 'docs/coordination/AI-12.md' && i.sourceId === 'N-12');
+  assert.ok(a12, 'AI-12 N-12 row exists');
+  assert.notEqual(a12.status, 'duplicate', 'independently numbered N-12 must not be suppressed as a duplicate');
+  const tracker = items.find(i => i.file === 'docs/TRACKER.md' && i.sourceId === 'N-12');
+  assert.ok(tracker, 'TRACKER N-12 row exists');
+  assert.equal(tracker.status, 'duplicate', 'mapped drill-down files still merge (canonical is the active AI-3 row)');
+  assert.ok(tracker.duplicateOf && tracker.duplicateOf.startsWith('docs/coordination/AI-3.md'),
+    `drill-down canonical should be AI-3's row, got ${tracker.duplicateOf}`);
+});
+
+test('lintRegistry rejects a row that lost a column in the open table', () => {
+  const original = fs.readFileSync(path.join(ROOT, 'docs/OPEN.md'), 'utf8');
+  try {
+    const lines = original.split('\n');
+    let idx = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].startsWith('## Open —') ) { // first open table follows
+        for (let j = i; j < lines.length; j++) {
+          if (/^\| OPEN-\d+ \|/.test(lines[j])) { idx = j; break; }
+        }
+        break;
+      }
+    }
+    assert.ok(idx >= 0, 'found an open row to mutate');
+    const cells = lines[idx].split(/(?<!\\)\|/);
+    assert.equal(cells.length, 9, 'open rows have 9 cells');
+    cells.splice(8, 1); // drop the evidence cell -> 8 cells, which used to pass
+    lines[idx] = cells.join('|');
+    fs.writeFileSync(path.join(ROOT, 'docs/OPEN.md'), lines.join('\n'));
+    const { ok, errors } = lintRegistry();
+    assert.equal(ok, false, 'lint must fail on a column-shifted open row');
+    assert.ok(errors.some(e => /columns in the "Open/.test(e)), `expected a column-count error, got: ${errors.slice(0, 3).join(' | ')}`);
+  } finally {
+    fs.writeFileSync(path.join(ROOT, 'docs/OPEN.md'), original);
+  }
+});
+
+test('closed GitHub issues are history, not outstanding work', () => {
+  const cachePath = path.join(ROOT, 'docs/open-registry-github.json');
+  const original = fs.readFileSync(cachePath);
+  try {
+    const cache = JSON.parse(original.toString('utf8'));
+    cache.issues.push({ number: 999999, title: 'Fixture: closed with no checkboxes', state: 'closed', owner: 'unassigned', checkboxes: [] });
+    fs.writeFileSync(cachePath, JSON.stringify(cache, null, 2) + '\n');
+    const { items } = buildRegistry();
+    const row = items.find(i => i.githubIssue === 999999);
+    assert.ok(row, 'closed issue still appears as history');
+    assert.equal(row.status, 'done', 'closed issue must not be outstanding');
+    assert.ok(row.evidence.includes('GitHub #999999 closed'), `evidence names the closure: ${row.evidence}`);
+  } finally {
+    fs.writeFileSync(cachePath, original);
   }
 });

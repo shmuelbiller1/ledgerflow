@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2: 291, unrated: 552, backlog P3: 116) · Decided: 23 · Done: 238 · Duplicates merged: 367
+Generated: 2026-12-14 · Rows scanned: 1587 · Open: 960 (source-stated P0–P2: 291, unrated: 553, backlog P3: 116) · Decided: 23 · Done: 242 · Duplicates merged: 362
 
 ## How to read this
 
@@ -37,7 +37,7 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | P1 | 57 |
 | P2 | 226 |
 | P3 | 116 |
-| unrated | 552 |
+| unrated | 553 |
 
 | Owner | Open |
 |---|---|
@@ -48,15 +48,15 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | AI #3 | 99 |
 | AI #7 | 10 |
 | AI #2 | 9 |
-| AI #6 | 8 |
+| AI #6 | 9 |
 | AI #5 | 7 |
 
 | Status | Open |
 |---|---|
-| in-progress | 63 |
+| in-progress | 64 |
 | needs-owner | 168 |
-| needs-verification | 70 |
-| open | 620 |
+| needs-verification | 68 |
+| open | 622 |
 | parked | 38 |
 
 ## Open — source-stated P0–P2 (291) — work these first
@@ -355,7 +355,7 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (552): the source states no severity — assign it in the check pass
+## Open — unrated (553): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Evidence |
 |---|---|---|---|---|---|---|
@@ -824,11 +824,11 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | OPEN-1309 | unrated | unassigned | in-progress | H-15 Phone pass on Settings → Approvals and the held bill (AI #6: 390px mocked fixtures verify the bill limit, Save, Approve and Reject/reason controls, in light/dark and the held-bill controls in Hebrew; other controls/ | docs/coordination/AI-10.md (H-15) | docs/coordination/AI-10.md:26 · source ID H-15 · also docs/COORDINATION.md:858 · retired lane AI #10 (historical) — reassign or close |
 | OPEN-1332 | unrated | unassigned | open | EU-A4b Importers for this market (§A-4): Odoo, and the Israeli packages (Hashavshevet, Rivhit, Priority) — start with whichever has a documented export format; each ends on the trial-balance proof. *(AI #9, 16 Nov: Odoo  | docs/coordination/AI-14.md (EU-A4b) | docs/coordination/AI-14.md:48 · source ID EU-A4b · also docs/COORDINATION.md:1015 · retired lane AI #14 (historical) — reassign or close |
 | OPEN-1350 | unrated | unassigned | in-progress | FLO-6 Customer address on the server — a Flo tool resolves the customer's billing (later ship-to) address on the server instead of Flo passing it; the drafted invoice uses it. Tests. 2 Dec, lane B agent #b: `lookup_us_sa | docs/coordination/AI-18.md (FLO-6) | docs/coordination/AI-18.md:17 · source ID FLO-6 · #1122, #890, #1134 · also docs/TRACKER.md:612, docs/COORDINATION.md:967 · retired lane AI #18 (historical) — reassign or close |
-| OPEN-1355 | unrated | AI #2 | needs-verification | ✅ SEC-13 (moved here from AI #4, owner 4 Dec) — a test for every API route that has none (owner, 4 Dec: "is every API point tested and safe?"). *(AI #2, `#1212` + `#1231` + `#1240` + `#1320` slices (k)–(n): `1,282 / 1,28 | docs/coordination/AI-2.md (SEC-13) | docs/coordination/AI-2.md:8 · source ID SEC-13 · #1212, #1231, #1240, #1320 · also docs/coordination/AI-2.md:49 · CONFLICT: docs/coordination/AI-2.md says done; docs/coordination/AI-2.md says open — verify by hand before closing |
 | OPEN-1356 | unrated | AI #2 | open | `BudgetManager.tsx:99` discard keeps `editingBudget`/`newBudget`/labels → "New budget" after discarding an edit overwrites the edited budget. Reset in the discard callback. | docs/coordination/AI-2.md | docs/coordination/AI-2.md:45 |
 | OPEN-1357 | unrated | AI #2 | open | `ApiHubKeys.tsx:49` discard keeps name/scopes/expiry/perMinute → reset them. | docs/coordination/AI-2.md | docs/coordination/AI-2.md:46 |
 | OPEN-1358 | unrated | AI #2 | open | Behaviour tests (untouched closes, dirty prompts, decline keeps data) for FixedAssets, CreditNotes, Intercompany, HourlyPay, TimeOff, Ledger account, MagicEntry, QueryView, Projects, PurchaseOrders receive. | docs/coordination/AI-2.md | docs/coordination/AI-2.md:47 |
 | OPEN-1359 | unrated | AI #2 | open | `unsaved-changes-dialog-completeness.test.ts:138` ratchet counts per file, not per dialog → compare counts or classify each extra unguarded `useDialog(`. | docs/coordination/AI-2.md | docs/coordination/AI-2.md:48 |
+| OPEN-1591 | unrated | AI #2 | open | Nits: dead `useDialog` in `useApiHubModel.ts:51`; FixedAssets defaults carry-over; guard test for stubbed realtime-js private names (`dom.ts:55`); doc command names (`savedlist.entityprofiles`, `vendor.portallinkcreate/r | docs/coordination/AI-2.md | docs/coordination/AI-2.md:49 |
 | OPEN-1361 | unrated | AI #2 | parked | C-42 Payroll forms layouts (PLAN US-5, IL-7): 941, 940, W-2/W-3 data and Israel 102/106 as printable screens and *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-2.md (C-42) | docs/coordination/AI-2.md:120 · source ID C-42 · also docs/COORDINATION.md:333 |
 | OPEN-1365 | unrated | AI #2 | parked | C-49 Payroll tax calendar the deposit and filing dates per registration (941 quarterly, 940 yearly, Israel 102 monthly by the 15th), from a dated table with sources; a card on the dashboard. *(LATER — parked 18 Oct, stag | docs/coordination/AI-2.md (C-49) | docs/coordination/AI-2.md:128 · source ID C-49 · also docs/COORDINATION.md:341 |
 | OPEN-1380 | unrated | AI #2 | needs-verification | C-71 Empty states everywhere every list and report says what to do when there is no data yet. | docs/coordination/AI-2.md (C-71) | docs/coordination/AI-2.md:150 · source ID C-71 · also docs/coordination/AI-3.md:38, docs/TRACKER.md:581, docs/COORDINATION.md:363, docs/COORDINATION.md:1196 · CONFLICT: docs/coordination/AI-2.md says done; docs/coordination/AI-3.md says open; docs/TRACKER.md says partial — verify by hand before closing |
@@ -838,7 +838,7 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | OPEN-1411 | unrated | AI #3 | open | #1170 tax chart: "Tax withheld by month" drops rows in other currencies with no notice (`taxCharts.ts:96`). Set `incomplete` and show the note. | docs/coordination/AI-3.md | docs/coordination/AI-3.md:35 · #1170 |
 | OPEN-1412 | unrated | AI #3 | open | #1054 look-alike contacts: generic words (services, consulting, solutions, trading…) count as a shared name (`contactLikeness.ts:36`). Ignore them. | docs/coordination/AI-3.md | docs/coordination/AI-3.md:36 · #1054 |
 | OPEN-1413 | unrated | AI #3 | open | #1314 guest setup error: if `initializeGuestDatabase` throws, views say "Loading the sample company…" forever (`guestDatabase.ts:55`). Show an error with a retry. | docs/coordination/AI-3.md | docs/coordination/AI-3.md:37 · #1314 |
-| OPEN-1415 | unrated | AI #3 | needs-verification | N-12 the rest: drill-down from dashboard figures, project and label totals, reconciliation and consolidation. | docs/coordination/AI-3.md (N-12) | docs/coordination/AI-3.md:39 · source ID N-12 · also docs/coordination/AI-12.md:20, docs/TRACKER.md:165, docs/COORDINATION.md:886 · CONFLICT: docs/coordination/AI-3.md says open; docs/coordination/AI-12.md says done; docs/TRACKER.md says partial — verify by hand before closing |
+| OPEN-1415 | unrated | AI #3 | open | N-12 the rest: drill-down from dashboard figures, project and label totals, reconciliation and consolidation. | docs/coordination/AI-3.md (N-12) | docs/coordination/AI-3.md:39 · source ID N-12 · also docs/TRACKER.md:165, docs/COORDINATION.md:886 |
 | OPEN-1419 | unrated | AI #3 | parked | A-81 US state sales-tax rate packs: the next 10 states by population not yet covered (one Rule pack each, official source, golden test from the state's examples) *(LATER — parked 18 Oct, stage 3: build only for a verifie | docs/coordination/AI-3.md (A-81) | docs/coordination/AI-3.md:103 · source ID A-81 · also docs/COORDINATION.md:443 |
 | OPEN-1420 | unrated | AI #3 | parked | A-82 US state sales-tax rate packs: the following 10 states *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-3.md (A-82) | docs/coordination/AI-3.md:104 · source ID A-82 · also docs/COORDINATION.md:444 |
 | OPEN-1421 | unrated | AI #3 | parked | A-83 US state sales-tax rate packs: the remaining states and DC *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-3.md (A-83) | docs/coordination/AI-3.md:105 · source ID A-83 · also docs/COORDINATION.md:445 |
@@ -891,11 +891,12 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | OPEN-1514 | unrated | AI #5 | open | #1094 statement upload date order: `dateOrder: 'auto'` refuses files that are not ambiguous (`logsUploadRoutes.ts:124`). Resolve to US order when any second part is above 12. | docs/coordination/AI-5.md | docs/coordination/AI-5.md:31 · #1094 |
 | OPEN-1515 | unrated | AI #5 | open | #1096 re-import after delete: a deleted imported record is never imported again, because the link stays (`recordImportService.ts:232`). Check that the linked record still exists, as `openItemImportService` does. | docs/coordination/AI-5.md | docs/coordination/AI-5.md:32 · #1096 |
 | OPEN-1516 | unrated | AI #5 | in-progress | E-33 Uniform file (Israel קובץ אחיד) the 'open format' export Israeli software must produce (BKMVDATA/INI) from the books; tests against the spec's field widths (calculation status). — merged in PR #1037 (`58b91bb04`) (` | docs/coordination/AI-5.md (E-33) | docs/coordination/AI-5.md:58 · source ID E-33 · #1037 · also docs/COORDINATION.md:636 |
-| OPEN-1521 | unrated | AI #6 | in-progress | FLO-11 — record links and navigation. #1278 merged: accounts, items, recurring schedules and exact scoped lookup for contacts, invoices, bills, transactions and schedules. #1284 merged with capped account/item navigation | docs/coordination/AI-6.md (FLO-11) | docs/coordination/AI-6.md:11 · source ID FLO-11 · #1278, #1284, #1291 · also docs/coordination/AI-6.md:37, docs/coordination/AI-18.md:14, docs/TRACKER.md:37, docs/TRACKER.md:619, docs/COORDINATION.md:964 |
-| OPEN-1522 | unrated | AI #6 | in-progress | FLO-12 — batch workflows. #1225 merged atomic add-batch backend, later work connected chat proposals. Complete real-provider tool compatibility and full end-to-end examples (12 bank lines and reminders); individual revie | docs/coordination/AI-6.md (FLO-12) | docs/coordination/AI-6.md:12 · source ID FLO-12 · #1225 · also docs/coordination/AI-6.md:100, docs/coordination/AI-18.md:15, docs/TRACKER.md:43, docs/TRACKER.md:620, docs/COORDINATION.md:965 |
-| OPEN-1523 | unrated | AI #6 | in-progress | FLO-15 — safe command expansion and replay/undo. #1204 lead-review work closed in #1272; not the entire feature. Read the current `docs/security/flo-command-inventory.json` and `docs/security/flo-allowed-commands.json` b | docs/coordination/AI-6.md (FLO-15) | docs/coordination/AI-6.md:13 · source ID FLO-15 · #1204, #1272, #1237 · also docs/TRACKER.md:39, docs/TRACKER.md:50 |
+| OPEN-1521 | unrated | AI #6 | in-progress | FLO-11 — record links and navigation. #1278 merged: accounts, items, recurring schedules and exact scoped lookup for contacts, invoices, bills, transactions and schedules. #1284 merged with capped account/item navigation | docs/coordination/AI-6.md (FLO-11) | docs/coordination/AI-6.md:11 · source ID FLO-11 · #1278, #1284, #1291 · also docs/coordination/AI-18.md:14, docs/TRACKER.md:37, docs/TRACKER.md:619, docs/COORDINATION.md:964 |
+| OPEN-1522 | unrated | AI #6 | in-progress | FLO-12 — batch workflows. #1225 merged atomic add-batch backend, later work connected chat proposals. Complete real-provider tool compatibility and full end-to-end examples (12 bank lines and reminders); individual revie | docs/coordination/AI-6.md (FLO-12) | docs/coordination/AI-6.md:12 · source ID FLO-12 · #1225 · also docs/coordination/AI-18.md:15, docs/TRACKER.md:43, docs/TRACKER.md:620, docs/COORDINATION.md:965 |
+| OPEN-1523 | unrated | AI #6 | in-progress | FLO-15 — safe command expansion and replay/undo. #1204 lead-review work closed in #1272; not the entire feature. Read the current `docs/security/flo-command-inventory.json` and `docs/security/flo-allowed-commands.json` b | docs/coordination/AI-6.md (FLO-15) | docs/coordination/AI-6.md:13 · source ID FLO-15 · #1204, #1272, #1237 · also docs/TRACKER.md:39 |
 | OPEN-1528 | unrated | AI #6 | needs-verification | S-13 Login anomaly alerts Done on main (#945 closed by #994, #1097, #1156): `POST /api/v1/auth/password-sign-in` records server-attributed `failed_login` events and `authAuditService` fires `security.failed_login_burst`  | docs/coordination/AI-6.md (S-13) | docs/coordination/AI-6.md:72 · source ID S-13 · #945, #994, #1097, #1156 · also docs/TRACKER.md:217, docs/COORDINATION.md:683 · CONFLICT: docs/coordination/AI-6.md says done; docs/TRACKER.md says open — verify by hand before closing |
 | OPEN-1539 | unrated | AI #6 | in-progress | #1298-1 `LinkedRecordPage.tsx:28-29`: drop "Recorded remaining" for credit notes and vendor credits, or reword the notice at line 69 that says derived balances are not shown. Follow-up prepared: removed the saved remaini | docs/coordination/AI-6.md | docs/coordination/AI-6.md:99 · #1298 |
+| OPEN-1593 | unrated | AI #6 | in-progress | #1298-2 FLO-12 Deduplicate `POST /assistant/turn` execution by `turnId` or a request key, stored transactionally, before any create-type batch workflow is admitted. Dedup mechanism implemented for both scopes (draft-capa | docs/coordination/AI-6.md | docs/coordination/AI-6.md:100 · #1298 |
 | OPEN-1541 | unrated | AI #7 | in-progress | B-6 — receipts without a matched bank line. #1225 already supplies the authoritative receipt → bill → payment → bank-line read model/contract. Build the reachable receipt-inbox UI for receipts older than 14 days without  | docs/coordination/AI-7.md (B-6) | docs/coordination/AI-7.md:13 · source ID B-6 · #1225 · also docs/coordination/AI-15.md:15, docs/TRACKER.md:44, docs/COORDINATION.md:908 |
 | OPEN-1542 | unrated | AI #7 | in-progress | G-18/G-25 — mobile receipt capture to draft. Start with existing SnapReceiptDialog and #894 evidence; verify real saved draft and attachment, correct expense/vendor-bill versus reimbursement scope, no ledger posting, ret | docs/coordination/AI-7.md (G-18) | docs/coordination/AI-7.md:14 · source ID G-18 · #894 · also docs/coordination/AI-8.md:21, docs/COORDINATION.md:764 |
 | OPEN-1543 | unrated | AI #7 | in-progress | G-19/H-15 — approvals on phones. Extend existing 390px mocked approval and Settings fixtures to actual authorized bill/claim decisions, roles, failure/retry, stale session, RTL, dark mode and narrow-screen behavior. Reco | docs/coordination/AI-7.md (G-19) | docs/coordination/AI-7.md:15 · source ID G-19 · also docs/coordination/AI-8.md:22, docs/COORDINATION.md:765 |
@@ -1061,7 +1062,7 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | OPEN-1037 | unrated | Owner | decided | 16 Nov — account routes become commands: two defaults taken (person scope, API keys) | docs/FOR_YOU.md | docs/FOR_YOU.md:1064 |
 | OPEN-1058 | unrated | Owner | decided | Done 3 Dec: accounts locked and `main` protected | docs/FOR_YOU.md | docs/FOR_YOU.md:1266 |
 
-## Duplicates merged (367) — same code site, one canonical row above
+## Duplicates merged (362) — same code site, one canonical row above
 
 | ID | Title | Source | Duplicate of |
 |---|---|---|---|
@@ -1385,7 +1386,6 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | OPEN-1119 | FLO-12 (#1207) ✅ #1225 — expand a batch request into separate reviewable draft steps, with real-database tests. | docs/TRACKER.md:43 | docs/coordination/AI-6.md:12 |
 | OPEN-1120 | B-6 (#1207) ✅ #1225 — define receipt → bill → payment → bank-line linkage (partial payments, several lines). | docs/TRACKER.md:44 | docs/coordination/AI-7.md:13 |
 | OPEN-1122 | G-17 (#1207) — *(step 1 of 4, 9 Dec: link and inbox tables, `vendor.portallinkcreate` / `vendor.portallinkrevoke`, ✅ #1279; step 2, the public upload route with tests 1–7 and 10 ✅ #1281; step 3, `vendorupload.accept` (dr | docs/TRACKER.md:46 | docs/coordination/AI-7.md:22 |
-| OPEN-1125 | factSources: the last self-committing command ✅ #1233 (also: no cap on dimension axes, owner 7 Dec) — `savedlist.facts` commits in its service, then writes idempotency/audit in a second transaction (crash gap). Join the  | docs/TRACKER.md:50 | docs/coordination/AI-6.md:13 |
 | OPEN-1138 | H-11/H-12 (#1222) ✅ #1225 — server PDFs: choose A4 or US Letter; check pagination, repeated headers, totals, Hebrew, on both sizes. | docs/TRACKER.md:63 | docs/coordination/AI-7.md:21 |
 | OPEN-1139 | G-8 (#1223) — onboarding emails day 1/3/7: consent and revocation, idempotent sends, time zone, provider failure. Sends real email: tests first. | docs/TRACKER.md:64 | docs/coordination/AI-7.md:20 |
 | OPEN-1140 | C-19 `transactionsArchive` tier for closed years — paused on purpose (10 Nov, FOR_YOU "C-19"; AI #1 confirmed 3 Dec): skip it. Since L-123 step 4 the browser no longer loads closed years. Closed-year reports open from th | docs/TRACKER.md:112 | docs/coordination/AI-9.md:22 |
@@ -1402,7 +1402,6 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | OPEN-1299 | FLO-13 Flo on every page shares the conversation and drafts with the full page (session scoped; not cross-tab persistence), #1209. | docs/TRACKER.md:621 | docs/coordination/AI-18.md:16 |
 | OPEN-1300 | FLO-14 Voice input on phones — browser speech recognition with text review, #1163; hidden when unsupported. | docs/TRACKER.md:622 | docs/coordination/AI-18.md:18 |
 | OPEN-1305 | H-11 Customer statement print — #1214 Hebrew layout and this batch’s A4 multi-page PDF text tests are partial; Letter and clipping/device checks remain (#1222). the customer statement PDF/print at A4 and Letter: header,  | docs/coordination/AI-10.md:22 | docs/coordination/AI-7.md:21 |
-| OPEN-1317 | N-12 "Held for approval" says who and why — a bill the server holds shows, on its record page, "Waiting for approval: over the {limit} limit, asked by {name} on {date}" from `metadata.approval`, and after a decision "App | docs/coordination/AI-12.md:20 | docs/coordination/AI-3.md:39 |
 | OPEN-1319 | R-8 Report empty and partial states — every report says plainly when there is no data for the period, or when the loaded entries are capped and the figure may be incomplete (the wording the Inventory Valuation screen use | docs/coordination/AI-13.md:14 | docs/coordination/AI-7.md:19 |
 | OPEN-1334 | B-3 Unmatched bank lines by age — the bank screen shows unmatched lines grouped by how long they have waited (under 7 days, 7–30, over 30), oldest first; tests. — AI #15, 20 Nov: implemented as an explicit age review opt | docs/coordination/AI-15.md:13 | docs/coordination/AI-7.md:16 |
 | OPEN-1335 | B-5 Bank line detail — opening a bank line shows where it came from (import file name and row, or the feed), the rule that categorised it, and the entry it matched; one place, no new data. AI #6: #1203 adds pending/histo | docs/coordination/AI-15.md:14 | docs/coordination/AI-7.md:17 |
@@ -1410,7 +1409,6 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | OPEN-1337 | B-7 Bank screen at 390 px — AI #6: fixed clipped To review account controls and a double-centered off-screen reconciliation confirmation; 390px light/dark fixture tests verify both screens, no document overflow, and 44px | docs/coordination/AI-15.md:16 | docs/coordination/AI-7.md:18 |
 | OPEN-1347 | FLO-11 Open any screen or record from an answer — #1217 adds links for invoices, bills and transactions; this batch adds workspace-guarded customer and vendor detail links. A capped contact missing from the browser says  | docs/coordination/AI-18.md:14 | docs/coordination/AI-6.md:11 |
 | OPEN-1348 | FLO-12 Batch work in one turn — "match these 12 bank lines", "send all overdue reminders" become one draft with one step per item, each acceptable or removable in the chat (FloDraftSteps). Cap the batch (e.g. 25) and say | docs/coordination/AI-18.md:15 | docs/coordination/AI-6.md:12 |
-| OPEN-1360 | Nits: dead `useDialog` in `useApiHubModel.ts:51`; FixedAssets defaults carry-over; guard test for stubbed realtime-js private names (`dom.ts:55`); doc command names (`savedlist.entityprofiles`, `vendor.portallinkcreate/r | docs/coordination/AI-2.md:49 | docs/coordination/AI-2.md:8 |
 | OPEN-1386 | SEC-1 — authorization inventory (first PR, docs + test only). Agent #20, 1 Dec: discovery snapshot + drift gates implemented (`docs/security/authz-inventory.md`): 399 mounted method/path pairs, 1,224 source/registry entr | docs/coordination/AI-20.md:15 | docs/coordination/AI-4.md:144 |
 | OPEN-1396 | SEC-10 — two-step sign-in required for owners and accountants (owner, 3 Dec). *(AI #1, 3 Dec: most of this exists already — Y-30 lets an owner require two-step for everyone in a workspace (Settings → Security), and `veri | docs/coordination/AI-20.md:25 | docs/coordination/AI-4.md:146 |
 | OPEN-1399 | C-78 customer statements by entity — screen, JSON, PDF and e-mail agree (AUD-01 bar). PR D, ⚠️ AI #1 lane, strong review. | docs/coordination/AI-3.md:14 | docs/coordination/AI-2.md:159 |
@@ -1423,8 +1421,6 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | OPEN-1414 | C-71 the rest: empty states on the auxiliary settings/admin lists. | docs/coordination/AI-3.md:38 | docs/coordination/AI-2.md:150 |
 | OPEN-1508 | A-166/A-290/A-293/A-294 and E-33: official-source/external simulator evidence outstanding; no fabricated acceptance. | docs/coordination/AI-4.md:147 | docs/coordination/AI-3.md:145 |
 | OPEN-1509 | D-36, the rest — done 10 Dec (AI #5, PR #1294, waiting for its independent audit): Stryker now gates all | docs/coordination/AI-5.md:12 | docs/coordination/AI-4.md:107 |
-| OPEN-1524 | One item at a time, to done. Take FLO-11, finish it and mark it ` `, then take FLO-12. A PR closes one item, or | docs/coordination/AI-6.md:37 | docs/coordination/AI-6.md:11 |
-| OPEN-1540 | #1298-2 FLO-12 Deduplicate `POST /assistant/turn` execution by `turnId` or a request key, stored transactionally, before any create-type batch workflow is admitted. Dedup mechanism implemented for both scopes (draft-capa | docs/coordination/AI-6.md:100 | docs/coordination/AI-6.md:12 |
 | OPEN-1572 | G-17 Vendor portal: vendor uploads a bill PDF to a staging inbox | docs/coordination/AI-8.md:20 | docs/coordination/AI-7.md:22 |
 | OPEN-1573 | G-18 Mobile: receipt photo capture flow to a draft expense | docs/coordination/AI-8.md:21 | docs/coordination/AI-7.md:14 |
 | OPEN-1574 | G-19 Mobile: approve bills and expenses from the phone — AI #6: the held-bill decision and submitted-claim approval controls are reachable in mocked 390px browser fixtures; end-to-end server decisions, other states and p | docs/coordination/AI-8.md:22 | docs/coordination/AI-7.md:15 |
@@ -1433,7 +1429,7 @@ Generated: 2026-12-14 · Rows scanned: 1587 · Open: 959 (source-stated P0–P2:
 | OPEN-1586 | BF-05 phase 3: settlement bill. (AI #4): `buildConsignmentSettlementDraft` & `settleConsignmentBillPlan` (`src/lib/consignmentSettlement.ts`) + `billPosting.ts` + `ConsignmentStockPanel.tsx` generate a `status: 'draft'`  | docs/coordination/AI-9.md:68 | docs/coordination/AI-9.md:54 |
 | OPEN-1587 | BF-05 phase 4: retire the item mark. Old marked items get a one-time prompt to move their units into a consignment location. (AI #4): `InventoryItemDialog.tsx` removes the legacy item-level `consignment` checkbox (`Consi | docs/coordination/AI-9.md:71 | docs/coordination/AI-9.md:54 |
 
-## Likely duplicates — same source ID across files, merged automatically (296 groups)
+## Likely duplicates — same source ID across files, merged automatically (295 groups)
 
 Each group is one finding tracked in several files; the canonical row is the active lane. Exact-code-site dups (same `file:line`) are merged the same way. Anything else is **never** merged automatically — title similarity is not evidence. To merge by hand: mark rows `duplicate` (plus `duplicateOf`) in `docs/open-registry-overrides.json`.
 
@@ -1450,12 +1446,10 @@ Each group is one finding tracked in several files; the canonical row is the act
 - OPEN-834 docs/COORDINATION.md:964 — FLO-11 Open any screen or record from an answer — #1217 adds links for invoices, bills and transactions; this batch adds workspace-guarded c
 - OPEN-1347 docs/coordination/AI-18.md:14 — FLO-11 Open any screen or record from an answer — #1217 adds links for invoices, bills and transactions; this batch adds workspace-guarded c
 - OPEN-1521 docs/coordination/AI-6.md:11 — FLO-11 — record links and navigation. #1278 merged: accounts, items, recurring schedules and exact scoped lookup for contacts, invoices, bil
-- OPEN-1524 docs/coordination/AI-6.md:37 — One item at a time, to done. Take FLO-11, finish it and mark it ` `, then take FLO-12. A PR closes one item, or
 
 ### Group 3: same source ID FLO-15
 
 - OPEN-1117 docs/TRACKER.md:39 — FLO-15 (#1204) — *(done 13 Dec: every area is admitted except, on purpose, `bank.reconnect` (provider call), `dimensions.migrate` (bulk rewr
-- OPEN-1125 docs/TRACKER.md:50 — factSources: the last self-committing command ✅ #1233 (also: no cap on dimension axes, owner 7 Dec) — `savedlist.facts` commits in its servi
 - OPEN-1523 docs/coordination/AI-6.md:13 — FLO-15 — safe command expansion and replay/undo. #1204 lead-review work closed in #1272; not the entire feature. Read the current `docs/secu
 
 ### Group 4: same source ID B-5
@@ -1472,7 +1466,6 @@ Each group is one finding tracked in several files; the canonical row is the act
 - OPEN-835 docs/COORDINATION.md:965 — FLO-12 Batch work in one turn — "match these 12 bank lines", "send all overdue reminders" become one draft with one step per item, each acce
 - OPEN-1348 docs/coordination/AI-18.md:15 — FLO-12 Batch work in one turn — "match these 12 bank lines", "send all overdue reminders" become one draft with one step per item, each acce
 - OPEN-1522 docs/coordination/AI-6.md:12 — FLO-12 — batch workflows. #1225 merged atomic add-batch backend, later work connected chat proposals. Complete real-provider tool compatibil
-- OPEN-1540 docs/coordination/AI-6.md:100 — #1298-2 FLO-12 Deduplicate `POST /assistant/turn` execution by `turnId` or a request key, stored transactionally, before any create-type bat
 
 ### Group 6: same source ID B-6
 
@@ -1511,7 +1504,6 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 - OPEN-1153 docs/TRACKER.md:165 — N-12 Full drill-down (V1 part done 8 Oct: P&L, balance sheet, trial balance, budget vs actual and aging; later: dashboard figures, project a
 - OPEN-799 docs/COORDINATION.md:886 — N-12 "Held for approval" says who and why — a bill the server holds shows, on its record page, "Waiting for approval: over the {limit} limit
-- OPEN-1317 docs/coordination/AI-12.md:20 — N-12 "Held for approval" says who and why — a bill the server holds shows, on its record page, "Waiting for approval: over the {limit} limit
 - OPEN-1415 docs/coordination/AI-3.md:39 — N-12 the rest: drill-down from dashboard figures, project and label totals, reconciliation and consolidation.
 
 ### Group 12: same source ID S-13
@@ -1780,9 +1772,9 @@ Each group is one finding tracked in several files; the canonical row is the act
 - OPEN-319 docs/coordination/AI-4.md:17 — PR-044 (AI #1, 14 Dec, risk-first) — `FINDINGS.md:807` (table row :74) PR-044: emailing a held invoice approves it and bypasses the two-pers
 - OPEN-099 GitHub #1081:0 — [PR-044](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain
 
-…and 236 more groups (see `--json`).
+…and 235 more groups (see `--json`).
 
-## Done (238) — kept for audit, not counted as open
+## Done (242) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1817,7 +1809,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-573 | unrated | unassigned | C1 Consolidate duplicated grant/role/plan-override mutations into reviewed registered commands or common authoritative services with compatible adapters, schema, authorization, idempotency, concurrency checks and auditab | GitHub #1335 (C1) | GitHub #1335:0 · source ID C1 |
 | OPEN-587 | unrated | unassigned | E3 Account lifecycle: invited/pending verification/active/suspended/deletion pending/deleted (or actual supported states), reason/time/actor; separate subscription, grant, role and lifecycle status. Implement reviewed su | GitHub #1335 (E3) | GitHub #1335:0 · source ID E3 |
 | OPEN-599 | unrated | unassigned | E15 Replace misleading "God Mode"/"Restrict" numeric presets with explicit grant/limit/suspension operations and confirmed before/after effective results. Trace whether legacy per-user limits are actually enforced; remov | GitHub #1335 (E15) | GitHub #1335:0 · source ID E15 |
-| OPEN-615 | unrated | AI #1 | In `docs/TRACKER.md`, tick the items the task closes (`- G-02 ... (codex, PR #n)`). | docs/COORDINATION.md (G-02) | docs/COORDINATION.md:86 · source ID G-02 |
+| OPEN-1588 | unrated | AI #1 | In `docs/TRACKER.md`, tick the items the task closes (`- G-02 ... (codex, PR #n)`). | docs/COORDINATION.md | docs/COORDINATION.md:86 |
 | OPEN-839 | unrated | AI #1 | F-50 (→ AI #4 from 21 Oct, P0; W5 part done by AI #3 in #301) W14 roles browser journey (owner, accountant, bookkeeper, viewer: what each can and cannot do); G-24 moved here from AI #8. ✅ #301 (`e2e/w5-labels-reports-jou | docs/COORDINATION.md (F-50) | docs/COORDINATION.md:974 · source ID F-50 · #301, #301, #324, #282, #1131 |
 | OPEN-851 | unrated | AI #1 | F-21 Crash reporting client errors grouped with screen and version (existing telemetry route), no personal data. ✅ #1169 (`ErrorBoundary` + `telemetry.ts` screen/version/fingerprint grouping + PII redaction, verified in  | docs/COORDINATION.md (F-21) | docs/COORDINATION.md:1038 · source ID F-21 · #1169 |
 | OPEN-855 | unrated | AI #1 | G-10 Help centre: 20 short how-to articles (EN/HE) linked from screens (22 exist; AI #6: #1200 removed the three-article cap; follow-up links report guides and month-end correctly and tests every declared screen link in  | docs/COORDINATION.md (G-10) | docs/COORDINATION.md:1042 · source ID G-10 · #1200 |
@@ -1849,6 +1841,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-1110 | unrated | AI #3 | P2-61 Favicon and app icon for installed (PWA) use. *(done — vite.config.ts VitePWA manifest, 192/512 icons; checked 17 Nov, #766)* | docs/TODO_2.md (P2-61) | docs/TODO_2.md:66 · source ID P2-61 · #766 |
 | OPEN-1123 | unrated | AI #1 | E2E flake ✅ #1224 — the Vault kept no stable card while an upload was saved (11/30 local failures → 30/30 pass). | docs/TRACKER.md | docs/TRACKER.md:48 · #1224 |
 | OPEN-1124 | unrated | AI #1 | Payment routes 403 by message text ✅ #1225 (`commandRefusalStatus`) — `paymentRoutes.ts` maps errors to 403 by matching words in the message (4 places); use the error code in one helper. Part of #1228 (phase 2 dedup: pub | docs/TRACKER.md | docs/TRACKER.md:49 · #1225, #1228, #1245, #1246, #1247, #1248 |
+| OPEN-1589 | unrated | AI #1 | factSources: the last self-committing command ✅ #1233 (also: no cap on dimension axes, owner 7 Dec) — `savedlist.facts` commits in its service, then writes idempotency/audit in a second transaction (crash gap). Join the  | docs/TRACKER.md | docs/TRACKER.md:50 · #1233 |
 | OPEN-1129 | unrated | AI #1 | ARCH-4: self-balancing dimensions under stress ✅ (balancer now works on the combination of all self-balancing labels and carries home-currency amounts; note: `balanceDimensionLines` is not yet called when posting, self-b | docs/TRACKER.md (ARCH-4) | docs/TRACKER.md:54 · source ID ARCH-4 |
 | OPEN-1130 | unrated | AI #1 | ARCH-5: label filters match per line ✅ #1235 — `matchesLabelFilters` (labelQueryFilter.ts, used by `GET /transactions`) lets each filter match a different line: a bill with House 1/Electricity and House 2/Maintenance is  | docs/TRACKER.md (ARCH-5) | docs/TRACKER.md:55 · source ID ARCH-5 · #1235 |
 | OPEN-1131 | unrated | AI #1 | ARCH-6: one dimension engine in every report ✅ #1254 #1255 #1256 #1257 #1258 #1259 — `lineLabelShares` / `lineAllocationParts` (src/lib/labelShares.ts) split a line by label in whole cents; profit and balance sheet by la | docs/TRACKER.md (ARCH-6) | docs/TRACKER.md:56 · source ID ARCH-6 · #1254, #1255, #1256, #1257, #1258, #1259 |
@@ -1872,6 +1865,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-1314 | unrated | unassigned | J-16 Statement PDF in Hebrew — done 4 Dec (AI #5, #1214, needs AI #1 review, owner-approved lane exception): a Hebrew statement is laid out right to left (`placeOnPage` mirrors each block; text inside keeps bidi order, s | docs/coordination/AI-11.md (J-16) | docs/coordination/AI-11.md:22 · source ID J-16 · #1214 · also docs/COORDINATION.md:873 · retired lane AI #11 (historical) — reassign or close |
 | OPEN-1315 | unrated | unassigned | N-3 Plain-language error messages — the 30 most common server refusals (from `src/server` error strings) say what happened and what to do, in English and Hebrew; a test lists any refusal without a translation. *(#897 mer | docs/coordination/AI-12.md (N-3) | docs/coordination/AI-12.md:15 · source ID N-3 · #897, #1160 · also docs/COORDINATION.md:881 · retired lane AI #12 (historical) — reassign or close |
 | OPEN-1316 | unrated | unassigned | N-11 Bill approval limit in Settings — Settings → Approvals: a "Bills over" amount field beside the invoice and purchase-order limits, saved as `invoiceApproval.billThresholdCents` through the existing `workspace.setting | docs/coordination/AI-12.md (N-11) | docs/coordination/AI-12.md:19 · source ID N-11 · #1160 · also docs/COORDINATION.md:885 · retired lane AI #12 (historical) — reassign or close |
+| OPEN-1317 | unrated | unassigned | N-12 "Held for approval" says who and why — a bill the server holds shows, on its record page, "Waiting for approval: over the {limit} limit, asked by {name} on {date}" from `metadata.approval`, and after a decision "App | docs/coordination/AI-12.md (N-12) | docs/coordination/AI-12.md:20 · source ID N-12 · #1160 · retired lane AI #12 (historical) — reassign or close |
 | OPEN-1318 | unrated | unassigned | N-13 Help page: approving bills — a short EN/HE help page (who approves, the second-person rule, the limit and where to change it, why a held bill cannot be paid), linked from the bill page's help button. Test that the l | docs/coordination/AI-12.md (N-13) | docs/coordination/AI-12.md:21 · source ID N-13 · #1160 · also docs/COORDINATION.md:887 · retired lane AI #12 (historical) — reassign or close |
 | OPEN-1320 | unrated | unassigned | R-9 Income/expense shares *(merged #1122.)* when the net is negative (#923) — the share column shows each line's share of total income (or total expenses), not of a negative net, so it never reads 0.0% for everything; ha | docs/coordination/AI-13.md (R-9) | docs/coordination/AI-13.md:18 · source ID R-9 · #1122, #923, #991, #1122 · also docs/COORDINATION.md:898 · retired lane AI #13 (historical) — reassign or close |
 | OPEN-1321 | unrated | unassigned | G-15 Feedback triage screen for the owner (list, tag, mark done) *(moved here from the left-over list, 30 Nov)* — *3 Dec AI #1: list and mark-done existed in SupportView; tags now saved on the ticket by platform support  | docs/coordination/AI-13.md (G-15) | docs/coordination/AI-13.md:20 · source ID G-15 · #1131 · also docs/COORDINATION.md:900 · retired lane AI #13 (historical) — reassign or close |
@@ -1900,6 +1894,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-1352 | unrated | unassigned | CUR-2 — bank CSV amounts in the books' currency. *(merged #1124.)* *(AI #1, 2 Dec: taken from Lane A, branch `claude/cur-2-bank-csv-currency`.)* `src/lib/bankCsvRows.ts` (amount parser, ~line 66–75) only accepts 1–2 deci | docs/coordination/AI-19.md (CUR-2) | docs/coordination/AI-19.md:13 · source ID CUR-2 · #1124 · also docs/COORDINATION.md:955, GitHub #1081:0 · retired lane AI #19 (historical) — reassign or close |
 | OPEN-1353 | unrated | unassigned | CUR-3 — labels on the exchange-difference line *(merged #1125.)* (Codex on #1093, fail-closed today). *(AI #1, 2 Dec: in PR #1125 with N-3, F-26 and F-29; CUR-2 is PR #1124.)* The generated line in `src/lib/exchangeDiffe | docs/coordination/AI-19.md (CUR-3) | docs/coordination/AI-19.md:14 · source ID CUR-3 · #1125, #1093, #1125, #1124 · also docs/COORDINATION.md:956 · retired lane AI #19 (historical) — reassign or close |
 | OPEN-1354 | unrated | unassigned | CUR-4 — the `transaction_lines` projection *(merged #1122; applied 30 Nov.)* converts with the bare rate (AI #1 review of #1089, applied to Supabase 30 Nov). In `public.lf_extract_transaction_lines` a line with no `baseA | docs/coordination/AI-19.md (CUR-4) | docs/coordination/AI-19.md:15 · source ID CUR-4 · #1122, #1089, #1122 · also docs/COORDINATION.md:957 · retired lane AI #19 (historical) — reassign or close |
+| OPEN-1590 | unrated | AI #2 | ✅ SEC-13 (moved here from AI #4, owner 4 Dec) — a test for every API route that has none (owner, 4 Dec: "is every API point tested and safe?"). *(AI #2, `#1212` + `#1231` + `#1240` + `#1320` slices (k)–(n): `1,282 / 1,28 | docs/coordination/AI-2.md | docs/coordination/AI-2.md:8 · #1212, #1231, #1240, #1320 |
 | OPEN-1362 | unrated | AI #2 | C-44 Tax return list per registration a Taxes → Returns screen: one row per registration (Israel VAT, each US state permit, each EIN) and period, with status (open, ready, filed). Read-only over the existing filed-return | docs/coordination/AI-2.md (C-44) | docs/coordination/AI-2.md:125 · source ID C-44 · also docs/COORDINATION.md:338 |
 | OPEN-1363 | unrated | AI #2 | C-45 Sales tax by place report taxable, exempt and tax per country/state/county/city for a period, from posted invoice lines' tax breakdown; drill to invoices; CSV. *(AI #2, 2 Dec 2026, `arena/915772d3-ledgerflow`, `ddfe | docs/coordination/AI-2.md (C-45) | docs/coordination/AI-2.md:126 · source ID C-45 · also docs/COORDINATION.md:339 |
 | OPEN-1364 | unrated | AI #2 | C-46 Tax code suggestions panel a side panel on invoice/bill lines showing AI #1's suggestion (code, why, how often) with Accept, from `suggestTaxCode` / `unusualTaxCode` in `src/lib/tax/taxSuggestions.ts` (landed 11 Oct | docs/coordination/AI-2.md (C-46) | docs/coordination/AI-2.md:127 · source ID C-46 · #1160 · also docs/COORDINATION.md:340 |
@@ -1983,10 +1978,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-1503 | unrated | AI #4 | D-73 Print: print stylesheet for invoices and reports (no navigation, page breaks) — already on main (ticked 4 Dec, AI #5): `src/index.css` print rules (Y-19, A-17, A-218, H-7) + `e2e/print-styles.spec.ts`, `print-root-g | docs/coordination/AI-4.md (D-73) | docs/coordination/AI-4.md:137 · source ID D-73 · also docs/COORDINATION.md:608 |
 | OPEN-1504 | unrated | AI #4 | Stable command-generator/deployment hardening — #1283 merged (separate from security). | docs/coordination/AI-4.md | docs/coordination/AI-4.md:143 · #1283 |
 | OPEN-1517 | unrated | AI #5 | E-34 SAF-T-like general ledger export (AI #4, PR #1171): `src/lib/saftLedgerExport.ts` (`buildSaftLedgerExport`, `validateSaftLedgerXml`, `formatMinorFixed` driven by `currencyDigits` across 0/2/3-decimal currencies) + ` | docs/coordination/AI-5.md (E-34) | docs/coordination/AI-5.md:59 · source ID E-34 · #1171 · also docs/COORDINATION.md:637 |
-| OPEN-1518 | unrated | AI #5 | E-50 Receipt e-mail inbox parser: PDF/image attachments to draft bills (staging) (AI #4): `parseReceiptEmail` & `buildEmailStagedDraftBill` (`src/lib/receiptEmailParser.ts`) parse RFC 5322 / MIME `.eml` messages (RFC 204 | docs/coordination/AI-5.md (E-50) | docs/coordination/AI-5.md:66 · source ID E-50 · also docs/COORDINATION.md:644 |
-| OPEN-1519 | unrated | AI #5 | E-51 Attachment OCR text search across documents (AI #4, 6 Dec): `extractEmbeddedDocumentText`, `buildScannedOcrText`, `documentSearchableText`, `documentOcrMatchSnippet`, and `applyDocumentFilters` in `src/lib/documentL | docs/coordination/AI-5.md (E-51) | docs/coordination/AI-5.md:67 · source ID E-51 · also docs/COORDINATION.md:645 |
-| OPEN-1520 | unrated | AI #5 | E-56 Real-file corpus: 30 anonymised real-shaped files (Israeli bank CSVs, US bank OFX, QuickBooks/Xero exports, receipts in EN/HE) with expected results, run in CI (photocraft's corpus tests) (AI #4, 6 Dec): `src/tests/ | docs/coordination/AI-5.md (E-56) | docs/coordination/AI-5.md:72 · source ID E-56 · also docs/COORDINATION.md:650 |
-| … | | | 38 more done rows (see `--json`) | | |
+| … | | | 42 more done rows (see `--json`) | | |
 
 ## Sources
 
@@ -2010,8 +2002,8 @@ Each group is one finding tracked in several files; the canonical row is the act
 | docs/coordination/AI-4.md | 11 |
 | GitHub #1332 | 10 |
 | docs/coordination/AI-7.md | 10 |
+| docs/coordination/AI-6.md | 9 |
 | docs/coordination/AI-2.md | 9 |
-| docs/coordination/AI-6.md | 8 |
 | GitHub #150 | 8 |
 | GitHub #1317 | 7 |
 | docs/coordination/AI-10.md | 7 |
@@ -2031,4 +2023,4 @@ Each group is one finding tracked in several files; the canonical row is the act
 | docs/coordination/AI-8.md | 1 |
 
 Frozen history (not counted as open truth, scanned for checkboxes only): `audit/FINAL_ACCURATE_LIST_*.md`, `audit/AI*FINAL*.md` — each carries a banner pointing here.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-14T06:44:10.210Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-14T07:15:53.505Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
