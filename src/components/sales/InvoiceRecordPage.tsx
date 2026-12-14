@@ -19,6 +19,7 @@ import InlineEdit from '../ui/InlineEdit';
 import { suggestionsFrom } from '../../lib/inlineEdit';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import RecordNotesPanel from '../common/RecordNotesPanel';
+import TaxRuleTrailLink from '../common/TaxRuleTrailLink';
 import { RecordPage, type RecordMetric, type RecordNextAction, type RecordStep } from '../common/RecordPage';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
@@ -539,6 +540,7 @@ export default function InvoiceRecordPage({
             ))}
           </ul>
         )}
+        <TaxRuleTrailLink kind="invoice" id={invoice.id} date={String(invoice.date || '')} />
       </section>
     </RecordPage>
   );

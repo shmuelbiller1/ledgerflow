@@ -89,7 +89,11 @@ test('the router never sends model-written arguments: the routed args come from 
 test('a figure is stated only when ask_books placed every word; otherwise the model answers', () => {
   const route = { tool: 'ask_books', args: { question: 'q' }, template: 'figure' } as const;
   const ok = { reading: { problem: null, understood: { accounts: ['Cash'], period: 'today' } }, answer: { answerCents: 1234567 } };
-  assert.equal(wordCodeAnswer(route, ok, 'USD'), '12,345.67 USD — Cash, today. Source: posted entries (explain this number).');
+  // RCC-1: the figure says it is the period's activity (not a balance)
+  assert.equal(wordCodeAnswer(route, ok, 'USD'), '12,345.67 USD — Cash, today (activity in the period). Source: posted entries (explain this number).');
+  // and which labels it is scoped by
+  const labelled = { ...ok, reading: { ...ok.reading, understood: { ...ok.reading.understood, label: 'Property = House 1 and Project = Roof job' } } };
+  assert.equal(wordCodeAnswer(route, labelled, 'USD'), '12,345.67 USD — Cash, only where Property = House 1 and Project = Roof job, today (activity in the period). Source: posted entries (explain this number).');
   assert.equal(wordCodeAnswer(route, { ...ok, reading: { ...ok.reading, problem: 'No account matches "petty"' } }, 'USD'), null);
   assert.equal(wordCodeAnswer(route, { ...ok, answer: null }, 'USD'), null);
   assert.equal(wordCodeAnswer(route, ok, null), null, 'no workspace currency: not stated');
@@ -238,17 +242,33 @@ test('a fallback turn counts the code tool it already ran, in its time and tools
   assert.ok(metric.totalMs >= 7 + 7, 'includes the code tool time');
 });
 
-test('a labelled balance goes to the model (the explain report drops opening balances under a label)', async () => {
+test('RCC-1: a labelled balance is asked with its label and said to be labelled entries only, never as the complete balance', async () => {
+  const reading = { reading: { filter: { accountIds: ['acc_cash'], endDate: '2026-11-22', label: { dimensionId: 'property', value: 'ocean' } }, problem: null, sense: 'net', understood: { accounts: ['Cash'], label: 'Property = Ocean' } } };
+  // the explanation says what kind of balance it is
+  const asked: Array<[string, unknown]> = [];
   const { client, calls } = countingModel();
-  const ran: string[] = [];
-  const { metric } = await answerTurn({
+  const { answer, metric } = await answerTurn({
     client, model: 'gemini-2.5-flash', systemPrompt: 's', tools: [], currency: 'USD', now: clock(),
     question: 'What is my Ocean cash balance?',
-    callTool: async name => { ran.push(name); return { reading: { filter: { accountIds: ['acc_cash'], endDate: '2026-11-22', label: { dimensionId: 'property', value: 'ocean' } }, problem: null, sense: 'net', understood: { accounts: ['Cash'] } } }; },
+    callTool: async (name, args) => { asked.push([name, args]); return name === 'ask_books' ? reading : { totalCents: 25000, completeness: 'labelled-balance' }; },
   });
-  assert.deepEqual(ran, ['ask_books'], 'explain_number is not called with the label dropped');
-  assert.equal(calls.length, 1);
-  assert.equal(metric.path, 'model');
+  assert.deepEqual(asked.map(([name]) => name), ['ask_books', 'explain_number']);
+  assert.deepEqual(asked[1][1], { accountIds: ['acc_cash'], endDate: '2026-11-22', labelDimension: 'property', labelValue: 'ocean' }, 'the label is never dropped');
+  assert.equal(calls.length, 0);
+  assert.equal(metric.path, 'code');
+  assert.match(answer, /only where Property = Ocean/);
+  assert.match(answer, /not included — this is not the accounts' complete balance/);
+  assert.doesNotMatch(answer, /including opening balances/);
+
+  // an answer that does not say it was computed with the label (an older server) is not worded: the model answers
+  const second = countingModel();
+  const fallback = await answerTurn({
+    client: second.client, model: 'gemini-2.5-flash', systemPrompt: 's', tools: [], currency: 'USD', now: clock(),
+    question: 'What is my Ocean cash balance?',
+    callTool: async name => (name === 'ask_books' ? reading : { totalCents: 25000, completeness: 'balance' }),
+  });
+  assert.equal(second.calls.length, 1);
+  assert.equal(fallback.metric.path, 'model');
 });
 
 test('a balance for a past period names its date', async () => {
