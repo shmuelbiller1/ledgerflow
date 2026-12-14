@@ -31436,7 +31436,7 @@
         "src/tests/estimate-convert-command.test.ts"
       ],
       "assertions": "A clean quote draft converts once; concurrent requests and active retries return the same invoice without a second invoice or duplicate event. A part invoice is replaced after its prior draft is voided, cancelled, or deleted, while retries of the live replacement replay it. The conversion emits invoice.created only for a newly created invoice. Customer, total, currency, line, document-field (including taxRate/taxAmountCents), paid-state, and authorization mismatches are refused with no write.",
-      "reviewedAtRevision": "81e25f847de2207f64ff4050b66678628b20b0b8"
+      "reviewedAtRevision": "0937e45fae7d8e26bf87dc49ea7f456005615f0e"
     }
   ]
 }
