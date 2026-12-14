@@ -43,30 +43,25 @@
     },
     "GitHub #1324:TY1": {
       "status": "open",
-      "evidence": "AI #1 code check 14 Dec on main 4221813d: reproduced. runDataChecks with the filing-party-details check and today=2027-01-01 throws \"No IRS 1099 threshold is recorded for 2027 yet\" (dataChecks.ts:434 takes the year from today; dataQualityChecks.ts:211 calls threshold1099Cents; us1099Thresholds.ts:89 throws; runDataChecks at dataChecks.ts:613 has no try/catch). 2026-12-31 runs fine. Breaks on 1 Jan 2027 — 18 days away."
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: reproduced. runDataChecks with the filing-party-details check and today=2027-01-01 throws \"No IRS 1099 threshold is recorded for 2027 yet\" (dataChecks.ts:434 takes the year from today; dataQualityChecks.ts:211 calls threshold1099Cents; us1099Thresholds.ts:89 throws; runDataChecks at dataChecks.ts:613 has no try/catch). 2026-12-31 runs fine. Breaks on 1 Jan 2027 — 18 days away.",
+      "owner": "AI #4"
     },
     "FINDINGS.md:PR-034": {
-      "status": "done",
       "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRoutes.ts:340 books the payment with createPaymentIdempotent first; sendTransfer (:288) runs only after, with idempotency key payout_<ws>_<operationId> (no date), and a replay resends only when no reference is stored."
     },
     "FINDINGS.md:PR-035": {
-      "status": "done",
       "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). workspaceApiRoutes.ts:150-155 refuses the backup export (403) unless the caller has a ledger-writer role, so a viewer no longer gets employees/payRuns."
     },
     "FINDINGS.md:PR-057": {
-      "status": "done",
       "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234."
     },
     "GitHub #1081:PR-034": {
-      "status": "done",
       "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRoutes.ts:340 books the payment with createPaymentIdempotent first; sendTransfer (:288) runs only after, with idempotency key payout_<ws>_<operationId> (no date), and a replay resends only when no reference is stored."
     },
     "GitHub #1081:PR-035": {
-      "status": "done",
       "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). workspaceApiRoutes.ts:150-155 refuses the backup export (403) unless the caller has a ledger-writer role, so a viewer no longer gets employees/payRuns."
     },
     "GitHub #1081:PR-057": {
-      "status": "done",
       "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234."
     },
     "GitHub #1325:#1171 src/server/routes/giveAccessRoutes.ts:144 — Removing platform admin only clears the DB row and the app_metadata claim. `requireAdmin` trusts the JWT claim (supabaseAuth.ts:238), and the target's sessions are not re": {
