@@ -13,7 +13,8 @@ import SnapReceiptDialog, { type ReceiptWrites } from '../components/layout/Snap
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import { SAMPLE_UID, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
+import { SAMPLE_UID, SAMPLE_WORKSPACE_ID, startGuestDatabase, initializeGuestDatabase, endGuestDatabase, guestRows } from '../lib/db/guestDatabase';
+import { saveDocument } from '../lib/recordWrites';
 import { documentSaveInput } from '../server/commands/attachments';
 import type { Vendor, Workspace } from '../types';
 
@@ -138,12 +139,14 @@ describe('EU-C4: Snap a receipt', () => {
     assert.equal(alert.textContent, 'The photo is saved in Documents, but the database refused it. Retry the draft save; the same photo and draft identity will be reused.');
     assert.equal(closed, 0);
     assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).disabled, true, 'the payload is frozen for an idempotent retry');
+    act(() => useLedgerStore.setState({ vendors: vendors.map(v => v.id === 'v1' ? { ...v, name: 'Renamed supplier' } : v) }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry draft save' })); });
     await waitFor(() => assert.equal(closed, 1));
     assert.deepEqual(calls.map(([name]) => name), ['saveDocument', 'saveBill', 'saveBill', 'linkDocument']);
     assert.equal(identities[0], identities[1], 'the stable command identity is reused on retry');
     assert.equal((identities[0] as { id: string }).id.length > 0, true);
-    assert.deepEqual(bills[0], bills[1], 'the retried bill payload is unchanged');
+    assert.deepEqual(bills[0], bills[1], 'a subscribed vendor rename must not change the retried bill payload');
+    assert.deepEqual(calls[3][1], ['doc-retry', { linkedCollection: 'bills', linkedId: 'bill-retry', linkedLabel: 'Corner Hardware receipt (draft)' }]);
   });
 
   test('a refused photo save stops before a bill; its idempotency key is reused on retry', async () => {
@@ -166,6 +169,48 @@ describe('EU-C4: Snap a receipt', () => {
     assert.equal(photos, 2);
     assert.equal(photoOperationIds[0], photoOperationIds[1], 'the photo create is replayable after an uncertain response');
     assert.equal(bills, 1);
+  });
+
+  test('a replacement photo must finish loading before Save can use it', async (t) => {
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls)} />);
+    await fillIn();
+    let finishRead = () => { throw new Error('No pending photo read'); };
+    t.mock.method(window.FileReader.prototype, 'readAsDataURL', function (this: FileReader) {
+      finishRead = () => {
+        Object.defineProperty(this, 'result', { value: 'data:image/jpeg;base64,BAUG' });
+        this.dispatchEvent(new window.Event('load'));
+      };
+    });
+    const photo = new window.File([new Uint8Array([4, 5, 6])], 'replacement.jpg', { type: 'image/jpeg' });
+    fireEvent.change(screen.getByTestId('snap-receipt-photo'), { target: { files: [photo] } });
+    const save = screen.getByRole('button', { name: 'Save draft' }) as HTMLButtonElement;
+    assert.equal(save.disabled, true);
+    fireEvent.click(save);
+    assert.deepEqual(calls, []);
+    await act(async () => { finishRead(); });
+    assert.equal(save.disabled, false);
+    await act(async () => { fireEvent.click(save); });
+    await waitFor(() => assert.equal(closed, 1));
+    assert.equal((calls[0][1][0] as Record<string, unknown>).fileUrl, 'data:image/jpeg;base64,BAUG');
+  });
+
+  test('sample-company document creates replay a stable identity and do not overwrite the saved link', async () => {
+    startGuestDatabase();
+    try {
+      initializeGuestDatabase({ workspaces: { [SAMPLE_WORKSPACE_ID]: { id: SAMPLE_WORKSPACE_ID } } });
+      const photo = { name: 'Receipt.jpg', fileUrl: 'data:image/jpeg;base64,AQID', mimeType: 'image/jpeg', sizeBytes: 3 };
+      const options = { operationId: '0123456789abcdef0123456789abcdef' };
+      const first = await saveDocument(SAMPLE_WORKSPACE_ID, photo, options);
+      await saveDocument(SAMPLE_WORKSPACE_ID, { id: first.id, linkedCollection: 'bills', linkedId: 'bill-sample' });
+      const replay = await saveDocument(SAMPLE_WORKSPACE_ID, photo, options);
+      assert.deepEqual(replay, first);
+      assert.equal(guestRows('documents').length, 1);
+      assert.equal(guestRows('documents')[0].data.linkedId, 'bill-sample');
+      await assert.rejects(saveDocument(SAMPLE_WORKSPACE_ID, { ...photo, name: 'Other.jpg' }, options), /different record/);
+      assert.equal(guestRows('documents').length, 1);
+    } finally {
+      endGuestDatabase();
+    }
   });
 
   test('a duplicate click while a save is pending makes only one draft request', async () => {
