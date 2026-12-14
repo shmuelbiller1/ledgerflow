@@ -1,6 +1,7 @@
 import { useDialog } from '../../hooks/useDialog';
 import { SystemCommandCenterView } from './SystemCommandCenterView';
 import React, { useState, useEffect, useId, useRef } from 'react';
+import type { DirectoryUserDetail } from '../../server/services/adminDirectoryService';
 
 import { toast } from 'sonner';
 
@@ -70,6 +71,12 @@ function useSystemCommandCenterModel() {
   const [usersQuery, setUsersQuery] = useState<UsersQuery>({ role: '', status: '', grant: '', plan: '', search: '' });
   const [usersNextStartAfter, setUsersNextStartAfter] = useState<string | null>(null);
   const [usersCounts, setUsersCounts] = useState<{ profiles: number; orphaned: number } | null>(null);
+  // B2: one person's full directory detail (identity agreement, grants, workspaces, drift).
+  const [userDetail, setUserDetail] = useState<DirectoryUserDetail | null>(null);
+  const [userDetailError, setUserDetailError] = useState('');
+  const [loadingUserDetail, setLoadingUserDetail] = useState(false);
+  /** Monotonic id so a slow detail response can never overwrite a newer selection. */
+  const detailSeq = useRef(0);
   const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit'>('workspaces');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [savingUser, setSavingUser] = useState(false);
@@ -308,6 +315,7 @@ function useSystemCommandCenterModel() {
         `Suspended — sessions ${result.sessionsRevoked ? 'revoked' : 'revocation FAILED'}, ` +
         `sign-in ${result.authBanned ? 'blocked' : 'ban FAILED'} (accountStatus: ${result.accountStatus || 'suspended'})`);
       await fetchUsersData(usersQuery);
+      if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;
     } catch (err) {
       toast.error(errorMessage(err));
@@ -336,6 +344,7 @@ function useSystemCommandCenterModel() {
       const result = data.data || {};
       toast.success(`Reactivated — accountStatus: ${result.accountStatus || 'active'}`);
       await fetchUsersData(usersQuery);
+      if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;
     } catch (err) {
       toast.error(errorMessage(err));
@@ -447,6 +456,33 @@ function useSystemCommandCenterModel() {
       void fetchUsersData(usersQuery, { startAfter: usersNextStartAfter, append: true });
     };
 
+    /** B2: open one person's canonical detail — identity, grants, workspaces and drift. */
+    const openUserDetail = async (uid: string) => {
+      const requestId = ++detailSeq.current;
+      setLoadingUserDetail(true);
+      setUserDetailError('');
+      try {
+        const res = await fetchWithAuth(`/api/v1/admin/users/${uid}`);
+        if (!res.ok) throw new Error(`Directory detail returned HTTP ${res.status}.`);
+        const data: unknown = await res.json();
+        if (!data || typeof data !== 'object' || (data as { status?: string }).status !== 'success' ||
+            !('data' in data)) throw new Error('The directory detail response was not readable.');
+        // A newer selection started while this one was in flight: drop the stale tail.
+        if (requestId !== detailSeq.current) return;
+        setUserDetail((data as { data: DirectoryUserDetail }).data);
+      } catch (err) {
+        if (requestId === detailSeq.current) setUserDetailError(errorMessage(err));
+      } finally {
+        if (requestId === detailSeq.current) setLoadingUserDetail(false);
+      }
+    };
+
+    const closeUserDetail = () => {
+      detailSeq.current += 1;
+      setUserDetail(null);
+      setUserDetailError('');
+    };
+
     const fetchGlobalConfig = async () => {
       try {
         const res = await fetchWithAuth('/api/v1/admin/global-config');
@@ -492,7 +528,7 @@ function useSystemCommandCenterModel() {
 
   useAuthStore(s => s.isAdmin);
 
-  return { overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers };
+  return { overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers, userDetail, userDetailError, loadingUserDetail, openUserDetail, closeUserDetail };
 }
 
 export type SystemCommandCenterModel = ReturnType<typeof useSystemCommandCenterModel>;

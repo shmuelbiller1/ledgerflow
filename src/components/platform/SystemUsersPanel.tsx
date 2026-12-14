@@ -11,7 +11,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel }) {
- const { usersList, usersError, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, startEditingUser, handleSaveUser, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers } = model;
+ const { usersList, usersError, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, startEditingUser, handleSaveUser, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers, userDetail, userDetailError, loadingUserDetail, openUserDetail, closeUserDetail } = model;
 
   /**
    * One row per platform user: who they are, their role, their directory state, and the explicit
@@ -80,6 +80,13 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
       const state = row.accountState || 'active';
       return (
         <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => void openUserDetail(row.uid)}
+            className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[#0047AB]/30 bg-[#0047AB]/5 text-[#0047AB] hover:bg-[#0047AB]/10 transition-all"
+          >
+            Details
+          </button>
           <button
             type="button"
             onClick={() => startEditingUser(row)}
@@ -222,8 +229,119 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                 </div>
               </div>
 
-              {/* Edit User Panel */}
+              {/* B2: canonical per-person detail — identity, grants, workspaces, drift */}
               <div className="xl:col-span-1 space-y-6">
+                {userDetail ? (
+                  <div className="bg-[var(--surface)] border border-[#0047AB] rounded-[32px] p-6 shadow-xl">
+                    <div className="flex items-start justify-between gap-3 mb-4 pb-4 border-b border-[var(--line)]">
+                      <div>
+                        <h2 className="text-xs font-black uppercase tracking-widest text-[#0047AB]">Directory Detail</h2>
+                        <div className="flex flex-col mt-1">
+                          <span className="text-xs font-bold text-slate-700">{userDetail.user.email || 'Unknown Email'}</span>
+                          <span className="text-xs font-mono text-[var(--muted)] break-all">{userDetail.user.uid}</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => closeUserDetail()}
+                        className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    {loadingUserDetail ? (
+                      <p className="text-sm text-[var(--muted)]">Loading directory detail…</p>
+                    ) : userDetailError ? (
+                      <p role="alert" className="text-sm text-rose-700">{userDetailError}</p>
+                    ) : (
+                      <div className="space-y-5 text-xs">
+                        <section>
+                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Identity &amp; role</h3>
+                          <ul className="space-y-1 text-slate-700">
+                            <li>{`Directory state: ${userDetail.user.accountState} · role: ${userDetail.user.role}${userDetail.user.isAdmin ? ' (admin index present)' : ''}`}</li>
+                            <li>{`Registered: ${userDetail.user.createdAt || 'Unknown'} · last updated: ${userDetail.user.updatedAt || 'Unknown'}`}</li>
+                            <li>{`Email verified: ${userDetail.user.auth.emailVerified === null ? 'Unavailable' : userDetail.user.auth.emailVerified ? 'yes' : 'no'} · provider: ${userDetail.user.auth.provider || 'Unavailable'} · MFA: ${userDetail.user.auth.mfaEnrolled === null ? 'Unavailable' : userDetail.user.auth.mfaEnrolled ? 'enrolled' : 'not enrolled'}`}</li>
+                            <li>{`Last sign-in: ${userDetail.user.auth.lastSignInAt || 'Unavailable'}`}</li>
+                            <li>{`Claims vs directory: ${userDetail.identity.claimAdmin === null ? 'no claim' : userDetail.identity.claimAdmin ? 'admin claim' : 'no admin claim'} / directory ${userDetail.identity.directoryAdmin ? 'admin' : 'client'}${userDetail.identity.claimSyncNeeded ? ' · projection needs repair' : ''}${userDetail.identity.needsReview ? ' · needs review' : ''}`}</li>
+                            {userDetail.identity.notes.map(note => <li key={note} className="text-amber-700">{note}</li>)}
+                          </ul>
+                        </section>
+                        <section>
+                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Access grants</h3>
+                          {userDetail.activeGrants.length === 0 ? (
+                            <p className="text-slate-500">No active grant.</p>
+                          ) : (
+                            <ul className="space-y-1 text-slate-700">
+                              {userDetail.activeGrants.map(g => (
+                                <li key={g.id}>
+                                  {`${g.kind}${g.level ? ` (${g.level})` : ''} — ${g.reason}${g.expiresAt ? ` · expires ${g.expiresAt}` : ' · no expiry'}`}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {userDetail.recentGrants.length > userDetail.activeGrants.length ? (
+                            <p className="text-[var(--muted)] mt-1">{userDetail.recentGrants.length} grants in history (including ended).</p>
+                          ) : null}
+                        </section>
+                        <section>
+                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Workspaces &amp; effective access</h3>
+                          {userDetail.workspaces.length === 0 ? (
+                            <p className="text-slate-500">No owned or member workspaces.</p>
+                          ) : (
+                            <ul className="space-y-2 text-slate-700">
+                              {userDetail.workspaces.map(w => (
+                                <li key={w.id} className="border border-[var(--line)] rounded-lg p-2">
+                                  <div className="font-bold">{`${w.name} (${w.relationship})`}</div>
+                                  <div>
+                                    {`plan meter: ${w.entitlement.effectivePlan} from ${w.entitlement.planSource}${w.entitlement.tester ? ' · tester' : ''}${w.entitlement.suspended ? ' · suspended' : ''}${w.billingBypassed ? ' · billing bypassed by grant' : ''}`}
+                                  </div>
+                                  <div className="text-[var(--muted)]">
+                                    {`subscription: ${w.subscription.subscriptionStatus || 'none'}${w.subscription.paymentStatus ? ` / ${w.subscription.paymentStatus}` : ''}${w.planBeforeGrant ? ` · plan before grant: ${w.planBeforeGrant}` : ''}`}
+                                  </div>
+                                  {w.entitlement.discrepancies.length > 0 ? (
+                                    <ul className="mt-1 text-amber-700">
+                                      {w.entitlement.discrepancies.map(d => <li key={d}>{d}</li>)}
+                                    </ul>
+                                  ) : null}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </section>
+                        <section>
+                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Source disagreements</h3>
+                          {userDetail.drift.length === 0 ? (
+                            <p className="text-emerald-700">All sources agree.</p>
+                          ) : (
+                            <ul className="space-y-1 text-amber-700">
+                              {userDetail.drift.map(d => (
+                                <li key={`${d.code}-${d.workspaceId || ''}`}>{`${d.message} (${d.code})`}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </section>
+                        <div className="flex gap-2 pt-2 border-t border-[var(--line)]">
+                          <button
+                            type="button"
+                            onClick={() => startEditingUser({ uid: userDetail.user.uid, email: userDetail.user.email || '', role: userDetail.user.role })}
+                            className="flex-1 px-3 py-2 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-slate-600 hover:bg-[var(--ink)] transition-all"
+                          >
+                            Edit role
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => closeUserDetail()}
+                            className="flex-1 px-3 py-2 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
+                          >
+                            Close
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+
+                {/* Edit User Panel */}
                 <div className={cn(
                   "bg-[var(--surface)] border rounded-[32px] p-6 transition-all duration-300 shadow-xl",
                   editingUser ? "border-[#0047AB] ring-4 ring-[#0047AB]/5" : "border-[var(--line)] opacity-50 pointer-events-none grayscale"
