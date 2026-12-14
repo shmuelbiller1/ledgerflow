@@ -221,14 +221,6 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values);
   }
 
-  let attachments;
-  try {
-    const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
-    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: letterLang || docLang, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
-    attachments = [{ filename: `invoice_${String(invoice.number || input.invoiceId)}.pdf`, content: pdf, contentType: 'application/pdf' }];
-  } catch {
-    attachments = undefined;
-  }
 
   const paper = againstPreference(customer);
   const logBase = {
@@ -256,6 +248,17 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     tx.set(claimRef, { id: claimRef.id, ...logBase, event: 'pending', attempt, timestamp: new Date().toISOString() });
     return `${claimRef.id}-${attempt}`;
   }) : undefined;
+  // Claim/hash refusals must precede PDF issuance: takeCopyMark persists the
+  // original mark and would otherwise mutate the snapshot we just checked.
+  let attachments;
+  try {
+    const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
+    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: letterLang || docLang, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
+    attachments = [{ filename: `invoice_${String(invoice.number || input.invoiceId)}.pdf`, content: pdf, contentType: 'application/pdf' }];
+  } catch {
+    attachments = undefined;
+  }
+
   let result;
   try {
     result = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments, ...(providerKey ? { idempotencyKey: providerKey } : {}) });

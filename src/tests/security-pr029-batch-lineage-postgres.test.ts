@@ -68,9 +68,12 @@ describePostgresEs256('PR-029 persisted batch lineage authority', 'pr029pg', [
       assert.equal(rewrite.status, 400, rewrite.text);
       assert.deepEqual(await f.snapshot(), before, 'the original source-linked line guard remains effective');
       // Document-linked review flags are intentionally allowed; this is not a blanket edit ban.
-      const allowed = await f.batch(door, [{ id: f.original.id, data: { isReviewed: true } }, { id: f.manualId, data: { description: 'Permitted note' } }], f.key);
+      const allowed = await f.batch(door, [{ id: f.original.id, data: { isReviewed: true } }, { id: f.manualId, data: { description: 'Permitted description', notes: 'Permitted note' } }], f.key);
       assert.equal(allowed.status, 200, allowed.text);
       assert.equal((await f.reader.query('SELECT data FROM public.transactions WHERE id=$1', [f.original.id])).rows[0].data.isReviewed, true);
+      const manual = (await f.reader.query('SELECT data FROM public.transactions WHERE id=$1', [f.manualId])).rows[0].data;
+      assert.equal(manual.description, 'Permitted description');
+      assert.equal(manual.notes, 'Permitted note');
       assert.equal(await f.net(), 50000);
       // The document still finds its original accrual. A no-amount-change edit cannot double AR.
       const edit = await f.call('POST', '/api/v1/commands/invoice.update', f.tokens.bookkeeperA, { workspaceId: f.wsA, input: { id: f.id, data: { description: 'Ordinary invoice edit' } } });

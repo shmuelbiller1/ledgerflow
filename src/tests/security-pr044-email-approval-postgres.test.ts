@@ -1,11 +1,12 @@
 /** PR-044 re-audit: real sign-in/HTTP/PG, with only the external mail transport replaced. */
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { afterEach, it, type TestContext } from 'node:test';
 import pg from 'pg';
 import { describePostgresEs256 } from './helpers/es256LiveHarness';
 import { makeApiKey } from './helpers/secHarness';
 import { API_KEY_SCOPE_IDS } from '../lib/apiScopes';
+import { pdfText } from './helpers/pdfText';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 import { setMailTransportForTests, type MailMessage } from '../server/services/mailer';
 import { emailInvoice } from '../server/services/documentEmailService';
@@ -34,7 +35,7 @@ describePostgresEs256('PR-044 email authority re-audit (HTTP/PostgreSQL)', 'pr04
     };
     const send = (token?: string, extra = {}) => f.call('POST', `/api/v1/workspaces/${f.wsA}/emails/invoices/${id}`, token, { template: 'invoice', ...extra });
     const stored = async () => (await reader.query('SELECT data FROM public.invoices WHERE id=$1', [id])).rows[0].data;
-    return { ...f, id, mails, snapshot, send, stored };
+    return { ...f, id, mails, snapshot, send, stored, reader };
   }
   it('the preparer cannot approve by email; wrong role, workspace and unsigned requests leave both books and provider untouched', async t => {
     const f = await setup(t);
@@ -93,6 +94,51 @@ describePostgresEs256('PR-044 email authority re-audit (HTTP/PostgreSQL)', 'pr04
     assert.equal(f.mails.length, 1);
     assert.equal((await f.stored()).approval.decidedBy, f.uids.ownerA, 'the job never signs an approval');
   });
+  it('Israeli dunning checks the claim and concurrent edits before taking an original; successful delivery carries ORIGINAL then TRUE COPY', async t => {
+    const f = await setup(t);
+    await f.db.doc(`invoices/${f.id}`).update({ dueDate: new Date(Date.now() - 8 * 86_400_000).toISOString().slice(0, 10) });
+    await f.db.doc(`workspaces/${f.wsA}`).update({ timezone: 'UTC', taxProfiles: { books: { place: { country: 'IL' } } },
+      approvalDelegates: [{ from: f.uids.ownerA, to: f.uids.bookkeeperA, until: '2999-12-31' }] });
+    const claimId = `dunning-${createHash('sha256').update(JSON.stringify([f.wsA, f.id, 1])).digest('hex')}`;
+    const claim = f.db.doc(`emailEvents/${claimId}`);
+    await claim.set({ workspaceId: f.wsA, invoiceId: f.id, event: 'pending', attempt: 1 });
+    const before = await f.snapshot();
+    const claimed = await f.send(f.tokens.bookkeeperA, { template: 'dunning', language: 'en' });
+    assert.equal(claimed.status, 409, claimed.text);
+    assert.equal(f.mails.length, 0);
+    assert.deepEqual(await f.snapshot(), before, 'a refused claim cannot consume originalIssuedAt');
+    await claim.delete();
+    // A genuine independent connection changes the invoice just before the
+    // service's first transaction; retain the production claim/hash check.
+    const originalRun = f.db.runTransaction.bind(f.db);
+    let changed = false;
+    f.db.runTransaction = async (work, options) => {
+      if (!changed) {
+        changed = true;
+        await f.reader.query(`UPDATE public.invoices SET data = jsonb_set(data, '{description}', '"changed independently"'::jsonb) WHERE id=$1`, [f.id]);
+      }
+      return originalRun(work, options);
+    };
+    try {
+      const stale = await f.send(f.tokens.bookkeeperA, { template: 'dunning', language: 'en' });
+      assert.equal(stale.status, 409, stale.text);
+      assert.match(stale.text, /no longer eligible/);
+      assert.equal((await f.stored()).originalIssuedAt, undefined);
+      assert.equal((await claim.get()).exists, false);
+      assert.equal(f.mails.length, 0);
+    } finally { f.db.runTransaction = originalRun; }
+    const sent = await f.send(f.tokens.bookkeeperA, { template: 'dunning', language: 'en' });
+    assert.equal(sent.status, 200, sent.text);
+    assert.equal(f.mails.length, 1);
+    assert.match(pdfText(f.mails[0].attachments![0].content as Buffer).replace(/\s+/g, ' '), /ORIGINAL/);
+    assert.ok((await f.stored()).originalIssuedAt);
+    assert.equal((await f.stored()).approval.decidedBy, f.uids.bookkeeperA);
+    const copy = await f.send(f.tokens.bookkeeperA);
+    assert.equal(copy.status, 200, copy.text);
+    assert.equal(f.mails.length, 2);
+    assert.match(pdfText(f.mails[1].attachments![0].content as Buffer).replace(/\s+/g, ' '), /TRUE COPY/);
+  });
+
   it('sandbox effect capture refuses invoice mail before provider or live writes', async t => {
     const f = await setup(t);
     const before = await f.snapshot();

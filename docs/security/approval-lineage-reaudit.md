@@ -36,14 +36,18 @@ Fix: compute approver eligibility once with the existing `approvesInPlace` /
 held scheduled sends at the shared send owner. The job can still send genuinely
 approved invoices and does not replace their approving identity.
 
-`security-pr044-email-approval-postgres.test.ts`: **4 cases** via production
-Express/ES256 and migrated PG, replacing only the external mail transport:
+`security-pr044-email-approval-postgres.test.ts`: **5 cases** against migrated PG, replacing only the external mail transport.
+Three cases use production Express/ES256 (original refusals/owner positive,
+delegation, and Israeli dunning); the scheduled and sandbox cases call the
+production service directly and do not establish HTTP/authentication behavior:
 - preparer, all-issued-scope workspace key, viewer, bookkeeper, foreign owner,
   unsigned and forged system-field refusals; owner send positive;
 - expired delegate, live self-preparing delegate refusals; valid different-person
   delegate send positive, stored decidedBy;
 - held job refusal and approved job positive;
-- scoped sandbox effect capture refusal, before provider or live persistence.
+- scoped sandbox effect capture refusal, before provider or live persistence;
+- Israeli dunning claim/concurrent-edit refusals leave the original mark unset;
+  successful delegated HTTP delivery carries an ORIGINAL PDF, then TRUE COPY.
 
 API-key403 here is a **scope-only** refusal: issued scopes do not include the
 route's required `write:workspaces`. No ownership/approval execution is claimed
@@ -75,13 +79,15 @@ line reallocations remain governed by their existing checks. No UI caller was
 found sending metadata in a batch; deliberate integrations doing so now receive
 an explicit400 and must use supported annotation fields.
 
-`security-pr029-batch-lineage-postgres.test.ts`: **3 cases**, real ES256 HTTP/PG:
+`security-pr029-batch-lineage-postgres.test.ts`: **3 cases** with real PG: two exercise command/legacy production HTTP with
+ES256 and keys; the third calls the service directly (no HTTP/auth claim):
 - command and legacy: session and valid `write:transactions` key refusals for
   empty/null/retyped metadata, whole-batch rollback of an accompanying note,
   and forged manual invoice-reversal lineage;
 - wrong role, foreign member/envelope and unsigned403/403/401 controls;
 - original source-posting line rewrite still refused;
-- same scoped key can set the linked entry's review flag and a manual note;
+- same scoped key can set the linked entry's review flag and save both a manual
+  description and `notes`; independent SQL asserts all three persisted fields;
 - subsequent ordinary invoice edit keeps invoice-attributed A/R at50000 book
   minor, not100000; independent SQL includes originals and reversing journals;
 - direct service refuses metadata too, not only transport checks.
@@ -114,10 +120,10 @@ before claiming scoped-key admission. Neither fixture result is security evidenc
 
 ## Checks / independent audit
 
-- New7 + existing batch/delegation neighbors: **19 PASS each USD/JPY/KWD**, Auckland,
-  zero skips. Wider initial batch: **46 PASS** (emails, dunning/schedule, persisted
-  credit/dunning concurrency, command/batch and delegation); final7 retain same
-  total and add key positives/refusals and the original line guard.
+- Final new8 + batch/delegation/copy-mark neighbors: **23 PASS each USD/JPY/KWD**,
+  Auckland, zero skips. Final wider batch: **63 PASS** including emails,
+  dunning/schedules, persisted credit/dunning concurrency, command/batch,
+  delegation, SEC-2e ownership and original/copy marks.
 - Inventory + untested ratchet **19 PASS**; only14 related-test navigation lists
   refreshed, with policies/source pins/fingerprints/manual coverage asserted
   unchanged. No manual certification was promoted. RLS suite PASS.
@@ -130,3 +136,22 @@ before claiming scoped-key admission. Neither fixture result is security evidenc
   job behavior, forbidden metadata transport/internal calls, source-document
   repost lookup and SQL/no-provider-effect controls. Neither author tests nor
   discovery indexing are independent certification of all SEC-1/SEC-2.
+
+## Review correction: original-mark side effect before dunning refusal
+
+CodeRabbit's finding4916772902 reproduced against reviewed head4c24be5e: a
+pending claim refusal leaves `originalIssuedAt` written despite no provider call.
+`takeCopyMark` ran before the dunning claim/hash transaction; its own mark changed
+the snapshot and could make a first unmarked send refuse itself too. The final
+real-PG test fails on that head with a snapshot diff showing the new original
+mark. Move the existing PDF/mark block after the claim/hash transaction, still
+before `sendMail`. No copy-mark algorithm, tax arithmetic or provider retry
+policy changed. The same test injects an independent SQL edit before the first
+transaction, preserves the hash refusal with no mark/claim/provider call, then
+verifies real attached ORIGINAL and TRUE COPY text on successful delivery.
+This does not solve or claim original delivery under ambiguous provider failure;
+existing durable-claim reconciliation remains the recovery authority.
+
+Review comments4916772870/4916772887 also correctly requested precise evidence:
+HTTP versus direct-service scopes are now explicit; persisted manual `notes`
+and description assertions were added rather than claiming an untested field.

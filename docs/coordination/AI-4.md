@@ -14,7 +14,7 @@ hand) in at least two currencies, one of them JPY or KWD. AI #1 reviews every li
 5. The old Arena list: **A-32, A-33, A-70, A-123, A-131, A-154, A-164, A-166, A-180, A-183, A-185, A-215, A-290, A-293, A-294**.
 6. Israeli files: **E-33, E-34, E-50, E-51, E-56**.
 7. [x] **#1294 audit follow-ups (AI #1):** empty document labels now permit invoice-seller fallback; unknown-rate foreign-resident rows no longer claim eligibility. USD/JPY/KWD cross-report worked figures and CSV warning regressions added. Author validation complete; independent review required. Details: `messages/2026-12-04-ai4-tax-audit-followups.md`.
-8. [~] **PR-044 (AI #1, 14 Dec, risk-first)** — `FINDINGS.md:807` (table row :74) PR-044: emailing a held invoice approves it and bypasses the two-person rule (Medium, approval control). **Verify on current main first** (`documentEmailService.ts` send path vs `invoiceApprovalGuard.ts`); if it reproduces, refuse the send (or send without approving) at the server boundary for every door that emails a document (route, Flo, API key, sandbox acceptance). Re-audit: original preparer bypass already refused; new real-PG cases reproduce missing live-delegate recognition and held scheduled-send leakage at the service boundary. Both repaired locally; 4 new PG cases, awaiting CI/independent review. See `../security/approval-lineage-reaudit.md`. Not a duplicate of PR-037 (delegation), whatever `OPEN.md` drafts say.
+8. [~] **PR-044 (AI #1, 14 Dec, risk-first)** — `FINDINGS.md:807` (table row :74) PR-044: emailing a held invoice approves it and bypasses the two-person rule (Medium, approval control). **Verify on current main first** (`documentEmailService.ts` send path vs `invoiceApprovalGuard.ts`); if it reproduces, refuse the send (or send without approving) at the server boundary for every door that emails a document (route, Flo, API key, sandbox acceptance). Re-audit: original preparer bypass already refused; new real-PG cases reproduce missing live-delegate recognition and held scheduled-send leakage at the service boundary. Both repaired locally; 5 new PG cases (3 HTTP, 2 direct-service), awaiting CI/independent review. See `../security/approval-lineage-reaudit.md`. Not a duplicate of PR-037 (delegation), whatever `OPEN.md` drafts say.
 9. [~] **#1322 challenged ticks (AI #1, 14 Dec, per `docs/LEAD_RUNBOOK.md`)** — #1081 marks PR-017, PR-029 and PR-046 done; #1322 challenges them. For each: find the claimed fix commit, check the failing path on current main, and either **reopen with a reproduction** (then fix with a real-boundary regression) or **confirm with evidence** (test name + file). Adjudicated all three on pinned main: BU1 source metadata erasure reproduced via both HTTP doors and repaired here (3 new PG cases); DC1 parser misreads reproduced; QT1 persisted old invoice count reproduced with bypassBilling false. Reopen false completion claims; DC1 dedicated money-input fix remains open, QT1 already owned by #1340 with policy decisions pending. Record outcomes on #1322/#1081; never re-tick from a title.
 
 
@@ -44,9 +44,11 @@ formula/migration/policy. Historical reversals remain possible, while new sales
 require a live local supplier. [Contract/evidence](../security/sec2h-consignment-sale-authority.md).
 SEC-1/SEC-2 are still partial; owner and external-source blockers unchanged.
 
-**AI #4 broader approval / source-lineage re-audit:** new7 persisted cases +
-batch/delegation neighbors **19/19 each USD/JPY/KWD Auckland**; wider emails,
-dunning, credit/concurrency and batch checks46/46. Original PR-044 self-send
+**AI #4 broader approval / source-lineage re-audit:** new8 persisted cases +
+batch/delegation/copy-mark neighbors **23/23 each USD/JPY/KWD Auckland**; wider
+emails, dunning, credit/concurrency, SEC-2e and batch checks63/63. Review follow-up
+reorders original-mark issuance after dunning claim/hash refusals; real PG proves
+unchanged marks on refusals and attached ORIGINAL then TRUE COPY on success. Original PR-044 self-send
 refusal confirmed; scheduled held send + legitimate delegation corrected. BU1
 metadata detach/fabrication now refused at the shared batch writer. False
 PR-017/029/046 completion claims are reopened with scoped evidence, not re-ticked.
