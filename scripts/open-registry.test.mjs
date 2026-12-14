@@ -347,7 +347,7 @@ test('closed GitHub issues are history, not outstanding work', () => {
   }
 });
 
-test('override keys for unlabelled findings are per-location, not truncated titles', () => {
+test('override keys are identities: file+title, never a line number or truncated title', () => {
   // OPEN-047..050 are four unrelated BUG_PATTERNS findings whose titles share the
   // same first 40 characters — one correction key used to close all four (Codex P2).
   const ovPath = path.join(ROOT, 'docs/open-registry-overrides.json');
@@ -359,7 +359,7 @@ test('override keys for unlabelled findings are per-location, not truncated titl
     const target = four[0];
     assert.ok(!target.sourceId, 'these findings are unlabelled');
     const ov = JSON.parse(original.toString('utf8'));
-    ov.overrides = { ...(ov.overrides || {}), [`${target.file}:${target.line}`]: { status: 'done', evidence: 'fixture override' } };
+    ov.overrides = { ...(ov.overrides || {}), [`${target.file}:${target.title}`]: { status: 'done', evidence: 'fixture override' } };
     fs.writeFileSync(ovPath, JSON.stringify(ov, null, 2) + '\n');
     const after = buildRegistry().items;
     const byId = new Map(after.map(i => [i.openId, i]));
@@ -370,5 +370,100 @@ test('override keys for unlabelled findings are per-location, not truncated titl
     }
   } finally {
     fs.writeFileSync(ovPath, original);
+  }
+});
+
+test('OPEN IDs survive a line shift: identity is file+title, not a line number', () => {
+  const src = path.join(ROOT, 'docs/TRACKER.md');
+  const orig = fs.readFileSync(src, 'utf8');
+  try {
+    const before = buildRegistry();
+    const target = before.items.find(i => i.file === 'docs/TRACKER.md' && !i.sourceId && i.status !== 'duplicate');
+    assert.ok(target, 'TRACKER has an unlabelled row');
+    assert.ok(target.openId, 'it has an ID');
+    // Insert a line above everything: every line number in the file moves.
+    fs.writeFileSync(src, '<!-- id-shift-fixture -->\n' + orig);
+    const after = buildRegistry();
+    const same = after.items.find(i => i.openId === target.openId);
+    assert.ok(same, `${target.openId} must still exist after the shift`);
+    assert.equal(same.title, target.title, 'the same finding keeps its ID');
+    assert.equal(same.file, 'docs/TRACKER.md');
+  } finally {
+    fs.writeFileSync(src, orig);
+  }
+});
+
+test('an override cannot be re-targeted by inserting a line above its row', () => {
+  const ovPath = path.join(ROOT, 'docs/open-registry-overrides.json');
+  const src = path.join(ROOT, 'docs/BUG_PATTERNS.md');
+  const ovOrig = fs.readFileSync(ovPath);
+  const srcOrig = fs.readFileSync(src);
+  try {
+    const base = buildRegistry();
+    const target = base.items.find(i => i.file === 'docs/BUG_PATTERNS.md' && !i.sourceId && i.status === 'open');
+    const sibling = base.items.find(i => i.file === 'docs/BUG_PATTERNS.md' && !i.sourceId && i.status === 'open' && i.title !== target.title);
+    assert.ok(target && sibling, 'two open unlabelled BUG_PATTERNS rows');
+    const ov = JSON.parse(ovOrig.toString('utf8'));
+    ov.overrides = { ...(ov.overrides || {}), [`${target.file}:${target.title}`]: { status: 'done', evidence: 'fixture override' } };
+    fs.writeFileSync(ovPath, JSON.stringify(ov, null, 2) + '\n');
+    // Codex repro: a new line above the list shifts every document line.
+    fs.writeFileSync(src, '<!-- override-shift-fixture -->\n' + srcOrig);
+    const after = buildRegistry().items;
+    const byTitle = new Map(after.map(i => [i.file + '|' + i.title, i]));
+    assert.equal(byTitle.get(`${target.file}|${target.title}`).status, 'done', 'the addressed row takes the override');
+    assert.notEqual(byTitle.get(`${sibling.file}|${sibling.title}`).status, 'done', 'the shifted sibling must not inherit it');
+  } finally {
+    fs.writeFileSync(ovPath, ovOrig);
+    fs.writeFileSync(src, srcOrig);
+  }
+});
+
+test('frozen audit history is read, visible, and never live open', () => {
+  const { items, unmergedSameId } = buildRegistry();
+  const frozen = items.filter(i => i.kind === 'audit-frozen');
+  assert.ok(frozen.length > 500, `expected the old audits to be read, got ${frozen.length}`);
+  assert.ok(new Set(frozen.map(i => i.file)).size > 40, `expected many audit files, got ${new Set(frozen.map(i => i.file)).size}`);
+  // Never in the live open/done headline sets.
+  const live = items.filter(i => i.kind !== 'audit-frozen');
+  const open = live.filter(i => !['done', 'duplicate', 'decided'].includes(i.status));
+  for (const f of frozen) assert.ok(!open.includes(f), 'a frozen row is never live open');
+  assert.ok(frozen.every(i => i.status !== 'duplicate'), 'frozen rows never merge into live clusters');
+  // Structured markers map; prose states become needs-verification with verbatim evidence.
+  assert.ok(frozen.some(i => i.check === 'x' && i.status === 'done'), 'stated-done audit rows are done');
+  const unstated = frozen.find(i => i.unstatedStatus);
+  assert.ok(unstated, 'some audits state no structured status');
+  assert.equal(unstated.status, 'needs-verification');
+  assert.ok(unstated.evidence.includes('audit recorded no structured status'), 'the audit wording is kept in evidence');
+  // Unreconciled same-ID pairs are reported, not merged by guess.
+  assert.ok(unmergedSameId['N-12'], 'AI-12 independently numbered N-12 stays separate and is reported');
+  const md = renderOpenMd(buildRegistry());
+  assert.ok(md.includes('## Frozen audit history'), 'the frozen section renders');
+  assert.ok(md.includes('The headline decomposed'), 'the Counts headline decomposition renders');
+});
+
+test('code checks: a drifted code fingerprint flips open rows to needs-verification', () => {
+  const ckPath = path.join(ROOT, 'docs/open-registry-code-checks.json');
+  const orig = fs.existsSync(ckPath) ? fs.readFileSync(ckPath) : null;
+  try {
+    const base = buildRegistry();
+    const target = base.items.find(i =>
+      i.filePath && /:\d+/.test(i.filePath) && i.status === 'open' && !i.sourceId && i.kind === 'bugpatterns');
+    assert.ok(target, 'an open BUG_PATTERNS row with a code location');
+    const key = `${target.file}:${target.title}`;
+    const fp = target.filePath.split(':')[0];
+    const lineNo = Number(target.filePath.match(/:(\d+)/)[1]);
+    const fixture = { [key]: { file: fp, line: lineNo, snippet: '___deliberately wrong fingerprint___', at: '2026-01-01T00:00:00.000Z' } };
+    fs.writeFileSync(ckPath, JSON.stringify(fixture, null, 2) + '\n');
+    const after = buildRegistry().items.find(i => i.openId === target.openId);
+    assert.equal(after.status, 'needs-verification', 'drifted code location needs a human re-check');
+    assert.ok(after.evidence.includes('code check FAILED'), `drift named in evidence: ${after.evidence}`);
+    // A matching fingerprint leaves the row alone.
+    const line = fs.readFileSync(path.join(ROOT, fp), 'utf8').split('\n')[lineNo - 1].trim();
+    fs.writeFileSync(ckPath, JSON.stringify({ [key]: { file: fp, line: lineNo, snippet: line, at: '2026-01-01T00:00:00.000Z' } }, null, 2) + '\n');
+    const ok = buildRegistry().items.find(i => i.openId === target.openId);
+    assert.equal(ok.status, 'open', 'matching fingerprint keeps the row open');
+  } finally {
+    if (orig !== null) fs.writeFileSync(ckPath, orig);
+    else if (fs.existsSync(ckPath)) fs.unlinkSync(ckPath);
   }
 });

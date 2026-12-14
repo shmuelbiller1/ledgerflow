@@ -65,6 +65,7 @@ const GITHUB_PATH = path.join(ROOT, 'docs/open-registry-github.json');
 // Stable OPEN-### IDs: key -> id, persisted so adding or re-grading one finding never
 // renumbers the rest (Codex P2: one new checkbox shifted all 1,354 IDs).
 const IDS_PATH = path.join(ROOT, 'docs/open-registry-ids.json');
+const CODE_CHECKS_PATH = path.join(ROOT, 'docs/open-registry-code-checks.json');
 
 const SOURCES = [
   { file: 'docs/TRACKER.md', kind: 'tracker', owner: 'AI #1' },
@@ -85,12 +86,20 @@ const AI_SOURCES = fs.existsSync(path.join(ROOT, 'docs/coordination'))
       })
   : [];
 
-const AUDIT_FROZEN = fs.existsSync(path.join(ROOT, 'audit'))
-  ? fs.readdirSync(path.join(ROOT, 'audit'))
-      .filter(f => /FINAL_ACCURATE_LIST|FINAL_ACCURATE_STATUS/.test(f) && f.endsWith('.md'))
-      .sort()
-      .map(f => ({ file: `audit/${f}`, kind: 'audit-frozen', owner: 'AI #1' }))
-  : [];
+// Every audit snapshot under audit/ (recursively) is frozen history: read them all
+// so findings that exist only in an old audit are visible (owner, 13 Dec — the old
+// flat FINAL_* filter left ~66 files / ~900 findings unread).
+function walkMarkdown(dir) {
+  const out = [];
+  if (!fs.existsSync(path.join(ROOT, dir))) return out;
+  for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    const rel = `${dir}/${e.name}`;
+    if (e.isDirectory()) out.push(...walkMarkdown(rel));
+    else if (e.name.endsWith('.md')) out.push(rel);
+  }
+  return out;
+}
+export const AUDIT_FROZEN = walkMarkdown('audit').map(f => ({ file: f, kind: 'audit-frozen', owner: 'AI #1' }));
 
 // ---------- helpers ----------
 
@@ -306,6 +315,97 @@ function parseCheckboxes(file, text, kind, owner) {
   return items;
 }
 
+// Structured status cell → registry check marker. ONLY explicit markers or exact
+// controlled words count; everything else is "the audit states no structured status"
+// (needs-verification) with the raw cell preserved in evidence — never a wording guess.
+export function auditStatusCell(cell) {
+  const c = String(cell || '').trim().replace(/`/g, '');
+  const m = c.match(/^\[([ x~P])\]/);
+  if (m) return { check: { 'x': 'x', ' ': ' ', '~': '~', 'P': 'p' }[m[1]], stated: true };
+  if (/^(done|fixed|verified)$/i.test(c)) return { check: 'x', stated: true };
+  if (/^(open|unverified|not verified)$/i.test(c)) return { check: ' ', stated: true };
+  if (/^(in progress|in-progress)$/i.test(c)) return { check: '~', stated: true };
+  if (/^deferred$/i.test(c)) return { check: 'p', stated: true };
+  return { check: ' ', stated: false };
+}
+
+// Audit snapshots are mostly tables (Item/Status/…, Issue/Verified state/…). A row is
+// a finding when its table has a status/state column and its first cell looks like a
+// finding (bold title, source ID, #number). Gate/check/command/field tables
+// (Gate|Result, Check|Result, Field|Value) fail both tests and stay out.
+export function parseAuditTables(file, text, kind, owner) {
+  const items = [];
+  const lines = text.split('\n');
+  let section = '';
+  let inTable = false;
+  let statusCol = -1;
+  let firstColIsFinding = false;
+  let titleCol = 0; // column holding the finding text ("#" is a row number, not a title)
+  const isSep = cells => cells.length > 0 && cells.every(c => /^(-+|:?-+:?)$/.test(c));
+  const looksLikeFinding = s =>
+    /^(\*\*|\[|[A-Z]{1,4}-\d|#\d|PR-\d)/.test(s) &&
+    !/^(item|id|field|finding|title|gate|check|step|file|command|probe|artifact|kind|what|thing|source|value)\b/i.test(s);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const h = line.match(/^#{1,3}\s+(.*)/);
+    if (h) { section = h[1].trim(); inTable = false; statusCol = -1; continue; }
+    if (!line.startsWith('|')) { inTable = false; statusCol = -1; continue; }
+    const cells = line.slice(1).split('|').map(s => s.trim());
+    const body = cells[cells.length - 1] === '' ? cells.slice(0, -1) : cells;
+    if (!inTable) {
+      const next = (lines[i + 1] || '').trim();
+      if (!next.startsWith('|')) continue;
+      const nextCells = next.slice(1).split('|').map(s => s.trim());
+      if (nextCells[nextCells.length - 1] === '') nextCells.pop();
+      if (!isSep(nextCells)) continue;
+      const hdr = body.map(s => s.replace(/`/g, '').toLowerCase());
+      statusCol = hdr.findIndex(s => /^(status|state|tracked|current state|open\/closed)$/.test(s) || /state|status|tracked/.test(s));
+      firstColIsFinding = /^(id|issue|item|finding|title|#)/.test(hdr[0] || '');
+      titleCol = hdr.findIndex(s => /^(finding|issue|item|title|bug|problem|summary)/.test(s));
+      if (titleCol < 0) titleCol = 0;
+      inTable = true;
+      continue;
+    }
+    if (isSep(body)) continue;
+    const c0 = (body[titleCol] != null && body[titleCol] !== '') ? body[titleCol] : body[0];
+    if (statusCol === -1) {
+      // No status column: only trust tables whose first column is an ID/Issue/Item/
+      // Finding header (Finding ID(s)|Severity|…, Item|Verified finding|…) — gate,
+      // check and Field|Value tables fail that and stay out. Rows count as unstated.
+      if (!firstColIsFinding) continue;
+      if (!c0 || !c0.trim()) continue;
+    } else {
+      if (statusCol >= body.length) continue;
+      if (!firstColIsFinding && !looksLikeFinding(c0)) continue;
+      if (firstColIsFinding && !looksLikeFinding(c0)) continue;
+    }
+    const st = statusCol === -1 || statusCol >= body.length
+      ? { check: ' ', stated: false }
+      : auditStatusCell(body[statusCol]);
+    let title = c0.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 220);
+    // A row-number cell ("1", "#3") is not a title: take the next cell's text.
+    if (!title || /^[#\d.\s]+$/.test(title)) {
+      const altSrc = body[titleCol === 0 ? 1 : titleCol] || body[1] || '';
+      const alt = altSrc.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 220);
+      if (alt && !/^[#\d.\s]+$/.test(alt)) title = alt;
+    }
+    if (!title) continue;
+    const all = body.join(' ');
+    const fm = all.match(/[\w/.-]+\.(?:ts|tsx|js|mjs|sql|py):\d+(?:-\d+)?/);
+    items.push({
+      file, line: i + 1, kind, owner, section,
+      check: st.check,
+      unstatedStatus: !st.stated,
+      title,
+      raw: all.replace(/\s+/g, ' ').slice(0, 600),
+      sourceId: extractSourceId(c0),
+      prRefs: [...all.matchAll(/#(\d{3,4})\b/g)].map(x => x[1]),
+      filePath: fm ? fm[0] : null,
+    });
+  }
+  return items;
+}
+
 function parseFindings(text) {
   const items = [];
   const lines = text.split('\n');
@@ -429,8 +529,12 @@ export function scanSources(root = ROOT) {
   for (const s of AUDIT_FROZEN) {
     const text = read(s.file);
     if (!text) continue;
-    const items = parseCheckboxes(s.file, text, s.kind, s.owner);
-    // Frozen snapshots: only keep open items, mark as history
+    // Frozen snapshots: checkbox rows AND table rows (Item|Status, Issue|Verified
+    // state, …) — every audit finding becomes a visible history row, never live truth.
+    const items = [
+      ...parseCheckboxes(s.file, text, s.kind, s.owner),
+      ...parseAuditTables(s.file, text, s.kind, s.owner),
+    ];
     for (const it of items) it.frozen = true;
     all.push(...items);
   }
@@ -449,6 +553,7 @@ export function findDuplicates(items, mergeIds = null) {
   // never merge (owner P1, 13 Dec — PR-044 was folded into PR-037 this way).
   const bySite = new Map();
   for (const it of items) {
+    if (it.kind === 'audit-frozen') continue; // history never merges with live truth
     if (it.filePath && /:\d+/.test(it.filePath)) {
       const key = it.filePath;
       if (!bySite.has(key)) bySite.set(key, []);
@@ -466,7 +571,7 @@ export function findDuplicates(items, mergeIds = null) {
   // are computed there. No title-similarity merging: wording guesses are banned.
   const bySourceId = new Map();
   for (const it of items) {
-    if (used.has(it) || !it.sourceId) continue;
+    if (used.has(it) || it.kind === 'audit-frozen' || !it.sourceId) continue;
     if (!/^[A-Z]{1,4}\d?-[A-Z]?\d/.test(it.sourceId)) continue;
     if (!bySourceId.has(it.sourceId)) bySourceId.set(it.sourceId, []);
     bySourceId.get(it.sourceId).push(it);
@@ -487,27 +592,54 @@ export function findDuplicates(items, mergeIds = null) {
   return groups;
 }
 
-function verifyItem(item) {
-  // Returns {status, note}
+// Code verification ("checked against the code"): every row that cites a code location
+// gets a recorded fingerprint of that line in docs/open-registry-code-checks.json.
+// Later runs compare the live file to the fingerprint: when the cited code changed,
+// the row flips to needs-verification with the drift in its evidence — an open item
+// may already be fixed, and a done item's claim may no longer hold. Nothing is
+// auto-closed or auto-reopened; the flag asks a human to re-check, and
+// `--recheck-code` re-records fingerprints after that re-check.
+function verifyItem(item, codeChecks = null, key = null, recheckCode = false) {
+  // Returns {status, note, checkEntry?, codeDrift?}
+  let checkEntry;
+  let codeDrift;
   if (item.filePath) {
     const fp = item.filePath.split(':')[0];
     const exists = fs.existsSync(path.join(ROOT, fp));
     if (!exists) return { status: 'needs-verification', note: `code file ${fp} not found — moved or deleted, verify by hand` };
-    // For BUG_PATTERNS, check the line still exists (file may have shifted)
-    const lineMatch = item.filePath.match(/:(\d+)\s*$/);
+    // Start line of a range (file:12-40) or a plain file:line citation.
+    const lineMatch = item.filePath.match(/:(\d+)\s*$/) || item.filePath.match(/:(\d+)/);
     const lineNum = lineMatch ? Number(lineMatch[1]) : 0;
     if (lineNum > 0) {
+      let snippet = null;
       try {
         const content = fs.readFileSync(path.join(ROOT, fp), 'utf8').split('\n');
         if (lineNum > content.length) return { status: 'needs-verification', note: `${fp}:${lineNum} beyond EOF (${content.length} lines) — file shrank, verify` };
-      } catch { /* ignore */ }
+        snippet = (content[lineNum - 1] ?? '').trim();
+      } catch { /* unreadable — no fingerprint possible */ }
+      if (key && snippet !== null) {
+        const stored = codeChecks ? codeChecks[key] : null;
+        if (recheckCode || !stored) {
+          checkEntry = { file: fp, line: lineNum, snippet, at: new Date().toISOString() };
+        } else if (stored.file !== fp || stored.snippet !== snippet) {
+          codeDrift = `code check FAILED: ${fp}:${lineNum} changed since ${String(stored.at).slice(0, 10)} — the cited code moved; re-verify (it may already be fixed)`;
+          checkEntry = stored; // keep the old fingerprint so the flag persists
+        } else {
+          checkEntry = stored; // matches — carry forward unchanged
+        }
+      }
     }
   }
-  if (item.check === 'x') return { status: 'done', note: 'ticked in source' };
-  if (item.check === '~') return { status: 'in-progress', note: 'partially done in source' };
-  if (item.check === 'p') return { status: 'parked', note: 'parked [P] in source — deferred, kept in the backlog' };
-  if (item.githubClosed) return { status: 'done', note: 'GitHub issue closed' };
-  return { status: 'open', note: 'still open in source' };
+  const result = {};
+  if (item.check === 'x') Object.assign(result, { status: 'done', note: 'ticked in source' });
+  else if (item.check === '~') Object.assign(result, { status: 'in-progress', note: 'partially done in source' });
+  else if (item.check === 'p') Object.assign(result, { status: 'parked', note: 'parked [P] in source — deferred, kept in the backlog' });
+  else if (item.unstatedStatus) Object.assign(result, { status: 'needs-verification', note: 'audit snapshot states no structured status — verify against the live source or code' });
+  else if (item.githubClosed) Object.assign(result, { status: 'done', note: 'GitHub issue closed' });
+  else Object.assign(result, { status: 'open', note: 'still open in source' });
+  if (codeDrift) result.codeDrift = codeDrift;
+  if (checkEntry) result.checkEntry = checkEntry;
+  return result;
 }
 
 function loadOverrides() {
@@ -547,7 +679,7 @@ function loadGithubRefs() {
   try { return JSON.parse(fs.readFileSync(GITHUB_PATH, 'utf8')).refs || {}; } catch { return {}; }
 }
 
-export function buildRegistry() {
+export function buildRegistry({ recheckCode = false } = {}) {
   const raw = scanSources();
   const overrides = loadOverrides();
   const ov = overrides.overrides || {};
@@ -557,6 +689,9 @@ export function buildRegistry() {
   // that genuinely share each ID; anything unmapped merges only within one file.
   const mergeIds = overrides.mergeIds || {};
   const refs = loadGithubRefs(); // PR/issue states for FOR_YOU verification (checked, not guessed)
+  let codeChecks = {};
+  try { codeChecks = JSON.parse(fs.readFileSync(CODE_CHECKS_PATH, 'utf8')); } catch { /* no fingerprints yet */ }
+  const nextChecks = {};
   const dupGroups = findDuplicates(raw, mergeIds);
 
   // Pass 1: same code site (BUG_PATTERNS double-counts) → first is canonical.
@@ -583,6 +718,7 @@ export function buildRegistry() {
   const idDupOf = new Map(); // item -> canonical item (cross-file merge)
   const idClusters = new Map(); // canonical item -> full cluster
   const idConflict = new Map(); // canonical item -> conflict note
+
   for (const [id, list] of clusters) {
     if (list.length < 2) continue;
     // Cross-file members only when mergeIds names the files that share this ID;
@@ -623,11 +759,15 @@ export function buildRegistry() {
     // override for one silently closed the others. Labelled rows keep file:sourceId;
     // unlabelled rows key on their exact location; only GitHub checkbox rows (line 0)
     // fall back to the title prefix.
-    const key = `${it.file}:${it.sourceId || (it.line > 0 ? it.line : it.title.slice(0, 40))}`;
+    // Identity key, never a line number: when a source gains a line above a finding,
+    // a line-keyed override silently re-targets the wrong row (Codex P2 — TimeTimer
+    // stop/start). Labelled rows key on file:sourceId; unlabelled on file:full title.
+    const key = `${it.file}:${it.sourceId || it.title}`;
     const o = ov[key] || ov[it.sourceId] || {};
     let severity = o.severity || sourceSeverity(it);
     let owner = o.owner || it.owner;
-    const v = verifyItem(it);
+    const v = verifyItem(it, codeChecks, key, recheckCode);
+    if (v.checkEntry) nextChecks[key] = v.checkEntry;
     let status = o.status || (it.kind === 'foryou' ? inferStatus(it, refs) : v.status);
     let evidence = o.evidence || evidenceFor(it);
     if (it.kind === 'foryou' && status === 'done') {
@@ -642,6 +782,18 @@ export function buildRegistry() {
       } else {
         evidence = `${evidence} · PRs verified merged (GitHub cache)`;
       }
+    }
+    // Code fingerprint drift: the cited code changed since it was recorded. Open or
+    // in-progress rows become needs-verification (it may already be fixed); done and
+    // owner/parked rows keep their status but carry the failed check in evidence.
+    if (v.codeDrift) {
+      evidence = `${evidence} · ${v.codeDrift}`;
+      if (!o.status && (status === 'open' || status === 'in-progress')) status = 'needs-verification';
+    }
+    // Frozen audit rows that state no structured status keep the audit's own wording
+    // in evidence — the reader sees exactly what the snapshot recorded.
+    if (it.kind === 'audit-frozen' && it.unstatedStatus) {
+      evidence = `${evidence} · audit recorded no structured status — verbatim: “${String(it.raw || '').slice(0, 180)}”`;
     }
     let duplicateOf = null;
 
@@ -720,37 +872,92 @@ export function buildRegistry() {
     if (Number.isFinite(n) && n > maxSaved) maxSaved = n;
   }
   const reserved = new Set(Object.values(savedIds).map(String));
+  const usedLegacy = new Set(); // legacy keys superseded by their new-format twin
   const claimed = new Set();
   const occurrence = new Map();
   let nextNum = maxSaved + 1;
   const freshIds = {};
   for (const it of enriched) {
+    // Identity = kind:file:sourceId (labelled) or file:full-title (unlabelled).
+    // A line number is not an identity: editing a file above a row must not change
+    // its OPEN ID (owner, 13 Dec — "IDs aren't stable").
     const base = it.sourceId
       ? `${it.kind}:${it.githubIssue ?? it.file}:${it.sourceId}`
-      : `${it.file}:${it.line}:${it.title.slice(0, 40)}`;
+      : `${it.file}:${it.title}`;
     const n = (occurrence.get(base) || 0) + 1;
     occurrence.set(base, n);
     const k = n === 1 ? base : `${base}#${n}`;
     let id = savedIds[k];
+    let legacyKey = null;
+    if (!id && !it.sourceId) {
+      // Saved keys from earlier versions embedded the line number
+      // (file:line:title-prefix). Adopt the row's own legacy key when its line is
+      // unchanged; after an edit, match on file + title-prefix, disambiguating
+      // same-prefix rows by nearest line so a shift cannot steal another row's ID.
+      const t40 = it.title.slice(0, 40);
+      const exact = `${it.file}:${it.line}:${t40}`;
+      if (savedIds[exact]) {
+        id = savedIds[exact]; legacyKey = exact;
+      } else {
+        const rest0 = it.file + ':';
+        const cands = Object.keys(savedIds).filter(sk => {
+          if (!sk.startsWith(rest0)) return false;
+          if (claimed.has(savedIds[sk])) return false;
+          const mm = sk.slice(rest0.length).match(/^(\d+):(.*)$/);
+          return mm && mm[2] === t40;
+        });
+        if (cands.length === 1) { id = savedIds[cands[0]]; legacyKey = cands[0]; }
+        else if (cands.length > 1) {
+          const ranked = cands
+            .map(sk => ({ sk, line: Number(sk.slice(rest0.length).split(':')[0]) }))
+            .filter(x => Number.isFinite(x.line))
+            .sort((a, b) => Math.abs(a.line - it.line) - Math.abs(b.line - it.line));
+          if (ranked.length && (ranked.length === 1 ||
+              Math.abs(ranked[0].line - it.line) < Math.abs(ranked[1].line - it.line))) {
+            id = savedIds[ranked[0].sk]; legacyKey = ranked[0].sk;
+          }
+        }
+      }
+    }
     if (!id || claimed.has(id)) {
       do { id = `OPEN-${String(nextNum).padStart(3, '0')}`; nextNum += 1; } while (claimed.has(id) || reserved.has(id));
     }
     claimed.add(id);
     freshIds[k] = id;
+    if (legacyKey) usedLegacy.add(legacyKey);
     it.openId = id;
   }
-  const idAssignments = { ...savedIds, ...freshIds };
+  const idAssignments = Object.fromEntries([
+    ...Object.entries(savedIds).filter(([sk]) => !usedLegacy.has(sk)),
+    ...Object.entries(freshIds),
+  ]);
 
   // dupGroups hold raw scan rows (no openId) — attach the enriched row IDs so the
   // render never prints "undefined" (owner audit, 13 Dec: OPEN.md:1171).
-  const idByIdentity = new Map(enriched.map(it => [`${it.file}:${it.line}:${it.title}`, it.openId]));
+  const identityOf = it => it.sourceId ? `${it.file}:${it.sourceId}` : `${it.file}:${it.title}`;
+  const idByIdentity = new Map(enriched.map(it => [identityOf(it), it.openId]));
   for (const g of dupGroups) {
     for (const rawIt of g.items) {
-      rawIt.openId = idByIdentity.get(`${rawIt.file}:${rawIt.line}:${rawIt.title}`) || "(unassigned)";
+      rawIt.openId = idByIdentity.get(identityOf(rawIt)) || "(unassigned)";
     }
   }
 
-  return { items: enriched, dupGroups, rawCount: raw.length, overrides, idAssignments };
+  // Same-ID rows that stayed separate: two or more live, non-duplicate rows share a
+  // source ID across different files (their identity is not in mergeIds, or one file
+  // was deliberately excluded). They are listed in the Counts section so a "duplicate
+  // not yet reconciled" is visible instead of silently looking like separate work.
+  const unmergedSameId = {};
+  const bySidRows = new Map();
+  for (const it of enriched) {
+    if (it.kind === 'audit-frozen' || it.status === 'duplicate') continue;
+    if (!it.sourceId || !/^[A-Z]{1,4}\d?-[A-Z]?\d/.test(it.sourceId)) continue;
+    if (!bySidRows.has(it.sourceId)) bySidRows.set(it.sourceId, []);
+    bySidRows.get(it.sourceId).push(it);
+  }
+  for (const [sid, rows] of bySidRows) {
+    if (rows.length > 1 && new Set(rows.map(r => r.file)).size > 1) unmergedSameId[sid] = rows.length;
+  }
+  return { items: enriched, dupGroups, rawCount: raw.length, overrides, idAssignments, codeChecks: nextChecks, unmergedSameId };
 }
 
 // Escape backslashes FIRST, then pipes: escaping only `|` leaves input backslashes
@@ -759,11 +966,15 @@ export function buildRegistry() {
 function esc(s) { return String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' '); }
 
 export function renderOpenMd(registry, generatedAt = new Date().toISOString().slice(0, 10)) {
-  const { items, dupGroups } = registry;
-  const open = items.filter(i => !['done', 'duplicate', 'decided'].includes(i.status));
-  const done = items.filter(i => i.status === 'done');
-  const dups = items.filter(i => i.status === 'duplicate');
-  const decided = items.filter(i => i.status === 'decided');
+  const { items, dupGroups, unmergedSameId = {} } = registry;
+  // Frozen audit history is never live truth: it gets its own section and never
+  // counts toward the open/done/decided headline numbers (owner, 13 Dec).
+  const isLive = i => i.kind !== 'audit-frozen';
+  const open = items.filter(i => isLive(i) && !['done', 'duplicate', 'decided'].includes(i.status));
+  const done = items.filter(i => isLive(i) && i.status === 'done');
+  const dups = items.filter(i => isLive(i) && i.status === 'duplicate');
+  const decided = items.filter(i => isLive(i) && i.status === 'decided');
+  const frozen = items.filter(i => i.kind === 'audit-frozen');
   // Source-stated severity only: P0–P2 first, then unrated (needs the check pass), then P3 backlog.
   const rated = open.filter(i => i.severity === 'P0' || i.severity === 'P1' || i.severity === 'P2');
   const unrated = open.filter(i => i.severity === 'unrated');
@@ -821,6 +1032,25 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   L.push(``);
   L.push(`## Counts`);
   L.push(``);
+  L.push(`**The headline decomposed — "Open" is not one thing** (live sources only; frozen audit history is its own section and is not counted here):`);
+  L.push(``);
+  L.push(`| Open bucket | Rows | What it means |`);
+  L.push(`|---|---|---|`);
+  L.push(`| Still open in its source | ${byStatus['open'] || 0} | listed and unticked in the source file |`);
+  L.push(`| In progress | ${byStatus['in-progress'] || 0} | started, not finished ([~]) |`);
+  L.push(`| Waiting for an owner | ${byStatus['needs-owner'] || 0} | questions/decisions that need the owner first |`);
+  L.push(`| Needs re-verification | ${byStatus['needs-verification'] || 0} | evidence may be stale — includes code-fingerprint drift |`);
+  L.push(`| Stopped / deferred | ${byStatus['parked'] || 0} | parked on purpose ([P]) |`);
+  L.push(`| **Total open** | **${open.length}** | sum of the rows above |`);
+  L.push(``);
+  L.push(`Severity coverage of those ${open.length}: **${unrated.length} carry no severity** (no source states a grade — the check pass assigns it), ${rated.length} are source-graded P0–P2, ${backlog.length} are P3 backlog.`);
+  L.push(``);
+  const unmergedEntries = Object.entries(unmergedSameId);
+  if (unmergedEntries.length) {
+    const rows = unmergedEntries.reduce((s, [, n]) => s + n, 0);
+    L.push(`Same-ID rows not yet reconciled (${rows} rows: ${unmergedEntries.map(([id]) => id).join(', ')}) — no mergeIds mapping names the files that share these IDs, so they stay separate instead of merging by guess. Add the files to mergeIds in docs/open-registry-overrides.json once the identity is confirmed.`);
+    L.push(``);
+  }
   L.push(`| Severity | Open |`);
   L.push(`|---|---|`);
   for (const s of ['P0', 'P1', 'P2', 'P3', 'unrated']) L.push(`| ${s} | ${bySev[s] || 0} |`);
@@ -886,13 +1116,25 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   }
   if (done.length > 200) L.push(`| … | | | ${done.length - 200} more done rows (see \`--json\`) | | |`);
   L.push(``);
+  L.push(`## Frozen audit history (${frozen.length} rows across ${new Set(frozen.map(i => i.file)).size} files) — pinned to old code, not live truth`);
+  L.push(``);
+  L.push(`Every \`.md\` under \`audit/\` is read (recursively). These rows are what the snapshots recorded; they are never counted as live open, and a row whose audit stated no structured status is \`needs-verification\` with the audit's own wording kept in its evidence — verify against the live source or the code before believing it.`);
+  L.push(``);
+  const frozenBy = {};
+  for (const i of frozen) frozenBy[i.status] = (frozenBy[i.status] || 0) + 1;
+  L.push(`Snapshot statuses: ${Object.entries(frozenBy).sort().map(([k, v]) => `${v} ${k}`).join(' · ')}.`);
+  L.push(``);
+  L.push(`| ID | Audit status | Title | Source | Evidence |`);
+  L.push(`|---|---|---|---|---|`);
+  for (const it of frozen) L.push(`| ${it.openId} | ${it.status} | ${esc(it.title)} | ${esc(it.file)}:${it.line} | ${esc(it.evidence)} |`);
+  L.push(``);
   L.push(`## Sources`);
   L.push(``);
   L.push(`| Source file | Open rows |`);
   L.push(`|---|---|`);
   for (const [k, v] of Object.entries(bySource).sort((a, b) => b[1] - a[1])) L.push(`| ${esc(k)} | ${v} |`);
   L.push(``);
-  L.push(`Frozen history (not counted as open truth, scanned for checkboxes only): \`audit/FINAL_ACCURATE_LIST_*.md\`, \`audit/AI*FINAL*.md\` — each carries a banner pointing here.`);
+  L.push(`Frozen audit history: every \`.md\` under \`audit/\` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.`);
   // Cache timestamp must be visible in the document (owner P1, 13 Dec), not only
   // inside the JSON — and a partial refresh reports exactly what is stale.
   let cacheGenerated = 'never refreshed';
@@ -939,6 +1181,7 @@ export function lintRegistry() {
     if (h.startsWith('Open') || h.startsWith('Backlog') || h.startsWith('Decided')) return 9;
     if (h.startsWith('Done')) return 8;
     if (h.startsWith('Duplicates merged')) return 6;
+    if (h.startsWith('Frozen audit history')) return 7; // ID | Audit status | Title | Source | Evidence
     return null;
   };
   const rows = [];
@@ -1159,7 +1402,7 @@ function refreshGithub() {
 // ---------- CLI ----------
 const args = process.argv.slice(2);
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const isOpen = i => !['done', 'duplicate', 'decided'].includes(i.status);
+  const isOpen = i => i.kind !== 'audit-frozen' && !['done', 'duplicate', 'decided'].includes(i.status);
   if (args.includes('--refresh-gh')) {
     refreshGithub();
   } else if (args.includes('--lint')) {
@@ -1177,9 +1420,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       for (const e of errors) console.error(' - ' + e);
       process.exit(1);
     }
-    console.log(`OPEN registry OK: ${registry.items.length} rows scanned, ${registry.items.filter(isOpen).length} open, ${registry.items.filter(i => i.status === 'done').length} done, ${registry.items.filter(i => i.status === 'decided').length} decided, ${registry.items.filter(i => i.status === 'duplicate').length} duplicates merged.`);
+    const live = i => i.kind !== 'audit-frozen';
+    console.log(`OPEN registry OK: ${registry.items.length} rows scanned (${registry.items.filter(i => !live(i)).length} frozen audit history), ${registry.items.filter(isOpen).length} live open, ${registry.items.filter(i => live(i) && i.status === 'done').length} done, ${registry.items.filter(i => live(i) && i.status === 'decided').length} decided, ${registry.items.filter(i => live(i) && i.status === 'duplicate').length} duplicates merged.`);
   } else if (args.includes('--json')) {
-    const registry = buildRegistry();
+    const registry = buildRegistry({ recheckCode: args.includes('--recheck-code') });
     process.stdout.write(JSON.stringify(registry, null, 2) + '\n');
   } else {
     const registry = buildRegistry();
@@ -1189,10 +1433,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (!fs.existsSync(IDS_PATH) || fs.readFileSync(IDS_PATH, 'utf8') !== idsJson) {
       fs.writeFileSync(IDS_PATH, idsJson);
     }
+    const checksJson = JSON.stringify(registry.codeChecks, null, 2) + '\n';
+    if (!fs.existsSync(CODE_CHECKS_PATH) || fs.readFileSync(CODE_CHECKS_PATH, 'utf8') !== checksJson) {
+      fs.writeFileSync(CODE_CHECKS_PATH, checksJson);
+    }
     const open = registry.items.filter(isOpen).length;
-    const dups = registry.items.filter(i => i.status === 'duplicate').length;
-    const done = registry.items.filter(i => i.status === 'done').length;
-    const decided = registry.items.filter(i => i.status === 'decided').length;
-    console.log(`Wrote docs/OPEN.md: ${open} open, ${decided} decided, ${done} done, ${dups} duplicates merged (${registry.items.length} rows scanned).`);
+    const isLiveN = i => i.kind !== 'audit-frozen';
+    const frozenN = registry.items.filter(i => !isLiveN(i)).length;
+    const doneL = registry.items.filter(i => isLiveN(i) && i.status === 'done').length;
+    const dupsL = registry.items.filter(i => isLiveN(i) && i.status === 'duplicate').length;
+    const decidedL = registry.items.filter(i => isLiveN(i) && i.status === 'decided').length;
+    console.log(`Wrote docs/OPEN.md: ${open} live open, ${frozenN} frozen audit rows (own section), ${decidedL} decided, ${doneL} done, ${dupsL} duplicates merged (${registry.items.length} rows scanned).`);
   }
 }

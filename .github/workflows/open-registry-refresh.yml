@@ -64,6 +64,7 @@ jobs:
             docs/OPEN.md
             docs/open-registry-ids.json
             docs/open-registry-github.json
+            docs/open-registry-code-checks.json
           commit-message: 'chore: refresh docs/OPEN.md from its sources'
           title: 'chore: refresh docs/OPEN.md automatically'
           body: |
