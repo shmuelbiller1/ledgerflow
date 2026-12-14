@@ -1,14 +1,22 @@
 # The monthly entry quota: units and rollout
 
-Status: **open for owner sign-off** (raised by the review of PR #1340, finding P2). Until the owner confirms
-the two decisions below, the behaviour described here is what ships and what the tests pin.
+Status: **decided by the owner on 14 Dec** (chat with AI #1, recorded in `docs/FOR_YOU.md` on main at
+`313d004`): **one metered entry = $1 (100 cents)**, and **no back-fill — the meter starts at zero on deploy**.
+The behaviour described here is what ships and what the tests pin. Merged on the strength of that decision.
+
+> 2026-12-14 — the two decisions below are **closed by the owner**. Do not reopen them; this file records
+> the decision, not a request for more input. Per `docs/FOR_YOU.md`, PR #1340 may merge after #1339, on
+> AI #1's review.
 
 The field is `workspaces.apiQuotaMonthlyLimitCents`. It is entered as dollars in the platform console
 (`WorkspacePolicyDialog` multiplies by 100) and stored in cents. **Nothing sets it by default**: no plan carries
 a value, and `requirePlanCapacity('transactions')` only activates when a tenant has one explicitly configured.
 Standard plans leave ledger entries uncapped (Strategy 7), so automation is never penalized.
 
-## Decision 1 — one metered entry costs $1 of the field (100 cents)
+## Decision 1 — one metered entry costs $1 of the field (100 cents) — DECIDED by owner 14 Dec
+
+The owner answered **"quota $1"**. The behaviour below is the approved policy, pinned by
+`src/server/quotaMeter.ts` (`ENTRY_CHARGE_CENTS = 100`) and by `src/tests/qt1-monthly-api-quota.test.ts`.
 
 The field is read two ways in this codebase, and they are **separate budgets**:
 
@@ -25,11 +33,14 @@ The unit now lives in exactly one place, `ENTRY_CHARGE_CENTS` in `src/server/quo
 (`100` = one entry per 100 cents). Every reader — the middleware, the in-transaction take, the usage screen and
 the browser hint — derives its cap from `monthlyEntryLimit()`, so the refusal cannot disagree with the screen.
 
-**If the owner decides the field should mean "cents per entry" instead** (1 entry per cent, i.e. 100 entries per
-dollar), the change is `ENTRY_CHARGE_CENTS = 1`; no other call site changes. Making the two budgets one
-budget is a larger change and out of scope for #1337.
+(If the owner wanted the field to mean "cents per entry" instead, the change is `ENTRY_CHARGE_CENTS = 1`;
+no other call site changes. That decision was **not** taken. Making the two budgets one budget is a larger
+change and out of scope for #1337.)
 
-## Decision 2 — the meter starts when it is deployed; nothing is back-filled by inference
+## Decision 2 — the meter starts when it is deployed; nothing is back-filled by inference — DECIDED by owner 14 Dec
+
+The owner answered **"quota no seed"**: the meter starts at zero on deploy. There is no operator seeding of
+the month of deployment, no back-fill, and no carry-forward. The text below describes exactly what ships.
 
 The meter is a counter document per workspace per month (`quotaMeters`), written only inside the same
 transaction as the entry it counts. The first month a workspace's counter is written it records
@@ -41,20 +52,16 @@ QT1 design, forbid inferring provenance from missing metadata — and in the rea
 not even expressible as a filter (`== null` never matches an absent `jsonb` key). Any "reconstruct this month"
 query would therefore be a guess that either over-charges tenants for their invoices or overlooks real journals.
 
-So the rollout policy is an **explicit cutover**, not a silent reset:
+**So the rollout policy is a zero start, not an inferred backfill (decided by the owner 14 Dec — "quota no seed"):**
 
-1. The meter is authoritative from the first month it observes a workspace. That month starts at zero unless
-   an operator seeds it (step 2).
-2. If a tenant must carry forward usage from the month of deployment, an operator seeds the counter once, from
-   a **human-reviewed** number — the journals support can see in the tenant's own ledger — with a one-off
-   insert into `quotaMeters` (`id = qm_<YYYY-MM>_<sha256(workspaceId, month) prefix>`, `count` = reviewed
-   journals). There is no API that lets a client set it, and the counter never decreases afterwards.
-3. The month rolls over on the server's UTC clock (`quotaMonth()`), the same clock the old `monthly` filter
+1. The meter is authoritative from the first month it observes a workspace. That month starts at zero, **with no
+   seeding, no back-fill, and no carry-forward** — the owner explicitly rejected a seed.
+2. The month rolls over on the server's UTC clock (`quotaMonth()`), the same clock the old `monthly` filter
    used, so year boundaries and timezone edges behave as they did.
 
-The consequence to accept: for the month a tenant is first metered, only its post-deploy journals count unless
-an operator seeds the counter. Because the field is opt-in per tenant (see above), that set is small and
-support-led, which is why a cutover is safe here where a general backfill would not be.
+The consequence to accept: for the month a tenant is first metered, only its post-deploy journals count.
+Because the field is opt-in per tenant (see above), that set is small and support-led. There is no API that
+lets a client set the counter, and the counter never decreases afterwards.
 
 ## The entitlement contract — shared with #1339 (one answer, two callers)
 
