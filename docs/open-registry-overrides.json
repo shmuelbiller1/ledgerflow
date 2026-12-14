@@ -69,8 +69,8 @@
       "evidence": "AI #1 code check 14 Dec on main 4221813d: still open. serverKit.ts:341 (authenticate) sets admin=true from the token claim alone and reads users.role only when the claim is absent; requireAdmin (serverKit.ts:388) trusts that flag. A removed admin keeps admin rights until the token expires. PR #1339 head 5ff27e79c leaves this code unchanged."
     },
     "GitHub #1329:MA4": {
-      "status": "open",
-      "evidence": "AI #1 code check 14 Dec on main 4221813d: still open. ledgerBatchUpdate.ts:54 allows metadata in a batch; the lock at :148 covers only lines, status and the reconciled flags, so it does not stop a metadata change even on a reconciled entry; txFilters.ts:10 drops metadata.isGhost entries from reports. No open PR fixes it."
+      "status": "in-progress",
+      "evidence": "Fixed by #1355 (merged 14 Dec, 989a1e945): metadata removed from BATCH_FIELDS and batchWrites re-checks the allowlist; PG tests prove forged metadata → 400, nothing written. Close by ticking MA4 on GitHub #1329."
     }
   },
   "mergeIds": {
