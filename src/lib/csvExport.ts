@@ -58,6 +58,17 @@ export function toCsv(headers: CsvValue[], rows: CsvValue[][]): string {
   return [headers, ...rows].map(row => row.map(cell).join(',')).join('\r\n');
 }
 
+/**
+ * RCC-1: a file built from label-filtered figures says so on a row of its own after the figures — the registered
+ * exports' "Label filter" row (registry/formatters.ts) — so a filtered file is never read as the whole company's.
+ * No filter, no row.
+ */
+export function labelFilterCsvRows(width: number, filter: { dimensionId: string; value: string } | null | undefined, dimensions: ReadonlyArray<{ id: string; name?: string }> = []): CsvValue[][] {
+  if (!filter) return [];
+  const kind = dimensions.find(d => d.id === filter.dimensionId)?.name || filter.dimensionId;
+  return [['Label filter', `${kind} is ${filter.value}`, ...Array.from({ length: Math.max(0, width - 2) }, () => '')]];
+}
+
 /** Builds the file and starts the download in the browser. */
 export function downloadCsv(filename: string, headers: CsvValue[], rows: CsvValue[][]): void {
   const blob = new Blob(['﻿' + toCsv(headers, rows)], { type: 'text/csv;charset=utf-8;' });

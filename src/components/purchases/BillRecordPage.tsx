@@ -18,6 +18,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import RecordNotesPanel from '../common/RecordNotesPanel';
+import TaxRuleTrailLink from '../common/TaxRuleTrailLink';
 import { RecordPage, type RecordMetric, type RecordNextAction, type RecordStep } from '../common/RecordPage';
 import InlineEdit from '../ui/InlineEdit';
 import { EmptyState } from '../ui/EmptyState';
@@ -356,6 +357,7 @@ export default function BillRecordPage({
               <span className="min-w-0 flex-1 font-semibold text-[var(--text)]"><bdi>{line.description || 'Cost line'}</bdi></span>
               <span className="font-mono font-bold tabular-nums text-[var(--text)]">{formatCurrency(line.amountCents || 0, currency)}</span>
             </li>)}</ul>}
+        <TaxRuleTrailLink kind="bill" id={bill.id} date={String(bill.date || bill.issueDate || '')} />
       </section>
     </RecordPage>
   );

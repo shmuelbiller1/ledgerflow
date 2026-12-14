@@ -495,6 +495,17 @@ export async function prepareStockMoves(
   }
 
   if (consignedPending.length > 0) {
+    // A saved location mark is not continuing authority to accrue a new
+    // liability to its supplier. Resolve the live parent in this transaction,
+    // just as receive/return does. Historical reversals use their recorded
+    // ownership so a deleted supplier cannot trap an already-posted sale.
+    const saleVendorIds = [...new Set(consignedPending.filter(c => c.kind === 'sale').map(c => c.vendorId))];
+    if (saleVendorIds.length > 0) {
+      const suppliers = await t.getAll(...saleVendorIds.map(id => db.collection('vendors').doc(id)));
+      if (suppliers.some(s => !s.exists || s.data()?.workspaceId !== workspaceId)) {
+        throw new LedgerPostingError(404, 'Choose an existing supplier in this workspace for the consignor location.');
+      }
+    }
     const locNodes = (
       await t.get(db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).where('dimensionId', '==', 'location'))
     ).docs.map(d => d.data() as unknown as DimensionNode);

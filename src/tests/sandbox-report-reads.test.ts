@@ -213,8 +213,13 @@ describe('SBX-1 HTTP report and balance reads (PostgreSQL)', { skip: !url && 'LF
     const scopedAnswer = await request(sandboxApi, pl);
     assert.match(scopedAnswer.headers.get('Cache-Control') || '', /no-store/);
     await scopedAnswer.json();
-    const injected = await json<{ netIncome: number }>(realApi, `${pl}&sandboxId=${sandboxId}`, { headers: { 'x-sandbox-id': sandboxId } });
+    // the header is not read on the live mount: the real books' figures come back
+    const injected = await json<{ netIncome: number }>(realApi, pl, { headers: { 'x-sandbox-id': sandboxId } });
     assert.equal(injected.netIncome, 12_000);
+    // RCC-1: a sandboxId in the query is not a parameter of the report, so it is refused (it used to be ignored)
+    const queried = await request(realApi, `${pl}&sandboxId=${sandboxId}`, person, { headers: { 'x-sandbox-id': sandboxId } });
+    assert.equal(queried.status, 400);
+    assert.equal(((await queried.json()) as { code?: string }).code, 'UNSUPPORTED_PARAMETER');
     const members = ['owner', person, 'reader'];
     await draft.collection('workspaces').doc(ws).update({ members });
     await live.collection('workspaces').doc(ws).update({ members: ['owner', 'reader'] });

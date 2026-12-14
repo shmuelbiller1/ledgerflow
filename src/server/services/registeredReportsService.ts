@@ -11,17 +11,19 @@ import {
   computeBalanceSheet,
   computeCashFlow,
   computeProfitAndLoss,
+  profitAndLossPeriodEntries,
   computeTrialBalance,
 } from '../reports/computeReports';
 import { cashBasisBalanceSheet, cashBasisEntries, type CashBasisPayment } from '../reports/cashBasis';
 import { openingBefore } from '../reports/reportOpening';
+import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
+import { activityNote, chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, scopeCashFlowEntries, type LabelScopeNote } from '../reports/labelledReports';
 import type { ReportOutput, ReportRow, ReportScope } from '../reports/registry';
 import {
-  asOfParams,
-  dateRangeParams,
   dayParam,
   defineReport,
   getRegisteredReport,
+  labelsParam,
   listRegisteredReportsMetadata,
   loadWorkspaceAccountsAndTransactions,
   registerReport,
@@ -86,11 +88,25 @@ async function loadCashPaymentsForReport(db: Firestore, wsId: string): Promise<C
   return payments;
 }
 
+/** RCC-1: the report's label filter, resolved against the workspace (null without one); a refusal is a 400. */
+async function reportLabels(ctx: ReportComputeContext, labels: string | undefined): Promise<ResolvedLabelExpression | null> {
+  if (labels === undefined) return null;
+  try {
+    return await resolveRequestLabels(ctx.db, ctx.scope.workspaceId, ctx.workspaceData, labelExpressionFromParams({ labels }), FULL_LABEL_SUPPORT);
+  } catch (err) {
+    if (err instanceof LabelFilterRefusal) throw new ReportRegistryError(400, err.code, err.message, err.details);
+    throw err;
+  }
+}
+
+const LEDGER_LABELS = { support: FULL_LABEL_SUPPORT } as const;
+
 const profitAndLossParams = z
   .object({
     startDate: dayParam.optional(),
     endDate: dayParam.optional(),
     basis: z.enum(['accrual', 'cash']).default('accrual'),
+    labels: labelsParam.optional(),
   })
   .strict()
   .refine(p => !p.startDate || !p.endDate || p.startDate <= p.endDate, {
@@ -105,6 +121,11 @@ export const profitAndLossReport = defineReport({
   category: 'financial_statement',
   description: 'Income, cost of goods sold, operating expenses, gross profit, and net income over a period.',
   paramsSchema: profitAndLossParams,
+  contract: {
+    dates: 'period', basis: ['accrual', 'cash'], currency: 'workspace-base', figures: 'activity', openingBalances: 'not-applicable',
+    labels: { ...LEDGER_LABELS, openingBalancesWithLabels: 'not-applicable' },
+    notes: 'On cash basis, invoices and bills count when paid; the label filter applies to the paid share of each line.',
+  },
   columns: [
     reportCol('code', 'Code', 'קוד', 'text'),
     reportCol('account', 'Account', 'חשבון', 'text'),
@@ -115,6 +136,8 @@ export const profitAndLossReport = defineReport({
   async compute(ctx, params) {
     const { workspaceId, baseCurrency } = ctx.scope;
     const { startDate, endDate, basis } = params;
+    const labels = await reportLabels(ctx, params.labels);
+    const labelFilter: LabelScopeNote | undefined = labels ? activityNote(labels) : undefined;
     let pl: ReturnType<typeof computeProfitAndLoss>;
     let leftOut = 0;
 
@@ -125,10 +148,12 @@ export const profitAndLossReport = defineReport({
       ]);
       const conv = cashBasisEntries(accounts, transactions, payments, baseCurrency, endDate);
       leftOut = conv.leftOut;
-      pl = computeProfitAndLoss(accounts, conv.entries, startDate, endDate, baseCurrency);
+      // the settlement copies keep their lines' labels (cashBasis.ts), so the filter applies to the paid share
+      // only the period's entries are checked against the filter (as /profit-and-loss does)
+      pl = computeProfitAndLoss(accounts, scopeTransactionsToExpression(profitAndLossPeriodEntries(conv.entries, startDate, endDate), labels), startDate, endDate, baseCurrency);
     } else {
       const { accounts, transactions } = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, startDate, endDate);
-      pl = computeProfitAndLoss(accounts, transactions, startDate, endDate, baseCurrency);
+      pl = computeProfitAndLoss(accounts, scopeTransactionsToExpression(transactions, labels), startDate, endDate, baseCurrency);
     }
 
     const rows: ReportRow[] = [];
@@ -166,12 +191,12 @@ export const profitAndLossReport = defineReport({
         netIncomeCents: pl.netIncome,
         ...(basis === 'cash' ? { leftOut } : {}),
       },
-      scope: { basis, period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) } },
+      scope: { basis, period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
     };
   },
 });
 
-const balanceSheetParams = z.object({ endDate: dayParam.optional(), basis: z.enum(['accrual', 'cash']).default('accrual') }).strict();
+const balanceSheetParams = z.object({ endDate: dayParam.optional(), basis: z.enum(['accrual', 'cash']).default('accrual'), labels: labelsParam.optional() }).strict();
 
 export const balanceSheetReport = defineReport({
   id: 'balance-sheet',
@@ -180,6 +205,11 @@ export const balanceSheetReport = defineReport({
   category: 'financial_statement',
   description: 'Assets, liabilities, equity, retained/net income, and accounting equation check as of a date.',
   paramsSchema: balanceSheetParams,
+  contract: {
+    dates: 'as-of', basis: ['accrual', 'cash'], currency: 'workspace-base', figures: 'balance', openingBalances: 'included',
+    labels: { ...LEDGER_LABELS, openingBalancesWithLabels: 'excluded-unattributable', refusedOnBasis: ['cash'] },
+    notes: 'With a label filter: every labelled entry since the beginning, without the accounts\' own opening balances (they carry no label) and without unlabelled lines of the same entries, so it need not balance (isBalanced says). On cash basis a label filter is refused: the cash-basis sheet reworks whole entries.',
+  },
   columns: [
     reportCol('code', 'Code', 'קוד', 'text'),
     reportCol('account', 'Account', 'חשבון', 'text'),
@@ -192,8 +222,20 @@ export const balanceSheetReport = defineReport({
     const { endDate, basis } = params;
     let bs: ReturnType<typeof computeBalanceSheet> | undefined;
     let byId = new Map<string, ChartAccount>();
+    if (params.labels !== undefined && basis === 'cash') {
+      throw new ReportRegistryError(400, 'LABEL_UNSUPPORTED', 'The cash-basis balance sheet cannot be filtered by label (it reworks whole entries); use accrual basis');
+    }
+    const labels = await reportLabels(ctx, params.labels);
+    let labelFilter: LabelScopeNote | undefined;
 
-    if (basis === 'accrual' && endDate) {
+    if (labels) {
+      // the whole history: a labelled balance is every labelled line since the beginning (no snapshot by expression)
+      const full = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, endDate);
+      const chart = chartWithoutOpenings(full.accounts);
+      byId = new Map(chart.accounts.map(a => [a.id, a]));
+      bs = computeBalanceSheet(chart.accounts, scopeTransactionsToExpression(full.transactions, labels), endDate, undefined, baseCurrency);
+      labelFilter = historyNote(labels, chart.excluded);
+    } else if (basis === 'accrual' && endDate) {
       const fast = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, endDate, endDate);
       const opening = await openingBefore(ctx.db, workspaceId, fast.accounts, endDate, { gross: true });
       if (opening) {
@@ -253,7 +295,7 @@ export const balanceSheetReport = defineReport({
         isBalanced: bs.isBalanced,
         orphanedLineCount: bs.orphanedLines.length,
       },
-      scope: { basis, period: endDate ? { asOfDate: endDate, endDate } : {} },
+      scope: { basis, period: endDate ? { asOfDate: endDate, endDate } : {}, ...(labelFilter ? { labelFilter } : {}) },
     };
   },
 });
@@ -264,7 +306,12 @@ export const trialBalanceReport = defineReport({
   titleHe: 'מאזן בוחן',
   category: 'ledger',
   description: 'Gross debit and credit totals for every chart account with double-entry balance verification.',
-  paramsSchema: asOfParams,
+  paramsSchema: z.object({ asOfDate: dayParam.optional(), labels: labelsParam.optional() }).strict(),
+  contract: {
+    dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'balance', openingBalances: 'included',
+    labels: { ...LEDGER_LABELS, openingBalancesWithLabels: 'excluded-unattributable' },
+    notes: 'With a label filter: gross debits and credits of every labelled line since the beginning, without the accounts\' own opening balances; unlabelled counterpart lines are not included, so it need not balance (isBalanced says).',
+  },
   columns: [
     reportCol('code', 'Code', 'קוד', 'text'),
     reportCol('account', 'Account', 'חשבון', 'text'),
@@ -273,9 +320,12 @@ export const trialBalanceReport = defineReport({
     reportCol('creditCents', 'Credit', 'זכות', 'money_cents'),
   ],
   emptyMessage: 'No posted debits or credits up to the selected date.',
-  async compute(ctx, { asOfDate }) {
-    const { accounts, transactions } = await loadWorkspaceAccountsAndTransactions(ctx.db, ctx.scope.workspaceId, undefined, asOfDate);
-    const tb = computeTrialBalance(accounts, transactions, asOfDate, undefined, ctx.scope.baseCurrency);
+  async compute(ctx, { asOfDate, labels: labelText }) {
+    const labels = await reportLabels(ctx, labelText);
+    const loaded = await loadWorkspaceAccountsAndTransactions(ctx.db, ctx.scope.workspaceId, undefined, asOfDate);
+    const chart = labels ? chartWithoutOpenings(loaded.accounts) : { accounts: loaded.accounts, excluded: 0 };
+    const labelFilter = labels ? historyNote(labels, chart.excluded) : undefined;
+    const tb = computeTrialBalance(chart.accounts, scopeTransactionsToExpression(loaded.transactions, labels), asOfDate, undefined, ctx.scope.baseCurrency);
     const rows: ReportRow[] = tb.accounts
       .filter(a => a.debit !== 0 || a.credit !== 0)
       .sort((a, b) => (a.code || a.name).localeCompare(b.code || b.name))
@@ -294,7 +344,7 @@ export const trialBalanceReport = defineReport({
         isBalanced: tb.isBalanced,
         orphanedLineCount: tb.orphanedLines.length,
       },
-      scope: { period: asOfDate ? { asOfDate, endDate: asOfDate } : {} },
+      scope: { period: asOfDate ? { asOfDate, endDate: asOfDate } : {}, ...(labelFilter ? { labelFilter } : {}) },
     };
   },
 });
@@ -305,7 +355,15 @@ export const cashFlowStatementReport = defineReport({
   titleHe: 'דוח תזרים מזומנים',
   category: 'financial_statement',
   description: 'Operating, investing, and financing cash inflows, outflows, and net cash change.',
-  paramsSchema: dateRangeParams,
+  paramsSchema: z
+    .object({ startDate: dayParam.optional(), endDate: dayParam.optional(), labels: labelsParam.optional() })
+    .strict()
+    .refine(p => !p.startDate || !p.endDate || p.startDate <= p.endDate, { message: 'startDate must be on or before endDate', path: ['endDate'] }),
+  contract: {
+    dates: 'period', basis: ['cash'], currency: 'workspace-base', figures: 'activity', openingBalances: 'not-applicable',
+    labels: { ...LEDGER_LABELS, openingBalancesWithLabels: 'not-applicable' },
+    notes: 'With a label filter an entry keeps its matching lines plus its unlabelled lines (its bank line) unless another value of the same labels is on it; then only the matching lines.',
+  },
   columns: [
     reportCol('section', 'Section', 'פעילות', 'text'),
     reportCol('inflowCents', 'Inflows', 'תקבולים', 'money_cents'),
@@ -313,9 +371,18 @@ export const cashFlowStatementReport = defineReport({
     reportCol('netCents', 'Net Cash Flow', 'תזרים נטו', 'money_cents'),
   ],
   emptyMessage: 'No cash movements recorded in the selected period.',
-  async compute(ctx, { startDate, endDate }) {
+  async compute(ctx, { startDate, endDate, labels: labelText }) {
+    const labels = await reportLabels(ctx, labelText);
     const { accounts, transactions } = await loadWorkspaceAccountsAndTransactions(ctx.db, ctx.scope.workspaceId, startDate, endDate);
-    const cf = computeCashFlow(accounts, transactions, startDate, endDate, ctx.scope.baseCurrency);
+    let scoped: typeof transactions;
+    try {
+      scoped = scopeCashFlowEntries(accounts, transactions, labels, ctx.scope.baseCurrency, { startDate, endDate });
+    } catch (err) {
+      if (err instanceof LabelFilterRefusal) throw new ReportRegistryError(400, err.code, err.message, err.details);
+      throw err;
+    }
+    const cf = computeCashFlow(accounts, scoped, startDate, endDate, ctx.scope.baseCurrency);
+    const labelFilter = labels ? activityNote(labels) : undefined;
     const secs = [
       ['operating', 'Operating Activities', cf.operating],
       ['investing', 'Investing Activities', cf.investing],
@@ -339,7 +406,7 @@ export const cashFlowStatementReport = defineReport({
         financingNetCents: cf.financing.total,
         netChangeCents: cf.netChange,
       },
-      scope: { basis: 'cash', period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) } },
+      scope: { basis: 'cash', period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
     };
   },
 });

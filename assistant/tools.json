@@ -315,6 +315,7 @@
           },
           "params": {
             "default": {},
+            "description": "The report's query parameters; workspaceId is supplied. A label filter goes in labels: label=value clauses joined by \";\" that must all hold, values joined by \"|\" (either), \"!=\" to leave values out, a trailing \"*\" for a value and the values beneath it (e.g. property=P1|P2;department!=SALES). Reports that take labels: profit-and-loss, balance-sheet, trial-balance, cash-flow, general-ledger, explain, registry/profit-and-loss, registry/balance-sheet, registry/trial-balance, registry/cash-flow-statement, registry/general-ledger. Any parameter a report does not take is refused (400), never ignored: then ask the person, do not drop the filter. A labelled balance (labelScope.completeness \"labelled-history\") leaves out the accounts' own opening balances; say so.",
             "type": "object",
             "propertyNames": {
               "type": "string",
@@ -391,6 +392,11 @@
           "labelValue": {
             "type": "string",
             "maxLength": 200
+          },
+          "labels": {
+            "description": "Label filter: property=P1|P2;project=ROOF;department!=SALES. Without startDate the answer is a balance: completeness \"balance\" includes opening balances; \"labelled-balance\" is the labelled entries only (opening balances carry no label) — say which.",
+            "type": "string",
+            "maxLength": 2000
           }
         },
         "required": [

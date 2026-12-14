@@ -1,11 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
 import { History, Search, Download, User, Activity, ChevronRight, Shield } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { auditDescription, auditTime } from '../../lib/auditFormat';
 import { format } from 'date-fns';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { FixedSizeList as List } from 'react-window';
+import { VariableSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { EmptyState } from '../ui/EmptyState';
@@ -22,16 +22,46 @@ interface AuditTrailProps {
   auditLogs?: (Omit<import("../../types").AuditLog, 'uid'> & { uid?: string; targetId?: string })[];
 }
 
-const Row = ({ index, style, data }: { index: number, style: React.CSSProperties, data: { logs: (Omit<import("../../types").AuditLog, 'uid'> & { uid?: string; targetId?: string })[], expandedId: string | null, setExpandedId: (id: string | null) => void } }) => {
+/** a row's height before it is measured; the space between rows (`py-2`) is added to the measured card */
+const ROW_ESTIMATE = 120;
+const ROW_GAP = 16;
+
+const Row = ({ index, style, data }: { index: number, style: React.CSSProperties, data: { logs: (Omit<import("../../types").AuditLog, 'uid'> & { uid?: string; targetId?: string })[], expandedId: string | null, setExpandedId: (id: string | null) => void, measure: (index: number, id: string, height: number) => void } }) => {
   const log = data.logs[index];
   const trailText = useScreenText(AUDIT_TRAIL_TEXT);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const { measure } = data;
+  const logId = log?.id;
+  const open = Boolean(log) && data.expandedId === log?.id;
+  // Each row is as tall as its card: an open record (details, fingerprint, chain notice) is not clipped or painted
+  // over by the next row, on any width. Re-measured whenever the card's size changes (opening, wrapping, resizing).
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card || !logId) return undefined;
+    const report = () => measure(index, logId, Math.ceil(card.getBoundingClientRect().height) + ROW_GAP);
+    report();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(report);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [index, logId, measure, open]);
   if (!log) return null;
 
   const isExpanded = data.expandedId === log.id;
+  // #1319 line 89: what the chain shows for this record, and what it cannot show. A record with only some of the
+  // chain fields is not "from before chaining": the verifier fails on it, and the notice says so.
+  const hasSeq = typeof log.seq === 'number';
+  let chainText = trailText('trail.unchained', 'This record is from before hash-chaining, so no chain check covers it.');
+  if (hasSeq && log.prevHash && log.entryHash) {
+    chainText = trailText('trail.chained', 'Hash-chained audit record {seq}. The hash covers who (as a user id), the action, the record touched, the time and the event details, not the email or the target ID shown here. If one of those is edited, or a record between this one and the next is removed, the chain check fails (Settings, Security, Audit evidence pack). The check cannot show the newest records removed, or a log rewritten with fresh hashes, unless a head hash kept outside the books is compared.', { seq: log.seq as number });
+  } else if (hasSeq || log.prevHash || log.entryHash) {
+    chainText = trailText('trail.chainPartial', 'This record has only some of its hash-chain fields (sequence number, previous hash, own hash), so the chain check fails on it. Run the full check in Settings, Security, Audit evidence pack.');
+  }
 
   return (
     <div style={style} className="px-8 py-2">
-      <div 
+      <div
+        ref={cardRef}
         className={cn(
           "w-full flex flex-col p-5 bg-[var(--surface)] rounded-[32px] border transition-all group overflow-hidden",
           isExpanded ? "border-indigo-600 ring-1 ring-indigo-600/20" : "border-[var(--line)] hover:border-zinc-400"
@@ -39,7 +69,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
       >
         <button
           className="w-full text-left flex items-center justify-between cursor-pointer"
-          type="button" onClick={() => data.setExpandedId(isExpanded ? null : log.id)}
+          type="button" aria-expanded={isExpanded} onClick={() => data.setExpandedId(isExpanded ? null : log.id)}
         >
           <div className="flex items-center gap-6 overflow-hidden">
             <div className={cn(
@@ -109,7 +139,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                 <div className="bg-indigo-500/5 p-4 rounded-2xl border border-indigo-500/10 flex items-start gap-3">
                   <Shield aria-hidden="true" size={16} className="text-indigo-500 shrink-0 mt-0.5" />
                   <p className="text-xs text-indigo-400 leading-relaxed italic">
-                    {trailText('trail.locked', 'This event is locked and cryptographically anchored to the ledger history. Any tampering will be detected by the shadow reconciler.')}
+                    {chainText}
                   </p>
                 </div>
               </div>
@@ -162,11 +192,30 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
     URL.revokeObjectURL(url);
   };
 
+  // measured heights by record id; the list is told to re-lay-out from the first row whose height changed
+  const listRef = useRef<List | null>(null);
+  const heights = useRef(new Map<string, number>());
+  // rows measure in their layout effects, which run before the list's own ref is attached: heights measured by
+  // then are applied the moment it is
+  const attachList = useCallback((list: List | null) => {
+    listRef.current = list;
+    if (list && heights.current.size > 0) list.resetAfterIndex(0);
+  }, []);
+  const measure = useCallback((index: number, id: string, height: number) => {
+    if (heights.current.get(id) === height) return;
+    heights.current.set(id, height);
+    listRef.current?.resetAfterIndex(index);
+  }, []);
+  const itemSize = useCallback((index: number) => heights.current.get(filteredLogs[index]?.id ?? '') ?? ROW_ESTIMATE, [filteredLogs]);
+  // a new search or new records put other records at each index
+  useEffect(() => { listRef.current?.resetAfterIndex(0); }, [filteredLogs]);
+
   const itemData = useMemo(() => ({
     logs: filteredLogs,
     expandedId,
-    setExpandedId
-  }), [filteredLogs, expandedId]);
+    setExpandedId,
+    measure,
+  }), [filteredLogs, expandedId, measure]);
 
   return (
     <div className="h-full flex flex-col space-y-8 animate-in fade-in duration-500">
@@ -176,7 +225,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest truncate mb-4">
             <Shield aria-hidden="true" size={14} />
-            {trailText('trail.kicker', 'Verified Audit Stream')}
+            {trailText('trail.kicker', 'Audit stream')}
           </div>
           <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter">{trailText('trail.title', 'Audit Trail')}</h1>
           <p className="text-[var(--muted)] font-normal text-lg mt-2 max-w-xl leading-relaxed italic opacity-80">{trailText('trail.subtitle', 'Continuous cryptographic observability of legal and fiscal vectors.')}</p>
@@ -208,9 +257,12 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
             <AutoSizer>
               {({ height, width }) => (
                 <List
+                  ref={attachList}
                   height={height}
                   itemCount={filteredLogs.length}
-                  itemSize={expandedId ? 320 : 120} // Dynamic size would be better but react-window needs fixed for List
+                  itemSize={itemSize}
+                  estimatedItemSize={ROW_ESTIMATE}
+                  itemKey={(index, rows) => rows.logs[index]?.id ?? index}
                   width={width}
                   className="py-8 scrollbar-hide"
                   itemData={itemData}

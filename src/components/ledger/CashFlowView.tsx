@@ -4,8 +4,10 @@ import React, { useId, useState, useMemo, useCallback, useEffect, useRef } from 
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { getComparePeriod } from '../../lib/fiscalCalendar';
 import { formatCurrency, cn, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
-import { currentReportExportContext, exportToExcel, reportTitleRows } from '../../lib/excelExport';
-import { computeCashFlow } from '../../server/reports/computeReports';
+import { currentReportExportContext, exportToExcel } from '../../lib/excelExport';
+import { computeCashFlow, scopeCashFlowToLabels } from '../../server/reports/computeReports';
+import { LabelExpressionError, resolveLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
+import { isTransactionInDateRange } from '../../lib/txFilters';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { Calendar, FileSpreadsheet, Waves, SplitSquareHorizontal } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -16,7 +18,6 @@ import ReportEmptyState from '../reporting/ReportEmptyState';
 import { STATEMENT_COLLECTIONS, useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { provenanceFromResponse } from '../../lib/reportProvenance';
 import { useReportLabelFilter } from '../reporting/ReportLabelFilter';
-import { scopeEntriesContainingLabel } from '../../lib/reportLabelScope';
 
 interface CashFlowViewProps {
   /** Period and comparison chosen on the Reports page; the view follows them when given. */
@@ -39,12 +40,8 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   // with no control left to clear it (Codex P2 on #1160).
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
   const nodes = useLedgerStore(s => s.dimensionNodes);
-  const { filter: labelFilter, control: labelControl } = useReportLabelFilter();
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter();
   const effectiveFilter = capped ? null : labelFilter;
-  const scopedTransactions = useMemo(
-    () => (effectiveFilter ? scopeEntriesContainingLabel(transactions, effectiveFilter, nodes || []) : transactions),
-    [transactions, effectiveFilter, nodes],
-  );
   const accounts = useMemo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   }, [computedAccounts, rawAccounts]);
@@ -73,6 +70,29 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     const prev = getComparePeriod(start, end, 'previous');
     return { start: prev?.startDate || start, end: prev?.endDate || end };
   }, [compareStartDate, compareEndDate]);
+
+  // RCC-1: the server's rule (computeReports.ts scopeCashFlowToLabels), so the screen, the routes and Flo agree. A
+  // receipt whose unlabelled bank line serves lines inside and outside the label cannot be attributed: the screen says
+  // so, as the server refuses, instead of silently leaving that cash out. An unknown value is said, not shown as 0.
+  // Codex P2 on #1349: only the entries of the periods on screen (and the comparison's) are checked — the screen shows
+  // their activity and no opening cash, so an unattributable receipt in another month cannot make this one unanswerable
+  // the books' currency, for the server's cash rule (foreign lines without stored home amounts round at its unit)
+  const booksCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const labelScope = useMemo((): { transactions: typeof transactions; description?: string; refusal?: string } => {
+    const expr = singleLabelExpression(effectiveFilter);
+    if (!expr) return { transactions };
+    const prev = isComparative ? getPrevPeriod(dateRange.start, dateRange.end) : null;
+    const shown = transactions.filter(t => isTransactionInDateRange(t, dateRange.start, dateRange.end) || (prev !== null && isTransactionInDateRange(t, prev.start, prev.end)));
+    try {
+      const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [], homeCurrency: booksCurrency });
+      return { transactions: scopeCashFlowToLabels(accounts, shown, resolved, booksCurrency), description: resolved.description };
+    } catch (err) {
+      if (err instanceof LabelExpressionError) return { transactions: [], refusal: err.message };
+      throw err;
+    }
+  }, [transactions, effectiveFilter, labelDimensions, nodes, accounts, isComparative, getPrevPeriod, dateRange.start, dateRange.end, booksCurrency]);
+  const scopedTransactions = labelScope.transactions;
+  const labelRefusal = labelScope.refusal;
 
   const loadServerReport = useCallback(async () => {
     try {
@@ -195,7 +215,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const historyComplete = effectiveFilter ? !serverFailed && browserFigures.completeness === 'complete'
     : isServerAuthoritative && Boolean(serverData) && !serverFailed
     && provenance?.completeness === 'complete';
-  const noCashMovement = !loadingStates.cf && [currentData.operating, currentData.investing, currentData.financing]
+  const noCashMovement = !labelRefusal && !loadingStates.cf && [currentData.operating, currentData.investing, currentData.financing]
     .every(section => section.inflow === 0 && section.outflow === 0 && section.total === 0);
 
   const prevData = useMemo(() => {
@@ -219,11 +239,12 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
       { header: isComp ? 'Variance %' : '', key: 'variance', width: 15 },
     ];
 
-    const titleRows = reportTitleRows(currentReportExportContext(
-      labels.title,
-      `${dateRange.start} to ${dateRange.end}`,
-      'Posted cash movements',
-    ));
+    if (labelRefusal) return;
+    const context = {
+      ...currentReportExportContext(labels.title, `${dateRange.start} to ${dateRange.end}`, 'Posted cash movements'),
+      // RCC-1: a filtered file says its filter in the standard header block, like the P&L's (plExport.ts)
+      ...(labelScope.description ? { filters: [`only the cash of entries where ${labelScope.description} (activity in the period)`] } : {}),
+    };
 
     const major = (cents: number) => minorToMajor(cents, baseCurrency);
     const rows = [
@@ -253,7 +274,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     await exportToExcel(columns, rows, {
       sheetName: 'Cash Flows',
       fileName: `Cash_Flow_Statement_${dateRange.start}_${dateRange.end}.xlsx`,
-      titleRows
+      reportContext: context,
     });
   };
 
@@ -331,6 +352,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         </div>
         <button 
           onClick={exportCashFlow}
+          disabled={Boolean(labelRefusal)}
           className="flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg font-bold uppercase text-xs tracking-wider hover:bg-slate-800 transition-all shadow-sm active:scale-95 group/btn w-full lg:w-auto cursor-pointer"
         >
           <FileSpreadsheet aria-hidden="true" size={13} className="text-emerald-400 group-hover/btn:text-emerald-300 transition-colors shrink-0" />
@@ -338,7 +360,13 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         </button>
       </div>
 
-      <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/80 shadow-3xs overflow-hidden relative p-4 md:p-8">
+      {labelRefusal && (
+        <div role="alert" data-testid="cf-label-refusal" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+          <p className="font-bold">{reportText('r.this-label-cannot-be-shown-on-the-cash-flow', 'This label filter cannot be shown on the cash flow')}</p>
+          <p>{labelRefusal}</p>
+        </div>
+      )}
+      {!labelRefusal && <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/80 shadow-3xs overflow-hidden relative p-4 md:p-8">
         <div className="absolute top-0 right-0 p-4 md:p-8 opacity-[0.02] pointer-events-none">
           <Waves aria-hidden="true" size={160} />
         </div>
@@ -407,7 +435,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                </div>
            </div>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { readRuleTrailFocus, RULE_TRAIL_REPORT } from './rules/ruleTrailFocus';
 import {
   reportStateFromParams,
   reportStateToParams,
@@ -86,6 +87,10 @@ export function reportShareUrl(state: ReportUrlState, href: string): string {
   for (const key of ['mode', 'stale', 'lens', 'view']) {
     for (const value of url.searchParams.getAll(key)) preserved.append(key, value);
   }
+  // #1319 line 92: the rule outcome viewer names the document on screen in `focus`; a shared link opens the same
+  // one. Kept only for that report and only when well formed, so no other report's link carries it.
+  const focus = state.report === RULE_TRAIL_REPORT ? readRuleTrailFocus(url.search) : '';
+  if (focus) preserved.set('focus', focus);
   url.search = reportStateToParams(state, preserved).toString();
   return url.toString();
 }

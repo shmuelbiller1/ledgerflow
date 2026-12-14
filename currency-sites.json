@@ -67,7 +67,6 @@
  "fixed-hundred|src/lib/invoiceApproval.ts|approvalLimitUnits": 1,
  "fixed-hundred|src/lib/payrollProviderImport.ts|money": 1,
  "fixed-hundred|src/lib/payrollProviderImport.ts|payrollCents": 1,
- "fixed-hundred|src/lib/plExport.ts|exportPlToExcel": 2,
  "fixed-hundred|src/lib/priceListImport.ts|parseMoneyCents": 1,
  "fixed-hundred|src/lib/qifParser.ts|parseAmount": 1,
  "fixed-hundred|src/lib/quoteVersions.ts|money": 1,

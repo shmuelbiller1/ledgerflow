@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Scale } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -17,8 +17,12 @@ import {
   type OutcomeItemInput,
   type OutcomePartyInput,
   type OutcomeRuleItem,
+  type OutcomeLineTrail,
   type OutcomeViewerEntry,
+  type FactAttribute,
 } from '../../lib/rules/outcomeViewer';
+import type { Condition } from '../../lib/rules/rules';
+import { readRuleTrailFocus } from '../../lib/rules/ruleTrailFocus';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
 import { LoadingState } from '../ui/LoadingState';
@@ -107,8 +111,34 @@ export default function RuleOutcomeViewerReportView({
     [allEntries, kindFilter],
   );
 
-  const [selectedId, setSelectedId] = useState('');
-  const selected = entries.find(e => e.id === selectedId) ?? entries[0] ?? null;
+  // #1319 line 92: a link from an invoice or a bill opens the viewer on that document (`?focus=invoice:<id>`)
+  const [focusId, setFocusId] = useState(() => (typeof window === 'undefined' ? '' : readRuleTrailFocus(window.location.search)));
+  const [selectedId, setSelectedId] = useState(focusId);
+  useEffect(() => {
+    const follow = () => {
+      const next = readRuleTrailFocus(window.location.search);
+      setFocusId(next);
+      if (next) { setSelectedId(next); setKindFilter('all'); }
+    };
+    window.addEventListener('ledgerflow:report-link', follow);
+    window.addEventListener('popstate', follow);
+    return () => {
+      window.removeEventListener('ledgerflow:report-link', follow);
+      window.removeEventListener('popstate', follow);
+    };
+  }, []);
+  const choose = useCallback((id: string) => {
+    setSelectedId(id);
+    // the address names the entry on screen, so a copied link reopens this one and not the one first linked
+    if (typeof window === 'undefined' || !readRuleTrailFocus(window.location.search)) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('focus', id);
+    window.history.replaceState(window.history.state, '', url.toString());
+    setFocusId(id);
+  }, []);
+  const focusMissing = Boolean(focusId) && selectedId === focusId && !entries.some(e => e.id === focusId);
+  // a linked document that is not here is said so; another document is never shown in its place
+  const selected = focusMissing ? null : entries.find(e => e.id === selectedId) ?? entries[0] ?? null;
   // R-5: a year has thousands of entries (2,305 on the sample year); the table draws a page at a time, the chosen
   // entry always. The counts above and the CSV still use every entry.
   const paged = usePagedRows(entries, [startDate, endDate, kindFilter].join('|'), e => e.id === selectedId);
@@ -239,7 +269,7 @@ export default function RuleOutcomeViewerReportView({
                 cell: e => (
                   <button
                     type="button"
-                    onClick={() => setSelectedId(e.id)}
+                    onClick={() => choose(e.id)}
                     className={`text-start font-semibold underline-offset-2 hover:underline ${
                       selected?.id === e.id ? 'text-[var(--brass)]' : 'text-[var(--text)]'
                     }`}
@@ -290,6 +320,12 @@ export default function RuleOutcomeViewerReportView({
             }}
           />
 
+          {focusMissing && dataHealth.ready && (
+            <p role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
+              {reportText('r.rov.focus-missing', 'The document from the link is not among the entries for these dates, or it is not loaded.')}
+            </p>
+          )}
+
           {selected && (
             <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -323,6 +359,12 @@ export default function RuleOutcomeViewerReportView({
                   </button>
                 )}
               </div>
+
+              {selected.kind !== 'entity' && (
+                <p className="text-xs text-[var(--muted)]">
+                  {reportText('r.rov.not-set-by-rules', 'The rules are worked out from the facts on the document and its labels. The tax charged on a document is the tax code chosen on it: the rules suggest a rate, they do not set it.')}
+                </p>
+              )}
 
               {selected.composed.conflicts.length > 0 && (
                 <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
@@ -364,6 +406,34 @@ export default function RuleOutcomeViewerReportView({
                 />
               )}
 
+              {selected.lines && selected.lines.length > 0 && (
+                <ReportSchedule<OutcomeLineTrail>
+                  caption={reportText('r.rov.lines-caption', 'By line: the rules found for each line on its own')}
+                  rows={selected.lines}
+                  rowKey={l => String(l.index)}
+                  columns={[
+                    {
+                      header: reportText('r.rov.col.line', 'Line'),
+                      cell: l => <bdi>{l.label
+                        ? fill(reportText('r.rov.line-name-desc', 'Line {n}: {desc}'), { n: l.index + 1, desc: l.label })
+                        : fill(reportText('r.rov.line-name', 'Line {n}'), { n: l.index + 1 })}</bdi>,
+                    },
+                    {
+                      header: reportText('r.rov.col.line-applied', 'Applied'),
+                      cell: l => <LineRules items={l.items.filter(i => i.bucket === 'applied')} names={[...l.items, ...selected.items]} />,
+                    },
+                    {
+                      header: reportText('r.rov.col.line-displaced', 'Replaced or switched off'),
+                      cell: l => <LineRules items={l.items.filter(i => i.bucket === 'displaced')} names={[...l.items, ...selected.items]} why />,
+                    },
+                    {
+                      header: reportText('r.rov.col.line-open', 'Blocked or undecided'),
+                      cell: l => <LineRules items={l.items.filter(i => i.bucket === 'blocked' || i.bucket === 'undecided')} names={[...l.items, ...selected.items]} why />,
+                    },
+                  ]}
+                />
+              )}
+
               <ReportSchedule<OutcomeRuleItem>
                 caption={reportText('r.rov.rules-caption', 'Matched, displaced, blocked, and undecided rules with official sources')}
                 rows={selected.items}
@@ -397,7 +467,7 @@ export default function RuleOutcomeViewerReportView({
                   },
                   {
                     header: reportText('r.rov.col.reason', 'Why / blocker / replaced by'),
-                    cell: i => i.reason || '—',
+                    cell: i => <RuleWhy item={i} items={selected.items} />,
                   },
                   {
                     header: reportText('r.rov.col.authority', 'Official source'),
@@ -420,5 +490,117 @@ export default function RuleOutcomeViewerReportView({
         </>
       )}
     </TaxReportFrame>
+  );
+}
+
+/** The reader's name for a fact attribute (literal keys, so every one is in the translation table). */
+function useAttributeName(): (attribute: FactAttribute) => string {
+  const reportText = useReportText();
+  return useMemo(() => {
+    const names: Record<FactAttribute, string> = {
+      legalForm: reportText('r.rov.attr.legalForm', 'Legal form'),
+      taxTreatment: reportText('r.rov.attr.taxTreatment', 'Tax treatment'),
+      exemptStatus: reportText('r.rov.attr.exemptStatus', 'Exempt status'),
+      country: reportText('r.rov.attr.country', 'Country'),
+      state: reportText('r.rov.attr.state', 'State or region'),
+      county: reportText('r.rov.attr.county', 'County'),
+      city: reportText('r.rov.attr.city', 'City'),
+      district: reportText('r.rov.attr.district', 'District or special area'),
+      activity: reportText('r.rov.attr.activity', 'Business activity'),
+      productCategory: reportText('r.rov.attr.productCategory', 'Product tax category'),
+      accountingMethod: reportText('r.rov.attr.accountingMethod', 'Accounting method'),
+      channel: reportText('r.rov.attr.channel', 'Sales channel'),
+      paymentType: reportText('r.rov.attr.paymentType', 'Payment type'),
+      payeeResidence: reportText('r.rov.attr.payeeResidence', 'Payee residence'),
+      buyerCountry: reportText('r.rov.attr.buyerCountry', 'Buyer country'),
+      buyerVatStatus: reportText('r.rov.attr.buyerVatStatus', 'Buyer VAT number'),
+      supplyKind: reportText('r.rov.attr.supplyKind', 'Goods or services'),
+      taxCollectedBySeller: reportText('r.rov.attr.taxCollectedBySeller', 'Tax charged by the seller'),
+      schemeCategory: reportText('r.rov.attr.schemeCategory', 'Scheme category'),
+      registration: reportText('r.rov.attr.registration', 'Tax registration'),
+    };
+    return (attribute: FactAttribute) => names[attribute] ?? attribute;
+  }, [reportText]);
+}
+
+/** One condition in words: the attribute named for a reader, the values as recorded (codes such as US or TX). */
+function useConditionText(): (condition: Condition) => string {
+  const reportText = useReportText();
+  const name = useAttributeName();
+  return useCallback((c: Condition) => {
+    const attr = name(c.attribute);
+    const values = (c.values || []).join(reportText('r.rov.op.or', ' or '));
+    switch (c.op) {
+      case 'in': return fill(reportText('r.rov.op.in', '{attr} is {values}'), { attr, values });
+      case 'notIn': return fill(reportText('r.rov.op.notIn', '{attr} is not {values}'), { attr, values });
+      case 'exists': return fill(reportText('r.rov.op.exists', '{attr} is stated'), { attr });
+      case 'missing': return fill(reportText('r.rov.op.missing', '{attr} is not stated'), { attr });
+    }
+  }, [name, reportText]);
+}
+
+/**
+ * #1319 line 92: why a rule is where it is, structured. Applied: each condition that held. Blocked: the facts to
+ * verify. Displaced: the rule that replaced or switched it off, by name. Undecided: the facts in conflict, or the
+ * loop of overrides. Nothing here is decided by the screen: it reads what `evaluateRules` returned.
+ */
+export function RuleWhy({ item, items }: { item: OutcomeRuleItem; items: OutcomeRuleItem[] }) {
+  const reportText = useReportText();
+  const name = useAttributeName();
+  const condition = useConditionText();
+  const ruleName = (id: string) => items.find(i => i.rule.id === id)?.rule.name || id;
+  const facts = (list: FactAttribute[] | undefined) => (list || []).map(name).join(', ');
+  if (item.bucket === 'applied') {
+    if (!item.because || item.because.length === 0) return <span>{reportText('r.rov.why.always', 'Applies on every entry in its dates (no conditions).')}</span>;
+    return (
+      <div>
+        <span className="font-semibold">{reportText('r.rov.why.applied', 'Applied because:')}</span>
+        <ul className="list-disc ps-4">{item.because.map(c => <li key={`${c.attribute}:${c.op}:${(c.values || []).join('|')}`}><bdi>{condition(c)}</bdi></li>)}</ul>
+      </div>
+    );
+  }
+  if (item.bucket === 'blocked') {
+    return <span>{fill(reportText('r.rov.why.blocked', 'Its conditions hold, but these must be verified, not only declared, before it applies: {facts}.'), { facts: facts(item.missing) })}</span>;
+  }
+  if (item.bucket === 'displaced') {
+    // every rule that displaced it (one per line can differ), each named; an exclusion switches off, an override replaces
+    const by = item.replacedBy ?? (item.reason ? [item.reason] : []);
+    const excludes = (id: string) => items.find(i => i.rule.id === id)?.rule.combine === 'exclude';
+    const switchedOff = by.filter(excludes);
+    const replaced = by.filter(id => !excludes(id));
+    return (
+      <span>
+        {replaced.length > 0 && fill(reportText('r.rov.why.replaced', 'Replaced by {rule}.'), { rule: replaced.map(ruleName).join(', ') })}
+        {replaced.length > 0 && switchedOff.length > 0 && ' '}
+        {switchedOff.length > 0 && fill(reportText('r.rov.why.switched-off', 'Switched off by {rule}.'), { rule: switchedOff.map(ruleName).join(', ') })}
+      </span>
+    );
+  }
+  if (item.conflicting && item.conflicting.length > 0) {
+    return <span>{fill(reportText('r.rov.why.conflict', 'The facts disagree on {facts}, so nothing is decided until a person resolves it.'), { facts: facts(item.conflicting) })}</span>;
+  }
+  return <span>{fill(reportText('r.rov.why.cycle', 'It overrides and is overridden in a loop with {rules}, so a person must decide.'), { rules: (item.cycle || []).map(ruleName).join(', ') })}</span>;
+}
+
+/**
+ * A line's rules in a cell: each rule's name and effect, why it did not apply when it did not (this line's own
+ * reason, so two lines with different overrides read differently), and its official source. Or "None".
+ */
+function LineRules({ items, names, why = false }: { items: OutcomeRuleItem[]; names: OutcomeRuleItem[]; why?: boolean }) {
+  const reportText = useReportText();
+  if (items.length === 0) return <span className="text-[var(--muted)]">{reportText('r.rov.line-none', 'None')}</span>;
+  return (
+    <ul className="space-y-1.5">
+      {items.map(i => (
+        <li key={i.key}>
+          <span className="font-semibold">{i.rule.name}</span> · {i.effectSummary}
+          {why && <div><RuleWhy item={i} items={names} /></div>}
+          <a href={i.rule.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass)] hover:underline">
+            <span>{i.rule.source.authority}</span>
+            <ExternalLink aria-hidden="true" size={12} />
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
