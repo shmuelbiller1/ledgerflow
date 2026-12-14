@@ -133,7 +133,12 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   // the limit is in the book's money: without one, the comparison cannot be made here
   if (!baseCurrency) throw new EmailSendError(409, 'Set the workspace currency before this invoice is emailed (the approval limit is kept in it)');
   const held = holdsSending(invoice, settings, baseCurrency);
-  const approver = isApproverRole(workspaceRole(workspace, input.uid));
+  let now = new Date().toISOString();
+  const approver = isApproverRole(workspaceRole(workspace, input.uid))
+    || Boolean(approvesInPlace(workspace, input.uid, workspaceToday(workspace, now)));
+  // The job's earlier selection can be stale. A scheduled send is never an
+  // approval, so the shared send boundary must still refuse a held invoice.
+  if (held && input.system) throw new EmailSendError(409, 'This invoice must be approved before a scheduled email is sent');
   if (held && !input.system) {
     if (!approver) {
       throw new EmailSendError(409, approvalStatus(invoice, settings, baseCurrency) === 'rejected'
@@ -263,7 +268,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   if (claimRef) await claimRef.update(delivery);
   else await logEmailEvent(db, { ...logBase, ...delivery });
 
-  const now = new Date().toISOString();
+  now = new Date().toISOString();
   const metadata: Record<string, unknown> = {
     ...(invoice.metadata || {}),
     lastSentAt: now,
@@ -298,7 +303,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     ...(invoice.status === 'pending' || invoice.status === 'approved' ? { status: 'sent' } : {}),
     // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),
     // but only when the two-person rule permits it (PR-044)
-    ...(held && (approver || Boolean(approvesInPlace(workspace, input.uid, workspaceToday(workspace, now)))) && !input.system
+    ...(held && approver && !input.system
       ? { approval: approvalDecision(settings, 'approved', { uid: input.uid, now }) }
       : {}),
     metadata,
