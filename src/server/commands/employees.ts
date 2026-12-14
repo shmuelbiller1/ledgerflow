@@ -202,18 +202,20 @@ export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput
 
     tx.update(ref, { ...fields, updatedAt: new Date().toISOString() });
 
-    // Return the masked bank account for audit (•••• last 4 digits)
-    const maskedBank = fields.bankAccount !== undefined
+    // Only return bank-related audit fields when bank fields were actually changed.
+    // Do not leak routing/account data in command results for non-bank updates.
+    const bankFieldsChanged = BANK_FIELDS.some(k => k in fields);
+    const maskedBank = bankFieldsChanged && fields.bankAccount !== undefined
       ? '••••' + String(fields.bankAccount).slice(-4)
-      : row?.bankAccount ? '••••' + String(row.bankAccount).slice(-4) : undefined;
+      : undefined;
 
     return {
       id: input.id,
       created: false,
       fields: names,
       _maskedBankAccount: maskedBank,
-      _oldBankRouting: String(row?.bankRouting ?? ''),
-      _newBankRouting: fields.bankRouting !== undefined ? fields.bankRouting : undefined,
+      _oldBankRouting: bankFieldsChanged ? String(row?.bankRouting ?? '') : undefined,
+      _newBankRouting: bankFieldsChanged && fields.bankRouting !== undefined ? fields.bankRouting : undefined,
     };
   },
   async preview(ctx: CommandContext, input: UpdateInput) {

@@ -343,7 +343,11 @@ export async function reconcileInTransaction(
         throw new ReconcileError(400, `Transaction ${op.id} belongs to a source document; lines cannot be rewritten during reconciliation.`);
       }
 
-      const RECONCILE_FIELDS = new Set(['isCleared', 'reconciled', 'isReconciled', 'reconciledAt', 'clearedDate', 'reconciliationId', 'updatedAt']);
+      // Allow reconciliation-relevant fields including status for legitimate completed/reconciled transitions.
+      // status is included so match/unmatch requests that set completed or reconciled are not rejected;
+      // TransactionValidator enforces the status lock (certified/void) and the transition guard below restricts
+      // which status changes are permitted during reconciliation.
+      const RECONCILE_FIELDS = new Set(['isCleared', 'reconciled', 'isReconciled', 'reconciledAt', 'clearedDate', 'reconciliationId', 'status', 'updatedAt']);
       const safeData: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(op.data || {})) {
         if (!RECONCILE_FIELDS.has(k)) {
@@ -353,6 +357,25 @@ export async function reconcileInTransaction(
       }
       delete safeData.workspaceId;
       delete safeData.uid;
+
+      // Transition guard: only allow specific status changes during reconciliation.
+      // Legitimate transitions: pending -> completed (match), completed -> reconciled (finalize).
+      // Reject other status changes (e.g., void, draft, certified) which must go through journal.edit.
+      if (safeData.status !== undefined) {
+        const newStatus = safeData.status as string;
+        const oldStatus = existingTxData.status;
+        if (newStatus !== oldStatus) {
+          const allowedTransitions: Record<string, string[]> = {
+            'pending': ['completed'],
+            'matched': ['completed'],
+            'completed': ['reconciled'],
+          };
+          const allowed = allowedTransitions[oldStatus] || [];
+          if (!allowed.includes(newStatus)) {
+            throw new ReconcileError(409, `Reconciliation cannot change status from '${oldStatus}' to '${newStatus}'; use journal.edit for other status changes`);
+          }
+        }
+      }
 
       // the stored record's own id, which the document data does not carry: TransactionValidator needs it (it
       // would otherwise ask for a new doc id, a write-side lookup) and the rewritten entry keeps it
