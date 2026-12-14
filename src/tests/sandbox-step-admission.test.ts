@@ -126,6 +126,25 @@ describe('SBX-1 step admission: the registry, high-risk acceptance and plan limi
       assert.equal(Number((await live.doc(`quotaMeters/${quotaMeterId(f.workspaceId, month)}`).get()).data()?.count), 1, 'and took no slot');
     });
 
+    test('a draft cannot lift the quota by giving the workspace free access (QT1 × #1335)', { timeout: 20_000 }, async t => {
+      const f = await setup(t, { apiQuotaMonthlyLimitCents: 100 }); // one journal entry this month
+      const month = new Date().toISOString().slice(0, 7);
+      const drafted = await f.add('journal.create', f.journal);
+      // The draft now says the workspace has free access. A draft is a proposal: it must never decide whether the
+      // real entry is charged — `restoreDraftStep` would even throw that write away. The replay's entitlement answer
+      // is read from the live database, where the workspace pays. The step is drafted first so that the edit cannot
+      // be mistaken for a posting change: what must still make the accept succeed is the entitlement read.
+      await f.draft.doc(`workspaces/${f.workspaceId}`).update({ bypassBilling: true });
+      assert.equal((await f.draft.doc(`workspaces/${f.workspaceId}`).get()).data()?.bypassBilling, true, 'the draft proposes free access');
+      assert.equal((await live.doc(`workspaces/${f.workspaceId}`).get()).data()?.bypassBilling, undefined, 'the live workspace pays');
+      const accepted = await f.change({ kind: 'accept', revision: drafted.revision });
+      assert.equal(accepted.outcome, 'accepted', 'the draft bypass cannot lift the real quota');
+      assert.equal(Number((await live.doc(`quotaMeters/${quotaMeterId(f.workspaceId, month)}`).get()).data()?.count), 1, 'the accepted journal is metered');
+      const second = await f.add('journal.create', { transaction: { ...f.journal.transaction, date: '2026-10-02' } });
+      await assert.rejects(f.change({ kind: 'accept', revision: second.revision }), { code: 'PLAN_CAPACITY_EXCEEDED', status: 402 });
+      assert.equal(await f.count('transactions'), 1, 'the refused replay wrote nothing');
+    });
+
     // Gitar on #932: a drafted step runs the command's own input check, as the router does
     test('a step whose input the command itself refuses is refused as a draft too', { timeout: 15_000 }, async t => {
       const f = await setup(t);

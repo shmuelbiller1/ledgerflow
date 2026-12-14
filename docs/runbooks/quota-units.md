@@ -55,3 +55,37 @@ So the rollout policy is an **explicit cutover**, not a silent reset:
 The consequence to accept: for the month a tenant is first metered, only its post-deploy journals count unless
 an operator seeds the counter. Because the field is opt-in per tenant (see above), that set is small and
 support-led, which is why a cutover is safe here where a general backfill would not be.
+
+## The entitlement contract — shared with #1339 (one answer, two callers)
+
+The quota gate had its own copy of the "does this workspace pay?" question: `withMonthlyQuota` read
+`workspaces.bypassBilling` directly. That mirror is not the authority (#1335 A3). #1339 writes it as a
+*convenience copy* on the workspaces that exist when a grant is created, so it is missing on a workspace created
+after the grant (`all_owned_workspaces` still covers it, A4) and stale when a grant is revoked between a manager's
+read and a save's commit. A commit-boundary gate that reads the mirror charges a customer who has access and lets
+one through who has lost it.
+
+**One contract, `src/server/entitlementGate.ts`, `ENTITLEMENT_CONTRACT_VERSION = 1`:**
+
+1. `bypassBilling === true`, no `bypassBillingGrantId`, and no expired `bypassBillingUntil` ⇒ **bypass** (the
+   pre-#1335 flag keeps working; a legacy tenant pays for no extra read).
+2. Otherwise an **active covering grant** of one of the workspace's owners (creator + co-owners) ⇒ **bypass**.
+   Revoked, expired or malformed-expiry grants never bypass, whatever the mirror says.
+3. No grant and no flag ⇒ **charge**. This is the ordinary, paid case.
+4. Inside a transaction, the grant read **is** a transactional read: the same snapshot writes the entry and
+   decides its charge, so a revocation that commits before the save is honoured at commit.
+
+`billedWorkspaceBypass(db, workspace, workspaceId, now, tx)` is the gate's half of the contract; #1339's
+`workspaceBillingBypassed(db, wsData, workspaceId, now, t)` is the other. `src/tests/qt1-entitlement-contract.test.ts`
+compares the two on every mirror/grant combination as soon as `src/lib/entitlements.ts` is in the tree, so the
+integration is checked by CI instead of argued about in review. Evidence on PostgreSQL: the same file's `-pg`
+counterpart drives a revoke and an expiry between the middleware's read and the journal's commit, on a stale true
+mirror and a stale false one.
+
+**Two differences recorded for #1339, to be settled on that PR rather than by a third rule here:**
+
+- Its admin-side `resolveEffectiveEntitlement(ws, ownerGrants)` matches grants to `workspace.uid` only, while its
+  enforcement function `workspaceBillingBypassed` asks *each owner's* grants. This gate follows the enforcement
+  answer (a co-owner's grant covers the workspace), which is also the rule its own mirror-writing code uses.
+- The sandbox replay reads the entitlement answer from the **live** database, never the draft overlay: a draft step
+  may write `bypassBilling: true`, and a proposal must not decide whether a real entry is charged.

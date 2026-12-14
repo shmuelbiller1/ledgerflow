@@ -3,6 +3,7 @@ import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { STAGE_KINDS } from '../../lib/stages';
 import { BrandingSchema } from '../../lib/branding';
 import { commandStageReader, recordCommandReads } from '../db/pg/commandStage';
+import { getDb } from '../db/firestore';
 import type { Firestore, Transaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import type { StepPreview } from '../db/pg/sandboxReviewStore';
@@ -621,9 +622,16 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
   }
   // QT1: the slot is taken in this step's own transaction, like any other save of the command. The counter's read
   // happens before the step's reads; the helper hands back the write so it lands after the reviewed writes.
+  //
+  // The entitlement answer is read from the LIVE database (`getDb()`), not the overlay: this transaction runs on a
+  // sandbox handle, whose `workspaces` view is the draft. A draft step may have written
+  // `bypassBilling: true` on that workspace, and a draft must never decide whether the real entry is charged
+  // (`restoreDraftStep` would even throw that write away). The grants are person-scoped records read by their own
+  // id and have no draft overlay with a live read, so `getDb()` reads them from the live table; both reads are
+  // still inside this transaction, so a grant revoked mid-replay is honoured.
   const latest = (await tx.get(db.collection('workspaces').doc(actor.workspaceId))).data();
   let spend: (() => void) | undefined;
-  const replay = await withMonthlyQuota(tx as never, db, actor.workspaceId, latest, pendingEntries(input), async () => {
+  const replay = await withMonthlyQuota(tx as never, getDb(), actor.workspaceId, latest, pendingEntries(input), async () => {
     const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
     return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll), inverse: value.inverse };
   }, new Date(), reserve => { spend = reserve; });

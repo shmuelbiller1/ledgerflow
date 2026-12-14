@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "f196a1f13d18799d7a41e8149b202acc99b27942",
+  "sourceRevision": "1e0c3eb7fa1dbd6e9cc51bc1038ce7701669d42a",
   "evidence": "SOURCE_PATTERN",
   "deploymentVerified": false,
   "policies": {
@@ -22765,6 +22765,7 @@
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/palette-role-filter.test.ts",
+        "src/tests/qt1-entitlement-contract-pg.test.ts",
         "src/tests/qt1-journal-create-marker.test.ts",
         "src/tests/qt1-monthly-api-quota-pg.test.ts",
         "src/tests/report-date-display-guard.test.ts",

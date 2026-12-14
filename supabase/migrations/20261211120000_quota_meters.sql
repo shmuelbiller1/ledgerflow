@@ -28,6 +28,8 @@ begin
   -- Members may read their workspace's counter (the usage screen). Nobody writes it from the browser: the
   -- initial grants give every `lf_rules` table select/insert/update/delete to `authenticated`, so this table
   -- (registered below) revokes the writes explicitly, and the RPCs refuse through `lf_rules` too.
+  -- Re-runnable by hand, as every other policy in this schema is (review of #1340, re-audit nit):
+  execute 'drop policy if exists member_read on public."quotaMeters"';
   execute 'create policy member_read on public."quotaMeters" for select to authenticated using (public.lf_is_member(workspace_id))';
   -- A8-010: every user-accessible table with RLS carries the workspace's two-step rule as a restrictive policy
   execute 'drop policy if exists two_step_login on public."quotaMeters"';
@@ -44,4 +46,9 @@ end $$;
 -- Flo's sandbox mirror and overlay read policy, as every `lf_rules` table has: `sandbox.install_overlay`
 -- registers the guarded overlay and its read configuration in one call. Without it the rules job, which walks
 -- every public document table, refuses the schema.
-call sandbox.install_overlay('quotaMeters');
+do $$
+begin
+  if to_regclass('sandbox."quotaMeters"') is null then
+    call sandbox.install_overlay('quotaMeters');
+  end if;
+end $$;

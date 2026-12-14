@@ -100,6 +100,7 @@ export const KEPT_AFTER_WORKSPACE_PURGE: Record<string, string> = {
   loginAudits: 'per-person sign-in security log',
   recoveryCodes: 'a person\'s own two-step login recovery codes, not workspace data; deleted with the account',
   workspaceGroups: 'a person\'s own groups of workspaces (DA-01), not workspace data; a purged workspace drops out of sight because nobody can open it, and the groups go with the account',
+  platformGrants: 'a person\'s own complimentary/tester access records (#1335), not workspace data; a purged workspace drops out of their scope because the grant covers workspaces the person owns',
   stripeProcessedEvents: 'payment webhook de-duplication across all workspaces',
   external_api_cache: 'shared cache of public data (exchange rates)',
 };

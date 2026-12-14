@@ -19,9 +19,14 @@
  *    and no client-sent field decides whether an entry counts.
  *  - **The same figure everywhere.** The usage screen reads this counter, so the refusal and the screen can
  *    never disagree.
+ *  - **The same entitlement answer as every other gate.** Whether this entry is charged is decided by
+ *    `billedWorkspaceBypass` (#1335 A3's rule) *inside the save's transaction*, never by the `bypassBilling`
+ *    mirror: a grant revoked or expired before the commit is honoured, and a workspace that a grant covers
+ *    without ever having had the mirror written on it is not wrongly charged.
  */
 import crypto from 'node:crypto';
 import { monthlyEntryLimit } from '../lib/quotaLimit';
+import { billedWorkspaceBypass } from './entitlementGate';
 
 // the unit and the limit live in src/lib/quotaLimit.ts: the browser's hint reads the same definition
 export { ENTRY_CHARGE_CENTS, monthlyEntryLimit } from '../lib/quotaLimit';
@@ -80,7 +85,7 @@ interface MeterTransaction {
  */
 export async function withMonthlyQuota<T>(
   tx: MeterTransaction,
-  db: { collection(name: string): { doc(id: string): unknown } },
+  db: { collection(name: string): { doc(id: string): unknown } } & Parameters<typeof billedWorkspaceBypass>[0],
   workspaceId: string,
   workspace: Record<string, unknown> | null | undefined,
   amount: number,
@@ -93,11 +98,16 @@ export async function withMonthlyQuota<T>(
    */
   reserve?: (spend: () => void) => void,
 ): Promise<T> {
-  // ACC-1: workspace access given by LedgerFlow lifts every gate, this one included — the middleware skips
-  // bypassed workspaces before it reads a counter, and the in-transaction take must agree with it.
-  if (!workspace || typeof workspace !== 'object' || workspace.bypassBilling === true) return save();
+  if (!workspace || typeof workspace !== 'object') return save();
   const limit = monthlyEntryLimit(workspace);
   if (limit === null || amount <= 0) return save();
+
+  // QT1 × #1335 A3: free access given by LedgerFlow lifts this gate too — but the answer is the grant's, not the
+  // `bypassBilling` mirror's, and it is read **inside this save's transaction** (see entitlementGate.ts). A grant
+  // revoked or expired between the middleware and this commit therefore charges the entry, and a workspace
+  // created after a grant is covered even though no mirror was ever written on it (#1339 A4). The read happens
+  // before the counter's, so the transaction keeps its all-reads-then-all-writes order.
+  if (await billedWorkspaceBypass(db, workspace, workspaceId, now, tx)) return save();
 
   const month = quotaMonth(now);
   const ref = db.collection(QUOTA_METER_COLLECTION).doc(quotaMeterId(workspaceId, month));
