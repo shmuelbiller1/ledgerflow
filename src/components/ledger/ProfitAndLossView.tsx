@@ -108,7 +108,6 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   // the workspace's label values, so a name and its aliases are one value here as on the label breakdown chart (Codex on #1170)
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const transactions = useMemo(() => (!labelFilter || !Array.isArray(allTransactions) ? allTransactions : scopeTransactionsToLabel(allTransactions, labelFilter, dimensionNodes || [])), [allTransactions, labelFilter, dimensionNodes]);
-  const localRefusal = useMemo(() => sharedLabelRefusal(allTransactions || [], labelFilter, dimensionNodes || []), [allTransactions, labelFilter, dimensionNodes]);
   const accounts = useLedgerStore(s => s.accounts);
   const workspaceCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
   useLedgerCollections('budgets'); // R-2: "compare to budget"
@@ -149,6 +148,8 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
     const prev = getComparePeriod(dateRange.start, dateRange.end, 'previous');
     return { start: prev?.startDate || dateRange.start, end: prev?.endDate || dateRange.end };
   }, [compareStartDate, compareEndDate, dateRange.start, dateRange.end]);
+  // the offline check reads only the periods shown (and the comparison): an entry outside them cannot change this P&L
+  const localRefusal = useMemo(() => sharedLabelRefusal(allTransactions || [], labelFilter, dimensionNodes || [], isComparative ? [dateRange, prevRange] : [dateRange]), [allTransactions, labelFilter, dimensionNodes, isComparative, dateRange, prevRange]);
 
   const loadServerReport = useCallback(async () => {
     const gen = ++reportGen.current;

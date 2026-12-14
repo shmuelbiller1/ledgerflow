@@ -7,6 +7,7 @@ import type { DimensionNode, Transaction } from '../types';
 import { getLineDimension, lineHasLabel, stableLabelValue } from './dimensionUtils';
 import { LabelExpressionError, resolveLabelExpression, scopeTransactionsToExpression, singleLabelExpression } from './labelExpression';
 import { lineLabelShares } from './labelShares';
+import { isTransactionInDateRange } from './txFilters';
 import { calculateDocumentNet, calculateDocumentTax, includedTaxExact, normalizeTaxRate, type DocumentTaxInput } from './documentMath';
 import { documentEntityLabels } from './tax/ilVatReturn';
 
@@ -39,11 +40,14 @@ export function scopeTransactionsToLabel<T extends Transaction>(transactions: re
  * when the server is not reached, are refused for it too, never merged across both values. (A value with no record is
  * still matched as typed here, as this one-label rule always has; the server answers for it when reached.)
  */
-export function sharedLabelRefusal(transactions: readonly Transaction[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = []): string | null {
+export function sharedLabelRefusal(transactions: readonly Transaction[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [],
+  periods?: ReadonlyArray<{ start: string; end: string }>): string | null {
   const expr = singleLabelExpression(filter);
   if (!expr || !filter || !nodes.length) return null;
+  // given the periods a P&L shows, only their entries: one outside them cannot change it (Codex P2 on #1349)
+  const read = periods ? transactions.filter(t => periods.some(p => isTransactionInDateRange(t, p.start, p.end))) : transactions;
   try {
-    scopeTransactionsToExpression(transactions, resolveLabelExpression(expr, { dimensions: [{ id: filter.dimensionId }], nodes }));
+    scopeTransactionsToExpression(read, resolveLabelExpression(expr, { dimensions: [{ id: filter.dimensionId }], nodes }));
     return null;
   } catch (error) {
     if (error instanceof LabelExpressionError) return error.code === 'LABEL_AMBIGUOUS' ? error.message : null;
