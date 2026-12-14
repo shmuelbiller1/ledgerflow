@@ -677,6 +677,82 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
     assert.equal(bypassed?.credits?.unlimited, true, 'an active bypass is still unlimited');
   });
 
+  it('P1: a tester revoked before the sweep cannot erase the complimentary grant’s baseline', async () => {
+    const uid = `overlap_${tag}`;
+    const wsO = `ws_acc7_overlap_${tag}`;
+    wsIds.push(wsO);
+    await db.collection('workspaces').doc(wsO).set({
+      currency: 'USD', uid, name: 'Acc7 Overlap', plan: 'free', members: [uid],
+      createdAt: new Date().toISOString(),
+    });
+    const tester = await createPlatformGrant(db, actor, {
+      uid, email: `overlap.${tag}@example.test`, kind: 'tester', reason: 'long tester grant',
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    });
+    const due = new Date(Date.now() + 150).toISOString();
+    const full = await createPlatformGrant(db, actor, {
+      uid, email: `overlap.${tag}@example.test`, kind: 'complimentary', level: 'full',
+      reason: 'complimentary overlapping the tester', expiresAt: due,
+    });
+    let ws = (await db.collection('workspaces').doc(wsO).get()).data()!;
+    assert.equal(ws.plan, 'enterprise');
+    assert.equal(ws.planBeforeGrant, 'free');
+
+    // the complimentary grant expires (by time) but the sweep has not run yet, and the operator
+    // revokes the tester first: `covering` sees neither grant, so the old clear branch fired here
+    while (Date.parse(due) > Date.now()) await sleep(25);
+    await revokePlatformGrant(db, actor, tester.grant.id, 'review P1: revoke before the sweep');
+    ws = (await db.collection('workspaces').doc(wsO).get()).data()!;
+    assert.equal(ws.planBeforeGrant, 'free',
+      'the baseline provenance must survive until the sweep releases the meter');
+    assert.equal(ws.bypassBilling, false, 'no active grant remains for the bypass flag');
+
+    // enforcement meanwhile answers through the retained baseline — never stale Enterprise
+    const { resolveEffectiveEntitlement } = await import('../lib/entitlements');
+    const ent = resolveEffectiveEntitlement({
+      id: wsO, uid, plan: String(ws.plan), planBeforeGrant: String(ws.planBeforeGrant),
+      bypassBilling: false, members: [uid],
+    } as never, [], new Date());
+    assert.equal(ent.effectivePlan, 'free', 'a retained baseline keeps enforcing Free');
+
+    // the sweep then restores the meter from that provenance
+    const swept = await expireDuePlatformGrants(db, new Date());
+    assert.ok(swept.expired.includes(full.grant.id), JSON.stringify(swept));
+    ws = (await db.collection('workspaces').doc(wsO).get()).data()!;
+    assert.equal(ws.plan, 'free', 'the expired complimentary grant’s sweep restores Free');
+    assert.equal(ws.planBeforeGrant, null, 'the restored baseline is consumed');
+  });
+
+  it('P2: a plan override keeps a co-owner’s covering grant on the workspace mirror', async () => {
+    const { applyPlanOverride } = await import('../server/services/platformGrantService');
+    const a = `ovr_a_${tag}`;
+    const b = `ovr_b_${tag}`;
+    const wsOvr = `ws_ovr_${tag}`;
+    wsIds.push(wsOvr);
+    grantUids.push(b);
+    await db.collection('workspaces').doc(wsOvr).set({
+      currency: 'USD', uid: a, name: 'Acc7 Override Coowner', plan: 'free',
+      roles: { [a]: 'owner', [b]: 'owner' }, members: [a, b],
+      createdAt: new Date().toISOString(),
+    });
+    const bGrant = await createPlatformGrant(db, actor, {
+      uid: b, email: `ovr.b.${tag}@example.test`, kind: 'complimentary', level: 'full',
+      reason: 'co-owner grant survives an override on the other owner',
+    });
+    try {
+      await applyPlanOverride(db, actor, { uid: a, email: `ovr.a.${tag}@example.test` },
+        { bypassBilling: false, plan: 'free' }, 'review P2: co-owner coverage');
+      const ws = (await db.collection('workspaces').doc(wsOvr).get()).data()!;
+      assert.equal(ws.bypassBilling, true, 'the co-owner’s active grant keeps the bypass');
+      assert.equal(ws.bypassBillingGrantId, bGrant.grant.id, 'the mirror id names that grant');
+      assert.equal(ws.plan, 'free', 'the override still decides this person’s plan');
+    } finally {
+      await revokePlatformGrant(db, actor, bGrant.grant.id, 'round4 cleanup');
+    }
+    const ws = (await db.collection('workspaces').doc(wsOvr).get()).data()!;
+    assert.equal(ws.bypassBilling, false, 'revoke the co-owner grant and the mirror clears too');
+  });
+
   it('the daily expiry job fails loudly when a due grant cannot be ended', async () => {
     const { runDailyPlatformGrantExpiry } = await import('../server/services/platformGrantService');
     const tag2 = crypto.randomBytes(3).toString('hex');

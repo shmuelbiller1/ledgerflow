@@ -634,6 +634,78 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     }
   });
 
+  it('review: a kind filter matches every simultaneous grant, not only the newest', async () => {
+    const dualUid = crypto.randomUUID();
+    const dualEmail = `dual.${tag}@example.test`;
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
+       values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb)`, [dualUid, dualEmail]);
+    await db.collection('users').doc(dualUid).set({ uid: dualUid, email: dualEmail, role: 'client', updatedAt: new Date().toISOString() });
+    try {
+      const t1 = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+        uid: dualUid, kind: 'tester', scope: 'all_owned_workspaces',
+        durationDays: 14, reason: 'dual grants: tester first', purpose: 'round4 kind',
+      });
+      assert.equal(t1.status, 200, JSON.stringify(t1.json));
+      const t2 = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+        uid: dualUid, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces',
+        durationDays: 14, reason: 'dual grants: complimentary second', purpose: 'round4 kind',
+      });
+      assert.equal(t2.status, 200, JSON.stringify(t2.json));
+
+      // the newer complimentary grant is the row summary — the older tester grant must still match
+      const testers = await api('GET', '/api/v1/admin/users?kind=tester', adminToken);
+      assert.equal(testers.status, 200, JSON.stringify(testers.json));
+      assert.ok((testers.json as { users: { uid: string }[] }).users.some(u => u.uid === dualUid),
+        'the person holds an active tester grant and belongs in the tester cohort');
+      const comps = await api('GET', '/api/v1/admin/users?kind=complimentary', adminToken);
+      assert.ok((comps.json as { users: { uid: string }[] }).users.some(u => u.uid === dualUid),
+        'and in the complimentary cohort at the same time');
+    } finally {
+      await db.pool.query(`delete from public."platformGrants" where data->>'uid' = $1`, [dualUid]);
+      await db.collection('users').doc(dualUid).delete();
+      await db.pool.query('delete from auth.users where id = $1::uuid', [dualUid]);
+    }
+  });
+
+  it('review: the plan filter follows effective entitlements, not the stale stored plan', async () => {
+    const staleUid = crypto.randomUUID();
+    const staleEmail = `staleplan.${tag}@example.test`;
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
+       values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb)`, [staleUid, staleEmail]);
+    await db.collection('users').doc(staleUid).set({ uid: staleUid, email: staleEmail, role: 'client', updatedAt: new Date().toISOString() });
+    // a Free workspace whose complimentary grant expired before the sweep: the mirror still says
+    // enterprise while enforcement answers through the retained baseline
+    const wsStale = `ws_staleplan_${tag}`;
+    await db.collection('workspaces').doc(wsStale).set({
+      currency: 'USD', uid: staleUid, name: 'Stale Plan', plan: 'enterprise', planBeforeGrant: 'free',
+      members: [staleUid], createdAt: new Date().toISOString(),
+    });
+    try {
+      const enterprise = await api('GET', '/api/v1/admin/users?plan=enterprise', adminToken);
+      assert.equal(enterprise.status, 200, JSON.stringify(enterprise.json));
+      assert.ok(!(enterprise.json as { users: { uid: string }[] }).users.some(u => u.uid === staleUid),
+        'a stale Enterprise mirror with no covering grant must not read as Enterprise');
+      const free = await api('GET', '/api/v1/admin/users?plan=free', adminToken);
+      assert.equal(free.status, 200, JSON.stringify(free.json));
+      assert.ok((free.json as { users: { uid: string }[] }).users.some(u => u.uid === staleUid),
+        'the same owner is Free while enforcement enforces Free');
+    } finally {
+      await db.collection('workspaces').doc(wsStale).delete();
+      await db.collection('users').doc(staleUid).delete();
+      await db.pool.query('delete from auth.users where id = $1::uuid', [staleUid]);
+    }
+  });
+
+  it('review: an orphan’s detail keeps the requested uid so Edit role addresses the account', async () => {
+    const detail = await api('GET', `/api/v1/admin/users/${lonelyUid}`, adminToken);
+    assert.equal(detail.status, 200, JSON.stringify(detail.json));
+    const body = detail.json as { data?: { user?: { uid?: string } }; user?: { uid?: string } };
+    const uid = body.data?.user?.uid ?? body.user?.uid;
+    assert.equal(uid, lonelyUid, 'the detail row must carry the identity’s uid, not an empty string');
+  });
+
   it('C2: identity status shows claim/directory drift and reconcile repairs the projection', async () => {
     // directory agrees with itself (role + index), but the sign-in claim was never projected
     await db.collection('users').doc(targetUid).set({ role: 'admin' }, { merge: true });

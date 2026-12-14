@@ -2,7 +2,7 @@ import type { Firestore } from '../db/firestore';
 import { FieldPath } from '../db/firestore';
 import { listPlatformAdmins, adminIdentityStatus } from './adminIdentityService';
 import { workspaceOwnerUids } from './platformGrantService';
-import { resolveEffectiveEntitlement, platformGrantActive, type PlatformGrantRecord } from '../../lib/entitlements';
+import { resolveEffectiveEntitlement, platformGrantActive, grantPlanLevel, type PlatformGrantRecord } from '../../lib/entitlements';
 import type { EffectiveEntitlement } from '../../lib/entitlements';
 import type { PlanId } from '../../lib/plans';
 
@@ -236,11 +236,16 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
 
   // grants and plan-owning workspaces are small enough to resolve once, then filter pages against
   const now = new Date();
-  const [grantSnap, planSnap] = await Promise.all([
+  // The plan filter must follow EFFECTIVE entitlements (review P2): a Free workspace whose
+  // complimentary grant expired before the daily sweep still stores the stale grant plan while
+  // enforcement already answers through `planBeforeGrant`. The mirror-state workspace set is
+  // therefore fetched alongside the requested plan and each candidate is resolved, not trusted.
+  const planQueries = query.plan
+    ? [...new Set([query.plan, 'enterprise'])]
+    : [];
+  const [grantSnap, ...planSnaps] = await Promise.all([
     db.collection('platformGrants').where('status', '==', 'active').get(),
-    query.plan
-      ? db.collection('workspaces').where('plan', '==', query.plan).get()
-      : Promise.resolve(null),
+    ...planQueries.map(p => db.collection('workspaces').where('plan', '==', p).get()),
   ]);
   const grantsByUid = new Map<string, PlatformGrantRecord[]>();
   for (const d of grantSnap.docs) {
@@ -253,11 +258,38 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
     list.push(g);
     grantsByUid.set(g.uid, list);
   }
+  // A person may hold several simultaneous grants (review P2): the kind filter must match any
+  // active grant, not only the newest one chosen as the row's summary.
+  const activeGrantKinds = new Map<string, Set<string>>();
+  for (const [uid, list] of grantsByUid) {
+    activeGrantKinds.set(uid, new Set(list.map(g => g.kind)));
+  }
   const planUids = new Set<string>();
-  if (planSnap) {
-    for (const d of planSnap.docs) {
-      const owner = str((d.data() || {}).uid);
-      if (owner) planUids.add(owner);
+  const PLAN_RANK: Record<string, number> = { pro: 1, growth: 2, enterprise: 3 };
+  if (query.plan) {
+    for (const planSnap of planSnaps) {
+      for (const d of planSnap.docs) {
+        const data = d.data() || {};
+        const owner = str(data.uid);
+        if (!owner) continue;
+        // effective = strongest active covering grant of ANY current owner, else the recorded
+        // baseline while the mirror is stale, else the stored plan — the same order the
+        // entitlement resolver answers with, so the filter can contradict neither.
+        let best: string | null = null;
+        for (const o of workspaceOwnerUids(data)) {
+          for (const g of grantsByUid.get(o) || []) {
+            if (g.kind !== 'complimentary') continue;
+            if (g.scope !== 'all_owned_workspaces' && !(g.workspaceIds || []).includes(d.id)) continue;
+            const lvl = grantPlanLevel(g.level);
+            if (lvl && (!best || (PLAN_RANK[lvl] || 0) > (PLAN_RANK[best] || 0))) best = lvl;
+          }
+        }
+        const stored = str(data.plan) || 'free';
+        const baseline = data.planBeforeGrant === undefined || data.planBeforeGrant === null
+          ? null : String(data.planBeforeGrant);
+        const effective = best ?? baseline ?? stored;
+        if (effective === query.plan) planUids.add(owner);
+      }
     }
     // a full complimentary grant presents as enterprise on every workspace it covers (A3)
     if (query.plan === 'enterprise') {
@@ -275,7 +307,7 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
     if (query.status === 'suspended' && row.accountState !== 'suspended') return false;
     if (query.grant === 'active' && !row.activeGrant) return false;
     if (query.grant === 'none' && row.activeGrant) return false;
-    if (query.grantKind && row.activeGrant?.kind !== query.grantKind) return false;
+    if (query.grantKind && !activeGrantKinds.get(row.uid)?.has(query.grantKind)) return false;
     if (query.plan && !planUids.has(row.uid)) return false;
     return true;
   };
@@ -423,6 +455,9 @@ export async function directoryUserDetail(db: Firestore, uid: string): Promise<D
     isAdmin,
     activeSummaries[0] || null,
   );
+  // An auth identity with no profile has no row uid to inherit (review P2): without the requested
+  // uid the panel's Edit role would address an empty id. The list path does the same replacement.
+  if (!user.uid) user.uid = uid;
 
   // every workspace the person belongs to (member or owner), one row each (E8)
   const wsById = new Map<string, { data: Record<string, unknown>; relationship: 'owner' | 'member' }>();

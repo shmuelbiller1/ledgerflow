@@ -53,7 +53,7 @@ describe('AI credits', () => {
   });
   test('admin AI overrides cannot come back in a workspace backup', async () => {
     const { PROTECTED_WORKSPACE_FIELDS } = await import('../server/services/workspaceRestoreService');
-    for (const f of ['aiUnlimited', 'aiCreditsGranted', 'aiCreditsGrantedMonth', 'aiCreditsPlanOverride', 'aiCreditMarkup', 'maxAssistantCents', 'maxAssistantModelTurns'])
+    for (const f of ['aiUnlimited', 'aiCreditsGranted', 'aiCreditsGrantedMonth', 'aiCreditsPlanOverride', 'aiCreditMarkup', 'maxAssistantCents', 'maxAssistantModelTurns', 'planBeforeGrant', 'bypassBillingGrantId', 'bypassBillingUntil', 'legacyBypassBilling'])
       assert.ok(PROTECTED_WORKSPACE_FIELDS.has(f), f);
   });
 });
