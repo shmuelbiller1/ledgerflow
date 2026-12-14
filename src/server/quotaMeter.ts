@@ -91,6 +91,16 @@ export function quotaRefusalBody(error: QuotaRefused): { status: 'error'; messag
   return { status: 'error', message: error.message, code: error.code, cap: error.cap, current: error.current };
 }
 
+/**
+ * D5BW1: the body for either meter refusal — the limit reached (402, `quotaRefusalBody`) or the unreadable
+ * workspace policy (503). `undefined` for any other error.
+ */
+export function quotaFailureBody(error: unknown): Record<string, unknown> | undefined {
+  if (error instanceof QuotaRefused) return quotaRefusalBody(error);
+  if (error instanceof QuotaPolicyUnavailable) return { status: 'error', message: error.message, code: error.code };
+  return undefined;
+}
+
 /** The write side of a transaction, as the meter needs it (a Firestore `Transaction`). */
 interface MeterTransaction {
   get(ref: unknown): Promise<{ data(): Record<string, unknown> | undefined }>;

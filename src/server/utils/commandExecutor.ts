@@ -26,7 +26,7 @@ import {
   IMPLICIT_REPLAY_WINDOW_MS,
 } from './idempotency';
 import { logSafe, logSafeDetail } from './logSafe';
-import { pendingEntries, QuotaPolicyUnavailable, quotaRefusalBody, QuotaRefused, withMonthlyQuota } from '../quotaMeter';
+import { pendingEntries, QuotaPolicyUnavailable, quotaFailureBody, withMonthlyQuota } from '../quotaMeter';
 import { ZodError, type ZodType } from 'zod';
 
 export interface CommandContext {
@@ -66,16 +66,6 @@ function withResponseRequestId<T>(res: Response, body: T): T {
   const value = Array.isArray(raw) ? raw[0] : raw;
   const requestId = typeof value === 'string' && value.trim() ? value.trim() : undefined;
   return requestId ? ({ ...body, requestId } as T) : body;
-}
-
-/**
- * The body a quota refusal answers with, for either quota refusal: the limit reached (402) or the policy
- * unreadable (503, fail closed — D5BW1). `undefined` for any other error.
- */
-function quotaFailureBody(error: unknown): Record<string, unknown> | undefined {
-  if (error instanceof QuotaRefused) return quotaRefusalBody(error);
-  if (error instanceof QuotaPolicyUnavailable) return { status: 'error', message: error.message, code: error.code };
-  return undefined;
 }
 
 async function executeLegacyCommand<T>(
