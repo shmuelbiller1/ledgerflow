@@ -557,3 +557,29 @@ test('--recheck-code in the writing branch refreshes persisted fingerprints', ()
     if (orig !== null) fs.writeFileSync(ckPath, orig);
   }
 });
+
+test('plain-language findings in established issue-title tables are kept with their issue id', () => {
+  // Codex P2: FINAL_ACCURATE_LIST_2026-11-08-ai4.md §5 rows were skipped because the
+  // title cell did not start with an ID/bold/bracket marker.
+  const fixture = [
+    '| # | Issue Title | Verified Code State | Action / Status |',
+    '|---|---|---|---|',
+    '| **342** | Date display/year filtering TZ safety | Screen civil date fixed | Screens protected |',
+    '| **274** | Settings shortcuts leave active panel off-screen | Targeted tests pass | UI responsive |',
+    '| **161** | Chained rule overrides depend on array order | Probe confirms 0 chains | Latent; guarded |',
+    '| **160** | Israeli VAT equipment split document adapter | Reads document metadata | Functional |',
+  ].join('\n');
+  const rows = parseAuditTables('audit/fixture-plain.md', fixture, 'audit-frozen', 'audit');
+  assert.equal(rows.length, 4, 'all four plain-language findings survive the row gate');
+  assert.deepEqual(
+    rows.map(r => r.title),
+    [
+      'Date display/year filtering TZ safety',
+      'Settings shortcuts leave active panel off-screen',
+      'Chained rule overrides depend on array order',
+      'Israeli VAT equipment split document adapter',
+    ],
+    'descriptive titles are kept verbatim',
+  );
+  assert.deepEqual(rows.map(r => r.sourceId), ['#342', '#274', '#161', '#160'], 'issue identifiers retained as identity');
+});

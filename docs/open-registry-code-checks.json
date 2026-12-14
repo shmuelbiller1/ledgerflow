@@ -1163,6 +1163,12 @@
     "snippet": "export function calculateTransactionImpact(t: Transaction, accountMap?: Map<string, ChartAccount>): number {",
     "at": "2026-12-14T16:16:37.854Z"
   },
+  "audit/VERIFIED_BUG_REPORT.md:Raw-balanced foreign-currency lines can pass validation while base-currency values do not balance": {
+    "file": "src/kernel/validation/TransactionValidator.ts",
+    "line": 126,
+    "snippet": "throw new PostingInputError(`Account ${id} does not exist or does not belong to authorized workspace.`);",
+    "at": "2026-12-14T17:58:48.320Z"
+  },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:Full-Tenant Workspace Takeover: `POST /api/v1/workspaces` accepts caller-supplied `id` and executes privileged `.doc(newId).set(newWorkspace)` (`ON CONFLICT DO UPDATE`), overwriting any victim workspace (`uid: attackerUi": {
     "file": "src/server/routes/workspaceApiRoutes.ts",
     "line": 58,
@@ -1282,6 +1288,12 @@
     "line": 68,
     "snippet": "// the preview lists it) instead of coming back as an active account",
     "at": "2026-12-14T16:22:36.656Z"
+  },
+  "audit/agent7-2026-11-16/01_INSTRUCTION_SOURCES_AND_CONFLICT_RESOLUTION.md:`refundCredit` non-2-decimal FX minor-unit bug (`JPY`/`KWD`), custom `arAccountId`/`apAccountId` ignored, missing server audit log": {
+    "file": "src/server/services/creditService.ts",
+    "line": 417,
+    "snippet": "if (input.date !== undefined && !/^\\d{4}-\\d{2}-\\d{2}$/.test(input.date)) throw new CreditError(400, 'Date must be YYYY-MM-DD');",
+    "at": "2026-12-14T17:58:48.326Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-005": {
     "file": "src/server/commands/documents.ts",

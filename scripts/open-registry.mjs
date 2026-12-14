@@ -342,6 +342,7 @@ export function parseAuditTables(file, text, kind, owner) {
   let firstColIsFinding = false;
   let titleCol = 0; // column holding the finding text ("#" is a row number, not a title)
   let titleHdr = ''; // that column's header, to tell ordinals from issue identifiers
+  let hasTitleHdr = false; // an established Issue/Title/Finding header was recognized
   const isSep = cells => cells.length > 0 && cells.every(c => /^(-+|:?-+:?)$/.test(c));
   const looksLikeFinding = s =>
     /^(\*\*|\[|[A-Z]{1,4}-\d|#\d|PR-\d)/.test(s) &&
@@ -362,8 +363,9 @@ export function parseAuditTables(file, text, kind, owner) {
       const hdr = body.map(s => s.replace(/`/g, '').toLowerCase());
       statusCol = hdr.findIndex(s => /^(status|state|tracked|current state|open\/closed)$/.test(s) || /state|status|tracked/.test(s));
       firstColIsFinding = /^(id|issue|item|finding|title|#)/.test(hdr[0] || '');
-      titleCol = hdr.findIndex(s => /^(finding|issue|item|title|bug|problem|summary)/.test(s));
-      if (titleCol < 0) titleCol = 0;
+      const tc = hdr.findIndex(s => /^(finding|issue|item|title|bug|problem|summary)/.test(s));
+      titleCol = tc >= 0 ? tc : 0;
+      hasTitleHdr = tc >= 0;
       titleHdr = hdr[titleCol] || '';
       inTable = true;
       continue;
@@ -378,12 +380,22 @@ export function parseAuditTables(file, text, kind, owner) {
       if (!c0 || !c0.trim()) continue;
     } else {
       if (statusCol >= body.length) continue;
-      if (!firstColIsFinding && !looksLikeFinding(c0)) continue;
-      if (firstColIsFinding && !looksLikeFinding(c0)) continue;
+      // Established issue/title headers take plain-language findings (an "Issue Title"
+      // cell need not look like an ID); only unstructured tables still require the
+      // ID-shaped row gate, and every table requires a non-empty title cell.
+      if (!hasTitleHdr && !looksLikeFinding(c0)) continue;
+      if (!c0 || !c0.trim()) continue;
     }
     const st = statusCol === -1 || statusCol >= body.length
       ? { check: ' ', stated: false }
       : auditStatusCell(body[statusCol]);
+    // When the identity column (col 0) carries a GitHub issue number, keep it as the
+    // row's source ID so the record stays addressable even with a plain-language title.
+    let issueId = null;
+    if (titleCol > 0 && hasTitleHdr) {
+      const idCell = (body[0] || '').replace(/\*\*/g, '').replace(/^#/, '').trim();
+      if (/^\d{2,5}$/.test(idCell)) issueId = `#${idCell}`;
+    }
     let title = c0.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 220);
     // A pure row-number cell ("1", "2") is not a title: take the next cell's text —
     // but only when the column header is itself an ordinal. Issue identifiers like
@@ -404,7 +416,7 @@ export function parseAuditTables(file, text, kind, owner) {
       unstatedStatus: !st.stated,
       title,
       raw: all.replace(/\s+/g, ' ').slice(0, 600),
-      sourceId: extractSourceId(c0),
+      sourceId: extractSourceId(c0) || issueId,
       prRefs: [...all.matchAll(/#(\d{3,4})\b/g)].map(x => x[1]),
       filePath: fm ? fm[0] : null,
     });
