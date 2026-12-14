@@ -15,9 +15,10 @@ describe('AUP-30: bank CSV upload fails closed', { skip: !enabled && 'requires L
   // a workspace west of UTC: dates must keep the day written in the file
   before(async () => { app = await startOwnerApp('aup30-bank-csv', ws, { timezone: 'America/New_York' }); ({ base, token } = app); });
   after(async () => { await app?.stop(); });
-  async function upload(csv: string) {
+  async function upload(csv: string, dateOrder?: string) {
     const form = new FormData();
     form.append('workspaceId', ws);
+    if (dateOrder) form.append('dateOrder', dateOrder);
     form.append('file', new Blob([csv], { type: 'text/csv' }), 'statement.csv');
     const res = await fetch(`${base}/api/upload-bank-csv`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'X-LedgerFlow-Request': '1' }, body: form });
     return { status: res.status, body: await res.json() as unknown };
@@ -47,5 +48,24 @@ describe('AUP-30: bank CSV upload fails closed', { skip: !enabled && 'requires L
     const result = await upload('Date,Description,Debit,Credit\n2026-03-01,Card,12.00,\n2026-03-02,Typo,,1O.00\n');
     assert.equal(result.status, 422, JSON.stringify(result.body));
     assert.deepEqual((result.body as { rejected: Array<{ row: number }> }).rejected.map(r => r.row), [2]);
+  });
+
+  // #1316 M2: the bank screen now sends dateOrder=auto by default
+  it('auto: a month-first file with a day above 12 reads month-first; a day-first one reads day-first', async () => {
+    const us = await upload('Date,Description,Amount\n03/04/2026,A,1.00\n03/14/2026,B,1.00\n', 'auto');
+    assert.equal(us.status, 200, JSON.stringify(us.body));
+    assert.deepEqual((us.body as Array<{ date: string }>).map(r => r.date), ['2026-03-04', '2026-03-14']);
+    const day = await upload('Date,Description,Amount\n03/04/2026,A,1.00\n25/04/2026,B,1.00\n', 'auto');
+    assert.equal(day.status, 200, JSON.stringify(day.body));
+    assert.deepEqual((day.body as Array<{ date: string }>).map(r => r.date), ['2026-04-03', '2026-04-25']);
+  });
+
+  it('auto: a file that could be read either way is refused with DATE_ORDER_AMBIGUOUS; row errors carry no such code', async () => {
+    const ambiguous = await upload('Date,Description,Amount\n03/04/2026,A,1.00\n', 'auto');
+    assert.equal(ambiguous.status, 422);
+    assert.equal((ambiguous.body as { code?: string }).code, 'DATE_ORDER_AMBIGUOUS');
+    const rows = await upload('Date,Description,Amount\n2026-03-01,Bad amount,abc\n', 'auto');
+    assert.equal(rows.status, 422);
+    assert.equal((rows.body as { code?: string }).code, undefined);
   });
 });

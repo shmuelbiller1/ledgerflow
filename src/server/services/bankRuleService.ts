@@ -2,7 +2,7 @@ import type { Firestore } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { sameSuggestion, suggestFromRules, type BankRuleContext, type BankRuleSuggestion } from '../../lib/bankRules';
-import type { AutoRule, ChartAccount } from '../../types';
+import type { AutoRule, ChartAccount, DimensionNode } from '../../types';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 /**
@@ -37,13 +37,26 @@ export async function loadBankRuleInputs(db: Firestore, reader: Reader | null, w
   const accountsSnap = await read('chartAccounts');
   const customersSnap = await read('customers');
   const vendorsSnap = await read('vendors');
+  const nodesSnap = await read('dimensionNodes');
   const rules = rulesSnap.docs.map(d => ({ ...(d.data() as AutoRule), id: d.id })).filter(r => r.workspaceId === workspaceId);
   const accounts = accountsSnap.docs.map(d => ({ ...(d.data() as ChartAccount), id: d.id }));
   const contacts = [
     ...customersSnap.docs.map(d => ({ id: d.id, kind: 'customer' as const })),
     ...vendorsSnap.docs.map(d => ({ id: d.id, kind: 'vendor' as const })),
   ];
-  return { rules, context: { accounts, contacts } };
+  // a node's row id is `<workspace>_<dimension>_<node id>`; the node id is the row's own `id` (as balanceService reads it)
+  let nodes: DimensionNode[] = nodesSnap.docs.map(d => {
+    const raw = d.data() as Partial<DimensionNode>;
+    return { ...raw, id: typeof raw.id === 'string' && raw.id ? raw.id : d.id } as DimensionNode;
+  });
+  if (nodes.length === 0) {
+    // older workspaces keep their labels on the workspace record (as the browser and balanceService fall back to)
+    const ref = db.collection('workspaces').doc(workspaceId);
+    const wsSnap = reader ? await reader.get(ref) : await ref.get();
+    const legacy = (wsSnap.data() as { dimensionNodes?: DimensionNode[] } | undefined)?.dimensionNodes;
+    if (Array.isArray(legacy)) nodes = legacy;
+  }
+  return { rules, context: { accounts, contacts, nodes } };
 }
 
 interface LineLike { status?: string; matchedTransactionId?: string | null; description?: string; payee?: string; amountCents: number; date: string; ruleIdsApplied?: string[] }

@@ -6,7 +6,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import AsyncButton from '../ui/AsyncButton';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { TAX_CATEGORIES } from '../../lib/tax/taxCategories';
 import { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -47,7 +47,6 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
   // ISS-130: with stock on hand the cost is on the books; it changes by a revaluation, never by this form
   // ISS-130: stock above zero has a value on the books; its cost changes only through a revaluation
   const costLocked = (Number(editingItem?.quantityAtHand) || 0) > 0;
-  const { dialogProps: itemDialogProps, titleId: itemTitleId } = useDialog(onClose, open);
   // A-19: the bundle's parts, held here and written into the form as JSON. The parent keys this
   // dialog by item id, so switching items gives fresh state without an effect.
   const itemDefaults = () => {
@@ -55,14 +54,22 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
     return hints; // Tax has its own existing form field; never retain a hidden duplicate.
   };
   const [documentDefaults, setDocumentDefaults] = useState(itemDefaults);
+  const [formEdited, setFormEdited] = useState(false);
   const [defaultsSource, setDefaultsSource] = useState({ open, item: editingItem });
   if (open !== defaultsSource.open || editingItem !== defaultsSource.item) {
     setDefaultsSource({ open, item: editingItem });
     setDocumentDefaults(itemDefaults());
+    setFormEdited(false);
   }
   const [parts, setParts] = useState<BundlePart[]>(editingItem?.bundleParts || []);
   const [partToAdd, setPartToAdd] = useState('');
   const [partQuantity, setPartQuantity] = useState('1');
+  const dirty = formEdited
+    || partToAdd !== ''
+    || JSON.stringify(parts) !== JSON.stringify(editingItem?.bundleParts || [])
+    || JSON.stringify(documentDefaults) !== JSON.stringify(itemDefaults());
+  const requestClose = useGuardedClose(dirty, 'item', onClose, open);
+  const { dialogProps: itemDialogProps, titleId: itemTitleId } = useDialog(requestClose, open);
   const choices = useMemo(() => bundlePartChoices(editingItem?.id || '', allItems), [allItems, editingItem?.id]);
   const partsProblem = parts.length ? bundleProblem({ id: editingItem?.id || '', name: '' }, parts, allItems) : undefined;
   const candidateParts = partToAdd
@@ -104,7 +111,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={onClose}
+              onClick={requestClose}
               className="absolute inset-0 bg-zinc-900/60 backdrop-blur-md"
             />
             <motion.div
@@ -117,14 +124,14 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                 <h2 id={itemTitleId} className="text-xl font-black text-[var(--text)] tracking-tighter">
                   {editingItem ? 'Edit Inventory Item' : 'New Inventory Item'}
                 </h2>
-                <button aria-label="Close item dialog"
-                  onClick={onClose} 
+                <button type="button" aria-label="Close item dialog"
+                  onClick={requestClose} 
                   className="min-h-11 min-w-11 p-2 hover:bg-zinc-100 rounded-full transition-colors"
                 >
                   <X aria-hidden="true" size={20} className="text-zinc-400" />
                 </button>
               </div>
-              <form ref={formRef} onSubmit={event => { if (partsProblem) { event.preventDefault(); formRef.current?.querySelector<HTMLSelectElement>('#inv-bundle-part')?.focus(); return; } onSubmit(event); }} className="p-4 md:p-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <form ref={formRef} onInput={() => setFormEdited(true)} onChange={() => setFormEdited(true)} onSubmit={event => { if (partsProblem) { event.preventDefault(); formRef.current?.querySelector<HTMLSelectElement>('#inv-bundle-part')?.focus(); return; } setFormEdited(false); onSubmit(event); }} className="p-4 md:p-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="sm:col-span-2 space-y-2">
                   <label htmlFor="inv-item-name" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Item Name</label>
                   <input 

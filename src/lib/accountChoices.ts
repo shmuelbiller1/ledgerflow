@@ -1,4 +1,5 @@
-import type { ChartAccount, Transaction } from '../types';
+import type { ChartAccount, DimensionNode, Transaction } from '../types';
+import { lineLabelText } from './dimensionUtils';
 import { resolveAccountRole } from './accountUtils';
 
 export interface AccountChoice { value: string; label: string }
@@ -59,20 +60,24 @@ export function recategorizeLines<L extends { accountId: string; accountName?: s
 const descriptionCache = new WeakMap<Transaction[], string[]>();
 
 /** Descriptions offered while typing one (I-23): the workspace's own, the most used first. */
-const lineFieldCache = new WeakMap<Transaction[], Map<string, string[]>>();
+const lineFieldCache = new WeakMap<Transaction[], WeakMap<readonly DimensionNode[], Map<string, string[]>>>();
+const NO_NODES: readonly DimensionNode[] = [];
 /**
  * I-23: the values already on the workspace's entry lines for one label field (class, location…), most used
- * first, for help while typing. Cached per transactions list, like the descriptions.
+ * first, for help while typing. Cached per transactions list and nodes, like the descriptions. ARCH-2: read from each
+ * line's map (an old row's legacy field otherwise), a node id offered as its node's name.
  */
-export function lineFieldSuggestions(transactions: Transaction[], field: 'class' | 'location' | 'project' | 'department'): string[] {
-  let byField = lineFieldCache.get(transactions);
-  if (!byField) { byField = new Map(); lineFieldCache.set(transactions, byField); }
+export function lineFieldSuggestions(transactions: Transaction[], field: 'class' | 'location' | 'project' | 'department', nodes: readonly DimensionNode[] = NO_NODES): string[] {
+  let byNodes = lineFieldCache.get(transactions);
+  if (!byNodes) { byNodes = new WeakMap(); lineFieldCache.set(transactions, byNodes); }
+  let byField = byNodes.get(nodes);
+  if (!byField) { byField = new Map(); byNodes.set(nodes, byField); }
   const hit = byField.get(field);
   if (hit) return hit;
   const counts = new Map<string, { value: string; n: number }>();
   for (const tx of transactions) {
     for (const line of tx.lines || []) {
-      const value = String(line[field] ?? '').trim();
+      const value = (lineLabelText(line, field, nodes) ?? '').trim();
       if (!value) continue;
       const key = value.toLocaleLowerCase();
       const seen = counts.get(key);

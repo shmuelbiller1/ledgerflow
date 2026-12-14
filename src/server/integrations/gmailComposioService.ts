@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { Firestore } from '../db/firestore';
+import { getTrustedAppUrl } from '../utils/urlHelper';
 import { guardEffect } from '../services/sandboxEffects';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
 import {
@@ -63,6 +64,12 @@ function gmailAuthConfigId(): string {
   return id;
 }
 
+/**
+ * #1316 L5: after Google sign-in, Composio sends the person who consented (with the link's query parameters) to this
+ * address, so it must be this app: the trusted app origin (`getTrustedAppUrl`, never a request header), or a local
+ * development server when this is not production. Any other HTTPS site was accepted before, so a crafted connect
+ * link could send an owner's consent redirect elsewhere.
+ */
 export function assertSafeCallbackUrl(raw: string): string {
   let parsed: URL;
   try {
@@ -70,15 +77,19 @@ export function assertSafeCallbackUrl(raw: string): string {
   } catch {
     throw httpErr('callbackUrl must be a valid URL', 400, 'INVALID_INPUT');
   }
-  const appUrl = process.env.APP_URL || '';
-  const appOrigin = appUrl ? new URL(appUrl).origin : '';
-  const localHttp = parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
-  // In production, only HTTPS or localhost (for development) is allowed
-  if (parsed.protocol !== 'https:' && !localHttp) throw httpErr('callbackUrl must use HTTPS', 400, 'INVALID_INPUT');
-  // In production, localhost HTTP is not a safe callback URL
-  if (process.env.NODE_ENV === 'production' && localHttp) throw httpErr('callbackUrl must use HTTPS in production', 400, 'INVALID_INPUT');
-  // Only the app's own origin or localhost (in non-production) is a safe callback URL
-  if (appOrigin && parsed.origin !== appOrigin && !localHttp) throw httpErr('callbackUrl must be this app\'s own origin', 400, 'INVALID_INPUT');
+  const local = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  if (local && (parsed.protocol === 'http:' || parsed.protocol === 'https:')) {
+    if (process.env.NODE_ENV === 'production') throw httpErr('callbackUrl must be on this app\'s address', 400, 'INVALID_INPUT');
+    return parsed.toString();
+  }
+  if (parsed.protocol !== 'https:') throw httpErr('callbackUrl must use HTTPS', 400, 'INVALID_INPUT');
+  let trustedOrigin = '';
+  try {
+    trustedOrigin = new URL(getTrustedAppUrl()).origin;
+  } catch {
+    // no trusted address is configured: nothing can match it
+  }
+  if (parsed.origin !== trustedOrigin) throw httpErr('callbackUrl must be on this app\'s address', 400, 'INVALID_INPUT');
   return parsed.toString();
 }
 

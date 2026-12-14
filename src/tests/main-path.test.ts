@@ -219,13 +219,13 @@ describe('The main path, one simple business', { skip: !url && 'LF_TEST_DATABASE
     const backup = await exportWorkspaceBackup(db, ws, OWNER);
     // something goes wrong after the backup: an entry is deleted by mistake
     await db.collection('transactions').doc(paid.bill).delete();
-    const broken = await report(`/trial-balance?asOfDate=2026-06-30&after=mistake`);
+    const broken = await report(`/trial-balance?asOfDate=2026-06-30&_read=mistake`);
     assert.notDeepEqual(broken, before);
     // the backup taken before May was closed may not replace it
     await assert.rejects(restoreWorkspaceBackup(db, ws, earlyBackup as never), /made before any month was closed/);
     // the one taken after the close brings everything back
     await restoreWorkspaceBackup(db, ws, backup as never);
-    const restored = await report(`/trial-balance?asOfDate=2026-06-30&after=restore`);
+    const restored = await report(`/trial-balance?asOfDate=2026-06-30&_read=restore`);
     assert.deepEqual(restored, before);
     assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.lockDate, MAY_END, 'May stays closed');
   });

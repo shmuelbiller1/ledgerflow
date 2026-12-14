@@ -148,7 +148,8 @@ export function caFilingCalendarProblems(rows: CaFilingBandRow[] = CA_FILING_CAL
   // a revenue figure may fall into exactly one band per tax
   for (const tax of CA_FILING_TAXES) {
     for (const cents of [0, 150_000_000, 600_000_000, 3_000_000_000, 10_000_000_000]) {
-      const matched = caFilingRows(tax).filter(row =>
+      // the rows checked, not the shipped table (D-36: the check read CA_FILING_CALENDAR whatever it was given)
+      const matched = rows.filter(row => row.tax === tax).filter(row =>
         (row.minAnnualRevenueCents === null && row.maxAnnualRevenueCents === null) ||
         ((row.minAnnualRevenueCents === null || cents > row.minAnnualRevenueCents) && (row.maxAnnualRevenueCents === null || cents <= row.maxAnnualRevenueCents)));
       if (matched.length !== 1) problems.push(`${tax}: $${(cents / 100).toLocaleString('en-US')} of revenue matches ${matched.length} bands, expected exactly 1`);

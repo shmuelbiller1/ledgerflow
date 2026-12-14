@@ -22,10 +22,17 @@ export const SHARED_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.cap.summary.calc', en: 'Check these figures with an accountant before filing with a tax authority.', he: 'יש לבדוק את הסכומים מול רואה חשבון לפני הגשה לרשות המס.' },
   { key: 'r.cap.summary.filing', en: 'Validated against the authority format for this period.', he: 'אומת מול מבנה הדיווח של רשות המס לתקופה זו.' },
   { key: 'r.cap.summary.reviewed', en: 'Reviewed by an accountant — confirm no entries changed since review before filing.', he: 'נבדק בידי רואה חשבון — ודאו שלא בוצעו שינויים מאז הבדיקה לפני ההגשה.' },
+  { key: 'r.chart-brush', en: 'Date range brush', he: 'בורר טווח תאריכים' },
+  { key: 'r.chart-brush-end', en: '{title} brush end', he: '{title}: סוף הטווח' },
+  { key: 'r.chart-brush-from', en: 'From:', he: 'מ־:' },
+  { key: 'r.chart-brush-reset', en: 'Reset zoom', he: 'איפוס הגדלה' },
+  { key: 'r.chart-brush-start', en: '{title} brush start', he: '{title}: תחילת הטווח' },
+  { key: 'r.chart-brush-to', en: 'To:', he: 'עד:' },
   { key: 'r.chart-data-caption', en: '{title} data', he: 'נתוני {title}' },
   { key: 'r.chart-legend', en: '{title} legend', he: 'מקרא: {title}' },
   { key: 'r.chart-no-visible-data', en: 'No visible data. Show a series or reset the date range.', he: 'אין נתונים להצגה. יש לבחור סדרה או לאפס את טווח התאריכים.' },
   { key: 'r.chart-toggle', en: 'Chart', he: 'תרשים' },
+  { key: 'r.chart-style-unsaved', en: 'Chart style changed for this visit; this browser could not save it.', he: 'סגנון התרשים שונה לביקור הזה בלבד; הדפדפן לא הצליח לשמור אותו.' },
   { key: 'r.column-number', en: 'Column {number}', he: 'עמודה {number}' },
   { key: 'r.columns', en: 'Columns', he: 'עמודות' },
   { key: 'r.columns-hidden', en: 'Columns ({count} hidden)', he: 'עמודות (מוסתרות: {count})' },
@@ -90,6 +97,9 @@ export const SHARED_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.use-template', en: 'Use template {name}', he: 'שימוש בתבנית {name}' },
   { key: 'r.with-logarithmic-scales', en: 'with logarithmic scales.', he: 'לסקאלה הלוגריתמית.' },
   { key: 'r.your-full-transactional-integrity-audit-trail-ha', en: 'Your full transactional integrity audit trail has been generated and exported.', he: 'יומן הביקורת המלא לשלמות התנועות נוצר ויוצא.' },
+  // #1319 line 92: the "Why this tax?" link on the invoice and bill pages
+  { key: 'r.rov.link', en: 'Why this tax? See the rules found for this document', he: 'למה המס הזה? החוקים שנמצאו למסמך זה' },
+  { key: 'r.rov.link-note', en: 'Which tax rules apply to each line and why, which do not and why, and the official source of each. The tax charged is the tax code chosen on the document; the rules suggest it, they do not set it.', he: 'אילו חוקי מס חלים על כל שורה ומדוע, אילו אינם חלים ומדוע, והמקור הרשמי של כל אחד. המס שנגבה הוא קוד המס שנבחר במסמך; החוקים מציעים אותו, הם אינם קובעים אותו.' },
 ];
 
 const SHARED_REPORT_BUNDLE: ScreenTranslationBundle = {

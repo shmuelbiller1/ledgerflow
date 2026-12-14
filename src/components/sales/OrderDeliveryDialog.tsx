@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -25,7 +25,7 @@ const field = 'px-2 py-1 text-sm bg-[var(--ink)] border border-[var(--line)] rou
  * credit note, made apart). The rules: src/lib/deliveries.ts.
  */
 export default function OrderDeliveryDialog({ order, canWrite, onClose }: { order: Estimate; canWrite: boolean; onClose: () => void }) {
-  const { dialogProps, titleId } = useDialog(onClose, true);
+  const closeRef = useRef(onClose); const { dialogProps, titleId } = useDialog(() => closeRef.current(), true);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   useLedgerCollections('transactions', 'accounts');
   const transactions = useLedgerStore(s => s.transactions);
@@ -75,6 +75,14 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
       toast.error(err instanceof Error ? err.message : String(err));
     }
   };
+
+  const [initialDate] = useState(getLocalDateISO);
+  const dirty = date !== initialDate
+    || locationId.trim() !== ''
+    || lines.some(l => (now[l.position] ?? String(l.left)) !== String(l.left))
+    || Object.values(back).some(v => v.trim() !== '');
+  const requestClose = useGuardedClose(dirty, 'delivery', onClose, true);
+  useEffect(() => { closeRef.current = requestClose; });
 
   const recordReturn = async () => {
     if (backProblem || busy || !workspace) return;
@@ -136,7 +144,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Deliver: order <bdi>{name}</bdi></h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>

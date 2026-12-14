@@ -104,10 +104,15 @@ export function classifyChangedPaths(changes) {
  * leave out the time-zone and currency runs for it.
  */
 export function applyTier(scope, tier) {
-  if (tier !== 'quick') return { ...scope, tier: 'full' };
+  if (tier !== 'quick' && tier !== 'merge') return { ...scope, tier: 'full' };
   const specs = scope.changed_specs ?? scope.targeted_specs;
   const browser_mode = scope.browser_mode === 'full' ? (specs.length ? 'targeted' : 'skip') : scope.browser_mode;
-  return { ...scope, tier: 'quick', browser_mode, targeted_specs: browser_mode === 'targeted' ? specs : [] };
+  // `merge` (owner, 10 Dec): a push that only merged main into a pull request whose previous head passed
+  // all five browser shards. Everything runs as in the full tier (validate, the whole unit suite, the
+  // build, the time-zone and currency runs of the tests the change reaches) except the five browser
+  // shards, which become the specs the pull request changed: its own browser surface already passed them,
+  // and what main brought passed them in its own pull request and runs again in the nightly full tier.
+  return { ...scope, tier: tier === 'merge' ? 'full' : 'quick', browser_mode, targeted_specs: browser_mode === 'targeted' ? specs : [] };
 }
 export const isDocsOnlyChangedPaths = files => classifyChangedPaths(files).docs_only;
 
@@ -175,7 +180,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     changes = [];
     for (let i = 0; i < parts.length; i += 2) changes.push({ status: parts[i], path: parts[i + 1] });
   }
-  // CI_TIER=quick for a draft pull request (set by the workflow); anything else is the full tier.
+  // CI_TIER=quick for a draft pull request, CI_TIER=merge for a push that only merged main into a pull
+  // request that already passed the browser shards (both set by the workflow); anything else is the full tier.
   const scope = applyTier(classifyChangedPaths(changes), process.env.CI_TIER);
   if (explain) {
     process.stdout.write(formatPlan(scope) + '\n');

@@ -108,6 +108,7 @@ test('phone group controls have 44px targets and bounded content; rule editor Es
   const dialog = page.getByRole('dialog'); await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('Priority (lower runs first)')).toBeVisible();
   await dialog.getByLabel('Rule Name').fill('טיוטה / draft');
+  page.once('dialog', d => d.accept());
   await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Create Rule' })).toBeFocused();
   expect(errors).toEqual([]);

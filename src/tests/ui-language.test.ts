@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyUiLanguage } from '../lib/i18n/uiLanguage';
 import { auditScreenTranslations, translateScreenString } from '../lib/i18n/screenTranslations';
-import { SCREEN_TRANSLATION_TABLE } from '../lib/i18n/allScreenTranslations';
+import { SCREEN_TRANSLATION_TABLE } from './helpers/allScreenTranslations';
 import { useUIStore } from '../stores/useUIStore';
 
 test('UI language updates document language and direction for Hebrew and English', () => {

@@ -17,7 +17,7 @@ export type TranslatedScreenId =
 /**
  * D-62: the screens whose strings live in this small table. The report strings (thousands of rows) are in
  * `reportTranslations.ts` and are read with `translateReportString`, so a screen that needs a few words of
- * its own no longer downloads every report's strings. `allScreenTranslations.ts` joins both for the
+ * its own no longer downloads every report's strings. `src/tests/helpers/allScreenTranslations.ts` joins both for the
  * coverage audit.
  */
 export type MainTranslatedScreenId = Exclude<TranslatedScreenId, 'reports'>;
@@ -38,7 +38,7 @@ export interface ScreenTranslationBundle {
 /**
  * G-6: Structured English/Hebrew translation table across the main screens without altering default English behavior.
  * G-22: Inspected by `auditScreenTranslations` to list coverage and any missing target translations per screen.
- * D-62: every screen but Reports; `SCREEN_TRANSLATION_TABLE` in `allScreenTranslations.ts` has all 12.
+ * D-62: every screen but Reports; `SCREEN_TRANSLATION_TABLE` in `src/tests/helpers/allScreenTranslations.ts` has all 12.
  */
 export const MAIN_SCREEN_TRANSLATIONS: readonly ScreenTranslationBundle[] = [
   {
@@ -172,6 +172,22 @@ export const MAIN_SCREEN_TRANSLATIONS: readonly ScreenTranslationBundle[] = [
       { key: 'inbox.you', en: 'you', he: 'את/ה' },
       { key: 'inbox.open', en: 'Open bill {n} to decide it', he: 'פתיחת חשבונית {n} להחלטה' },
       { key: 'inbox.askedBy', en: 'Asked by', he: 'ביקש/ה' },
+      { key: 'vendorUploads.heading', en: 'Files sent by vendors', he: 'קבצים שספקים שלחו' },
+      { key: 'vendorUploads.help', en: 'Accepting makes a draft bill with the file attached; nothing is posted until you fill it in. What the vendor typed is shown as they wrote it.', he: 'אישור יוצר טיוטת חשבונית ספק עם הקובץ מצורף; שום דבר לא נרשם עד שתמלאו אותה. מה שהספק הקליד מוצג כפי שכתב.' },
+      { key: 'vendorUploads.loadFailed', en: 'The files vendors sent could not be loaded. Reload the page to try again.', he: 'לא ניתן היה לטעון את הקבצים שספקים שלחו. טענו מחדש את הדף כדי לנסות שוב.' },
+      { key: 'vendorUploads.unknownVendor', en: 'Vendor no longer in this workspace', he: 'הספק כבר לא נמצא בסביבת העבודה הזו' },
+      { key: 'vendorUploads.fileMissing', en: 'That file is no longer available.', he: 'הקובץ הזה כבר לא זמין.' },
+      { key: 'vendorUploads.accepted', en: 'Draft bill made. Fill in the amount and post it like any bill.', he: 'נוצרה טיוטת חשבונית ספק. מלאו את הסכום ורשמו אותה כמו כל חשבונית.' },
+      { key: 'vendorUploads.rejected', en: 'Rejected. The file is deleted in 30 days.', he: 'נדחה. הקובץ יימחק בעוד 30 יום.' },
+      { key: 'vendorUploads.failed', en: 'That did not work. Reload and try again.', he: 'זה לא הצליח. טענו מחדש ונסו שוב.' },
+      { key: 'vendorUploads.invoiceNumber', en: 'Their number', he: 'המספר שלהם' },
+      { key: 'vendorUploads.amountText', en: 'Amount they wrote', he: 'הסכום שכתבו' },
+      { key: 'vendorUploads.download', en: 'Download', he: 'הורדה' },
+      { key: 'vendorUploads.accept', en: 'Accept as draft bill', he: 'אישור כטיוטת חשבונית ספק' },
+      { key: 'vendorUploads.reject', en: 'Reject', he: 'דחייה' },
+      { key: 'vendorUploads.reason', en: 'Why is it rejected?', he: 'למה הוא נדחה?' },
+      { key: 'vendorUploads.confirmReject', en: 'Reject', he: 'דחייה' },
+      { key: 'vendorUploads.cancel', en: 'Cancel', he: 'ביטול' },
       { key: 'action.undoSpread', en: 'Undo spread', he: 'ביטול פריסה' },
       { key: 'action.spread', en: 'Spread', he: 'פריסה' },
       { key: 'action.pay', en: 'Pay', he: 'תשלום' },

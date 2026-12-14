@@ -73,12 +73,12 @@ export interface CommandRequest<T> {
   /** The answer's shape. A screen that gets something else gets a `ServerCommandError`, not a crash. */
   parse?: (raw: unknown) => T;
   /**
-   * The token to send. Defaults to the signed-in person's; pass one to reuse a token you already
-   * have. Null is allowed and means "no token" — some calls are made before a session exists, and
-   * the header is simply left off rather than sent as `Bearer null`.
+   * The token to send. Defaults to the signed-in person's; `null` leaves `Authorization` off for
+   * public pages before a session exists; `timeoutMs` bounds stalled sockets (`0` disables).
    */
   token?: string | null;
   signal?: AbortSignal;
+  timeoutMs?: number;
 }
 
 /** Shared authentication, request encoding and refusal handling for JSON and binary commands. */
@@ -107,6 +107,46 @@ async function fetchCommandResponse(request: Omit<CommandRequest<unknown>, 'pars
   return res;
 }
 
+const DEFAULT_COMMAND_TIMEOUT_MS = 30_000;
+const DEFAULT_BLOB_TIMEOUT_MS = 120_000;
+
+function hasIdempotencyHeader(headers?: Record<string, string>): boolean {
+  if (!headers) return false;
+  return Object.keys(headers).some(key => {
+    const lower = key.toLowerCase();
+    return (lower === 'idempotency-key' || lower === 'x-operation-id') && headers[key].trim().length > 0;
+  });
+}
+
+function timeoutCommandError(request: Omit<CommandRequest<unknown>, 'parse'>): ServerCommandError {
+  const method = request.method ?? 'GET';
+  const safeRetry = method === 'GET' || hasIdempotencyHeader(request.headers);
+  return safeRetry
+    ? new ServerCommandError(408, COMMAND_WORDS.en.timeoutRetry, { code: 'REQUEST_TIMEOUT' }, false)
+    : new ServerCommandError(408, COMMAND_WORDS.en.timeoutCheckFirst, { code: 'REQUEST_TIMEOUT_CHECK_FIRST' }, false);
+}
+
+async function withCommandDeadline<R>(
+  request: Omit<CommandRequest<unknown>, 'parse'>,
+  defaultTimeoutMs: number,
+  execute: (withSignal: Omit<CommandRequest<unknown>, 'parse'>) => Promise<R>,
+): Promise<R> {
+  if ((request.timeoutMs !== undefined && request.timeoutMs <= 0) || (request.signal !== undefined && request.timeoutMs === undefined)) {
+    return execute(request);
+  }
+  const ms = request.timeoutMs ?? defaultTimeoutMs;
+  const deadline = AbortSignal.timeout(ms);
+  const signal = request.signal ? AbortSignal.any([request.signal, deadline]) : deadline;
+  try {
+    return await execute({ ...request, signal });
+  } catch (error) {
+    if (deadline.aborted && !request.signal?.aborted) {
+      throw timeoutCommandError(request);
+    }
+    throw error;
+  }
+}
+
 /**
  * Run one request against this app's own API as the signed-in person.
  *
@@ -115,7 +155,7 @@ async function fetchCommandResponse(request: Omit<CommandRequest<unknown>, 'pars
  * telling apart from a validation refusal — both arrive as the same error with a different status.
  */
 export async function runCommand<T = unknown>(request: CommandRequest<T>): Promise<T> {
-  const res = await fetchCommandResponse(request);
+  const res = await withCommandDeadline(request, DEFAULT_COMMAND_TIMEOUT_MS, fetchCommandResponse);
   const { parse } = request;
   const cutOff = 'The answer from the server was cut off. Try again.';
   let raw: unknown;
@@ -147,8 +187,10 @@ export async function runCommand<T = unknown>(request: CommandRequest<T>): Promi
  * Run an authenticated binary download (such as `.xlsx` or PDF export) through the shared API transport.
  */
 export async function runBlobCommand(request: Omit<CommandRequest<Blob>, 'parse'>): Promise<Blob> {
-  const res = await fetchCommandResponse(request);
-  return res.blob();
+  return withCommandDeadline(request, DEFAULT_BLOB_TIMEOUT_MS, async reqWithSignal => {
+    const res = await fetchCommandResponse(reqWithSignal);
+    return res.blob();
+  });
 }
 /**
  * Did the server take this request, even though the answer could not be read?
@@ -254,11 +296,17 @@ const COMMAND_WORDS = {
     sessionEnded: 'Your session has ended. Sign in again and retry.',
     role: 'Your role cannot do that. Ask an owner or admin.',
     didNotWork: 'That did not work',
+    timeoutRetry: 'The server took too long to answer. Check your connection and try again.',
+    timeoutCheckFirst: 'The server took too long to answer. Reload and check whether your change was saved before trying again.',
+    reference: (id: string) => `Reference ${id}`,
   },
   he: {
     sessionEnded: 'פג תוקף החיבור. יש להתחבר שוב ולנסות שוב.',
     role: 'התפקיד שלכם לא מאפשר את הפעולה הזו. אפשר לבקש מבעל העסק או ממנהל.',
     didNotWork: 'הפעולה לא הצליחה',
+    timeoutRetry: 'השרת לא ענה בזמן. בדקו את החיבור ונסו שוב.',
+    timeoutCheckFirst: 'השרת לא ענה בזמן. רעננו ובדקו אם השינוי נשמר לפני שתנסו שוב.',
+    reference: (id: string) => `מזהה פנייה ${id}`,
   },
 } as const;
 
@@ -266,6 +314,11 @@ export function commandErrorMessage(error: unknown, language: 'en' | 'he' = 'en'
   const words = COMMAND_WORDS[language];
   if (error instanceof ServerCommandError) {
     if (error.status === 401) return words.sessionEnded;
+    if (error.status === 408) {
+      const timeoutCode = (error.body as { code?: unknown } | undefined)?.code;
+      if (timeoutCode === 'REQUEST_TIMEOUT') return words.timeoutRetry;
+      if (timeoutCode === 'REQUEST_TIMEOUT_CHECK_FIRST') return words.timeoutCheckFirst;
+    }
     if (error.status === 403) {
       // an API key's refusals are not about the person's role: say what the key needs instead
       const keyCode = refusalCodeOf(error);
@@ -277,8 +330,14 @@ export function commandErrorMessage(error: unknown, language: 'en' | 'he' = 'en'
     }
     // N-3: a coded refusal says what happened and what to do
     const coded = describeRefusalCode(refusalCodeOf(error), error.message, language);
-    if (coded) return refusalEntry(refusalCodeOf(error))?.keepsServerWords && error.message ? coded.remedy : `${coded.title}. ${coded.remedy}`;
-    return error.message || words.didNotWork;
+    const base = coded
+      ? (refusalEntry(refusalCodeOf(error))?.keepsServerWords && error.message ? coded.remedy : `${coded.title}. ${coded.remedy}`)
+      : (error.message || words.didNotWork);
+    // F-22: every 5xx server failure shows the person its request id so support can find the exact log line
+    if (error.status >= 500 && error.requestId && !base.includes(error.requestId)) {
+      return `${base} (${words.reference(error.requestId)})`;
+    }
+    return base;
   }
   if (error instanceof Error) return error.message || words.didNotWork;
   // `String(undefined)` is the word "undefined", which is the one thing this must never show

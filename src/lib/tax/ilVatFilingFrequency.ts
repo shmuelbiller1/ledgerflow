@@ -61,8 +61,12 @@ export const IL_VAT_REPORT_FREQUENCY: IlVatFrequencyRow[] = [
 
 /** The frequency the turnover assigns on a date; undefined for a figure that is not a turnover. */
 export function assignedFrequency(annualTurnoverCents: number, date: string): IlVatFrequency | undefined {
+  return assignedIn(IL_VAT_REPORT_FREQUENCY, annualTurnoverCents, date);
+}
+
+function assignedIn(rows: readonly IlVatFrequencyRow[], annualTurnoverCents: number, date: string): IlVatFrequency | undefined {
   if (!Number.isFinite(annualTurnoverCents) || annualTurnoverCents < 0) return undefined;
-  const row = IL_VAT_REPORT_FREQUENCY.find(r =>
+  const row = rows.find(r =>
     r.validFrom <= date &&
     (r.minAnnualTurnoverCents === null || annualTurnoverCents > r.minAnnualTurnoverCents) &&
     (r.maxAnnualTurnoverCents === null || annualTurnoverCents <= r.maxAnnualTurnoverCents));
@@ -126,10 +130,10 @@ export function ilVatFrequencyPack(): TaxRulePack {
   return { id: 'il-vat-frequency', name: 'Israel periodic VAT reporting frequency', rules, unmapped: [] };
 }
 
-/** Structural problems in the table (a bug in this file, not a tax opinion). */
-export function ilVatFrequencyProblems(): string[] {
+/** Structural problems in the table (a bug in this file, not a tax opinion). `rows` is only ever another table in a test. */
+export function ilVatFrequencyProblems(rows: readonly IlVatFrequencyRow[] = IL_VAT_REPORT_FREQUENCY): string[] {
   const problems: string[] = [];
-  for (const row of IL_VAT_REPORT_FREQUENCY) {
+  for (const row of rows) {
     if (!/^https:\/\//.test(row.source)) problems.push(`${row.frequency}: the source must be an https URL`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(row.validFrom)) problems.push(`${row.frequency}: validFrom is not a date`);
     if (row.minAnnualTurnoverCents !== null && row.maxAnnualTurnoverCents !== null && row.minAnnualTurnoverCents >= row.maxAnnualTurnoverCents) {
@@ -137,7 +141,7 @@ export function ilVatFrequencyProblems(): string[] {
     }
   }
   for (const cents of [0, IL_BIMONTHLY_TURNOVER_CEILING_CENTS, IL_BIMONTHLY_TURNOVER_CEILING_CENTS + 1, 900_000_000]) {
-    if (!assignedFrequency(cents, '2026-10-13')) problems.push(`₪${(cents / 100).toLocaleString('en-US')} matches no band`);
+    if (!assignedIn(rows, cents, '2026-10-13')) problems.push(`₪${(cents / 100).toLocaleString('en-US')} matches no band`);
   }
   return problems;
 }

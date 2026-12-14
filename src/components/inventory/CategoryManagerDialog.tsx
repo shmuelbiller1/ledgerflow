@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import type { InventoryItem } from '../../types';
 import { categoryCounts, renameCategoryPlan } from '../../lib/itemCategories';
 import { renameItemCategory } from '../../lib/recordWrites';
@@ -21,7 +21,9 @@ export default function CategoryManagerDialog({ items, onClose }: CategoryManage
   const categories = useMemo(() => categoryCounts(items), [items]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
-  const { dialogProps, titleId } = useDialog(onClose, true);
+  const dirty = categories.some(({ name }) => drafts[name] !== undefined && drafts[name] !== name);
+  const requestClose = useGuardedClose(dirty, 'category changes', onClose, true);
+  const { dialogProps, titleId } = useDialog(requestClose, true);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
 
   const apply = async (from: string, to: string) => {
@@ -50,7 +52,7 @@ export default function CategoryManagerDialog({ items, onClose }: CategoryManage
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Item categories</h2>
             <p className="text-xs text-[var(--muted)]">Rename a category on all its items. A name that already exists merges the two.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close item categories" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} aria-label="Close item categories" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>

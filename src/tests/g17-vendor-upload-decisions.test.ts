@@ -131,6 +131,20 @@ describe('G-17 vendor upload decisions', { skip: !process.env.LF_TEST_DATABASE_U
     assert.equal(accept.status, 409);
   });
 
+  test('8: a rejected file someone then attaches to an entry or a bill is kept (no longer due for deletion)', async () => {
+    await client.query('insert into public.transactions (id, data) values ($1, $2)', [`tx_${suffix}`, { workspaceId: WS, date: '2026-03-01', description: 'Office paper', status: 'draft', amountCents: 1000 }]);
+    await client.query('insert into public.bills (id, data) values ($1, $2)', [`bill_${suffix}`, { workspaceId: WS, vendorId: VENDOR, date: '2026-03-01', status: 'draft', amountCents: 0 }]);
+    for (const link of [{ linkedTransactionId: `tx_${suffix}` }, { linkedCollection: 'bills', linkedId: `bill_${suffix}` }]) {
+      const { id, documentId } = await upload();
+      const rejected = await commands.run('g17d-acct', WS, 'vendorupload.reject', { uploadId: id, reason: 'Wrong vendor' });
+      assert.ok(rejected.ok, JSON.stringify(rejected));
+      assert.ok((await row('documents', documentId)).deleteAfter, 'due for deletion after the rejection');
+      const saved = await commands.run('g17d-owner', WS, 'document.save', { id: documentId, ...link });
+      assert.ok(saved.ok, JSON.stringify(saved));
+      assert.equal((await row('documents', documentId)).deleteAfter ?? null, null, JSON.stringify(link));
+    }
+  });
+
   test('8: both need a signed-in owner, accountant or bookkeeper; a viewer is refused and nothing changes', async () => {
     for (const command of [vendorUploadAcceptCommand, vendorUploadRejectCommand]) {
       assert.equal(command.peopleOnly, true, command.name);

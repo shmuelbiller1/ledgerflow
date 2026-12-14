@@ -8,6 +8,8 @@ import { type Attachment, type AttachmentTarget, MAX_ATTACHMENT_BYTES, attachmen
 import { attachFiles, attachSummary, loadAttachments, removeAttachment } from '../../services/attachmentActions';
 import { safeConfirm } from '../../lib/utils';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
+import { useScreenText } from '../../lib/i18n/screenText';
+import { ATTACHMENTS_TEXT } from '../../lib/i18n/screens/attachmentsText';
 
 
 interface AttachmentsPanelProps {
@@ -40,6 +42,7 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
   uid?: string;
   role?: string;
 }) {
+  const attachText = useScreenText(ATTACHMENTS_TEXT);
   const canAttach = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
   const inputId = useId();
   const [files, setFiles] = useState<Attachment[] | null>(null);
@@ -137,15 +140,15 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
 
   return (
     <>
-      <section aria-label={`Files of ${target.label}`} className={`space-y-2 ${className}`}>
+      <section aria-label={attachText('attach.region', 'Files of {label}', { label: target.label })} className={`space-y-2 ${className}`}>
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted)] flex items-center gap-1.5">
-            <Paperclip className="w-3.5 h-3.5" aria-hidden="true" /> Files{files && files.length > 0 ? ` (${files.length})` : ''}
+            <Paperclip className="w-3.5 h-3.5" aria-hidden="true" /> {attachText('attach.title', 'Files')}{files && files.length > 0 ? ` (${files.length})` : ''}
           </h3>
           {canAttach && (
             <label htmlFor={inputId} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
-              {busy ? 'Attaching…' : 'Choose files'}
-              <input id={inputId} type="file" multiple className="sr-only" aria-label={`Attach files to ${target.label}`}
+              {busy ? attachText('attach.busy', 'Attaching…') : attachText('attach.choose', 'Choose files')}
+              <input id={inputId} type="file" multiple className="sr-only" aria-label={attachText('attach.input', 'Attach files to {label}', { label: target.label })}
                 onChange={e => { void add(e.target.files); e.target.value = ''; }} />
             </label>
           )}
@@ -163,18 +166,18 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
             }}
             onDrop={onDrop}
             className={`rounded-lg border-2 border-dashed px-3 py-2 text-xs ${dragActive ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30' : 'border-[var(--line)] text-[var(--muted)]'} ${busy ? 'opacity-60' : ''}`}
-            aria-label={`Drop files to attach to ${target.label}`}
+            aria-label={attachText('attach.drop', 'Drop files to attach to {label}', { label: target.label })}
             aria-busy={busy}
           >
-            {dragActive ? `Drop files to attach to ${target.label}` : `Drop files here, or choose files. PDFs, JPEG, PNG and WebP can be previewed. Up to ${formatBytes(MAX_ATTACHMENT_BYTES)} each.`}
+            {dragActive ? attachText('attach.drop', 'Drop files to attach to {label}', { label: target.label }) : attachText('attach.dropHelp', 'Drop files here, or choose files. PDFs, JPEG, PNG and WebP can be previewed. Up to {size} each.', { size: formatBytes(MAX_ATTACHMENT_BYTES) })}
           </div>
         )}
-        {loadError && <p role="alert" className="text-xs text-rose-600">The files could not be loaded: {loadError} <button type="button" className="underline min-h-11 px-2" onClick={() => void refresh()}>Try again</button></p>}
+        {loadError && <p role="alert" className="text-xs text-rose-600">{attachText('attach.loadError', 'The files could not be loaded:')} {loadError} <button type="button" className="underline min-h-11 px-2" onClick={() => void refresh()}>{attachText('attach.retry', 'Try again')}</button></p>}
         {files === null ? (
-          <p className="text-xs text-[var(--muted)]">{loadError ? 'The file list is unavailable.' : workspaceId ? 'Loading files…' : 'Files are unavailable without a workspace.'}</p>
+          <p className="text-xs text-[var(--muted)]">{loadError ? attachText('attach.unavailable', 'The file list is unavailable.') : workspaceId ? attachText('attach.loading', 'Loading files…') : attachText('attach.noWorkspace', 'Files are unavailable without a workspace.')}</p>
         ) : files.length === 0 ? (
           <p className="text-xs text-[var(--muted)]">
-            No files yet.{canAttach ? ` Attach a contract, a PDF or a photo (up to ${formatBytes(MAX_ATTACHMENT_BYTES)} each).` : ''}
+            {attachText('attach.none', 'No files yet.')}{canAttach ? <> {attachText('attach.noneHelp', 'Attach a contract, a PDF or a photo (up to {size} each).', { size: formatBytes(MAX_ATTACHMENT_BYTES) })}</> : null}
           </p>
         ) : (
           <ul className="divide-y divide-[var(--line)] text-xs">
@@ -186,14 +189,14 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
                 <li key={file.id} className="flex flex-wrap items-center gap-2 py-1.5">
                   <span className="flex-1 min-w-0 truncate" title={file.name}><bdi>{file.name}</bdi></span>
                   <span className="text-[var(--muted)] tabular-nums shrink-0">{file.sizeBytes ? formatBytes(file.sizeBytes) : ''} · {String(file.createdAt).slice(0, 10)}</span>
-                  {canPreview && <button type="button" onClick={() => setPreview(file)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-indigo-600 focus-visible:outline focus-visible:outline-2" aria-label={`Preview ${file.name}`} title="Preview">
+                  {canPreview && <button type="button" onClick={() => setPreview(file)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-indigo-600 focus-visible:outline focus-visible:outline-2" aria-label={attachText('attach.previewOf', 'Preview {name}', { name: file.name })} title={attachText('attach.preview', 'Preview')}>
                     <Eye className="w-4 h-4" aria-hidden="true" />
                   </button>}
-                  {downloadable ? <a href={downloadable} download={file.name} rel="noreferrer" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline focus-visible:outline-2" aria-label={`Download ${file.name}`}>
+                  {downloadable ? <a href={downloadable} download={file.name} rel="noreferrer" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline focus-visible:outline-2" aria-label={attachText('attach.download', 'Download {name}', { name: file.name })}>
                     <Download className="w-4 h-4" aria-hidden="true" />
-                  </a> : <span className="text-[var(--muted)]">File link unavailable</span>}
+                  </a> : <span className="text-[var(--muted)]">{attachText('attach.noLink', 'File link unavailable')}</span>}
                   {mayRemoveAttachment(role, uid, file) && (
-                    <button type="button" disabled={isRemoving} onClick={() => void remove(file)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-rose-600 disabled:opacity-50 focus-visible:outline focus-visible:outline-2" aria-label={`Remove ${file.name}`}>
+                    <button type="button" disabled={isRemoving} onClick={() => void remove(file)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-rose-600 disabled:opacity-50 focus-visible:outline focus-visible:outline-2" aria-label={attachText('attach.remove', 'Remove {name}', { name: file.name })}>
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
@@ -209,17 +212,17 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
           <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)] shadow-2xl">
             <header className="flex min-h-14 items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-2">
               <h2 id={titleId} className="min-w-0 truncate text-sm font-semibold text-[var(--text)]"><bdi>{preview.name}</bdi></h2>
-              <button type="button" onClick={() => setPreview(null)} aria-label="Close file preview" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--text)]">
+              <button type="button" onClick={() => setPreview(null)} aria-label={attachText('attach.closePreview', 'Close file preview')} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--text)]">
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </header>
             <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-3">
               {previewKind === 'image'
                 ? <img src={previewSrc} alt={preview.name} className="max-h-[78vh] max-w-full object-contain" />
-                : <iframe src={previewSrc} title={`Preview ${preview.name}`} sandbox="" className="h-[78vh] w-full border-0 bg-white" />}
+                : <iframe src={previewSrc} title={attachText('attach.previewOf', 'Preview {name}', { name: preview.name })} sandbox="" className="h-[78vh] w-full border-0 bg-white" />}
             </div>
             <div className="border-t border-[var(--line)] px-4 py-2 text-xs text-[var(--muted)]">
-              Preview only; the original file remains attached to this record.
+              {attachText('attach.previewOnly', 'Preview only; the original file remains attached to this record.')}
             </div>
           </div>
         </div>

@@ -106,7 +106,7 @@ export function planTypedEntry(input: {
   const chosen = live(accounts.find(a => a.id === chosenAccountId));
   if (chosen && fits(chosen)) { account = chosen; because = 'chosen by you'; }
   if (!account && rules.length) {
-    const ruled = suggestFromRules([...rules], { description, payee, amountCents, date: input.date || '' }, { accounts: [...accounts] });
+    const ruled = suggestFromRules([...rules], { description, payee, amountCents, date: input.date || '' }, { accounts: [...accounts], nodes });
     const ruleAccount = live(accounts.find(a => a.id === ruled?.accountId));
     if (ruled && fits(ruleAccount)) {
       account = ruleAccount;

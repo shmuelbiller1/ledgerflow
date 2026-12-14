@@ -156,7 +156,10 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
         inboxEventId: first.body.ok ? first.body.inboxEventId : '',
         deduplicated: false,
       });
-      assert.deepEqual(processedEvents, ['orders/paid:evt_shop_1001']);
+      // #1316 L2: the event id comes from the signed body + topic, never from the unsigned x-shopify-webhook-id header.
+      assert.equal(processedEvents.length, 1);
+      assert.match(processedEvents[0], /^orders\/paid:sha256_[0-9a-f]{64}$/);
+      assert.ok(!processedEvents[0].includes('evt_shop_1001'));
 
       // 3. Duplicate Shopify webhook delivery returns 200 deduplicated without re-running processor:
       const replay = await handleInboundProviderWebhook({
@@ -164,7 +167,7 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
         provider: 'shopify',
         connectionId: conn.id,
         rawBody,
-        headers: shopifyHeaders,
+        headers: { ...shopifyHeaders, 'x-shopify-webhook-id': 'evt_shop_forged_2' },
         now: () => now,
       });
       assert.equal(replay.httpStatus, 200);

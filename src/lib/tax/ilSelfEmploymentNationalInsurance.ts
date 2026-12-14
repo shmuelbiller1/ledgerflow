@@ -111,7 +111,11 @@ export const IL_SELF_EMPLOYMENT_NI_ROWS: IlSelfEmploymentNiRow[] = [
 
 /** The row in force on a date, or `undefined` when no row covers it. Never a zero. */
 export function ilSelfEmploymentNiRowOn(date: string): IlSelfEmploymentNiRow | undefined {
-  return IL_SELF_EMPLOYMENT_NI_ROWS.find(r => r.validFrom <= date && (!r.validTo || date <= r.validTo));
+  return rowIn(IL_SELF_EMPLOYMENT_NI_ROWS, date);
+}
+
+function rowIn(rows: readonly IlSelfEmploymentNiRow[], date: string): IlSelfEmploymentNiRow | undefined {
+  return rows.find(r => r.validFrom <= date && (!r.validTo || date <= r.validTo));
 }
 
 /** The row in force in the middle of a year, for a year asked about without a date. */
@@ -180,7 +184,10 @@ export function ilSelfEmploymentNiMonthlyAdvanceCents(
   monthlyIncomeCents: number,
   date: string,
 ): IlSelfEmploymentNiFigure | undefined {
-  const row = ilSelfEmploymentNiRowOn(date);
+  return advanceFrom(ilSelfEmploymentNiRowOn(date), monthlyIncomeCents);
+}
+
+function advanceFrom(row: IlSelfEmploymentNiRow | undefined, monthlyIncomeCents: number): IlSelfEmploymentNiFigure | undefined {
   if (!row || !Number.isSafeInteger(monthlyIncomeCents) || monthlyIncomeCents < 0) return undefined;
   const baseCents = Math.min(Math.max(monthlyIncomeCents, row.minMonthlyIncomeCents), row.maxMonthlyIncomeCents);
   return figureFromBase(baseCents, row, monthlyIncomeCents, row.reducedBandCeilingCents);
@@ -231,11 +238,11 @@ export function ilSelfEmploymentNiPeriodSettlementCents(
   return { ...figure, section345DeductionCents: incomeCents - baseCents };
 }
 
-/** Structural problems in this table — a bug in this file, not a tax opinion. */
-export function ilSelfEmploymentNiProblems(): string[] {
+/** Structural problems in this table — a bug in this file, not a tax opinion. `rows` is only ever another table in a test. */
+export function ilSelfEmploymentNiProblems(rows: readonly IlSelfEmploymentNiRow[] = IL_SELF_EMPLOYMENT_NI_ROWS): string[] {
   const problems: string[] = [];
   let previous: IlSelfEmploymentNiRow | undefined;
-  for (const row of IL_SELF_EMPLOYMENT_NI_ROWS) {
+  for (const row of rows) {
     const at = row.validFrom;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(at)) problems.push(`${at}: validFrom is not a date`);
     if (row.validTo && !/^\d{4}-\d{2}-\d{2}$/.test(row.validTo)) problems.push(`${at}: validTo is not a date`);
@@ -263,15 +270,15 @@ export function ilSelfEmploymentNiProblems(): string[] {
     for (const [field, incomeCents] of [['publishedMinMonthlyAdvanceCents', row.minMonthlyIncomeCents], ['publishedMaxMonthlyAdvanceCents', row.maxMonthlyIncomeCents]] as const) {
       const published = row[field];
       if (published === undefined) continue;
-      const figure = ilSelfEmploymentNiMonthlyAdvanceCents(incomeCents, at);
+      const figure = advanceFrom(rowIn(rows, at), incomeCents);
       const got = figure ? ilSelfEmploymentNiRoundToShekelCents(figure.totalCents) : undefined;
       if (got !== published) {
         problems.push(`${at}: ${field} is ${published} at the Authority, this table returns ${got ?? 'unset'}`);
       }
     }
   }
-  if (!ilSelfEmploymentNiRowOn('2026-01-15')) problems.push('2026 must have a row');
-  if (ilSelfEmploymentNiRowOn('2024-06-15')) problems.push('2024 must have no row until its circular is read');
-  if (!ilSelfEmploymentNiRowOn('2025-06-15') || ilSelfEmploymentNiRowOn('2025-01-15')) problems.push('2025 must begin on 1 February, not 1 January');
+  if (!rowIn(rows, '2026-01-15')) problems.push('2026 must have a row');
+  if (rowIn(rows, '2024-06-15')) problems.push('2024 must have no row until its circular is read');
+  if (!rowIn(rows, '2025-06-15') || rowIn(rows, '2025-01-15')) problems.push('2025 must begin on 1 February, not 1 January');
   return problems;
 }

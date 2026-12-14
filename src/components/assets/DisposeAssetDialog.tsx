@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { depreciationThrough } from '../../lib/depreciationEngine';
 import { disposalGainLoss, partialDisposalInput, portionOf, portionProblem, retainedCostAdditions } from '../../lib/assetDisposal';
@@ -30,20 +30,30 @@ const field = 'w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel
 const label = (a: ChartAccount) => `${a.code ? `${a.code} · ` : ''}${a.name}`;
 
 export default function DisposeAssetDialog({ asset, accounts, workspaceId, today, currency, onClose }: Props) {
-  const { dialogProps, titleId } = useDialog(onClose, true);
   const active = useMemo(() => accounts.filter(a => !a.isArchived), [accounts]);
   const assetSide = active.filter(a => String(a.type).toLowerCase() === 'asset');
   const moneyAccounts = [...assetSide].sort((a, b) => Number(isCashAccount(b)) - Number(isCashAccount(a)) || a.code.localeCompare(b.code));
   const gainLossAccounts = active.filter(a => ['expense', 'income', 'revenue', 'other_income', 'other_expense'].includes(String(a.type).toLowerCase()));
   const suggested = gainLossAccounts.find(a => /dispos|gain|loss/i.test(a.name));
+  const defaultProceedsAccountId = moneyAccounts.find(isCashAccount)?.id || '';
+  const defaultGainLossAccountId = suggested?.id || '';
   const [date, setDate] = useState(today);
   const [received, setReceived] = useState('0');
-  const [proceedsAccountId, setProceedsAccountId] = useState(moneyAccounts.find(isCashAccount)?.id || '');
-  const [gainLossAccountId, setGainLossAccountId] = useState(suggested?.id || '');
+  const [proceedsAccountId, setProceedsAccountId] = useState(defaultProceedsAccountId);
+  const [gainLossAccountId, setGainLossAccountId] = useState(defaultGainLossAccountId);
   const [assetAccountId, setAssetAccountId] = useState('');
   const [howMuch, setHowMuch] = useState<'all' | 'part'>('all');
   const [percentText, setPercentText] = useState('');
   const [saving, setSaving] = useState(false);
+  const dirty = date !== today
+    || received !== '0'
+    || proceedsAccountId !== defaultProceedsAccountId
+    || gainLossAccountId !== defaultGainLossAccountId
+    || assetAccountId !== ''
+    || howMuch !== 'all'
+    || percentText !== '';
+  const requestClose = useGuardedClose(dirty, 'asset disposal', onClose, true);
+  const { dialogProps, titleId } = useDialog(requestClose, true);
 
   // a typo is not 'scrapped for nothing': the button stays off until the amount reads as one
   const receivedProblem = received.trim() !== '' && !isAmountText(received, { complete: true });
@@ -90,7 +100,7 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Sell or scrap {asset.name}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -155,7 +165,7 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
             {share ? ` ${formatCurrency(share.remainingCostCents, currency)} of cost stays on the register.` : ''}
           </p>
           <div className="flex justify-end gap-3 pt-1">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
+            <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
             <button type="button" disabled={saving || !validDate || Boolean(partProblem) || receivedProblem} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-rose-700 text-white disabled:opacity-50">
               {saving ? 'Posting…' : proceedsCents > 0 ? 'Record the sale' : 'Record as scrapped'}
             </button>

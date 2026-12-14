@@ -1,6 +1,6 @@
 import { workspaceActor } from '../../lib/guestActor';
 import { deleteProjectWithUndo } from '../../lib/projectUndo';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useState, useMemo, useId } from 'react';
 import { Project, Transaction } from '../../types';
 
@@ -10,7 +10,7 @@ import { isPostable, lineAmount } from '../../lib/txFilters';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { resolveDimensionLabel } from '../../lib/dimensionUtils';
+import { isProjectLine as isProjectLineIn } from '../../lib/projectLines';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -21,6 +21,8 @@ import {
   saveProjectAsTemplateMetadata,
 } from '../../lib/projectTemplates';
 import { ProjectsView } from './ProjectsView';
+import { useUIStore } from '../../stores/useUIStore';
+import ProjectRecordPage from './ProjectRecordPage';
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -31,27 +33,9 @@ function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   });
 }
 
-/** Checks whether a ledger transaction line belongs to the given workspace Project by ID, name, or resolved DimensionNode label. */
-const isProjectLine = (l: import("../../types").TransactionLine, p: Project) => {
-    if (!l || !p) return false;
-    if (
-      l.project === p.id ||
-      l.project === p.name ||
-      l.dimensions?.project === p.id ||
-      l.dimensions?.project === p.name
-    ) {
-      return true;
-    }
-    const nodes = useLedgerStore.getState().dimensionNodes || [];
-    if (nodes.length === 0) return false;
-    const pName = p.name.trim().toLowerCase();
-    for (const candidate of [l.dimensions?.project, l.project]) {
-      if (!candidate) continue;
-      const resolved = resolveDimensionLabel(nodes, 'project', candidate).trim().toLowerCase();
-      if (resolved === pName || resolved === p.id.toLowerCase()) return true;
-    }
-    return false;
-  };
+/** Checks whether a ledger transaction line belongs to the given workspace Project (see lib/projectLines). */
+const isProjectLine = (l: import("../../types").TransactionLine, p: Project) =>
+  isProjectLineIn(l, p, useLedgerStore.getState().dimensionNodes || []);
 
 const isProjectTx = (t: Transaction, p: Project) => {
     if (!t || !p) return false;
@@ -83,9 +67,7 @@ function useProjectsModel() {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeSubTab, setActiveSubTab] = useState<'pipeline' | 'list' | 'profitability'>('pipeline');
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
-  const { dialogProps: overlay1DialogProps, titleId: overlay1TitleId } = useDialog(() => setIsNewProjectModalOpen(false), isNewProjectModalOpen);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
-  const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(() => setEditingProject(null), !!editingProject);
   const [_saving, setSaving] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
@@ -97,6 +79,48 @@ function useProjectsModel() {
     budgetCents: 0
   });
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const newProjectDirty = Boolean(
+    (newProject.name || '').trim() ||
+    (newProject.description || '').trim() ||
+    (newProject.type && newProject.type !== 'general') ||
+    (newProject.budgetCents || 0) !== 0 ||
+    selectedTemplateId,
+  );
+  const closeNewProjectModal = useGuardedClose(
+    newProjectDirty,
+    'project',
+    () => {
+      setIsNewProjectModalOpen(false);
+      setSelectedTemplateId('');
+      setNewProject({
+        name: '',
+        description: '',
+        type: 'general',
+        status: 'active',
+        budgetCents: 0,
+      });
+    },
+    isNewProjectModalOpen,
+  );
+  const { dialogProps: overlay1DialogProps, titleId: overlay1TitleId } = useDialog(closeNewProjectModal, isNewProjectModalOpen);
+
+  const baseEditingProject = projects.find(p => p.id === editingProject?.id);
+  const editProjectDirty = Boolean(
+    editingProject && baseEditingProject && (
+      editingProject.name !== baseEditingProject.name ||
+      editingProject.status !== baseEditingProject.status ||
+      editingProject.type !== baseEditingProject.type ||
+      (editingProject.budgetCents || 0) !== (baseEditingProject.budgetCents || 0) ||
+      (editingProject.description || '') !== (baseEditingProject.description || '')
+    ),
+  );
+  const closeEditProjectModal = useGuardedClose(
+    editProjectDirty,
+    'project',
+    () => setEditingProject(null),
+    Boolean(editingProject),
+  );
+  const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(closeEditProjectModal, !!editingProject);
   const projectTemplates = useMemo(() => allProjectTemplates(projects), [projects]);
 
   const handleApplyTemplate = (tplId: string) => {
@@ -264,12 +288,17 @@ function useProjectsModel() {
     return vendors.filter(v => vendorIds.has(v.id));
   }, [selectedProjectId, projects, transactions, bills, vendors]);
 
-  return { withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, selectedProject, projectVendors };
+  return { withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, selectedProject, projectVendors };
 }
 
 export type ProjectsModel = NonNullable<ReturnType<typeof useProjectsModel>>;
 
 export default function Projects() {
+  const requestedId = useUIStore(s => s.focusRecord?.type === 'project' ? s.focusRecord.id : null);
+  return requestedId ? <ProjectRecordPage id={requestedId} /> : <ProjectList />;
+}
+
+function ProjectList() {
   const model = useProjectsModel();
   return <ProjectsView {...model} />;
 }

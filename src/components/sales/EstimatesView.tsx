@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { amountStep } from '../../lib/currencyMinorUnits';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { workspaceActor } from '../../lib/guestActor';
@@ -50,7 +51,7 @@ const STAGE_STYLE: Record<OrderStage, string> = {
   declined: 'bg-slate-500/10 text-[var(--muted)]',
   expired: 'bg-slate-500/10 text-[var(--muted)]' };
 
-export default function EstimatesView() {
+function EstimatesView() {
   const user = useAuthStore(workspaceActor);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const [filesFor, setFilesFor] = useState<{ workspaceId: string; key: string } | null>(null);
@@ -514,4 +515,8 @@ columns={[
       )}
     </div>
   );
+}
+
+export default function EstimatesViewScreen() {
+  return <LinkedRecordBoundary types={['estimate']}><EstimatesView /></LinkedRecordBoundary>;
 }

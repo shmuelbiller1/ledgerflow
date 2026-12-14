@@ -24,7 +24,7 @@ import { commandErrorMessage, runCommand as sendRequest, writeWasAccepted, Serve
  */
 
 /** Fields of a transaction a rule may change (rulesEngine applyRuleAction), sent when they differ. */
-const RULE_FIELDS = ['lines', 'description', 'status', 'tags', 'metadata', 'classId', 'locationId', 'projectId', 'dimensions', 'category'] as const;
+const RULE_FIELDS = ['lines', 'description', 'status', 'tags', 'notes', 'classId', 'locationId', 'projectId', 'dimensions', 'category'] as const;
 const RULE_EDITABLE_FIELDS = ['name', 'groupName', 'groupIsActive', 'condition', 'action', 'confidence', 'isHardened', 'priority', 'isActive', 'stopProcessingOnMatch'] as const satisfies readonly (keyof AutoRule)[];
 
 function commandRuleData(rule: AutoRule): Record<string, unknown> {
@@ -225,7 +225,7 @@ export function useAutoRules() {
     setApplyError(null);
     try {
       const workspace = useAuthStore.getState().getCurrentWorkspace();
-      const dry = dryRunRules(rules, transactions, { workspaceId, accounts: useLedgerStore.getState().accounts, currency: workspace?.currency });
+      const dry = dryRunRules(rules, transactions, { workspaceId, accounts: useLedgerStore.getState().accounts, currency: workspace?.currency, nodes: useLedgerStore.getState().dimensionNodes });
       if (dry.errors.length) throw new Error(dry.errors[0].message);
       const byId = new Map(transactions.map(t => [t.id, t]));
       const lastMatches = new Map(dry.matches.map(match => [match.transactionId, match]));

@@ -281,6 +281,23 @@ describe('Rules use the validated financial writer', () => {
     assert.deepEqual(useLedgerStore.getState().transactions, [other]);
   });
 
+  it('applying a notes rule sends top-level notes without speculatively replacing cached source data', async () => {
+    const metadata = { invoiceId: 'invoice-1', notes: 'Legacy note' };
+    const tx = transaction({ notes: 'Old note', metadata });
+    act(() => useLedgerStore.setState({ transactions: [tx] }));
+    const { result } = renderHook(() => useAutoRules());
+    await act(async () => {
+      assert.equal(await result.current.applyToExisting([rule({ action: { setNotes: 'New rule note' } })], [tx]), 1);
+    });
+    const api = calls.filter(call => call.url.includes('/transactions/batch'));
+    assert.equal(api.length, 1);
+    assert.deepEqual(api[0].body.updates, [{ id: tx.id, data: { notes: 'New rule note' } }]);
+    const saved = useLedgerStore.getState().transactions.find(item => item.id === tx.id)!;
+    assert.equal(saved.notes, 'Old note', 'ordinary batches leave confirmed state to the existing live subscription');
+    assert.deepEqual(saved.metadata, metadata);
+    assert.equal(tx.notes, 'Old note');
+  });
+
   it('ordinary rules still use /batch and send the final cumulative snapshot once', async () => {
     const { result } = renderHook(() => useAutoRules());
     const a = rule({ id: 'a', action: { descriptionPrefix: '[cloud] ' } });
@@ -321,7 +338,13 @@ describe('Account/type settings controls', () => {
     assert.match(screen.getByRole('alert').textContent!, /separate rule/);
     assert.equal((screen.getByLabelText('Add Tags (comma-separated)') as HTMLInputElement).value, 'cloud');
     assert.equal(calls.length, 0);
-    fireEvent.click(screen.getByRole('button', { name: 'Close rule editor' }));
+    const prevConfirm = window.confirm;
+    window.confirm = () => true;
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Close rule editor' }));
+    } finally {
+      window.confirm = prevConfirm;
+    }
     act(() => { useLedgerStore.setState({ transactions: [transaction({ taxAmountCents: 10 })] }); });
     fireEvent.click(screen.getByRole('button', { name: 'Test Against Ledger' }));
     assert.match(screen.getByRole('alert').textContent!, /without tax or splits/);

@@ -6,7 +6,7 @@ import { fetchProfitByLabel } from '../../lib/profitByLabelFetch';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { budgetedResult, budgetLabel } from '../../lib/budgetByLabel';
+import { budgetedResult, budgetLabel, budgetValueKey, unattributedBudgets } from '../../lib/budgetByLabel';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import DrillDownModal, { type ExplainRequest } from '../layout/DrillDownModal';
 import { rollUp } from '../../lib/labelTree';
@@ -142,12 +142,13 @@ export default function LabelProfitReportView() {
               ...(() => {
                 const budgetOf = (value: string) => budgetedResult({ budgets: budgets || [], accounts: ledgerAccounts || [], dimensionId, value, start: startDate, end: endDate, nodes: nodes || [] });
                 // Old imports can supply descriptions while new entries carry node IDs.
-                // Give the canonical label's budget to its first actual column only.
-                const canon = (v: string) => stableLabelValue(v, dimensionId, nodes || []).normalize('NFC').toLowerCase();
+                // Give the canonical label's budget to its first actual column only. A name two values share is
+                // none of them (AI #1 on #1349): its budgets are listed below as not attributed, never the first's.
+                const canon = (v: string) => budgetValueKey(v, dimensionId, nodes || []);
                 const counted = new Set<string>();
                 const budgeted = report.columns.map(c => {
                   const key = canon(c.value);
-                  if (counted.has(key)) return null;
+                  if (key === null || counted.has(key)) return null;
                   counted.add(key);
                   return budgetOf(c.value);
                 });
@@ -156,11 +157,14 @@ export default function LabelProfitReportView() {
                 const budgetOnly = [...new Set((budgets || []).map(bg => budgetLabel(bg)).filter(l => l?.dimensionId === dimensionId).map(l => l!.value))]
                   .filter(v => {
                     const key = canon(v);
-                    if (counted.has(key)) return false;
+                    if (key === null || counted.has(key)) return false;
                     counted.add(key);
                     return true;
                   }).map(v => ({ value: v, cents: budgetOf(v) || 0 })).filter(v => v.cents !== 0);
-                if (budgeted.every(b => b === null) && budgetOnly.length === 0) return [];
+                const unattributed = unattributedBudgets({ budgets: budgets || [], accounts: ledgerAccounts || [], dimensionId, start: startDate, end: endDate, nodes: nodes || [] })
+                  .filter(u => u.cents !== 0);
+                const unattributedNote = unattributed.length > 0 ? [{ key: 'label-budget-unattributed', cells: [{ colSpan: report.columns.length + 2, className: "text-xs text-[var(--muted)] pt-1", 'data-testid': 'label-budget-unattributed', content: <>{reportText('r.budget-not-attributed', 'Budgets not attributed to any value (not in the total): their label is a name more than one value shares. Edit each budget to choose one.')} {unattributed.map(u => `“${u.value}” ${formatCurrency(u.cents, currency)} (${u.candidates.map(n => n.description || n.id).join(', ')})`).join('; ')}</> }] }] : [];
+                if (budgeted.every(b => b === null) && budgetOnly.length === 0) return unattributedNote;
                 const total = budgeted.reduce<number>((s, b) => s + (b || 0), 0) + budgetOnly.reduce((s, v) => s + v.cents, 0);
                 return [
                   { key: 'label-budget-row', 'data-testid': 'label-budget-row', cells: [
@@ -174,6 +178,7 @@ export default function LabelProfitReportView() {
                     { className: "text-right font-mono py-1 px-2", content: formatCurrency(report.total.netIncome - total, currency) },
                   ] },
                   ...budgetOnly.length > 0 ? [{ key: 'label-budget-only', cells: [{ colSpan: report.columns.length + 2, className: "text-xs text-[var(--muted)] pt-1", 'data-testid': 'label-budget-only', content: <>{reportText('r.budgeted-with-no-activity-in-this-period-in-the', 'Budgeted with no activity in this period (in the total):')} {budgetOnly.map(v => `${valueName(v.value)} ${formatCurrency(v.cents, currency)}`).join(', ')}</> }] }] : [],
+                  ...unattributedNote,
                 ];
               })(),
             ]}

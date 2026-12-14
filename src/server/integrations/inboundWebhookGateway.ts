@@ -269,6 +269,7 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
   // connectionId. Use the platform secret and look up the connection by externalAccountId.
   let connection: PublicIntegrationConnection;
   let secret: string | undefined;
+  let workspaceId: string;
   if (providerRaw === 'stripe') {
     const platformSecret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET?.trim();
     if (!platformSecret) return { httpStatus: 401, body: { error: 'Stripe Connect webhook secret not configured' } };
@@ -276,9 +277,9 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
     // parse the payload early to find the connected account
     let payload: Record<string, unknown>;
     try {
-      const parsed = JSON.parse(input.rawBody.toString('utf8')) as unknown;
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { httpStatus: 400, body: { error: 'Webhook body must be a JSON object' } };
-      payload = parsed as Record<string, unknown>;
+      payload = JSON.parse(input.rawBody.toString('utf8')) as unknown;
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return { httpStatus: 400, body: { error: 'Webhook body must be a JSON object' } };
+      payload = payload as Record<string, unknown>;
     } catch {
       return { httpStatus: 400, body: { error: 'Malformed JSON webhook body' } };
     }
@@ -292,7 +293,8 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
     if (connSnap.empty) return INVALID_CONN;
     const rawConn = connSnap.docs[0].data() as IntegrationConnectionRecord;
     if (rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) return INVALID_CONN;
-    connection = { id: rawConn.id, workspaceId: rawConn.workspaceId, provider: rawConn.provider, displayName: rawConn.displayName, externalAccountId: rawConn.externalAccountId, status: rawConn.status, scopes: rawConn.scopes, credentialLastFour: rawConn.credentialLastFour, tokenExpiresAt: rawConn.tokenExpiresAt, syncCursor: rawConn.syncCursor, lastSyncedAt: rawConn.lastSyncedAt, lastError: rawConn.lastError, metadata: rawConn.metadata, createdBy: rawConn.createdBy, createdAt: rawConn.createdAt, updatedAt: rawConn.updatedAt };
+    connection = { id: rawConn.id, workspaceId: rawConn.workspaceId, provider: rawConn.provider, displayName: rawConn.displayName, status: rawConn.status, scopes: rawConn.scopes, credentialLastFour: rawConn.credentialLastFour, syncCursor: rawConn.syncCursor, lastSyncedAt: rawConn.lastSyncedAt, lastError: rawConn.lastError, metadata: rawConn.metadata };
+    workspaceId = rawConn.workspaceId;
     // do not overwrite secret for Stripe — it is the platform secret
   } else {
     const rawConn = (await input.db.collection('integrationConnections').doc(connectionId).get()).data() as IntegrationConnectionRecord | undefined;
@@ -303,6 +305,7 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
       const dec = await getIntegrationCredentials(input.db, rawConn.workspaceId, connectionId);
       connection = dec.connection;
       secret = dec.credentials.webhookSecret;
+      workspaceId = rawConn.workspaceId;
     } catch {
       return INVALID_CONN;
     }
@@ -326,16 +329,25 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
   if (!processor) return { httpStatus: 503, body: { error: 'Inbound webhook processor unavailable for provider; safe to retry' } };
 
   const payloadHash = crypto.createHash('sha256').update(input.rawBody).digest('hex');
-  // Deduplication is by the signed body (payload hash) plus the event type/topic.
-  // A new header id on the same signed body does not run again (L2: replay is deduplicated).
-  // But the same body under a different topic (Shopify) is a different event (L2: each topic is its own event).
+  // #1316 L2: the dedupe key comes only from what the signature covers. Every scheme above signs the body (and the
+  // timestamp), never `x-shopify-webhook-id` / `x-webhook-id` / `x-event-id`, so a captured, validly signed body
+  // replayed with a fresh header id used to get a new inbox row and run again. Now: the body's own event id when it has
+  // one (not for Shopify, whose `id` is the order or product, not the delivery), otherwise the hash of the signed body,
+  // so the same body is the same event whatever the headers say. Shopify sends one order body under several topics
+  // (orders/paid, orders/updated), so its key also carries the topic: a replay can at most reach each topic once.
   const topic = input.headers['x-shopify-topic'];
   const eventType =
     (providerRaw === 'shopify' && typeof topic === 'string' && topic.trim()) ||
     (typeof payload.type === 'string' && payload.type.trim()) ||
     (typeof payload.event === 'string' && payload.event.trim()) ||
     'webhook.received';
-  const externalEventId = `sha256_${payloadHash}:${eventType}`;
+  const pId = typeof payload.id === 'string' ? payload.id.trim() : typeof payload.id === 'number' ? String(payload.id) : '';
+  const externalEventId =
+    (providerRaw !== 'shopify' && pId) ||
+    (typeof payload.eventId === 'string' && payload.eventId.trim()) ||
+    (providerRaw === 'shopify'
+      ? `sha256_${crypto.createHash('sha256').update(`${eventType}\n`).update(input.rawBody).digest('hex')}`
+      : `sha256_${payloadHash}`);
 
   const inboxId = integrationInboxEventDocId({
     workspaceId: connection.workspaceId,

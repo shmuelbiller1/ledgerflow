@@ -186,4 +186,78 @@ describe('Live lists fetch only what changed', () => {
     assert.equal(fake.selects.filter(s => !s.delta).length, 2);
     unsubscribe();
   });
+
+  test('wake from laptop sleep (focus wall-clock jump), duplicate hidden events, bfcache pageshow, and online events trigger full catch-up reloads', async () => {
+    const hadWindow = 'window' in globalThis;
+    const hadDocument = 'document' in globalThis;
+    const prevWindow = (globalThis as Record<string, unknown>).window;
+    const prevDocument = (globalThis as Record<string, unknown>).document;
+    const realDateNow = Date.now;
+    let fakeNow = Date.parse('2026-12-10T09:00:00Z');
+    Date.now = () => fakeNow;
+
+    const winTarget = new EventTarget();
+    const docTarget = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
+    if (!hadWindow) Object.assign(globalThis, { window: winTarget });
+    if (!hadDocument) Object.assign(globalThis, { document: docTarget });
+    const win = (globalThis as unknown as { window: EventTarget }).window;
+    const docObj = (globalThis as unknown as { document: EventTarget & { visibilityState: string } }).document;
+
+    try {
+      const fake = fakeDatabase();
+      fake.put('invoices', 'inv-1', { workspaceId: 'w1', date: '2026-01-01' });
+      const seen: string[][] = [];
+      const fullLoads = () => fake.selects.filter(s => !s.delta).length;
+      const unsubscribe = onSnapshot(
+        query(collection(fake.db, 'invoices'), where('workspaceId', '==', 'w1'), orderBy('date', 'desc')),
+        snap => seen.push(snap.docs.map(d => d.id)),
+      );
+      await settle();
+      assert.deepEqual(seen.at(-1), ['inv-1']);
+      const baseLoads = fullLoads();
+
+      // 1. Foreground laptop sleep (>60s wall-clock jump on focus without visibilityState ever going hidden)
+      fake.put('invoices', 'inv-2', { workspaceId: 'w1', date: '2026-02-01' });
+      fakeNow += 90_000;
+      win.dispatchEvent(new Event('focus'));
+      await settle();
+      assert.deepEqual(seen.at(-1), ['inv-2', 'inv-1'], 'focus after >60s sleep reloads live snapshots');
+      assert.equal(fullLoads(), baseLoads + 1);
+
+      // 2. Short focus (<60s) does NOT spam a reload
+      fakeNow += 5_000;
+      win.dispatchEvent(new Event('focus'));
+      await settle();
+      assert.equal(fullLoads(), baseLoads + 1);
+
+      // 3. Duplicate hidden visibilitychange preserves earliest hiddenAt
+      docObj.visibilityState = 'hidden';
+      docObj.dispatchEvent(new Event('visibilitychange'));
+      fakeNow += 45_000;
+      docObj.dispatchEvent(new Event('visibilitychange')); // duplicate hidden must not reset hiddenAt
+      fakeNow += 20_000; // total 65s hidden
+      fake.put('invoices', 'inv-3', { workspaceId: 'w1', date: '2026-03-01' });
+      docObj.visibilityState = 'visible';
+      docObj.dispatchEvent(new Event('visibilitychange'));
+      await settle();
+      assert.deepEqual(seen.at(-1), ['inv-3', 'inv-2', 'inv-1']);
+      assert.equal(fullLoads(), baseLoads + 2);
+
+      // 4. bfcache restore (pageshow with persisted = true) reloads immediately even if <60s
+      fakeNow += 2_000;
+      fake.put('invoices', 'inv-4', { workspaceId: 'w1', date: '2026-04-01' });
+      win.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+      await settle();
+      assert.deepEqual(seen.at(-1), ['inv-4', 'inv-3', 'inv-2', 'inv-1']);
+      assert.equal(fullLoads(), baseLoads + 3);
+
+      unsubscribe();
+    } finally {
+      Date.now = realDateNow;
+      if (!hadWindow) delete (globalThis as Record<string, unknown>).window;
+      else (globalThis as Record<string, unknown>).window = prevWindow;
+      if (!hadDocument) delete (globalThis as Record<string, unknown>).document;
+      else (globalThis as Record<string, unknown>).document = prevDocument;
+    }
+  });
 });

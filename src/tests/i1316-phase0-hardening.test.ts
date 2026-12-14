@@ -77,24 +77,6 @@ class WebhookDb extends MemoryDb {
   async tables(): Promise<Set<string>> {
     return new Set(['integrationConnections', 'integrationInboxEvents', 'outboxEvents', 'externalEntityLinks', 'syncExceptions']);
   }
-
-  async getIntegrationCredentials(workspaceId: string, connectionId: string): Promise<{
-    connection: { id: string; workspaceId: string; provider: string; status: string; credentialsEncrypted: boolean };
-    credentials: { webhookSecret: string };
-    expired: boolean;
-  }> {
-    const record = await this.collection('integrationConnections').doc(connectionId).get();
-    const data = record.data() as { workspaceId: string; provider: string; status: string; credentialsEncrypted: string } | undefined;
-    if (!data || data.workspaceId !== workspaceId || data.status === 'disconnected' || !data.credentialsEncrypted) {
-      throw new Error('Integration connection not found');
-    }
-    const decrypted = SecurityService.decryptSensitiveField(data.credentialsEncrypted) as unknown as { webhookSecret: string };
-    return {
-      connection: { id: connectionId, workspaceId, provider: data.provider, status: data.status, credentialsEncrypted: true },
-      credentials: decrypted,
-      expired: false,
-    };
-  }
 }
 
 describe('#1316 L2: a validly signed body replayed with a new header id is the same event', () => {
@@ -105,15 +87,15 @@ describe('#1316 L2: a validly signed body replayed with a new header id is the s
     seedWorkspace(db);
     const secret = 'whsec_generic_1234567890';
     const conn = await upsertIntegrationConnection(db as unknown as Firestore, {
-      workspaceId, provider: 'custom', displayName: 'Custom Webhook', status: 'connected', credentials: { webhookSecret: secret }, actorUid: owner.uid,
+      workspaceId, provider: 'stripe', displayName: 'Stripe', status: 'connected', credentials: { webhookSecret: secret }, actorUid: owner.uid,
     });
     let runs = 0;
-    const unregister = registerInboundWebhookProcessor('custom', async () => { runs += 1; });
+    const unregister = registerInboundWebhookProcessor('stripe', async () => { runs += 1; });
     try {
       const rawBody = Buffer.from(JSON.stringify({ type: 'payout.paid', data: { amount: 100 } }), 'utf8');
       const ts = Math.floor(now.getTime() / 1000);
       const send = (headerId: string) => handleInboundProviderWebhook({
-        db: db as unknown as Firestore, provider: 'custom', connectionId: conn.id, rawBody,
+        db: db as unknown as Firestore, provider: 'stripe', connectionId: conn.id, rawBody,
         headers: { 'x-webhook-timestamp': String(ts), 'x-webhook-signature': signInboundWebhookPayload(secret, rawBody, ts), 'x-webhook-id': headerId },
         now: () => now,
       });

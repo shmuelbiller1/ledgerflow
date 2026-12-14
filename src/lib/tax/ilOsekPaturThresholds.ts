@@ -147,13 +147,13 @@ export interface OsekPaturCeilingProblem {
 /**
  * What this table promises itself: one row per year, dated from that year, an integer amount in
  * agorot, an https source with an authority and a real retrieval date, and the years in order.
- * A problem here is a broken table, not a tax opinion.
+ * A problem here is a broken table, not a tax opinion. `rows` is only ever another table in a test.
  */
-export function osekPaturCeilingProblems(): OsekPaturCeilingProblem[] {
+export function osekPaturCeilingProblems(rows: readonly IlOsekPaturCeilingRow[] = IL_OSEK_PATUR_CEILINGS): OsekPaturCeilingProblem[] {
   const problems: OsekPaturCeilingProblem[] = [];
   const seen = new Set<number>();
   let previous: IlOsekPaturCeilingRow | undefined;
-  for (const row of IL_OSEK_PATUR_CEILINGS) {
+  for (const row of rows) {
     const label = String(row.year);
     if (seen.has(row.year)) problems.push({ row: label, problem: 'two rows for the same tax year' });
     seen.add(row.year);

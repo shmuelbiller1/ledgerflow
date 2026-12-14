@@ -95,6 +95,12 @@ export function buildRegisteredReportCsvTable(
       }),
     );
   }
+  // RCC-1: a filtered report says so in the file itself, on a row of its own after the totals (never dropped)
+  if (output.scope.labelFilter) {
+    const f = output.scope.labelFilter;
+    rows.push(output.columns.map((_, idx) => (idx === 0 ? (locale === 'he' ? 'מסנן תוויות' : 'Label filter')
+      : idx === 1 ? `${f.description} [${f.expression}]${output.columns.length < 3 ? ` — ${f.note}` : ''}` : idx === 2 ? f.note : '')));
+  }
   return { headers, rows };
 }
 
@@ -119,6 +125,7 @@ export function summarizeRegisteredReportForSchedule(output: ReportOutput): {
   headlineLines: string[];
 } {
   const headlineLines: string[] = [];
+  if (output.scope.labelFilter) headlineLines.push(`Label filter: ${output.scope.labelFilter.description} — ${output.scope.labelFilter.note}`);
   if (output.totals) {
     for (const col of output.columns) {
       if (col.kind !== 'money_cents') continue;

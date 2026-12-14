@@ -95,6 +95,21 @@ test('F-1: DashboardWidgets report links navigate in-SPA without document reload
   });
 });
 
+/**
+ * The amount written beside an account's name in an exported sheet, found by the name rather than a fixed cell, so a
+ * row added above (a filter line, a note) cannot make the test read another row. Exactly one row must carry the name.
+ */
+function amountBeside(sheet: { eachRow: (cb: (row: { values: unknown }) => void) => void }, name: string): unknown {
+  const found: unknown[][] = [];
+  sheet.eachRow(row => {
+    const cells = (row.values as unknown[]).slice(1);
+    const at = cells.indexOf(name);
+    if (at >= 0) found.push(cells.slice(at + 1));
+  });
+  assert.equal(found.length, 1, `exactly one row named ${name}`);
+  return found[0].find(v => v !== null && v !== undefined && v !== '');
+}
+
 test('plExport formats 0-decimal JPY and 3-decimal KWD amounts with ISO 4217 minor units instead of hardcoded /100', async () => {
   const ws = setComponentWorkspace('owner');
   const createdUrls: string[] = [];
@@ -128,7 +143,7 @@ test('plExport formats 0-decimal JPY and 3-decimal KWD amounts with ISO 4217 min
     const wbJpy = await createWorkbook();
     await wbJpy.xlsx.load(await capturedBlob.arrayBuffer());
     const sheetJpy = wbJpy.worksheets[0];
-    assert.equal(sheetJpy.getCell('B10').value, 100000, 'JPY 0-decimal export must write 100000 yen, not 1000');
+    assert.equal(amountBeside(sheetJpy, 'Tokyo Revenue'), 100000, 'JPY 0-decimal export must write 100000 yen, not 1000');
 
     useAuthStore.setState({ workspaces: [{ ...ws, currency: 'KWD' }] });
     await exportPlToExcel({
@@ -146,7 +161,7 @@ test('plExport formats 0-decimal JPY and 3-decimal KWD amounts with ISO 4217 min
     });
     const wbKwd = await createWorkbook();
     await wbKwd.xlsx.load(await capturedBlob!.arrayBuffer());
-    assert.equal(wbKwd.worksheets[0].getCell('B10').value, 50, 'KWD 3-decimal export must write 50.000 dinars, not 500');
+    assert.equal(amountBeside(wbKwd.worksheets[0], 'Kuwait Advisory'), 50, 'KWD 3-decimal export must write 50.000 dinars, not 500');
     assert.equal(createdUrls.length, 2);
   } finally {
     window.URL.createObjectURL = origCreateObjectURL;

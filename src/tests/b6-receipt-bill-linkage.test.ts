@@ -74,6 +74,15 @@ test('the chain computes the worked figures: 100_000 owed, 40_000 + 60_000 settl
   assert.deepEqual(chain.receipt, { status: 'attached', ids: ['att-1'], legacyUrl: false });
 });
 
+test('an issued bill with no settlement has no bank hop to call unmatched', () => {
+  const chain = billReceiptChain(bill(), full({ allocations: [], payments: [], bankLines: [] }));
+  assert.equal(chain.money.status, 'unpaid');
+  assert.equal(chain.money.paymentIds.length, 0);
+  assert.equal(chain.bank.status, 'not-checked', 'nothing has posted to a bank line yet');
+  const report = receiptBillLinkage(full({ allocations: [], payments: [], bankLines: [] }));
+  assert.equal(report.totals.bankNotChecked, 0, 'a bill with no payment is outside the bank-match totals');
+});
+
 test('a part payment is part-paid, and what is owed is as of the day asked', () => {
   const early = billReceiptChain(bill(), full({ asOf: '2026-03-10' }));
   assert.equal(early.money.settledCents, 40_000, 'only the 3 Mar payment had happened');
@@ -94,6 +103,27 @@ test('one payment covering several bills settles each of them (several lines, on
     ['bill-41', 'paid', 100_000], ['bill-42', 'paid', 50_000],
   ]);
   assert.deepEqual(report.chains.map(chain => chain.money.paymentIds), [['pay-9'], ['pay-9']], 'both bills name the one payment');
+});
+
+test('the whole-ledger linkage indexes shared rows across thousands of bills without cross-scanning each collection', () => {
+  const count = 2_000;
+  const bills = Array.from({ length: count }, (_, index) => bill({
+    id: `bill-${index}`, number: `V-${index}`, amountCents: 10_000, status: 'partially_paid',
+  }));
+  const receipts = bills.map(row => ({ id: `receipt-${row.id}`, linkedCollection: 'bills', linkedId: row.id }));
+  const allocations = bills.map(row => ({
+    documentId: row.id, documentType: 'bill', kind: 'payment', sourceType: 'payment',
+    sourceId: `payment-${row.id}`, amountCents: 10_000, date: '2026-03-20', transactionId: `tx-${row.id}`,
+  }));
+  const payments = bills.map(row => ({ id: `payment-${row.id}`, transactionId: `tx-${row.id}` }));
+  const bankLines = bills.map(row => ({ id: `line-${row.id}`, status: 'matched', matchedTransactionId: `tx-${row.id}` }));
+  const report = receiptBillLinkage(full({ bills, receipts, allocations, payments, bankLines }));
+
+  assert.equal(report.chains.length, count);
+  assert.equal(report.totals.paid, count);
+  assert.equal(report.totals.bankUnmatched, 0);
+  assert.equal(report.totals.bankNotChecked, 0);
+  assert.ok(report.chains.every(chain => chain.bank.status === 'matched' && chain.money.settledCents === 10_000));
 });
 
 test('a voided payment is a reversal row, so the bill goes back to owed instead of vanishing', () => {

@@ -10,6 +10,10 @@ import type { LedgerHealth } from '../../lib/ledgerHealth';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { LoadingState } from '../ui/LoadingState';
 import BalanceBreakPanel from './BalanceBreakPanel';
+import { useScreenText } from '../../lib/i18n/screenText';
+import { DATA_HEALTH_TEXT } from '../../lib/i18n/screens/dataHealthText';
+
+type HealthText = ReturnType<typeof useScreenText>;
 
 /**
  * Data Health (launch step 8): runs every check in the registry (src/lib/dataChecks.ts) over the
@@ -17,20 +21,20 @@ import BalanceBreakPanel from './BalanceBreakPanel';
  * with one click (Z-32 record links).
  */
 
-const SEVERITY: Record<CheckSeverity, { label: string; className: string }> = {
-  high: { label: 'Fix now', className: 'text-[var(--neg)] border-[var(--neg)]' },
-  medium: { label: 'Check soon', className: 'text-[var(--brass)] border-[var(--brass)]' },
-  low: { label: 'Worth a look', className: 'text-[var(--muted)] border-[var(--line)]' },
+const SEVERITY: Record<CheckSeverity, { className: string }> = {
+  high: { className: 'text-[var(--neg)] border-[var(--neg)]' },
+  medium: { className: 'text-[var(--brass)] border-[var(--brass)]' },
+  low: { className: 'text-[var(--muted)] border-[var(--line)]' },
 };
 
 /** CA-32: what the nightly check found last time (the whole ledger, on the server). */
-function nightlyLine(health: LedgerHealth | undefined): string {
-  const told = 'Owners and accountants are told about new serious problems.';
-  if (!health?.checkedAt) return `The server also checks the whole ledger every night. ${told}`;
+function nightlyLine(health: LedgerHealth | undefined, healthText: HealthText): string {
+  const told = healthText('health.nightly.told', 'Owners and accountants are told about new serious problems.');
+  if (!health?.checkedAt) return healthText('health.nightly.never', 'The server also checks the whole ledger every night. {told}', { told: told });
   const when = new Date(health.checkedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   const { high, medium, low } = health.counts;
-  const found = high + medium + low === 0 ? 'nothing to fix' : `${high} serious, ${medium} to look at, ${low} minor`;
-  return `Last nightly check of the whole ledger: ${when}, ${found}. ${told}`;
+  const found = high + medium + low === 0 ? healthText('health.nightly.nothing', 'nothing to fix') : healthText('health.nightly.found', '{high} serious, {medium} to look at, {low} minor', { high: high, medium: medium, low: low });
+  return healthText('health.nightly.last', 'Last nightly check of the whole ledger: {when}, {found}. {told}', { when: when, found: found, told: told });
 }
 
 export default function DataHealthView() {
@@ -54,6 +58,12 @@ export default function DataHealthView() {
   const nightly = workspace?.ledgerHealth;
   const openRecord = useUIStore(s => s.openRecord);
   const [only, setOnly] = useState<string>('all');
+  const healthText = useScreenText(DATA_HEALTH_TEXT);
+  const severityLabel: Record<CheckSeverity, string> = {
+    high: healthText('health.severity.high', 'Fix now'),
+    medium: healthText('health.severity.medium', 'Check soon'),
+    low: healthText('health.severity.low', 'Worth a look'),
+  };
 
   const findings = useMemo(() => runDataChecks({
     transactions: transactions || [], accounts: accounts || [], invoices: invoices || [], bills: bills || [],
@@ -73,9 +83,9 @@ export default function DataHealthView() {
       <div className="flex items-center gap-4 pb-4 border-b border-[var(--line)]">
         <Activity size={24} className="text-[var(--brass)]" aria-hidden="true" />
         <div>
-          <h1 className="text-2xl font-bold">Data health</h1>
-          <p className="text-xs text-[var(--muted)]">{DATA_CHECKS.length} checks on your books: entries that don't balance, duplicate numbers, missing accounts, wrong dates and more. Updated as you work.</p>
-          <p className="text-xs text-[var(--muted)] mt-1">{nightlyLine(nightly)}</p>
+          <h1 className="text-2xl font-bold">{healthText('health.title', 'Data health')}</h1>
+          <p className="text-xs text-[var(--muted)]">{healthText('health.subtitle', '{count} checks on your books: entries that don\'t balance, duplicate numbers, missing accounts, wrong dates and more. Updated as you work.', { count: DATA_CHECKS.length })}</p>
+          <p className="text-xs text-[var(--muted)] mt-1">{nightlyLine(nightly, healthText)}</p>
         </div>
       </div>
 
@@ -84,14 +94,14 @@ export default function DataHealthView() {
       <div className="grid grid-cols-3 gap-4" role="status">
         {(['high', 'medium', 'low'] as CheckSeverity[]).map(s => (
           <div key={s} className={`p-4 rounded-xl border ${SEVERITY[s].className}`}>
-            <p className="text-xs font-semibold">{SEVERITY[s].label}</p>
+            <p className="text-xs font-semibold">{severityLabel[s]}</p>
             <p className="text-2xl font-bold">{count(s)}</p>
           </div>
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
-        <button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg border ${only === 'all' ? 'border-[var(--brass)]' : 'border-[var(--line)] text-[var(--muted)]'}`}>All ({findings.length})</button>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={healthText('health.show', 'Show')}>
+        <button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg border ${only === 'all' ? 'border-[var(--brass)]' : 'border-[var(--line)] text-[var(--muted)]'}`}>{healthText('health.all', 'All ({count})', { count: findings.length })}</button>
         {byCheck.filter(g => g.findings.length > 0).map(g => (
           <button key={g.check.id} type="button" aria-pressed={only === g.check.id} onClick={() => setOnly(g.check.id)}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg border ${only === g.check.id ? 'border-[var(--brass)]' : 'border-[var(--line)] text-[var(--muted)]'}`}>
@@ -100,11 +110,11 @@ export default function DataHealthView() {
         ))}
       </div>
 
-      {loading ? <LoadingState what="your records to check" /> : findings.length === 0 ? (
+      {loading ? <LoadingState what={healthText('health.whatRecords', 'your records to check')} /> : findings.length === 0 ? (
         <div className="p-12 text-center border border-[var(--line)] rounded-2xl">
           <CheckCircle2 size={40} className="text-[var(--pos)] mx-auto mb-3" aria-hidden="true" />
-          <h2 className="text-base font-bold">Everything checks out</h2>
-          <p className="text-xs text-[var(--muted)] mt-1">All {DATA_CHECKS.length} checks passed on the records loaded.</p>
+          <h2 className="text-base font-bold">{healthText('health.clean', 'Everything checks out')}</h2>
+          <p className="text-xs text-[var(--muted)] mt-1">{healthText('health.cleanHelp', 'All {count} checks passed on the records loaded.', { count: DATA_CHECKS.length })}</p>
         </div>
       ) : shown.map(({ check, findings: list }) => (
         <section key={check.id} className="space-y-2" aria-labelledby={`check-${check.id}`}>
@@ -122,12 +132,12 @@ export default function DataHealthView() {
                 </div>
                 {f.record && (
                   <button type="button" onClick={() => openRecord(f.record!)} className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] inline-flex items-center gap-1 shrink-0">
-                    Open <ArrowRight size={12} aria-hidden="true" />
+                    {healthText('health.open', 'Open')} <ArrowRight size={12} aria-hidden="true" />
                   </button>
                 )}
               </li>
             ))}
-            {list.length > 50 && <li className="text-xs text-[var(--muted)]">and {list.length - 50} more</li>}
+            {list.length > 50 && <li className="text-xs text-[var(--muted)]">{healthText('health.more', 'and {count} more', { count: list.length - 50 })}</li>}
           </ul>
         </section>
       ))}

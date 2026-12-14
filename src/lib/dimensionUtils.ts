@@ -1,6 +1,7 @@
 import { TransactionLine, Transaction, DimensionDefinition, SplitAllocation, DimensionNode } from '../types';
 import { byCodeUnit } from './codeUnitOrder';
 import { bracketDimensions } from './textShape';
+import { lineLabel } from './canonicalLineDimensions';
 
 export const DEFAULT_WORKSPACE_DIMENSIONS: DimensionDefinition[] = [
   { id: 'category', name: 'Category', systemDefault: true, sortOrder: 0 },
@@ -9,6 +10,22 @@ export const DEFAULT_WORKSPACE_DIMENSIONS: DimensionDefinition[] = [
   { id: 'location', name: 'Location', sortOrder: 3 },
   { id: 'project', name: 'Project', sortOrder: 4 }
 ];
+
+/**
+ * RCC-1: the labels a report can filter by when the workspace has set up none of its own — the ones such a workspace's
+ * entries are labelled with (the journal entry, line labels and label settings all fall back to
+ * DEFAULT_WORKSPACE_DIMENSIONS), Category aside. The report label filter offers these and the server's label catalog
+ * (labelledReports.ts) accepts the same, so a legacy workspace's `project=Roof` is answered on the screen and by the
+ * routes alike (Codex P2 on #1349), and no label is offered that such an entry could never carry.
+ */
+export const REPORT_DEFAULT_LABELS: ReadonlyArray<{ id: string; name: string }> = DEFAULT_WORKSPACE_DIMENSIONS
+  .filter(d => d.id !== 'category').map(d => ({ id: d.id, name: d.name }));
+
+/** The labels a report filter offers and accepts: the workspace's own (not Category), else REPORT_DEFAULT_LABELS. */
+export function reportFilterLabels<T extends { id: string; name?: string }>(own: readonly T[] | null | undefined): ReadonlyArray<T | { id: string; name: string }> {
+  const configured = (own || []).filter(d => d && d.id !== 'category');
+  return configured.length ? configured : REPORT_DEFAULT_LABELS;
+}
 
 /** Display legacy built-in names without changing stored IDs or custom names. */
 export function displayDimensionName(axis: Pick<DimensionDefinition, 'id' | 'name'>): string {
@@ -79,6 +96,49 @@ export function resolveDimensionLabel(
 }
 
 /**
+ * ARCH-2: a line's value for one label as people read it: the map first (an old row's legacy field otherwise),
+ * a node id shown as its node's name. Since ARCH-2 step 1 the ledger door stores the map's node id in the legacy
+ * fields too, so `line.class` can hold "C1" where the screen should say "Retail".
+ */
+export function lineLabelText(line: Pick<TransactionLine, 'class' | 'location' | 'project' | 'department' | 'dimensions'>, dimensionId: string, nodes?: readonly DimensionNode[]): string | undefined {
+  const stored = lineLabel(line, dimensionId);
+  return stored === undefined ? undefined : labelName(nodes, dimensionId, stored);
+}
+
+/**
+ * resolveDimensionLabel remembered per node list: the list, its search, filters and sort ask for the same few values
+ * once per line and keystroke, and each answer scans every node. A node list is replaced, never changed in place.
+ */
+const labelNames = new WeakMap<readonly DimensionNode[], Map<string, string>>();
+function labelName(nodes: readonly DimensionNode[] | undefined, dimensionId: string, stored: string): string {
+  if (!nodes || nodes.length === 0) return resolveDimensionLabel(undefined, dimensionId, stored);
+  let names = labelNames.get(nodes);
+  if (!names) { names = new Map(); labelNames.set(nodes, names); }
+  const key = `${dimensionId}\u0000${stored}`;
+  let name = names.get(key);
+  if (name === undefined) { name = resolveDimensionLabel(nodes as DimensionNode[], dimensionId, stored); names.set(key, name); }
+  return name;
+}
+
+/**
+ * ARCH-2: whether a line's label for one dimension is one of `values`, compared by the name people read and by the
+ * stored value, so a filter saved with either still matches.
+ */
+export function lineLabelIsOneOf(line: Pick<TransactionLine, 'class' | 'location' | 'project' | 'department' | 'dimensions'>, dimensionId: string, values: readonly string[], nodes?: readonly DimensionNode[]): boolean {
+  const stored = lineLabel(line, dimensionId);
+  if (stored === undefined) return false;
+  return values.includes(stored) || values.includes(labelName(nodes, dimensionId, stored));
+}
+
+/** ARCH-2: the line with one label set through its map (a known node's name becomes its id), or removed when empty or "Unassigned". */
+export function withLineLabel(line: TransactionLine, dimensionId: 'class' | 'location' | 'project' | 'department', value: string, nodes?: readonly DimensionNode[]): TransactionLine {
+  const text = value.trim();
+  if (text && text !== 'Unassigned') return setLineDimension(line, dimensionId, text, nodes as DimensionNode[] | undefined);
+  const { [dimensionId]: _dropped, ...rest } = line.dimensions || {};
+  return { ...line, [dimensionId]: undefined, dimensions: rest };
+}
+
+/**
  * Gets the string value of a specified dimension for a transaction line.
  * Optionally resolves node IDs to human display descriptions if `nodes` is provided.
  */
@@ -88,8 +148,21 @@ export function getLineDimension(
   dimensionId: string,
   nodes?: DimensionNode[]
 ): string {
+  const rawVal = storedLineDimension(line, tx, dimensionId) ?? 'Unassigned';
+  if (nodes && rawVal && rawVal !== 'Unassigned') {
+    return resolveDimensionLabel(nodes, dimensionId, rawVal);
+  }
+  return rawVal;
+}
+
+/**
+ * The value a line (or its entry) stores for a label, or null when it stores none. getLineDimension shows a missing
+ * value as "Unassigned"; this keeps the two apart, so a real value whose id is "Unassigned" is not taken for a line
+ * without one (Codex on #1349).
+ */
+export function storedLineDimension(line: TransactionLine, tx: Transaction | undefined, dimensionId: string): string | null {
   const normDim = (dimensionId || '').normalize('NFC').toLowerCase().trim();
-  let rawVal = 'Unassigned';
+  let rawVal: string | null = null;
 
   // 1. Check line.dimensions map
   if (line.dimensions && Object.hasOwn(line.dimensions, normDim) && line.dimensions[normDim]) {
@@ -119,7 +192,7 @@ export function getLineDimension(
       }
     }
 
-    if (rawVal === 'Unassigned') {
+    if (rawVal === null || rawVal === 'Unassigned') {
       // 4. Transaction-level dimensions & legacy aliases
       if (tx?.dimensions && Object.hasOwn(tx.dimensions, normDim) && tx.dimensions[normDim]) {
         rawVal = tx.dimensions[normDim];
@@ -131,10 +204,7 @@ export function getLineDimension(
     }
   }
 
-  if (nodes && rawVal && rawVal !== 'Unassigned') {
-    return resolveDimensionLabel(nodes, dimensionId, rawVal);
-  }
-
+  // an empty tag value (`project:`) stays '' as getLineDimension always gave it
   return rawVal;
 }
 
@@ -582,12 +652,10 @@ export function normalizeLabel(label: string | null | undefined): string {
  * `/child` path) resolves to its stable node id; a value no node knows stays as written (trimmed).
  */
 export function stableLabelValue(raw: string, dimensionId: string, nodes: readonly DimensionNode[] = []): string {
-  const normalize = (value: string) => value.normalize('NFC').toLowerCase().trim();
-  const dimension = normalize(dimensionId);
+  // an exact id always wins: another value's name or alias may equal it (Codex on #1349: P1 aliased "P2" took P2's lines)
   const matches = (value: string) => {
-    const key = normalize(value);
-    return nodes.find(node => normalize(node.dimensionId) === dimension &&
-      [node.id, node.description, ...(node.aliases || [])].some(label => normalize(label) === key));
+    const found = labelValueNodes(value, dimensionId, nodes);
+    return found.byId || found.byName[0];
   };
   const target = raw.trim();
   const exactNode = matches(target);
@@ -596,6 +664,37 @@ export function stableLabelValue(raw: string, dimensionId: string, nodes: readon
   if (!suffix.length) return target;
   const rootNode = matches(root);
   return rootNode ? [rootNode.id, ...suffix].join('/') : target;
+}
+
+/**
+ * The values a typed or stored label value names: the one whose id it is, else every one whose description or alias
+ * it is. More than one name match and no id is ambiguous — report filters refuse that (labelExpression.ts) rather
+ * than merge two values' figures; other callers take the first.
+ */
+export function labelValueNodes(raw: string, dimensionId: string, nodes: readonly DimensionNode[] = []): { byId: DimensionNode | null; byName: DimensionNode[] } {
+  const normalize = (value: string) => value.normalize('NFC').toLowerCase().trim();
+  const dimension = normalize(dimensionId);
+  const key = normalize(raw);
+  const own = nodes.filter(node => normalize(node.dimensionId) === dimension);
+  const byId = own.find(node => normalize(node.id) === key) || null;
+  const byName = byId ? [] : own.filter(node => [node.description, ...(node.aliases || [])].some(label => typeof label === 'string' && normalize(label) === key));
+  return { byId, byName: byName.filter((node, i) => byName.findIndex(other => other.id === node.id) === i) };
+}
+
+/**
+ * The values a stored or typed label value could mean when it is a name two or more of them share (one's description
+ * is another's alias) and no value has it as its id — or its root, for a path value (`Twin/Unit`). Empty when it means
+ * one value or none. Budgets (budgetByLabel.ts) and label filters (labelExpression.ts) refuse such a name.
+ */
+export function valuesSharingName(raw: string, dimensionId: string, nodes: readonly DimensionNode[] = []): DimensionNode[] {
+  const target = raw.trim();
+  const exact = labelValueNodes(target, dimensionId, nodes);
+  if (exact.byId || exact.byName.length === 1) return [];
+  if (exact.byName.length > 1) return exact.byName;
+  const [root, ...suffix] = target.split('/');
+  if (!suffix.length) return [];
+  const rooted = labelValueNodes(root, dimensionId, nodes);
+  return !rooted.byId && rooted.byName.length > 1 ? rooted.byName : [];
 }
 
 /** AU-2: does this line carry `filter.value` for `filter.dimensionId` (by id, name or alias)? */

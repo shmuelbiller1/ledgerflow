@@ -1,3 +1,4 @@
+import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { runCommand } from '../../lib/runCommand';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -23,7 +24,7 @@ import { isPostable, calculateTransactionImpact, lineAmount, isRevenueAccount, i
 import { useServerActivity } from '../../hooks/useServerActivity';
 import { countActivity, sumActivity } from '../../lib/periodActivity';
 
-export default function FiscalPeriodManager() {
+function FiscalPeriodManager() {
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspaces = useAuthStore(s => s.workspaces);
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
@@ -136,7 +137,7 @@ export default function FiscalPeriodManager() {
             Fiscal Periods & Hard Close
           </h1>
           <p className="text-xs text-[var(--muted)] mt-1">
-            Manage accounting periods and enforce immutable record locking for finalized cycles.
+            Manage accounting periods and lock finished ones, so entries dated in them cannot be posted or changed without an override.
           </p>
         </div>
 
@@ -300,4 +301,8 @@ export default function FiscalPeriodManager() {
       </div>
     </div>
   );
+}
+
+export default function FiscalPeriodManagerScreen() {
+  return <LinkedRecordBoundary types={['period']}><FiscalPeriodManager /></LinkedRecordBoundary>;
 }

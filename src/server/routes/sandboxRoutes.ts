@@ -7,7 +7,7 @@ import { stepRisk } from '../commands/sandboxStepCommands';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { listOpenSandboxes, ownsOpenSandbox } from '../db/pg/sandboxReviewStore';
-import { roleInWorkspace } from '../middleware/requireLedgerWriter';
+import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { answerCents, calculate, explainNumberInput, getRecord, listRecords, readBooksQuestion, runReportInput, searchRecords } from '../services/sandboxTools';
 import { defaultAssistantTools, draftableCommands, findAssistantCommands } from '../services/assistantCatalog';
 import { ASSISTANT_READ_TOOL_NAMES, findCommandInput, listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
@@ -242,10 +242,10 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
       }
       case 'plan_my_day': {
         parse(planMyDayInput, input);
-        // bank lines are for the people who may see them: everyone but a viewer, whichever assistant asks (Codex #1075)
+        // Fail closed on unknown or malformed roles: bank lines are for the established ledger-writer roles.
         // today in the workspace's own time zone, never a date the model makes up
         return ok(await planMyDay(books, workspaceId, formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC'),
-          typeof workspace.currency === 'string' ? workspace.currency : 'USD', { bankLines: roleInWorkspace(workspace, user.uid) !== 'viewer' }));
+          typeof workspace.currency === 'string' ? workspace.currency : 'USD', { bankLines: LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid)) }));
       }
       case 'find_command': {
         const { words, limit } = parse(findCommandInput, input);
@@ -271,8 +271,9 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
       case 'ask_books': {
         const { question, reading, today } = await readBooksQuestion(books, workspaceId, workspace, input);
         if (!reading.filter) return ok({ question, today, reading, answer: null });
-        const { accountIds, startDate, endDate, label } = reading.filter;
-        const body = { workspaceId, accountIds, startDate, endDate, ...(label ? { labelDimension: label.dimensionId, labelValue: label.value } : {}) };
+        const { accountIds, startDate, endDate, label, labels } = reading.filter;
+        // RCC-1: every label the question named, as one filter (askBooks.ts `labels`), or its one plain value
+        const body = { workspaceId, accountIds, startDate, endDate, ...(labels ? { labels } : label ? { labelDimension: label.dimensionId, labelValue: label.value } : {}) };
         const explained = await captured(routers().reports, req, res, 'POST', '/explain', body);
         const explanation = explained.body as { totalCents?: number } | undefined;
         return typeof explanation?.totalCents === 'number'
@@ -403,15 +404,15 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
       draftBatch: async () => { throw new CommandRefusal('Read-only assistant cannot create drafts', 403, 'ROLE_REQUIRED'); },
     }, options)));
   // a turn's reply after a dropped connection (sleeping laptop, locked phone): same checks as the turn itself
-  router.get('/assistant/turn/:turnId', floRouteLimiter, guarded(assistantTurnResultHandler(live, { readableSandbox: readableLiveBooks })));
+  router.get('/assistant/turn/:turnId', floRouteLimiter, guarded(assistantTurnResultHandler(live, { readableSandbox: readableLiveBooks, readOnly: true })));
   router.get('/:sandboxId/assistant/turn/:turnId', floRouteLimiter, guarded(assistantTurnResultHandler(live, { readableSandbox })));
   // SBX-2: one assistant turn on the server (the router, read cache, area tools, model rule and plan limit)
   router.post('/:sandboxId/assistant/turn', floRouteLimiter, options.turnRateLimit ?? brainRateLimiter,
     guarded(assistantTurnHandler(live, {
       readableSandbox, runReadTool,
       // drafting goes through the review service's add or atomic add-batch intent only
-      draftStep: (req, scope, command, input) => reviewSandbox(req, scope, { kind: 'add', command, input }, live),
-      draftBatch: (req, scope, steps) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live),
+      draftStep: (req, scope, command, input, execution) => reviewSandbox(req, scope, { kind: 'add', command, input }, live, execution),
+      draftBatch: (req, scope, steps, execution) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live, execution),
     }, options)));
   draftRoutes(router, live);
   toolRoutes(router, live);

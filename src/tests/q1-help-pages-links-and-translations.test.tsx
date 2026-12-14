@@ -185,7 +185,8 @@ test('the how-to library opens in Hebrew for a Hebrew reader and shows no Englis
   useUIStore.setState({ language: 'he' });
   render(<HelpGuideView />);
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: /How-to/ }));
+    // G-6: the tab itself is in Hebrew now too
+    fireEvent.click(screen.getByRole('button', { name: /^מדריכי הפעלה \(/ }));
   });
   const library = screen.getByRole('region', { name: /מדריכי הפעלה/ });
   assert.equal(library.querySelector('[dir]')?.getAttribute('dir'), 'rtl');

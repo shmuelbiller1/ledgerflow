@@ -133,7 +133,12 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   // the limit is in the book's money: without one, the comparison cannot be made here
   if (!baseCurrency) throw new EmailSendError(409, 'Set the workspace currency before this invoice is emailed (the approval limit is kept in it)');
   const held = holdsSending(invoice, settings, baseCurrency);
-  const approver = isApproverRole(workspaceRole(workspace, input.uid));
+  let now = new Date().toISOString();
+  const approver = isApproverRole(workspaceRole(workspace, input.uid))
+    || Boolean(approvesInPlace(workspace, input.uid, workspaceToday(workspace, now)));
+  // The job's earlier selection can be stale. A scheduled send is never an
+  // approval, so the shared send boundary must still refuse a held invoice.
+  if (held && input.system) throw new EmailSendError(409, 'This invoice must be approved before a scheduled email is sent');
   if (held && !input.system) {
     if (!approver) {
       throw new EmailSendError(409, approvalStatus(invoice, settings, baseCurrency) === 'rejected'
@@ -216,14 +221,6 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values);
   }
 
-  let attachments;
-  try {
-    const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
-    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: letterLang || docLang, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
-    attachments = [{ filename: `invoice_${String(invoice.number || input.invoiceId)}.pdf`, content: pdf, contentType: 'application/pdf' }];
-  } catch {
-    attachments = undefined;
-  }
 
   const paper = againstPreference(customer);
   const logBase = {
@@ -251,6 +248,17 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     tx.set(claimRef, { id: claimRef.id, ...logBase, event: 'pending', attempt, timestamp: new Date().toISOString() });
     return `${claimRef.id}-${attempt}`;
   }) : undefined;
+  // Claim/hash refusals must precede PDF issuance: takeCopyMark persists the
+  // original mark and would otherwise mutate the snapshot we just checked.
+  let attachments;
+  try {
+    const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
+    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: letterLang || docLang, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
+    attachments = [{ filename: `invoice_${String(invoice.number || input.invoiceId)}.pdf`, content: pdf, contentType: 'application/pdf' }];
+  } catch {
+    attachments = undefined;
+  }
+
   let result;
   try {
     result = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments, ...(providerKey ? { idempotencyKey: providerKey } : {}) });
@@ -263,7 +271,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   if (claimRef) await claimRef.update(delivery);
   else await logEmailEvent(db, { ...logBase, ...delivery });
 
-  const now = new Date().toISOString();
+  now = new Date().toISOString();
   const metadata: Record<string, unknown> = {
     ...(invoice.metadata || {}),
     lastSentAt: now,
@@ -298,7 +306,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     ...(invoice.status === 'pending' || invoice.status === 'approved' ? { status: 'sent' } : {}),
     // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),
     // but only when the two-person rule permits it (PR-044)
-    ...(held && (approver || Boolean(approvesInPlace(workspace, input.uid, workspaceToday(workspace, now)))) && !input.system
+    ...(held && approver && !input.system
       ? { approval: approvalDecision(settings, 'approved', { uid: input.uid, now }) }
       : {}),
     metadata,
@@ -564,12 +572,20 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     // the statement is worked out in the book's currency (#805), so its balance is shown in that currency
     const currency = emailCurrency(statement.statement.currency, workspace);
     if (statement.endingBalanceCents <= 0) { result.skipped.push({ id, name, reason: 'nothing is open' }); continue; }
+    // #1293 audit B1: an entity statement leaves out payments and credits that belong to no entity or another one, so
+    // its balance can ask for money the customer already paid. Send it only when the whole account owes at least that.
+    if (statement.entity && statement.entity.accountBalanceCents < statement.endingBalanceCents) {
+      result.skipped.push({ id, name, reason: `the whole account owes ${formatCurrency(statement.entity.accountBalanceCents, currency)}, less than this entity statement's ${formatCurrency(statement.endingBalanceCents, currency)}` });
+      continue;
+    }
     if (!isEmailShape(to)) { result.skipped.push({ id, name, reason: 'no email address' }); continue; }
     if (await isSuppressed(db, to)) { result.skipped.push({ id, name, reason: `${to} bounced or reported spam` }); continue; }
     const balance = formatCurrency(statement.endingBalanceCents, currency);
     const message = renderEmail(template, { company: String(workspace.name || ''), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number });
     const paper = againstPreference(statement.contact);
-    const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}) };
+    const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}),
+      // #1293 audit S2: which statement was sent, so an entity statement and a whole-account one can be told apart
+      period: { startDate: statement.scope.startDate, endDate: statement.scope.endDate }, ...(statement.entity ? { entity: statement.entity.label } : {}) };
     try {
       const pdf = await generateDocumentPdf('statement', statement.pdf, workspace, { language: documentLanguage(labelBranding(statement.pdf, workspace), statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) });
       const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments: [{ filename: `statement_${name.replace(/[^\w.-]+/g, '_')}.pdf`, content: pdf, contentType: 'application/pdf' }] });

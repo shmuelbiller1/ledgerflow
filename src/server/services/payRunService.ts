@@ -15,6 +15,7 @@ import { addDaysYMD } from '../../lib/fiscalCalendar';
 import type { ChartAccount, Employee } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
 import { notify } from './notificationService';
+import { deferEffects } from './sandboxEffects';
 
 /**
  * Pay runs (U-02), for owners and accountants: the server works out every active employee's pay for
@@ -139,7 +140,8 @@ async function postRun(t: Tx, db: Firestore, workspace: DocumentData, input: {
     workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: input.action, entityType: 'payRuns', entityId: input.runRef.id,
     details: { description: `${description}; gross ${formatCurrency(totals.grossCents, currency)}, net ${formatCurrency(totals.netCents, currency)}, cost ${formatCurrency(totals.costCents, currency)}${input.describe || ''}`, transactionId: ledgerTx.id },
   }, { db, tx: t });
-  return { payRunId: input.runRef.id, transactionId: ledgerTx.id };
+  // the posted entry goes back with the result, so a review can show exactly what was posted (FLO-15)
+  return { payRunId: input.runRef.id, transactionId: ledgerTx.id, ledgerTransaction: ledgerTx };
 }
 
 const runAmounts = (totals: PayRunTotals) => ({
@@ -293,11 +295,13 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput, options?
     }
     const posted = await postRun(t, db, workspace, { ...input, schedule, chosen, totals, runRef, action: 'PAY_RUN_POSTED' });
     markTime(t, db, totals.employees, runRef.id);
-    return { ...posted, ...totals };
+    return { ...posted, ...totals, date: input.date, schedule };
   });
   if ('awaitingApproval' in result) {
     const sendNotification = () => notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'requested', date: input.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid });
-    if (options?.afterCommit) options.afterCommit(sendNotification);
+    // FLO-15: a sandbox draft records the notification as an intended effect and sends nothing; the
+    // accepted replay (or any live call) sends it only after its transaction commits
+    if (options?.afterCommit) deferEffects(db, [{ kind: 'notification', action: 'payroll.approval_requested' }], options.afterCommit, sendNotification);
     else await sendNotification();
   }
   return result;
@@ -439,7 +443,7 @@ export async function undoPayRun(db: Firestore, input: Actor & { payRunId: strin
         workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'PAY_RUN_WITHDRAWN', entityType: 'payRuns', entityId: input.payRunId,
         details: { description: `Withdrew the pay run of ${String(run.date)} before it was approved` },
       }, { db, tx: t });
-      return { payRunId: input.payRunId, withdrawn: true as const };
+      return { payRunId: input.payRunId, withdrawn: true as const, date: String(run.date) };
     }
     if (run.status !== 'processed' || !run.transactionId) throw new PayRunError(409, 'This pay run is not posted');
     const lock = postingLock(String(run.date), workspace as never, input.uid);
@@ -461,6 +465,11 @@ export async function undoPayRun(db: Firestore, input: Actor & { payRunId: strin
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'PAY_RUN_UNDONE', entityType: 'payRuns', entityId: input.payRunId,
       details: { description: `Undid the pay run of ${String(run.date)}; its entry is void`, transactionId: run.transactionId },
     }, { db, tx: t });
-    return { payRunId: input.payRunId };
+    // what was undone goes back with the result, so a review can show the run and the entry it voids (FLO-15)
+    return {
+      payRunId: input.payRunId, date: String(run.date), employeeCount: run.employeeCount, grossCents: run.grossCents, deductionsCents: run.deductionsCents,
+      withheldCents: run.withheldCents, employerTaxCents: run.employerTaxCents, netCents: run.netCents, totalAmountCents: run.totalAmountCents,
+      ledgerTransaction: txData ? { ...txData, id: txRef.id } : undefined,
+    };
   });
 }

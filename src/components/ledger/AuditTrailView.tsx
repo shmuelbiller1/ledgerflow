@@ -116,7 +116,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
       <div className="p-4 md:p-6 border-b border-[var(--line)] flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--ink)]/30 shrink-0">
         <div>
           <h2 className="text-lg font-black text-[var(--text)] uppercase tracking-tight">Audit Trail Matrix</h2>
-          <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">Immutable cryptographic record of system directives</p>
+          <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">Hash-chained record of system actions: an edit or gap shows when the chain is checked</p>
           {auditTruncated && (
             <p role="status" className="text-xs font-semibold text-amber-400 mt-1">
               Loaded audit trail is capped in the browser; CSV export includes only loaded entries. Download an Audit Evidence Pack in Settings for the full server archive.
