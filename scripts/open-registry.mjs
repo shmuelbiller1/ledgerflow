@@ -793,11 +793,23 @@ export function buildRegistry({ recheckCode = false } = {}) {
     if (v.checkEntry) nextChecks[key] = v.checkEntry;
     const vd = verdicts[key];
     if (vd && vd.verdict) {
-      it.codeVerdict = vd.verdict;              // still-open | fixed | unclear
-      it.assessedSeverity = vd.assessed || null; // P0..P3 | none — how bad, from the code
-      it.verdictEvidence = vd.evidence || '';
-      it.verdictCheckedAt = vd.checkedAt || '';
-      it.verdictNote = vd.note || '';
+      // If the cited code has drifted since the verdict was recorded, invalidate the
+      // verdict rather than presenting stale evidence as current. An open row whose cited
+      // code changed is marked 'unclear' (not still-open, not fixed) until a human re-reads
+      // — the old verdict may be wrong now that the code is different.
+      if (v.codeDrift) {
+        it.codeVerdict = 'unclear';
+        it.assessedSeverity = null;
+        it.verdictEvidence = `${vd.evidence} — VERDICT STALE: ${v.codeDrift}`;
+        it.verdictCheckedAt = vd.checkedAt || '';
+        it.verdictNote = 'verdict invalidated by code drift — re-read required';
+      } else {
+        it.codeVerdict = vd.verdict;
+        it.assessedSeverity = vd.assessed || null;
+        it.verdictEvidence = vd.evidence || '';
+        it.verdictCheckedAt = vd.checkedAt || '';
+        it.verdictNote = vd.note || '';
+      }
     }
     let status = o.status || (it.kind === 'foryou' ? inferStatus(it, refs) : v.status);
     let evidence = o.evidence || evidenceFor(it);

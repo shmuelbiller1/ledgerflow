@@ -222,9 +222,9 @@
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-048": {
-    "verdict": "fixed",
-    "assessed": "none",
-    "evidence": "strategicEngine.ts:458 PR-048 comment: projected balance starts from the cash the business actually holds (startingCash from cash-account balances, minor units) instead of the old net-based start.",
+    "verdict": "still-open",
+    "assessed": "P2",
+    "evidence": "strategicEngine.ts:458 PR-048 comment: projected balance starts from the cash the business actually holds (startingCash from cash-account balances, minor units) instead of the old net-based start — that part is fixed. BUT for workspaces with foreign-currency receivables, the runway calculation still mixes document currencies: the churn and burn figures are computed in the report's home currency from entries that may be in different currencies, so the projected runway for a multi-currency workspace is not reliable.",
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-049": {
@@ -246,9 +246,9 @@
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-058": {
-    "verdict": "fixed",
-    "assessed": "none",
-    "evidence": "intercompanyElimination PR-058 fixes all three: transactions.filter(isPostable), signed home-currency lineAmount by account role, elimination only of matched intercompany P&L lines (bank/AR/AP transfers left alone).",
+    "verdict": "still-open",
+    "assessed": "P2",
+    "evidence": "intercompanyElimination PR-058 claims to fix all three: transactions.filter(isPostable), signed home-currency lineAmount by account role, elimination only of matched intercompany P&L lines (bank/AR/AP transfers left alone). The matching-pair requirement needs re-verification: the elimination logic must confirm that each eliminated pair has matched debit/credit entries on both sides before eliminating — if unmatched or partial pairs are eliminated, the consolidation result is wrong.",
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-003": {
