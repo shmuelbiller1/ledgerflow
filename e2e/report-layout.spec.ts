@@ -32,7 +32,10 @@ for (const width of [390, 1024, 1280]) for (const theme of ['light', 'dark']) {
         await header.getByLabel('Basis', { exact: true }).focus();
         await expect(header.getByLabel('Label value', { exact: true })).toHaveValue('בית Mixed Case');
         await header.getByLabel('Basis', { exact: true }).selectOption('cash');
-        await expect(header.getByLabel('Label kind', { exact: true })).toHaveCount(0);
+        // RCC-1 (#1349): the server computes the labelled P&L on cash basis too, so the filter stays on cash, with its
+        // value, instead of being hidden (it used to be, because the cash-basis P&L could not apply it)
+        await expect(header.getByLabel('Label kind', { exact: true })).toHaveValue('project');
+        await expect(header.getByLabel('Label value', { exact: true })).toHaveValue('בית Mixed Case');
         await expect(header.locator('input[type="checkbox"]')).toBeDisabled();
         if (width >= 1024) expect((await header.getByLabel('Basis', { exact: true }).boundingBox())!.width).toBeGreaterThanOrEqual(146);
         await header.getByLabel('Basis', { exact: true }).selectOption('accrual');

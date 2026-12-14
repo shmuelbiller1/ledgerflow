@@ -14,7 +14,7 @@ import ReportNote from '../reporting/ReportNote';
 import type { SavedBudget } from '../../lib/budgetActual';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useFinancialReporting } from '../../hooks/useFinancialReporting';
+import { ReportLabelRefusal, useFinancialReporting } from '../../hooks/useFinancialReporting';
 import { getComparePeriod } from '../../lib/fiscalCalendar';
 import MonthNavigator from '../ui/MonthNavigator';
 import { StatementColumns } from './StatementColumns';
@@ -22,7 +22,8 @@ import type { ReportColumnMode } from '../../lib/reportColumns';
 import DrillDownModal, { type ExplainRequest } from '../layout/DrillDownModal';
 import { accountGroupLayout, groupSubtotals, hasAccountGroups, toggleAccountGroup, visibleGroupRows } from '../../lib/accountGroups';
 import { ProfitAndLossAccountRows } from './ProfitAndLossAccountRows';
-import { scopeTransactionsToLabel } from '../../lib/reportLabelScope';
+import { scopeTransactionsToLabel, sharedLabelRefusal } from '../../lib/reportLabelScope';
+import { formatLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
 import { ReportProvenanceNote } from '../reporting/ReportProvenanceNote';
 import { STATEMENT_COLLECTIONS, useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { provenanceFromResponse } from '../../lib/reportProvenance';
@@ -37,7 +38,7 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { buildStatementChange } from '../../lib/statementChange';
 import StatementChangePanel from '../reporting/StatementChangePanel';
 import ProfitAndLossTrend from './ProfitAndLossTrend';
-import { plLabelFilterFromParams, withPlLabelParams } from '../../lib/labelBreakdown';
+import { plExtraLabelKinds, plLabelFilterFromParams, withPlLabelParams } from '../../lib/labelBreakdown';
 
 /** A P&L line as the report holds it; `parentId` is only for account groups (K-14). */
 interface PLAccount { name: string; code?: string; balance: number; parentId?: string }
@@ -54,6 +55,8 @@ interface PLData {
   basis?: 'cash';
   /** entries on receivables or payables without cash, left out on cash basis */
   leftOut?: number;
+  /** RCC-1: present when the server applied a label filter: the filter in words, and what kind of figure it is */
+  labelScope?: { expression: string; description: string; completeness: string; note: string };
 }
 
 interface ProfitAndLossViewProps {
@@ -91,18 +94,16 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   // the address follows the filter, so a reload or a shared link shows the statement on screen (Codex on #1170); the
   // keys go when the P&L closes, as a filter set here never outlived the page before
   useEffect(() => { replacePlLabelParams(labelFilter); }, [labelFilter]);
+  // RCC-1: the server computes the labelled statement too (on both bases), so the screen, the export, Flo and
+  // the API give one figure; the browser's own labelled figures are only a fallback when the server is not reached
+  const labelsText = useMemo(() => {
+    const expr = singleLabelExpression(labelFilter);
+    return expr ? formatLabelExpression(expr) : '';
+  }, [labelFilter]);
   useEffect(() => () => replacePlLabelParams(null), []);
-  // the workspace's own label kinds (Property, Region…) beside the four built in, and a linked kind that is neither,
-  // so the selector always names the filter that is applied (Codex on #1170: a Property link showed "All")
+  // the workspace's own label kinds beside the four built in, and a linked kind that is neither (labelBreakdown.ts)
   const workspaceDimensions = useAuthStore(state => state.getCurrentWorkspace()?.dimensions);
-  const extraLabelKinds = useMemo(() => {
-    const builtIn = new Set(['location', 'class', 'project', 'department']);
-    const kinds = (workspaceDimensions || [])
-      .filter(dimension => dimension && typeof dimension.id === 'string' && dimension.id && !builtIn.has(dimension.id) && !dimension.isWorld)
-      .map(dimension => ({ id: dimension.id, name: dimension.name || dimension.id }));
-    if (labelDimension && !builtIn.has(labelDimension) && !kinds.some(kind => kind.id === labelDimension)) kinds.push({ id: labelDimension, name: labelDimension });
-    return kinds;
-  }, [workspaceDimensions, labelDimension]);
+  const extraLabelKinds = useMemo(() => plExtraLabelKinds(workspaceDimensions, labelDimension), [workspaceDimensions, labelDimension]);
   // EU-E4: the same scoping every report with a label filter uses (src/lib/reportLabelScope.ts)
   // the workspace's label values, so a name and its aliases are one value here as on the label breakdown chart (Codex on #1170)
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
@@ -113,12 +114,8 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const budgets = useLedgerStore(s => s.budgets);
   const [compareTo, setCompareTo] = useState<'previous' | 'budget'>('previous');
   const [dateRange, setDateRange] = usePageSyncedState(
-    JSON.stringify([startDate, endDate]),
-    startDate && endDate ? { start: startDate, end: endDate } : undefined,
-    () => ({
-    start: monthBoundsISO(getLocalDateISO()).start,
-    end: getLocalDateISO()
-  }));
+    JSON.stringify([startDate, endDate]), startDate && endDate ? { start: startDate, end: endDate } : undefined,
+    () => ({ start: monthBoundsISO(getLocalDateISO()).start, end: getLocalDateISO() }));
   const [isComparative, setIsComparative] = usePageSyncedState(
     JSON.stringify([startDate, compareStartDate]), startDate ? Boolean(compareStartDate) : undefined, false);
   const columnsActive = columnMode !== 'total' || showPercent || isComparative;
@@ -134,7 +131,11 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const [serverData, setServerData] = useState<PLData | null>(null);
   const [serverPrevData, setServerPrevData] = useState<PLData | null>(null);
   const [isServerAuthoritative, setIsServerAuthoritative] = useState(false);
+  /** the label filter the server's answer on screen was computed with ('' for none) */
+  const [serverLabels, setServerLabels] = useState<string | null>(null);
   const [serverFailed, setServerFailed] = useState(false);
+  /** RCC-1 (Codex P1 on #1349): the server's reason for refusing a label filter, and the filter it refused */
+  const [refusal, setRefusal] = useState<{ labels: string; message: string } | null>(null);
   const browserFigures = useBrowserProvenance(STATEMENT_COLLECTIONS, serverFailed);
   const reportGen = useRef(0);
 
@@ -147,27 +148,36 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
     const prev = getComparePeriod(dateRange.start, dateRange.end, 'previous');
     return { start: prev?.startDate || dateRange.start, end: prev?.endDate || dateRange.end };
   }, [compareStartDate, compareEndDate, dateRange.start, dateRange.end]);
+  // the offline check reads only the periods shown (and the comparison): an entry outside them cannot change this P&L
+  const localRefusal = useMemo(() => sharedLabelRefusal(allTransactions || [], labelFilter, dimensionNodes || [], isComparative ? [dateRange, prevRange] : [dateRange]), [allTransactions, labelFilter, dimensionNodes, isComparative, dateRange, prevRange]);
 
   const loadServerReport = useCallback(async () => {
+    const gen = ++reportGen.current;
     try {
-      const gen = ++reportGen.current;
       const cashBasis = basis === 'cash' ? 'cash' as const : undefined;
-      const res = await fetchPL(dateRange.start, dateRange.end, cashBasis);
+      // RCC-1 (Codex on #1349): the period and its comparison are asked together and published together, so a slow
+      // comparison never leaves the previous filter's figures beside this filter's (a failed comparison is none)
+      const [res, prevRes] = await Promise.all([
+        fetchPL(dateRange.start, dateRange.end, cashBasis, labelsText || undefined),
+        isComparative ? fetchPL(prevRange.start, prevRange.end, cashBasis, labelsText || undefined).catch(e => { if (e instanceof ReportLabelRefusal) throw e; return null; }) : Promise.resolve(null),
+      ]);
       // BUG-02: a failed or late answer never leaves another period's figures on screen
       if (gen !== reportGen.current) return;
       setServerData(res || null);
+      setServerPrevData(prevRes || null);
+      setServerLabels(res ? labelsText : null);
       setIsServerAuthoritative(Boolean(res));
       setServerFailed(!res);
-      if (isComparative) {
-        const prevRes = await fetchPL(prevRange.start, prevRange.end, cashBasis);
-        if (gen !== reportGen.current) return;
-        setServerPrevData(prevRes || null);
-      }
-    } catch {
+      setRefusal(null);
+    } catch (e) {
+      // an older request's failure or refusal changes nothing (Codex P1 on #1349: it unset a newer answer); a refused
+      // filter is the answer: its reason is shown, and no figure from here takes its place
+      if (gen !== reportGen.current) return;
+      if (e instanceof ReportLabelRefusal) { setServerData(null); setServerPrevData(null); setRefusal({ labels: labelsText, message: e.message }); }
       setIsServerAuthoritative(false);
-      setServerFailed(true);
+      setServerFailed(!(e instanceof ReportLabelRefusal));
     }
-  }, [fetchPL, dateRange.start, dateRange.end, isComparative, prevRange, basis]);
+  }, [fetchPL, dateRange.start, dateRange.end, isComparative, prevRange, basis, labelsText]);
 
   useEffect(() => {
     void Promise.resolve().then(loadServerReport);
@@ -317,18 +327,23 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   }, [transactions, accounts, dateRange, isComparative, prevRange]);
 
   // on cash basis only the server's figures are shown (never the accrual figures computed here)
-  const cashReady = basis === 'cash' && isServerAuthoritative && serverData?.basis === 'cash';
+  // RCC-1: only an answer computed with the label filter on screen is shown (never the whole company under a label)
+  const serverMatches = isServerAuthoritative && serverLabels === labelsText && (labelsText === '') === !serverData?.labelScope;
+  const cashReady = basis === 'cash' && serverMatches && serverData?.basis === 'cash';
   const emptyPl: PLData = { income: { total: 0, accounts: {} }, cogs: { total: 0, accounts: {} }, expense: { total: 0, accounts: {} }, grossProfit: 0, netIncome: 0 };
-  const useServer = isServerAuthoritative && !labelFilter;
-  const data = basis === 'cash' ? (cashReady ? serverData! : emptyPl) : useServer && serverData ? serverData : localCalculation.data;
+  const useServer = serverMatches;
+  const refused = labelsText ? (refusal?.labels === labelsText ? refusal.message : useServer ? null : localRefusal) : null;
+  const data = refused ? emptyPl : basis === 'cash' ? (cashReady ? serverData! : emptyPl) : useServer && serverData ? serverData : localCalculation.data;
   // AUD-10: the server's answer, or the figures worked out here; cash basis shows only the server's
-  const provenance = basis === 'cash'
+  const provenance = refused ? null : basis === 'cash'
     ? (cashReady ? provenanceFromResponse(serverData) : null)
     : useServer && serverData ? provenanceFromResponse(serverData)
-    : serverFailed || labelFilter || browserFigures.completeness !== 'complete' ? browserFigures : null;
+    : serverFailed || browserFigures.completeness !== 'complete' ? browserFigures : null;
   const vsBudget = isComparative && compareTo === 'budget' && basis === 'accrual';
   const budgetData = useMemo(() => budgetPL(budgets as SavedBudget[], accounts, dateRange.start, dateRange.end), [budgets, accounts, dateRange.start, dateRange.end]);
-  const prevData = vsBudget ? budgetData : basis === 'cash' ? (cashReady && serverPrevData?.basis === 'cash' ? serverPrevData : emptyPl) : useServer && serverPrevData ? serverPrevData : localCalculation.prevData;
+  // the comparison's own answer must carry the same filter as the period's (never the whole company beside a label)
+  const prevMatches = Boolean(serverPrevData) && (labelsText === '') === !serverPrevData?.labelScope;
+  const prevData = refused ? emptyPl : vsBudget ? budgetData : basis === 'cash' ? (cashReady && prevMatches && serverPrevData?.basis === 'cash' ? serverPrevData : emptyPl) : useServer && prevMatches && serverPrevData ? serverPrevData : localCalculation.prevData;
   // R-7: what moved net profit, from the report's own account figures — nothing is recalculated here.
   // Cash basis keeps only one total from the server, so the change is not offered there.
   const netProfitChange = useMemo(() => buildStatementChange(
@@ -383,7 +398,9 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const incomeGroups = groupedSection(data?.income?.accounts, 'income');
   const expenseGroups = groupedSection(data?.expense?.accounts, 'expense');
 
-  const exportToExcel = () => exportPlToExcel({ data, prevData, isComparative, compareLabel: vsBudget ? 'Budget' : undefined, labels, start: dateRange.start, end: dateRange.end, cash: basis === 'cash' });
+  // RCC-1: the file names the label filter its figures carry
+  const labelScopeWords = useServer ? serverData?.labelScope?.description : labelFilter ? `${labelFilter.dimensionId} is ${labelFilter.value}` : undefined;
+  const exportToExcel = () => exportPlToExcel({ data, prevData, isComparative, compareLabel: vsBudget ? 'Budget' : undefined, labels, start: dateRange.start, end: dateRange.end, cash: basis === 'cash', ...(labelScopeWords ? { labelScope: labelScopeWords } : {}) });
 
   if (!data) return null;
 
@@ -412,7 +429,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
             currentDate={dateRange.start} 
             onMonthChange={({ start, end }) => setDateRange({ start, end })} 
           />
-          {(basis === 'cash' || !columnsActive) && <button data-report-primary-action
+          {(basis === 'cash' || !columnsActive) && !refused && <button data-report-primary-action
           onClick={exportToExcel}
           className="flex min-h-11 items-center justify-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg font-bold uppercase text-xs tracking-wider hover:bg-slate-800 transition-all shadow-sm active:scale-95 group/btn w-full sm:w-auto cursor-pointer"
          aria-label={reportText('r.export-to-excel', 'Export to Excel')}>
@@ -420,7 +437,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
           <span>{reportText('r.export-to-excel', 'Export to Excel')}</span>
         </button>}
         </div>
-        <div data-testid="report-filter-grid" className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(276px,2fr)_minmax(104px,1fr)_minmax(146px,1.2fr)_minmax(126px,1fr)] gap-2 items-start", basis === 'cash' && "lg:grid-cols-[minmax(276px,2fr)_minmax(146px,1fr)_minmax(126px,1fr)]")}>
+        <div data-testid="report-filter-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(276px,2fr)_minmax(104px,1fr)_minmax(146px,1.2fr)_minmax(126px,1fr)] gap-2 items-start">
           <div data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">
             <span>{reportText('r.period', 'Period')}</span>
             <div className="grid grid-cols-2 gap-2">
@@ -428,13 +445,13 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
               <input aria-label={reportText('r.reporting-period-end-date', 'Reporting period end date')} type="date" value={dateRange.end} onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))} className="bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal" />
             </div>
           </div>
-          {basis === 'accrual' && <div data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">
+          <div data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">
             <label htmlFor={`${formId}-label-kind`}>{reportText('r.label', 'Label')}</label>
             <select id={`${formId}-label-kind`} aria-label={reportText('r.label-kind', 'Label kind')} value={labelDimension} onChange={e => setLabelDimension(e.target.value)} className="bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal">
               <option value="">{reportText('r.all', 'All')}</option><option value="location">{reportText('r.location', 'Location')}</option><option value="class">{reportText('r.class', 'Class')}</option><option value="project">{reportText('r.project', 'Project')}</option><option value="department">{reportText('r.department', 'Department')}</option>{extraLabelKinds.map(kind => <option key={kind.id} value={kind.id}>{kind.name}</option>)}
             </select>
             {labelDimension && <><label htmlFor={`${formId}-label-value`}>{reportText('r.label-value', 'Label value')}</label><input id={`${formId}-label-value`} aria-label={reportText('r.label-value', 'Label value')} value={labelValue} onChange={e => setLabelValue(e.target.value)} placeholder={reportText('r.e-g-tel-aviv', 'e.g. Tel Aviv')} className="bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal" /></>}
-          </div>}
+          </div>
           <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">{reportText('r.basis', 'Basis')}
             <select aria-label={reportText('r.basis', 'Basis')} value={basis} onChange={e => chooseBasis(e.target.value === 'cash' ? 'cash' : 'accrual')} className="bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal">
               <option value="accrual">{reportText('r.accrual-as-posted', 'Accrual (as posted)')}</option><option value="cash">{reportText('r.cash-when-paid', 'Cash (when paid)')}</option>
@@ -583,7 +600,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         </motion.div>
       </div>
 
-      {showChange && isComparative && basis === 'accrual' && compareTo === 'previous' && (
+      {showChange && !refused && isComparative && basis === 'accrual' && compareTo === 'previous' && (
         <StatementChangePanel
           title={reportText('r.what-changed-in-net-profit', 'What changed in net profit')}
           summary={fill(
@@ -603,7 +620,12 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         />
       )}
 
-      {basis === 'cash' && (
+      {/* RCC-1: the label filter the figures carry, said by the server that applied it */}
+      {useServer && serverData?.labelScope && (
+        <p role="status" data-testid="pl-label-scope" className="text-xs text-[var(--muted)]">{serverData.labelScope.note}</p>
+      )}
+      {refused && <p role="alert" data-testid="pl-label-refusal" className="text-sm font-semibold text-[var(--text)]">{refused}</p>}
+      {basis === 'cash' && !refused && (
         <p role="status" className="text-xs text-[var(--muted)]">
           {cashReady
             ? <>{reportText('r.cash-basis-invoices-count-when-they-are-paid-and', 'Cash basis: invoices count when they are paid and bills when they are paid, in proportion to what was paid, on the payment\'s date; other entries count as posted.')}{serverData?.leftOut ? ' ' + fill(serverData.leftOut === 1 ? reportText('r.left-out-one', '{n} entry on receivables or payables without cash (credit notes, write-offs) is left out.') : reportText('r.left-out-many', '{n} entries on receivables or payables without cash (credit notes, write-offs) are left out.'), { n: serverData.leftOut }) : ''} {reportText('r.payments-not-yet-applied-to-an-invoice-or-bill-a', 'Payments not yet applied to an invoice or bill are not counted.')}</>
@@ -613,7 +635,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
       {/* R-4: the note for the dates on screen */}<ReportNote key={`pnl|${dateRange.start}|${dateRange.end}`} report="pnl" startDate={dateRange.start} endDate={dateRange.end} />
       {vsBudget && <BudgetComparisonNotice labelFiltered={Boolean(labelFilter)} />}
       {vsBudget && columnMode !== 'total' && <p role="status" className="text-sm">{reportText('r.the-budget-comparison-is-shown-for-the-whole-per', 'The budget comparison is shown for the whole period: choose Columns → Total to see it beside the actual figures.')}</p>}
-      {basis === 'accrual' && <StatementColumns kind="pl" title={labels.title} accounts={accounts} transactions={transactions}
+      {basis === 'accrual' && !refused && <StatementColumns kind="pl" title={labels.title} accounts={accounts} transactions={transactions}
         startDate={dateRange.start} endDate={dateRange.end} compare={isComparative && (!vsBudget || columnMode === 'total')} compareLabel={vsBudget ? 'Budget' : undefined}
         compareStartDate={prevRange.start} compareEndDate={prevRange.end} labelFilter={labelFilter ?? undefined}
         mode={columnMode} onModeChange={setColumnMode} showPercent={showPercent} onPercentChange={setShowPercent}
@@ -624,7 +646,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
       {basis === 'accrual' && !labelFilter && <ProfitAndLossTrend accounts={accounts} transactions={transactions} endDate={dateRange.end}
         currency={workspaceCurrency} onPeriodChange={setDateRange} />}
       {/* Detail Core */}
-      {(!columnsActive || basis === 'cash') && (
+      {(!columnsActive || basis === 'cash') && !refused && (
       <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/80 shadow-3xs overflow-hidden relative">
         <div className="absolute technical-grid inset-0 opacity-[0.01] pointer-events-none" />
         <div className="p-4 border-b border-slate-150 bg-[var(--ink)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">

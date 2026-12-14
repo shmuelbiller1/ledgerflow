@@ -10,10 +10,13 @@ import type {
   ReportCategory,
   ReportColumnKind,
   ReportColumnSpec,
+  ReportContract,
   ReportExportFormat,
   ReportRow,
   ReportScope,
 } from '../reports/registry';
+
+export type { ReportContract };
 
 export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -96,6 +99,7 @@ export interface RegisteredReportDefinition<
   readonly columns: readonly ReportColumnSpec[];
   readonly emptyMessage: string;
   readonly supportedExports?: readonly ReportExportFormat[];
+  readonly contract: ReportContract;
   compute(
     ctx: ReportComputeContext,
     params: z.output<TSchema>,
@@ -142,7 +146,22 @@ export function listRegisteredReportsMetadata(): RegisteredReportMetadata[] {
     columns: def.columns,
     supportedExports: def.supportedExports ?? ['json', 'csv', 'xlsx'],
     inputSchema: z.toJSONSchema(def.paramsSchema, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>,
+    contract: def.contract,
   }));
+}
+
+/** RCC-1: the parameter names a report's schema accepts (the coverage matrix and its test read them). */
+export function reportParamNames(def: Pick<RegisteredReportDefinition, 'paramsSchema'>): string[] {
+  const schema = z.toJSONSchema(def.paramsSchema, { io: 'input', unrepresentable: 'any' }) as { properties?: Record<string, unknown> };
+  return Object.keys(schema.properties || {});
+}
+
+/** RCC-1: the `labels` parameter of the reports that take a label filter (labelExpression.ts text form). */
+export const labelsParam = z.string().trim().min(1).max(2000);
+
+/** Every registered definition (the coverage matrix walks them). */
+export function listRegisteredReports(): ReadonlyArray<RegisteredReportDefinition<z.ZodType, unknown>> {
+  return [...REGISTRY.values()];
 }
 
 async function collectQueryDocs<T>(query: Query): Promise<T[]> {

@@ -184,6 +184,7 @@ export const REPORTS_TRANSLATION_BUNDLE: ScreenTranslationBundle = {
     { key: 'r.and-the-lines-without-one-together-they-add-up-t', en: ', and the lines without one; together they add up to the profit and loss of the period. Posted entries only.', he: ', והשורות שאין להן ערך; יחד הם מסתכמים לרווח וההפסד של התקופה. רישומים שנרשמו בלבד.' },
     { key: 'r.budgeted-result', en: 'Budgeted result', he: 'תוצאה מתוקצבת' },
     { key: 'r.net-income-vs-budget', en: 'Net income vs budget', he: 'רווח נקי מול תקציב' },
+    { key: 'r.budget-not-attributed', en: 'Budgets not attributed to any value (not in the total): their label is a name more than one value shares. Edit each budget to choose one.', he: 'תקציבים שלא שויכו לאף ערך (לא כלולים בסך הכול): התווית שלהם היא שם שמשותף ליותר מערך אחד. ערכו כל תקציב ובחרו ערך אחד.' },
     { key: 'r.budgeted-with-no-activity-in-this-period-in-the', en: 'Budgeted with no activity in this period (in the total):', he: 'מתוקצב ללא פעילות בתקופה זו (כלול בסך הכול):' },
     { key: 'r.totals-with-children-are-not-shown-this-workspac', en: 'Totals with children are not shown: this workspace has more label values than were loaded, so some children could be missing from a parent\'s total.', he: 'סכומים כולל תת-ערכים אינם מוצגים: בסביבת העבודה יש יותר ערכי תגית ממה שנטען, ולכן ייתכן שחסרים תת-ערכים בסכום של ערך אב.' },
     { key: 'r.totals-with-children', en: 'Totals with children', he: 'סכומים כולל תת-ערכים' },

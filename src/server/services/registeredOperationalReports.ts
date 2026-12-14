@@ -20,9 +20,13 @@ import {
   defineReport,
   inOptionalDateRange,
   loadWorkspaceAccountsAndTransactions,
+  labelsParam,
   loadWorkspaceCollection,
   reportCol,
+  ReportRegistryError,
 } from './registeredReportCore';
+import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression } from '../../lib/labelExpression';
+import { chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, type LabelScopeNote } from '../reports/labelledReports';
 
 const { agingBucket, daysOverdue } = allocations;
 
@@ -52,6 +56,10 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
       ? 'Open customer invoice balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue.'
       : 'Open vendor bill balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue.',
     paramsSchema: asOfParams,
+    contract: {
+      dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable', labels: false,
+      notes: 'Open documents as of the date, by days overdue. Label filters are refused here; the aging screens filter documents by label in the browser.',
+    },
     columns: [
       reportCol('party', isAr ? 'Customer' : 'Vendor', isAr ? 'לקוח' : 'ספק', 'text'),
       reportCol('currentCents', 'Current', 'שוטף', 'money_cents'),
@@ -132,12 +140,18 @@ export const generalLedgerReport = defineReport({
       startDate: dayParam.optional(),
       endDate: dayParam.optional(),
       accountId: trimmedNonempty.max(160).optional(),
+      labels: labelsParam.optional(),
     })
     .strict()
     .refine(p => !p.startDate || !p.endDate || p.startDate <= p.endDate, {
       message: 'startDate must be on or before endDate',
       path: ['endDate'],
     }),
+  contract: {
+    dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'activity-and-balance', openingBalances: 'included',
+    labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'excluded-unattributable' },
+    notes: 'Opening and running balances: with a label filter they are built from labelled entries since the beginning, without the accounts\' own opening balances (they carry no label).',
+  },
   columns: [
     reportCol('date', 'Date', 'תאריך', 'date'),
     reportCol('account', 'Account', 'חשבון', 'text'),
@@ -148,10 +162,19 @@ export const generalLedgerReport = defineReport({
     reportCol('runningBalanceCents', 'Running Balance', 'יתרה מצטברת', 'money_cents'),
   ],
   emptyMessage: 'No posted general ledger entries in the selected period.',
-  async compute(ctx, { startDate, endDate, accountId }) {
+  async compute(ctx, { startDate, endDate, accountId, labels: labelText }) {
     const { workspaceId, baseCurrency } = ctx.scope;
     let gl: ReturnType<typeof computeGeneralLedger> | undefined;
-    if (startDate) {
+    const labels = labelText === undefined ? null : await resolveRequestLabels(ctx.db, workspaceId, ctx.workspaceData, labelExpressionFromParams({ labels: labelText }), FULL_LABEL_SUPPORT)
+      .catch((err: unknown) => { throw err instanceof LabelFilterRefusal ? new ReportRegistryError(400, err.code, err.message, err.details) : err; });
+    let labelFilter: LabelScopeNote | undefined;
+    if (labels) {
+      // every labelled line since the beginning: the opening line is the labelled entries before the period
+      const full = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, endDate);
+      const chart = chartWithoutOpenings(full.accounts, a => !accountId || a.id === accountId);
+      gl = computeGeneralLedger(chart.accounts, scopeTransactionsToExpression(full.transactions, labels), startDate, endDate, accountId, undefined, baseCurrency);
+      labelFilter = historyNote(labels, chart.excluded);
+    } else if (startDate) {
       const period = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, startDate, endDate);
       const opening = await openingBefore(ctx.db, workspaceId, period.accounts, startDate);
       if (opening) {
@@ -219,7 +242,7 @@ export const generalLedgerReport = defineReport({
         runningBalanceCents: null,
       },
       metadata: { accountCount, totalDebitsCents, totalCreditsCents },
-      scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) } },
+      scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
     };
   },
 });
@@ -241,6 +264,10 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
       ? 'Issued invoice volume, credit notes, net sales in workspace base currency, and revenue share by customer.'
       : 'Issued vendor bills, vendor credits, net spend in workspace base currency, and spend share by vendor.',
     paramsSchema: dateRangeParams,
+    contract: {
+      dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable', labels: false,
+      notes: 'Issued documents dated in the period, converted per document. Label filters are refused.',
+    },
     columns: [
       reportCol(partyCol, isCust ? 'Customer' : 'Vendor', isCust ? 'לקוח' : 'ספק', 'text'),
       reportCol(countCol, isCust ? 'Invoices' : 'Bills', isCust ? 'חשבוניות' : 'חשבוניות ספק', 'integer'),
