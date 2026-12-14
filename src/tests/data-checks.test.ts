@@ -21,13 +21,17 @@ describe('Data-health checks', () => {
       lines: [{ accountId: 'gone', amountCents: 100 }, { accountId: 'cash', amountCents: -100 }] })],
       inventory: [{ id: 'missing-price', itemType: 'service' as const, unitPriceCents: 0 }] };
     assert.ok(runDataChecks({ ...ctx, today: '2026-12-31' }).every(f => !f.id.includes('1099-threshold')));
-    const findings = runDataChecks({ ...ctx, today: '2027-01-01' });
-    assert.ok(findings.some(f => f.checkId === 'missing-account'));
-    assert.ok(findings.some(f => f.checkId === 'item-missing-pricing'));
-    const notes = findings.filter(f => f.id.includes('1099-threshold'));
-    assert.equal(notes.length, 1);
-    assert.match(notes[0].description, /2027.*1099.*threshold.*not recorded.*paused/i);
-    assert.ok(!findings.some(f => f.id.startsWith('check-error-')), 'a missing reference is not an unexpected exception');
+    const covered = runDataChecks({ ...ctx, today: '2027-01-01' });
+    assert.ok(covered.every(f => !f.id.includes('1099-threshold')), 'the published 2027 row is active');
+    for (const year of [2019, 2028, 2030, 2099]) {
+      const findings = runDataChecks({ ...ctx, today: `${year}-01-01` });
+      assert.ok(findings.some(f => f.checkId === 'missing-account'));
+      assert.ok(findings.some(f => f.checkId === 'item-missing-pricing'));
+      const notes = findings.filter(f => f.id.includes('1099-threshold'));
+      assert.equal(notes.length, 1);
+      assert.match(notes[0].description, new RegExp(`${year}.*1099.*threshold.*not recorded.*paused`, 'i'));
+      assert.ok(!findings.some(f => f.id.startsWith('check-error-')), 'a missing reference is not an unexpected exception');
+    }
   });
 
   test('TY1: an unexpected check failure is visible, isolated, and does not leak raw error details', () => {

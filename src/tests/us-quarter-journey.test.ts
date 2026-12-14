@@ -458,15 +458,28 @@ test('#1081 (currency): the journey CSV writes amounts in the book\'s digits', (
   assert.equal(jpy[amountColumns], String(Number(jpy[amountColumns])), 'a whole number of yen writes no point');
 });
 
-test('TY1: a 2027 quarter still runs, with an explicit paused 1099 step and no guessed figures', () => {
-  const report = usQuarterJourney({ quarter: '2027-Q1', today: '2027-01-01', currency: 'USD', profiles, order: ['world'], customers,
-    invoices: [], bills: [], vendors, payments: [], periods: [],
+test('TY1: unrecorded future quarters still run, with an explicit paused 1099 step and no guessed figures', () => {
+  for (const year of [2028, 2030, 2099]) {
+    const report = usQuarterJourney({ quarter: `${year}-Q1`, today: `${year}-01-01`, currency: 'USD', profiles, order: ['world'], customers,
+      invoices: [], bills: [], vendors, payments: [], periods: [],
   });
   assert.equal(report.steps.length, 6);
   const step = report.steps.find(s => s.id === 'form-1099')!;
   assert.equal(step.status, 'attention');
-  assert.match(step.detail, /2027.*1099.*threshold.*not recorded.*paused/i);
+  assert.match(step.detail, new RegExp(`${year}.*1099.*threshold.*not recorded.*paused`, 'i'));
   assert.deepEqual(step.figures, [], 'no zero or previous-year threshold is implied');
   assert.equal(report.steps.find(s => s.id === 'close')!.status, 'attention');
-  assert.match(JSON.stringify(usQuarterJourneyCsvRows(report, 'USD')), /2027.*1099.*threshold.*not recorded.*paused/i);
+  assert.match(JSON.stringify(usQuarterJourneyCsvRows(report, 'USD')), new RegExp(`${year}.*1099.*threshold.*not recorded.*paused`, 'i'));
+  }
+});
+
+test('TY1: the 2027 quarter uses the published floor and does not show an unavailable notice', () => {
+  const report = usQuarterJourney({ quarter: '2027-Q1', today: '2027-01-01', currency: 'USD', profiles, order: ['world'], customers,
+    invoices: [], vendors, payments: [{ ...payments[0], date: '2027-01-01', amountCents: 210_000 }],
+  });
+  const step = report.steps.find(s => s.id === 'form-1099')!;
+  assert.equal(step.status, 'attention');
+  assert.equal(step.figures.find(row => row.label === 'Threshold')!.cents, 210_000);
+  assert.equal(step.figures.find(row => row.label === 'Vendors over threshold')!.count, 1);
+  assert.doesNotMatch(step.detail, /not recorded|paused/);
 });

@@ -130,7 +130,14 @@ describe('Ledger health monitor (database)', { skip: !url && 'LF_TEST_DATABASE_U
     const saved = (await db.pool.query("SELECT data->'ledgerHealth' AS health FROM public.workspaces WHERE id=$1", [ws])).rows[0].health as LedgerHealth;
     assert.equal(saved.checkedAt, '2027-01-01T12:00:00.000Z');
     assert.ok(saved.highIds.includes(`missing-account-${id('rollover-missing')}-1`));
-    assert.equal(saved.counts.low, 1, 'the unavailable 1099 reference is visible, not a failed whole-workspace run');
+    assert.equal(saved.counts.low, 0, 'the sourced 2027 threshold is available');
+    for (const year of [2028, 2030, 2099]) {
+      assert.deepEqual(await run(db, { workspaceIds: [ws], now: new Date(`${year}-01-01T12:00:00.000Z`) }), { checked: 1, notified: 0, left: 0 });
+      const later = (await db.pool.query("SELECT data->'ledgerHealth' AS health FROM public.workspaces WHERE id=$1", [ws])).rows[0].health as LedgerHealth;
+      assert.equal(later.checkedAt, `${year}-01-01T12:00:00.000Z`);
+      assert.equal(later.counts.low, 1, `${year}: unknown reference remains visible, not a failed whole-workspace run`);
+      assert.ok(later.highIds.includes(`missing-account-${id('rollover-missing')}-1`));
+    }
     const notices = (await db.pool.query("SELECT data FROM public.notifications WHERE workspace_id=$1 AND data->>'kind'='health.problem' AND data->>'eventKey' LIKE 'health:2027-01-01:%'", [ws])).rows;
     assert.ok(notices.length >= 2, 'the existing owner/accountant notification flow still works');
   });

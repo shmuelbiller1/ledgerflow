@@ -1,6 +1,14 @@
 # TY1 — data-check and US-quarter year rollover
 
-## Scope and reproduced contract
+## Current follow-up status — 4 Dec 2026
+
+The original implementation below is the history of commit `982c83a6`, **not** a
+claim that 2027 remains unrecorded. The user requested both published tax data
+and general missing-year protection. The sourced follow-up at the end adds the
+2027 rows; missing-reference protection now has explicit 2028/2030/2099 evidence.
+Independent tax review and new-head CI remain pending; PR #1357 is not merged.
+
+## Original scope and reproduced contract
 
 AI #4 queue item0, GitHub #1324 TY1, due before 1 Jan 2027. Baseline main
 `6b309b6611fcce0b98cd73fe77cddb59b3a1ee6f`; Atlas was generated at local merge
@@ -92,3 +100,74 @@ per-check error semantics, persisted health counts and unchanged strict tax
 preview behavior. Full CI, bot follow-up and lead review remain required.
 No new browser geometry/end-to-end journey, hosted delivery or official2027 tax
 source acceptance is claimed; component render tests exercise visible messages.
+
+
+## Sourced 2027 follow-up — 4 Dec 2026
+
+### Official evidence and dated reference
+
+- IRS Rev. Proc. 2026-35, **§3.52**, explicitly sets the calendar-2027
+  §6041(a) amount to **$2,100**:
+  <https://www.irs.gov/pub/irs-drop/rp-26-35.pdf> (read §3.52, not the PDF's
+  placeholder release line).
+- Official IRS newsroom **IR-2026-133, 5 Nov 2026**, announces that revenue
+  procedure and links the PDF:
+  <https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts>.
+- **26 USC 6041A(a)(2)** applies the calendar-year amount under §6041(a) to
+  nonemployee compensation; the official US Code search text confirms that
+  cross-reference and the Public Law 119-21 §70433(c) amendment:
+  <https://uscode.house.gov/view.xhtml?req=%28title%3A26+section%3A6041A+edition%3Aprelim%29>.
+  Direct Code page retrieval failed; official search text and IRS IRB 2026-19
+  corroborated the cross-reference. Do not treat this as live filing acceptance.
+
+The authoritative `us1099Thresholds` table now contains two dated rows,
+2027-01-01 through 2027-12-31, **210000 USD cents**, with the Rev. Proc. source
+and retrieval date 2026-12-04. Ordinary NEC and MISC use that same owner;
+2025 $600, 2026 $2,000, royalties $10 and attorney gross proceeds $600 remain.
+No rate is copied into 2028 or later. The strict financial APIs still refuse an
+unrecorded ordinary threshold. The unchanged royalty-only preview can still
+operate in 2028 because its own box has a reference.
+
+`taxTableLastDays` advances **only** the 1099 family to 2027-12-31 so the actual
+readiness screen and assistant agree with the table. The four other families
+still warn after 2026; this is not an all-tax-data update. The documented
+`LF_REFRESH_TAX_TABLE_PRINTS=1` command changes only the two new row hashes and
+the 1099 coverage-date hash. No gate, tolerance, source-row hash or financial
+safeguard was removed.
+
+### Reproduction, consumer checks and omissions
+
+The new isolated published-rate regression was RED at `982c83a6` (one failure:
+missing 2027 row), then GREEN with the new reference. USD worked figures are
+209999 cents below versus 210000 at the floor, for both ordinary kinds.
+Updated negative tests use genuinely unrecorded 2028, not the now-known 2027:
+- 2027 preview, payroll list, data-quality report and quarter use $2,100;
+  readiness is exercised at the production component boundary by changing the
+  tax-year input between 2027 and 2028. The quarter carries the same figures.
+- Data checks exercise 2019 plus 2028/2030/2099: one missing-reference notice,
+  independent missing-account and pricing findings, no check-error fallback.
+- Real PostgreSQL nightly persists the genuine 2027 findings without a false
+  unavailable notice, then checks 2028/2030/2099 without abandoning the
+  workspace; the missing-account finding remains and the paused note is saved.
+- Future quarter model and CSV exercise 2028/2030/2099 with no guessed figures;
+  report/CSV/health/quarter DOM negatives continue to exercise 2028.
+- Assistant/stale-family checks prove known-2027 1099 coverage does not remove
+  other families' stale warnings, and 1099 warns again for 2028.
+
+Follow-up author validation: **154 PASS, zero skips, each USD/JPY/KWD**, all with
+`TZ=Pacific/Auckland` and the real-PG URL above. Eighteen test files cover the
+ten changed tests plus fingerprints, vendor readiness model/view, preview
+model/view, golden fixture view, algorithms, and settlement health. Logs:
+`/tmp/ai4-ty1-years-{USD,JPY,KWD}.log`. Full TypeScript (Node24, 3GiB heap) and
+12-file touched ESLint (zero warnings) pass. The published-row red control is
+`/tmp/ai4-ty1-2027-source-before.log`; fingerprint refresh and normal reruns pass.
+
+Atlas regenerated before follow-up edits at `982c83a6`; table/coverage, tests,
+fixture, evidence and queue impacts inspected. Open-PR file snapshot found only
+our own #1357 overlap. No new route/schema/migration/RLS/authz or currency
+conversion is introduced. US statutory figures remain USD minor units, not
+JPY/KWD-denominated tax floors. Currency runs retain the existing explicit
+non-USD refusal/digit behavior. Existing algorithm custom-threshold behavior
+was not redesigned. Component tests are not a new browser E2E run. Prior CI
+results belong to `982c83a6`, not this follow-up; independent tax audit and
+new-head CI are required before maintainer merge. No self-merge.
