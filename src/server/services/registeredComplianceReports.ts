@@ -70,6 +70,10 @@ export const budgetVsActualReport = defineReport({
   category: 'financial_statement',
   description: 'Account-level budgeted amounts compared against posted ledger actuals, remaining variance, and utilization.',
   paramsSchema: budgetVsActualParams,
+  contract: {
+    dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'activity', openingBalances: 'not-applicable', labels: false,
+    notes: 'Budgets are set per account, not per label, so a label filter is refused rather than comparing a labelled actual with a whole-company budget.',
+  },
   columns: [
     reportCol('code', 'Code', 'קוד', 'text'),
     reportCol('account', 'Account', 'חשבון', 'text'),
@@ -293,6 +297,10 @@ export const taxSummaryReport = defineReport({
   category: 'tax_and_compliance',
   description: 'Taxable sales, output tax collected, taxable purchases, input tax recoverable, and net tax liability.',
   paramsSchema: dateRangeParams,
+  contract: {
+    dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable', labels: false,
+    notes: 'Issued invoices, bills and credits dated in the period. Label filters are refused here; the tax screens split documents by label in the browser.',
+  },
   columns: [
     reportCol('direction', 'Category', 'סוג', 'text'),
     reportCol('taxName', 'Tax Jurisdiction / Rate', 'שיעור / תחום מס', 'text'),
@@ -372,6 +380,10 @@ export const inventoryValuationReport = defineReport({
   category: 'ledger',
   description: 'On-hand inventory quantities, unit costs, extended stock valuation, and reconciliation against Inventory GL accounts.',
   paramsSchema: asOfParams,
+  contract: {
+    dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'balance', openingBalances: 'included', labels: false,
+    notes: 'Stock on hand by item, reconciled to the inventory accounts. Label filters are refused.',
+  },
   columns: [
     reportCol('sku', 'SKU', 'מק״ט', 'text'),
     reportCol('item', 'Item', 'פריט', 'text'),
@@ -515,6 +527,10 @@ export const paymentLedgerReport = defineReport({
   category: 'ledger',
   description: 'Immutable paymentAllocations rows with base cleared amounts, base settled amounts, realized FX, and date provenance.',
   paramsSchema: paymentLedgerParams,
+  contract: {
+    dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'activity', openingBalances: 'not-applicable', labels: false,
+    notes: 'Settlement rows (paymentAllocations) dated in the period. Label filters are refused.',
+  },
   columns: [
     reportCol('date', 'Settlement Date', 'תאריך סילוק', 'date'),
     reportCol('kind', 'Kind', 'סוג', 'text'),

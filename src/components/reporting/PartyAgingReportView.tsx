@@ -11,7 +11,7 @@ import { calculateAmountDue } from '../../lib/documentMath';
 import { FileText, ArrowLeft, Download, ChevronRight, Users, Clock, Search, ArrowUpDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { downloadCsv } from '../../lib/csvExport';
+import { downloadCsv, labelFilterCsvRows } from '../../lib/csvExport';
 import { useUIStore } from '../../stores/useUIStore';
 import { useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
@@ -62,7 +62,7 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   // document history is partial it is off (and the control hidden), so a partial ledger never shows
   // scoped figures with no control left to clear (Codex P2 on #1160).
   const labelNodes = useLedgerStore(s => s.dimensionNodes);
-  const { filter: labelFilter, control: labelControl } = useReportLabelFilter();
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter();
   const effectiveFilter = docsPartial ? null : labelFilter;
   const scopedDocuments = useMemo(
     () => scopeDocumentsToLabel<(typeof documents)[number]>(documents, effectiveFilter, labelNodes || []),
@@ -145,9 +145,10 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   const exportToCSV = () => {
     if (partial || !canShowFigures) return;
     const decimal = (minor: number) => currencyChartValue(minor, currency).toFixed(getCurrencyFractionDigits(currency));
-    downloadCsv(`${isCustomer ? 'ar' : 'ap'}_aging_report.csv`,
-      [isCustomer ? 'Customer' : 'Vendor', ...AGING_BUCKETS.map(b => b.key === 'current' ? 'Current' : `${b.label} overdue`), 'Total Outstanding'],
-      sortedAndFilteredRows.map(r => [r.partyName, ...AGING_BUCKETS.map(b => decimal(r.buckets[b.key])), decimal(r.total)]));
+    const headers = [isCustomer ? 'Customer' : 'Vendor', ...AGING_BUCKETS.map(b => b.key === 'current' ? 'Current' : `${b.label} overdue`), 'Total Outstanding'];
+    // RCC-1: the rows are one label's documents while a filter is on, and the file says so
+    downloadCsv(`${isCustomer ? 'ar' : 'ap'}_aging_report.csv`, headers,
+      [...sortedAndFilteredRows.map(r => [r.partyName, ...AGING_BUCKETS.map(b => decimal(r.buckets[b.key])), decimal(r.total)]), ...labelFilterCsvRows(headers.length, effectiveFilter, labelDimensions)]);
     toast.success('Aging report exported successfully to CSV');
   };
 

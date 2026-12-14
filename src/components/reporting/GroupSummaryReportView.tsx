@@ -121,7 +121,7 @@ export default function GroupSummaryReportView() {
   const foreign = reportCurrency ? memberCurrencies.filter(c => c !== reportCurrency) : [];
   const parsed = parseRates(foreign, entered);
   const translation = reportCurrency && 'rates' in parsed ? { reportCurrency, rates: JSON.stringify(parsed.rates) } : null;
-  const query = groupId && startDate && endDate ? new URLSearchParams({ groupId, startDate, endDate, ...(translation || {}), ...(byAccount ? { detail: 'accounts', ...(version ? { v: String(version) } : {}) } : {}) }).toString() : '';
+  const query = groupId && startDate && endDate ? new URLSearchParams({ groupId, startDate, endDate, ...(translation || {}), ...(byAccount ? { detail: 'accounts', ...(version ? { _read: String(version) } : {}) } : {}) }).toString() : '';
 
   useEffect(() => {
     let live = true;

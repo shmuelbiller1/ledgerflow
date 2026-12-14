@@ -150,13 +150,14 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   'server.ts': 34,
   'src/server/http/securityMiddleware.ts': 9,
   'src/server/http/serveApp.ts': 3,
-  'src/server/routes/balanceRoutes.ts': 1,
+  // RCC-1: + the report-contract check mounted first (refuses parameters a route does not take; grants nothing)
+  'src/server/routes/balanceRoutes.ts': 2,
   'src/server/routes/documentRoutes.ts': 1,
   'src/server/routes/inventoryRoutes.ts': 1,
   'src/server/routes/invitePublicRoutes.ts': 1,
   'src/server/routes/payRunRoutes.ts': 1,
   'src/server/routes/publicInvoiceRoutes.ts': 2,
-  'src/server/routes/reportRoutes.ts': 3,
+  'src/server/routes/reportRoutes.ts': 4,
   'src/server/routes/sandboxRoutes.ts': 5,
   'src/server/routes/statusRoutes.ts': 1,
   'src/server/routes/taskRoutes.ts': 4,
@@ -178,7 +179,7 @@ const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
 
 const ALL_SURFACES = collectAuthzInventory();
 
-describe('SEC-13(k) Part 1 — All 105 express-mount surfaces & runtime guard inheritance', () => {
+describe('SEC-13(k) Part 1 — All 107 express-mount surfaces & runtime guard inheritance', () => {
   let appServer: Server | undefined;
   let baseUrl = '';
   let runtimeRoutesCount = 0;
@@ -243,9 +244,9 @@ describe('SEC-13(k) Part 1 — All 105 express-mount surfaces & runtime guard in
     await closeServer(appServer);
   });
 
-  test('all 105 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
+  test('all 107 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
     const mounts = ALL_SURFACES.filter((entry) => entry.kind === 'express-mount');
-    assert.equal(mounts.length, 105, `Expected 105 express-mount surfaces, got ${mounts.length}`);
+    assert.equal(mounts.length, 107, `Expected 107 express-mount surfaces, got ${mounts.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const m of mounts) {

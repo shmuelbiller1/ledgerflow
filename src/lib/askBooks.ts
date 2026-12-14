@@ -13,12 +13,22 @@
  */
 import type { ChartAccount, DimensionDefinition, DimensionNode } from '../types';
 import { getFiscalYearBounds } from './fiscalCalendar';
+import { formatLabelExpression, type LabelClause } from './labelExpression';
+import { descendants } from './labelTree';
+import { isExpenseAccount, isRevenueAccount } from './txFilters';
 
 export interface AskFilter {
   accountIds: string[];
   startDate: string;
   endDate: string;
+  /** the one label value, when the question names exactly one (and nothing beneath it); `labels` is then absent */
   label?: { dimensionId: string; value: string };
+  /**
+   * RCC-1: every label the question names, as one filter (labelExpression.ts text form): values of different labels
+   * must all hold ("House 1 on the Roof job"), a value with values beneath it takes them in, and a value after
+   * "excluding" is left out. Two values of the same label are never guessed at: the reading asks instead.
+   */
+  labels?: string;
 }
 
 export interface AskReading {
@@ -89,6 +99,10 @@ export function readPeriod(text: string, today: string, fiscalYearStartMonth = 1
   return { startDate: b.startDate, endDate: today, said: `this ${calendar ? '' : 'fiscal '}year so far (${b.startDate} to ${today}), as no period was named` };
 }
 
+/** Words that may join the values an exclusion lists ("excluding House 2 and House 3"); anything else ends the list. */
+/** "or" between two labels' values (English and Hebrew): either one, which a label filter cannot say. */
+const OR_WORDS = new Set(['or', 'either', 'או']);
+const EXCLUSION_LIST_WORDS = new Set(['and', 'or', 'nor', 'the', 'both', 'either', 'או', 'ו']);
 const EXCLUDING = /\s(?:excluding|exclude|except(?: for)?|other than|without|apart from|but not|not counting|minus|ללא|בלי|למעט)\s/;
 // Hebrew words are whole words between spaces (\b only knows Latin letters)
 const HE_SPEND = ['הוצאה', 'הוצאות', 'הוצאנו', 'שילמנו', 'עלות', 'עלויות'];
@@ -101,20 +115,87 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
   const period = readPeriod(text, ctx.today, ctx.fiscalYearStartMonth);
   const live = ctx.accounts.filter(a => !a.isArchived);
 
-  // the label first, so its words are not read as an account (a property called "Ocean" vs an account)
+  // the labels first, so their words are not read as an account (a property called "Ocean" vs an account)
   let label: AskFilter['label'];
   let labelSaid: string | null = null;
+  let labels: string | undefined;
+  let labelProblem: string | null = null;
   let rest = q;
   const dims = new Map((ctx.dimensions || []).map(d => [d.id, d]));
-  const candidates = (ctx.nodes || []).filter(n => n.status !== 'archived' && dims.has(n.dimensionId))
+  const liveNodes = (ctx.nodes || []).filter(n => n.status !== 'archived' && dims.has(n.dimensionId));
+  const candidates = liveNodes
     .flatMap(n => [n.description, n.id, ...(n.aliases || [])].filter(Boolean).map(say => ({ node: n, say: norm(String(say)) })))
     .filter(c => c.say.length >= 2)
     .sort((a, b) => b.say.length - a.say.length);
-  const hit = candidates.find(c => has(q, c.say));
-  if (hit) {
-    label = { dimensionId: hit.node.dimensionId, value: hit.node.id };
-    labelSaid = `${dims.get(hit.node.dimensionId)?.name || hit.node.dimensionId} = ${hit.node.description || hit.node.id}`;
-    rest = ` ${q} `.replace(` ${hit.say} `, ' ').trim();
+  // RCC-1: every value named (longest first, each words used once), and whether it comes after "excluding"
+  const cutAt = (() => {
+    // an account or a label value named with "excluding" in it ("Sales excluding VAT", "House without garage") is not
+    // a cut (Codex P2 on #1349: the value's own "without" negated the Roof job named after it)
+    let maskedQ = ` ${q} `;
+    const named = [...live.map(a => norm(a.name)), ...candidates.map(c => c.say)].filter(n => n.length >= 3 && EXCLUDING.test(` ${n} `)).sort((a, b) => b.length - a.length);
+    for (const n of named) maskedQ = maskedQ.split(` ${n} `).join(` ${'#'.repeat(n.length)} `);
+    const m = EXCLUDING.exec(maskedQ);
+    return m ? { at: m.index, end: m.index + m[0].length, word: m[0].trim() } : null;
+  })();
+  const hits: Array<{ node: DimensionNode; exclude: boolean; at: number; len: number }> = [];
+  let left = ` ${q} `;
+  for (const c of candidates) {
+    const at = left.indexOf(` ${c.say} `);
+    if (at < 0 || hits.some(h => h.node === c.node)) continue;
+    hits.push({ node: c.node, exclude: cutAt !== null && at >= cutAt.at, at, len: c.say.length });
+    left = `${left.slice(0, at)} ${' '.repeat(c.say.length)} ${left.slice(at + c.say.length + 2)}`;
+  }
+  // in the order the question names them, so the same question always gives the same filter
+  hits.sort((a, b) => a.at - b.at);
+  // Codex P2 on #1349: "excluding" leaves out what it names — the values right after it ("excluding House 2 and
+  // House 3"). A value further on, past other words ("Utilities excluding Water at House 1"), may be where the
+  // question is asked or part of what is left out (House 1's water), so it is asked, never read as an exclusion.
+  const strayAfterCut = cutAt === null ? undefined : hits.find(h => h.exclude
+    && left.slice(cutAt.end, h.at).split(/[\s,&]+/).some(w => w && !EXCLUSION_LIST_WORDS.has(w)));
+  if (hits.length) {
+    rest = left.replace(/\s+/g, ' ').trim();
+    const dimName = (id: string) => dims.get(id)?.name || id;
+    const say = (n: DimensionNode) => n.description || n.id;
+    const byDim = new Map<string, { include: DimensionNode[]; exclude: DimensionNode[] }>();
+    for (const h of hits) {
+      const g = byDim.get(h.node.dimensionId) || { include: [], exclude: [] };
+      (h.exclude ? g.exclude : g.include).push(h.node);
+      byDim.set(h.node.dimensionId, g);
+    }
+    const clash = [...byDim.entries()].find(([, g]) => g.include.length > 1);
+    // Codex P2 on #1349: "House 1 or Roof job" joins two labels with "or": either one. A filter can only say both
+    // (an entry carrying each), so it is asked, never answered as "and" (that gave 2,000 for 12,000)
+    const includedHits = hits.filter(h => !h.exclude);
+    const eitherOr = includedHits.findIndex((h, i) => i > 0 && h.node.dimensionId !== includedHits[i - 1].node.dimensionId
+      && ` ${q} `.slice(includedHits[i - 1].at + includedHits[i - 1].len + 2, h.at).split(/[\s,]+/).some(w => OR_WORDS.has(w)));
+    if (eitherOr > 0) {
+      const [a, b] = [includedHits[eitherOr - 1].node, includedHits[eitherOr].node];
+      labelProblem = `You asked about ${say(a)} or ${say(b)}, which are different labels (${dimName(a.dimensionId)} and ${dimName(b.dimensionId)}). Do you mean only entries that are both, or everything for either one? Ask again with "and" for entries that are both, or ask about each on its own.`;
+    } else if (strayAfterCut && cutAt) {
+      const v = say(strayAfterCut.node);
+      labelProblem = `"${v}" comes after "${cutAt.word}" and other words. Should ${v} be left out, or is the question only about ${v}? Ask again with ${v} before "${cutAt.word}", or say which.`;
+    } else if (clash) {
+      // two values of one label: "together" and "each on its own" are different totals — ask, never pick one
+      labelProblem = `You named ${clash[1].include.map(say).join(' and ')} (all ${dimName(clash[0])}). Should the answer add them together, or give each on its own?`;
+    } else {
+      const beneath = (n: DimensionNode) => descendants(ctx.nodes || [], n.dimensionId, n.id).filter(c => c.status !== 'archived');
+      const clauses: LabelClause[] = [];
+      const said: string[] = [];
+      for (const [dimensionId, g] of byDim) {
+        for (const [nodes, exclude] of [[g.include, false], [g.exclude, true]] as const) {
+          if (!nodes.length) continue;
+          // a value with values beneath it means all of them ("North" region = its properties); said so
+          const deep = nodes.some(n => beneath(n).length > 0);
+          clauses.push({ dimensionId, values: nodes.map(n => n.id), ...(exclude ? { exclude: true } : {}), ...(deep ? { beneath: true } : {}) });
+          said.push(`${dimName(dimensionId)} ${exclude ? '≠' : '='} ${nodes.map(n => `${say(n)}${beneath(n).length ? ` (with the ${beneath(n).length} value${beneath(n).length === 1 ? '' : 's'} beneath it)` : ''}`).join(' or ')}`);
+        }
+      }
+      labelSaid = said.join(' and ');
+      // one plain value stays the one-label form the screen's selector shows; anything more is the full filter
+      const only = clauses.length === 1 && clauses[0].values.length === 1 && !clauses[0].exclude && !clauses[0].beneath ? clauses[0] : null;
+      if (only) label = { dimensionId: only.dimensionId, value: only.values[0] };
+      else labels = formatLabelExpression({ clauses });
+    }
   }
 
   // accounts named in the question, the longest names first; one inside a longer one is not counted twice.
@@ -142,8 +223,9 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
   const sense: AskReading['sense'] = SPEND.test(asked) || HE_SPEND.some(w => has(asked, w)) ? 'spent' : EARN.test(asked) || HE_EARN.some(w => has(asked, w)) ? 'earned' : 'net';
   let chosen = named;
   if (chosen.length === 0 && sense !== 'net') {
-    const type = sense === 'spent' ? ['expense', 'cost_of_goods'] : ['income'];
-    chosen = live.filter(a => type.includes(String(a.type).toLowerCase()));
+    // RCC-1: the P&L's own reading of an account (txFilters): "revenue" is income too, "cogs" a cost, so a chart typed
+    // either way answers (it read only "income" and "expense"/"cost_of_goods", and found nothing in a revenue chart)
+    chosen = live.filter(a => (sense === 'spent' ? isExpenseAccount(a) : isRevenueAccount(a)));
   }
   // an account takes in its sub-accounts; one left out takes its own sub-accounts out with it
   const withSubs = (start: ChartAccount[]) => {
@@ -161,12 +243,13 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
     ...leftOut.map(a => `not ${a.name}`),
   ];
   const understood = { accounts, label: labelSaid, period: period.said };
+  if (labelProblem) return { filter: null, understood, sense, problem: labelProblem };
   if (ids.size === 0) return { filter: null, understood, sense, problem: 'Name an account (as it is called in the chart of accounts), or ask about spending or income' };
   const hasLabelWords = (ctx.dimensions || []).some(d => has(q, norm(d.name)));
   return {
-    filter: { accountIds: [...ids], startDate: period.startDate, endDate: period.endDate, ...(label ? { label } : {}) },
+    filter: { accountIds: [...ids], startDate: period.startDate, endDate: period.endDate, ...(label ? { label } : {}), ...(labels ? { labels } : {}) },
     understood, sense,
-    problem: !label && hasLabelWords ? 'A label was named, but none of its values: the answer is for every value' : null,
+    problem: !labels && !label && hasLabelWords ? 'A label was named, but none of its values: the answer is for every value' : null,
   };
 }
 
