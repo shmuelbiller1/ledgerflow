@@ -24,6 +24,7 @@ import { setComponentWorkspace } from './helpers/componentFixtures';
 import ProfitAndLossView from '../components/ledger/ProfitAndLossView';
 import CashFlowView from '../components/ledger/CashFlowView';
 import GeneralLedgerView from '../components/ledger/GeneralLedgerView';
+import { StatementColumns } from '../components/ledger/StatementColumns';
 import { plLabelLink } from '../lib/labelBreakdown';
 import { createWorkbook } from '../lib/excelExport';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -538,6 +539,70 @@ for (const currency of ['USD', 'JPY'] as const) {
         release();
         await waitFor(() => assert.ok((document.body.textContent || '').includes(money(p2Net)), 'P2 2026 once both arrived'), { timeout: 10_000 });
         assert.ok(!(document.body.textContent || '').includes(money(50_000)), 'P2 has no 2025 figures');
+      });
+
+      test('a filter the server refuses shows its reason on every basis and in the columns, with no figure and no export; offline too', async () => {
+        // Codex P1 on #1349: a refusal came back as null, read as "server not reached", so the screen showed (and
+        // exported) its own figure for a name two houses share — here 4,321 on a line the browser holds as "House 1" —
+        // and on cash basis exportable zeros under "could not be reached". House 3 is given the alias "House 1".
+        const p3 = RCC1_NODES.find(n => n.id === 'P3')!;
+        await db.collection('dimensionNodes').doc(`${ws}_${p3.dimensionId}_${p3.id}`).set({ ...p3, aliases: ['House 1'], workspaceId: ws });
+        const workspace = setComponentWorkspace('owner', currency);
+        const accounts = RCC1_ACCOUNTS.map(({ key, ...a }) => ({ ...a, id: id(key), workspaceId: ws }) as unknown as ChartAccount);
+        useAuthStore.setState({ currentWorkspaceId: ws, workspaces: [{ ...workspace, id: ws, currency, dimensions: [{ id: 'property', name: 'Property' }] }] } as never);
+        const local = [{ id: 'local-twin', workspaceId: ws, date: '2026-06-01', description: 'local', status: 'completed', currency,
+          lines: [{ accountId: id('cash'), amountCents: 4_321 }, { accountId: id('sales'), amountCents: -4_321, dimensions: { property: 'House 1' } }] }] as unknown as Transaction[];
+        const nodes = RCC1_NODES.filter(n => n.dimensionId === 'property').map(n => ({ ...n, ...(n.id === 'P3' ? { aliases: ['House 1'] } : {}), workspaceId: ws })) as unknown as DimensionNode[];
+        useLedgerStore.setState({ accounts, transactions: local, journalEntries: [], dimensionNodes: nodes, isDataTruncated: false } as never);
+        useDataNeedsStore.setState({ loadedWorkspaceId: ws, loaded: { accounts: true, transactions: true }, failed: {} });
+        let offline = false;
+        globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+          if (offline) throw new TypeError('Failed to fetch');
+          return nodeFetch(`${base}${String(input)}`, { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), 'x-test-uid': OWNER } });
+        }) as typeof fetch;
+        const money = (cents: number) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(cents / 10 ** digits);
+        const refusedOnScreen = async (why: string) => {
+          const alert = await waitFor(() => screen.getByTestId('pl-label-refusal'), { timeout: 10_000 });
+          assert.match(alert.textContent || '', /House 1 \[P1\].*House 3 \[P3\]|House 3 \[P3\].*House 1 \[P1\]/, why);
+          const text = document.body.textContent || '';
+          assert.ok(!text.includes(money(4_321)), `${why}: no local figure`);
+          assert.ok(!/could not be reached/.test(text), `${why}: a refusal is not "not reached"`);
+          assert.equal(screen.queryByRole('button', { name: 'Export to Excel' }), null, `${why}: nothing to export`);
+        };
+        try {
+          window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'property', value: 'House 1' }, P.startDate, P.endDate)}`);
+          const view = render(<ProfitAndLossView startDate={P.startDate} endDate={P.endDate} />);
+          await refusedOnScreen('accrual');
+          fireEvent.change(screen.getByLabelText('Basis'), { target: { value: 'cash' } });
+          await new Promise(resolve => setTimeout(resolve, 300));
+          await refusedOnScreen('cash basis');
+          view.unmount();
+
+          // the columns ask the server for every period: refused there too, never a local column
+          const empty = { income: { total: 0, accounts: {} }, cogs: { total: 0, accounts: {} }, expense: { total: 0, accounts: {} }, grossProfit: 0, netIncome: 0 };
+          const columns = render(<StatementColumns kind="pl" title="Columns" accounts={accounts} transactions={local} startDate={P.startDate} endDate={P.endDate}
+            labelFilter={{ dimensionId: 'property', value: 'House 1' }} compare={false} previousTotalData={empty} totalData={empty} mode="quarters" onModeChange={() => {}}
+            showPercent={false} onPercentChange={() => {}} totalAuthoritative formatMoney={money} onSort={() => {}} onDrillDown={() => {}} />);
+          const columnAlert = await waitFor(() => screen.getByTestId('statement-columns-refusal'), { timeout: 10_000 });
+          assert.match(columnAlert.textContent || '', /House 1 \[P1\]|House 3 \[P3\]/);
+          assert.ok(!(document.body.textContent || '').includes(money(4_321)), 'no local column figure');
+          assert.equal((screen.getByRole('button', { name: 'Export columns CSV' }) as HTMLButtonElement).disabled, true);
+          columns.unmount();
+
+          // the server not reached: the browser's figures are the fallback, but not for a name two values share
+          offline = true;
+          window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'property', value: 'House 1' }, P.startDate, P.endDate)}`);
+          const away = render(<ProfitAndLossView startDate={P.startDate} endDate={P.endDate} />);
+          await refusedOnScreen('offline');
+          // a filter that can be answered clears the refusal: House 1 by its code, from the server
+          offline = false;
+          fireEvent.change(screen.getByLabelText('Label value'), { target: { value: 'P1' } });
+          await waitFor(() => assert.ok((document.body.textContent || '').includes(money(RCC1_EXPECTED.p1.net)), 'P1 from the server'), { timeout: 10_000 });
+          assert.equal(screen.queryByTestId('pl-label-refusal'), null);
+          away.unmount();
+        } finally {
+          await db.collection('dimensionNodes').doc(`${ws}_${p3.dimensionId}_${p3.id}`).set({ ...p3, workspaceId: ws });
+        }
       });
 
       test('the screen shows the server’s labelled figure (not its own), says the filter, and the export carries both', async () => {

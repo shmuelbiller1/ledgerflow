@@ -5,6 +5,7 @@
  */
 import type { DimensionNode, Transaction } from '../types';
 import { getLineDimension, lineHasLabel, stableLabelValue } from './dimensionUtils';
+import { LabelExpressionError, resolveLabelExpression, scopeTransactionsToExpression, singleLabelExpression } from './labelExpression';
 import { lineLabelShares } from './labelShares';
 import { calculateDocumentNet, calculateDocumentTax, includedTaxExact, normalizeTaxRate, type DocumentTaxInput } from './documentMath';
 import { documentEntityLabels } from './tax/ilVatReturn';
@@ -32,6 +33,24 @@ export function scopeTransactionsToLabel<T extends Transaction>(transactions: re
  * unlabelled lines (a shared cash line above all) drop out rather than overstate the filtered figure.
  */
 /** @deprecated RCC-1: the Cash flow screen uses computeReports.ts `scopeCashFlowToLabels` (refuses unattributable cash). */
+/**
+ * RCC-1 (Codex P1 on #1349): the server's reason for refusing a one-label filter that a value two values share makes
+ * unanswerable (LABEL_AMBIGUOUS), worked out on the entries here, or null. The P&L's figures from this browser, used
+ * when the server is not reached, are refused for it too, never merged across both values. (A value with no record is
+ * still matched as typed here, as this one-label rule always has; the server answers for it when reached.)
+ */
+export function sharedLabelRefusal(transactions: readonly Transaction[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = []): string | null {
+  const expr = singleLabelExpression(filter);
+  if (!expr || !filter || !nodes.length) return null;
+  try {
+    scopeTransactionsToExpression(transactions, resolveLabelExpression(expr, { dimensions: [{ id: filter.dimensionId }], nodes }));
+    return null;
+  } catch (error) {
+    if (error instanceof LabelExpressionError) return error.code === 'LABEL_AMBIGUOUS' ? error.message : null;
+    throw error;
+  }
+}
+
 export function scopeEntriesContainingLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = []): T[] {
   if (!filter) return [...transactions];
   const scoped: T[] = [];

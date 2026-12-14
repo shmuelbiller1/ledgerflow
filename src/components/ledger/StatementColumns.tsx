@@ -255,7 +255,7 @@ export function StatementColumns(props: StatementColumnsProps) {
           type="button"
           onClick={exportCsv}
           disabled={
-            columns.length === 0 || report.loading || (truncated && !complete)
+            columns.length === 0 || report.loading || (truncated && !complete) || Boolean(report.refusal)
           }
           className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50"
         >
@@ -282,7 +282,8 @@ export function StatementColumns(props: StatementColumnsProps) {
           <button type="button" className="min-h-11 px-3 border rounded" onClick={() => updateLayout(validPeriodLayout(null, ids))}>Reset period columns</button>
         </fieldset>
       </details>}
-      {active && (
+      {active && report.refusal && <p role="alert" data-testid="statement-columns-refusal" className="text-sm">{report.refusal}</p>}
+      {active && !report.refusal && (
         <>
           <p className="text-xs text-[var(--muted)]">
             {/* H-8 (AI #10): the reader's date format, not the stored ISO string */}
