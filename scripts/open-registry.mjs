@@ -180,19 +180,43 @@ export function sourceSeverity(item) {
  *     record, transcribed like a tick) — explicitly NOT verified against code.
  *   - `needs-owner` otherwise (questions, migrations to apply, "please", …).
  */
-const FORYOU_NEEDS = /needs you|needs your|needs a decision|needs the owner|please|your decision|\b(?:one|two|three|four|\d+)\s+decisions?\b|what is next|answer any|say if|until you decide|your call|waiting|cannot be checked|nothing is built yet|to confirm|\?|should/i;
-const FORYOU_DECIDED = /^done\b|\(done\)|— done\b|decisions? taken|defaults? (taken|used)|your ok given|nothing left to run|you chose it|made with a default|chose with a default|\(default:/;
+// FOR_YOU matching uses plain substring lists plus two tiny patterns: a single
+// multi-alternative regex here was what the analysis bots kept flagging, and the
+// substring form states the same rules more legibly.
+const FORYOU_NEEDS_SUBSTRINGS = [
+  'needs you', 'needs your', 'needs a decision', 'needs the owner', 'please',
+  'your decision', 'what is next', 'answer any', 'say if', 'until you decide',
+  'your call', 'waiting', 'cannot be checked', 'nothing is built yet', 'to confirm',
+];
+const FORYOU_NEEDS_PATTERNS = [
+  /\?/,
+  /should/i,
+  /\b(?:one|two|three|four|\d{1,2})\s+decisions?\b/i,
+];
+function foryouNeeds(t) {
+  return FORYOU_NEEDS_SUBSTRINGS.some(s => t.includes(s))
+    || FORYOU_NEEDS_PATTERNS.some(re => re.test(t));
+}
+const FORYOU_DECIDED_SUBSTRINGS = [
+  '(done)', '— done', 'decision taken', 'decisions taken', 'default taken',
+  'defaults taken', 'default used', 'defaults used', 'your ok given',
+  'nothing left to run', 'you chose it', 'made with a default',
+  'chose with a default', '(default:',
+];
+function foryouDecided(t) {
+  return /^done\b/.test(t) || FORYOU_DECIDED_SUBSTRINGS.some(s => t.includes(s));
+}
 
 function inferStatus(item, refs = {}) {
   if (item.check === 'x') return 'done';
   if (item.check === '~') return 'in-progress';
   if (item.kind === 'foryou') {
     const t = item.title.toLowerCase();
-    if (FORYOU_NEEDS.test(t)) return 'needs-owner';
+    if (foryouNeeds(t)) return 'needs-owner';
     const states = (item.prRefs || []).map(n => refs[String(n)]).filter(Boolean);
     const prStates = states.filter(s => s.type === 'pr');
     if (prStates.length > 0 && prStates.every(s => s.state === 'merged')) return 'done';
-    if (FORYOU_DECIDED.test(t)) return 'decided';
+    if (foryouDecided(t)) return 'decided';
     return 'needs-owner';
   }
   if (item.kind === 'audit-frozen') return 'open';
