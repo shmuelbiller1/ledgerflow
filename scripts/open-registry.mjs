@@ -912,8 +912,10 @@ export function buildRegistry({ recheckCode = false } = {}) {
             .map(sk => ({ sk, line: Number(sk.slice(rest0.length).split(':')[0]) }))
             .filter(x => Number.isFinite(x.line))
             .sort((a, b) => Math.abs(a.line - it.line) - Math.abs(b.line - it.line));
-          if (ranked.length && (ranked.length === 1 ||
-              Math.abs(ranked[0].line - it.line) < Math.abs(ranked[1].line - it.line))) {
+          if (ranked.length === 1) {
+            id = savedIds[ranked[0].sk]; legacyKey = ranked[0].sk;
+          } else if (ranked.length > 1 &&
+              Math.abs(ranked[0].line - it.line) < Math.abs(ranked[1].line - it.line)) {
             id = savedIds[ranked[0].sk]; legacyKey = ranked[0].sk;
           }
         }
@@ -1122,7 +1124,7 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   L.push(``);
   const frozenBy = {};
   for (const i of frozen) frozenBy[i.status] = (frozenBy[i.status] || 0) + 1;
-  L.push(`Snapshot statuses: ${Object.entries(frozenBy).sort().map(([k, v]) => `${v} ${k}`).join(' · ')}.`);
+  L.push(`Snapshot statuses: ${Object.entries(frozenBy).sort((a, b) => cmpStr(a[0], b[0])).map(([k, v]) => `${v} ${k}`).join(' · ')}.`);
   L.push(``);
   L.push(`| ID | Audit status | Title | Source | Evidence |`);
   L.push(`|---|---|---|---|---|`);

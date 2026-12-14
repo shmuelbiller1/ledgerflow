@@ -410,8 +410,11 @@ test('an override cannot be re-targeted by inserting a line above its row', () =
     fs.writeFileSync(src, '<!-- override-shift-fixture -->\n' + srcOrig);
     const after = buildRegistry().items;
     const byTitle = new Map(after.map(i => [i.file + '|' + i.title, i]));
-    assert.equal(byTitle.get(`${target.file}|${target.title}`).status, 'done', 'the addressed row takes the override');
-    assert.notEqual(byTitle.get(`${sibling.file}|${sibling.title}`).status, 'done', 'the shifted sibling must not inherit it');
+    const hit = byTitle.get(`${target.file}|${target.title}`);
+    const miss = byTitle.get(`${sibling.file}|${sibling.title}`);
+    assert.ok(hit && miss, 'both rows resolve');
+    assert.equal(hit.status, 'done', 'the addressed row takes the override');
+    assert.notEqual(miss.status, 'done', 'the shifted sibling must not inherit it');
   } finally {
     fs.writeFileSync(ovPath, ovOrig);
     fs.writeFileSync(src, srcOrig);
@@ -451,14 +454,17 @@ test('code checks: a drifted code fingerprint flips open rows to needs-verificat
     assert.ok(target, 'an open BUG_PATTERNS row with a code location');
     const key = `${target.file}:${target.title}`;
     const fp = target.filePath.split(':')[0];
-    const lineNo = Number(target.filePath.match(/:(\d+)/)[1]);
+    const lm = target.filePath.match(/:(\d+)/);
+    assert.ok(lm, 'filePath carries a line');
+    const lineNo = Number(lm[1]);
     const fixture = { [key]: { file: fp, line: lineNo, snippet: '___deliberately wrong fingerprint___', at: '2026-01-01T00:00:00.000Z' } };
     fs.writeFileSync(ckPath, JSON.stringify(fixture, null, 2) + '\n');
     const after = buildRegistry().items.find(i => i.openId === target.openId);
     assert.equal(after.status, 'needs-verification', 'drifted code location needs a human re-check');
     assert.ok(after.evidence.includes('code check FAILED'), `drift named in evidence: ${after.evidence}`);
     // A matching fingerprint leaves the row alone.
-    const line = fs.readFileSync(path.join(ROOT, fp), 'utf8').split('\n')[lineNo - 1].trim();
+    const lineRows = fs.readFileSync(path.join(ROOT, fp), 'utf8').split('\n');
+    const line = (lineRows[lineNo - 1] ?? '').trim();
     fs.writeFileSync(ckPath, JSON.stringify({ [key]: { file: fp, line: lineNo, snippet: line, at: '2026-01-01T00:00:00.000Z' } }, null, 2) + '\n');
     const ok = buildRegistry().items.find(i => i.openId === target.openId);
     assert.equal(ok.status, 'open', 'matching fingerprint keeps the row open');
