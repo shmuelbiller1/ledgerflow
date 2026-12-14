@@ -23,6 +23,9 @@ describe('a suspended issuer cannot keep using a workspace API key', { skip: !ha
   const secret = crypto.randomBytes(16).toString('hex');
   const keyId = `lf_id_${ws}_${crypto.randomBytes(4).toString('hex')}`;
   const keyHash = crypto.createHash('sha256').update(secret).digest('hex');
+  const badSecret = crypto.randomBytes(16).toString('hex');
+  let badKeyId = '';
+  const badKeyHash = crypto.createHash('sha256').update(badSecret).digest('hex');
   let prevEnv: Record<string, string | undefined> = {};
   let db: Awaited<ReturnType<(typeof import('../server/db/firestore'))['getDb']>>;
   let server: Server | undefined;
@@ -69,6 +72,12 @@ describe('a suspended issuer cannot keep using a workspace API key', { skip: !ha
       workspaceId: ws, uid: owner, name: 'suspension key', keyHash,
       scopes: [requiredApiKeyScope('GET', '/api/v1/status')], expiresAt: 'never',
     });
+    // a legacy/malformed row whose stored issuer is not a uuid: it must FAIL CLOSED
+    badKeyId = `lf_id_${ws}_${crypto.randomBytes(4).toString('hex')}`;
+    await db.collection('apiKeys').doc(badKeyId).set({
+      workspaceId: ws, uid: 'not-a-uuid', name: 'legacy key', keyHash: badKeyHash,
+      scopes: [requiredApiKeyScope('GET', '/api/v1/status')], expiresAt: 'never',
+    });
 
     const express = (await import('express')).default;
     const app = express();
@@ -86,7 +95,7 @@ describe('a suspended issuer cannot keep using a workspace API key', { skip: !ha
       await db.pool.query('delete from auth.users where id = any($1::uuid[])', [[owner, admin]]);
       await db.pool.query('delete from public."users" where id = $1', [owner]);
       await db.pool.query('delete from public."workspaces" where id = $1', [ws]);
-      await db.pool.query(`delete from public."apiKeys" where id = $1`, [keyId]);
+      await db.pool.query(`delete from public."apiKeys" where id = any($1)`, [[keyId, badKeyId].filter(Boolean)]);
       await db.pool.query(`delete from public."auditLogs" where workspace_id in ('system', $1)`, [ws]);
       await db.terminate();
     }
@@ -130,5 +139,31 @@ describe('a suspended issuer cannot keep using a workspace API key', { skip: !ha
     forgetBannedUser(owner);
     const recovered = await call();
     assert.equal(recovered.next, true, 'clearing both gates restores the key');
+  });
+
+  it('a key row whose stored issuer is not a uuid fails closed (AI#1)', async () => {
+    // the suspension check cannot run without a valid issuer identity — refusing is the only
+    // safe answer; skipping the check would let any malformed legacy row through unverified
+    const callBad = async (): Promise<CallResult> => {
+      const req = {
+        headers: { authorization: `Bearer ${badKeyId}.${badSecret}` },
+        method: 'GET',
+        originalUrl: '/api/v1/status',
+        url: '/api/v1/status',
+      } as unknown as Parameters<typeof apiAuthenticate>[0];
+      let status: number | undefined;
+      let body: Record<string, unknown> | undefined;
+      const res = {
+        status(code: number) { status = code; return this; },
+        json(payload: Record<string, unknown>) { body = payload; return this; },
+      } as unknown as Parameters<typeof apiAuthenticate>[1];
+      let nextCalled = false;
+      await apiAuthenticate(req, res, (() => { nextCalled = true; }) as Parameters<typeof apiAuthenticate>[2]);
+      return { next: nextCalled, status, body };
+    };
+    const refused = await callBad();
+    assert.equal(refused.next, false, 'a non-uuid issuer must never reach the handler');
+    assert.equal(refused.status, 401);
+    assert.match(String(refused.body?.message || ''), /corrupt/i);
   });
 });

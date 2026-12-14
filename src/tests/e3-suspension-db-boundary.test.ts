@@ -19,21 +19,42 @@ import { useLiveApiEnv } from './helpers/liveApiServer';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
-test('the database-boundary suspension gate is wired into the row-rule helpers', () => {
+test('the suspension gate is defined once and evaluated once per statement, not per row', () => {
+  // the gate itself (20261211020000) — ban, profile suspension, session
   const sql = fs.readFileSync('supabase/migrations/20261211020000_suspension_rls_boundary.sql', 'utf8');
-  for (const fn of ['public.lf_is_member', 'private.lf_ws_role', 'public.lf_is_platform_admin', 'private.lf_mfa_ok']) {
-    const body = sql.split(`function ${fn}(`)[1] || '';
-    assert.match(body, /private\.lf_active_user\(\)/, `${fn} must call the suspension gate`);
-  }
+  const mfa = sql.split('function private.lf_mfa_ok(')[1] || '';
+  assert.match(mfa, /private\.lf_active_user\(\)/,
+    'lf_mfa_ok keeps the gate: two_step_login evaluates it once per statement (InitPlan)');
   assert.match(sql, /banned_until/, 'the gate checks the auth ban');
   assert.match(sql, /accountStatus/, 'the gate checks the profile suspension');
   assert.match(sql, /auth\.sessions/, 'the gate checks the session the token was issued for');
+
+  // 20261211040000 narrows the wiring: no per-row gate in the row-rule helpers (AI#1 perf
+  // blocker — ~7x reads), the admin check moves into the policies as an InitPlan subquery,
+  // and the one definer authority RPC is gated at its entry instead.
+  const once = fs.readFileSync('supabase/migrations/20261211040000_rls_gate_once.sql', 'utf8');
+  const bodyOf = (fn: string): string => {
+    const start = once.indexOf(`function ${fn}(`);
+    assert.ok(start >= 0, `${fn} must be re-issued by the gate-once migration`);
+    const rest = once.slice(start);
+    const end = rest.search(/\$function\$;|\$\$;/);
+    return end >= 0 ? rest.slice(0, end) : rest;
+  };
+  for (const fn of ['public.lf_is_member', 'private.lf_ws_role', 'private.lf_admin_authority']) {
+    assert.ok(!/private\.lf_active_user\(\)/.test(bodyOf(fn)),
+      `${fn} must not call the gate per row — two_step_login answers it once per statement`);
+  }
+  assert.match(bodyOf('public.lf_period_open'), /private\.lf_active_user\(\)/,
+    'the definer RPC that consults lf_ws_role is gated once per call');
+  assert.match(once, /\(select public\.lf_is_platform_admin\(\)\)/,
+    'the admin authority is spelled as an InitPlan subquery in the policies');
 });
 
 test('the admin-authority boundary reads current directory state, not the JWT', () => {
   const sql = fs.readFileSync('supabase/migrations/20261211030000_admin_authority_boundary.sql', 'utf8');
   const authority = sql.split('function private.lf_admin_authority(')[1] || '';
-  assert.match(authority, /private\.lf_active_user\(\)/, 'the admin boundary keeps the suspension gate');
+  // the suspension gate moved to lf_mfa_ok (once per statement) in 20261211040000; the boundary
+  // itself is directory authority only
   assert.match(authority, /public\.admins/, 'authority comes from the admin index');
   assert.match(authority, /public\.users/, 'authority comes from the users role union');
   assert.match(authority, /security definer/, 'the directory read must not recurse through admin_read');

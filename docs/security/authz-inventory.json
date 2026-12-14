@@ -1762,7 +1762,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "c1b43b03b4d074794c31437a97de53df122ba4af",
+  "sourceRevision": "5ff27e79c6a6948e17fa523bc08451a144fc00ee",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -52938,6 +52938,66 @@
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261211040000_rls_gate_once.sql:private.lf_admin_authority#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261211040000_rls_gate_once.sql",
+      "line": 51,
+      "operation": "private.lf_admin_authority",
+      "fingerprint": "10f4337ade1b840bc86ee5df31ed62ee140efa956a5e3c3408106e46ab248d01",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261211040000_rls_gate_once.sql:private.lf_ws_role#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261211040000_rls_gate_once.sql",
+      "line": 35,
+      "operation": "private.lf_ws_role",
+      "fingerprint": "a6a0f552e6c069948f8ea6cffcff4d10d139b547596d414ccd28850c003c5f75",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261211040000_rls_gate_once.sql:public.lf_is_member#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261211040000_rls_gate_once.sql",
+      "line": 27,
+      "operation": "public.lf_is_member",
+      "fingerprint": "d0a8630d167bb274c42329abd13ac09555c52affbad6c3f4b27b542ad67fff64",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261211040000_rls_gate_once.sql:public.lf_period_open#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261211040000_rls_gate_once.sql",
+      "line": 130,
+      "operation": "public.lf_period_open",
+      "fingerprint": "828aabd02fb106c2875589b7d7963860af5ceb32c6d7ab0506cff80db9a074d2",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "relatedTests": [],

@@ -550,6 +550,10 @@ begin
 
   -- server context for the directory write (the browser guard keys off lf_is_client)
   perform set_config('request.jwt.claims', '', true);
+  -- AI#1 regression (separate from the suspension tests): an admin JWT ISSUED BEFORE the
+  -- demotion — claims still carry app_metadata.admin — must lose the cross-workspace bypass
+  -- the moment the directory drops the index, because lf_is_platform_admin reads current
+  -- directory state (20261211030000), never the token.
   insert into admins(id, data) values ('u-admin', '{"isAdmin":true}'::jsonb)
     on conflict (id) do update set data = excluded.data;
   perform set_config('request.jwt.claims',
