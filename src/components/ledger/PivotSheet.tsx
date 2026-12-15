@@ -5,6 +5,7 @@ import { resolveAccountName } from '../../lib/utils';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { getLineDimension, DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
 import { lineAllocationParts } from '../../lib/labelShares';
+import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { PivotSheetView } from './PivotSheetView';
@@ -18,9 +19,8 @@ type GroupBy = string; // Dynamic dimension ID or 'month' | 'payee'
 type PivotMode = 'flat' | 'matrix';
 export type PeriodFilter = 'all' | 'this_year' | 'last_year' | 'this_quarter' | 'this_month' | 'custom';
 
-function usePivotSheetModel({ transactions, isEmbedded = false }: PivotSheetProps) {
+function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: PivotSheetProps & { homeCurrency: string }) {
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
-  const homeCurrency = currentWorkspace?.currency || 'USD';
   const accounts = useLedgerStore(s => s.accounts);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const activeDimensions = useMemo(() => {
@@ -284,7 +284,15 @@ function usePivotSheetModel({ transactions, isEmbedded = false }: PivotSheetProp
 
 export type PivotSheetModel = NonNullable<ReturnType<typeof usePivotSheetModel>>;
 
-export default function PivotSheet(props: Parameters<typeof usePivotSheetModel>[0]) {
+function CurrencyPivotSheet(props: Parameters<typeof usePivotSheetModel>[0]) {
   const model = usePivotSheetModel(props);
   return <PivotSheetView {...model} />;
+}
+
+
+export default function PivotSheet(props: PivotSheetProps) {
+  const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const homeCurrency = bookCurrencyFrom(workspace);
+  if (!homeCurrency) return <div role="alert">{BOOK_CURRENCY_MISSING}</div>;
+  return <CurrencyPivotSheet {...props} homeCurrency={homeCurrency} />;
 }

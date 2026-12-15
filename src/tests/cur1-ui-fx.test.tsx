@@ -2,7 +2,7 @@ import { stubFetch } from './helpers/dom';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import PivotSheet from '../components/ledger/PivotSheet';
 import BudgetManager from '../components/planning/BudgetManager';
 import ProfitAndLossView from '../components/ledger/ProfitAndLossView';
@@ -86,3 +86,19 @@ for (const c of CUR1_CASES) {
     assert.equal(screen.queryByTestId('pl-label-refusal'), null);
   });
 }
+
+
+test('CUR-1d: pivot refuses missing book currency and resumes with the actual currency', async () => {
+  setup(CUR1_CASES[0]);
+  const workspace = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({ workspaces: [{ ...workspace, currency: undefined }] } as never);
+  render(<PivotSheet transactions={useLedgerStore.getState().transactions} />);
+  assert.match(screen.getByRole('alert').textContent!, /Set the workspace currency/);
+  assert.equal(screen.queryByRole('button', { name: 'Pivot CSV' }), null);
+  // Restore the configured currency without remounting the outer component.
+  act(() => useAuthStore.setState({ workspaces: [workspace] }));
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Pivot CSV' })));
+  act(() => useAuthStore.setState({ workspaces: [{ ...workspace, currency: '   ' }] } as never));
+  await waitFor(() => assert.match(screen.getByRole('alert').textContent!, /Set the workspace currency/));
+  assert.equal(screen.queryByRole('button', { name: 'Lines CSV' }), null);
+});
