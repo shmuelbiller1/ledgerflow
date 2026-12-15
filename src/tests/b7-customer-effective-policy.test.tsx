@@ -99,6 +99,11 @@ describe('B7: the billing status endpoint reports the effective policy', { skip:
     // the expired-grant-before-sweep case (review P1/P2): the stored plan is still the mirrored
     // enterprise, but the effective plan the grant state resolves is free. The invite command must
     // hold invitations to the effective plan's seats, and /status must report the same number.
+    // expire every covering grant first: the previous test's active grant still covers this workspace
+    const grantSnap = await db.collection('platformGrants').where('uid', '==', owner).get();
+    for (const doc of grantSnap.docs) {
+      await db.collection('platformGrants').doc(doc.id).update({ status: 'expired', expiresAt: new Date(Date.now() - 60_000).toISOString() });
+    }
     const expiredAt = new Date(Date.now() - 60_000).toISOString();
     await db.collection('platformGrants').doc(`grant_b7_expired_${ws}`).set({
       uid: owner,
