@@ -7391,6 +7391,7 @@
   },
   "comments": {
    "#1316": "item-by-item status, pointer to #1372"
-  }
+  },
+  "pull_request": "#1375 (registry parser fix, overrides, this ledger)"
  }
 }
