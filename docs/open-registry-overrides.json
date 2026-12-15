@@ -2,9 +2,8 @@
   "$comment": "Manual corrections for docs/OPEN.md (never hand-edit OPEN.md itself). Key: '<file>:<sourceId>' or '<sourceId>', or — for findings with no source ID — '<file>:<line>' (their exact location; GitHub checkbox rows use '<file>:<title prefix>'). Values: severity P0-P3 or unrated, owner, status (open|in-progress|needs-owner|needs-verification|parked|decided|duplicate|done), evidence, and duplicateOf. For status 'duplicate', set duplicateOf to '<file>:<line>' of the canonical row (manual merges are never targetless). Severity/status changes here must be evidence-based (checked), never a wording guess. Top-level 'mergeIds' maps a source ID to the exact files that share its identity: rows with the same ID in different files merge only when both files are named here (an ID alone is not an identity — independently numbered queues reuse IDs for unrelated tasks). To let a new file join an existing identity, add its path to that ID's list. Re-run: node scripts/open-registry.mjs",
   "overrides": {
     "GitHub #1322:RC1": {
-      "status": "in-progress",
-      "owner": "PR #1331 author",
-      "evidence": "AI #1 code check 14 Dec on main 4221813d: reconciliationWriteService.ts:332-349 still merges op.data (minus workspaceId/uid) into the entry — a bookkeeper can set status void, re-date, or overwrite metadata (unlinking invoiceId) on a non-certified entry; only line rewrites on linked entries and certified/void entries are refused. Still a real P0. Fix in flight in draft PR #1331 (single allowlist), CI red there."
+      "owner": "AI #1 (reviewed #1358)",
+      "evidence": "Fixed in #1358 (merged 10c6fe6): reconciliationWriteService.ts refuses any updateTransaction field outside the reconcile allowlist (409) and only allows pending/matched→completed, completed→reconciled, and undo with a released line; reconcile-endpoint tests fail on the old code. Source box ticked on #1322."
     },
     "GitHub #1333:P0.1": {
       "status": "in-progress",
@@ -90,6 +89,21 @@
     "docs/coordination/AI-6.md:FLO-15": {
       "status": "in-progress",
       "evidence": "Merged #1352 candidate review: 8 denied, 2 read-tool conversions, 11 preparation candidates; no new admissions. OPEN-1523 remains partial; per-command independent review/admission work is outstanding."
+    },
+    "GitHub #1322:RV1": {
+      "severity": "P1",
+      "status": "open",
+      "evidence": "AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:96 refuses only certified/void, never draft, and :162 posts the reversal as completed — a draft (never counted) gets a live opposite entry, a one-sided GL change."
+    },
+    "GitHub #1322:RV2": {
+      "severity": "P1",
+      "status": "open",
+      "evidence": "AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:187-204 builds the replacement from ...replacement and ...(replacement.metadata), so a caller-sent reversalEventId and document-link metadata are kept on the new entry."
+    },
+    "GitHub #1322:IC1": {
+      "severity": "P1",
+      "status": "open",
+      "evidence": "AI #1 code check 15 Dec on main 4da5744: journalIntercompany.ts:73-74 takes the first account whose role is intercompany or whose name contains \"intercompany\", not one per counterparty; with three companies A→C can post to \"Due From B\"."
     }
   },
   "mergeIds": {
