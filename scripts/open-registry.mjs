@@ -799,7 +799,9 @@ export function buildRegistry({ recheckCode = false } = {}) {
       // — the old verdict may be wrong now that the code is different.
       if (v.codeDrift) {
         it.codeVerdict = 'unclear';
-        it.assessedSeverity = null;
+        // keep the last assessed severity so a stale row never loses how bad it was; the note and
+        // evidence say it must be re-read before anyone relies on it
+        it.assessedSeverity = vd.assessed || null;
         it.verdictEvidence = `${vd.evidence} — VERDICT STALE: ${v.codeDrift}`;
         it.verdictCheckedAt = vd.checkedAt || '';
         it.verdictNote = 'verdict invalidated by code drift — re-read required';
