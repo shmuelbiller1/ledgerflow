@@ -1,5 +1,5 @@
 # LedgerFlow
-
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
 ## License
 
 LedgerFlow is **source-available, not open source**. It is licensed under the [PolyForm Strict License 1.0.0](LICENSE.md), which permits limited noncommercial use but does **not** permit distribution, modifications, or commercial deployment. Commercial use, resale, managed hosting, or other public business offerings require separate written permission from the copyright holder. The public repository is not permission to commercialize LedgerFlow.
@@ -12,7 +12,6 @@ LedgerFlow is double-entry bookkeeping for small businesses and their accountant
 **What works today, with its limits and the tests behind it: [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md).** Where this README says more than that table, the table is right.
 
 ---
-
 ## 🛠 Tech Stack & Environment
 
 - **Runtime:** Node.js `24.x` (`engines` in `package.json`)

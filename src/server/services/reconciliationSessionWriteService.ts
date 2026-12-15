@@ -64,7 +64,10 @@ export async function clearEntriesInTransaction(
   const undo = prepared.undo;
   const refs = transactionIds.map(id => db.collection('transactions').doc(id));
   const snaps = await t.getAll(...refs);
-
+  // Preflight is advisory: a serialized retry can see a newly closed period. The
+  // transaction's own workspace read is the authoritative period and ownership gate.
+  const workspaceSnap = await t.get(db.collection('workspaces').doc(workspaceId));
+  const commitWorkspace = workspaceSnap.data();
   const updates: Array<() => void> = [];
   for (const snap of snaps) {
     if (!snap.exists) throw new ClearEntriesError(404, `Transaction ${snap.id} not found`);
@@ -73,7 +76,7 @@ export async function clearEntriesInTransaction(
       TransactionValidator.validateTransactionState(txData, {
         workspaceId,
         user: { uid: actor.uid, admin: actor.admin },
-        wsData: prepared.workspace as never,
+        wsData: commitWorkspace as never,
       });
     } catch (error) {
       throw new ClearEntriesError(400, error instanceof Error ? error.message : String(error));
@@ -131,11 +134,22 @@ export const updateBankLineInput = z.object({
 export async function updateBankLineInTransaction(
   db: Firestore,
   t: FirebaseTx,
-  input: { workspaceId: string; id: string; data: Record<string, unknown> },
+  input: { workspaceId: string; id: string; data: Record<string, unknown>; uid: string },
 ): Promise<{ id: string; data: Record<string, unknown> }> {
   const validatedData = BankLineUpdateSchema.parse(input.data) as Record<string, unknown>;
   const lineSnap = await t.get(db.collection('bankLines').doc(input.id));
   const stored = lineSnap.data() || {};
+  // Preflight is advisory: a serialized retry can see a moved line or a newly
+  // closed period. Check the authoritative row and workspace before buffering a write.
+  if (!lineSnap.exists || stored.workspaceId !== input.workspaceId) {
+    throw new UpdateBankLineError(404, `Bank line ${input.id} not found in workspace`);
+  }
+  const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  if (!workspace) throw new UpdateBankLineError(404, 'Workspace not found');
+  if (typeof stored.date === 'string' && stored.date) {
+    try { assertPostingOpen(stored.date, workspace as never, input.uid); }
+    catch (error) { throw new UpdateBankLineError(409, error instanceof Error ? error.message : String(error)); }
+  }
   const finalStatus = validatedData.status ?? stored.status;
   const sentId = 'matchedTransactionId' in validatedData;
   const finalMatch = sentId ? validatedData.matchedTransactionId : stored.matchedTransactionId;
@@ -245,6 +259,14 @@ export async function completeReconciliationInTransaction(
   const accMap = new Map([[accountId, accountData]]);
   if (resolveAccountRole(accountData as ChartAccount) !== 'cash') {
     throw new CompleteReconciliationError(400, `Account ${accountId} is not a bank or cash account`);
+  }
+  // The statement closes a period: recheck it against the workspace row read in this
+  // transaction, because a serialized retry may have closed it after preflight.
+  const statementWorkspace = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
+  try {
+    assertPostingOpen(statementDate, statementWorkspace as never, actor.uid);
+  } catch (error) {
+    throw new CompleteReconciliationError(409, error instanceof Error ? error.message : String(error));
   }
   let selectedCents = 0;
   for (let i = 0; i < txSnaps.length; i++) {

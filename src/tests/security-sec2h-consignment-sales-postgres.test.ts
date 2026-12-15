@@ -28,7 +28,12 @@ describePostgresEs256('SEC-2h: consignment sale supplier authority at ledger com
     const tag = randomUUID().slice(0, 8);
     const id = (key: string) => `${f.wsA}_${tag}_${key}`;
     const account = (key: string) => `${f.wsA}_${key}`;
-    await f.db.doc(`workspaces/${f.wsA}`).update({ defaultAccountMappings: { cash: account('cash'), ar: account('ar'), revenue: account('sales'), inventory: account('inventory'), cogs: account('cogs') } });
+    // Other test files share this database and run the real daily job (security-sec13m calls
+    // GET /api/cron/daily), whose book alerts reach every workspace: from the 5th of a month a
+    // workspace with entries gets a "close last month" notification. These books assert that the
+    // command makes no notification, so turn that unrelated, date-driven reminder off for both.
+    await f.db.doc(`workspaces/${f.wsA}`).update({ defaultAccountMappings: { cash: account('cash'), ar: account('ar'), revenue: account('sales'), inventory: account('inventory'), cogs: account('cogs') }, alerts: { closeReminderDay: null } });
+    await f.db.doc(`workspaces/${f.wsB}`).update({ alerts: { closeReminderDay: null } });
     await f.db.doc(`vendors/${id('supplier')}`).create({ workspaceId: f.wsA, name: 'Local consignor' });
     await f.db.doc(`customers/${id('customer')}`).create({ workspaceId: f.wsA, name: 'Local buyer' });
     await f.db.doc(`inventory/${id('item')}`).create({ workspaceId: f.wsA, name: 'Consigned scarf', quantityAtHand: 0, unitCostCents: 0, currency: TEST_CURRENCY });

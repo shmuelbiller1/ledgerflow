@@ -91,6 +91,7 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/aup19-audit-log-ids.test.ts',
   'src/tests/auth-sessions-945.test.ts',
   'src/tests/b6-receipt-follow-up.test.ts',
+  'src/tests/b7-customer-effective-policy.test.tsx',
   'src/tests/helpers/sec13RouteMatrix.ts',
   'src/tests/member-sign-in-facts-945.test.ts',
   // QT1 × #1335 (#1340): boots the live route harness for a revoke/expiry between the middleware read and the save

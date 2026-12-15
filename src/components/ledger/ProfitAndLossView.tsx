@@ -107,9 +107,9 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   // EU-E4: the same scoping every report with a label filter uses (src/lib/reportLabelScope.ts)
   // the workspace's label values, so a name and its aliases are one value here as on the label breakdown chart (Codex on #1170)
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
-  const transactions = useMemo(() => (!labelFilter || !Array.isArray(allTransactions) ? allTransactions : scopeTransactionsToLabel(allTransactions, labelFilter, dimensionNodes || [])), [allTransactions, labelFilter, dimensionNodes]);
-  const accounts = useLedgerStore(s => s.accounts);
   const workspaceCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
+  const transactions = useMemo(() => (!labelFilter || !Array.isArray(allTransactions) ? allTransactions : scopeTransactionsToLabel(allTransactions, labelFilter, dimensionNodes || [], workspaceCurrency)), [allTransactions, labelFilter, dimensionNodes, workspaceCurrency]);
+  const accounts = useLedgerStore(s => s.accounts);
   useLedgerCollections('budgets'); // R-2: "compare to budget"
   const budgets = useLedgerStore(s => s.budgets);
   const [compareTo, setCompareTo] = useState<'previous' | 'budget'>('previous');
@@ -272,7 +272,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         const lines = t.lines || [];
         for (let j = 0; j < lines.length; j++) {
           const l = lines[j];
-          const amt = lineAmount(l, t);
+          const amt = lineAmount(l, t, workspaceCurrency);
           const acc = accountMap.get(l.accountId);
           if (!acc) {
             pl.orphanedLines = pl.orphanedLines || [];
@@ -307,7 +307,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         }
       }
 
-      const totals = calculateNetIncome(transactions, accounts, start, end);
+      const totals = calculateNetIncome(transactions, accounts, start, end, workspaceCurrency);
       pl.grossProfit = totals.grossProfit;
       pl.netIncome = totals.netIncome;
       pl.income.total = totals.income;
@@ -324,7 +324,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
     }
 
     return { data: currentPl, prevData: prevPl };
-  }, [transactions, accounts, dateRange, isComparative, prevRange]);
+  }, [transactions, accounts, dateRange, isComparative, prevRange, workspaceCurrency]);
 
   // on cash basis only the server's figures are shown (never the accrual figures computed here)
   // RCC-1: only an answer computed with the label filter on screen is shown (never the whole company under a label)
