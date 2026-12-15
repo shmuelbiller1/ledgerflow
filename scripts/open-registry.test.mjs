@@ -263,7 +263,7 @@ test('renderOpenMd is deterministic for a fixed date', () => {
   const b = renderOpenMd(registry, '2026-12-13');
   assert.equal(a, b);
   assert.ok(a.startsWith('# OPEN — the one list'));
-  assert.ok(a.includes('| ID | Sev | Owner | Status | Title | Source | Evidence |'));
+  assert.ok(a.includes('| ID | Sev | Owner | Status | Title | Source | Code check | Evidence |'));
   // Rows are single lines (newlines escaped) so the markdown tables stay parseable.
   for (const line of a.split('\n')) {
     if (line.startsWith('| OPEN-')) assert.ok(!/[^\\]\n/.test(line));
@@ -321,7 +321,7 @@ test('lintRegistry rejects a row that lost a column in the open table', () => {
     }
     assert.ok(idx >= 0, 'found an open row to mutate');
     const cells = lines[idx].split(/(?<!\\)\|/);
-    assert.equal(cells.length, 9, 'open rows have 9 cells');
+    assert.equal(cells.length, 10, 'open rows have 10 cells (Code check column included)');
     cells.splice(8, 1); // drop the evidence cell -> 8 cells, which used to pass
     lines[idx] = cells.join('|');
     fs.writeFileSync(path.join(ROOT, 'docs/OPEN.md'), lines.join('\n'));
@@ -582,4 +582,65 @@ test('plain-language findings in established issue-title tables are kept with th
     'descriptive titles are kept verbatim',
   );
   assert.deepEqual(rows.map(r => r.sourceId), ['#342', '#274', '#161', '#160'], 'issue identifiers retained as identity');
+});
+
+test('verdicts attach by identity and every verdicted row carries assessed severity and evidence', () => {
+  // Point-4 rule: a row marked read against the code must say how bad it is and quote what
+  // was read; a fingerprint match alone never produces a verdict.
+  const reg = buildRegistry();
+  const withV = reg.items.filter(i => i.codeVerdict);
+  assert.ok(withV.length >= 200, `expected the read rows to attach, got ${withV.length}`);
+  for (const it of withV) {
+    assert.ok(['still-open', 'fixed', 'unclear'].includes(it.codeVerdict), `${it.openId}: ${it.codeVerdict}`);
+    assert.ok(it.assessedSeverity && /^(P[0-3]|none)$/.test(it.assessedSeverity),
+      `${it.openId} must carry an assessed severity (P0..P3|none), got ${it.assessedSeverity}`);
+    assert.ok(it.verdictEvidence && it.verdictEvidence.length >= 20,
+      `${it.openId} must quote the code it read`);
+    assert.ok(it.verdictCheckedAt, `${it.openId} must say when it was read`);
+  }
+  // Rows with no verdict stay visibly unchecked.
+  const untouched = reg.items.find(i => !i.codeVerdict && i.kind === 'github');
+  assert.ok(untouched, 'some rows have no verdict');
+  assert.equal(untouched.codeVerdict, undefined);
+  // The verdict file is keyed by identity (file:sourceId else file:title), never by line alone.
+  const verdicts = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/open-registry-verdicts.json'), 'utf8'));
+  const sample = withV[0];
+  const key = sample.sourceId ? `${sample.file}:${sample.sourceId}` : `${sample.file}:${sample.title}`;
+  assert.ok(verdicts[key], `verdict file must hold the identity key ${key}`);
+});
+
+test('rendered Code check line reports cited/checked honestly and never prints undefined', () => {
+  const reg = buildRegistry();
+  const md = renderOpenMd(reg, '2026-12-14');
+  const line = md.split('\n').find(l => l.startsWith('**Code check —'));
+  assert.ok(line, 'the summary line exists');
+  assert.ok(!/undefined|NaN/.test(line), `no undefined counts: ${line}`);
+  const cited = reg.items.filter(i =>
+    i.kind !== 'audit-frozen' && !['done', 'duplicate', 'decided'].includes(i.status) && i.filePath);
+  const checked = cited.filter(i => i.codeVerdict);
+  assert.ok(line.includes(`${checked.length} of ${cited.length} open rows that cite code have been read`),
+    `counts must match the registry: ${line}`);
+  assert.ok(checked.length <= cited.length, 'checked never exceeds cited');
+  // Per-item verdict table ships with the same totals in its header.
+  const header = md.split('\n').find(l => l.startsWith('## Code check —'));
+  if (checked.length) assert.ok(header && header.includes(`${checked.length} open rows read`), header);
+});
+
+test('lint enforces the verdict view columns and the assessed-severity gate', () => {
+  const { ok, errors } = lintRegistry();
+  assert.ok(ok, `real-tree lint must pass: ${errors.slice(0, 3).join(' | ')}`);
+  // A verdict row missing its assessed severity is red, not silently shipped.
+  const verdictsPath = path.join(ROOT, 'docs/open-registry-verdicts.json');
+  const orig = fs.readFileSync(verdictsPath, 'utf8');
+  try {
+    const bad = JSON.parse(orig);
+    const firstKey = Object.keys(bad)[0];
+    delete bad[firstKey].assessed;
+    fs.writeFileSync(verdictsPath, JSON.stringify(bad, null, 2) + '\n');
+    const after = lintRegistry();
+    assert.equal(after.ok, false, 'a verdict without an assessed severity must fail lint');
+    assert.ok(after.errors.some(e => /assessed/i.test(e)), after.errors.slice(0, 3).join(' | '));
+  } finally {
+    fs.writeFileSync(verdictsPath, orig);
+  }
 });
