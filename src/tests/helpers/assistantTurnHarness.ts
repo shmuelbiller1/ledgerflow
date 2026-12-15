@@ -87,6 +87,8 @@ export interface AssistantFixture {
   assistantToken: string;
   /** One request on the person's sandbox routes (x-test-uid signs the person in). */
   person(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<CallResult>;
+  /** One raw request against the fixture's server (a full path from the base URL, with explicit headers). */
+  call(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<CallResult>;
   /** One request on the assistant's routes (the sandbox's assistant token). */
   assistantCall(method: string, path: string, body?: unknown): Promise<CallResult>;
   /** The sandbox's assistant turn (`POST /:sandboxId/assistant/turn`) as `uid` (default: the owner). */
