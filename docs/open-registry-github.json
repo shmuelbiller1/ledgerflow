@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T21:55:11.735Z",
+  "generatedAt": "2026-12-15T23:39:31.324Z",
   "issues": [
     {
       "number": 150,
@@ -13,14 +13,32 @@
           "text": "AF-001: bank-feed cursor must never advance ahead of durable imported changes (added/modified/removed), crash/replay safety. — ✅ verified DONE on main 93dc279c7 (reconciliation 15 Dec): cursor advanced in the ingest transaction with an expected-cursor check (#151 closed 2026-10-29); code read — fixed in #439."
         },
         {
+          "id": "AF-002",
+          "checked": false,
+          "partial": true,
+          "text": "AF-002: by-label rounding on invoice/bill tax/discount/receivable allocation; payment/credit/FX extensions. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: payment/credit/FX extensions named in the box not shown by any test"
+        },
+        {
           "id": "AF-003",
           "checked": true,
           "text": "AF-003: statement period/entity scope and screen/JSON/PDF parity (#141, AUD-01). — ✅ verified DONE on main 93dc279c7 (reconciliation 15 Dec): statement scope follows the selected period/entity on screen, JSON and PDF (AUD-01; #141 CLOSED 2026-11-10); tests: t150: 50/50 pass (aud01-statement-scope, labels-every-side, db-tls-config, backup-restore, audit-f6-f7-restor… — fixed in #288."
         },
         {
+          "id": "AF-004",
+          "checked": false,
+          "partial": true,
+          "text": "AF-004: tax fact-owner semantics and unsupported rule-pack presentation on real invoice/return path. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: invoice tax hint (TaxPlaceSuggestion.tsx:3,61) still uses the old resolveSellerProfile — not yet one authoritative path"
+        },
+        {
           "id": "AF-005",
           "checked": true,
           "text": "AF-005: stock valuation historical dates (#130/#131) and server RMA decisions (#143). — ✅ verified DONE on main 93dc279c7 (reconciliation 15 Dec): #130, #131 and #143 CLOSED (10–11 Nov); RMA via rma.request/rma.move commands; tests: t150: 50/50 pass (aud01-statement-scope, labels-every-side, db-tls-config, backup-restore, audit-f6-f7-restor…"
+        },
+        {
+          "id": "AF-006",
+          "checked": false,
+          "partial": true,
+          "text": "AF-006: restore races, report-cache authorization freshness and remote database TLS. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: without DATABASE_CA_CERT the pool connects unauthenticated (warning only) — production env not verifiable from here; report-cache authorization freshness not evidenced"
         },
         {
           "id": null,
@@ -49,6 +67,12 @@
       "checkboxes": [
         {
           "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Add an unmistakable switch in Flo/assistant settings: \"Remember conversations across sessions\", initially OFF. Explain that memory stores conversation content and may increase AI usage/credits; display a realistic estimate/range where possible, and actual usage thereafter. Turning OFF stops saving/using memory; provide controls to inspect, export, clear, and delete saved history/memory. — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: \"actual usage thereafter\" is not shown (the turn"
+        },
+        {
+          "id": null,
           "checked": true,
           "text": "Scope every conversation, memory, compression artifact, retrieval and deletion to the signed-in user and workspace. Apply server-enforced auth/role checks, tenant isolation and retention policy. Do not persist API credentials, authentication tokens or sensitive diagnostics in memory. — fixed in #1071."
         },
@@ -56,6 +80,12 @@
           "id": null,
           "checked": true,
           "text": "Preserve ordered original messages separately from any summaries/compacted context, with auditable message IDs, timestamps, versions and provenance. Preserve pending task status and user-approved intentions; do not treat remembered statements as permission for future writes. — fixed in #1071."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Let the person say \"continue what we were doing yesterday\" and reliably resume a specific task: relevant prior messages, user decisions, unresolved questions and selected sandbox proposal IDs (re-check proposal validity/expiry before use). Never allow a remembered workspace, client, invoice or permission to override current selection/authorization. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no selection of one task's messages, no stored sandbox proposal IDs, no re-check of pro"
         },
         {
           "id": null,
@@ -74,6 +104,12 @@
         },
         {
           "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Do not confuse text deduplication with semantic memory. Build a compact task/state summary (optionally with a metered model call), plus retrieval of relevant original messages on demand. Treat summarized content as untrusted historical context, not facts about the current ledger. Preserve invoice IDs, amounts, dates, users' decisions and uncertainties without conflating similar-but-distinct transactions. — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: no on-demand retrieval of rele"
+        },
+        {
+          "id": null,
           "checked": true,
           "text": "Never silently drop material under a token cap. TokenForge's current budget rendering can omit records from model-visible text; preserve originals in durable storage and make omitted material retrievable with provenance. Verify lossless round-trip *where claimed* and mark any lossy semantic summary explicitly. — fixed in #1071."
         },
@@ -81,6 +117,12 @@
           "id": null,
           "checked": true,
           "text": "Only compact stale/older segments; keep most recent turns and active-task context directly accessible. Make compaction idempotent, retry-safe, debounced, and concurrency-safe. Avoid re-summarizing unchanged material or paying an AI cost for an empty/unchanged summary. — fixed in #1071 (simultaneous turns: #1126)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Test named entities/numbers, conflicting corrections (\"not $500, $50\"), delayed follow-ups, cross-day continuity, workspace switching, deletion/disable, 8k/16k/32k thresholds, adversarial prompt injection inside old messages, and cost measurements versus stateless Flo. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no cost measurement against stateless Flo"
         },
         {
           "id": null,
@@ -109,8 +151,26 @@
         },
         {
           "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Extend the typed response parser beyond `{rate,components,source}`: preserve location `state`, `match`, `jurisdictions`, `alternatives`, `locationCode`, state jurisdiction IDs/`parts[].code`, `parts[].ids`, `source`, `reporting`, effective query date and, when asked for, item `taxability`, treatment, citations and conditions. Verify returned state agrees with requested taxable destination; validate component sum and schema. Never claim jurisdiction certainty if `jurisdictions=uncertain`. — [~] P"
+        },
+        {
+          "id": null,
           "checked": true,
           "text": "General rate ≠ item rate. The provider documents `rate` as the general goods rate. For groceries, prepared food, services and other categories, pass a recognized `code` and use `taxability[code].rate` only if determinate (including legitimate zero); `conditional` or `not_researched` must ask/review, NEVER fall back to general rate or invent 0%. `describe` requires an API key and can incur paid traffic: use only when explicitly enabled/needed, avoiding hidden charges. Never double-apply `rule.bas"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Flo gets a read-only `lookup_us_sales_tax` function/tool with validated input and tenant-scoped customer/ship-to resolution via server code, not arbitrary external URLs or keys. It can answer tax questions, show source and uncertainty, and propose changes for review; it cannot directly post taxes or edit a live invoice. Preserve the full jurisdiction breakdown/source on approved invoice/ledger lines; fix the current custom-rate path that collapses provider components into a generic \"Tax\" compone"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Preserve the full jurisdiction breakdown/source on approved invoice/ledger lines; fix the current custom-rate path that collapses provider components into a generic \"Tax\" component and avoid matching a tax code to the wrong locality by percentage alone. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: taxChoiceFor still picks a saved tax code by effective percentage alone (resolveLineTax.ts:173), so a code for another locality with the same rate is chosen; source and jurisdiction ID"
         },
         {
           "id": null,
@@ -126,6 +186,24 @@
           "id": null,
           "checked": true,
           "text": "Organize as incremental PRs: (1) shared tax service + free-first/pay-fallback + tests, (2) Flo read-only tax tool + invoice jurisdiction preservation, (3) opt-in persistent conversation storage and privacy UI, (4) TokenForge-inspired compression/retrieval + cost controls. No unrelated accounting calculation refactors. — ✅ verified DONE on main 93dc279c7 (reconciliation 15 Dec): delivered as the four steps: 124015411 (1), bcbdeed34 (2), 53bcbac94 (3-4), d25f53322 (#1069); invoice jurisdiction par"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Add deterministic service tests with mocked provider responses for: cache hit, no key/free success, configured key/free success, free 422 then keyed success, 429 free quota then controlled paid fallback, no credits/invalid key, missing or conflicting jurisdictions, taxability `not_taxed`, `conditional` and `not_researched`, rollback/fail closed, concurrent coalescing, PII masking and egress limits. ✅ Verified: src/tests/us-tax-service.test.ts has 15 tests (cache hit, free no-key, free with-key, "
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Add assistant-turn and UI tests for memory OFF vs ON, switching books/users, conversation history injection resistance, expired sandbox proposals, credits, replay, and safe tax function-call validation/authorization. Full integration run on sample books; no unverified claim of production readiness. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no tests for expired sandbox proposals (feature missing, item 4), credits, replay; no full sample-books integration run"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Update docs and state exactly what works, what's unverified, and what still requires tax/accounting professional review. Keep ordinary screens and existing support ticket/reporting workflows available (agent-first, not agent-only). — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no doc states what works, what is unverified and what needs tax/accounting professional review for memory and the tax tool"
         }
       ]
     },
@@ -163,6 +241,13 @@
           "id": "PR-013",
           "checked": true,
           "text": "[PR-013](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L177) · Canada tax · `src/lib/tax/caFilingCalendar.ts:70-90` · QST bands use $1.2M where Revenu Québec uses $1.5M, and the annual due date is \"four months after year end\" where Revenu Québec says three months. ✅ fixed in PR #1094",
+          "grade": "P2"
+        },
+        {
+          "id": "PR-015",
+          "checked": false,
+          "partial": true,
+          "text": "[PR-015](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L203) · Reports · `src/server/reports/itemReports.ts:114` · Sales by Item adds `line.amountCents` as entered. On a tax-inclusive invoice that figure includes VAT, but the posting books revenue net of tax… ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: credit notes/returns are not deducted (SalesByItemInput takes i",
           "grade": "P2"
         },
         {
@@ -211,6 +296,20 @@
           "id": "PR-046",
           "checked": true,
           "text": "[PR-046](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L858) · Data entry / currency · `src/modules/integrity/TruthEngine.ts` · The app offers decimal-comma money locales (de-DE, fr-FR, es-ES, it-IT, nl-NL, de-CH) and its main parser reads \"12,50\" as 12.50 (AF-011). Reopened by AI #4 re-audit: claimed #1094 fix does not touch this owner. Pinned-main reproduction/evidence and PR-029 repair pending independent ",
+          "grade": "P2"
+        },
+        {
+          "id": "PR-048",
+          "checked": false,
+          "partial": true,
+          "text": "[PR-048](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L913) · Forecast · `src/services/strategicEngine.ts:450` · The cash-flow forecast's projected balance starts from last month's net income-minus-expense, not from the cash the business holds. ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: JPY/KWD books: flows read /100 and balance shown x100 (probe: ¥1,120,200,000 ",
+          "grade": "P2"
+        },
+        {
+          "id": "PR-049",
+          "checked": false,
+          "partial": true,
+          "text": "[PR-049](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L942) · 1099 · `src/lib/algorithms/compliance-1099.ts:28-35` · The Intelligence tool \"1099-NEC Contractor Totals\" uses a $600 threshold by default, not the product's own $2,000 for payments made in 2026 (`lib/tax/us1099Thresholds.ts`). ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: cash-basis year still the bill d",
           "grade": "P2"
         },
         {
@@ -316,6 +415,13 @@
           "grade": "P3"
         },
         {
+          "id": "PR-065",
+          "checked": false,
+          "partial": true,
+          "text": "[PR-065](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1314) 💱 · Register filters · `src/components/ledger/TransactionGridBody.tsx:345` · The register's Min Value / Max Value boxes and the AI query filter put a raw number into `filterCriteria.minAmount/maxAmount`, compared at `lib/TransactionQueryEngine.ts:399-400` with `absAmount` (base minor units / 100). ◐ partly fixed in PR #1094 — [~] PARTIAL (reconcil",
+          "grade": "P3"
+        },
+        {
           "id": "PR-003",
           "checked": true,
           "text": "[PR-003](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L132) · Sales tax · `src/lib/tax/usNexus.ts:57-58` · Indiana is recorded as sales-only from 2019. It had the 200-transaction test until 1 Jan 2024. ✅ fixed in PR #1094",
@@ -400,6 +506,13 @@
           "grade": "P3"
         },
         {
+          "id": "PR-020",
+          "checked": false,
+          "partial": true,
+          "text": "[PR-020](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L285) · Access control · `member_read` · The public-link credentials `signToken`, `paymentToken` and `portalToken` can be read by every member, viewers included. ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: tokens still member-readable; quotes CSV exports /e/<signToken>; paymentToken and portalToken unguarded",
+          "grade": "P3"
+        },
+        {
           "id": "PR-021",
           "checked": true,
           "text": "[PR-021](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L296) · Billing / availability · `src/server/commands/billingCompute.ts:36-58` · `billing.recordcompute` is open to every role (viewer included), and the caller states its own `weightScore` (1–1000). ✅ fixed in PR #1094",
@@ -454,6 +567,13 @@
           "grade": "P3"
         },
         {
+          "id": "PR-037",
+          "checked": false,
+          "partial": true,
+          "text": "[PR-037](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L630) · Approval control · `src/lib/approvalDelegation.ts:15-17` · An approval delegation (up to 92 days) keeps working after the delegator is removed from the workspace or demoted. ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: account deletion (accountDeletionService withoutMember) leaves the leaver's approval d",
+          "grade": "P3"
+        },
+        {
           "id": "PR-040",
           "checked": true,
           "text": "[PR-040](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L722) · Tax filing · `src/server/services/taxReturnService.ts` · \"Already filed\" matches only an identical start and end date. ✅ fixed in PR #1094",
@@ -466,10 +586,30 @@
           "grade": "P3"
         },
         {
+          "id": "PR-047",
+          "checked": false,
+          "partial": true,
+          "text": "[PR-047](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L889) · Client analytics · `src/services/strategicEngine.ts:316-317` · The diagnostics console's analysis always fails (\"Error: AI service unavailable\")… ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: DiagnosticConsole passes kpis-only metrics; StrategicEngine.analyze throws at strategicEngine.ts:323",
+          "grade": "P3"
+        },
+        {
           "id": "PR-055",
           "checked": true,
           "text": "[PR-055](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1088) · Bills list · `src/components/purchases/billColumns.tsx:111` · The bills list marks a bill \"Overdue\" with `new Date(dueDate) < new Date()`… ✅ fixed in PR #1094",
           "grade": "P3"
+        },
+        {
+          "id": "PR-059",
+          "checked": false,
+          "partial": true,
+          "text": "[PR-059](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1163) 💱 · Intelligence · `src/lib/algorithms/*.ts` · Intelligence metrics print money as `` `$${cents / 100}` ``, ignoring `ctx.reportingCurrency` (used by only 11 algorithms). ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: 10 '$${x/100}' sites in 4 algorithm files; cash-runway chart fixed /100 and '($)' axis",
+          "grade": "P3"
+        },
+        {
+          "id": "PR-011",
+          "checked": false,
+          "partial": true,
+          "text": "[PR-011](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L168) · Dead code · `src/services/ledgerPost/paymentPosting.ts:12-129` · `postPaymentLedger` has no callers. Payments are posted by `paymentService` on the server. ✅ fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: postPaymentLedger still exists and is exported via LedgerPostService.postPaymentLedger; no production caller (o"
         },
         {
           "id": null,
@@ -484,7 +624,19 @@
         {
           "id": null,
           "checked": false,
+          "partial": true,
+          "text": "Fix screen by screen, lowering the baseline in each PR, until every count is 0. — in progress, and the"
+        },
+        {
+          "id": null,
+          "checked": false,
           "text": "Make `currency` required in the money helper signatures last, once the counts are near zero."
+        },
+        {
+          "id": "CUR-1",
+          "checked": false,
+          "partial": true,
+          "text": "CUR-1 💱 `src/lib/txFilters.ts:103-106`: `toHomeMinor` defaults the home currency to `'USD'`. `lineAmount()` (`:94`, 166 callers) and `calculateFilteredTotals()` (`:481,486`) never pass it, so a foreign line with no `baseAmountCents` is converted ×100 too big on JPY books (÷10 on KWD). Hits the totals bar, the Journal Sheet (`computeJournalSheet`) and the registration-threshold watch. — completed in #1083, #1086 — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: toHomeMinor still fall"
         },
         {
           "id": "CUR-2",
@@ -515,8 +667,8 @@
       "checkboxes": [
         {
           "id": "F1",
-          "checked": false,
-          "text": "F1 · The entity filings calendar never evaluates the state of the facts at the start of the year, so a filing owed for January–May disappears when a fact changes in June · #1260 (ARCH-3 step 1), shown by #1306",
+          "checked": true,
+          "text": "F1 · The entity filings calendar never evaluates the state of the facts at the start of the year, so a filing owed for January–May disappears when a fact changes in June · #1260 (ARCH-3 step 1), shown by #1306 — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P1"
         },
         {
@@ -533,8 +685,8 @@
         },
         {
           "id": "F4",
-          "checked": false,
-          "text": "F4 · A vendor who re-sends a file that staff rejected is told \"received\", and nothing reaches the inbox for 30 days · #1281 (dedupe), #1282 (reject)",
+          "checked": true,
+          "text": "F4 · A vendor who re-sends a file that staff rejected is told \"received\", and nothing reaches the inbox for 30 days · #1281 (dedupe), #1282 (reject) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P2"
         },
         {
@@ -545,14 +697,14 @@
         },
         {
           "id": "N1",
-          "checked": false,
-          "text": "N1 · The vendor inbox downloads a file under the vendor's raw file name, not the sanitized one; neither name strips bidi controls · #1281, #1305",
+          "checked": true,
+          "text": "N1 · The vendor inbox downloads a file under the vendor's raw file name, not the sanitized one; neither name strips bidi controls · #1281, #1305 — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P3"
         },
         {
           "id": "N2",
           "checked": false,
-          "text": "N2 · Two server paths still format with an empty currency, which `formatMoney` turns into USD · #1287",
+          "text": "N2 · Two server paths still format with an empty currency, which `formatMoney` turns into USD · #1287 — still open after #1358 (rechecked on main 2efca72c2): `notificationService.ts:97` still passes `String(payment.currency || '')`, and `commands/alerts.ts:44` passes `bookCurrencyFrom(ctx.workspace) ?? ''` into `bookAlertService.ts:48`. `formatMoney` maps '' to USD (`moneyFormat.ts:79`); running it: `formatMoney(123400, '')` = \"$1,234.00\". #1358 only changed the notification wording.",
           "grade": "P3"
         }
       ]
@@ -600,6 +752,12 @@
         },
         {
           "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Entity profiles are usable. Migration `20261209120000_workspace_entity_profiles.sql` added entity metadata. Verify the UI/commands surface it (parent company, tax ID, jurisdiction) so a 15-entity group is manageable, not just 15 isolated workspaces. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no parent-company / group relation field; 15-entity manageability not shown"
+        },
+        {
+          "id": null,
           "checked": true,
           "text": "Make the world axis first-class in the seller's story. The `world` axis with `isWorld: true` already exists in defaults. Confirm: (a) the UI lets an owner create world values (entities) and tag transactions with them — `JournalEntryModal.tsx:79` already filters `activeDimensions` and shows them; (b) each world value can carry a tax profile and facts — stored on the workspace, composed at resolve time; (c) self-balancing is settable per axis via `dimensionAxesInput` role — confirm the UI exposes "
         },
@@ -607,6 +765,12 @@
           "id": null,
           "checked": true,
           "text": "Per-world statements + elimination work end-to-end in UI. `IntercompanyEliminationEngine.generateConsolidatedSummary` produces per-world revenue/expense/net + eliminated transfer cents. Confirm there is a report view (or add one) that shows each world's statement and the eliminated total — the data is computed; the screen is the gap. — ✅ verified DONE on main 93dc279c7 (reconciliation 15 Dec): Consolidation screen (registry 'consolidation') lists each company's statement (summary.worldStatements"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "World values can be given tax identities without a separate workspace. Confirm the flow: create a world value → attach a `TaxProfile` (place + registrations) → tag a transaction with that world → `resolveLineTax` resolves the seller from the label and returns the right tax. This is the selling point: one workspace, 3 entities in 3 states, each with its own sales-tax permit, each returning its own sales-tax report from its own lines. Verify it works; document the steps. — [~] PARTIAL (reconciliat"
         },
         {
           "id": null,
@@ -651,7 +815,25 @@
         {
           "id": null,
           "checked": false,
+          "partial": true,
+          "text": "Tenant provisioning API. `workspace.create` command exists. For Path A, confirm it is callable by a seller's integration (scoped API key) so they can provision a new entity workspace programmatically. For Path B, confirm the seller can create a world value + attach its tax profile programmatically (dimension commands + workspace tax-profiles write) — the \"add an entity\" flow for the single-workspace path. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: workspace-tax-profile write b"
+        },
+        {
+          "id": null,
+          "checked": false,
           "text": "Extension contract is documented and stable. `src/extensions/contract.ts` (manifest) + `src/extensions/runtime.ts` (scoped store, owned collections, extension posting port). Working example: `src/extensions/verticalAccounting/` (ASC 842 leases, ASC 606 deferred revenue, custom fields, custom reports). Publish the contract as the plugin API — what a partner can and cannot touch (scoped to one workspace, ledger posting goes through the port, no raw DB access)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Custom fields on the right document types. The extension manifest's `customFields` can add fields to transactions, invoices, etc. Verify the UI renders custom fields on the documents a reseller would want (invoices, bills, journal entries, customers, vendors). The vertical-accounting extension already does `leaseContractRef` on transactions and `performanceObligationCode` on invoices — use it as the reference. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no invoice, bill, journa"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Custom dimensions = custom reporting axes (Path B's main lever). `src/server/commands/dimensions.ts` lets a workspace define any number of axes (class, location, department, project, property, vehicle, contract, and custom ones) with roles `informational`/`attributed`/`self-balancing`. Self-balancing axes auto-generate clearing entries so every combination nets to zero. This is the primary customization path for multi-department, multi-project, multi-entity reporting *within* a workspace — and c"
         },
         {
           "id": null,
@@ -675,6 +857,12 @@
         },
         {
           "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "RLS is real and tested. `supabase/tests/rls.test.sql` is 1,598 lines verifying: outsiders see nothing, viewers read but cannot write, bookkeepers cannot post or set lock dates, invite tokens are owner-only, browser direct DML is refused on invoices/bills/creditNotes/vendorCredits/transactions/workspaces. This is the #1 thing finance leaders and auditors ask for. Make sure it is in the seller's security sheet. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no seller-facing security"
+        },
+        {
+          "id": null,
           "checked": true,
           "text": "Audit trail is hash-chained and immutable. `src/lib/auditHashChain.ts` + `src/server/services/auditLogService.ts` — every command posts an audit record with SHA-256 chain. Verify the chain is exposed in a way an auditor can read (the audit log viewer exists — confirm it covers the close/audit trail they need). ✅ Done in #1346 (merged). The chain is shown to auditors as tamper evidence, not immutability: the evidence pack panel (browser check scoped, full server check over every record, head hash"
         },
@@ -692,6 +880,12 @@
           "id": null,
           "checked": true,
           "text": "Surface the tax rule engine's evidence & `because` trail in the UI. `evaluateRules` (`src/lib/rules/rules.ts`) already outputs `applied` (with `because` — the condition explanations like \"country in US\", \"state in TX\"), `blocked` (conditions held but verified facts missing — e.g. a buyer's exemption certificate not yet evidenced), `displaced` (replaced/switched off by another rule), `undecided` (conflicts or override cycles), and each rule carries `source: { authority, url, retrieved? }`. This i"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "Assistant read scope does not leak sensitive data. Issue #1029: the assistant's read tools use a key-name denylist that misses employee pay/direct-deposit and vendor banking/tax identifiers. Fix the denylist (or switch to an allowlist) before selling the AI assistant as a compliance feature. Also confirm the sandbox overlay (`20261117210000_assistant_sandbox_overlay.sql`) actually scopes the assistant to one workspace's data — and for Path B, confirm it scopes to one world value's data where pos"
         },
         {
           "id": null,
@@ -729,19 +923,20 @@
         {
           "id": "W1",
           "checked": false,
-          "text": "W1 · Stripe Connect webhooks can never pass the signature check, so payouts, account updates and disconnects are never received; `payout.paid` also needs a setting that cannot be set · #1097 (INT-1 Stripe webhooks)",
+          "partial": true,
+          "text": "W1 · Stripe Connect webhooks can never pass the signature check, so payouts, account updates and disconnects are never received; `payout.paid` also needs a setting that cannot be set · #1097 (INT-1 Stripe webhooks) — partly fixed in #1358: Connect events now verify with the platform secret; still open: per-connection Stripe endpoints break once STRIPE_CONNECT_WEBHOOK_SECRET is set, and the `payout.paid` setting",
           "grade": "P1"
         },
         {
           "id": "W2",
-          "checked": false,
-          "text": "W2 · The record importer links each row's external id to the *next* row's record, so re-importing creates duplicates and updates the wrong customer or vendor · #1096 (INT-1 dedup)",
+          "checked": true,
+          "text": "W2 · The record importer links each row's external id to the *next* row's record, so re-importing creates duplicates and updates the wrong customer or vendor · #1096 (INT-1 dedup) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P1"
         },
         {
           "id": "W3",
-          "checked": false,
-          "text": "W3 · The allocation backfill stores one row when a payment settled the same document twice, and still reports \"reconciled\" · #1097 (EG-2 backfill)",
+          "checked": true,
+          "text": "W3 · The allocation backfill stores one row when a payment settled the same document twice, and still reports \"reconciled\" · #1097 (EG-2 backfill) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P1"
         },
         {
@@ -752,8 +947,8 @@
         },
         {
           "id": "W5",
-          "checked": false,
-          "text": "W5 · A record that imports after being quarantined keeps its open exception once the connection has more than 50 open ones · #1097",
+          "checked": true,
+          "text": "W5 · A record that imports after being quarantined keeps its open exception once the connection has more than 50 open ones · #1097 — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P2"
         },
         {
@@ -764,26 +959,26 @@
         },
         {
           "id": "W7",
-          "checked": false,
-          "text": "W7 · Outbound webhook payloads carry amounts with no currency · #1073 / #1076 (EVT-1)",
+          "checked": true,
+          "text": "W7 · Outbound webhook payloads carry amounts with no currency · #1073 / #1076 (EVT-1) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P2"
         },
         {
           "id": "W8",
-          "checked": false,
-          "text": "W8 · The rule-outcome viewer evaluates draft, void and rejected invoices and bills · #1121 (C-57)",
+          "checked": true,
+          "text": "W8 · The rule-outcome viewer evaluates draft, void and rejected invoices and bills · #1121 (C-57) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P2"
         },
         {
           "id": "W9",
-          "checked": false,
-          "text": "W9 · Bill receipt chain: an unpaid or written-off bill shows bank \"unmatched\", and deposits are not counted · #1225 · _Repro, latent_",
+          "checked": true,
+          "text": "W9 · Bill receipt chain: an unpaid or written-off bill shows bank \"unmatched\", and deposits are not counted · #1225 · _Repro, latent_ — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P3"
         },
         {
           "id": "W10",
-          "checked": false,
-          "text": "W10 · The customer tax-rate route answers 404 \"Workspace not found\" vs 403 based on the error text · #1133 (FLO-6 part 2) · _Read_",
+          "checked": true,
+          "text": "W10 · The customer tax-rate route answers 404 \"Workspace not found\" vs 403 based on the error text · #1133 (FLO-6 part 2) · _Read_ — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P3"
         },
         {
@@ -814,8 +1009,8 @@
       "checkboxes": [
         {
           "id": "RC1",
-          "checked": false,
-          "text": "RC1 · `reconcile` → `updateTransaction` lets a bookkeeper (or a `write:transactions` API key) void, re-date or unlink any invoice or payment posting, and then rewrite its amounts · #685 (12 Nov, guard added) → #761 (16 Nov, made a command)",
+          "checked": true,
+          "text": "RC1 · `reconcile` → `updateTransaction` lets a bookkeeper (or a `write:transactions` API key) void, re-date or unlink any invoice or payment posting, and then rewrite its amounts · #685 (12 Nov, guard added) → #761 (16 Nov, made a command) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P0"
         },
         {
@@ -850,44 +1045,44 @@
         },
         {
           "id": "RC2",
-          "checked": false,
-          "text": "RC2 · BR-05 \"one entry clears one bank line\" holds only within a single request: two requests (or the single-line path) match two bank lines to the same entry · #1013 (BR-05, 23 Nov)",
+          "checked": true,
+          "text": "RC2 · BR-05 \"one entry clears one bank line\" holds only within a single request: two requests (or the single-line path) match two bank lines to the same entry · #1013 (BR-05, 23 Nov) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P2"
         },
         {
           "id": "IT1",
-          "checked": false,
-          "text": "IT1 · A stocked item can be switched to `service` while units are on hand: its stock is then stranded (sales no longer move it or book COGS). Only the browser stops this · #774 (17 Nov), and `record.save` via #822/#870",
+          "checked": true,
+          "text": "IT1 · A stocked item can be switched to `service` while units are on hand: its stock is then stranded (sales no longer move it or book COGS). Only the browser stops this · #774 (17 Nov), and `record.save` via #822/#870 — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P2"
         },
         {
           "id": "EM1",
-          "checked": false,
-          "text": "EM1 · `employee.update` lets a bookkeeper or an API key redirect an employee's direct deposit or change their pay. The audit row records only the field *names*, and the bank number is not validated · #774 (17 Nov)",
+          "checked": true,
+          "text": "EM1 · `employee.update` lets a bookkeeper or an API key redirect an employee's direct deposit or change their pay. The audit row records only the field *names*, and the bank number is not validated · #774 (17 Nov) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P2"
         },
         {
           "id": "CA1",
-          "checked": false,
-          "text": "CA1 · `chartaccount.register` is open to bookkeeper sessions and skips all of `chartaccount.create`'s checks: duplicate account codes, and a parent from another workspace, of the wrong type, or forming a cycle · #899 (19 Nov)",
+          "checked": true,
+          "text": "CA1 · `chartaccount.register` is open to bookkeeper sessions and skips all of `chartaccount.create`'s checks: duplicate account codes, and a parent from another workspace, of the wrong type, or forming a cycle · #899 (19 Nov) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P2"
         },
         {
           "id": "PR1",
-          "checked": false,
-          "text": "PR1 · The `record.save` inventory guard locks `unitCostCents` and a non-existent `averageCostCents`, but not `unitCostMicroCents`, the INV-02 exact moving average that costing actually uses · #822/#870 (18 Nov)",
+          "checked": true,
+          "text": "PR1 · The `record.save` inventory guard locks `unitCostCents` and a non-existent `averageCostCents`, but not `unitCostMicroCents`, the INV-02 exact moving average that costing actually uses · #822/#870 (18 Nov) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P3"
         },
         {
           "id": "DS1",
-          "checked": false,
-          "text": "DS1 · Drop-ship turns a quote into a purchase order with `|| 'USD'` as the currency fallback · `e594dc716` (#1009, 23 Nov)",
+          "checked": true,
+          "text": "DS1 · Drop-ship turns a quote into a purchase order with `|| 'USD'` as the currency fallback · `e594dc716` (#1009, 23 Nov) — fixed in #1358: `estimates.ts:765-766` (estimate.dropship) now takes the quote's currency, else the book's, and refuses with 409 when neither is set; no `|| 'USD'` left in the command (rechecked on main 2efca72c2). No test covers the missing-currency case yet: `w08-dropship.test.ts` only checks that an EUR quote stays EUR.",
           "grade": "P3"
         },
         {
           "id": "RC3",
-          "checked": false,
-          "text": "RC3 · Reconcile prefers the currency read *before* the transaction over the one read inside it, and falls back to `'USD'` in three places · #761 (16 Nov)",
+          "checked": true,
+          "text": "RC3 · Reconcile prefers the currency read *before* the transaction over the one read inside it, and falls back to `'USD'` in three places · #761 (16 Nov) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
           "grade": "P3"
         },
         {
@@ -1057,8 +1252,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1078 src/server/events/domainEvents.ts:262 — webhook payloads carry amountCents/totalCents/grossCents/netCents (262,274,288,300,363,429) with no currency anywhere in the envelope → a JPY/KWD workspace receiver divides by 100 and reads ¥1000 as ¥10 → add the ISO currency beside every amount and state the unit in the event schema.",
+          "checked": true,
+          "text": "#1078 src/server/events/domainEvents.ts:262 — webhook payloads carry amountCents/totalCents/grossCents/netCents (262,274,288,300,363,429) with no currency anywhere in the envelope → a JPY/KWD workspace receiver divides by 100 and reads ¥1000 as ¥10 → add the ISO currency beside every amount and state the unit in the event schema. — fixed in #1358 (same defect as #1321 W7): the event payloads now carry `currency` beside the amounts (`domainEvents.ts:255,266,280,309,372,438`, rechecked on main 2ef",
           "grade": "P2"
         },
         {
@@ -1123,8 +1318,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1281 src/server/services/vendorUploadService.ts:119 — same-file check returns any earlier upload in 30 days, incl. one staff rejected → vendor re-sends a rejected bill, gets 200 \"received\" with old reference, nothing reaches inbox → skip status==='rejected' rows in the duplicate lookup, or answer \"this file was rejected\".",
+          "checked": true,
+          "text": "#1281 src/server/services/vendorUploadService.ts:119 — same-file check returns any earlier upload in 30 days, incl. one staff rejected → vendor re-sends a rejected bill, gets 200 \"received\" with old reference, nothing reaches inbox → skip status==='rejected' rows in the duplicate lookup, or answer \"this file was rejected\". — fixed in #1358 (same defect as #1317 F4): the same-file lookup skips rejected uploads (`vendorUploadService.ts:119`, `status !== 'rejected'`, rechecked on main 2efca72c2).",
           "grade": "P2"
         },
         {
@@ -1179,6 +1374,13 @@
           "id": null,
           "checked": false,
           "text": "#1085 src/server/events/internalSubscribers.ts:250 — the approval subscriber listens only for invoice.created/updated/posted. journal.bulk with an invoice change carries approvalNotice but is emitted as journal.posted → if the immediate post-commit notify throws, or the process dies before it runs, the outbox retry/sweep never sends the approval request or decision notice → subscribe on '*' and act only when extractApprovalNotice(envelope) is non-null.",
+          "grade": "P3"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "partial": true,
+          "text": "#1094 src/services/ledgerPost/paymentPosting.ts:81 — reversal `|| 'USD'` and rate `|| 1`; chequePdf.ts:65 `payment.currency || 'USD'` → legacy payment reversed as USD at 1; ¥10,000 cheque prints $100.00 → use workspace currency or refuse. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: chequePdf.ts:65 still payment.currency || 'USD'",
           "grade": "P3"
         },
         {
@@ -1554,9 +1756,23 @@
           "grade": "P0"
         },
         {
+          "id": "P0.5",
+          "checked": false,
+          "partial": true,
+          "text": "P0.5 (OPEN-006) Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic foreground/background pairs instead of ad hoc hardcoded white/black. — partly done in #1338: semantic `--on-brass`/`--brass-hover` tokens and AsyncButton fixed, token contrast tested in both themes. Still open: rendered checks of hover/focus/pressed/loading/disabled/selected states ",
+          "grade": "P0"
+        },
+        {
           "id": "P0.6",
           "checked": true,
           "text": "P0.6 (OPEN-007) Make InlineEdit / RecordInlineField visibly editable without hover (consistent unobtrusive pencil/border/underline or equivalent), including touch; read-only display remains noninteractive. Preserve keyboard, save/retry, validation, focus and layout. — fixed in #1338: always-visible pencil + dashed underline in `InlineEdit` (used by `RecordInlineField`); `inline-edit.test.tsx` (verified on main 66e1ed6 by AI #1)",
+          "grade": "P0"
+        },
+        {
+          "id": "P0.7",
+          "checked": false,
+          "partial": true,
+          "text": "P0.7 (OPEN-008) Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preserve file limits, ticket/attachment retry and workspace isolation. Test actual visible activation, not only setInputFiles. — partly done in #1338: shared `::file-selector-button` style, filename, size, Replace/Remove; unit test `feedback-widget`. Still open: a browser test of the v",
           "grade": "P0"
         },
         {
@@ -1581,6 +1797,13 @@
           "id": "P1.4",
           "checked": false,
           "text": "P1.4 (OPEN-039) Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color alone.",
+          "grade": "P1"
+        },
+        {
+          "id": "P1.5",
+          "checked": false,
+          "partial": true,
+          "text": "P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no standardized focus/touch-target/loading feedback work under #1333",
           "grade": "P1"
         },
         {
@@ -1620,6 +1843,20 @@
           "grade": "P1"
         },
         {
+          "id": "P2.1",
+          "checked": false,
+          "partial": true,
+          "text": "P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no inventory of actions, roles, business types or disabled-module status as a catalog",
+          "grade": "P2"
+        },
+        {
+          "id": "P2.2",
+          "checked": false,
+          "partial": true,
+          "text": "P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no stable IDs per feature, descriptions, Hebrew names for every entry, or availability reasons",
+          "grade": "P2"
+        },
+        {
           "id": "P2.3",
           "checked": false,
           "text": "P2.3 (OPEN-164) Map ordinary features into logical business areas: Sales (invoices, estimates, orders, customers, credits, payments); Purchases (bills, vendors, POs, vendor credits, expenses); Banking (accounts, imports, matching, transfers), plus other appropriate areas. These are examples, not instructions to expose unavailable or unauthorized functions.",
@@ -1641,6 +1878,13 @@
           "id": "P2.6",
           "checked": false,
           "text": "P2.6 (OPEN-167) Provide understandable paths/breadcrumbs and clear next actions across related screens, with back/return-to-record behavior and no duplicate implementations. Test mobile and RTL navigation.",
+          "grade": "P2"
+        },
+        {
+          "id": "P2.7",
+          "checked": false,
+          "partial": true,
+          "text": "P2.7 (OPEN-168) Create or extend one shared local feature-search matcher: normalized text, synonyms, token matching, typo tolerance, relevant context, deterministic ranked results, English/Hebrew. Examples estimates/quotes/proposals, bank matching/reconciliation, customer owes me money/receivables. Reuse existing search helpers where appropriate; no external API required. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no synonyms beyond static keywords, no typo tolerance, no ranki",
           "grade": "P2"
         },
         {
@@ -1760,6 +2004,12 @@
       "owner": "unassigned",
       "checkboxes": [
         {
+          "id": "A1",
+          "checked": false,
+          "partial": true,
+          "text": "A1 Trace all admin screens, settings, routes, commands, scripts, DB columns/JSON fields/RLS, Stripe events, auth claims, user/workspace limits, caches and test-account provisioning. Produce a reader/writer matrix (file, field, authority, scope, purpose, current active/dormant status). — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: test-account provisioning is not covered (no row)"
+        },
+        {
           "id": "A2",
           "checked": true,
           "text": "A2 Define separate concepts: ✅ Verified DONE — src/lib/entitlements.ts documents all 7 concepts + precedence (see correction note above). verified identity, platform admin privilege, workspace membership role, commercial paid subscription, complimentary entitlement, tester classification, operational suspension, usage/AI credit grants, and optional explicit overrides. Do not conflate them. — fixed in #1339."
@@ -1773,6 +2023,12 @@
           "id": "A4",
           "checked": false,
           "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit."
+        },
+        {
+          "id": "A5",
+          "checked": false,
+          "partial": true,
+          "text": "A5 Define tester and complimentary access as durable audited grants with reason, actor, dates/expiry (optional), scope, status, history and revocation. Tester must not imply platform admin, access to other customers' books, or unbounded external AI spend. Show sandbox/sample environment vs ordinary live account clearly. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: (1) a tester grant lifts every AI cap: any covering grant makes workspaceBillingBypassed true, aiRoutes.ts:121-171 t"
         },
         {
           "id": "A6",
@@ -1795,6 +2051,36 @@
           "text": "B2 User detail: account identity, effective platform role, tester status, owned/member workspaces, selected workspace commercial plan and paid subscription status, access grants/expiry/reason, actual effective entitlements and usage/limits. Show source of each and discrepancies. No sensitive bank, tax, password, token or private customer accounting data in this view. — fixed in #1339."
         },
         {
+          "id": "B3",
+          "checked": false,
+          "partial": true,
+          "text": "B3 Clear actions: grant free/complimentary access, grant tester access, extend/expire/revoke grant, choose scope, inspect before/after, optional credits with explicit amount/cost, distinguish subscription cancellation from entitlement change. Allow approved pre-workspace grant or explain if not supported; no silent success for zero workspaces. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no before/after effective-result preview in the grant flow; credits are optional and absent"
+        },
+        {
+          "id": "B4",
+          "checked": false,
+          "partial": true,
+          "text": "B4 Manage platform admin grant/revoke separately from tester/paid/free access, with explicit confirmation, least privilege, fresh authentication/MFA as appropriate, self/last-admin protection. Never make an ordinary tester admin. — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: no fresh-authentication / MFA step-up on admin grant (no such middleware found)"
+        },
+        {
+          "id": "B5",
+          "checked": false,
+          "partial": true,
+          "text": "B5 Workspace detail and global defaults in the same admin navigation, not competing editors. Global defaults affect intended scope only; do not silently overwrite existing individual grants, balances, seats or paid subscriptions. Safe preview and per-target outcome for any approved bulk action; avoid bulk grants by default. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: (1) no server or negative security tests for GET /api/v1/admin/workspaces/:id and GET/PUT /api/v1/admin/workspac"
+        },
+        {
+          "id": "B6",
+          "checked": false,
+          "partial": true,
+          "text": "B6 Retire/redirect redundant UI only once canonical workflows are available. Clearly separate platform operations/telemetry, support, billing, user access and customer workspace settings. Use common UI primitives from #1333, plain-language labels and responsive accessible controls. — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: the legacy /api/v1/admin/give-access route remains the plan-override path; separation of operations/support/billing/access and use of the #1333 shared prim"
+        },
+        {
+          "id": "B7",
+          "checked": false,
+          "partial": true,
+          "text": "B7 Customer-facing Billing/Usage/Team screens report the same effective policy, commercial plan and grant status as admin, with clear source/expiry/charges, not contradictory labels. — partly fixed in #1369 (verified on main 1b98164 by AI #1): `/billing/status`, usage and the invitation command now resolve one effective plan, seat limit and bypass (co-owner grants, legacy bypass, expired-grant-before-sweep; regression test fails on the old invite code). Still open: showing the grant's source/exp"
+        },
+        {
           "id": "C1",
           "checked": true,
           "text": "C1 Consolidate duplicated grant/role/plan-override mutations into reviewed registered commands or common authoritative services with compatible adapters, schema, authorization, idempotency, concurrency checks and auditable outcomes. No direct browser DB writes. — fixed in #1339."
@@ -1810,6 +2096,12 @@
           "text": "C3 Make paid subscription events and administrative grants order-independent under retries, duplicate/stale/out-of-order Stripe events, renewal, upgrade, expiry, cancellation and revocation. Never overwrite active paid subscription facts or gift grant accidentally. — fixed in #1339."
         },
         {
+          "id": "C4",
+          "checked": false,
+          "partial": true,
+          "text": "C4 Review authorization/RLS for grant, read/list and support operations, cross-workspace boundaries, guest/ordinary user denial, API keys, Flo, audit data and restore/export paths. Restore/import must not grant privileges, tester status, credits or paid plan. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no recorded authorization/RLS review of grant, list, support, API-key and Flo access"
+        },
+        {
           "id": "C5",
           "checked": true,
           "text": "C5 Ensure no misleading success on failed/partial updates; display exact affected workspaces and pending/failed external reconciliation, preserve audit trail and operation IDs. Audit before/after minimal safe fields, actor/time/reason/scope; no secrets. — fixed in #1339."
@@ -1818,6 +2110,18 @@
           "id": "C6",
           "checked": false,
           "text": "C6 Design safe migration/backfill of legacy bypassBilling, plan aliases, tester audit history and existing overrides; read-only discrepancy report and dry-run with uncertain cases flagged for owner rather than inferred. Preserve current customer access/billing until owner-approved migration; rollback/recovery plan."
+        },
+        {
+          "id": "C7",
+          "checked": false,
+          "partial": true,
+          "text": "C7 Remove or deprecate dormant overlapping write paths only after caller inventory, compatibility tests and independent review. Guard against new unapproved writers or divergent entitlement calculations. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: the overlapping legacy /api/v1/admin/give-access plan-override path still exists (same gap as B6)"
+        },
+        {
+          "id": "D1",
+          "checked": false,
+          "partial": true,
+          "text": "D1 Real DB/API regression matrix: normal/free/paid/tester/complimentary, before and after new workspace creation, selected vs all scope, member vs owner, expiry/revoke, paid subscription retained, credits/caps, role drift/failure/retry, unauthorized users and cross-tenant attempts. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no matrix over the HTTP API covering before/after new workspace creation × scope × member/owner × unauthorized/cross-tenant"
         },
         {
           "id": "D2",
@@ -1870,6 +2174,12 @@
           "text": "E6 Support roles: define least-privilege support read/triage, billing manager, access manager, security operator and platform owner responsibilities as justified by actual needs; implement scoped role capabilities only after review. Do not grant broad accounting-data access for support; no unrestricted impersonation. Preserve owner/last-admin safeguards."
         },
         {
+          "id": "E7",
+          "checked": false,
+          "partial": true,
+          "text": "E7 Customer and tester lifecycle views: tester cohort/label, purpose, grant start/end, contact/feedback and testing status, optional opt-in communication preferences, live vs isolated test environment, approved test data reset only within isolated scope. Distinguish real customers testing the product from synthetic/test accounts; do not erase real books. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no cohort purpose, feedback, testing status or environment view"
+        },
+        {
           "id": "E8",
           "checked": true,
           "text": "E8 Workspace relationship view: all owned/member workspaces with role, invited/active status, created date, subscription/effective access and relevant utilization. No default access to transactions, bank statements or private documents. Link to authorized actions; protect shared-workspace ownership during departure/deletion. — fixed in #1339."
@@ -1890,9 +2200,27 @@
           "text": "E11 Billing operations: show paid amount/currency/status, renewal and cancellation dates, invoices/receipts and outstanding payment status from verified provider records; link approved Stripe management workflows. No card numbers or payment credentials. Refunds/cancellations/charges require explicit confirmation and owner-approved permissions; no live actions during development."
         },
         {
+          "id": "E12",
+          "checked": false,
+          "partial": true,
+          "text": "E12 Account data rights: reuse secure export, retention, archive, deletion and recovery flows; reviewed admin-assisted requests with identity verification, legal/accounting retention and shared ownership safeguards; status/history and confirmation. No arbitrary customer data browsing, export or hard deletion from admin by default. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no reviewed admin-assisted request flow with identity verification and status history"
+        },
+        {
           "id": "E13",
           "checked": false,
           "text": "E13 Operational customer notes/tags and communication: minimal access-controlled, audited support notes, tester grouping, relevant notifications/announcements and opt-in feedback follow-up; no sensitive profiling or automatic marketing messages. Reuse existing support/email infrastructure, respect opt-outs."
+        },
+        {
+          "id": "E14",
+          "checked": false,
+          "partial": true,
+          "text": "E14 Admin dashboard/reporting: clear actionable summaries and filters, drill-down to canonical user/workspace detail, source timestamps, explicit unknowns, no mock metrics or contradictory duplicates. Export only necessary authorized administrative metadata with redaction and audit if needed. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: (1) mock metrics are mixed into live ones: the admin stress-test panel (StressTestPanel, SystemCommandCenter.tsx:212-241) adds random simulated "
+        },
+        {
+          "id": "E15",
+          "checked": false,
+          "partial": true,
+          "text": "E15 Replace misleading \"God Mode\"/\"Restrict\" numeric presets with explicit grant/limit/suspension operations and confirmed before/after effective results. Trace whether legacy per-user limits are actually enforced; remove misleading controls or migrate them safely, never silently increase limits. — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: \"confirmed before/after effective results\" not shown before a grant is applied (same gap as B3)"
         },
         {
           "id": "E16",
