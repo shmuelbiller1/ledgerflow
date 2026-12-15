@@ -1328,9 +1328,6 @@ Grants currently apply only to workspaces the user owns at the time of the grant
 ### #1335 A6 — Which quota gates are waived by which grant
 Which specific quota gates are waived by tester grants vs complimentary (full) grants? The code has bypassBilling for both, but the exact limits that are waived (seats, API, AI credits, storage) are not documented in one place. The owner needs to confirm the commercial policy.
 
-### #1067 D — UI switch for memory toggle
-The UI settings switch for the memory toggle — is this a required deliverable, or is the backend-only implementation (memory OFF by default, no UI to turn it on) acceptable for now? The code has no UI to enable memory.
-
 ### #1067 C — Invoice UI tax breakdown
 The invoice screen receives the full tax component breakdown from the tax service. Does the invoice UI currently save the full breakdown (state, county, city, districts with rates) or collapse it into a single "Tax" line? This affects whether the "preserve full jurisdiction breakdown" requirement is met.
 

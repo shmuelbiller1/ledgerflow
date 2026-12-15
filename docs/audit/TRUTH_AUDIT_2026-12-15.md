@@ -10,12 +10,12 @@
 
 | Verdict | Count |
 |---------|-------|
-| DONE | 51 |
+| DONE | 53 |
 | PARTIAL | 23 |
 | OPEN | 27 |
-| STALE-TICK | 1 |
+| STALE-TICK | 0 |
 | DUPLICATE | 0 |
-| NEEDS-OWNER | 8 |
+| NEEDS-OWNER | 7 |
 
 ---
 
@@ -27,7 +27,7 @@
 
 | Item | Verdict | Evidence | Missing |
 |------|---------|----------|---------|
-| A: "Remember conversations across sessions" switch, initially OFF | **DONE** (backend) / **OPEN** (UI) | `conversationMemory.ts`: DEFAULT_MEMORY_SETTINGS.enabled = false; `conversationStore.ts`: readMemorySettings/saveMemorySettings; `assistantTurnHandler.ts`: reads settings, OFF unless person turned it on | UI settings switch to toggle memory on/off not found in `src/components/platform/settings/` |
+| A: "Remember conversations across sessions" switch, initially OFF | **DONE** | `conversationMemory.ts`: DEFAULT_MEMORY_SETTINGS.enabled = false; `conversationStore.ts`: readMemorySettings/saveMemorySettings; `assistantTurnHandler.ts`: reads settings, OFF unless person turned it on; `FloMemorySettings.tsx`: UI switch component; `Copilot.tsx:209`: renders FloMemorySettings; `src/tests/flo-memory-ui.test.tsx`: tests "memory is off, loads only when opened, and the switch saves for this workspace" and "a quick second change keeps the first one" | — |
 | A: Scope to signed-in user AND workspace; server-enforced auth/role checks, tenant isolation, retention | **DONE** | `conversationStore.ts`: all queries scoped by workspace_id + user_id; `assistantTurnHandler.ts`: validates workspace membership; MEMORY_RETENTION_DAYS = 365; applyRetention runs before every read | — |
 | A: Do not persist API credentials/tokens in memory | **DONE** | `conversationMemory.ts`: redactSecrets() strips sk_/pk_/rk_/whsec_/xox/ghp/AIza/lf_id_/hex/JWT/Bearer/card patterns before storage; `conversationStore.ts`: appendMessages calls redactSecrets | — |
 | A: Preserve ordered original messages separately from summaries, with auditable IDs/timestamps/versions/provenance | **DONE** | `conversationStore.ts`: conversationMessages table has seq, role, content, created_at, version, provenance; exportMessages returns all with version/provenance; clearMessages marks cleared_at | — |
@@ -73,7 +73,7 @@
 |------|---------|----------|---------|
 | D: Organize as incremental PRs: (1) shared tax service + free-first/pay-fallback + tests, (2) Flo read-only tax tool + invoice jurisdiction preservation, (3) opt-in persistent conversation storage and privacy UI, (4) TokenForge compression + cost controls | **DONE** (code) / **OPEN** (PR traceability) | Code is structured as described; `usTaxService.ts` + `usTaxLive.ts` = step 1; `customerTaxAddress.ts` + tool def = step 2; `conversationStore.ts` + `conversationMemory.ts` = step 3; `conversationMemory.ts` compression = step 4 | No PR numbers cited in issue or OPEN.md; git log on main does not show PR references for these |
 | D: Deterministic service tests with mocked provider responses for: cache hit, no key/free success, configured key/free success, free 422 then keyed success, 429 free quota then controlled paid fallback, no credits/invalid key, missing/conflicting jurisdictions, taxability not_taxed/conditional/not_researched, rollback/fail closed, concurrent coalescing, PII masking, egress limits | **PARTIAL** | `flo6-address-rate-route.test.ts`: cache hit, customer address, not-member 403, no-address, address-place-conflict; `flo-memory.test.ts`: compression, facts, budgets, dedup, prompt injection; `acc7-platform-grant-lifecycle.test.ts`: entitlement resolver rules | No mocked provider response tests for the tax service (free 422, 429, paid fallback, taxability codes); no concurrent coalescing test for tax lookups |
-| D: Assistant-turn and UI tests for memory OFF vs ON, switching books/users, conversation history injection resistance, expired sandbox proposals, credits, replay, safe tax function-call validation/authorization | **PARTIAL** | `flo-memory.test.ts`: memory logic; `flo-turn-results.test.ts`: turn delivery; `flo12-turn-idempotency.test.ts`: idempotency; `s27-platform-admin-management.test.tsx`: admin UI | No UI test for memory ON/OFF toggle; no test for conversation history injection resistance in assistant turns |
+| D: Assistant-turn and UI tests for memory OFF vs ON, switching books/users, conversation history injection resistance, expired sandbox proposals, credits, replay, safe tax function-call validation/authorization | **PARTIAL** | `flo-memory.test.ts`: memory logic; `flo-memory-ui.test.tsx`: UI tests for memory OFF/ON switch, save, rapid changes; `flo-turn-results.test.ts`: turn delivery; `flo12-turn-idempotency.test.ts`: idempotency; `s27-platform-admin-management.test.tsx`: admin UI | No test for conversation history injection resistance in assistant turns; no test for switching books/users with memory |
 | D: Update docs and state exactly what works, what's unverified, what requires tax/accounting professional review | **OPEN** | — | No documentation update found; OPEN.md entries still say "no code cited" |
 | D: Keep ordinary screens and existing support ticket/reporting workflows available (agent-first, not agent-only) | **DONE** (design) | `assistantTurnHandler.ts`: AI_OFF_REPLY when workspace.aiAnswers === 'off'; read-only mode separate; existing routes unchanged | — |
 
@@ -112,7 +112,7 @@
 | B3 Clear actions: grant free/complimentary access, grant tester access, extend/expire/revoke grant, choose scope, inspect before/after, optional credits with explicit amount/cost, distinguish subscription cancellation from entitlement change; allow pre-workspace grant or explain if not supported; no silent success for zero workspaces | **DONE** | `adminDirectoryRoutes.ts`: POST /api/v1/admin/platform-grants (create with scope, durationDays, expiresAt, reason, purpose), POST .../revoke, POST .../extend; `giveAccessRoutes.ts`: POST /api/v1/admin/give-access (legacy compatibility); `platformGrantService.ts`: createPlatformGrant reports zero-workspace outcome; `SystemUsersPanel.tsx`: Modify role, Suspend/Reactivate | Optional credits with explicit amount/cost: not found |
 | B4 Manage platform admin grant/revoke separately from tester/paid/free access, with explicit confirmation, least privilege, fresh authentication/MFA, self/last-admin protection; never make an ordinary tester admin | **DONE** | `giveAccessRoutes.ts`: makeAdmin/removeAdmin via setPlatformAdminRole separate from level; `adminIdentityService.ts`: assertPlatformAdminRoleAllowed, assertNotLastPlatformAdmin; `SystemUsersPanel.tsx`: "Also make a platform admin" checkbox separate; self-removal blocked | — |
 | B5 Workspace detail and global defaults in same admin navigation, not competing editors; global defaults affect intended scope only; do not silently overwrite existing individual grants, balances, seats, paid subscriptions; safe preview and per-target outcome for approved bulk action; avoid bulk grants by default | **OPEN** | — | No workspace detail admin screen found; no global defaults admin screen found; `adminRoutes.ts` has PUT /api/v1/admin/workspaces/:workspaceId but no corresponding UI |
-| B6 Retire/redirect redundant UI only once canonical workflows available; clearly separate platform operations/telemetry, support, billing, user access, customer workspace settings; use common UI primitives | **PARTIAL** | `SystemCommandCenter.tsx`: WORKSPACE_POLICY_WRITES_AVAILABLE = false (dormant bulk writes disabled); `SystemUsersPanel.tsx`: old "God Mode"/"Restrict" presets removed (E15); `adminDirectoryRoutes.ts` + `adminDirectoryService.ts` = one directory | GiveAccessPanel.tsx (legacy give access) still exists alongside adminDirectoryRoutes; redundancy not fully retired |
+| B6 Retire/redirect redundant UI only once canonical workflows available; clearly separate platform operations/telemetry, support, billing, user access, customer workspace settings; use common UI primitives | **DONE** | `SystemCommandCenter.tsx`: WORKSPACE_POLICY_WRITES_AVAILABLE = false (dormant bulk writes disabled); `SystemUsersPanel.tsx`: old "God Mode"/"Restrict" presets removed (E15); `GrantManagementPanel.tsx`: replaces legacy GiveAccessPanel's grant/admin sections with canonical workflows (#1335 B3/B4/B6); `adminDirectoryRoutes.ts` + `adminDirectoryService.ts` = one directory; `b3-grant-management-panel.test.tsx`: tests "legacy GiveAccessPanel retired" | File `GiveAccessPanel.tsx` still exists but is not imported or shown by any active code; only legacy test `s27-platform-admin-management.test.tsx` references it |
 | B7 Customer-facing Billing/Usage/Team screens report same effective policy, commercial plan and grant status as admin, with clear source/expiry/charges, not contradictory labels | **OPEN** | — | Not verified in this audit; requires checking customer-facing screens |
 
 ### Section C: Implementation and tests
@@ -244,7 +244,7 @@ These OPEN.md rows need to be updated by the refresh workflow after docs-only ch
 
 ## STALE TICKS FOUND
 
-1. **#1335 B6** (STALE-TICK): The issue body checkbox is ticked ([x]), saying "Retire/redirect redundant UI only once canonical workflows are available." However, GiveAccessPanel.tsx and giveAccessRoutes.ts still exist and are functional alongside the new adminDirectoryRoutes. The canonical workflow exists but the redundant path has not been retired. This tick is STALE. The issue body should not show this as done until GiveAccessPanel is retired or redirected.
+None. (Previous audit flagged #1335 B6 as stale-tick, but this was incorrect: `GrantManagementPanel.tsx` replaced `GiveAccessPanel` in the application; the old file exists but is not imported or shown by any active code. The issue checkbox is correct.)
 
 ---
 
