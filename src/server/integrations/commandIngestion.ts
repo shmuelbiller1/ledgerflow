@@ -243,7 +243,7 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
   });
 
   const resolveOpenExceptionsForEntity = async (commandName: string, internalId: string): Promise<void> => {
-    let docs: Array<{ id: string; data: () => unknown }> = [];
+    let docs: Array<{ id: string; data: () => unknown }>;
     try {
       docs = (await params.db.collection('syncExceptions')
         .where('workspaceId', '==', params.workspaceId)
