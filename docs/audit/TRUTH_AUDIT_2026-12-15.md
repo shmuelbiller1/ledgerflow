@@ -10,10 +10,10 @@
 
 | Verdict | Count |
 |---------|-------|
-| DONE | 47 |
+| DONE | 51 |
 | PARTIAL | 23 |
-| OPEN | 31 |
-| STALE-TICK | 0 |
+| OPEN | 27 |
+| STALE-TICK | 1 |
 | DUPLICATE | 0 |
 | NEEDS-OWNER | 8 |
 
@@ -172,10 +172,10 @@
 
 | # | Title | Verdict | Notes |
 |---|-------|---------|-------|
-| 1345 | Flo drafts become 'review-changed' whenever the ledger health job writes the workspace row | **OPEN** | Needs investigation |
+| 1345 | Flo drafts become 'review-changed' whenever the ledger health job writes the workspace row | **OPEN** | Real bug: ledgerHealth writes workspace row → version bump → all pending steps show review-changed. Fix: move ledgerHealth off workspace row OR record only fields steps actually read. |
 | 1343 | Nightly full CI failed on main | **OPEN** | CI issue |
-| 1337 | Admin audit follow-up — atomic quotas, key-rotation reporting and membership audit (W11/W12/QT1/MB1) | **OPEN** | Related to #1335 |
-| 1333 | Frontend unification, readable controls & feature discoverability — master customer-experience checklist | **OPEN** | Related to #1335 B6/B7 |
+| 1337 | Admin audit follow-up — atomic quotas, key-rotation reporting and membership audit (W11/W12/QT1/MB1) | **DONE** | All four findings implemented: W11 (atomic quota in usTaxLive.ts), W12 (failed/concurrent mutually exclusive in fieldReencryption.ts), QT1 (monthly counter in quotaMeter.ts), MB1 (MEMBER_ADDED audit in workspaceApi.ts) |
+| 1333 | Frontend unification, readable controls & feature discoverability — master customer-experience checklist | **OPEN** | P0 items in PR #1338 (open, merge conflicts); P1-P4 not started. Related to #1335 B6/B7. |
 | 1324 | Deep line-level audit: merged PRs 11–25 Oct — real-Postgres probes | **OPEN** | Audit finding |
 | 1319 | [Commercial] Sellable multi-entity product: step-by-step checklist to fill the gap | **OPEN** | NEEDS-OWNER (commercial) |
 
@@ -235,7 +235,7 @@ These OPEN.md rows need to be updated by the refresh workflow after docs-only ch
 
 3. **Issue #1335 boxes vs code**: The issue body has checkboxes. Some are ticked ([x]) in the issue but the corresponding code may not exist, or vice versa. For example:
    - B5 (workspace detail) is unchecked in the issue AND not implemented in code — consistent
-   - B6 (retire redundant UI) is ticked in the issue but GiveAccessPanel still exists — STALE-TICK?
+   - B6 (retire redundant UI) is ticked in the issue but GiveAccessPanel still exists — STALE-TICK
    - E15 (God Mode removal) is unchecked in the issue but implemented in code — the code is ahead of the issue
 
 4. **Issue #1067 boxes vs code**: The issue has no checkboxes ticked, but significant code exists. The issue is behind the code.
@@ -244,7 +244,7 @@ These OPEN.md rows need to be updated by the refresh workflow after docs-only ch
 
 ## STALE TICKS FOUND
 
-1. **#1335 B6**: The issue body checkbox is ticked ([x]), saying "Retire/redirect redundant UI only once canonical workflows are available." However, GiveAccessPanel.tsx and giveAccessRoutes.ts still exist and are functional alongside the new adminDirectoryRoutes. The canonical workflow exists but the redundant path has not been retired. This tick is STALE.
+1. **#1335 B6** (STALE-TICK): The issue body checkbox is ticked ([x]), saying "Retire/redirect redundant UI only once canonical workflows are available." However, GiveAccessPanel.tsx and giveAccessRoutes.ts still exist and are functional alongside the new adminDirectoryRoutes. The canonical workflow exists but the redundant path has not been retired. This tick is STALE. The issue body should not show this as done until GiveAccessPanel is retired or redirected.
 
 ---
 
