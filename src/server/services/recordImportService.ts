@@ -15,6 +15,7 @@ import {
   deleteExternalEntityLinksByDocIdsInTx,
   mapImportKindToExternalEntityType,
   normalizeImporterProvider,
+  rawImportRowForPreparedRow,
   readExistingExternalLinksInTx,
   resolveImportRowExternalId,
   writeExternalEntityLinkInTx,
@@ -183,7 +184,7 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
   const entityType = mapImportKindToExternalEntityType(input.kind);
   const externalKeyByRow = new Map<number, ExternalEntityKey>();
   for (const r of prepared.records) {
-    const rawRow = input.rows[r.row - 2] as Record<string, unknown> | undefined;
+    const rawRow = rawImportRowForPreparedRow(input.rows, r.row) as Record<string, unknown> | undefined;
     const explicitExtId = resolveImportRowExternalId(rawRow);
     const fallbackExtId = input.provider ? r.keys[0] : null;
     const externalId = explicitExtId ?? fallbackExtId;
@@ -225,7 +226,7 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
             throw new ImportError(400, `Rows ${other} and ${r.row} would both update ${existingNames[0].name}. Choose update for one of them`, [{ row: r.row, message: `Updates the same record as row ${other}` }]);
           }
           updating.set(doc.id, r.row);
-          toUpdate.push({ record: r, doc, changes: importedChanges(definition, input.rows[r.row - 2] || {}, r, doc.data()) });
+          toUpdate.push({ record: r, doc, changes: importedChanges(definition, rawImportRowForPreparedRow(input.rows, r.row) || {}, r, doc.data()) });
           return false;
         }
         // 'create': add it anyway, as a second record (still never twice from the same source, below)
