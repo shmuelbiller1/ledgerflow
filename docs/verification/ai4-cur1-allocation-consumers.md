@@ -137,3 +137,39 @@ snapshot fixture to carry current-format markers and explicitly asserting that
 missing either marker schedules upgrade even without closed-year logs, while a
 current-format fresh snapshot is not rewritten. The prior expected dates for
 current-format fresh/stale/missing snapshots are retained.
+
+## Subsequent bot findings — 4925543304 and 4925543310
+
+Both reproduced on f93889fe, not dismissed as pre-existing:
+
+1. **Base-less FX half ties:** read-time `toHomeMinor` used Math.round, which
+   rounded negative ties toward positive infinity; original+reversal left1unit.
+   Explicit remedy: reuse existing `convertMinorUnits` (half away from zero)
+   for foreign legacy lines without stored home amounts. This changes negative
+   half-tie results for **all read-time foreign `lineAmount`/`calculateNetIncome`
+   callers**, not only labelled pivots. This is intentional: reports must mirror
+   the same whole before allocating. Rate1/native/missing-source legacy branch,
+   stored home amounts, and write-time `settleHomeCurrency`/SQL are unchanged.
+   No read-time backfill, mutation, new rounding helper or migration.
+2. **Unlabelled offline P&L:** separate localCalculation still omitted books
+   currency on lineAmount and calculateNetIncome despite labelled scope being
+   fixed. Both now receive workspaceCurrency and memo depends on it. Actual UI
+   tests check account rows and statement totals, plus a currency-only transition
+   keeping raw entries unchanged (JPY3→KWD3000fils, formatted in book units).
+
+Added exact half-minor worked cases across USD/JPY/KWD (2source cents at1.25,
+125 and.125 respectively→3book units). They expose the reversal residual in
+project/live report, rendered flat/matrix CSV and persisted snapshots+deltas.
+PostgreSQL test now appends both reversals after a saved snapshot and its delta,
+checking every labelled bucket and account cancel. Existing stored-home cases
+and FX rounding/posting/revaluation/reversal neighbors protect unchanged paths.
+
+Pinned expanded tests:24PASS/13FAIL on prior owners; repaired37PASS, then added
+currency-only reactive UI regression. Latest42-file money matrix **332PASS each
+USD/JPY/KWD Auckland, zero skips**; final currency/auth inventory gates18PASS;
+fulltypes3GiB and touchedlint PASS. Logs `/tmp/ai4-bot-money-{before,after}.log`,
+`/tmp/ai4-bot-final-USD.log`, `/tmp/ai4-bot-serial-{JPY,KWD}.log`,
+`/tmp/ai4-bot-final-gates.log`, `/tmp/ai4-bot-types-serial.log`.
+Parallel local JPY+tsc attempt exhausted4GiB sandbox; interrupted output is NOT
+counted. Recovered workers and reran serially with test-concurrency2; no test or
+financial allowance was weakened. Final-head CI/review still required.

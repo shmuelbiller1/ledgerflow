@@ -272,7 +272,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         const lines = t.lines || [];
         for (let j = 0; j < lines.length; j++) {
           const l = lines[j];
-          const amt = lineAmount(l, t);
+          const amt = lineAmount(l, t, workspaceCurrency);
           const acc = accountMap.get(l.accountId);
           if (!acc) {
             pl.orphanedLines = pl.orphanedLines || [];
@@ -307,7 +307,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         }
       }
 
-      const totals = calculateNetIncome(transactions, accounts, start, end);
+      const totals = calculateNetIncome(transactions, accounts, start, end, workspaceCurrency);
       pl.grossProfit = totals.grossProfit;
       pl.netIncome = totals.netIncome;
       pl.income.total = totals.income;
@@ -324,7 +324,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
     }
 
     return { data: currentPl, prevData: prevPl };
-  }, [transactions, accounts, dateRange, isComparative, prevRange]);
+  }, [transactions, accounts, dateRange, isComparative, prevRange, workspaceCurrency]);
 
   // on cash basis only the server's figures are shown (never the accrual figures computed here)
   // RCC-1: only an answer computed with the label filter on screen is shown (never the whole company under a label)

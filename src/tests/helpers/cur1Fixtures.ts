@@ -7,6 +7,10 @@ export const CUR1_CASES = [
   { books: 'USD', source: 'EUR', rate: 1.5, whole: 3, parts: [2, 1] },
   { books: 'JPY', source: 'USD', rate: 150, whole: 3, parts: [2, 1] },
   { books: 'KWD', source: 'EUR', rate: 0.3337, whole: 7, parts: [4, 3] },
+  // Exact half-minor ties expose asymmetric negative rounding on legacy reversals.
+  { books: 'USD', source: 'EUR', rate: 1.25, whole: 3, parts: [2, 1] },
+  { books: 'JPY', source: 'USD', rate: 125, whole: 3, parts: [2, 1] },
+  { books: 'KWD', source: 'EUR', rate: 0.125, whole: 3, parts: [2, 1] },
 ] as const;
 export const cur1Accounts = [
   { id: 'expense', uid: 'u', workspaceId: 'w', name: 'Repairs', code: '6000', type: 'expense', category: 'Operating Expenses', balanceCents: 0 },

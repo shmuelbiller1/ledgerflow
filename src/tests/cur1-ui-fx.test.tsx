@@ -102,3 +102,29 @@ test('CUR-1d: pivot refuses missing book currency and resumes with the actual cu
   await waitFor(() => assert.match(screen.getByRole('alert').textContent!, /Set the workspace currency/));
   assert.equal(screen.queryByRole('button', { name: 'Lines CSV' }), null);
 });
+
+
+for (const c of CUR1_CASES) test(`CUR-1c review: unlabelled offline P&L uses book currency for rows and totals (${c.books}, ${c.rate})`, async () => {
+  setup(c);
+  render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);
+  await waitFor(() => {
+    const row = screen.getByRole('button', { name: /Repairs/ });
+    assert.ok(row.textContent?.replace(/\s/g, ' ').includes(money(c.whole, c.books)), row.textContent || 'missing row');
+  });
+  // No supplied label: this is the separate whole-company localCalculation path.
+  assert.ok(screen.getAllByText((_, node) => node?.children.length === 0 && node.textContent?.replace(/\s/g, ' ') === money(c.whole, c.books)).length >= 2,
+    'the account row and statement totals must use the same minor units');
+});
+
+test('CUR-1c review: unlabelled local P&L recomputes when only book currency changes', async () => {
+  setup(CUR1_CASES[1]); // USD .02 at 150 → JPY3, then KWD3000 fils.
+  render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: /Repairs/ }).textContent?.includes(money(3, 'JPY'))));
+  const workspace = useAuthStore.getState().getCurrentWorkspace()!;
+  act(() => {
+    useAuthStore.setState({ workspaces: [{ ...workspace, currency: 'KWD' }] });
+    // Mirror workspace loading's formatting context, as setComponentWorkspace does.
+    useLedgerStore.getState().setBaseCurrency('KWD');
+  });
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: /Repairs/ }).textContent?.replace(/\s/g, ' ').includes(money(3000, 'KWD')), screen.getByRole('button', { name: /Repairs/ }).textContent || ''));
+});

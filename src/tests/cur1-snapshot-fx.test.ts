@@ -62,5 +62,12 @@ describe('CUR-1b: real PostgreSQL label snapshots conserve home minor units', { 
     assert.ok((await balancesAsOf(db, ws, '2026-03-31')).snapshot, 'unfiltered account snapshots remain usable');
     await buildSnapshot(db, ws, '2026-03-01', 'cur1-rebuild');
     check(await balancesAsOf(db, ws, '2026-03-31', { byLabel: true }), 2);
+    for (const suffix of ['entry', 'delta']) await save({ ...entry, id: `${ws}_reverse_${suffix}`, date: '2026-03-03',
+      lines: entry.lines.map(l => ({ ...l, amountCents: -l.amountCents })) });
+    const cancelled = await balancesAsOf(db, ws, '2026-03-31', { byLabel: true });
+    assert.equal(cancelled.accounts[accounts[0].id] || 0, 0, 'legacy reversal cancels the converted whole');
+    for (const name of ['Alpha', 'Beta']) assert.equal(cancelled.byLabel?.project?.[name]?.[accounts[0].id] || 0, 0,
+      'legacy reversal cancels each saved-plus-delta label bucket');
+
   });
 });
