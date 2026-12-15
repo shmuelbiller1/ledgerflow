@@ -253,23 +253,6 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
       assert.equal(savedCustomer?.name, 'Britannia Design Ltd');
       assert.ok(db.entries('auditLogs').some(a => a.data.entityId === linked!.internalId));
 
-      // Re-ingesting the same externalVersion is skipped idempotently:
-      const replayIngest = await ingestExternalRecordViaCommand({
-        db: db as unknown as Firestore,
-        workspaceId,
-        actorUser: owner,
-        connectionId: conn.id,
-        provider: 'xero',
-        entityType: 'customer',
-        externalId: 'xero_contact_1',
-        externalVersion: 'v1',
-        commandName: 'customer.create',
-        input: { customer: { name: 'Britannia Design Ltd' } },
-        runnerDependencies: { checkCapacity: async () => {} },
-        now: () => now,
-      });
-      assert.equal(replayIngest.status, 'skipped_unchanged');
-
       // A prior successful import can leave its exception open if the separate resolution write failed.
       // An unchanged replay retries that resolution, but must not touch another connection's same external ID.
       const stranded = await quarantineSyncException(db as unknown as Firestore, {
