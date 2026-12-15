@@ -89,7 +89,7 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
   });
 
   test('#891: a bank line is cleared only by a cash movement in its own account and direction', async () => {
-    const db = new MockTransactionalDb();
+    const db = new MockTransactionalDb({ serialize: true });
     db.data.set('workspaces/ws-1', { id: 'ws-1', currency: 'USD', roles: { 'user-owner': 'owner' } });
     db.data.set('chartAccounts/bank', { id: 'bank', workspaceId: 'ws-1', name: 'Checking', type: 'asset', subtype: 'bank' });
     db.data.set('chartAccounts/bank2', { id: 'bank2', workspaceId: 'ws-1', name: 'Savings', type: 'asset', subtype: 'bank' });
