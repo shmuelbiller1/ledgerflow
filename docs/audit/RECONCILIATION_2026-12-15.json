@@ -7342,6 +7342,16 @@
    "item": "PR #1375 CI",
    "result": "fixed",
    "evidence": "\"Test source and CI utilities\" failed on scripts/open-registry.test.mjs: (1) status \"done\" overrides on 12 GitHub boxes not ticked in the stale cache (repo rule: done must come from a tick); (2) duplicateOf without a line number. The overrides now carry owner/evidence only (all 12 boxes are ticked on GitHub, so the next cache refresh marks them done, blocked by #1374), and duplicate targets name the box number. 36/36 and the step 180/180 locally"
+  },
+  {
+   "item": "GH1329 / GH1325 \"cited files unchanged\" rows (37)",
+   "result": "confirmed OPEN",
+   "evidence": "git log d92565003..origin/main 576aae2c4 over every cited file of all 37 rows returns no commits; GH1325-17 TransactionGridShared.tsx:258-261 still copies the transaction project onto every line"
+  },
+  {
+   "item": "origin/main moved 93dc279c7 → 576aae2c4",
+   "result": "no verdict affected",
+   "evidence": "the only new commit adds a README quality-gate badge (1 file)"
   }
  ],
  "disagreements_with_earlier_reports": {

@@ -602,6 +602,8 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 - **GH1329 MA5 / MA15** — OPEN confirmed by probe: MA5: an unbalanced entry is refused with isGhost:false ("Double-entry violation… got 99999") but accepted with isGhost "true"/"yes"/"1" (trigger 20261130010000:77 ::boolean). MA15: merchantKey gives "paypal" for both PAYPAL *ACME STORE and PAYPAL *NETFLIX (same for Zelle, Venmo)
 - **#1207 FLO-12** — DONE kept; browser half not re-run: flo12-* 27/27 with PG; Playwright browser unavailable in sandbox
 - **PR #1375 CI** — fixed: "Test source and CI utilities" failed on scripts/open-registry.test.mjs: (1) status "done" overrides on 12 GitHub boxes not ticked in the stale cache (repo rule: done must come from a tick); (2) duplicateOf without a line number. The overrides now carry owner/evidence only (all 12 boxes are ticked on GitHub, so the next cache refresh marks them done, blocked by #1374), and duplicate targets name the box number. 36/36 and the step 180/180 locally
+- **GH1329 / GH1325 "cited files unchanged" rows (37)** — confirmed OPEN: git log d92565003..origin/main 576aae2c4 over every cited file of all 37 rows returns no commits; GH1325-17 TransactionGridShared.tsx:258-261 still copies the transaction project onto every line
+- **origin/main moved 93dc279c7 → 576aae2c4** — no verdict affected: the only new commit adds a README quality-gate badge (1 file)
 
 ## Tests run
 
