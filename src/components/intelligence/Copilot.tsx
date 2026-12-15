@@ -1,9 +1,10 @@
 import React, { useEffect, useId, useState } from 'react';
-import { Check, ChevronDown, Paperclip, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, Paperclip, Settings, Sparkles } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { runCommand } from '../../lib/runCommand';
 import { sendFloTurn } from '../../lib/floTurn';
+import { screenChat } from '../../lib/floScreenChat';
 import { maskCardNumbers } from '../../lib/cardNumberMask';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { capturePageText, captureSelectedPageText, PAGE_TEXT_LIMIT } from './assistantPageText';
@@ -69,6 +70,9 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
   const [pageText, setPageText] = useState<string | null>(null);
   const base = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/sandboxes`;
   const navigate = useUIStore(s => s.setActiveTab);
+  // owner, 13 Dec: Flo's settings are one button on the Flo page, not something to search for
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const openAiSettings = () => { useUIStore.getState().setActiveSettingsTab('rule'); navigate('settings'); };
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   useEffect(() => useUIStore.subscribe((state, previous) => {
     if (state.activeTab !== previous.activeTab) setPageText(null);
@@ -136,6 +140,8 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
     if (!session.begin()) return;
     setError('');
     const userMessage: Message = { id: session.nextId(), role: 'user', text };
+    // what is on screen before this question: Flo follows its own last question even with memory off
+    const recent = screenChat(messages);
     setMessages(previous => [...previous, userMessage]);
     try {
       // no draft open yet: open one now, so the first question just works (Flo agent-first, #1067)
@@ -148,7 +154,7 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
       // survives a dropped connection (sleeping laptop, locked phone): the reply is fetched when the person is back
       const result = await sendFloTurn<{ status: string; answer?: string; path?: string; links?: unknown }>(
         canOpenDraft ? `${base}/${encodeURIComponent(draft)}/assistant/turn` : `${base}/assistant/turn`, requestText,
-        { onReconnecting: () => setError(t('The connection dropped. Flo is still answering; the answer will appear here when you are back online.')) });
+        { recent, onReconnecting: () => setError(t('The connection dropped. Flo is still answering; the answer will appear here when you are back online.')) });
       setError('');
       if (result.status !== 'success' || !result.answer?.trim()) throw new Error(t('The assistant could not finish this answer.'));
       const links = safeAnswerLinks(result.links);
@@ -192,10 +198,17 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div><h1 id={`${id}-title`} className={preservePage ? 'sr-only' : 'flex items-center gap-2 text-2xl font-bold text-[var(--text)]'}><Sparkles aria-hidden="true" /> {t('Flo · your AI assistant')}</h1>
         <p className={`${preservePage ? '' : 'mt-2 '}text-sm text-[var(--muted)]`}>{canOpenDraft ? t('Ask about your books or request a draft. Review drafts before they change your books. Employee records and payroll drafts are unavailable to the assistant; other record details and reports are limited.') : t('Ask about the live books. Viewers cannot create drafts or change the books. Employee records are unavailable; other record details are limited.')}</p></div>
+      <div className="flex flex-wrap gap-2">
+      <button type="button" aria-expanded={settingsOpen} aria-controls={`${id}-settings`} onClick={() => setSettingsOpen(open => !open)}
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold"><Settings aria-hidden="true" size={16} />{t('Flo settings')}</button>
       {canOpenDraft && (preservePage ? <a href="#sandbox-review" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('Assistant drafts (new tab)')}</a> : <button type="button" onClick={openReview} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('Assistant drafts')}</button>)}
+      </div>
     </div>
-    <p className="text-sm text-[var(--muted)]">{t('Flo remembers earlier messages only if you turn on memory below. Check AI answers before acting.')}</p>
-    <FloMemorySettings base={base} workspaceId={workspaceId} />
+    <p className="text-sm text-[var(--muted)]">{t('Flo follows this chat. To remember it in later chats too, turn on memory in Flo settings. Check AI answers before acting.')}</p>
+    {settingsOpen && <div id={`${id}-settings`} role="region" aria-label={t('Flo settings')} className="space-y-3 rounded-lg border border-[var(--line)] p-3">
+      <FloMemorySettings base={base} workspaceId={workspaceId} />
+      {!preservePage && <button type="button" onClick={openAiSettings} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('More AI settings')}</button>}
+    </div>}
     {preservePage && <details className="group text-sm text-[var(--muted)]">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-[var(--text)]"><ChevronDown aria-hidden="true" size={16} className="transition-transform group-open:rotate-180" />{t('How this assistant works')}</summary>
       <p>{canOpenDraft && `${t('Drafts open in a new tab so this page stays open. Check the workspace and choose the matching draft ID there.')} `}{t('The assistant cannot see page content unless you choose to share text below. It does not read form values.')}{' '}

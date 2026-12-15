@@ -75,6 +75,10 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               const isNewSubscription = incomingSubId && incomingSubId !== currentSubId;
               const updatePayload: Record<string, unknown> = {
                 plan: plan,
+                // The Stripe-side fact is written with the meter (review P2): every other paid
+                // writer stores both, so a checkout-initialized workspace can tell an active
+                // subscription from a stored override.
+                subscriptionPlan: plan,
                 billingCycle: "monthly",
                 computeLimit: creditsToGrant,
                 stripeCustomerId: stripeId(session.customer),
@@ -128,12 +132,22 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
 
           if (!wsSnap.empty) {
             const wsDoc = wsSnap.docs[0];
+            const wsData = wsDoc.data() || {};
             t.set(wsDoc.ref, {
               plan: 'starter',
               billingCycle: 'free',
               stripeSubscriptionId: null,
               subscriptionStatus: 'canceled',
+              // The Stripe-side plan fact goes with the subscription (review P2): leaving it
+              // behind would let the grant resolver and the plan restore treat a canceled paid
+              // plan as a current entitlement.
+              subscriptionPlan: null,
               planEndsAt: null,
+              // The grant baseline captured the entitlement this cancellation just removed (review
+              // P1): leaving planBeforeGrant at 'pro' would restore Pro allowances once the grant
+              // ends, though Stripe no longer bills for it. Downgrade it to the plan they now have,
+              // which also lets the mirror's plan===planBeforeGrant rule clear it on the next run.
+              ...(typeof wsData.planBeforeGrant === 'string' ? { planBeforeGrant: 'starter' } : {}),
               lastDowngradedAt: new Date().toISOString()
             }, { merge: true });
           }

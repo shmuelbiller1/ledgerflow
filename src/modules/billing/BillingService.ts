@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { runCommand } from '../../lib/runCommand';
+import { monthlyEntryLimit } from '../../lib/quotaLimit';
 
 export interface BillingState {
   currentPlan: 'free' | 'growth' | 'pro' | 'enterprise';
@@ -56,10 +57,13 @@ export const useBillingStore = create<BillingState>()(
       // NOTE: checkQuota is for UX/UI feedback ONLY (e.g., showing upgrade prompts or disabling buttons).
       // True security and plan capacity limits are enforced server-side in Firestore rules and API routes.
       // Strategy 7: Ledger entries are uncapped on standard plans so automation and bank feeds are never penalized.
-      checkQuota: (_plan?: string, _txCount?: number) => {
+      // QT1: the figure passed in is this month's manual journals, the count the server meters, so the hint
+      // agrees with the refusal instead of counting every entry ever made.
+      checkQuota: (_plan?: string, monthJournals?: number) => {
         const ws = useAuthStore.getState().getCurrentWorkspace() as ({ apiQuotaMonthlyLimitCents?: number } | undefined);
-        if (ws?.apiQuotaMonthlyLimitCents && _txCount !== undefined) {
-          return _txCount < Math.floor(ws.apiQuotaMonthlyLimitCents / 100);
+        const limit = monthlyEntryLimit(ws);
+        if (limit !== null && monthJournals !== undefined) {
+          return monthJournals < limit;
         }
         return true;
       }

@@ -159,4 +159,45 @@ describe('email confirmation and account operations', { skip: !dbUrl && 'LF_TEST
     await assert.rejects(authAdmin.getUser(id), (err: unknown) => authCode(err) === 'auth/user-not-found');
     await assert.rejects(authAdmin.deleteUser(id), (err: unknown) => authCode(err) === 'auth/user-not-found');
   });
+
+  test('authUserBanned fails closed on an outage and yields nothing when no database is configured', async () => {
+    const id = await addUser(`ban-${crypto.randomBytes(3).toString('hex')}@example.com`, true);
+    await getDb().pool.query("update auth.users set banned_until = now() + interval '1 day' where id = $1", [id]);
+    assert.equal(await authAdmin.authUserBanned(id), true, 'a banned row answers from the real database');
+
+    const pool = getDb().pool as unknown as { query: (...args: unknown[]) => unknown };
+    const realQuery = pool.query;
+    const realNow = Date.now;
+    try {
+      // Age past the 30-second freshness window and take the database down:
+      // the last known answer (banned) is still served, so a suspension survives an outage …
+      Date.now = () => realNow() + 60_000;
+      pool.query = () => { throw new Error('connection refused'); };
+      assert.equal(await authAdmin.authUserBanned(id), true, 'the last known answer survives an outage');
+      // … while a person we have never seen gets no benefit of the doubt: the error
+      // propagates and the sign-in is refused instead of failing open (AI #1 audit).
+      const stranger = uid();
+      await assert.rejects(() => authAdmin.authUserBanned(stranger), /connection refused/);
+    } finally {
+      pool.query = realQuery;
+      Date.now = realNow;
+      await authAdmin.forgetBannedUser(id);
+    }
+
+    // No database configured at all (middleware-boundary environments): there is no directory to
+    // consult, exactly like requireAdmin's directory check — not banned, and no query attempted.
+    const saved = { DATABASE_URL: process.env.DATABASE_URL, POSTGRES_URL: process.env.POSTGRES_URL, SUPABASE_DB_URL: process.env.SUPABASE_DB_URL };
+    try {
+      delete process.env.DATABASE_URL;
+      delete process.env.POSTGRES_URL;
+      delete process.env.SUPABASE_DB_URL;
+      assert.equal(await authAdmin.authUserBanned(uid()), false);
+    } finally {
+      for (const key of ['DATABASE_URL', 'POSTGRES_URL', 'SUPABASE_DB_URL'] as const) {
+        const value = saved[key];
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
 });

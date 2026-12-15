@@ -183,6 +183,8 @@ export async function getIntegrationCredentials(
   db: Firestore,
   workspaceId: string,
   connectionId: string,
+  /** the caller's clock, so a sync run judges token expiry by the same time it leases and stamps with */
+  now?: Date,
 ): Promise<{
   connection: PublicIntegrationConnection;
   credentials: IntegrationCredentialMaterial;
@@ -201,7 +203,7 @@ export async function getIntegrationCredentials(
   return {
     connection: redactConnection(record),
     credentials,
-    expired: isCredentialExpired(credentials),
+    expired: isCredentialExpired(credentials, { now }),
   };
 }
 

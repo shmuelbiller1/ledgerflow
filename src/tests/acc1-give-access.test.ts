@@ -64,4 +64,44 @@ describe('Give access (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set
     const d = (await db.collection('workspaces').doc(ws[1]).get()).data()!;
     assert.deepEqual([d.bypassBilling, d.plan], [false, 'free']);
   });
+
+  test('a retried operation id replays the recorded role outcome and never re-grants a revoked admin (review P1)', async () => {
+    const { giveAccess } = await import('../server/routes/giveAccessRoutes');
+    const rev = { uid: `rev_${sfx}`, email: `rev_${sfx}@example.com` };
+    const opId = `op_role_${sfx}`.padEnd(12, '0');
+    try {
+      // 1. the original submission: make them a platform admin (a lost response follows)
+      const first = await giveAccess(db, { uid: 'admin-1', email: 'admin@ledgerflow.test' }, rev, { makeAdmin: true, operationId: opId });
+      assert.equal(first.madeAdmin, true);
+      assert.equal((await db.collection('users').doc(rev.uid).get()).data()?.role, 'admin');
+      // 2. another operator removes the role before the retry arrives (the co-admin from test 1)
+      await giveAccess(db, { uid: target.uid, email: target.email }, rev, { removeAdmin: true });
+      assert.notEqual((await db.collection('users').doc(rev.uid).get()).data()?.role, 'admin');
+      // 3. the SAME request is retried with the SAME operation id: the grant replays, and the role
+      //    mutation must NOT run again — the revocation stands.
+      const retry = await giveAccess(db, { uid: 'admin-1', email: 'admin@ledgerflow.test' }, rev, { makeAdmin: true, operationId: opId });
+      assert.equal(retry.madeAdmin, true, 'the recorded outcome is replayed to the caller');
+      assert.notEqual((await db.collection('users').doc(rev.uid).get()).data()?.role, 'admin',
+        'the retry must not reinstate an admin another operator removed');
+      assert.equal((await db.collection('admins').doc(rev.uid).get()).data()?.isAdmin ?? false, false,
+        'the directory index agrees: still not an admin');
+    } finally {
+      await db.collection('users').doc(rev.uid).delete();
+      await db.collection('admins').doc(rev.uid).delete();
+      await db.pool.query('delete from public."idempotencyKeys" where id = $1', [`system:GIVE_ACCESS_ROLE:${opId}`]);
+    }
+  });
+
+  test('an admin-only revocation that fails reports the failure and leaves the role standing (review P1)', async () => {
+    const { giveAccess } = await import('../server/routes/giveAccessRoutes');
+    // At this point the directory holds exactly ONE administrator (dana, from test 1), so removing
+    // her would leave none — the directory transaction refuses. Any directory failure takes this
+    // same path: giveAccess must report adminError with removedAdmin false, never silence it, and
+    // the person's role must be untouched.
+    const r = await giveAccess(db, { uid: 'admin-1', email: 'admin@ledgerflow.test' }, target, { removeAdmin: true });
+    assert.equal(r.removedAdmin, false, 'nothing committed');
+    assert.ok(r.adminError, 'the failure is surfaced to the route');
+    assert.equal((await db.collection('users').doc(target.uid).get()).data()?.role, 'admin',
+      'the person is still a platform admin');
+  });
 });

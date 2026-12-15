@@ -10,6 +10,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { Firestore } from '../server/db/firestore';
 import { GiveAccessSchema, giveAccess, listPlatformAdmins, nextAdminCustomClaims } from '../server/routes/giveAccessRoutes';
 import { GiveAccessPanel } from '../components/platform/GiveAccessPanel';
+import { toast } from 'sonner';
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSupabase } from '../lib/db/client';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -98,9 +99,10 @@ describe('S-27: GiveAccessSchema + listPlatformAdmins + giveAccess revoke/grant'
     const afterRevoke = await listPlatformAdmins(db as unknown as Firestore);
     assert.deepEqual(afterRevoke.map(a => a.email), ['founder@ledgerflow.test']);
 
-    // Strict audit rows written for workspace grant + admin grant + admin revoke = 3 rows
+    // Strict audit rows: workspace grant + the durable grant record (#1335 A5) + admin grant +
+    // admin revoke = 4 rows
     const audits = db.entries('auditLogs').map(e => e.data);
-    assert.equal(audits.length, 3);
+    assert.equal(audits.length, 4);
     assert.ok(audits.some(a => a.action === 'ADMIN_USER_UPDATED' && String((a.details as { description?: string })?.description || a.details).includes('Removed platform admin rights from dana@ledgerflow.test')));
   });
 });
@@ -167,6 +169,58 @@ describe('S-27: GiveAccessPanel lists platform admins and revokes by email', () 
       assert.equal(screen.queryAllByText('dana@ledgerflow.test').length, 0);
     });
     assert.ok(screen.getByRole('status').textContent?.includes('Removed platform admin rights from dana@ledgerflow.test'));
+  });
+
+  it('shows an error, not a success toast, when the server reports a revocation that did not commit (review P1)', async () => {
+    const founderUid = '11111111-1111-4111-8111-111111111111';
+    const danaUid = '22222222-2222-4222-8222-222222222222';
+    setComponentWorkspace('owner');
+    useAuthStore.setState(state => ({
+      user: state.user ? { ...state.user, uid: founderUid, email: 'founder@ledgerflow.test' } : state.user,
+    }));
+    const currentAdmins = [
+      { uid: danaUid, email: 'dana@ledgerflow.test', role: 'admin' as const },
+      { uid: founderUid, email: 'founder@ledgerflow.test', role: 'admin' as const },
+    ];
+    // Capture toasts: the failure path uses toast.error, never the success status line.
+    const said: string[] = [];
+    const realSuccess = (toast as { success: unknown }).success;
+    const realError = (toast as { error: unknown }).error;
+    (toast as { success: unknown }).success = (m: unknown) => { said.push(`ok: ${String(m)}`); return 1; };
+    (toast as { error: unknown }).error = (m: unknown) => { said.push(`error: ${String(m)}`); return 1; };
+    try {
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.includes('/api/v1/admin/users?role=admin')) {
+          return new Response(JSON.stringify({ status: 'success', users: currentAdmins }), {
+            status: 200, headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        if (url.includes('/api/v1/admin/give-access') && init?.method === 'POST') {
+          // res.ok true, but the directory change did NOT commit — the old panel showed a success toast.
+          return new Response(JSON.stringify({
+            status: 'success', workspaces: [], madeAdmin: false, removedAdmin: false, stillBilled: [],
+            adminError: 'directory write failed',
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response('{}', { status: 200 });
+      }) as typeof fetch;
+
+      render(<GiveAccessPanel />);
+      await waitFor(() => {
+        assert.ok(screen.getByText('founder@ledgerflow.test'));
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Remove dana@ledgerflow\.test/i }));
+      await waitFor(() => {
+        assert.ok(said.some(m => m.startsWith('error: ') && m.includes('directory write failed')),
+          'the failure itself is surfaced, not swallowed');
+        assert.ok(!said.some(m => m.startsWith('ok: ')), 'no success toast for a removal that did not commit');
+        assert.ok(screen.getAllByText('dana@ledgerflow.test').length >= 1, 'the admin stays listed');
+      });
+    } finally {
+      (toast as { success: unknown }).success = realSuccess;
+      (toast as { error: unknown }).error = realError;
+    }
   });
 
   it('disables admin Remove buttons while a Give access grant request is pending', async () => {

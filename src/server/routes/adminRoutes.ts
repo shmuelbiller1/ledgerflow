@@ -4,7 +4,8 @@ import { globalAdminConfig, sendError, handleApiError, authenticate, requireAdmi
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import express from "express";
 import type { DocumentData } from "../db/firestore";
-import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSchema } from "../../schemas";
+import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSchema, AdminWorkspaceDefaultsApplySchema } from "../../schemas";
+import { listPlatformGrants } from "../services/platformGrantService";
 import { TruthEngine } from "../../modules/integrity/TruthEngine";
 import { getDb } from "../db/firestore";
 import type { Transaction } from "../db/firestore";
@@ -18,7 +19,9 @@ import {
   requestPayloadHash,
 } from "../utils/idempotency";
 import { requireSystemJobOrAdmin } from "../auth/systemJobAuth";
-import { listPlatformAdmins, registerGiveAccessRoutes } from "./giveAccessRoutes";
+import { registerGiveAccessRoutes } from "./giveAccessRoutes";
+import { registerAdminDirectoryRoutes } from "./adminDirectoryRoutes";
+import { assertPlatformAdminRoleAllowed, assertNotLastPlatformAdmin, stagePlatformAdminRole, syncAdminClaims } from "../services/adminIdentityService";
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -36,6 +39,7 @@ async function auditManualTrigger(req: express.Request, action: string, details:
 export function registerAdminRoutes(app: express.Express, ctx: ServerContext): void {
   const { apiLogs } = ctx;
   registerGiveAccessRoutes(app); // ACC-1
+  registerAdminDirectoryRoutes(app); // #1335 B1/B2/E1: the one user directory
   app.get("/api/v1/admin/telemetry", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
       const db = getDb();
@@ -203,25 +207,8 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
   });
 
   // --- Global Default Pricing and Billing Overrides ---
-  app.get("/api/v1/admin/users", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
-    try {
-      const db = getDb();
-      if (req.query.role === "admin") {
-        const users = await listPlatformAdmins(db);
-        return res.json({ status: "success", users });
-      }
-      const usersSnap = await db.collection("users").limit(100).get();
-      const users = usersSnap.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
-      
-      res.json({
-        status: "success",
-        users
-      });
-    } catch (err) {
-      console.error("[Admin] List users failed:", err);
-      sendError(res, "Could not load users.", 500);
-    }
-  });
+  // #1335 B1/E1: GET /api/v1/admin/users moved to adminDirectoryRoutes (registered below) — the
+  // complete directory with search, filters, keyset paging and counts has exactly one read path.
 
   app.put(["/api/v1/admin/users/:userId", "/api/v1/admin/users/:userId/role"], authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
@@ -238,47 +225,73 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       const validated = AdminUserUpdateSchema.parse(req.body);
       const authReq = req as AuthenticatedRequest;
       const db = getDb();
+
+      // Role changes go through the one identity service (#1335 C1): directory transaction
+      // (profile + admins index + audit row), then the sign-in claim projection (C2).
+      if (validated.role !== undefined) {
+        const profileEmail = String((await db.collection("users").doc(userId).get()).data()?.email || '');
+        let previousClaims: Record<string, unknown> = {};
+        let target = { uid: userId, email: profileEmail };
+        try {
+          const authUser = await authAdmin.getUser(userId);
+          previousClaims = authUser.customClaims || {};
+          target = { uid: userId, email: profileEmail || authUser.email || '' };
+        } catch { /* no auth row yet: the directory still records the role */ }
+        const actor = { uid: authReq.user.uid, email: authReq.user.email || '' };
+        const opts = validated.role === 'admin' ? { makeAdmin: true } : { removeAdmin: true };
+        try {
+          assertPlatformAdminRoleAllowed(actor, target, opts);
+          if (opts.removeAdmin) await assertNotLastPlatformAdmin(db, target);
+          const roleKeyOpId = extractCanonicalOperationId(req);
+          const roleScopedKey = roleKeyOpId
+            ? deriveScopedOperationKey('system', 'ADMIN_USER_UPDATED', `${userId}:${roleKeyOpId}`)
+            : undefined;
+          const roleMutation = (t: Transaction) => stagePlatformAdminRole(db, t, actor, target, opts);
+          const role = roleScopedKey
+            ? await executeIdempotent(roleScopedKey, {
+                actor: authReq.user.uid,
+                workspaceId: 'system',
+                operationType: 'ADMIN_USER_UPDATED',
+                payloadHash: requestPayloadHash({ userId, role: validated.role }),
+              }, roleMutation)
+            : await db.runTransaction(roleMutation);
+          const claimsError = await syncAdminClaims(userId, previousClaims, opts);
+          if (claimsError) return sendError(res, claimsError, 502);
+          return res.json({ status: "success", data: { userId, role: validated.role, madeAdmin: role.madeAdmin, removedAdmin: role.removedAdmin } });
+        } catch (err) {
+          if ((err as { status?: number }).status) return handleApiError(res, err);
+          throw err;
+        }
+      }
+
+      // Non-role profile fields (legacy per-user limits, kept for compatibility): one audited update.
       const rawOpId = extractCanonicalOperationId(req);
-      const scopedKey = rawOpId 
+      const scopedKey = rawOpId
         ? deriveScopedOperationKey('system', 'ADMIN_USER_UPDATED', `${userId}:${rawOpId}`)
         : undefined;
-
-      // #943: the admins list follows the role in the same transaction as the profile and its audit row
-      const syncAdmins = (t: Transaction, email: unknown) => {
-        if (validated.role === undefined) return;
-        const adminRef = db.collection("admins").doc(userId);
-        if (validated.role === 'admin') {
-          t.set(adminRef, { uid: userId, email: typeof email === 'string' ? email : '', isAdmin: true, updatedAt: new Date().toISOString() }, { merge: true });
-        } else {
-          t.delete(adminRef);
-        }
-      };
 
       const performMutation = async (t: Transaction) => {
         const userRef = db.collection("users").doc(userId);
         const userSnap = await t.get(userRef);
         if (!userSnap.exists) {
-          // If user document doesn't exist yet, create or initialize it
           const updateData = {
             ...validated,
-            role: validated.role || 'client',
+            role: 'client',
             updatedAt: new Date().toISOString()
           };
           t.set(userRef, updateData, { merge: true });
-          syncAdmins(t, undefined);
           // the grant is logged in the same transaction: no audit row, no privilege change (#826)
           await writeAuditLogStrict(authReq.user.uid, authReq.user.email!, "ADMIN_USER_UPDATED", `Created user ${userId}`, 'system', {}, updateData, t);
-          return { auditResult: { userId, ...updateData }, before: {}, roleChanged: true, newRole: validated.role };
+          return { auditResult: { userId, ...updateData }, before: {}, roleChanged: false, newRole: undefined };
         }
-        
+
         const before = userSnap.data()!;
         const updateData = {
           ...validated,
           updatedAt: new Date().toISOString()
         };
-        
+
         t.update(userRef, updateData);
-        syncAdmins(t, before.email);
 
         const auditResult = { userId, ...before, ...updateData };
 
@@ -286,7 +299,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         await writeAuditLogStrict(authReq.user.uid, authReq.user.email!, "ADMIN_USER_UPDATED", `Updated user ${userId}`, 'system',
           before, { ...before, ...updateData }, t);
 
-        return { auditResult, before, roleChanged: validated.role && validated.role !== before.role, newRole: validated.role };
+        return { auditResult, before, roleChanged: false, newRole: undefined };
       };
 
       let mutationOutput;
@@ -301,17 +314,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         mutationOutput = await db.runTransaction(performMutation);
       }
 
-      // Update custom claims
-      if (validated.role) {
-        try {
-          await authAdmin.setCustomUserClaims(userId, { admin: validated.role === 'admin' });
-        } catch (claimsErr) {
-          console.error("[Admin User Update] Sign-in role not updated:", claimsErr);
-          return sendError(res, 'The role was saved but the sign-in role was not updated; save it again.', 502);
-        }
-      }
-
-      res.json({ status: "success", data: mutationOutput?.auditResult || { userId, role: validated.role } });
+      res.json({ status: "success", data: mutationOutput?.auditResult || { userId } });
     } catch (err) {
       handleApiError(res, err);
     }
@@ -446,6 +449,124 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       }
 
       Object.assign(globalAdminConfig, result);
+      res.json({ status: "success", data: result });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // --- #1335 B5: workspace detail and global policy defaults ---
+  // The defaults apply is strictly scoped to the operational policy fields (AdminWorkspaceDefaultsSchema):
+  // plan (the paid subscription), computeCreditBalance (balances), maxSeats (seats) and the grant ledger
+  // are not part of the schema, so applying defaults can never overwrite them.
+
+  const WORKSPACE_DEFAULTS_DOC = "workspaceDefaults";
+  const DEFAULT_FIELDS = ["concurrentUserLimit", "apiQuotaMonthlyLimitCents", "creditCostMultiplier", "quotaCentsMultiplier", "customKeyCreditCharge", "customKeyCentsCharge", "freeWorkspaceTxCap"] as const;
+
+  const fallbackWorkspaceDefaults = () => ({
+    concurrentUserLimit: 50,
+    apiQuotaMonthlyLimitCents: 0,
+    creditCostMultiplier: globalAdminConfig.creditCostMultiplier,
+    quotaCentsMultiplier: globalAdminConfig.quotaCentsMultiplier,
+    customKeyCreditCharge: globalAdminConfig.customKeyCreditCharge,
+    customKeyCentsCharge: globalAdminConfig.customKeyCentsCharge,
+    freeWorkspaceTxCap: globalAdminConfig.freeWorkspaceTxCap,
+  });
+
+  app.get("/api/v1/admin/workspaces/:workspaceId", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+    try {
+      const { workspaceId } = req.params as Record<string, string>;
+      const db = getDb();
+      const wsSnap = await db.collection("workspaces").doc(workspaceId).get();
+      if (!wsSnap.exists) {
+        return res.status(404).json({ status: "error", message: "Workspace not found" });
+      }
+      const workspace = { id: workspaceId, ...(wsSnap.data() || {}) };
+      // Grants covering this workspace: platform-wide scope, or an explicit selection that includes it.
+      const grants = (await listPlatformGrants(db)).filter(
+        g => g.scope === "all_owned_workspaces" || (g.workspaceIds ?? []).includes(workspaceId)
+      );
+      res.json({ status: "success", workspace, grants });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.get("/api/v1/admin/workspace-defaults", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+    try {
+      const db = getDb();
+      const defaultsDoc = await db.collection("admins").doc(WORKSPACE_DEFAULTS_DOC).get();
+      const defaults = { ...fallbackWorkspaceDefaults(), ...(defaultsDoc.exists ? defaultsDoc.data() : {}) };
+      // Safe preview: for every workspace (same 100-workspace cap as telemetry), the fields that
+      // differ from the proposed defaults — the admin sees exactly what an apply would change.
+      const snap = await db.collection("workspaces").limit(100).get();
+      const workspaces = snap.docs.map(d => {
+        const data = d.data() || {};
+        const diffs = DEFAULT_FIELDS
+          .filter(f => defaults[f] !== undefined && data[f] !== undefined && data[f] !== defaults[f])
+          .map(f => ({ field: f, current: data[f], default: defaults[f] }));
+        return { id: d.id, name: data.name || "Default Workspace", diffs };
+      });
+      res.json({ status: "success", defaults, workspaces });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.put("/api/v1/admin/workspace-defaults", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+    try {
+      const validated = AdminWorkspaceDefaultsApplySchema.parse(req.body);
+      const authReq = req as AuthenticatedRequest;
+      const db = getDb();
+      const rawOpId = extractCanonicalOperationId(req);
+      const scopedKey = rawOpId
+        ? deriveScopedOperationKey('system', 'ADMIN_WORKSPACE_DEFAULTS_APPLIED', rawOpId)
+        : undefined;
+
+      const performMutation = async (t: Transaction) => {
+        // 1. Persist the defaults themselves.
+        t.set(db.collection("admins").doc(WORKSPACE_DEFAULTS_DOC), { ...validated.defaults, updatedAt: new Date().toISOString() }, { merge: true });
+        // 2. Apply them to each selected workspace — policy fields only, per-target outcome.
+        const updated: Array<{ id: string; fields: string[] }> = [];
+        const skipped: Array<{ id: string; reason: string }> = [];
+        for (const wsId of validated.workspaceIds) {
+          const wsRef = db.collection("workspaces").doc(wsId);
+          const wsSnap = await t.get(wsRef);
+          if (!wsSnap.exists) { skipped.push({ id: wsId, reason: "workspace not found" }); continue; }
+          const patch: Record<string, unknown> = {};
+          for (const f of DEFAULT_FIELDS) {
+            if (validated.defaults[f] !== undefined) patch[f] = validated.defaults[f];
+          }
+          if (Object.keys(patch).length === 0) { skipped.push({ id: wsId, reason: "no default fields provided" }); continue; }
+          await t.update(wsRef, { ...patch, updatedAt: new Date().toISOString() });
+          updated.push({ id: wsId, fields: Object.keys(patch) });
+        }
+        const before = { defaults: validated.defaults, workspaceIds: validated.workspaceIds };
+        await writeAuditLogStrict(
+          authReq.user.uid,
+          authReq.user.email!,
+          "ADMIN_WORKSPACE_DEFAULTS_APPLIED",
+          `Applied workspace policy defaults to ${updated.length} workspace(s)`,
+          'system',
+          before,
+          { updated, skipped },
+          t
+        );
+        return { updated, skipped };
+      };
+
+      let result;
+      if (scopedKey) {
+        result = await executeIdempotent(scopedKey, {
+          actor: authReq.user.uid,
+          workspaceId: 'system',
+          operationType: 'ADMIN_WORKSPACE_DEFAULTS_APPLIED',
+          payloadHash: requestPayloadHash({ defaults: validated.defaults, workspaceIds: validated.workspaceIds })
+        }, performMutation);
+      } else {
+        result = await db.runTransaction(performMutation);
+      }
+
       res.json({ status: "success", data: result });
     } catch (err) {
       handleApiError(res, err);

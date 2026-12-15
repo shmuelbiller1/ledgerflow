@@ -8,6 +8,7 @@ import { SecurityService } from "../../services/securityService";
 import { assertWorkspaceAccess, getDb } from "../db/firestore";
 import { incrementShardedCounter, getShardedCounterValue } from "../services/shardedCounterService";
 import { brainRateLimiter } from "../middleware/rateLimiters";
+import { workspaceBillingBypassed } from "../services/platformGrantService";
 
 export const aiRouter = express.Router();
 
@@ -117,11 +118,12 @@ aiRouter.post("/process", requireAiUser, brainRateLimiter, async (req: express.R
     });
   }
 
-  // 5. Compute Credit Checking
-  if (wsData && wsData.bypassBilling !== true) {
+  // 5. Compute Credit Checking — #1335 A3: one bypass answer for every gate (flag or covering grant)
+  const billingBypassed = wsData ? await workspaceBillingBypassed(db, wsData, workspaceId) : false;
+  if (wsData && !billingBypassed) {
     const baseline = wsData.computeCreditBalance !== undefined ? Number(wsData.computeCreditBalance) : 100000;
     const currentBalance = await getShardedCounterValue(db, workspaceId, 'computeCreditBalance', baseline);
-    
+
     if (currentBalance <= 0) {
       return res.status(402).json({
         status: "error",
@@ -148,7 +150,7 @@ aiRouter.post("/process", requireAiUser, brainRateLimiter, async (req: express.R
 
   try {
     // 6. Charge compute credits before execution
-    if (wsData && wsData.bypassBilling !== true) {
+    if (wsData && !billingBypassed) {
       await incrementShardedCounter(db, workspaceId, 'computeCreditBalance', -weight);
     }
 
@@ -156,7 +158,7 @@ aiRouter.post("/process", requireAiUser, brainRateLimiter, async (req: express.R
     const traces: AiCallTrace[] = [];
     const result = await AIBackendService.processTask(task, payload, traces);
     // PR-042: a degraded answer (no model, no data) is a canned result, not work done; refund the charge.
-    if (wsData && wsData.bypassBilling !== true && result && (result as { degraded?: boolean }).degraded === true) {
+    if (wsData && !billingBypassed && result && (result as { degraded?: boolean }).degraded === true) {
       await incrementShardedCounter(db, workspaceId, 'computeCreditBalance', weight).catch((refundErr) => {
         console.error('[AI Route] Degraded-answer credit refund failed:', errorMessage(refundErr));
       });
@@ -165,7 +167,7 @@ aiRouter.post("/process", requireAiUser, brainRateLimiter, async (req: express.R
     return res.json(result);
   } catch (err) {
     // Refund credits on failure so user is never charged for failed tasks
-    if (wsData && wsData.bypassBilling !== true) {
+    if (wsData && !billingBypassed) {
       await incrementShardedCounter(db, workspaceId, 'computeCreditBalance', weight).catch((refundErr) => {
         console.error('[AI Route] Credit refund failed:', errorMessage(refundErr));
       });

@@ -286,6 +286,28 @@ jobs:
           tests="$(node scripts/ci-doc-tests.mjs)"
           echo "$tests"
           node_modules/.bin/tsx --test --test-force-exit $tests
+      - name: OPEN.md is the one list (red only if this PR edited it wrongly)
+        # Owner rule (13 Dec 2026): every open finding has a row in docs/OPEN.md. Structure is
+        # always red-worthy (missing/mangled file). Freshness never blocks a branch that merely
+        # gained a finding: CI warns and the OPEN.md refresh workflow opens the update PR on
+        # main after merge — nobody regenerates one generated file in 15+ branches (that is
+        # what would cause constant merge conflicts). No npm deps needed.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node scripts/open-registry.mjs --lint
+          if node scripts/open-registry.mjs --check; then
+            echo "docs/OPEN.md matches its sources."
+          elif [ "$EVENT_NAME" = "pull_request" ] && \
+               gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename' 2>/dev/null | grep -qx "docs/OPEN.md"; then
+            echo "::error::This PR edits docs/OPEN.md and it does not match the generator. Never edit it by hand — run: node scripts/open-registry.mjs"
+            exit 1
+          else
+            echo "::warning::docs/OPEN.md is stale (a source file gained items). Expected on a branch — the OPEN.md refresh workflow updates main after merge. No action needed here."
+            node scripts/open-registry.mjs --check || true
+          fi
 
   validate:
     name: Lint, Typecheck, and Database rules
@@ -325,6 +347,29 @@ jobs:
           node-version: 24
           cache: 'npm'
 
+      - name: OPEN.md is the one list (red only if this PR edited it wrongly)
+        # Owner rule (13 Dec 2026): every open finding has a row in docs/OPEN.md. Structure is
+        # always red-worthy (missing/mangled file). Freshness never blocks a branch that merely
+        # gained a finding: CI warns and the OPEN.md refresh workflow opens the update PR on
+        # main after merge — nobody regenerates one generated file in 15+ branches (that is
+        # what would cause constant merge conflicts). No npm deps needed.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node scripts/open-registry.mjs --lint
+          if node scripts/open-registry.mjs --check; then
+            echo "docs/OPEN.md matches its sources."
+          elif [ "$EVENT_NAME" = "pull_request" ] && \
+               gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename' 2>/dev/null | grep -qx "docs/OPEN.md"; then
+            echo "::error::This PR edits docs/OPEN.md and it does not match the generator. Never edit it by hand — run: node scripts/open-registry.mjs"
+            exit 1
+          else
+            echo "::warning::docs/OPEN.md is stale (a source file gained items). Expected on a branch — the OPEN.md refresh workflow updates main after merge. No action needed here."
+            node scripts/open-registry.mjs --check || true
+          fi
+
       - name: Verify lockfile is in sync
         run: npm ci --ignore-scripts --dry-run
         env:
@@ -352,7 +397,7 @@ jobs:
         run: |
           set +e
           set -o pipefail
-          node --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-affected-tests.test.mjs scripts/e2e-shard-plan.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs scripts/kev-check.test.mjs 2>&1 | tee test-shard.log
+          node --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-affected-tests.test.mjs scripts/e2e-shard-plan.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs scripts/kev-check.test.mjs scripts/open-registry.test.mjs 2>&1 | tee test-shard.log
           status=$?
           if [ "$status" -ne 0 ]; then
             node scripts/ci-annotate-test-failures.mjs
@@ -834,7 +879,7 @@ jobs:
           HUSKY: 0
 
       - name: Install Playwright Browsers
-        run: node_modules/.bin/playwright install --with-deps chromium
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources && node_modules/.bin/playwright install --with-deps chromium
 
       - name: Prepare the test database (Supabase migrations)
         run: npm run db:test-setup
@@ -918,7 +963,7 @@ jobs:
           NODE_ENV: development
           npm_config_production: false
           HUSKY: 0
-      - run: node_modules/.bin/playwright install --with-deps chromium
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources && node_modules/.bin/playwright install --with-deps chromium
       - run: npm run db:test-setup
       - name: Test changed browser specs only (no shell evaluation of filenames)
         run: |
@@ -1054,7 +1099,7 @@ jobs:
           HUSKY: 0
 
       - name: Install Chromium, Firefox, and WebKit
-        run: node_modules/.bin/playwright install --with-deps chromium firefox webkit
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources && node_modules/.bin/playwright install --with-deps chromium firefox webkit
 
       - name: Prepare the test database (Supabase migrations)
         run: npm run db:test-setup

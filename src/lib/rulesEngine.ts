@@ -270,10 +270,9 @@ export function applyRuleAction(rule: AutoRule, tx: Transaction, context?: RuleA
   }
 
   if (act.setNotes) {
-    modifiedTx.metadata = {
-      ...(modifiedTx.metadata || {}),
-      notes: act.setNotes
-    };
+    // Notes are supported batch annotations; metadata carries server-owned
+    // source/reversal lineage and must never be replaced by an automatic rule.
+    modifiedTx.notes = act.setNotes;
     changes.push(`Added notes: "${act.setNotes}"`);
   }
 

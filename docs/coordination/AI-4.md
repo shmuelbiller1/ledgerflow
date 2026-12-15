@@ -7,6 +7,7 @@ file at once. Tick your items here (`[x]` with the PR number, `[~]` with what is
 ## Active queue — AI #4 — security, money, tax and stock (branch `ai4/…`)
 Money, tax and stock code may change here, through the PR, with **worked-figure tests** (expected amounts written by
 hand) in at least two currencies, one of them JPY or KWD. AI #1 reviews every line under `src/server/`.
+0. [x] **TY1 — DO FIRST, deadline 1 Jan 2027 (AI #1, 14 Dec, owner-assigned; OPEN.md OPEN-026, GitHub #1324)** — from 1 Jan 2027 the data checks crash for every workspace. Reproduced on main 4221813d: `runDataChecks` with the `filing-party-details` check and `today=2027-01-01` throws "No IRS 1099 threshold is recorded for 2027 yet" (`dataChecks.ts:434` takes the year from today → `dataQualityChecks.ts:211` `threshold1099Cents` → `us1099Thresholds.ts:89` throws; nothing catches it in `runDataChecks` at `dataChecks.ts:613`). `2026-12-31` runs fine. **Fix:** a year with no published threshold must not crash the check and must not guess an amount. Skip only the 1099 test for that year and show one clear note ("the 2027 IRS 1099 threshold is not published yet, so 1099 filing checks are paused"); every other check still runs. Also wrap each check in `runDataChecks` so one failing check is reported, not a blank dashboard. **Do not** add a 2027 threshold row unless the IRS has published it (cite the source). **Tests:** `today` = 2026-12-31 and 2027-01-01 (the latter red before the fix, green after), and the other checks still return findings for 2027. PR to AI #1. **Author implementation:** reproduced on main6b309b66 (same sources as Atlas c0a712cd), then repaired missing-reference handling, per-check exception isolation and the separately reproduced US-quarter 1099 crash. Original commit982c83a6 kept the table unchanged. User-requested follow-up verifies IRS Rev. Proc.2026-35 §3.52 and adds dated2027 $2,100 ordinary NEC/MISC rows (6041A cross-reference), preserving2026/exceptions and no carry-forward. Coverage warnings now agree. Explicit missing-year regressions cover2028/2030/2099 and pre-table2019. Report/CSV, rendered health/quarter screens and real-PG nightly summary/notification covered.121PASS each USD/JPY/KWD Auckland,100impact/guardPASS, types/touched lint/RLS PASS. Follow-up154PASS each USD/JPY/KWD Auckland including realPG, types/touched lint PASS. PR #1357 merged (784b3af0); final CI 49408451849 green. Crash fix verified on main; no live filing acceptance claim. Evidence: `../verification/ai4-ty1-data-check-rollover.md`.
 1. Before the first outside tester: **SEC-0**, then **SEC-6, SEC-7, SEC-8, SEC-9, SEC-10**, then **SEC-1 to SEC-5**.
 2. Security tests and limits: **S-5, S-22, S-28, S-47, S-6, S-11, S-13, S-15, S-21, S-26, S-27, S-46, S-48, S-49**.
 3. Baselines that only go down: **A-231, A-230**.
@@ -14,10 +15,17 @@ hand) in at least two currencies, one of them JPY or KWD. AI #1 reviews every li
 5. The old Arena list: **A-32, A-33, A-70, A-123, A-131, A-154, A-164, A-166, A-180, A-183, A-185, A-215, A-290, A-293, A-294**.
 6. Israeli files: **E-33, E-34, E-50, E-51, E-56**.
 7. [x] **#1294 audit follow-ups (AI #1):** empty document labels now permit invoice-seller fallback; unknown-rate foreign-resident rows no longer claim eligibility. USD/JPY/KWD cross-report worked figures and CSV warning regressions added. Author validation complete; independent review required. Details: `messages/2026-12-04-ai4-tax-audit-followups.md`.
+8. [x] **PR-044 risk-first re-audit — merged #1355 (`989a1e94`)**: original preparer bypass already refused; repaired legitimate-delegate recognition, scheduled held-send refusal and original-mark ordering. Real-PG HTTP/direct-service negative and positive controls; final CI green; independent lead review completed. See `../security/approval-lineage-reaudit.md`. This does not close broad SEC-1/SEC-2.
+9. [~] **#1322 challenged ticks (#1081 PR-017/029/046)** — adjudication recorded on both issues. PR-029/BU1 + MA4 repaired and independently reviewed in merged #1355, including generated-rule notes migration. PR-046/DC1 decimal-comma parser remains open for a separate money-input fix. QT1 remains with #1340; owner quota decision is now recorded on main313d004b, not pending. Do not re-tick unresolved parser/quota implementations from titles.
+10. [ ] **CUR-1a (OPEN-3109; #1349)** — project profitability `projectProfitability.ts:164`: compare split foreign lines against Profit by Label in JPY/KWD; allocate converted whole before splitting. Evidence and acceptance: `messages/2026-12-04-rcc1-cur1-followups.md`.
+11. [ ] **CUR-1b (#1349)** — `balanceSnapshots.ts:141` by-label snapshot buckets; compare real PostgreSQL snapshot with live labelled report in JPY/KWD, allocation sums to converted whole. Same evidence message.
+12. [ ] **CUR-1c (#1349)** — `reportLabelScope.ts:22/59` offline P&L fallback; JPY/KWD offline figures must match server for the same split line; preserve explicit server refusals. Same evidence message.
+13. [ ] **CUR-1d (#1349)** — assess `PivotSheet.tsx:152/208`, `BudgetManager.tsx:166`, `consignmentSettlement.ts:493`; fix only currency-converting consumers and prove worked USD/JPY/KWD figures. Still unassessed. Same evidence message.
+
 
 **AI #4 activity (4–6 Dec 2026 — PR #1159 & PR #1171 merged, 30 `[x]` items + `SEC-10 [~]`):** PR #1159 delivered S-49 (`createExpressApp.ts` + `security-s49-response-headers.test.ts`), S-48 (`accountDeletionService` invite cleanup + `security-s48-deletion-email-scan.test.ts`), SEC-8 (`DEF-079` `PARTIAL`), SEC-10 `[~]` (owner default decision pending), and ticked completed main pins SEC-0/3/4/5/6/7/9, S-6/11/13/15/21/22/26/28/47, A-215/230/231. PR #1171 delivered **S-5/#942** (`stripeService` payout-run idempotency + `s5-942-payout-run-idempotency.test.ts`), **S-46** (20-parallel PostgreSQL sandbox isolation under load), **A-123** (`setSalesReps` preserving `groupRates` + `SalesRepsSettings` + multi-currency USD/JPY/KWD tests), **S-27** (`giveAccessRoutes` + `GiveAccessPanel` platform-admin grant/revoke), **E-34** (`saftLedgerExport.ts` + `SaftLedgerExport.tsx` SAF-T-like XML export & validator across USD/JPY/KWD/ILS), **BF-05 phase 1** (`consignment` mark on Location `DimensionNode`s, held-units archive/unassign guard, `ConsignmentStockPanel` consignee stock report from `stockMoves`, `ConsigneeInvoiceWarning` on `InvoiceModal`, worked USD/JPY/KWD tests), and **A-164** (`ilForeignResidentServices.ts` + `IlForeignResidentServiceCheck.tsx` modelling Israel VAT Law §30(a)(5)/§30(c)/Reg. §12A zero-rating on services to foreign residents with `status: 'calculation'` and worked ILS/JPY/KWD tests).
 
-**AI #4 SEC-2g / BF-05 authority repair — author-complete in security PR #1326:**
+**AI #4 SEC-2g / BF-05 authority repair — maintainer-merged in security PR #1326:**
 real HTTP/ES256/PostgreSQL probes reproduced three 200s for missing/foreign/moved
 suppliers in saved consignment marks. `consignmentMoveInTransaction` now reads the
 supplier inside the transaction and requires its live workspace before any stock
@@ -26,8 +34,37 @@ wrong roles/envelopes, closed periods, service items and concurrent returns, wit
 local permitted controls. Expanded SEC-2f + SEC-2g + BF-05 lifecycle + commit
 boundary suite: **37 pass each USD/JPY/KWD, Pacific/Auckland**; inventory/ratchet/
 command-authority gates **27 pass**; types/touched lint pass. No new GL calculation,
-schema or RLS change. Independent review still required; see
+schema or RLS change. Broader independent audit remains open; see
 `../security/sec2g-consignment-authority.md`. SEC-1/SEC-2 remain partial.
+
+**AI #4 SEC-2h / supplier authority at sale commit — maintainer-merged #1347:**
+sibling-path audit reproduced six 200s posting consigned-sale liabilities to
+missing/foreign/unscoped suppliers via command and legacy document posting.
+`prepareStockMoves` now batch-reads new-sale suppliers in the same commit
+transaction. Eleven real HTTP/PG cases cover both doors, sandbox invalidation,
+roles/envelopes/no sign-in, concurrent last-stock sales and historical void after
+supplier deletion. **28 tests pass each USD/JPY/KWD** with SEC-2g/BF-05 neighbors; independent lead check 11/11 passed, main-version negative control 7 failures;
+28 stock/reversal/commit neighbors and 19 inventory gates pass. No new posting
+formula/migration/policy. Historical reversals remain possible, while new sales
+require a live local supplier. [Contract/evidence](../security/sec2h-consignment-sale-authority.md).
+SEC-1/SEC-2 are still partial; owner and external-source blockers unchanged.
+
+**AI #4 broader approval / source-lineage re-audit:** new8 persisted cases +
+batch/delegation/copy-mark neighbors **23/23 each USD/JPY/KWD Auckland**; wider
+emails, dunning, credit/concurrency, SEC-2e and batch checks63/63. Review follow-up
+reorders original-mark issuance after dunning claim/hash refusals; real PG proves
+unchanged marks on refusals and attached ORIGINAL then TRUE COPY on success. Original PR-044 self-send
+refusal confirmed; scheduled held send + legitimate delegation corrected. BU1
+metadata detach/fabrication now refused at the shared batch writer. False
+PR-017/029/046 completion claims are reopened with scoped evidence, not re-ticked.
+[Contract, red-before results and omissions](../security/approval-lineage-reaudit.md).
+
+**PR #1355 review correction (4920099126):** generated setNotes batches reproduced400
+on45d4f154. Rules now use top-level notes, never metadata; real-PG command/legacy
+positives preserve source lineage and negative controls.89relatedPASS,38each
+USD/JPY/KWD Auckland,19gates, RLS/types/touched lintPASS. Final-head CI and
+renewed lead review required; previous approval is not treated as current.
+See `messages/2026-12-04-ai4-rule-notes-review.md`.
 
 ## Current disposition of the scope above
 
@@ -127,6 +164,6 @@ never invent an account or a rate, posting goes through the server.
 
 - [x] Stable command-generator/deployment hardening — #1283 merged (separate from security).
 - [~] SEC-1/SEC-2 persisted HTTP/SQL matrix and foreign-party commit fix — #1289. Author checks: 13 live tests pass in USD/JPY/KWD; 300 SQL probes; exact receipt/application/void journals; 86 neighboring and 23 additional boundary tests pass. CI repair/self-audit: successful outbox deliveries drain before refusal baselines; gated real-subscriber regression added. Auckland security/outbox/sandbox 30/30 each USD/JPY/KWD, three 13/13 repeats and 51 neighbors pass. #1289 and follow-up #1302 are maintainer-merged; full CI runs 48438690369 and 48444370477 succeeded. Broader SEC-1/2 review is still open and not certified; next slice is persisted sandbox acceptance authority/replay.
-- [~] SEC-2f sandbox acceptance matrix — author-complete locally, separate from maintainer-merged tax PR #1313; delivered in security PR #1326. Fifteen real HTTP/ES256/PostgreSQL cases (including forced overlap with both accept/edit launch orders); 33 tests with sandbox/authority neighbors pass each USD/JPY/KWD; 38 further neighbors and RLS pass. Includes exact receipt journal, role/removal, foreign parents, stale edits/replay, concurrency, assistant binding/MFA, browser SQL ACL controls. [Evidence and limitations](../security/sec2f-sandbox-acceptance.md). Independent review and final CI still required.
+- [~] SEC-2f sandbox acceptance matrix — author-complete locally, separate from maintainer-merged tax PR #1313; delivered in security PR #1326. Fifteen real HTTP/ES256/PostgreSQL cases (including forced overlap with both accept/edit launch orders); 33 tests with sandbox/authority neighbors pass each USD/JPY/KWD; 38 further neighbors and RLS pass. Includes exact receipt journal, role/removal, foreign parents, stale edits/replay, concurrency, assistant binding/MFA, browser SQL ACL controls. [Evidence and limitations](../security/sec2f-sandbox-acceptance.md). Maintainer-merged after CI run 48602159082 succeeded; broader SEC-1/2 review remains open.
 - [~] SEC-10: enforcement tests retained; owner default-on decision outstanding.
 - [~] A-166/A-290/A-293/A-294 and E-33: official-source/external simulator evidence outstanding; no fabricated acceptance.

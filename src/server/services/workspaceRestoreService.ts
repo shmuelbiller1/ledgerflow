@@ -153,6 +153,13 @@ export const PROTECTED_WORKSPACE_FIELDS = new Set([
   'billingLedgerChain', 'allowedWorldPaths', 'analyticalTopology', 'computeHardnessScore', 'roles',
   'admins', 'members', 'adminCount', 'deletedAt', 'scheduledPurgeAt', 'retention', 'setupCompletedAt', 'openingBalanceDate', 'totalQueriesThisMonth',
   'aiUnlimited', 'aiCreditsGranted', 'aiCreditsGrantedMonth', 'aiCreditsPlanOverride', 'aiCreditMarkup', 'maxAssistantCents', 'maxAssistantModelTurns',
+  // Grant provenance (#1335): these are entitlement facts the resolver trusts — a user-supplied
+  // backup must never inject a baseline or bypass mirror (review P1: planBeforeGrant alone would
+  // hand a Free workspace Enterprise capacity and included AI credits).
+  'planBeforeGrant', 'bypassBillingGrantId', 'bypassBillingUntil', 'legacyBypassBilling',
+  // Stripe-sourced facts the resolver trusts while the subscription pointer is live (review P1):
+  // a restored backup must not raise a paid Pro workspace to Enterprise over Stripe's own plan.
+  'subscriptionPlan', 'subscriptionStatus', 'planEndsAt',
 ]);
 
 const VALID_ID = /^[^\s/]{1,127}$/;
