@@ -1,6 +1,7 @@
 import './helpers/dom';
 import test,{afterEach,mock} from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import FeedbackWidget from '../components/support/FeedbackWidget';
@@ -157,4 +158,27 @@ test('feedback type: a missing tool is labelled as such on the ticket and the me
   assert.equal(records.ticket.subject, 'Missing tool: inventory');
   assert.match(records.message.body, /^Type: Missing tool\nScreen: inventory/);
   assert.equal(feedbackRecords({ id: 'b', uid: 'u', workspaceId: 'w', screen: 'pnl', body: 'Wrong total', date: '', kind: 'problem' }).ticket.subject, 'Bug: pnl');
+});
+
+// #1333 P0.7: the screenshot control must be operable without guessing — filename and size, an
+// explicit Replace and Remove, and the shared theme-aware native file-button style.
+test('a chosen screenshot shows its filename, size, Replace and Remove, and the shared file-button style', async () => {
+  setup();
+  render(<FeedbackWidget />);
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send feedback' })));
+  await chooseScreenshot();
+  const name = screen.getByText('צילום-מסך.png');
+  assert.match(name.parentElement?.textContent || '', /attached when you send/, 'the filename says what happens to it');
+  assert.ok(screen.getByRole('button', { name: 'Replace screenshot' }), 'replace is a labelled control, not a hidden native gesture');
+  assert.ok(screen.getByRole('button', { name: 'Remove screenshot' }));
+  // Replace reopens the native chooser and keeps the current file; Remove clears it
+  fireEvent.click(screen.getByRole('button', { name: 'Replace screenshot' }));
+  assert.ok(screen.queryByAltText('Selected screenshot preview'), 'replace does not drop the current file');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove screenshot' }));
+  assert.equal(screen.queryByAltText('Selected screenshot preview'), null);
+  assert.equal(screen.queryByRole('button', { name: 'Replace screenshot' }), null);
+  // one shared style makes the native picker button readable in both themes (index.css)
+  const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+  assert.match(css, /input\[type="file"\]::file-selector-button\s*\{/);
+  assert.match(css, /input\[type="file"\]::file-selector-button\s*\{[^}]*var\(--surface\)/);
 });

@@ -39,6 +39,7 @@
     "employee.update",
     "entrylink.create",
     "entrylink.remove",
+    "estimate.convert",
     "estimate.dropship",
     "estimate.save",
     "estimate.status",

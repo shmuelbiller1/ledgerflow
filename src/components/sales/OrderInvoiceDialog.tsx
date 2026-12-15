@@ -6,6 +6,8 @@ import { X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { formatCurrency, readAmountCents } from '../../lib/utils';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
+import { isDefinitiveCommandRefusal } from '../../lib/commandTransport';
 import { type OrderPart, type OrderProgress, hasItemLines, orderLineProgress, orderPartInvoice, partCents, partLabel, partProblem } from '../../lib/salesOrders';
 import type { Estimate } from '../../types';
 import type { Milestone } from '../../lib/milestones';
@@ -22,24 +24,27 @@ type Mode = OrderPart['mode'];
  * with stock items is invoiced by quantity instead (BF-08): how many of each line, so stock and
  * cost move with the units invoiced (the rules: src/lib/salesOrders.ts).
  */
-export default function OrderInvoiceDialog({ estimate, progress, currency, onCreate, onClose, canWrite = true }: {
+export default function OrderInvoiceDialog({ estimate, progress, currency, onCreate, pendingAttempt, onClose, canWrite = true }: {
   estimate: Estimate;
   canWrite?: boolean;
   progress: OrderProgress;
   currency: string;
   onCreate: (part: OrderPart) => Promise<unknown>;
+  pendingAttempt?: { selection: OrderPart; cents: number; invoice: Record<string, unknown>; progress: OrderProgress };
   onClose: () => void;
 }) {
   const byQuantity = hasItemLines(estimate);
   const lines = orderLineProgress(estimate, progress);
   const listText = useListText();
-  const [mode, setMode] = useState<Mode>(byQuantity ? 'quantities' : 'rest');
-  const [percent, setPercent] = useState('50');
-  const [amount, setAmount] = useState('');
-  const [quantities, setQuantities] = useState<string[]>(() => lines.map(l => String(l.leftQuantity)));
+  const initialSelection = pendingAttempt?.selection;
+  const [mode, setMode] = useState<Mode>(initialSelection?.mode ?? (byQuantity ? 'quantities' : 'rest'));
+  const [percent, setPercent] = useState(initialSelection?.mode === 'percent' ? String(initialSelection.percent) : '50');
+  const [amount, setAmount] = useState(initialSelection?.mode === 'amount' ? String(minorToMajor(initialSelection.cents, currency)) : '');
+  const [quantities, setQuantities] = useState<string[]>(() => initialSelection?.mode === 'quantities' ? initialSelection.quantities.map(String) : lines.map(l => String(l.leftQuantity)));
   const [saving, setSaving] = useState(false);
+  const [retryLocked, setRetryLocked] = useState(Boolean(pendingAttempt));
   // I-07: leaving with a part chosen but not made asks first, like the invoice and bill forms.
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(Boolean(pendingAttempt));
   const close = useGuardedClose(dirty, 'order invoice', onClose);
   // V-09: the order's milestone schedule, and the milestone being invoiced now
   const [milestones, setMilestones] = useState<Milestone[]>(() => estimate.milestones || []);
@@ -47,16 +52,26 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
   const { dialogProps, titleId } = useDialog(close, true);
   const part: OrderPart = mode === 'quantities' ? { mode, quantities: quantities.map(q => (q.trim() === '' ? 0 : Number(q))) }
     : mode === 'rest' ? { mode } : mode === 'percent' ? { mode, percent: Number(percent) } : { mode, cents: readAmountCents(amount, { currency }) ?? 0 };
-  const problem = partProblem(part, progress, estimate);
-  const cents = problem ? 0 : partCents(part, progress, estimate);
-  const preview = problem ? [] : orderPartInvoice(estimate, progress, cents, partLabel(part, estimate, progress), part).items || [];
+  const selectedPart = pendingAttempt?.selection ?? part;
+  const problem = pendingAttempt ? null : partProblem(part, progress, estimate);
+  const cents = pendingAttempt?.cents ?? (problem ? 0 : partCents(part, progress, estimate));
+  const calculatedPreview = problem ? [] : orderPartInvoice(estimate, progress, cents, partLabel(part, estimate, progress), part).items || [];
+  const preview = pendingAttempt && Array.isArray(pendingAttempt.invoice.items)
+    ? pendingAttempt.invoice.items as typeof calculatedPreview : calculatedPreview;
+  const locked = retryLocked || Boolean(pendingAttempt);
   const money = (c: number) => formatCurrency(c, currency);
 
   const create = async () => {
     if (problem || saving) return;
     setSaving(true);
     try {
-      await onCreate(part);
+      try {
+        await onCreate(selectedPart);
+      } catch (error) {
+        // A structured refusal is safe to correct; transport/5xx uncertainty must keep the exact retry locked.
+        setRetryLocked(!isDefinitiveCommandRefusal(error));
+        return;
+      }
       if (milestone && part.mode === 'percent' && part.percent === milestone.percent) {
         const done = milestones.map(m => (m.id === milestone.id ? { ...m, invoicedAt: new Date().toISOString() } : m));
         await saveEstimate(estimate.workspaceId, { id: estimate.id, milestones: done });
@@ -69,7 +84,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
 
   const choice = (value: Mode, text: string) => (
     <label className="flex items-center gap-2 cursor-pointer">
-      <input type="radio" name="order-part" checked={mode === value} onChange={() => { setMode(value); setDirty(true); }} />
+      <input type="radio" name="order-part" checked={mode === value} disabled={locked} onChange={() => { setMode(value); setDirty(true); }} />
       {text}
     </label>
   );
@@ -103,7 +118,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
                   { header: "Ordered", align: 'right', className: "py-0.5 font-mono", headClassName: "font-semibold py-0.5", cell: (line) => line.quantity },
                   { header: "Left", align: 'right', className: "py-0.5 font-mono", headClassName: "font-semibold py-0.5", cell: (line) => line.leftQuantity },
                   { header: "Now", align: 'right', className: "py-0.5 pl-2", headClassName: "font-semibold py-0.5", cell: (line) => <input aria-label={`How many of ${line.description || `line ${line.position + 1}`} to invoice now`} inputMode="decimal" value={quantities[line.position] ?? ''}
-                          disabled={line.leftQuantity <= 0}
+                          disabled={line.leftQuantity <= 0 || locked}
                           onChange={e => { setDirty(true); setQuantities(qs => qs.map((q, i) => (i === line.position ? e.target.value : q))); }} className={`${field} w-20 font-mono text-right`} /> },
                 ]}
               />
@@ -111,23 +126,24 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
           ) : (
           <fieldset className="space-y-2">
             <legend className="text-xs font-semibold text-[var(--muted)] mb-1">How much to invoice now</legend>
-            <MilestoneSchedule estimateId={estimate.id} milestones={milestones} canWrite={canWrite} onSaved={setMilestones}
+            <MilestoneSchedule estimateId={estimate.id} milestones={milestones} canWrite={canWrite && !locked} onSaved={setMilestones}
               onPick={m => { setMilestone(m); setDirty(true); setMode('percent'); setPercent(String(m.percent)); }} />
             {choice('rest', `All that is left (${money(progress.leftCents)})`)}
             <div className="flex items-center gap-2">
               {choice('percent', 'A percentage of the order')}
               {mode === 'percent' && (
-                <input aria-label="Percentage of the order" inputMode="decimal" value={percent} onChange={e => { setDirty(true); setPercent(e.target.value); }} className={`${field} w-20 font-mono text-right`} />
+                <input aria-label="Percentage of the order" inputMode="decimal" value={percent} disabled={locked} onChange={e => { setDirty(true); setPercent(e.target.value); }} className={`${field} w-20 font-mono text-right`} />
               )}
             </div>
             <div className="flex items-center gap-2">
               {choice('amount', 'An amount')}
               {mode === 'amount' && (
-                <input aria-label={`Amount to invoice (${currency})`} inputMode="decimal" value={amount} onChange={e => { setDirty(true); setAmount(e.target.value); }} className={`${field} w-28 font-mono text-right`} />
+                <input aria-label={`Amount to invoice (${currency})`} inputMode="decimal" value={amount} disabled={locked} onChange={e => { setDirty(true); setAmount(e.target.value); }} className={`${field} w-28 font-mono text-right`} />
               )}
             </div>
           </fieldset>
           )}
+          {pendingAttempt && <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-[var(--text)]">A previous invoice request may have completed. The original selection is locked; retry it to safely recover the same invoice before choosing another part.</p>}
           {preview.length > 0 && (
             <ReportSchedule
               caption={listText('The draft invoice')}

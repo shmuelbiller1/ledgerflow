@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EstimatesView from '../components/sales/EstimatesView';
-import { orderPartInvoice, orderProgress, orderStage, partCents, partLabel, partProblem } from '../lib/salesOrders';
+import { orderPartInvoice, orderPartSelectionKey, orderProgress, orderStage, partCents, partLabel, partProblem } from '../lib/salesOrders';
 import { layoutDocumentPdf } from '../server/services/pdfService';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount } from './fixtures';
@@ -34,6 +34,12 @@ const invoice = (id: string, amountCents: number, over: Partial<Invoice> = {}): 
 } as Invoice);
 
 describe('The rules', () => {
+  test('part selection identity distinguishes equal totals from the same retry selection', () => {
+    assert.equal(orderPartSelectionKey({ mode: 'amount', cents: 50_000 }), orderPartSelectionKey({ mode: 'amount', cents: 50_000 }));
+    assert.notEqual(orderPartSelectionKey({ mode: 'amount', cents: 50_000 }), orderPartSelectionKey({ mode: 'percent', percent: 50 }));
+    assert.notEqual(orderPartSelectionKey({ mode: 'quantities', quantities: [1, 0] }), orderPartSelectionKey({ mode: 'quantities', quantities: [0, 1] }));
+  });
+
   test('invoiced so far comes from the invoices made from it; voided ones and other estimates don\'t count', () => {
     const est = order({ amountCents: 100001 });
     const progress = orderProgress(est, [invoice('inv-1', 40000), invoice('inv-2', 5000, { status: 'void' }), invoice('inv-3', 7000, { metadata: { convertedFromEstimateId: 'other' } })]);
@@ -126,6 +132,14 @@ describe('On the estimates screen', () => {
       const input = (body.input || {}) as Row;
       return [{ ...input, orderedAt: input.status === 'accepted' ? 'stamped-by-server' : input.orderedAt }];
     }
+    // P0.4: quote-to-invoice is ONE command; its input carries the invoice it makes, and never a
+    // status — the server re-reads the order and flips it in the same transaction.
+    if (c.url.endsWith('/api/v1/commands/estimate.convert')) {
+      const input = (body.input || {}) as Row;
+      if (table === 'invoices' && input.invoice) return [input.invoice as Row];
+      if (table === 'estimates') return [input];
+      return [];
+    }
     if (c.url.endsWith('/transactions/bulk')) return body.entityMutation?.collection === table ? [body.entityMutation.data] : [];
     return /\/rpc\/lf_\w+/.test(c.url) && body.p_table === table ? [(body.p_set || body.p_data)!] : [];
   });
@@ -166,6 +180,103 @@ describe('On the estimates screen', () => {
     assert.equal(written(calls, 'estimates').some(d => d.status === 'converted'), false, 'not finished yet');
   });
 
+  test('a lost part response retries the identical stamped command after invoice progress refreshes', async () => {
+    setComponentWorkspace('owner', 'USD');
+    const estimate = order({ amountCents: 250000, lines: [{ description: 'Service', quantity: 1, unitPriceCents: 250000, amountCents: 250000 }] });
+    useLedgerStore.setState({ estimates: [estimate], invoices: [], payments: [], customers: [] });
+    const calls: Array<{ url: string; body: unknown; operationId: string | null }> = [];
+    let lostResponses = 2;
+    let numberCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/next-number')) {
+        numberCalls += 1;
+        return new Response(JSON.stringify({ number: 'INV-RETRY' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.endsWith('/api/v1/commands/estimate.convert')) {
+        calls.push({ url, body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+          operationId: new Headers(init?.headers).get('Idempotency-Key') });
+        if (lostResponses > 0) {
+          lostResponses -= 1;
+          throw new TypeError('response lost after the server committed');
+        }
+        return new Response(JSON.stringify({ status: 'success', data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+
+    render(<EstimatesView />);
+    fireEvent.click(screen.getByRole('button', { name: 'Invoice order EST-12' }));
+    fireEvent.click(screen.getByLabelText('A percentage of the order'));
+    fireEvent.change(screen.getByLabelText('Percentage of the order'), { target: { value: '40' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $1,000.00 invoice' })); });
+    await waitFor(() => assert.equal(calls.length, 2), { timeout: 3000 });
+    assert.ok(screen.getByRole('status').textContent?.includes('original selection is locked'));
+
+    // Model the live subscription receiving the invoice even though both command responses were lost.
+    await act(async () => { useLedgerStore.setState({ invoices: [invoice('inv-committed', 100000, { number: 'INV-LOST' })] }); });
+    await waitFor(() => assert.match(document.body.textContent || '', /\$1,500\.00 left to invoice/));
+    assert.ok(screen.getByText('Service (40% of order EST-12)'), 'the preview still shows the first attempt');
+
+    // Sales unmounts Estimates when switching sub-tabs; remounting must restore the exact attempt.
+    cleanup();
+    render(<EstimatesView />);
+    fireEvent.click(screen.getByRole('button', { name: 'Invoice order EST-12' }));
+    assert.ok(screen.getByRole('status').textContent?.includes('original selection is locked'));
+    assert.ok(screen.getByText('Service (40% of order EST-12)'), 'the retry payload survives the view unmount');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $1,000.00 invoice' })); });
+
+    assert.equal(calls.length, 3);
+    assert.equal(numberCalls, 1, 'a retry does not allocate a fresh document number');
+    assert.equal(calls[2].operationId, calls[0].operationId, 'the idempotency key is retained after retrying from the UI');
+    assert.deepEqual(calls[2].body, calls[0].body, 'the stamped invoice, posting day, and conversion input are byte-for-byte equivalent after the UI retry');
+    assert.equal(screen.queryByRole('heading', { name: 'Invoice order EST-12' }), null, 'the replay resolves the pending attempt');
+  });
+
+  test('a definitive 409 releases the rejected part so the user can invoice the updated remainder', async () => {
+    setComponentWorkspace('owner', 'USD');
+    const estimate = order({ amountCents: 250000, lines: [{ description: 'Service', quantity: 1, unitPriceCents: 250000, amountCents: 250000 }] });
+    useLedgerStore.setState({ estimates: [estimate], invoices: [], payments: [], customers: [] });
+    const calls: Array<{ body: { workspaceId: string; input: Record<string, unknown> }; operationId: string | null }> = [];
+    let numberCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/next-number')) {
+        numberCalls += 1;
+        return new Response(JSON.stringify({ number: `INV-RETRY-${numberCalls}` }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.endsWith('/api/v1/commands/estimate.convert')) {
+        calls.push({ body: typeof init?.body === 'string' ? JSON.parse(init.body) : { workspaceId: '', input: {} },
+          operationId: new Headers(init?.headers).get('Idempotency-Key') });
+        if (calls.length === 1) return new Response(JSON.stringify({ message: 'The order remainder changed', code: 'CONFLICT' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify({ status: 'success', data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+
+    render(<EstimatesView />);
+    fireEvent.click(screen.getByRole('button', { name: 'Invoice order EST-12' }));
+    fireEvent.click(screen.getByLabelText('A percentage of the order'));
+    fireEvent.change(screen.getByLabelText('Percentage of the order'), { target: { value: '80' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $2,000.00 invoice' })); });
+    assert.equal(calls.length, 1);
+    await waitFor(() => assert.equal(screen.queryByText(/previous invoice request may have completed/), null));
+
+    // Another tab won 150,000 cents. The rejected 80% choice is now invalid, but is no longer locked.
+    await act(async () => { useLedgerStore.setState({ invoices: [invoice('inv-other-tab', 150000)] }); });
+    await waitFor(() => assert.match(document.body.textContent || '', /\$1,000\.00 left to invoice/));
+    const percent = screen.getByLabelText('Percentage of the order') as HTMLInputElement;
+    assert.equal(percent.disabled, false);
+    fireEvent.change(percent, { target: { value: '40' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $1,000.00 invoice' })); });
+
+    assert.equal(calls.length, 2);
+    assert.equal(numberCalls, 2, 'the rejected, definitely uncommitted attempt is discarded before allocating the corrected invoice');
+    assert.notEqual(calls[1].operationId, calls[0].operationId);
+    assert.equal(calls[1].body.input.partCents, 100000);
+    assert.equal(calls[1].body.input.invoice && (calls[1].body.input.invoice as Record<string, unknown>).number, 'INV-RETRY-2');
+  });
+
   test('invoicing the rest finishes the order', async () => {
     setComponentWorkspace('owner', 'USD');
     useLedgerStore.setState({ estimates: [order()], invoices: [invoice('inv-1', 40000)], payments: [], customers: [] });
@@ -173,8 +284,12 @@ describe('On the estimates screen', () => {
     render(<EstimatesView />);
     fireEvent.click(screen.getByRole('button', { name: 'Invoice order EST-12' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $600.01 invoice' })); });
-    await waitFor(() => assert.ok(written(calls, 'estimates').some(d => d.status === 'converted')));
-    assert.ok(written(calls, 'invoices').some(d => d.amountCents === 60001));
+    await waitFor(() => assert.ok(written(calls, 'invoices').some(d => d.amountCents === 60001)));
+    // one estimate.convert carries the invoice and the finish; the server re-reads the order and
+    // flips it there (estimate-convert-command.test.ts asserts the flip itself)
+    const convert = calls.find(c => c.url.endsWith('/api/v1/commands/estimate.convert'));
+    assert.ok(convert, 'the rest of the order goes through estimate.convert');
+    assert.equal(((convert!.body as { input?: { partCents?: number } }).input || {}).partCents, 60001, 'the rest, as cents');
   });
 
   test('leaving the order invoice with a part chosen asks first (I-07)', () => {
@@ -229,6 +344,35 @@ describe('On the estimates screen', () => {
     assert.doesNotMatch(document.body.textContent || '', /#EST-12/);
     assert.match(document.body.textContent || '', /#EST-13/);
   });
+
+  // #1333 P1: a legacy quote carries no currency. In a JPY or KWD book the draft must come out
+  // labelled with the books' currency and the estimate's OWN minor units — relabelled, never rescaled.
+  for (const [book, total, lineSpecs] of [
+    ['JPY', 123_456, [['Delivery', 1, 80_000], ['Install', 1, 43_456]]],
+    ['KWD', 98_765, [['Delivery', 1, 50_000], ['Install', 1, 48_765]]],
+  ] as const) {
+    test(`a legacy quote with no currency converts in a ${book} book without rescaling its minor units`, async () => {
+      setComponentWorkspace('owner', book);
+      const legacyQuote = order({
+        orderedAt: undefined, status: 'sent', amountCents: total,
+        lines: lineSpecs.map(([description, quantity, unitPriceCents]) => ({ description, quantity, unitPriceCents, amountCents: unitPriceCents })),
+      });
+      useLedgerStore.setState({ estimates: [legacyQuote], invoices: [], payments: [], customers: [] });
+      const calls = stubServer(`INV-${book}`);
+      render(<EstimatesView />);
+      fireEvent.click(screen.getByRole('button', { name: 'Convert to invoice' }));
+      await waitFor(() => assert.ok(written(calls, 'invoices').length, 'one estimate.convert carries the draft'));
+      const drafts = written(calls, 'invoices');
+      assert.equal(drafts.length, 1, 'one request, one draft');
+      const draft = drafts[0];
+      assert.equal(draft.currency, book, 'the draft is labelled with the books currency');
+      assert.equal(draft.amountCents, total, 'the total is the estimate’s own minor units');
+      assert.equal((draft.items as Array<{ amountCents: number }>).reduce((sum, item) => sum + item.amountCents, 0), total,
+        'line totals add up untouched');
+      assert.deepEqual((draft.items as Array<{ quantity: number; rateCents: number; amountCents: number }>).map(i => [i.quantity, i.rateCents, i.amountCents]),
+        lineSpecs.map(([, quantity, rateCents]) => [quantity, rateCents, rateCents]), 'every line is copied, not converted');
+    });
+  }
 });
 
 
