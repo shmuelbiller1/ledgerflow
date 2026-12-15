@@ -38,6 +38,18 @@ const grant = (over: Record<string, unknown> = {}): Record<string, unknown> => (
   grantedAt: '2026-12-01T00:00:00.000Z', expiresAt: null, status: 'active', ...over,
 });
 
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+/** Every test acts as a platform admin on an owner workspace. */
+const asAdmin = () => {
+  setComponentWorkspace('owner');
+  useAuthStore.setState(state => ({
+    user: state.user ? { ...state.user, uid: 'admin-self', email: 'admin@example.com' } : state.user,
+  }));
+};
+
+// capture toasts across a test
 function captureToasts() {
   const said: string[] = [];
   const real = {
@@ -57,23 +69,20 @@ describe('B5: WorkspaceDetailPanel', () => {
   afterEach(() => { globalThis.fetch = originalFetch; });
 
   it("shows one workspace's policy fields and the grants covering it", async () => {
-    setComponentWorkspace('owner');
-    useAuthStore.setState(state => ({
-      user: state.user ? { ...state.user, uid: 'admin-self', email: 'admin@example.com' } : state.user,
-    }));
+    asAdmin();
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/api/v1/admin/workspaces/ws-1')) {
-        return new Response(JSON.stringify({
+        return json({
           status: 'success',
           workspace: {
             id: 'ws-1', name: 'Acme', plan: 'pro', concurrentUserLimit: 25, maxSeats: 5,
             computeCreditBalance: 4200, apiQuotaMonthlyLimitCents: 50000, bypassBilling: false,
           },
           grants: [grant()],
-        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        });
       }
-      return new Response('{}', { status: 200 });
+      return json({});
     }) as typeof fetch;
 
     render(<WorkspaceDetailPanel tenants={TENANTS} />);
@@ -94,10 +103,7 @@ describe('B5: GlobalDefaultsPanel safe preview and apply', () => {
   afterEach(() => { globalThis.fetch = originalFetch; });
 
   it('previews per-workspace diffs and applies policy fields only, with per-target outcomes', async () => {
-    setComponentWorkspace('owner');
-    useAuthStore.setState(state => ({
-      user: state.user ? { ...state.user, uid: 'admin-self', email: 'admin@example.com' } : state.user,
-    }));
+    asAdmin();
     const putBodies: Array<Record<string, unknown>> = [];
     const origConfirm = window.confirm;
     window.confirm = () => true;
@@ -105,14 +111,14 @@ describe('B5: GlobalDefaultsPanel safe preview and apply', () => {
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes('/api/v1/admin/workspace-defaults') && (!init || !init.method)) {
-        return new Response(JSON.stringify({
+        return json({
           status: 'success',
           defaults: { concurrentUserLimit: 50, apiQuotaMonthlyLimitCents: 0, creditCostMultiplier: 1, quotaCentsMultiplier: 1, customKeyCreditCharge: 10, customKeyCentsCharge: 0, freeWorkspaceTxCap: 100 },
           workspaces: [
             { id: 'ws-1', name: 'Acme', diffs: [{ field: 'concurrentUserLimit', current: 25, default: 50 }] },
             { id: 'ws-2', name: 'Globex', diffs: [] },
           ],
-        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        });
       }
       if (url.includes('/api/v1/admin/workspace-defaults') && init?.method === 'PUT') {
         const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
@@ -123,12 +129,12 @@ describe('B5: GlobalDefaultsPanel safe preview and apply', () => {
           assert.ok(!(forbidden in defaults), `defaults must never carry ${forbidden}`);
         }
         assert.deepEqual(parsed.workspaceIds, ['ws-1']);
-        return new Response(JSON.stringify({
+        return json({
           status: 'success',
           data: { updated: [{ id: 'ws-1', fields: ['concurrentUserLimit'] }], skipped: [] },
-        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        });
       }
-      return new Response('{}', { status: 200 });
+      return json({});
     }) as typeof fetch;
 
     const { said, restore } = captureToasts();
@@ -157,19 +163,16 @@ describe('B5: the panels are wired into the command center workspaces tab', () =
   afterEach(() => { globalThis.fetch = originalFetch; });
 
   it('renders workspace detail and global defaults on the workspaces tab', async () => {
-    setComponentWorkspace('owner');
-    useAuthStore.setState(state => ({
-      user: state.user ? { ...state.user, uid: 'admin-self', email: 'admin@example.com' } : state.user,
-    }));
+    asAdmin();
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/api/v1/admin/telemetry')) {
-        return new Response(JSON.stringify({ status: 'success', tenants: TENANTS, liveLogs: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        return json({ status: 'success', tenants: TENANTS, liveLogs: [] });
       }
       if (url.includes('/api/v1/admin/global-config')) {
-        return new Response(JSON.stringify({ status: 'success', globalAdminConfig: { creditCostMultiplier: 1, quotaCentsMultiplier: 1, bypassBilling: false, customKeyCreditCharge: 10, customKeyCentsCharge: 0, maxRegistrationLimit: 100, freeWorkspaceTxCap: 100 } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        return json({ status: 'success', globalAdminConfig: { creditCostMultiplier: 1, quotaCentsMultiplier: 1, bypassBilling: false, customKeyCreditCharge: 10, customKeyCentsCharge: 0, maxRegistrationLimit: 100, freeWorkspaceTxCap: 100 } });
       }
-      return new Response('{}', { status: 200 });
+      return json({});
     }) as typeof fetch;
 
     render(<SystemCommandCenter />);
