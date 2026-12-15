@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import express from 'express';
-import { PLANS, planFor, type PlanLimits } from '../../lib/plans';
+import { PLANS, planFor, seatLimitFor, type PlanLimits } from '../../lib/plans';
 import { aiCreditBalance, RESERVED_TURN_CREDITS, type AiCreditBalance } from '../../lib/aiCredits';
 import { resolveEffectiveEntitlement, type PlatformGrantRecord } from '../../lib/entitlements';
 import { getDb, requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
 import { monthlyEntriesUsed, monthlyEntryLimit } from '../quotaMeter';
-import { workspaceBillingBypassed, workspaceGrantState } from '../services/platformGrantService';
+import { workspaceBillingBypassed, workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 
 export type MeteredResource =
   | 'entities'
@@ -57,7 +57,7 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
       }
 
       const plan = String(resolveEffectiveEntitlement(
-        { ...wsData, id: workspaceId, plan: String(wsData.plan ?? 'free').toLowerCase() },
+        { ...wsData, id: workspaceId, ownerUids: workspaceOwnerUids(wsData), plan: String(wsData.plan ?? 'free').toLowerCase() },
         grantState.covering,
         new Date(),
       ).effectivePlan || 'free').toLowerCase();
@@ -321,7 +321,7 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   // the sweep, the stored plan is still the grant's mirror and would overstate the allowance.
   const grantState = await workspaceGrantState(db, ws, workspaceId);
   const plan = String(resolveEffectiveEntitlement(
-    { ...ws, id: workspaceId, plan: String(ws.plan ?? 'free').toLowerCase() },
+    { ...ws, id: workspaceId, ownerUids: workspaceOwnerUids(ws), plan: String(ws.plan ?? 'free').toLowerCase() },
     grantState.covering,
     new Date(),
   ).effectivePlan || 'free').toLowerCase();
@@ -402,7 +402,9 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
     },
     seats: {
       used: Array.isArray(ws.members) ? ws.members.length : 1,
-      limit: Number(ws.concurrentUserLimit || ws.maxSeats) || limits.seats,
+      // the same seat-limit rule the invite command and the billing status payload resolve
+      // (B7 review P1): the effective plan's limit, with the raw fields only as a floor
+      limit: seatLimitFor(plan, ws.maxSeats),
     },
     storageMb: {
       used: Number(ws.currentStorageMb) || 0,
