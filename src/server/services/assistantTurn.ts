@@ -198,8 +198,11 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
       answered = now();
       ok = answer.trim().length > 0;
     }
-  } catch {
+  } catch (err) {
     ok = false;
+    // the provider's reason (status code or SDK message; never the key) so a failed turn can be diagnosed
+    const reason = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    console.error('[assistant model call failed]', { model: input.model, reason: reason.slice(0, 300) });
   }
   const ended = now();
   return {

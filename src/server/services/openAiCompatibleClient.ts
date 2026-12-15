@@ -110,7 +110,11 @@ export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: stri
       // F-26: a model that never answers ends the call instead of holding the request open
       signal: AbortSignal.timeout(options.timeoutMs ?? EXTERNAL_TIMEOUT_MS.ai),
     });
-    if (!res.ok) throw new Error(`Model endpoint answered ${res.status}`);
+    if (!res.ok) {
+      // the provider's own short reason (e.g. unknown model, no credit); a key in it is masked
+      const detail = (await res.text().catch(() => '')).replace(/(sk|key)[-_A-Za-z0-9]{12,}/g, '[masked]').slice(0, 200);
+      throw new Error(`Model endpoint answered ${res.status}${detail ? `: ${detail}` : ''}`);
+    }
     const reply = await res.json() as ChatReply;
     const message = reply.choices?.[0]?.message ?? {};
     const toolCalls = message.tool_calls ?? [];
