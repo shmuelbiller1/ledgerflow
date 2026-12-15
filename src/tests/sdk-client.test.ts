@@ -115,14 +115,14 @@ describe('The client against the server (database)', { skip: !url && 'LF_TEST_DA
   before(async () => {
     process.env.DATABASE_URL = url;
     db = (await import('../server/db/firestore')).getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'SDK Co', currency: 'USD', members: ['owner-1'], bypassBilling: true });
-    const account = (n: string, fields: Record<string, unknown>) => db.collection('chartAccounts').doc(acc(n)).set({ workspaceId: ws, uid: 'owner-1', balanceCents: 0, isActive: true, ...fields });
+    await db.collection('workspaces').doc(ws).set({ uid: '33333333-3333-4333-8333-333333333333', name: 'SDK Co', currency: 'USD', members: ['33333333-3333-4333-8333-333333333333'], bypassBilling: true });
+    const account = (n: string, fields: Record<string, unknown>) => db.collection('chartAccounts').doc(acc(n)).set({ workspaceId: ws, uid: '33333333-3333-4333-8333-333333333333', balanceCents: 0, isActive: true, ...fields });
     await account('bank', { code: '1000', name: 'Bank', type: 'asset', category: 'Cash' });
     await account('sales', { code: '4000', name: 'Sales', type: 'income' });
     const keyId = `lf_id_${ws}_${crypto.randomBytes(8).toString('hex')}`;
     const secret = crypto.randomBytes(32).toString('hex');
     await db.collection('apiKeys').doc(keyId).set({
-      id: keyId, workspaceId: ws, uid: 'owner-1', name: 'SDK test', keyHash: crypto.createHash('sha256').update(secret).digest('hex'),
+      id: keyId, workspaceId: ws, uid: '33333333-3333-4333-8333-333333333333', name: 'SDK test', keyHash: crypto.createHash('sha256').update(secret).digest('hex'),
       scopes: ['read:transactions', 'write:transactions', 'read:ledger', 'write:ledger'], expiresAt: 'never', createdAt: new Date().toISOString(),
     });
     const express = (await import('express')).default;

@@ -176,3 +176,40 @@ test('Stripe ending the subscription drops the plan to free and clears the end d
   await update({});
   assert.equal((await workspace()).plan, 'starter');
 });
+
+test('a cancellation invalidates the grant baseline it captured (review P1)', { skip }, async () => {
+  const { resolveEffectiveEntitlement } = await import('../lib/entitlements');
+  // A complimentary grant displaced the meter while Pro was paid: the baseline records 'pro'.
+  await h.db.collection('workspaces').doc(ws).update({ planBeforeGrant: 'pro' });
+  // The bug this guards: with the stale baseline and no covering grant, the resolver restores Pro
+  // although the subscription is gone.
+  const stale = await workspace();
+  const staleEff = resolveEffectiveEntitlement(
+    { ...stale, bypassBilling: false, bypassBillingGrantId: null, bypassBillingUntil: null }, [], new Date());
+  assert.equal(staleEff.effectivePlan, 'pro', 'the stale baseline is exactly the state under review');
+  // Re-running the cancellation downgrades the baseline to the plan they now have.
+  await send('customer.subscription.deleted', { id: sub, customer, status: 'canceled' });
+  const w = await workspace();
+  assert.equal(w.planBeforeGrant, 'starter', 'cancellation downgrades the entitlement it removed');
+  // The grant then ends and the sweep clears the mirror: the free plan, never pro.
+  const eff = resolveEffectiveEntitlement(
+    { ...w, bypassBilling: false, bypassBillingGrantId: null, bypassBillingUntil: null }, [], new Date());
+  assert.equal(eff.effectivePlan, 'free', 'Pro must not come back after the grant ends (planFor reads starter as free)');
+});
+
+test('a restored backup cannot rewrite the Stripe-sourced plan facts (review P1)', { skip }, async () => {
+  const { exportWorkspaceBackup, restoreWorkspaceBackup } = await import('../server/services/workspaceRestoreService');
+  const before = await workspace();
+  const backup = await exportWorkspaceBackup(h.db, ws, uid);
+  const forged = JSON.parse(JSON.stringify(backup)) as Record<string, Record<string, unknown>>;
+  forged.workspace = {
+    ...forged.workspace, id: ws,
+    subscriptionPlan: 'enterprise', subscriptionStatus: 'active', planEndsAt: '2030-01-01T00:00:00.000Z',
+  };
+  delete forged.metadata; // no metadata: accepted like an older, unsigned backup
+  await restoreWorkspaceBackup(h.db, ws, forged);
+  const w = await workspace();
+  assert.equal(w.subscriptionPlan ?? null, before.subscriptionPlan ?? null, 'subscriptionPlan is not restorable');
+  assert.equal(w.subscriptionStatus ?? null, before.subscriptionStatus ?? null, 'subscriptionStatus is not restorable');
+  assert.equal(w.planEndsAt ?? null, before.planEndsAt ?? null, 'planEndsAt is not restorable');
+});
