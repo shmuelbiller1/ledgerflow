@@ -7,6 +7,7 @@ import { useDialog } from '../../hooks/useDialog';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { formatCurrency, readAmountCents } from '../../lib/utils';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
+import { isDefinitiveCommandRefusal } from '../../lib/commandTransport';
 import { type OrderPart, type OrderProgress, hasItemLines, orderLineProgress, orderPartInvoice, partCents, partLabel, partProblem } from '../../lib/salesOrders';
 import type { Estimate } from '../../types';
 import type { Milestone } from '../../lib/milestones';
@@ -66,10 +67,9 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
     try {
       try {
         await onCreate(selectedPart);
-      } catch {
-        // The action reported the failure itself (its toast); keep the dialog open with the chosen
-        // part and lock it to this selection because the invoice may have committed before the response was lost.
-        setRetryLocked(true);
+      } catch (error) {
+        // A structured refusal is safe to correct; transport/5xx uncertainty must keep the exact retry locked.
+        setRetryLocked(!isDefinitiveCommandRefusal(error));
         return;
       }
       if (milestone && part.mode === 'percent' && part.percent === milestone.percent) {

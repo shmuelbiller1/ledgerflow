@@ -19,25 +19,13 @@ function ownQuote(ctx: Pick<CommandContext, 'workspaceId'>, snapshot: { exists: 
 }
 
 /**
- * A quote, and the milestones that bill it — the seven writes `EstimatesView` made by hand.
+ * A quote and its milestones, formerly written by hand in `EstimatesView`.
  *
- * The screen created a quote with `addDoc`, put it through four status moves with `updateDoc` (`accepted` when the
- * customer said yes, `declined`, and `converted` twice: once for a whole-order invoice and once for the last part of a
- * part-invoiced order), and `MilestoneSchedule` / `OrderInvoiceDialog` rewrote the milestone list on the row. Every one
- * of them typed `updatedAt` from the tab, none of them left an audit line, and an estimate id from another workspace
- * was an update anyone could send.
+ * `estimate.save` writes a new quote or changes the terms of an open one. `estimate.status` records accepted,
+ * declined, or converted. These replace client-side writes that lacked audit history and workspace checks.
  *
- * Two commands, because there are two things a person does:
- *
- * - `estimate.save` writes the quote itself — a new one (no `id`, with the number the series gave it) or a change to
- *   the terms and lines of one that is still open, and the milestone schedule, which is part of the terms.
- * - `estimate.status` moves a quote through the stages the screen calls: accepted (it becomes an order, with the
- *   customer's reference and who accepted it), declined, or converted (with the invoice it became). Conversion is a
- *   one-way door: a converted estimate cannot go back to a quote, because an invoice already points at it.
- *
- * What it is **not**: an invoice. `estimate.status` with `converted` records which invoice took the quote over; the
- * invoice itself is created by `invoice.create` (the screen calls it first and passes the id here). Nothing here posts,
- * moves a balance or changes a report figure — an estimate is a promise, not a posting.
+ * Conversion is a one-way door. `estimate.status` links the quote to an invoice; `invoice.create` creates it.
+ * This command does not post balances or change reports: an estimate is a promise, not a posting.
  */
 const idSchema = recordId;
 const cents = nonnegativeSafeInteger;
@@ -270,8 +258,7 @@ const commandError = (message: string, status: number, code: string): never => {
   throw Object.assign(new HttpError(message, status), { code });
 };
 
-// #1333 P0.4: atomically create the quote/order invoice and move its stage. Re-read order progress in
-// the same transaction so retries and races replay instead of leaving a live invoice on an open quote.
+// #1333 P0.4: atomically invoice a quote/order and move its stage; re-read progress so retries/races replay.
 export const estimateConvertInput = invoiceCreateInput.extend({
   // Preserve unknown invoice keys so the conversion allowlist can refuse fields added by new callers/schema versions.
   invoice: invoiceCreateInput.shape.invoice.passthrough(),
@@ -308,6 +295,12 @@ export interface EstimateConvertResult {
 
 /** The reader a stage reads the linked invoice through: whichever handle that stage holds. */
 type LinkedInvoiceReader = (id: string) => Promise<{ exists: boolean; data(): unknown }>;
+
+async function assertNewConversionInvoiceId(invoice: InvoiceDocumentInput, readInvoice: LinkedInvoiceReader): Promise<void> {
+  const id = String(invoice.id || '');
+  if (!id) commandError('A conversion needs a fresh invoice id.', 400, 'INVALID_INPUT');
+  if ((await readInvoice(id)).exists) commandError('A conversion must create a new invoice; use an unused invoice id.', 409, 'CONFLICT');
+}
 
 /**
  * The invoice that converts this quote: it exists, it is this workspace's, and it was made from this
@@ -451,20 +444,17 @@ async function assertPartOrderCanBill(
   }
   if (status === 'accepted') return;
 
-  // A final part marks the order converted. If that invoice is later voided/cancelled/deleted,
-  // parts may replace the lost billing without reopening the customer's accepted terms.
+  // A final part marks the order converted, but any authoritative outstanding balance can be billed
+  // without reopening terms. If its link still exists, verify that it belongs to this order/workspace.
   const invoiceId = String(est.convertedInvoiceId || '');
-  if (!invoiceId) commandError('This converted order does not identify its final invoice.', 409, 'CONFLICT');
+  if (!invoiceId) return; // legacy converted orders may have no recorded link
   const snapshot = await readInvoice(invoiceId);
-  if (!snapshot.exists) return; // deleted final invoice: its billed amount is already absent from progress
+  if (!snapshot.exists) return; // deleted final invoice: absent from authoritative progress
   const invoice = snapshot.data() as Record<string, unknown> | undefined;
   const metadata = invoice?.metadata as Record<string, unknown> | undefined;
   if (!invoice || String(invoice.workspaceId || '') !== ctx.workspaceId
       || String(metadata?.convertedFromEstimateId || '') !== String(est.id || '')) {
     commandError('The order\'s final invoice is not available for replacement.', 409, 'CONFLICT');
-  }
-  if (!['void', 'cancelled'].includes(String(invoice?.status || ''))) {
-    commandError('The order still has an active final invoice.', 409, 'CONFLICT');
   }
 }
 
@@ -571,6 +561,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
       wholeAlreadyBilled(est, await orderLeftCents(est, readInvoices));
       assertIsQuoteConversion(ctx, est, input.invoice);
     }
+    await assertNewConversionInvoiceId(input.invoice, id => ctx.db.collection('invoices').doc(id).get());
     return invoiceCreateCommand.prepare!(ctx, invoiceCreateArgs(input));
   },
   async handler(ctx: CommandContext, tx, input: ConvertInput): Promise<EstimateConvertResult> {
@@ -604,6 +595,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
     if (!prepared || !('plan' in prepared)) {
       commandError('The invoice to create was not prepared; send the conversion again.', 409, 'CONFLICT');
     }
+    await assertNewConversionInvoiceId(input.invoice, id => tx.get(ctx.db.collection('invoices').doc(id)));
     const created = await invoiceCreateCommand.handler(ctx, tx, invoiceCreateArgs(input)) as { documentId: string; documentNumber: string; body: Record<string, unknown>; transactions: unknown[]; cogsPendingReason?: string };
     // whole conversion: always the one-way door; a part: only the part that finishes the order
     if (input.partCents === undefined || finished) {
@@ -643,6 +635,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
     }
     wholeAlreadyBilled(est, await orderLeftCents(est, readInvoices));
     assertIsQuoteConversion(ctx, est, input.invoice);
+    await assertNewConversionInvoiceId(input.invoice, id => ctx.db.collection('invoices').doc(id).get());
     const preview = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs(input));
     return { ...preview, lines: [...preview.lines, `Quote ${quote} is marked converted with it`] };
   },

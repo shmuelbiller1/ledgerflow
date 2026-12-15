@@ -226,7 +226,7 @@ test('part billing: a part stops at what the order has left, and the part that f
     const draft = orderPartInvoice(est as unknown as Estimate, progress, cents, `${number} part`);
     return runConvert(db, {
       id: est.id,
-      invoice: { ...draft, number, currency: String(est.currency || 'USD') },
+      invoice: { ...draft, id: `invoice-${number.toLowerCase()}`, number, currency: String(est.currency || 'USD') },
       postingDay: '2026-12-11',
       partCents: cents,
     });
@@ -265,7 +265,7 @@ test('part billing refuses a part asked for on something that is not an accepted
   const draft = orderPartInvoice(quote() as unknown as Estimate, orderProgress(quote() as unknown as Estimate, []), 100_000, 'part');
   const refused = await runConvert(db, {
     id: 'est_1',
-    invoice: { ...draft, number: 'INV-X', currency: 'USD' },
+    invoice: { ...draft, id: 'invoice-inv-x', number: 'INV-X', currency: 'USD' },
     postingDay: '2026-12-11',
     partCents: 100_000,
   });
@@ -284,7 +284,7 @@ test('part billing refuses a draft that arrives already marked paid (no payment 
   const draft = orderPartInvoice(order as unknown as Estimate, orderProgress(order as unknown as Estimate, []), 100_000, 'part');
   const refused = await runConvert(db, {
     id: 'est_1',
-    invoice: { ...draft, number: 'INV-PAID', currency: 'USD', amountPaidCents: 75_000 },
+    invoice: { ...draft, id: 'invoice-inv-paid', number: 'INV-PAID', currency: 'USD', amountPaidCents: 75_000 },
     postingDay: '2026-12-11',
     partCents: 100_000,
   });
@@ -371,7 +371,7 @@ test('a committed part replays before remaining-balance checks even when it used
   const progress = orderProgress(order as unknown as Estimate, []);
   const draft = orderPartInvoice(order as unknown as Estimate, progress, 200_000, 'Part 1 of order EST-1042');
   const operationId = 'part-over-half-retry';
-  const firstInput = { id: 'est_1', invoice: { ...draft, number: 'INV-200K', currency: 'USD' }, postingDay: '2026-12-11', partCents: 200_000 };
+  const firstInput = { id: 'est_1', invoice: { ...draft, id: 'invoice-200k', number: 'INV-200K', currency: 'USD' }, postingDay: '2026-12-11', partCents: 200_000 };
   const first = await runConvert(db, firstInput, owner, undefined, operationId);
   assert.equal(first.ok, true, JSON.stringify(first));
   const firstInvoiceId = (first as { data: { invoiceId: string } }).data.invoiceId;
@@ -491,6 +491,53 @@ test('a voided, cancelled, or deleted final part can be replaced without reopeni
   }
 });
 
+test('an earlier voided part can be replaced when the still-active final invoice remains linked', async () => {
+  const db = new SerialDb();
+  seedBooks(db, workspaceId);
+  const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  db.seed('estimates/est_1', order);
+  const progressFor = () => orderProgress(order as unknown as Estimate, db.entries('invoices').map(row => row.data as never));
+  const bill = (id: string, cents: number, number: string, operationId: string) => {
+    const progress = progressFor();
+    const draft = orderPartInvoice(order as unknown as Estimate, progress, cents, `Part ${number} of order EST-1042`);
+    return runConvert(db, { id: 'est_1', invoice: { ...draft, id, uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number, currency: 'USD' }, postingDay: '2026-12-11', partCents: cents }, owner, undefined, operationId);
+  };
+  const first = await bill('invoice-earlier-part', 100_000, 'INV-EARLY', 'early-part');
+  const final = await bill('invoice-still-active-final', 150_000, 'INV-FINAL-ACTIVE', 'final-part');
+  assert.equal(first.ok, true);
+  assert.equal(final.ok, true);
+  assert.equal(db.read('estimates/est_1')!.convertedInvoiceId, 'invoice-still-active-final');
+  db.seed('invoices/invoice-earlier-part', { ...db.read('invoices/invoice-earlier-part')!, status: 'void' });
+  assert.equal(progressFor().leftCents, 100_000);
+
+  const replacement = await bill('invoice-earlier-replacement', 100_000, 'INV-EARLY-REPLACEMENT', 'replace-earlier-part');
+  assert.equal(replacement.ok, true, JSON.stringify(replacement));
+  assert.equal((replacement as { data: { created: boolean } }).data.created, true);
+  assert.equal(progressFor().leftCents, 0);
+  assert.equal(db.read('estimates/est_1')!.convertedInvoiceId, (replacement as { data: { invoiceId: string } }).data.invoiceId);
+});
+
+test('a conversion cannot overwrite an existing invoice id under a new operation id', async () => {
+  const db = new SerialDb();
+  seedBooks(db, workspaceId);
+  const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  db.seed('estimates/est_1', order);
+  const progressFor = () => orderProgress(order as unknown as Estimate, db.entries('invoices').map(row => row.data as never));
+  const makePart = (cents: number, number: string) => {
+    const progress = orderProgress(order as unknown as Estimate, db.entries('invoices').map(row => row.data as never));
+    const draft = orderPartInvoice(order as unknown as Estimate, progress, cents, `Part of order EST-1042`);
+    return { id: 'est_1', invoice: { ...draft, id: 'invoice-same-id', uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number, currency: 'USD' }, postingDay: '2026-12-11', partCents: cents };
+  };
+  const first = await runConvert(db, makePart(100_000, 'INV-ORIGINAL'), owner, undefined, 'first-operation');
+  assert.equal(first.ok, true, JSON.stringify(first));
+  const before = db.read('invoices/invoice-same-id');
+  const second = await runConvert(db, makePart(150_000, 'INV-OVERWRITE'), owner, undefined, 'different-operation');
+  assert.equal(second.ok, false);
+  assert.equal((second as { code?: string }).code, 'CONFLICT');
+  assert.deepEqual(db.read('invoices/invoice-same-id'), before, 'the existing draft is not overwritten');
+  assert.equal(progressFor().leftCents, 150_000);
+});
+
 test('the whole of an order with something already invoiced is refused: the part that is left is the only draft', async () => {
   const db = new MemoryDb();
   seedBooks(db, workspaceId);
@@ -498,7 +545,7 @@ test('the whole of an order with something already invoiced is refused: the part
   db.seed('estimates/est_1', order);
   const progress0 = orderProgress(order as unknown as Estimate, []);
   const partDraft = orderPartInvoice(order as unknown as Estimate, progress0, 100_000, 'Part 1 of order EST-1042');
-  const firstPart = await runConvert(db, { id: 'est_1', invoice: { ...partDraft, number: 'INV-P1', currency: 'USD' }, postingDay: '2026-12-11', partCents: 100_000 });
+  const firstPart = await runConvert(db, { id: 'est_1', invoice: { ...partDraft, id: 'invoice-inv-p1', number: 'INV-P1', currency: 'USD' }, postingDay: '2026-12-11', partCents: 100_000 });
   assert.equal(firstPart.ok, true, JSON.stringify(firstPart));
   assert.equal(db.read('estimates/est_1')!.status, 'accepted', 'a part does not convert the order');
 
@@ -521,7 +568,7 @@ test('a whole conversion and a part at once: one wins, the other refuses, and on
   const partRun = (async () => {
     const progress = orderProgress(order as unknown as Estimate, []);
     const draft = orderPartInvoice(order as unknown as Estimate, progress, 100_000, 'Part 1 of order EST-1042');
-    return runConvert(db, { id: 'est_1', invoice: { ...draft, number: 'INV-RACE-P', currency: 'USD' }, postingDay: '2026-12-11', partCents: 100_000 });
+    return runConvert(db, { id: 'est_1', invoice: { ...draft, id: 'invoice-race-p', number: 'INV-RACE-P', currency: 'USD' }, postingDay: '2026-12-11', partCents: 100_000 });
   })();
   const wholeRun = runConvert(db, { id: 'est_1', invoice: buildWholeInvoice(order, 'INV-RACE-W'), postingDay: '2026-12-11' });
   const outcomes = await Promise.all([partRun, wholeRun]);

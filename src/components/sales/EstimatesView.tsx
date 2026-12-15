@@ -11,6 +11,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { isDefinitiveCommandRefusal } from '../../lib/commandTransport';
 import { Plus, ArrowRight, FileText, Eye, Download, Paperclip } from 'lucide-react';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import { toast } from 'sonner';
@@ -259,13 +260,14 @@ function EstimatesView() {
   // closes/reopens or invoice subscriptions refresh. A different selection must not inherit its key.
   const invoiceOrderPart = async (est: EstimateRow, chosen: OrderPart) => {
     const pendingKey = `${currentWorkspaceId || ''}:${est.id}`;
+    let attempt: PendingPartAttempt | undefined;
     try {
       const selectionKey = orderPartSelectionKey(chosen);
       const retained = pendingParts[pendingKey];
       if (retained && retained.selectionKey !== selectionKey) {
         throw new Error('A previous invoice request may have succeeded. Retry its original selection before starting a different part.');
       }
-      let attempt = retained;
+      attempt = retained;
       if (!attempt) {
         const fresh = orderProgress(est, invoices || []);
         const freshPart = resolvePart(chosen, est, fresh);
@@ -308,8 +310,16 @@ function EstimatesView() {
       const finished = progress.invoicedCents + cents >= progress.totalCents;
       toast.success(`Draft invoice ${converted.invoiceNumber} for ${formatCurrency(cents, est.currency)} created${finished ? ': the order is fully invoiced' : `; ${formatCurrency(progress.leftCents - cents, est.currency)} left on the order`}. Review it in Sales, then send it.`);
     } catch (err) {
-      // The dialog's create() records the milestone and closes only on success — rethrow so a
-      // failure keeps it open with the chosen part instead of walking on as if the invoice existed.
+      if (attempt && isDefinitiveCommandRefusal(err)) {
+        setPendingParts(previous => {
+          if (previous[pendingKey]?.operationId !== attempt!.operationId) return previous;
+          const next = { ...previous };
+          delete next[pendingKey];
+          return next;
+        });
+      }
+      // The dialog closes only on success. Definitive refusals release their attempt so the person can
+      // adjust against fresh progress; ambiguous outcomes keep the exact selection and payload locked.
       toast.error((err as Error).message || 'The part invoice could not be created');
       throw err;
     }

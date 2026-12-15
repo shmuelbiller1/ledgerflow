@@ -226,6 +226,50 @@ describe('On the estimates screen', () => {
     assert.equal(screen.queryByRole('heading', { name: 'Invoice order EST-12' }), null, 'the replay resolves the pending attempt');
   });
 
+  test('a definitive 409 releases the rejected part so the user can invoice the updated remainder', async () => {
+    setComponentWorkspace('owner', 'USD');
+    const estimate = order({ amountCents: 250000, lines: [{ description: 'Service', quantity: 1, unitPriceCents: 250000, amountCents: 250000 }] });
+    useLedgerStore.setState({ estimates: [estimate], invoices: [], payments: [], customers: [] });
+    const calls: Array<{ body: { workspaceId: string; input: Record<string, unknown> }; operationId: string | null }> = [];
+    let numberCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/next-number')) {
+        numberCalls += 1;
+        return new Response(JSON.stringify({ number: `INV-RETRY-${numberCalls}` }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.endsWith('/api/v1/commands/estimate.convert')) {
+        calls.push({ body: typeof init?.body === 'string' ? JSON.parse(init.body) : { workspaceId: '', input: {} },
+          operationId: new Headers(init?.headers).get('Idempotency-Key') });
+        if (calls.length === 1) return new Response(JSON.stringify({ message: 'The order remainder changed', code: 'CONFLICT' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify({ status: 'success', data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+
+    render(<EstimatesView />);
+    fireEvent.click(screen.getByRole('button', { name: 'Invoice order EST-12' }));
+    fireEvent.click(screen.getByLabelText('A percentage of the order'));
+    fireEvent.change(screen.getByLabelText('Percentage of the order'), { target: { value: '80' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $2,000.00 invoice' })); });
+    assert.equal(calls.length, 1);
+    await waitFor(() => assert.equal(screen.queryByText(/previous invoice request may have completed/), null));
+
+    // Another tab won 150,000 cents. The rejected 80% choice is now invalid, but is no longer locked.
+    await act(async () => { useLedgerStore.setState({ invoices: [invoice('inv-other-tab', 150000)] }); });
+    await waitFor(() => assert.match(document.body.textContent || '', /\$1,000\.00 left to invoice/));
+    const percent = screen.getByLabelText('Percentage of the order') as HTMLInputElement;
+    assert.equal(percent.disabled, false);
+    fireEvent.change(percent, { target: { value: '40' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $1,000.00 invoice' })); });
+
+    assert.equal(calls.length, 2);
+    assert.equal(numberCalls, 2, 'the rejected, definitely uncommitted attempt is discarded before allocating the corrected invoice');
+    assert.notEqual(calls[1].operationId, calls[0].operationId);
+    assert.equal(calls[1].body.input.partCents, 100000);
+    assert.equal(calls[1].body.input.invoice && (calls[1].body.input.invoice as Record<string, unknown>).number, 'INV-RETRY-2');
+  });
+
   test('invoicing the rest finishes the order', async () => {
     setComponentWorkspace('owner', 'USD');
     useLedgerStore.setState({ estimates: [order()], invoices: [invoice('inv-1', 40000)], payments: [], customers: [] });
