@@ -215,3 +215,27 @@ describe('Edit in place: an empty number field', () => {
     assert.deepEqual(saved, [0], 'a typed 0 is a real value');
   });
 });
+
+// #1333 P0.6: the owner saw values that "look like plain text until clicked" — the resting state
+// must say editable without a pointer, and read-only must stay visibly plain.
+describe('Edit in place: visible affordance (#1333 P0.6)', () => {
+  afterEach(() => cleanup());
+
+  test('the resting state carries a dashed underline and a pencil, no hover needed', () => {
+    render(<InlineEdit value="1 Main St" label="Address of Acme" onSave={() => {}} />);
+    const button = screen.getByRole('button', { name: inlineEditName('Edit Address of Acme') });
+    assert.ok(button.className.includes('border-b'), 'a persistent underline, not a hover-only border');
+    assert.ok(button.className.includes('border-dashed'));
+    const pencil = button.querySelector('svg.lucide-pencil');
+    assert.ok(pencil, 'a pencil a finger on a touchscreen sees too');
+    assert.equal(pencil?.getAttribute('aria-hidden'), 'true', 'the accessible name stays the value itself');
+    assert.ok(pencil?.getAttribute('class')?.includes('opacity-60'), 'visible at rest (opacity-60), stronger on hover/focus');
+  });
+
+  test('a read-only value stays plain text with no edit cue', () => {
+    render(<InlineEdit value="1 Main St" label="Address of Acme" canEdit={false} onSave={() => {}} />);
+    assert.equal(screen.queryByRole('button'), null, 'viewers get plain text, never an edit trigger');
+    assert.ok(screen.getByText('1 Main St'));
+    assert.equal(document.querySelector('svg.lucide-pencil'), null);
+  });
+});

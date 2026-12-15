@@ -97,6 +97,8 @@ test('accept, decline and convert move the stage, and a converted quote stays co
   assert.equal(noInvoice.ok, false, 'a conversion names the invoice that took it over');
   assert.equal((noInvoice as unknown as { code?: string }).code, 'INVALID_INPUT');
 
+  // the link names an invoice that exists here and was made from this quote — the stage moves only then
+  db.seed('invoices/inv_9', { id: 'inv_9', workspaceId, number: 'INV-9', status: 'draft', amountCents: 0, currency: 'USD', metadata: { convertedFromEstimateId: 'est_1' } });
   const converted = await runEstimateStatus(estimateStatusInput.parse({ id: 'est_1', status: 'converted', convertedInvoiceId: 'inv_9' }), db);
   assert.equal(converted.ok, true);
   assert.equal(db.read('estimates/est_1')!.convertedInvoiceId, 'inv_9');

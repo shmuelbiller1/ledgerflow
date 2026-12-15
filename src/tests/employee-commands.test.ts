@@ -117,3 +117,21 @@ test('the commands say what they are not: a pay run does the paying', async () =
   assert.equal(employeeCreateCommand.risk, 'normal');
   assert.equal(employeeUpdateCommand.inverse?.({ id: 'emp_ana' } as never, { id: 'emp_ana', created: false, fields: [] }), null);
 });
+
+test('bank edits require a verified person, validate deposit details and mask both bank numbers', async () => {
+  const db = new MemoryDb();
+  const clerk = { ...owner, uid: 'clerk-1' };
+  seedWorkspace(db, workspaceId, { members: [owner.uid, clerk.uid], roles: { [clerk.uid]: 'bookkeeper' } });
+  db.seed('employees/emp_ana', { ...person, workspaceId, bankRouting: '011000015', bankAccount: '99990000' });
+  const input = employeeUpdateInput.parse({ id: person.id, bankRouting: '021000021', bankAccount: '12345678', bankAccountType: 'checking' });
+  for (const actor of [clerk, { ...owner, aal: 'aal1' as const }, { ...owner, usedApiKeyId: 'key-test' }]) {
+    assert.equal((await runUpdate(input, db, actor)).ok, false);
+  }
+  assert.equal((await runUpdate({ ...input, bankRouting: '021000022' }, db)).ok, false);
+  assert.equal(db.read('employees/emp_ana')!.bankAccount, '99990000');
+  const result = await runUpdate(input, db);
+  assert.equal(result.ok, true);
+  assert.doesNotMatch(JSON.stringify(result), /011000015|99990000|021000021|12345678/);
+  assert.match(JSON.stringify(result), /••••5678/);
+  assert.equal((await runUpdate({ id: person.id, name: 'Ana' }, db, clerk)).ok, true);
+});

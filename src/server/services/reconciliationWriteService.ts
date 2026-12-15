@@ -106,6 +106,7 @@ export async function prepareReconcile(
       if (bankLineIds.has(op.id)) throw new ReconcileError(400, `Bank line ${op.id} is changed more than once in this request; send one change per line`);
       bankLineIds.add(op.id);
     } else if (op.type === 'updateTransaction' || op.type === 'createTransaction') {
+      if (txIds.has(op.id)) throw new ReconcileError(400, `Entry ${op.id} is changed more than once in this request; send one change per entry`);
       txIds.add(op.id);
       const lines = op.data?.lines;
       if (Array.isArray(lines)) {

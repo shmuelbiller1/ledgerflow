@@ -1,5 +1,6 @@
 import { trimmedText, optionalBool, nonnegativeSafeInteger, optionalTrimmedLabel120, trimmedLabel120, z } from '../../lib/validation';
 
+import { bankProblem } from '../../lib/nacha';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -168,6 +169,9 @@ export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput
   async authorizeInput(ctx, input) {
     // EM1: sensitive fields (bank account, routing, pay rates) need owner or accountant role
     if (SENSITIVE_FIELDS.some(k => k in input)) {
+      if (ctx.user.usedApiKeyId || ctx.user.developerWorkspaceId || ctx.user.aal !== 'aal2') {
+        throw new HttpError('Sign in with two-factor authentication to change bank details or pay rates.', 403);
+      }
       if (!['owner', 'accountant'].includes(ctx.role)) {
         throw new HttpError('Only owners and accountants can change bank details or pay rates; bookkeepers can edit other roster fields.', 403);
       }
@@ -179,44 +183,32 @@ export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput
     const names = Object.keys(fields);
     if (names.length === 0) return { id: input.id, created: false, fields: [] };
 
-    // EM1: validate bank account when bank fields are sent
-    if (fields.bankAccount !== undefined || fields.bankRouting !== undefined) {
-      const current = {
-        bankRouting: String(row?.bankRouting ?? ''),
-        bankAccount: String(row?.bankAccount ?? ''),
-        bankAccountType: row?.bankAccountType as string | undefined,
-      };
-      const updated = {
-        bankRouting: fields.bankRouting !== undefined ? fields.bankRouting : current.bankRouting,
-        bankAccount: fields.bankAccount !== undefined ? fields.bankAccount : current.bankAccount,
-        bankAccountType: fields.bankAccountType !== undefined ? fields.bankAccountType : current.bankAccountType,
-      };
-      // basic ABA routing + account number validation (9-digit routing, 1-40 digit account)
-      if (updated.bankRouting && !/^\d{9}$/.test(updated.bankRouting)) {
-        throw new HttpError('Bank routing number must be 9 digits.', 400);
-      }
-      if (updated.bankAccount && !/^[0-9]{1,40}$/.test(updated.bankAccount)) {
-        throw new HttpError('Bank account number must be 1–40 digits.', 400);
+    if (BANK_FIELDS.some(key => key in fields)) {
+      const bankRouting = fields.bankRouting ?? String(row.bankRouting ?? '');
+      const bankAccount = fields.bankAccount ?? String(row.bankAccount ?? '');
+      const bankAccountType = fields.bankAccountType ?? row.bankAccountType as UpdateInput['bankAccountType'];
+      if (bankRouting || bankAccount || fields.bankAccountType) {
+        const problem = bankProblem({ bankRouting, bankAccount, bankAccountType });
+        if (problem) throw new HttpError(problem, 400);
       }
     }
 
     tx.update(ref, { ...fields, updatedAt: new Date().toISOString() });
-
-    // Only return bank-related audit fields when bank fields were actually changed.
-    // Do not leak routing/account data in command results for non-bank updates.
-    const bankFieldsChanged = BANK_FIELDS.some(k => k in fields);
-    const maskedBank = bankFieldsChanged && fields.bankAccount !== undefined
-      ? '••••' + String(fields.bankAccount).slice(-4)
-      : undefined;
-
-    return {
-      id: input.id,
-      created: false,
-      fields: names,
-      _maskedBankAccount: maskedBank,
-      _oldBankRouting: bankFieldsChanged ? String(row?.bankRouting ?? '') : undefined,
-      _newBankRouting: bankFieldsChanged && fields.bankRouting !== undefined ? fields.bankRouting : undefined,
+    const mask = (value: unknown) => {
+      const digits = String(value ?? '');
+      if (!digits) return null;
+      return digits.length <= 4 ? '••••' : '••••' + digits.slice(-4);
     };
+    const changes: Record<string, unknown> = {};
+    for (const key of SENSITIVE_FIELDS) {
+      if (!(key in fields)) continue;
+      const protect = key === 'bankRouting' || key === 'bankAccount';
+      changes[key] = {
+        from: protect ? mask(row[key]) : row[key] ?? null,
+        to: protect ? mask(fields[key]) : fields[key] ?? null,
+      };
+    }
+    return { id: input.id, created: false, fields: names, changes };
   },
   async preview(ctx: CommandContext, input: UpdateInput) {
     const snapshot = await ctx.db.collection('employees').doc(input.id).get();
@@ -229,15 +221,8 @@ export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput
       lines: Object.keys(input).filter(key => key !== 'id').map(key => `Sets ${key}`),
     };
   },
-  audit(input: UpdateInput, result: EmployeeSaved & { _maskedBankAccount?: string; _oldBankRouting?: string; _newBankRouting?: string }) {
-    const details: Record<string, unknown> = { fields: result.fields };
-    // EM1: include masked bank account and routing old/new in audit when bank fields changed
-    if (result._maskedBankAccount) {
-      details.bankAccount = result._maskedBankAccount;
-    }
-    if (result._oldBankRouting !== undefined || result._newBankRouting !== undefined) {
-      details.bankRouting = { from: result._oldBankRouting || null, to: result._newBankRouting || null };
-    }
+  audit(_input: UpdateInput, result: EmployeeSaved & { changes?: Record<string, unknown> }) {
+    const details = { fields: result.fields, ...result.changes };
     return {
       action: 'EMPLOYEE_UPDATED',
       entityType: 'employees',

@@ -12,7 +12,7 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-14 (API-quota decisions for PR #1340 answered: quota $1, quota no seed).
+Last updated: 2026-12-15 (RCC-1, #1349 merged: transfers between labels and opening balances by label added; defaults stated).
 
 ## 14 Dec — API monthly quota (PR #1340, AI #3): DECIDED by owner 14 Dec — "quota $1" and "quota no seed"
 
@@ -1312,3 +1312,57 @@ for House 2, while the bank line itself carries no label. Should the cash flow f
 
 The P&L by label already splits such entries; the question is only about the cash flow.
 **Default used: refuse.** It never shows a figure that was guessed. Say "rcc1 pro-rate" if you want the split instead.
+
+The same rule covers **cash moved between two labels' bank accounts** inside the period, for example 1,000 from House 1's
+account to House 2's. House 1's cash flow neither drops it nor counts it as spending: the cash flow by label is refused,
+because nothing says which section a transfer between labels belongs in.
+**Default used: refuse.** Say "rcc1 transfers line" to show it instead on its own line, "Transfers between labels".
+
+#1349 was merged on 14 Dec (`63164708a`) after AI #1's review. With either answer, only `scopeCashEntriesToExpression`
+(`src/lib/labelExpression.ts`) changes; the screens, the report routes, Flo and the exports all follow it.
+
+## 15 Dec — balances by label leave out the accounts' opening balances (PR #1349, RCC-1)
+
+An opening balance typed on an account (for example the bank's 50,000 on the day the books started) carries no label.
+So a balance sheet, trial balance or general ledger filtered to "House 1" shows House 1's labelled entries since the
+beginning, **without** the accounts' opening balances. It says so on screen, in the export and to Flo: "labelled entries
+since the beginning; account opening balances not included", with the number of accounts left out. Such a balance sheet
+need not balance, for instance when a bank line is not labelled, and the note says that too.
+Reports for a period (P&L, cash flow) show only the period's activity, so they are not affected.
+
+Should a balance by label:
+- **leave the openings out and say so** (what #1349 does), or
+- **be refused** while any account has an opening balance?
+
+A third way would let you give an opening balance a label. That is new work, not a switch.
+**Default used: leave out and say so.** The figure is right for what it says it covers, and is never shown as a
+complete balance. Say "rcc1 openings refuse" to refuse instead.
+
+---
+
+## 15 Dec — TRUTH_AUDIT: NEEDS-OWNER questions from code audit
+
+These questions come from the 15 Dec code audit of issues #1067 and #1335 against origin/main. The code is ahead of the issue checkboxes and OPEN.md in several places; the questions below are the genuine commercial/policy decisions that block closing the gap.
+
+### #1335 A7 / C3 — Stripe cancellation vs grant override
+When a platform grant is revoked, the code restores the current Stripe subscription plan (not a pre-grant snapshot). But what should happen when a Stripe subscription is cancelled or past-due independently of a grant? Should the grant's plan override survive a Stripe cancellation, or should the workspace revert to free? This is a commercial policy decision.
+
+### #1335 A4 — Future-owned workspace grants
+Grants currently apply only to workspaces the user owns at the time of the grant. Should a grant also apply to workspaces created after the grant? If so, for how long? This affects the scope model.
+
+### #1335 A6 — Which quota gates are waived by which grant
+Which specific quota gates are waived by tester grants vs complimentary (full) grants? The code has bypassBilling for both, but the exact limits that are waived (seats, API, AI credits, storage) are not documented in one place. The owner needs to confirm the commercial policy.
+
+### #1067 C — Invoice UI tax breakdown
+The invoice screen receives the full tax component breakdown from the tax service. Does the invoice UI currently save the full breakdown (state, county, city, districts with rates) or collapse it into a single "Tax" line? This affects whether the "preserve full jurisdiction breakdown" requirement is met.
+
+### #1335 B5 — Workspace detail admin screen
+Should there be a workspace detail admin screen? The code has PUT /api/v1/admin/workspaces/:workspaceId but no corresponding UI. Is this in scope for #1335 or a separate task?
+
+### #1335 E11 — Billing operations screen
+Billing operations (show invoices, renewal dates, cancel subscription, issue refunds) — is this in scope for #1335 or a separate billing module? The code has no billing operations UI in the admin.
+
+### #1319 — Multi-entity product gap timeline
+The multi-entity product gap analysis — what is the owner's timeline and budget for filling this gap? This is a commercial product decision.
+
+

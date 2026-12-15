@@ -4,7 +4,8 @@ import { globalAdminConfig, sendError, handleApiError, authenticate, requireAdmi
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import express from "express";
 import type { DocumentData } from "../db/firestore";
-import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSchema } from "../../schemas";
+import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSchema, AdminWorkspaceDefaultsApplySchema } from "../../schemas";
+import { listPlatformGrants } from "../services/platformGrantService";
 import { TruthEngine } from "../../modules/integrity/TruthEngine";
 import { getDb } from "../db/firestore";
 import type { Transaction } from "../db/firestore";
@@ -448,6 +449,124 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       }
 
       Object.assign(globalAdminConfig, result);
+      res.json({ status: "success", data: result });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // --- #1335 B5: workspace detail and global policy defaults ---
+  // The defaults apply is strictly scoped to the operational policy fields (AdminWorkspaceDefaultsSchema):
+  // plan (the paid subscription), computeCreditBalance (balances), maxSeats (seats) and the grant ledger
+  // are not part of the schema, so applying defaults can never overwrite them.
+
+  const WORKSPACE_DEFAULTS_DOC = "workspaceDefaults";
+  const DEFAULT_FIELDS = ["concurrentUserLimit", "apiQuotaMonthlyLimitCents", "creditCostMultiplier", "quotaCentsMultiplier", "customKeyCreditCharge", "customKeyCentsCharge", "freeWorkspaceTxCap"] as const;
+
+  const fallbackWorkspaceDefaults = () => ({
+    concurrentUserLimit: 50,
+    apiQuotaMonthlyLimitCents: 0,
+    creditCostMultiplier: globalAdminConfig.creditCostMultiplier,
+    quotaCentsMultiplier: globalAdminConfig.quotaCentsMultiplier,
+    customKeyCreditCharge: globalAdminConfig.customKeyCreditCharge,
+    customKeyCentsCharge: globalAdminConfig.customKeyCentsCharge,
+    freeWorkspaceTxCap: globalAdminConfig.freeWorkspaceTxCap,
+  });
+
+  app.get("/api/v1/admin/workspaces/:workspaceId", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+    try {
+      const { workspaceId } = req.params as Record<string, string>;
+      const db = getDb();
+      const wsSnap = await db.collection("workspaces").doc(workspaceId).get();
+      if (!wsSnap.exists) {
+        return res.status(404).json({ status: "error", message: "Workspace not found" });
+      }
+      const workspace = { id: workspaceId, ...(wsSnap.data() || {}) };
+      // Grants covering this workspace: platform-wide scope, or an explicit selection that includes it.
+      const grants = (await listPlatformGrants(db)).filter(
+        g => g.scope === "all_owned_workspaces" || (g.workspaceIds ?? []).includes(workspaceId)
+      );
+      res.json({ status: "success", workspace, grants });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.get("/api/v1/admin/workspace-defaults", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+    try {
+      const db = getDb();
+      const defaultsDoc = await db.collection("admins").doc(WORKSPACE_DEFAULTS_DOC).get();
+      const defaults = { ...fallbackWorkspaceDefaults(), ...(defaultsDoc.exists ? defaultsDoc.data() : {}) };
+      // Safe preview: for every workspace (same 100-workspace cap as telemetry), the fields that
+      // differ from the proposed defaults — the admin sees exactly what an apply would change.
+      const snap = await db.collection("workspaces").limit(100).get();
+      const workspaces = snap.docs.map(d => {
+        const data = d.data() || {};
+        const diffs = DEFAULT_FIELDS
+          .filter(f => defaults[f] !== undefined && data[f] !== undefined && data[f] !== defaults[f])
+          .map(f => ({ field: f, current: data[f], default: defaults[f] }));
+        return { id: d.id, name: data.name || "Default Workspace", diffs };
+      });
+      res.json({ status: "success", defaults, workspaces });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.put("/api/v1/admin/workspace-defaults", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+    try {
+      const validated = AdminWorkspaceDefaultsApplySchema.parse(req.body);
+      const authReq = req as AuthenticatedRequest;
+      const db = getDb();
+      const rawOpId = extractCanonicalOperationId(req);
+      const scopedKey = rawOpId
+        ? deriveScopedOperationKey('system', 'ADMIN_WORKSPACE_DEFAULTS_APPLIED', rawOpId)
+        : undefined;
+
+      const performMutation = async (t: Transaction) => {
+        // 1. Persist the defaults themselves.
+        t.set(db.collection("admins").doc(WORKSPACE_DEFAULTS_DOC), { ...validated.defaults, updatedAt: new Date().toISOString() }, { merge: true });
+        // 2. Apply them to each selected workspace — policy fields only, per-target outcome.
+        const updated: Array<{ id: string; fields: string[] }> = [];
+        const skipped: Array<{ id: string; reason: string }> = [];
+        for (const wsId of validated.workspaceIds) {
+          const wsRef = db.collection("workspaces").doc(wsId);
+          const wsSnap = await t.get(wsRef);
+          if (!wsSnap.exists) { skipped.push({ id: wsId, reason: "workspace not found" }); continue; }
+          const patch: Record<string, unknown> = {};
+          for (const f of DEFAULT_FIELDS) {
+            if (validated.defaults[f] !== undefined) patch[f] = validated.defaults[f];
+          }
+          if (Object.keys(patch).length === 0) { skipped.push({ id: wsId, reason: "no default fields provided" }); continue; }
+          await t.update(wsRef, { ...patch, updatedAt: new Date().toISOString() });
+          updated.push({ id: wsId, fields: Object.keys(patch) });
+        }
+        const before = { defaults: validated.defaults, workspaceIds: validated.workspaceIds };
+        await writeAuditLogStrict(
+          authReq.user.uid,
+          authReq.user.email!,
+          "ADMIN_WORKSPACE_DEFAULTS_APPLIED",
+          `Applied workspace policy defaults to ${updated.length} workspace(s)`,
+          'system',
+          before,
+          { updated, skipped },
+          t
+        );
+        return { updated, skipped };
+      };
+
+      let result;
+      if (scopedKey) {
+        result = await executeIdempotent(scopedKey, {
+          actor: authReq.user.uid,
+          workspaceId: 'system',
+          operationType: 'ADMIN_WORKSPACE_DEFAULTS_APPLIED',
+          payloadHash: requestPayloadHash({ defaults: validated.defaults, workspaceIds: validated.workspaceIds })
+        }, performMutation);
+      } else {
+        result = await db.runTransaction(performMutation);
+      }
+
       res.json({ status: "success", data: result });
     } catch (err) {
       handleApiError(res, err);

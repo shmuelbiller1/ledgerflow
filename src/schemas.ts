@@ -432,6 +432,28 @@ export const AdminGlobalConfigSchema = /* @__PURE__ */ (() => z.object({
   freeWorkspaceTxCap: z.number().nonnegative(),
 }).strict())();
 
+/**
+ * #1335 B5: the workspace policy defaults an admin may set globally. Strictly the operational
+ * limit/pricing fields only — plan (the paid subscription), computeCreditBalance (balances),
+ * maxSeats (seats) and the grant ledger are deliberately NOT here, so a defaults apply can
+ * never overwrite an individual's subscription, balance, seats or grants.
+ */
+export const AdminWorkspaceDefaultsSchema = /* @__PURE__ */ (() => z.object({
+  concurrentUserLimit: optionalNonnegativeNumber,
+  apiQuotaMonthlyLimitCents: optionalNonnegativeNumber,
+  creditCostMultiplier: positiveNumber.optional(),
+  quotaCentsMultiplier: positiveNumber.optional(),
+  customKeyCreditCharge: optionalNonnegativeNumber,
+  customKeyCentsCharge: optionalNonnegativeNumber,
+  freeWorkspaceTxCap: optionalNonnegativeNumber,
+}).strict())();
+
+/** B5: apply the defaults to a chosen set of workspaces (the safe-preview targets). */
+export const AdminWorkspaceDefaultsApplySchema = /* @__PURE__ */ (() => z.object({
+  defaults: AdminWorkspaceDefaultsSchema,
+  workspaceIds: z.array(z.string().min(1)).min(1),
+}).strict())();
+
 export const ReceiptLineItemSchema = /* @__PURE__ */ (() => z.object({
   description: z.string().min(1, "Line description is required").max(500),
   amountCents: z.number().int("amountCents must be an integer").min(0),

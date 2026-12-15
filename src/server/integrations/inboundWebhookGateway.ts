@@ -262,14 +262,18 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
   if (input.db.sandboxId) throw new Error('handleInboundProviderWebhook requires the live database');
   const providerRaw = input.provider.trim().toLowerCase();
   const connectionId = input.connectionId.trim();
-  if (!isSupportedWebhookProvider(providerRaw) || !connectionId) return INVALID_CONN;
+  if (!isSupportedWebhookProvider(providerRaw)) return INVALID_CONN;
+  // Configured Connect endpoints use only the signed account, never a caller-selected connection.
+  // Existing per-connection endpoints require both a connection ID and its own valid signature.
+  const platformSecret = providerRaw === 'stripe' ? process.env.STRIPE_CONNECT_WEBHOOK_SECRET?.trim() : undefined;
+  if (!platformSecret && !connectionId) return INVALID_CONN;
 
   const nowFn = input.now ?? (() => new Date());
   let connection: PublicIntegrationConnection;
   let secret: string | undefined;
-  if (providerRaw === 'stripe') {
+  if (platformSecret) {
     // Authenticate the raw body before using its account ID for any database lookup.
-    secret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET?.trim();
+    secret = platformSecret;
     if (!secret || !verifyInboundWebhookSignature({ provider: providerRaw, secret, rawBody: input.rawBody, headers: input.headers, now: nowFn() })) {
       return INVALID_CONN;
     }

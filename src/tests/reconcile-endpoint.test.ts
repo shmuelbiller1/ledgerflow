@@ -106,6 +106,16 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
     entry('deposit', [{ accountId: 'bank', amountCents: 141_600 }, { accountId: 'ap', amountCents: -141_600 }]);
     // the real payment from this account
     entry('payment', [{ accountId: 'ap', amountCents: 141_600 }, { accountId: 'bank', amountCents: -141_600 }]);
+    const original = { ...db.getDocData('transactions', 'accrual'), metadata: { billId: 'bill-1' } };
+    db.data.set('transactions/linked', { ...original, id: 'linked' });
+    for (const data of [{ status: 'void' }, { metadata: {} }, { totalAmountCents: 1 }, { date: '2026-10-20' }]) {
+      const result = recordingResponse();
+      await handleReconcile({ user: { uid: 'user-owner' }, body: { workspaceId: 'ws-1', operations: [
+        { id: 'linked', type: 'updateTransaction', data },
+      ] } } as unknown as express.Request, result.res, db as unknown as Firestore);
+      assert.equal(result.statusCode, 409, JSON.stringify(data));
+      assert.deepEqual(db.getDocData('transactions', 'linked'), { ...original, id: 'linked' });
+    }
     const match = async (txId: string) => {
       const answer = recordingResponse();
       const req = { user: { uid: 'user-owner' }, body: { workspaceId: 'ws-1', operations: [

@@ -13,7 +13,6 @@ import {
   type ExternalLinkEntityType,
 } from './externalLinks';
 import {
-  listSyncExceptions,
   quarantineSyncException,
   resolveSyncException,
   type SyncExceptionReasonCode,

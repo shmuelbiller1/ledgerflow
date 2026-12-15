@@ -334,6 +334,18 @@
       "path": "/api/v1/admin/users/:userId/suspend"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/admin/workspace-defaults"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/workspace-defaults"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/workspaces/:workspaceId"
+    },
+    {
       "method": "PUT",
       "path": "/api/v1/admin/workspaces/:workspaceId"
     },
@@ -1762,7 +1774,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "5ff27e79c6a6948e17fa523bc08451a144fc00ee",
+  "sourceRevision": "cf28f83ad1044bb55fb436644a7b40588ae43ce1",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -4224,6 +4236,43 @@
         "recentSignInSec": null,
         "authorizeInput": false,
         "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_estimate_convert#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_estimate_convert",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "c38b087dd688819310547eed4ca88660dc6fd869ce22eb2e0bde64639dd066d7",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "estimate.convert",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "invoice.date",
         "capacity": null
       },
       "relatedTests": [
@@ -12054,6 +12103,7 @@
         "src/tests/b5-bank-line-details-csv.test.tsx",
         "src/tests/b5-import-provenance.test.tsx",
         "src/tests/b5-statement-file-import.test.tsx",
+        "src/tests/b5-workspace-detail-defaults.test.tsx",
         "src/tests/b6-receipt-follow-up-ui.test.tsx",
         "src/tests/backorders.test.tsx",
         "src/tests/balance-break-ui.test.tsx",
@@ -12206,6 +12256,7 @@
         "src/tests/opening-documents.test.tsx",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-items.test.tsx",
+        "src/tests/p0-estimates-discoverability.test.tsx",
         "src/tests/party-opening-balance.test.tsx",
         "src/tests/party-row-actions.test.tsx",
         "src/tests/passkeys.test.tsx",
@@ -23034,12 +23085,49 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/estimates.ts:estimate.convert#1",
+      "kind": "command",
+      "operation": "estimate.convert",
+      "source": "src/server/commands/estimates.ts",
+      "line": 1,
+      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "invoice.date",
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/commands.test.ts",
+        "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/estimate-convert-command.test.ts",
+        "src/tests/flo11-other-record-links.test.tsx",
+        "src/tests/m21-step2-bot-round3.test.ts",
+        "src/tests/p0-estimates-discoverability.test.tsx",
+        "src/tests/w08-dropship.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/estimates.ts:estimate.dropship#1",
       "kind": "command",
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23062,6 +23150,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/estimate-convert-command.test.ts",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/w08-dropship.test.ts"
@@ -23074,7 +23163,7 @@
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23097,6 +23186,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/estimate-convert-command.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/m21-step2-bot-round3.test.ts",
@@ -23110,7 +23200,7 @@
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23133,6 +23223,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/estimate-convert-command.test.ts",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/w08-dropship.test.ts"
@@ -37584,7 +37675,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/audit-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 322,
+      "line": 323,
       "operation": "app.get \"/api/v1/admin/audit-logs\"",
       "fingerprint": "8eb17cfdefb4afa82fad235e9d54944fb4951c4bfc6b35c9c7db27872d9ff5bb",
       "policy": "route-unreviewed",
@@ -37608,7 +37699,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 346,
+      "line": 347,
       "operation": "app.get \"/api/v1/admin/error-logs\"",
       "fingerprint": "746a99efc60de69c211ba54dd67c7ef54dff65f5de2f95f0048f93dbf1f43ad0",
       "policy": "route-unreviewed",
@@ -37632,7 +37723,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/global-config\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 391,
+      "line": 392,
       "operation": "app.get \"/api/v1/admin/global-config\"",
       "fingerprint": "8661404fcd807a06d3270e63163f6a55bf3c445c89ac701a0ac641ebc6d302e6",
       "policy": "route-unreviewed",
@@ -37656,7 +37747,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/telemetry\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 42,
+      "line": 43,
       "operation": "app.get \"/api/v1/admin/telemetry\"",
       "fingerprint": "7eb36b80e16b48d59128e2fc79d06c05e22532c8abce0669baf5650f5db33a8f",
       "policy": "route-unreviewed",
@@ -37677,10 +37768,58 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/workspace-defaults\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "line": 495,
+      "operation": "app.get \"/api/v1/admin/workspace-defaults\"",
+      "fingerprint": "b4506ff66633832474dbb9015ae8a3350df3208d1aebf1b1616988b705b97fe6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/admin/workspace-defaults\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/workspaces/:workspaceId\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "line": 476,
+      "operation": "app.get \"/api/v1/admin/workspaces/:workspaceId\"",
+      "fingerprint": "65e22e18efc967a6cc5f003342b0babc7af57b7c509590757d8b910a88a47c65",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/admin/workspaces/:workspaceId\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/integrity/orphan-scan\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 457,
+      "line": 576,
       "operation": "app.post \"/api/v1/admin/integrity/orphan-scan\"",
       "fingerprint": "105f266fb8be1a0037acff0b91e5953d05e6ed440718395628b3d0d068c95ee5",
       "policy": "route-unreviewed",
@@ -37704,7 +37843,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/recurring/process\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 364,
+      "line": 365,
       "operation": "app.post \"/api/v1/system/recurring/process\"",
       "fingerprint": "a53584061d415ce63aacc7ff712898e15f01bb4f04e0975aae81e08741735a6c",
       "policy": "route-unreviewed",
@@ -37727,7 +37866,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/telemetry/errors/digest\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 376,
+      "line": 377,
       "operation": "app.post \"/api/v1/system/telemetry/errors/digest\"",
       "fingerprint": "5f1328047e813c81ef8c2a6c3016d70479c1276358238d7317c2d9ab278ad6a4",
       "policy": "route-unreviewed",
@@ -37750,7 +37889,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/global-config\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 402,
+      "line": 403,
       "operation": "app.put \"/api/v1/admin/global-config\"",
       "fingerprint": "f0e66dc82233be24b9746e194f954bc24238bb0b8256042f4bf55d7346ec1797",
       "policy": "route-unreviewed",
@@ -37773,10 +37912,36 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/workspace-defaults\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "line": 516,
+      "operation": "app.put \"/api/v1/admin/workspace-defaults\"",
+      "fingerprint": "19aca9753af1a41977ed82760b9d5d7bb877b756358edb19211091c10f612ed3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "\"/api/v1/admin/workspace-defaults\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "deriveScopedOperationKey"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/workspaces/:workspaceId\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 150,
+      "line": 151,
       "operation": "app.put \"/api/v1/admin/workspaces/:workspaceId\"",
       "fingerprint": "37d3c5aa78af00e41868bd7f8b3d687766946f6bccc97f1eee7388b63f47dafb",
       "policy": "route-unreviewed",
@@ -37802,7 +37967,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 212,
+      "line": 213,
       "operation": "app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]",
       "fingerprint": "16eeb67801c1b04be9825c1e7ce5a39b361655db1e2260c1b4bc3b601a2ff010",
       "policy": "route-unreviewed",
@@ -50089,6 +50254,7 @@
         "src/tests/b5-bank-line-details-csv.test.tsx",
         "src/tests/b5-import-provenance.test.tsx",
         "src/tests/b5-statement-file-import.test.tsx",
+        "src/tests/b5-workspace-detail-defaults.test.tsx",
         "src/tests/b6-receipt-follow-up-ui.test.tsx",
         "src/tests/backorders.test.tsx",
         "src/tests/balance-break-ui.test.tsx",
@@ -50241,6 +50407,7 @@
         "src/tests/opening-documents.test.tsx",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-items.test.tsx",
+        "src/tests/p0-estimates-discoverability.test.tsx",
         "src/tests/party-opening-balance.test.tsx",
         "src/tests/party-row-actions.test.tsx",
         "src/tests/passkeys.test.tsx",

@@ -98,7 +98,7 @@ export function entityFilings(sources: FactSources, entities: string[], year: nu
       const o = evaluateRules(filingRules, facts, { date, scope: 'entity-period' });
       for (const { rule, because } of o.applied) {
         const seen = due.get(rule.id);
-        if (seen) { seen.dates.add(date); continue; }
+        if (seen) { seen.dates.push(date); continue; }
         const e = rule.effect as FilingEffect;
         due.set(rule.id, { ruleId: rule.id, form: e.form, frequency: e.frequency, due: e.due, because, source: rule.source.url, status: rule.status, dates: [date] });
       }
