@@ -511,7 +511,7 @@ function parseGithub() {
         items.push({
           file: `GitHub #${issue.number}`, line: 0, kind: 'github',
           owner: issue.owner || 'unassigned', section: issue.title,
-          check: cb.checked ? 'x' : ' ',
+          check: cb.checked ? 'x' : cb.partial ? '~' : ' ',
           title: cb.text.slice(0, 220), raw: cb.text.slice(0, 600),
           sourceId: cb.id || null, prRefs: [...cb.text.matchAll(/#(\d{3,4})\b/g)].map(x => x[1]),
           filePath: null, githubIssue: issue.number, ...(closed ? { githubClosed: true } : {}),
@@ -1402,7 +1402,9 @@ export function parseIssueBody(body) {
   for (const line of String(body || '').split('\n')) {
     const h = line.match(/^#{1,4}\s+(.*)/);
     if (h) { heading = h[1].replace(/\*\*/g, '').trim(); continue; }
-    const m = line.match(/^\s*-\s*\[([ x])\]\s*(.*)/);
+    // [~] is how AGENTS.md marks partial work and [X] is a valid tick: both must stay rows,
+    // not vanish from the registry (2026-12-15 reconciliation).
+    const m = line.match(/^\s*-\s*\[([ xX~])\]\s*(.*)/);
     if (!m) continue;
     const text = m[2].replace(/\*\*/g, '').trim();
     // IDs: F1, W11, QT1, P0.1 (dotted subtasks stay distinct), PR-044 (dash form,
@@ -1413,7 +1415,7 @@ export function parseIssueBody(body) {
     const id = idm && /\d/.test(idm[1]) ? idm[1] : null;
     // The grade the source states: the section label the box sits under (## Major, ## P0).
     const grade = gradeFromHeading(heading);
-    checkboxes.push({ id, checked: m[1] === 'x', text: text.slice(0, 500), ...(grade ? { grade } : {}) });
+    checkboxes.push({ id, checked: m[1].toLowerCase() === 'x', ...(m[1] === '~' ? { partial: true } : {}), text: text.slice(0, 500), ...(grade ? { grade } : {}) });
   }
   return checkboxes;
 }
