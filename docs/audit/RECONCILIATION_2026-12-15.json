@@ -1428,8 +1428,8 @@
    "verdict": "DONE",
    "implementation": "journal.batchupdate keeps invoice posting lineage (#1355 989a1e945)",
    "remaining": "",
-   "code_evidence": "",
-   "test_evidence": "security-pr029-batch-lineage-postgres (PG)",
+   "code_evidence": "src/server/services/ledgerBatchUpdate.ts:53-60,160-166 (metadata not in the batch allowlist; posting links rechecked)",
+   "test_evidence": "27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create-marker)",
    "owner": "",
    "correction": "",
    "registry_status": "done",
@@ -1469,8 +1469,8 @@
    "verdict": "DONE",
    "implementation": "monthly quota meters manual journals via an in-transaction counter (#1340)",
    "remaining": "",
-   "code_evidence": "",
-   "test_evidence": "qt1-monthly-api-quota(+pg), qt1-journal-create-marker",
+   "code_evidence": "src/server/middleware/planCapacity.ts (quotaMeters counter in the command transaction); src/server/db/pg/commandStage.ts",
+   "test_evidence": "27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create-marker)",
    "owner": "",
    "correction": "",
    "registry_status": "open",
@@ -3320,7 +3320,7 @@
    "implementation": "—",
    "remaining": "cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix",
    "code_evidence": "documentPostService.ts @d92565003",
-   "test_evidence": "code unchanged",
+   "test_evidence": "27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create-marker)",
    "owner": "AI #1",
    "registry_status": "open",
    "correction": "",
@@ -5419,7 +5419,7 @@
    "implementation": "metadata removed from batch allowlist (#1355 989a1e945)",
    "remaining": "",
    "code_evidence": "ledgerBatchUpdate.ts:53-60 @d92565003",
-   "test_evidence": "security-pr029-batch-lineage-postgres pass",
+   "test_evidence": "27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create-marker)",
    "owner": "AI #4",
    "registry_status": "duplicate",
    "correction": "",
@@ -7258,6 +7258,11 @@
    "item": "GH1316-H3 / GH1319-31",
    "result": "confirmed DONE",
    "evidence": "useCommand.ts:104-141 keeps the unanswered key and re-sends it for the same request; use-command.test.tsx passes"
+  },
+  {
+   "item": "GH1329-2 / BU1 / QT1",
+   "result": "confirmed",
+   "evidence": "security-pr029-batch-lineage-postgres now run with PG: 27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create-marker)"
   }
  ],
  "disagreements_with_earlier_reports": {
@@ -7379,7 +7384,8 @@
   "npm run currency:scan: total 838 (+39 marked currency-fixed)",
   "Live (read-only): Supabase list_migrations + schema probe on project sbxxbbscuwmlkvcvkbxi",
   "#1366 merged — its 12 test files on 93dc279c7: 134/134; TruthEngine probes; currency:scan unchanged 838",
-  "TOTAL: 1,050 tests run, 1,050 pass, 0 fail, 0 skipped (PG tests ran against embedded Postgres 17)"
+  "BU1/QT1 — security-pr029-batch-lineage-postgres, qt1-monthly-api-quota(+pg), qt1-journal-create-marker: 27/27 (PG)",
+  "TOTAL: 1,089 tests run, 1,089 pass, 0 fail, 0 skipped (PG tests ran against embedded Postgres 17)"
  ],
  "github_actions": {
   "checkbox_edits": "26 boxes edited at 2026-12-15T17:00Z on #1335, #1067, #150, #1329, #1325, #1319, #1081: 14 set [x], 12 set [~], each with an evidence note; verified by re-reading the bodies (box counts unchanged, no registry key changed)",

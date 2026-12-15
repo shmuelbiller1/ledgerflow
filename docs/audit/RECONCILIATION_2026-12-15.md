@@ -247,7 +247,7 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 | 1 box 1 | OPEN-032 | [ ] | **OPEN** | — | handler filters members and deletes roles[uid] but never changes data.uid; countWorkspaceOwners counts the creator | src/server/commands/workspaceApi.ts (workspace.removemember) @d92565003 | code read | AI #1 |
 | 2 box 2 | OPEN-033 | [x] | **DONE** | metadata removed from BATCH_FIELDS, so a batch cannot set isGhost/isYearEndClose; settled/source-document guards (#1355 989a1e945) |  | src/server/services/ledgerBatchUpdate.ts:53-60,151-165 @d92565003 | security-pr029-batch-lineage-postgres (PG) pass |  |
 | 3 box 3 | OPEN-034 | [ ] | **OPEN** | — | classifyStatementSection still maps role fx_rounding to 'asset' | src/lib/lenderReadyPackage.ts:110 @d92565003 | code read | AI #4 |
-| 4 box 4 | OPEN-142 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | documentPostService.ts @d92565003 | code unchanged | AI #1 |
+| 4 box 4 | OPEN-142 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | documentPostService.ts @d92565003 | 27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create… | AI #1 |
 | 5 box 5 | OPEN-143 | [ ] | **OPEN** | — | only converted→other refused; accepted→accepted resets orderedAt/orderedBy; declined unlocks the deal (LOCKED_ESTIMATE has no 'declined'); #1338 rewrote conversion, not this | src/server/commands/estimates.ts (estimate.status); plainRecordGuards.ts:14 @d92565003 | code read | AI #1 |
 | 6 box 6 | OPEN-144 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | creditLimitGuard.ts; customers.ts @d92565003 | code unchanged | AI #1 |
 | 7 box 7 | OPEN-145 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | budgets.ts; budgetGuard.ts @d92565003 | code unchanged | AI #1 |
@@ -357,9 +357,9 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 | 12 DS1 | OPEN-406 | [ ] | **IN PROGRESS** | fix in PR #1358 (draft, "DO NOT MERGE", CI 18 failing) | main still has the defect: drop-ship PO currency \|\| 'USD' |  | none on main | AI #1 |
 | 13 RC3 | OPEN-407 | [ ] | **IN PROGRESS** | fix in PR #1358 (draft, "DO NOT MERGE", CI 18 failing) | main still has the defect: reconciliationWriteService.ts:242 \|\| 'USD' |  | none on main | AI #1 |
 | 14 MT1 | OPEN-408 | [ ] | **OPEN** | — | mt940Parser unchanged; latent (no caller) | src/lib/mt940Parser.ts @66e1ed684 | code unchanged | AI #4 |
-| 15 BU1 | OPEN-552 | [x] | **DONE** | journal.batchupdate keeps invoice posting lineage (#1355 989a1e945) |  |  | security-pr029-batch-lineage-postgres (PG) |  |
+| 15 BU1 | OPEN-552 | [x] | **DONE** | journal.batchupdate keeps invoice posting lineage (#1355 989a1e945) |  | src/server/services/ledgerBatchUpdate.ts:53-60,160-166 (metadata not in the batch allowlist; posting links rechecked) | 27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create… |  |
 | 16 DC1 | OPEN-553 | [x] | **DONE** | TruthEngine applies the shared AF-011 decimal-comma rule per numeric literal before removing grouping commas (#1366, f5c3e1af7, merged 93dc279c7) |  | src/modules/integrity/TruthEngine.ts; src/lib/moneyFormat.ts @93dc279c7 | t1366: the 12 test files of #1366 re-run on main 93dc279c7: 134/134 pass; probe on 93dc279c7: EUR '12,50'→1250, '1.234,… | AI #4 |
-| 17 QT1 | OPEN-554 | [x] | **DONE** | monthly quota meters manual journals via an in-transaction counter (#1340) |  |  | qt1-monthly-api-quota(+pg), qt1-journal-create-marker |  |
+| 17 QT1 | OPEN-554 | [x] | **DONE** | monthly quota meters manual journals via an in-transaction counter (#1340) |  | src/server/middleware/planCapacity.ts (quotaMeters counter in the command transaction); src/server/db/pg/commandStage.ts | 27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create… |  |
 | 18 RV1 | OPEN-555 | [ ] | **OPEN** | — | cited files unchanged since the line-level repro (git log --since 2026-12-10 empty) and no open PR | journalReverse.ts / journalIntercompany.ts @66e1ed684 | code unchanged | AI #1 |
 | 19 RV2 | OPEN-556 | [ ] | **OPEN** | — | cited files unchanged since the line-level repro (git log --since 2026-12-10 empty) and no open PR | journalReverse.ts / journalIntercompany.ts @66e1ed684 | code unchanged | AI #1 |
 | 20 IC1 | OPEN-557 | [ ] | **OPEN** | — | cited files unchanged since the line-level repro (git log --since 2026-12-10 empty) and no open PR | journalReverse.ts / journalIntercompany.ts @66e1ed684 | code unchanged | AI #1 |
@@ -450,7 +450,7 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 | 6 box 6 | OPEN-092 | [x] | **DONE** | fixed in #1094 (c98dfb9cb, merged 2026-12-01) per box |  | #1094 c98dfb9cb (PR-015) @d92565003 | t1081: all 28 test files added/changed by #1094 re-run on main: 262/262 pass | AI #4 |
 | 7 box 7 | OPEN-093 | [x] | **DONE** | fixed in #1094 (c98dfb9cb, merged 2026-12-01) per box |  | #1094 c98dfb9cb (PR-025) @d92565003 | t1081: all 28 test files added/changed by #1094 re-run on main: 262/262 pass | AI #4 |
 | 8 box 8 | OPEN-094 | [x] | **DONE** | fixed in #1094 (c98dfb9cb, merged 2026-12-01) per box |  | #1094 c98dfb9cb (PR-026) @d92565003 | t1081: all 28 test files added/changed by #1094 re-run on main: 262/262 pass | AI #4 |
-| 9 box 9 | OPEN-095 | [x] | **DONE** | metadata removed from batch allowlist (#1355 989a1e945) |  | ledgerBatchUpdate.ts:53-60 @d92565003 | security-pr029-batch-lineage-postgres pass | AI #4 |
+| 9 box 9 | OPEN-095 | [x] | **DONE** | metadata removed from batch allowlist (#1355 989a1e945) |  | ledgerBatchUpdate.ts:53-60 @d92565003 | 27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create… | AI #4 |
 | 10 box 10 | OPEN-096 | [x] | **DONE** | fixed in #1094 (c98dfb9cb, merged 2026-12-01) per box |  | #1094 c98dfb9cb (PR-038) @d92565003 | t1081: all 28 test files added/changed by #1094 re-run on main: 262/262 pass | AI #4 |
 | 11 box 11 | OPEN-097 | [x] | **DONE** | fixed in #1094 (c98dfb9cb, merged 2026-12-01) per box |  | #1094 c98dfb9cb (PR-039) @d92565003 | t1081: all 28 test files added/changed by #1094 re-run on main: 262/262 pass | AI #4 |
 | 12 box 12 | OPEN-098 | [x] | **DONE** | fixed in #1094 (c98dfb9cb, merged 2026-12-01) per box |  | #1094 c98dfb9cb (PR-043) @d92565003 | t1081: all 28 test files added/changed by #1094 re-run on main: 262/262 pass | AI #4 |
@@ -598,6 +598,7 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 - **GH1322-16 DC1** — OPEN → IN PROGRESS → DONE: PR #1366 now carries code (TruthEngine, moneyFormat, dc1-* tests), green 36/18 skipped, mergeable. Merged 16:50Z as 93dc279c7; re-verified: t1366: the 12 test files of #1366 re-run on main 93dc279c7: 134/134 pass
 - **#1207 FLO-12** — not re-run here (browser): kept DONE on CI evidence from pass 1; Playwright browser shards are skipped on main CI and ran only on PR CI.
 - **GH1316-H3 / GH1319-31** — confirmed DONE: useCommand.ts:104-141 keeps the unanswered key and re-sends it for the same request; use-command.test.tsx passes
+- **GH1329-2 / BU1 / QT1** — confirmed: security-pr029-batch-lineage-postgres now run with PG: 27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create-marker)
 
 ## Tests run
 
@@ -611,4 +612,5 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 - npm run currency:scan: total 838 (+39 marked currency-fixed)
 - Live (read-only): Supabase list_migrations + schema probe on project sbxxbbscuwmlkvcvkbxi
 - #1366 merged — its 12 test files on 93dc279c7: 134/134; TruthEngine probes; currency:scan unchanged 838
-- TOTAL: 1,050 tests run, 1,050 pass, 0 fail, 0 skipped (PG tests ran against embedded Postgres 17)
+- BU1/QT1 — security-pr029-batch-lineage-postgres, qt1-monthly-api-quota(+pg), qt1-journal-create-marker: 27/27 (PG)
+- TOTAL: 1,089 tests run, 1,089 pass, 0 fail, 0 skipped (PG tests ran against embedded Postgres 17)
