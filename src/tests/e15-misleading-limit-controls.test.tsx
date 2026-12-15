@@ -114,7 +114,8 @@ test('#1335 E15: a too-short suspension reason never reaches the server', async 
   render(<SystemCommandCenter />);
   fireEvent.click(screen.getByRole('button', { name: /Deep User Matrix/ }));
   await waitFor(() => assert.ok(screen.getAllByText('active@example.com').length >= 1));
-  fireEvent.click(screen.getByRole('button', { name: 'Suspend' }));
+  // The row's actions render after the directory loads; wait for the button itself, not just the email.
+  fireEvent.click(await screen.findByRole('button', { name: 'Suspend' }));
   await new Promise(resolve => setTimeout(resolve, 50));
   assert.equal(calls.find(call => call.url.endsWith('/suspend')), undefined, 'no suspend request for a short reason');
 });
