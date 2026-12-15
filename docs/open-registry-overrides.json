@@ -42,8 +42,7 @@
       "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
     },
     "GitHub #1324:TY1": {
-      "status": "open",
-      "evidence": "AI #1 code check 14 Dec on main 4221813d: reproduced. runDataChecks with the filing-party-details check and today=2027-01-01 throws \"No IRS 1099 threshold is recorded for 2027 yet\" (dataChecks.ts:434 takes the year from today; dataQualityChecks.ts:211 calls threshold1099Cents; us1099Thresholds.ts:89 throws; runDataChecks at dataChecks.ts:613 has no try/catch). 2026-12-31 runs fine. Breaks on 1 Jan 2027 — 18 days away.",
+      "evidence": "Merged #1357 (784b3af0), final CI 49408451849 green; main us1099Thresholds.ts has dated 2027 ordinary rows; dataChecks.ts handles absent thresholds and isolates failed checks; real-PG and USD/JPY/KWD evidence in docs/verification/ai4-ty1-data-check-rollover.md. GitHub #1324 TY1 OPEN-026.",
       "owner": "AI #4"
     },
     "FINDINGS.md:PR-034": {
@@ -69,8 +68,28 @@
       "evidence": "AI #1 code check 14 Dec on main 4221813d: still open. serverKit.ts:341 (authenticate) sets admin=true from the token claim alone and reads users.role only when the claim is absent; requireAdmin (serverKit.ts:388) trusts that flag. A removed admin keeps admin rights until the token expires. PR #1339 head 5ff27e79c leaves this code unchanged."
     },
     "GitHub #1329:MA4": {
+      "evidence": "Merged #1355 (989a1e945), final CI 49397352642 green; main ledgerBatchUpdate.ts BATCH_FIELDS excludes metadata and batchWrites rechecks; real-PG tests preserve posting lineage and AR, reject forged metadata. #1322 BU1 OPEN-552, #1329 MA4 OPEN-033, #1081 PR-029 source alias OPEN-095; canonical OPEN-074."
+    },
+    "GitHub #1322:BU1": {
+      "owner": "AI #4",
+      "evidence": "Merged #1355 (989a1e945), final CI 49397352642 green; main ledgerBatchUpdate.ts BATCH_FIELDS excludes metadata and batchWrites rechecks; real-PG tests preserve posting lineage and AR, reject forged metadata. #1322 BU1 OPEN-552, #1329 MA4 OPEN-033, #1081 PR-029 source alias OPEN-095; canonical OPEN-074."
+    },
+    "FINDINGS.md:PR-029": {
+      "evidence": "Merged #1355 (989a1e945), final CI 49397352642 green; main ledgerBatchUpdate.ts BATCH_FIELDS excludes metadata and batchWrites rechecks; real-PG tests preserve posting lineage and AR, reject forged metadata. #1322 BU1 OPEN-552, #1329 MA4 OPEN-033, #1081 PR-029 source alias OPEN-095; canonical OPEN-074."
+    },
+    "docs/coordination/AI-4.md:PR-044": {
+      "evidence": "Merged #1355 (989a1e945), final CI 49397352642 green; independent lead review and persisted tests recorded in docs/security/approval-lineage-reaudit.md. Original preparer bypass already refused; delegate recognition, scheduled held-send refusal and original-mark ordering repaired. Canonical OPEN-319; FINDINGS OPEN-078, #1081 OPEN-099. Broader SEC-1/SEC-2 not closed."
+    },
+    "docs/coordination/AI-6.md:FLO-11": {
+      "evidence": "Merged #1352; active AI-6 queue records the completed scoped navigation contract for 23 supported types, phone/desktop and isolation/identity tests. OPEN-1521. Intentionally excluded bankLine and distinct record contracts remain outside this completion."
+    },
+    "docs/coordination/AI-6.md:FLO-12": {
       "status": "in-progress",
-      "evidence": "Fixed by #1355 (merged 14 Dec, 989a1e945): metadata removed from BATCH_FIELDS and batchWrites re-checks the allowlist; PG tests prove forged metadata → 400, nothing written. Close by ticking MA4 on GitHub #1329."
+      "evidence": "Merged #1352 (a53257c3), CI 49398793615 green: unmocked browser-to-PostgreSQL uncertain-turn recovery delivered. OPEN-1522 remains partial: live provider compatibility and independent SEC-1 review/repin not established."
+    },
+    "docs/coordination/AI-6.md:FLO-15": {
+      "status": "in-progress",
+      "evidence": "Merged #1352 candidate review: 8 denied, 2 read-tool conversions, 11 preparation candidates; no new admissions. OPEN-1523 remains partial; per-command independent review/admission work is outstanding."
     }
   },
   "mergeIds": {

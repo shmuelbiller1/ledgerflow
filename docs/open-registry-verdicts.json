@@ -204,9 +204,9 @@
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-029": {
-    "verdict": "still-open",
-    "assessed": "P2",
-    "evidence": "metadata is still in BATCH_FIELDS (ledgerBatchUpdate.ts:54) with no write gate; the source-document guard (lines 155-158) only fires on lines/status — a batch sending {metadata:{}} strips the link, then a second batch can move the entry lines (the two-batch detach of PR-029).",
+    "verdict": "fixed",
+    "assessed": "none",
+    "evidence": "Merged #1355 (989a1e945), final CI 49397352642 green; main ledgerBatchUpdate.ts BATCH_FIELDS excludes metadata and batchWrites rechecks; real-PG tests preserve posting lineage and AR, reject forged metadata. #1322 BU1 OPEN-552, #1329 MA4 OPEN-033, #1081 PR-029 source alias OPEN-095; canonical OPEN-074.",
     "checkedAt": "2026-12-14"
   },
   "FINDINGS.md:PR-038": {
