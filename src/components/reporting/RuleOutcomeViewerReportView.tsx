@@ -90,6 +90,10 @@ export default function RuleOutcomeViewerReportView({
 
   const validDates = isValidPeriodRange(startDate, endDate);
 
+  // A document link can focus an uncounted draft, which should stay out of normal date summaries.
+  const [focusId, setFocusId] = useState(() => (typeof window === 'undefined' ? '' : readRuleTrailFocus(window.location.search)));
+  const [selectedId, setSelectedId] = useState(focusId);
+
   const allEntries = useMemo(() => {
     if (!validDates) return [];
     return evaluateWorkspaceRuleOutcomes({
@@ -103,8 +107,9 @@ export default function RuleOutcomeViewerReportView({
       items: filterWorkspaceRows(inventory, workspaceId) as unknown as OutcomeItemInput[],
       startDate,
       endDate,
+      focusDocumentId: focusId,
     });
-  }, [validDates, workspace?.taxProfiles, dimensionOrder, bookCurrency, invoices, bills, customers, vendors, inventory, workspaceId, startDate, endDate]);
+  }, [validDates, workspace?.taxProfiles, dimensionOrder, bookCurrency, invoices, bills, customers, vendors, inventory, workspaceId, startDate, endDate, focusId]);
 
   const entries = useMemo(
     () => (kindFilter === 'all' ? allEntries : allEntries.filter(e => e.kind === kindFilter)),
@@ -112,8 +117,6 @@ export default function RuleOutcomeViewerReportView({
   );
 
   // #1319 line 92: a link from an invoice or a bill opens the viewer on that document (`?focus=invoice:<id>`)
-  const [focusId, setFocusId] = useState(() => (typeof window === 'undefined' ? '' : readRuleTrailFocus(window.location.search)));
-  const [selectedId, setSelectedId] = useState(focusId);
   useEffect(() => {
     const follow = () => {
       const next = readRuleTrailFocus(window.location.search);

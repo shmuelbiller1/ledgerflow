@@ -249,7 +249,11 @@ function deriveAuditlessCommandEvents(
       type: 'payment.applied',
       entityType: 'payment',
       entityId: paymentId,
-      payload: { allocationsCount: Array.isArray(inp.allocations) ? inp.allocations.length : 0 },
+      payload: {
+        allocationsCount: Array.isArray(inp.allocations) ? inp.allocations.length : 0,
+        ...(typeof res.appliedCents === 'number' ? { appliedCents: res.appliedCents } : {}),
+        ...(typeof res.currency === 'string' ? { currency: res.currency } : {}),
+      },
     }];
   }
   if (commandName === 'payment.creditapply') {
@@ -282,11 +286,14 @@ function deriveAuditlessCommandEvents(
     const apps = Array.isArray(res.applications) ? res.applications : [];
     const totalCents = typeof res.totalCents === 'number' ? res.totalCents : 0;
     if (apps.length === 0 || totalCents <= 0) return [];
+    const currencyTotals = Array.isArray(res.currencyTotals) ? res.currencyTotals : [];
     return [{
       type: 'payment.applied',
       entityType: 'credit',
       entityId: String(inp.partyId ?? 'workspace'),
-      payload: { kind: inp.kind, applicationsCount: apps.length, totalCents, currency: res.currency ?? inp.currency },
+      // The legacy total spans currencies on multi-currency books. Preserve it for compatibility
+      // and provide the amounts grouped in the currencies the credits were actually settled in.
+      payload: { kind: inp.kind, applicationsCount: apps.length, totalCents, currencyTotals },
     }];
   }
   if (commandName === 'payment.deposit') {
@@ -438,18 +445,29 @@ function deriveAuditlessCommandEvents(
       type: 'payroll.posted',
       entityType: 'payRun',
       entityId: payRunId,
-      payload: { approved: true },
+      payload: {
+        approved: true,
+        ...(typeof res.date === 'string' ? { date: res.date } : {}),
+        ...(typeof res.costCents === 'number' ? { costCents: res.costCents } : {}),
+        ...(typeof res.currency === 'string' ? { currency: res.currency } : {}),
+      },
     }];
   }
   if (commandName === 'payroll.undo') {
     if (res.withdrawn === true) return [];
     const payRunId = String(inp.payRunId ?? '');
     if (!payRunId) return [];
+    const ledgerTransaction = isPlainRecord(res.ledgerTransaction) ? res.ledgerTransaction : {};
     return [{
       type: 'journal.reversed',
       entityType: 'payRun',
       entityId: payRunId,
-      payload: { undone: true },
+      payload: {
+        undone: true,
+        ...(typeof res.date === 'string' ? { date: res.date } : {}),
+        ...(typeof res.totalAmountCents === 'number' ? { totalAmountCents: res.totalAmountCents } : {}),
+        ...(typeof ledgerTransaction.currency === 'string' ? { currency: ledgerTransaction.currency } : {}),
+      },
     }];
   }
   if (commandName === 'tax.file') {

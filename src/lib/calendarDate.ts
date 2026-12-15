@@ -318,6 +318,5 @@ export function formatTzDate(d: Date = new Date(), timezone = 'UTC'): string {
  * Jan-1 entry as Dec-31 on a UTC laptop.
  */
 export function workspaceToday(): string {
-  const tz = readBrowserWorkspacePrefs()?.timezone ?? 'UTC';
-  return formatTzDate(new Date(), tz);
+  return getLocalDateISO();
 }

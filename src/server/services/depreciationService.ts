@@ -102,6 +102,7 @@ export async function runDepreciation(db: Firestore, input: { workspaceId: strin
       add(d.accumulated, -d.amount);
     }
     const totalCents = due.reduce((sum, d) => sum + d.amount, 0);
+    const currency = String(workspace.currency || 'USD').toUpperCase();
     const description = `Depreciation for ${input.month} (${due.length} asset${due.length === 1 ? '' : 's'})`;
 
     let ledgerTx;
@@ -113,7 +114,7 @@ export async function runDepreciation(db: Firestore, input: { workspaceId: strin
         date,
         description,
         totalAmountCents: totalCents,
-        currency: workspace.currency || 'USD',
+        currency,
         exchangeRate: 1,
         status: 'completed',
         type: 'actual',
@@ -136,7 +137,7 @@ export async function runDepreciation(db: Firestore, input: { workspaceId: strin
       entityType: 'transaction', entityId: ledgerTx.id,
       details: { description: `${description}: ${totalCents} cents`, month: input.month, totalCents, assets: due.length },
     }, { db, tx: t });
-    return { month: input.month, transactionId: ledgerTx.id, totalCents, assets: due.length };
+    return { month: input.month, transactionId: ledgerTx.id, totalCents, assets: due.length, currency };
   };
   return tx ? run(tx) : db.runTransaction(run);
 }

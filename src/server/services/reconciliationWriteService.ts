@@ -192,6 +192,37 @@ export async function reconcileInTransaction(
     }
   }
 
+  // Ownership is per cash-account movement. A completed statement marks the whole transaction
+  // reconciled, while a transfer can still have one unmatched cash leg in another account.
+  // Read persisted matched lines now, inside the same transaction, and key their ownership by
+  // transaction plus account so a second line for one movement is refused without blocking the
+  // other side of a transfer.
+  const candidateEntryIds = new Set<string>();
+  for (const op of operations) {
+    if (op.type !== 'updateBankLine') continue;
+    const storedLine = bankLineSnaps.get(op.id)?.data?.() || {};
+    const id = 'matchedTransactionId' in (op.data || {}) ? op.data?.matchedTransactionId : storedLine.matchedTransactionId;
+    if (typeof id === 'string' && id) candidateEntryIds.add(id);
+  }
+  const persistedMovementOwners = new Map<string, Set<string>>();
+  for (const entryId of candidateEntryIds) {
+    const lines = await t.get(db.collection('bankLines')
+      .where('workspaceId', '==', workspaceId)
+      .where('matchedTransactionId', '==', entryId));
+    for (const snap of lines.docs) {
+      const line = snap.data() || {};
+      if (line.status !== 'matched') continue;
+      const accountId = typeof line.accountId === 'string' && line.accountId ? line.accountId : '*';
+      const key = `${entryId}|${accountId}`;
+      const owners = persistedMovementOwners.get(key) || new Set<string>();
+      owners.add(snap.id);
+      persistedMovementOwners.set(key, owners);
+    }
+  }
+  const releasingBankLineIds = new Set(operations
+    .filter(op => op.type === 'updateBankLine' && op.data?.status === 'pending')
+    .map(op => op.id));
+
   // Closed periods (src/lib/periodLock.ts): nothing dated in them is changed or created.
   for (const snap of [...bankLineSnaps.values(), ...txSnaps.values()]) {
     const date = snap.exists ? snap.data()?.date : undefined;
@@ -284,11 +315,12 @@ export async function reconcileInTransaction(
         if (previousOwner && previousOwner !== op.id) {
           throw new ReconcileError(400, `Entry ${matchedId} is already matched to bank line ${previousOwner}; one entry clears one bank line`);
         }
-        // RC2: cross-request BR-05 — if the entry is already reconciled (another request matched a
-        // bank line to it and committed), refuse the new match. The stored snapshot is from the same
-        // transaction, so this is atomic with the write.
-        if (storedEntry.reconciled === true || storedEntry.reconciledAt != null) {
-          throw new ReconcileError(400, `Entry ${matchedId} is already reconciled to another bank line; one entry clears one bank line`);
+        // Cross-request BR-05: refuse a second bank line for this same cash account, but permit the
+        // other cash leg of a transfer even when the transaction carries a reconciled marker.
+        for (const ownerId of persistedMovementOwners.get(movementKey) || []) {
+          if (ownerId !== op.id && !releasingBankLineIds.has(ownerId)) {
+            throw new ReconcileError(400, `Entry ${matchedId} is already matched to bank line ${ownerId}; one entry clears one bank line per cash account`);
+          }
         }
         matchedEntryOwners.set(movementKey, op.id);
       }
@@ -375,13 +407,15 @@ export async function reconcileInTransaction(
             'completed': ['reconciled'],
           };
           const allowed = allowedTransitions[oldStatus] || [];
+          const matchingLine = oldStatus === 'pending' && newStatus === 'reconciled' && operations.some(candidate =>
+            candidate.type === 'updateBankLine' && candidate.data?.status === 'matched' && candidate.data?.matchedTransactionId === op.id);
           // Undo is legitimate only when this same batch releases a matched line for this entry.
           const releasesMatch = oldStatus === 'reconciled' && newStatus === 'completed' && operations.some(candidate => {
             if (candidate.type !== 'updateBankLine' || candidate.data?.status !== 'pending' || candidate.data?.matchedTransactionId !== null) return false;
             const line = bankLineSnaps.get(candidate.id)?.data();
             return line?.workspaceId === workspaceId && line.status === 'matched' && line.matchedTransactionId === op.id;
           });
-          if (!allowed.includes(newStatus) && !releasesMatch) {
+          if (!allowed.includes(newStatus) && !matchingLine && !releasesMatch) {
             throw new ReconcileError(409, `Reconciliation cannot change status from '${oldStatus}' to '${newStatus}'; use journal.edit for other status changes`);
           }
         }

@@ -295,7 +295,7 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput, options?
     }
     const posted = await postRun(t, db, workspace, { ...input, schedule, chosen, totals, runRef, action: 'PAY_RUN_POSTED' });
     markTime(t, db, totals.employees, runRef.id);
-    return { ...posted, ...totals, date: input.date, schedule };
+    return { ...posted, ...totals, date: input.date, schedule, currency: PAY_RUN_CURRENCY };
   });
   if ('awaitingApproval' in result) {
     const sendNotification = () => notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'requested', date: input.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid });
@@ -349,7 +349,13 @@ export async function approvePayRun(db: Firestore, input: Actor & { payRunId: st
   const sendNotification = () => notifyPayRun(db, { workspaceId: input.workspaceId, payRunId: result.payRunId, event: 'approved', date: result.date, costCents: result.costCents, currency: result.currency, actorUid: input.uid, submitter: result.submitter });
   if (options?.afterCommit) options.afterCommit(sendNotification);
   else await sendNotification();
-  return { payRunId: result.payRunId, transactionId: result.transactionId };
+  return {
+    payRunId: result.payRunId,
+    transactionId: result.transactionId,
+    date: result.date,
+    costCents: result.costCents,
+    currency: result.currency,
+  };
 }
 
 /** U-10: an owner sends a waiting run back, with a note for whoever prepared it. Nothing was posted. */
