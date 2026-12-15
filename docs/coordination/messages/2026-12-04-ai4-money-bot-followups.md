@@ -19,3 +19,12 @@ reran types serially and JPY/KWD with test-concurrency2 successfully.
 
 New-head CI and bot re-review pending after follow-up push. No self-merge or broad
 security certification. More than2queue items remain.
+
+CI49488800204 follow-up: shard2 caught old forensic fixture asserting the obsolete
+asymmetric lineAmount sum1. Kept explicit independent Math.round historical oracle,
+asserted current pair[6,-6] sum0, and added source-balanced3line[5,5,-10]→[6,6,-11]
+residual1 fixture proving the forensic source-currency contract remains necessary.
+Existing genuine-imbalance/draft/duplicate assertions retained. No production
+forensic change. Forensic/project/FX15PASS, fulltypes/touchedlint pass; pushing
+final fixture correction for new-head CI. All3 current review threads resolved;
+latest Codex re-review hit its account usage limit, not treated as approval.

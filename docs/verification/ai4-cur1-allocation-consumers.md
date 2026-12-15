@@ -173,3 +173,14 @@ fulltypes3GiB and touchedlint PASS. Logs `/tmp/ai4-bot-money-{before,after}.log`
 Parallel local JPY+tsc attempt exhausted4GiB sandbox; interrupted output is NOT
 counted. Recovered workers and reran serially with test-concurrency2; no test or
 financial allowance was weakened. Final-head CI/review still required.
+
+### Final shard follow-up: forensic historical fixture
+CI49488800204 caught `forensic-checks.test.ts` asserting that the old asymmetric
+read converter leaves1cent on an exact reversal pair. Updated that **historical
+premise**, keeping an independent Math.round assertion of the old behavior and
+adding exact current `[6,-6]` cancellation. Crucially added a3-line `[5,5,-10]`
+source-balanced entry at1.1, whose independent converted `[6,6,-11]` still has a
+1unit residual: forensic validation must still report source-balanced. Existing
+truly unbalanced/draft/duplicate checks retained. No forensic production rule or
+allowance changed. Forensic/project/FX neighbors15PASS, fulltypes/touchedlint pass;
+new-head CI pending. Prior332-per-currency evidence excludes this added fixture.
