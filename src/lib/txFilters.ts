@@ -1,5 +1,5 @@
 import type { AccountingPeriod, Transaction, TransactionLine, ChartAccount } from '../types';
-import { currencyDigits, minorUnitRate } from './currencyMinorUnits';
+import { convertMinorUnits, currencyDigits, minorUnitRate } from './currencyMinorUnits';
 
 /**
  * Checks if a transaction is a simulation/ghost transaction created for scenario forecasting
@@ -102,10 +102,12 @@ export function lineAmount(l: TransactionLine, t?: Transaction, homeCurrency?: s
  * stays (these helpers are pure: they never read the open books from the browser, Codex #1083).
  */
 function toHomeMinor(amount: number, rate: number, currency?: string, homeCurrency?: string): number {
-  // same rounding as before for same-digit currencies; only the scale changes
+  // Read-time legacy FX uses the existing half-away-from-zero converter so
+  // a reversal mirrors every home unit. Stored home amounts still win above;
+  // rate-1/native and write-time settlement contracts are unchanged.
   if (rate === 1 || !currency) return Math.round(amount * rate);
   const home = homeCurrency || DOCUMENT_HOME_CURRENCY;
-  return Math.round(amount * minorUnitRate(rate, currency, home));
+  return convertMinorUnits(amount, rate, currency, home);
 }
 
 /**

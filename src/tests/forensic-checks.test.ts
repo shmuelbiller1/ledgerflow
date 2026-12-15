@@ -9,10 +9,25 @@ const count = (stats: ReturnType<typeof ledgerComplianceStats>, label: string) =
 
 describe('forensic checks', () => {
   test('a balanced foreign-currency entry is not called unbalanced (L-164)', () => {
-    // 0.05 EUR at 1.10: converted line by line, +5.5 rounds to 6 and -5.5 to -5
+    // Historical Math.round check: +5.5 rounds to 6 and -5.5 to -5.
+    // Current read-time conversion mirrors negative ties, so this pair now cancels.
     const eur = makeTransaction({ id: 'e', currency: 'EUR', exchangeRate: 1.1, lines: [{ accountId: 'a', accountName: 'A', amountCents: 5 }, { accountId: 'b', accountName: 'B', amountCents: -5 }] });
-    assert.equal(eur.lines.reduce((s, l) => s + lineAmount(l, eur), 0), 1);   // what the old check added up
+    assert.equal(eur.lines.reduce((s, l) => s + Math.round(l.amountCents * 1.1), 0), 1, 'historical asymmetric check');
+    assert.deepEqual(eur.lines.map(l => lineAmount(l, eur, 'USD')), [6, -6]);
+    assert.equal(eur.lines.reduce((s, l) => s + lineAmount(l, eur, 'USD'), 0), 0);
     assert.equal(count(ledgerComplianceStats([eur]), 'Unbalanced Journal Entries'), 0);
+  });
+
+  test('source-balanced three-line FX can still have a read-time rounding residual, not a source imbalance', () => {
+    const eur = makeTransaction({ id: 'three', currency: 'EUR', exchangeRate: 1.1, lines: [
+      { accountId: 'a', accountName: 'A', amountCents: 5 },
+      { accountId: 'b', accountName: 'B', amountCents: 5 },
+      { accountId: 'c', accountName: 'C', amountCents: -10 },
+    ] });
+    assert.deepEqual(eur.lines.map(l => lineAmount(l, eur, 'USD')), [6, 6, -11]);
+    assert.equal(eur.lines.reduce((s, l) => s + lineAmount(l, eur, 'USD'), 0), 1);
+    assert.equal(count(ledgerComplianceStats([eur]), 'Unbalanced Journal Entries'), 0,
+      'forensic validation must retain its source-currency balance contract, not sum independently rounded home lines');
   });
 
   test('a really unbalanced entry is counted; drafts are left out', () => {

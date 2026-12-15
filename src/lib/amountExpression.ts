@@ -2,8 +2,10 @@
  * BigInt Rational Arithmetic & Amount Expression Evaluator
  * Safely evaluates arithmetic expressions (e.g., "100 / 3 * 2", "(40 + 5) / 3")
  * with exact BigInt rational representation, preventing floating-point drift.
- * Rounds to integer cents using standard half-up rounding.
+ * Rounds once to integer currency minor units using standard half-up rounding (cents by default).
  */
+
+import { currencyDigits } from './currencyMinorUnits';
 
 export const MAX_EXPRESSION_LENGTH = 80;
 export const MAX_PARENTHESIS_DEPTH = 12;
@@ -71,42 +73,42 @@ function rationalFromNumberString(s: string): Rational {
   throw new Error(`Integrity Violation: Invalid decimal format: ${s}`);
 }
 
-/** AF-010-F7: integer cents only: a result past Number's exact range is refused, never a rounded float. */
-function safeCents(cents: bigint): number {
+/** AF-010-F7: integer minor units only: a result past Number's exact range is refused, never a rounded float. */
+function safeMinorUnits(cents: bigint): number {
   if (cents > BigInt(Number.MAX_SAFE_INTEGER) || cents < -BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new Error('Integrity Violation: The amount is too large to hold exactly.');
   }
   return Number(cents);
 }
 
-function roundHalfUpToCents(r: Rational): number {
-  // Multiply rational by 100 to get value in cents
-  const centsNum = r.num * 100n;
+function roundHalfUpToMinorUnits(r: Rational, currency?: string | null): number {
+  // DC2: scale the exact rational before its only rounding, never rescale rounded cents.
+  const scaledNum = r.num * 10n ** BigInt(currencyDigits(currency));
   const den = r.den;
 
   // Exact integer division with remainder
-  const quotient = centsNum / den;
-  const remainder = centsNum % den;
+  const quotient = scaledNum / den;
+  const remainder = scaledNum % den;
 
   if (remainder === 0n) {
-    return safeCents(quotient);
+    return safeMinorUnits(quotient);
   }
 
   // Double remainder compared to denominator for half-up rounding
   const absRemainder2 = (remainder < 0n ? -remainder : remainder) * 2n;
-  const isNegative = centsNum < 0n;
+  const isNegative = scaledNum < 0n;
 
   if (absRemainder2 >= den) {
-    return safeCents(isNegative ? quotient - 1n : quotient + 1n);
+    return safeMinorUnits(isNegative ? quotient - 1n : quotient + 1n);
   }
-  return safeCents(quotient);
+  return safeMinorUnits(quotient);
 }
 
 /**
- * Evaluates an arithmetic expression string into integer cents.
+ * Evaluates an arithmetic expression into integer minor units of currency (cents when omitted).
  * Supports +, -, *, /, and parentheses.
  */
-export function evaluateAmountExpression(expression: string): number {
+export function evaluateAmountExpression(expression: string, currency?: string | null): number {
   const raw = expression.trim();
   if (!raw) return 0;
 
@@ -242,5 +244,5 @@ export function evaluateAmountExpression(expression: string): number {
     throw new Error('Integrity Violation: Unexpected tokens remaining after evaluation.');
   }
 
-  return roundHalfUpToCents(rationalResult);
+  return roundHalfUpToMinorUnits(rationalResult, currency);
 }
