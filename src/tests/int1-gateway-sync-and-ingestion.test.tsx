@@ -275,8 +275,8 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
 
       // Quarantined record is scrubbed and auto-resolves once corrected & re-ingested:
       const openBefore = await listSyncExceptions(db as unknown as Firestore, workspaceId, { status: 'open' });
-      assert.equal(openBefore.length, 1);
-      assert.equal(openBefore[0].sanitizedPayload.apiKey, '[REDACTED]');
+      assert.equal(openBefore.length, 2);
+      assert.equal(openBefore.find(exception => exception.externalId === 'xero_contact_bad')?.sanitizedPayload.apiKey, '[REDACTED]');
 
       const fixedIngest = await ingestExternalRecordViaCommand({
         db: db as unknown as Firestore,
@@ -294,7 +294,7 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
       });
       assert.equal(fixedIngest.status, 'imported');
       const openAfter = await listSyncExceptions(db as unknown as Firestore, workspaceId, { status: 'open' });
-      assert.equal(openAfter.length, 0, 'quarantine row auto-resolved once command ingestion succeeded');
+      assert.deepEqual(openAfter.map(exception => exception.id), [otherConnection.id], 'only the unrelated connection exception remains open');
 
       // Expired OAuth credentials transition connection to reauth_required:
       const expiredConn = await upsertIntegrationConnection(db as unknown as Firestore, {
