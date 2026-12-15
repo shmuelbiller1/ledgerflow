@@ -5,7 +5,7 @@ import { workspaceActor } from '../../lib/guestActor';
 import { RecordInlineField } from '../ui/RecordInlineField';
 import { EstimateSignLink, EstimateSignedNote } from './EstimateSignLink';
 import { dueMilestones } from '../../lib/milestones';
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -33,11 +33,19 @@ import OrderDeliveryDialog from './OrderDeliveryDialog';
 import { goodsLeaveWith } from '../../lib/deliveries';
 import { EstimateLinesEditor } from './EstimateLinesEditor';
 import { blankEstimateLine, estimateLinesProblem, type EstimateLineDraft, toEstimateLines } from '../../lib/estimateLines';
-import { type OrderPart, type OrderStage, hasItemLines, isOrder, orderPartInvoice, orderProgress, orderStage, partCents, partLabel, resolvePart } from '../../lib/salesOrders';
+import { type OrderPart, type OrderStage, hasItemLines, isOrder, orderPartInvoice, orderProgress, orderStage, partCents, partLabel, resolvePart, orderPartSelectionKey } from '../../lib/salesOrders';
 import type { Estimate } from '../../types';
 import { saveEstimate, setEstimateStatus } from '../../lib/recordWrites';
 
 type EstimateRow = Estimate & { currency?: string; description?: string };
+type PendingPartAttempt = {
+  selection: OrderPart;
+  selectionKey: string;
+  cents: number;
+  operationId: string;
+  invoice: Record<string, unknown>;
+  progress: ReturnType<typeof orderProgress>;
+};
 const FILTERS: Array<{ id: 'all' | 'quotes' | 'orders' | 'done'; label: string; stages: OrderStage[] | null }> = [
   { id: 'all', label: 'All', stages: null },
   { id: 'quotes', label: 'Quotes', stages: ['quote'] },
@@ -82,6 +90,7 @@ function EstimatesView() {
   const canWrite = canTakeDeposit;
   const [depositFor, setDepositFor] = useState<import("../../types").Estimate | null>(null);
   const [invoicing, setInvoicing] = useState<EstimateRow | null>(null);
+  const [pendingParts, setPendingParts] = useState<Record<string, PendingPartAttempt>>({});
   // BF-08 step 2: where stock leaves with deliveries, orders of stock items are delivered apart from invoicing
   const deliveriesShip = useAuthStore(s => goodsLeaveWith(s.getCurrentWorkspace()) === 'delivery');
   const [delivering, setDelivering] = useState<EstimateRow | null>(null);
@@ -245,39 +254,47 @@ function EstimatesView() {
     }
   };
 
-  // An attempt whose answer never arrived (it may have committed): a retry from the still-open dialog
-  // resends the SAME operation id and payload, so the server replays the committed invoice instead of
-  // deriving a new id from progress that the invoice subscription has since refreshed.
-  const pendingPart = useRef(new Map<string, { cents: number; operationId: string; invoice: Parameters<typeof convertEstimate>[1]; progress: ReturnType<typeof orderProgress> }>());
-
+  // Keep the exact attempt and selection while a response is uncertain, including when the dialog
+  // closes/reopens or invoice subscriptions refresh. A different selection must not inherit its key.
   const invoiceOrderPart = async (est: EstimateRow, chosen: OrderPart) => {
+    const pendingKey = `${currentWorkspaceId || ''}:${est.id}`;
     try {
-      const fresh = orderProgress(est, invoices || []);
-      const freshPart = resolvePart(chosen, est, fresh);
-      const freshCents = partCents(freshPart, fresh, est);
-      const retained = pendingPart.current.get(est.id);
-      let attempt = retained && retained.cents === freshCents ? retained : undefined;
+      const selectionKey = orderPartSelectionKey(chosen);
+      const retained = pendingParts[pendingKey];
+      if (retained && retained.selectionKey !== selectionKey) {
+        throw new Error('A previous invoice request may have succeeded. Retry its original selection before starting a different part.');
+      }
+      let attempt = retained;
       if (!attempt) {
+        const fresh = orderProgress(est, invoices || []);
+        const freshPart = resolvePart(chosen, est, fresh);
+        const freshCents = partCents(freshPart, fresh, est);
         const invoiceNumber = await nextInvoiceNumber();
         if (!invoiceNumber) return;
         attempt = {
+          selection: chosen,
+          selectionKey,
           cents: freshCents,
           progress: fresh,
-          // stable across tabs at this same point: the order, this part, and what the order has billed
-          // so far — the server replays it rather than invoicing the same remainder twice
+          // stable across tabs at this same point; retries in this dialog keep the exact key and payload
           operationId: `estconv_${est.id}_p${freshCents}_i${fresh.invoicedCents}`,
           invoice: {
             ...orderPartInvoice(est, fresh, freshCents, partLabel(freshPart, est, fresh), freshPart),
             number: invoiceNumber,
             currency: est.currency || workspaceCurrency },
         };
-        pendingPart.current.set(est.id, attempt);
+        setPendingParts(previous => ({ ...previous, [pendingKey]: attempt! }));
       }
       const { cents, progress } = attempt;
       // #1333 P0.4: the part invoice and the order's final stage (when this part finishes it) travel in
       // one request; the server re-reads what is left on the order, so a repeat cannot bill past it.
       const converted = await convertEstimate(est, attempt.invoice, { partCents: cents, operationId: attempt.operationId });
-      pendingPart.current.delete(est.id);
+      setPendingParts(previous => {
+        if (previous[pendingKey]?.operationId !== attempt!.operationId) return previous;
+        const next = { ...previous };
+        delete next[pendingKey];
+        return next;
+      });
       const finished = progress.invoicedCents + cents >= progress.totalCents;
       toast.success(`Draft invoice ${converted.invoiceNumber} for ${formatCurrency(cents, est.currency)} created${finished ? ': the order is fully invoiced' : `; ${formatCurrency(progress.leftCents - cents, est.currency)} left on the order`}. Review it in Sales, then send it.`);
     } catch (err) {
@@ -556,7 +573,7 @@ columns={[
       {delivering && <OrderDeliveryDialog order={delivering} canWrite={canWrite} onClose={() => setDelivering(null)} />}
       {invoicing && (
         <OrderInvoiceDialog estimate={invoicing} progress={orderProgress(invoicing, invoices || [])} currency={invoicing.currency || workspaceCurrency}
-          onCreate={part => invoiceOrderPart(invoicing, part)} onClose={() => setInvoicing(null)} canWrite={canWrite} />
+          pendingAttempt={pendingParts[`${currentWorkspaceId || ''}:${invoicing.id}`]} onCreate={part => invoiceOrderPart(invoicing, part)} onClose={() => setInvoicing(null)} canWrite={canWrite} />
       )}
       {previewEstimate && (
         <PdfPreviewModal

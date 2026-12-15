@@ -445,6 +445,34 @@ async function orderLeftCents(est: EstimateRow, readInvoices: InvoiceDocsReader)
  * the order has left — re-checked inside the transaction, where a part invoiced in the meantime has already
  * shrunk what is left.
  */
+async function assertPartOrderCanBill(
+  ctx: Pick<CommandContext, 'workspaceId'>,
+  est: EstimateRow,
+  readInvoice: (id: string) => Promise<{ exists: boolean; data(): unknown }>,
+): Promise<void> {
+  const status = String(est.status || '');
+  if (!est.orderedAt || !['accepted', 'converted'].includes(status)) {
+    commandError('Only an accepted order bills in parts; convert a quote, or accept the order first.', 409, 'CONFLICT');
+  }
+  if (status === 'accepted') return;
+
+  // A final part marks the order converted. If that invoice is later voided/cancelled/deleted,
+  // parts may replace the lost billing without reopening the customer's accepted terms.
+  const invoiceId = String(est.convertedInvoiceId || '');
+  if (!invoiceId) commandError('This converted order does not identify its final invoice.', 409, 'CONFLICT');
+  const snapshot = await readInvoice(invoiceId);
+  if (!snapshot.exists) return; // deleted final invoice: its billed amount is already absent from progress
+  const invoice = snapshot.data() as Record<string, unknown> | undefined;
+  const metadata = invoice?.metadata as Record<string, unknown> | undefined;
+  if (!invoice || String(invoice.workspaceId || '') !== ctx.workspaceId
+      || String(metadata?.convertedFromEstimateId || '') !== String(est.id || '')) {
+    commandError('The order\'s final invoice is not available for replacement.', 409, 'CONFLICT');
+  }
+  if (!['void', 'cancelled'].includes(String(invoice?.status || ''))) {
+    commandError('The order still has an active final invoice.', 409, 'CONFLICT');
+  }
+}
+
 function assertPartBillable(
   ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>,
   est: EstimateRow,
@@ -452,7 +480,7 @@ function assertPartBillable(
   partCents: number,
   progress: { leftCents: number },
 ): void {
-  if (String(est.status || '') !== 'accepted' || !est.orderedAt) {
+  if (!['accepted', 'converted'].includes(String(est.status || '')) || !est.orderedAt) {
     commandError('Only an accepted order bills in parts; convert a quote, or accept the order first.', 409, 'CONFLICT');
   }
   if (!(Number(partCents) > 0)) commandError('A part bills a positive number of cents.', 400, 'INVALID_INPUT');
@@ -537,6 +565,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
     const est = ownQuote(ctx, snapshot);
     const readInvoices = async () => invoiceDocs(await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get());
     if (input.partCents !== undefined) {
+      await assertPartOrderCanBill(ctx, est, id => ctx.db.collection('invoices').doc(id).get());
       const progress = await orderLeftCents(est, readInvoices);
       assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
     } else {
@@ -558,6 +587,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
     let finished = false;
     const readInvoices = async () => invoiceDocs(await tx.get(ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId)));
     if (input.partCents !== undefined) {
+      await assertPartOrderCanBill(ctx, est, id => tx.get(ctx.db.collection('invoices').doc(id)));
       const progress = await orderLeftCents(est, readInvoices);
       assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
       finished = progress.invoicedCents + Number(input.partCents) >= progress.totalCents;
@@ -601,6 +631,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
     const quote = String(est.number || input.id);
     const readInvoices = async () => invoiceDocs(await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get());
     if (input.partCents !== undefined) {
+      await assertPartOrderCanBill(ctx, est, id => ctx.db.collection('invoices').doc(id).get());
       const progress = await orderLeftCents(est, readInvoices);
       assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
       const part = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs(input));

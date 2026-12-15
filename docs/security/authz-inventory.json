@@ -1762,7 +1762,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "5ff27e79c6a6948e17fa523bc08451a144fc00ee",
+  "sourceRevision": "cf28f83ad1044bb55fb436644a7b40588ae43ce1",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -23058,7 +23058,7 @@
       "operation": "estimate.convert",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
+      "fingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23095,7 +23095,7 @@
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
+      "fingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23131,7 +23131,7 @@
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
+      "fingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23168,7 +23168,7 @@
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
+      "fingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372",
       "policy": "command-workspace",
       "details": {
         "roles": [

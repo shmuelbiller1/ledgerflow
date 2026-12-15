@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EstimatesView from '../components/sales/EstimatesView';
-import { orderPartInvoice, orderProgress, orderStage, partCents, partLabel, partProblem } from '../lib/salesOrders';
+import { orderPartInvoice, orderPartSelectionKey, orderProgress, orderStage, partCents, partLabel, partProblem } from '../lib/salesOrders';
 import { layoutDocumentPdf } from '../server/services/pdfService';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount } from './fixtures';
@@ -34,6 +34,12 @@ const invoice = (id: string, amountCents: number, over: Partial<Invoice> = {}): 
 } as Invoice);
 
 describe('The rules', () => {
+  test('part selection identity distinguishes equal totals from the same retry selection', () => {
+    assert.equal(orderPartSelectionKey({ mode: 'amount', cents: 50_000 }), orderPartSelectionKey({ mode: 'amount', cents: 50_000 }));
+    assert.notEqual(orderPartSelectionKey({ mode: 'amount', cents: 50_000 }), orderPartSelectionKey({ mode: 'percent', percent: 50 }));
+    assert.notEqual(orderPartSelectionKey({ mode: 'quantities', quantities: [1, 0] }), orderPartSelectionKey({ mode: 'quantities', quantities: [0, 1] }));
+  });
+
   test('invoiced so far comes from the invoices made from it; voided ones and other estimates don\'t count', () => {
     const est = order({ amountCents: 100001 });
     const progress = orderProgress(est, [invoice('inv-1', 40000), invoice('inv-2', 5000, { status: 'void' }), invoice('inv-3', 7000, { metadata: { convertedFromEstimateId: 'other' } })]);

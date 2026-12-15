@@ -12109,7 +12109,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.dropship#1",
-      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
+      "fingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12134,13 +12134,13 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "reviewedAtRevision": "cf28f83ad1044bb55fb436644a7b40588ae43ce1",
+      "reviewedFingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.save#1",
-      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
+      "fingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12165,13 +12165,13 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "reviewedAtRevision": "cf28f83ad1044bb55fb436644a7b40588ae43ce1",
+      "reviewedFingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.status#1",
-      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
+      "fingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12196,8 +12196,8 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "reviewedAtRevision": "cf28f83ad1044bb55fb436644a7b40588ae43ce1",
+      "reviewedFingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -31415,7 +31415,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.convert#1",
-      "fingerprint": "49a1ce8c15f7d0dace17a6053c3ed1df7e4bba2d04a26f4b5de480f79b99cfa0",
+      "fingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -31439,7 +31439,8 @@
         "src/tests/estimate-convert-command.test.ts"
       ],
       "assertions": "A clean quote draft converts once; concurrent requests and active retries return the same invoice without a second invoice or duplicate event. Screen stamps for id, uid, workspaceId, createdAt, and approval are accepted only when workspace/creator scope and timestamp are valid. A committed part replays before billability checks. A part invoice is replaced after its prior draft is voided, cancelled, or deleted under a distinct durable operation identity, while retries replay the live replacement and preserve the prior identity. The conversion emits invoice.created only for a newly created invoice. Customer, total, currency, line, document-field (including taxRate/taxAmountCents), paid-state, and authorization mismatches are refused with no write.",
-      "reviewedAtRevision": "0937e45fae7d8e26bf87dc49ea7f456005615f0e"
+      "reviewedAtRevision": "cf28f83ad1044bb55fb436644a7b40588ae43ce1",
+      "reviewedFingerprint": "d527535d0600774cae3839c67a9d926dbfd8c68ba07a350700e2fb1cdbb55372"
     }
   ]
 }

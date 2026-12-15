@@ -448,6 +448,49 @@ test('a voided, cancelled, or deleted part can be replaced; a live retry still r
   }
 });
 
+test('a voided, cancelled, or deleted final part can be replaced without reopening the accepted order', async () => {
+  for (const inactiveStatus of ['void', 'cancelled', 'deleted'] as const) {
+    const db = new SerialDb();
+    seedBooks(db, workspaceId);
+    const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+    db.seed('estimates/est_1', order);
+    const events: DomainEventEnvelope[] = [];
+    const dependencies = runnerDependencies(db);
+    dependencies.outboxWriter = (_ctx, _tx, envelopes) => { events.push(...envelopes); return []; };
+    const operationId = `final-part-replace-${inactiveStatus}`;
+    const initialProgress = orderProgress(order as unknown as Estimate, []);
+    const invoiceFor = (number: string) => {
+      const draft = orderPartInvoice(order as unknown as Estimate, initialProgress, initialProgress.leftCents, 'Final part of order EST-1042');
+      return { id: 'est_1', invoice: { ...draft, id: `invoice-${number}`, uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number, currency: 'USD' }, postingDay: '2026-12-11', partCents: initialProgress.leftCents };
+    };
+    const first = await runConvert(db, invoiceFor('INV-FINAL-1'), owner, dependencies, operationId);
+    assert.equal(first.ok, true, `${inactiveStatus}: ${JSON.stringify(first)}`);
+    const firstData = (first as { data: { invoiceId: string } }).data;
+    assert.equal(db.read('estimates/est_1')!.status, 'converted');
+    if (inactiveStatus === 'deleted') await db.collection('invoices').doc(firstData.invoiceId).delete();
+    else {
+      const oldInvoice = db.read(`invoices/${firstData.invoiceId}`)!;
+      db.seed(`invoices/${firstData.invoiceId}`, { ...oldInvoice, status: inactiveStatus });
+    }
+
+    const replacementInput = invoiceFor('INV-FINAL-2');
+    const replacement = await runConvert(db, replacementInput, owner, dependencies, operationId);
+    assert.equal(replacement.ok, true, `${inactiveStatus}: ${JSON.stringify(replacement)}`);
+    assert.equal((replacement as { replayed?: boolean }).replayed, false);
+    const replacementData = (replacement as { data: { invoiceId: string; created: boolean } }).data;
+    assert.equal(replacementData.created, true);
+    assert.notEqual(replacementData.invoiceId, firstData.invoiceId);
+    assert.equal(db.read('estimates/est_1')!.status, 'converted', 'the order stays closed to editing');
+    assert.equal(db.read('estimates/est_1')!.convertedInvoiceId, replacementData.invoiceId);
+    assert.equal(events.length, 2, 'replacement emits one new event');
+    const retry = await runConvert(db, { ...replacementInput, invoice: { ...replacementInput.invoice, number: 'INV-FINAL-3' } }, owner, dependencies, operationId);
+    assert.equal(retry.ok, true, `${inactiveStatus}: ${JSON.stringify(retry)}`);
+    assert.equal((retry as { replayed?: boolean }).replayed, true, 'a retry of the replacement replays');
+    assert.equal((retry as { data: { invoiceId: string } }).data.invoiceId, replacementData.invoiceId);
+    assert.equal(events.length, 2);
+  }
+});
+
 test('the whole of an order with something already invoiced is refused: the part that is left is the only draft', async () => {
   const db = new MemoryDb();
   seedBooks(db, workspaceId);

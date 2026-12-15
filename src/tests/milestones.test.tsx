@@ -65,6 +65,28 @@ describe('On screen', () => {
     assert.equal(marked[1].invoicedAt, undefined);
   });
 
+  test('a reopened pending attempt retries its original payload after invoices refresh and locks a different selection', async () => {
+    setComponentWorkspace('owner');
+    const estimate = { id: 'est1', number: 'EST-1', customerId: 'c1', customerName: 'Acme', status: 'accepted', orderedAt: '2026-10-01', amountCents: 250000, date: '2026-10-01',
+      lines: [{ description: 'Kitchen', quantity: 1, unitPriceCents: 250000, amountCents: 250000 }] } as unknown as Estimate;
+    const originalProgress = orderProgress(estimate, []);
+    const committedInvoice = { id: 'invoice-r1', workspaceId: 'component-workspace', amountCents: 250000, status: 'draft', metadata: { convertedFromEstimateId: 'est1' } } as never;
+    const currentProgress = orderProgress(estimate, [committedInvoice]);
+    const retried: OrderPart[] = [];
+    let closed = false;
+    render(<OrderInvoiceDialog estimate={estimate} progress={currentProgress} currency="USD"
+      pendingAttempt={{ selection: { mode: 'rest' }, cents: 250000, progress: originalProgress,
+        invoice: { number: 'INV-ORIGINAL', items: [{ id: 'saved-line', description: 'Original attempt payload', quantity: 1, amountCents: 250000 }] } }}
+      onCreate={async part => { retried.push(part); }} onClose={() => { closed = true; }} />);
+    assert.equal(currentProgress.leftCents, 0, 'the invoice subscription already reflects the committed attempt');
+    assert.ok(screen.getByText('Original attempt payload'), 'the preview is the exact saved request, not a recomputed remainder');
+    assert.equal((screen.getByRole('radio', { name: /All that is left/ }) as HTMLInputElement).disabled, true,
+      'a pending attempt cannot be silently changed to another selection');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Create .*2,500\.00 invoice/ })); });
+    assert.deepEqual(retried, [{ mode: 'rest' }]);
+    assert.equal(closed, true, 'a successful replay resolves and closes the attempt');
+  });
+
   test('a failed invoice leaves the dialog open and records no milestone', async () => {
     setComponentWorkspace('owner');
     const estimate = { id: 'est1', number: 'EST-1', customerId: 'c1', customerName: 'Acme', status: 'accepted', orderedAt: '2026-10-01', amountCents: 100000, date: '2026-10-01',

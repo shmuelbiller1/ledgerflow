@@ -20,6 +20,14 @@ export type OrderPart =
   /** how many of each order line to invoice now, by line (BF-08) */
   | { mode: 'quantities'; quantities: number[] };
 
+/** Stable identity of the user's selection, distinct from the amount it currently resolves to. */
+export function orderPartSelectionKey(part: OrderPart): string {
+  if (part.mode === 'quantities') return `quantities:${part.quantities.map(Number).join(',')}`;
+  if (part.mode === 'percent') return `percent:${part.percent}`;
+  if (part.mode === 'amount') return `amount:${part.cents}`;
+  return 'rest';
+}
+
 /** One order line: what it is for, what is invoiced of it so far, and what is left. */
 export interface OrderLineProgress {
   /** where the line is on the order (0 for the first) */
