@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "purpose": "Review ratchet for source-level control candidates; not a visual or accessibility defect count.",
+  "baselineRevision": "arena/994878f7-ledgerflow working baseline, 2026-12-15",
+  "limits": {
+    "customClickable": 116,
+    "nativeFileInputs": 26,
+    "hardcodedColorNodes": 460,
+    "accessibleNameCandidates": 0,
+    "missingStateSemanticsCandidates": 0,
+    "plainTextLinkCandidates": 0,
+    "selectedWithoutSharedState": 60
+  },
+  "baselineCorrection": "The initial 19 native-file-input estimate came from a same-line scan and missed multiline JSX attributes. The AST scanner now inspects parsed input type attributes and inventories 26 distinct native file inputs in source; 26 is the corrected starting ceiling, not a permission for new file inputs.",
+  "updatePolicy": "Do not raise limits just to make CI pass. Review every new candidate, classify it with a narrow documented exception or migrate it to a semantic/shared control, then update only with explicit reviewer approval. Dynamic/rendered behavior is not established by this static ratchet."
+}

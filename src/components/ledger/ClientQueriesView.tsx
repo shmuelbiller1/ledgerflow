@@ -58,8 +58,8 @@ export default function ClientQueriesView() {
               type="button"
               aria-pressed={filter === f.id}
               onClick={() => setFilter(f.id)}
-              className={cn('rounded-full border px-3 py-1.5 text-xs font-semibold',
-                filter === f.id ? 'border-[var(--text)] bg-[var(--text)] text-[var(--surface)]' : 'border-[var(--line)] text-[var(--text)]')}
+              className={cn('option-state min-h-11 rounded-full border px-3 py-1.5 text-xs font-semibold',
+                filter === f.id ? '' : 'border-[var(--line)] text-[var(--text)]')}
             >
               {f.label}{!loading && !failed ? ` (${count(f.id)})` : ''}
             </button>

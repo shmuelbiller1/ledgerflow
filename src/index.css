@@ -448,16 +448,15 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
     }
   }
 
-  /* 2. The option you are in. `.option-state` on a button that carries its state in
-        aria-pressed / aria-selected / aria-checked / aria-current shows that state: a tinted
-        fill, a brass edge and full-strength text, the same look the sidebar gives the open page.
-        Opt-in, so a control whose state is already drawn another way is not drawn twice. */
-  .option-state:where([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"])) {
-    background-color: var(--brass-soft);
-    border-color: var(--brass);
-    color: var(--text);
-    box-shadow: inset 0 0 0 1px var(--brass);
+  /* Text links keep a resting-state cue without turning navigation into filled buttons. */
+  .link-affordance {
+    color: var(--brass);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
   }
+  .link-affordance:hover { color: var(--brass-hover); text-decoration-thickness: 2px; }
+  .link-affordance:focus-visible { text-decoration-thickness: 2px; }
 
   /* 3. Buttons that can be dragged into a new order (useDragReorder). */
   [data-reorder-item] {
@@ -509,6 +508,21 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   [data-reorder-axis="vertical"][data-reorder-drop="after"]::before { inset-inline: 0; bottom: -3px; height: 3px; }
   [data-reorder-axis="horizontal"][data-reorder-drop="before"]::before { inset-block: 0; inset-inline-start: -5px; width: 3px; }
   [data-reorder-axis="horizontal"][data-reorder-drop="after"]::before { inset-block: 0; inset-inline-end: -5px; width: 3px; }
+}
+
+/* Selected option state is deliberately unlayered: it must win over utility classes that provide
+   resting colors, while selectors still remain opt-in to avoid double-styling custom widgets. */
+.option-state:where([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"])) {
+  background-color: var(--brass-soft);
+  border-color: var(--brass);
+  border-inline-start-style: double;
+  border-inline-start-width: 3px;
+  color: var(--text);
+  font-weight: 700;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+  box-shadow: inset 0 0 0 1px var(--brass);
 }
 
 /* A drag in progress and a hover wash are screen furniture: neither belongs on paper. */
