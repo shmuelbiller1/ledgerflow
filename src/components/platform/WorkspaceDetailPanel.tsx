@@ -9,6 +9,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Building, Loader2, AlertOctagon, ShieldCheck } from 'lucide-react';
+import { RowTable } from '../ui/RowTable';
 import { fetchWithAuth, errorMessage } from './SystemCommandCenterShared';
 
 interface Tenant { id: string; name: string }
@@ -112,7 +113,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {POLICY_FIELDS.map(f => (
                 <div key={f.key} className="p-3 bg-[var(--ink)] rounded-xl border border-[var(--line)]">
-                  <p className="text-[11px] font-bold text-slate-700 tracking-wide uppercase">{f.label}</p>
+                  <p className="text-xs font-bold text-slate-700 tracking-wide uppercase">{f.label}</p>
                   <p className="text-sm font-mono text-[var(--text)] mt-1 break-all">
                     {String(detail[f.key] ?? '—')}
                   </p>
@@ -130,36 +131,42 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
               {detail.grants.length === 0 ? (
                 <p className="text-sm text-[var(--muted)]">No platform grants cover this workspace.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)] border-b border-[var(--line)]">
-                        <th className="py-2 pr-3">Grant</th>
-                        <th className="py-2 pr-3">Kind / level</th>
-                        <th className="py-2 pr-3">Scope</th>
-                        <th className="py-2 pr-3">Status</th>
-                        <th className="py-2 pr-3">Expiry</th>
-                        <th className="py-2">Reason</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detail.grants.map(g => (
-                        <tr key={g.id} className="border-b border-[var(--line)] last:border-0">
-                          <td className="py-2 pr-3 font-mono text-xs">{g.email || g.uid}</td>
-                          <td className="py-2 pr-3">{g.kind}{g.level ? ` · ${g.level}` : ''}</td>
-                          <td className="py-2 pr-3 text-xs">{g.scope === 'all_owned_workspaces' ? 'All owned workspaces' : `${g.workspaceIds?.length ?? 0} selected`}</td>
-                          <td className="py-2 pr-3">
-                            <span className={`text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${
-                              g.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'
-                            }`}>{g.status}</span>
-                          </td>
-                          <td className="py-2 pr-3 font-mono text-xs">{g.expiresAt ? g.expiresAt.slice(0, 10) : '—'}</td>
-                          <td className="py-2 text-xs text-[var(--muted)]">{g.reason}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <RowTable
+                  caption={`Grants covering ${detail.name}`}
+                  rows={detail.grants}
+                  rowKey={g => g.id}
+                  columns={[
+                    {
+                      header: 'Grant',
+                      rowHeader: true,
+                      cell: g => <span className="font-mono text-xs">{g.email || g.uid}</span>,
+                    },
+                    {
+                      header: 'Kind / level',
+                      cell: g => `${g.kind}${g.level ? ` · ${g.level}` : ''}`,
+                    },
+                    {
+                      header: 'Scope',
+                      cell: g => g.scope === 'all_owned_workspaces' ? 'All owned workspaces' : `${g.workspaceIds?.length ?? 0} selected`,
+                    },
+                    {
+                      header: 'Status',
+                      cell: g => (
+                        <span className={`text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${
+                          g.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'
+                        }`}>{g.status}</span>
+                      ),
+                    },
+                    {
+                      header: 'Expiry',
+                      cell: g => <span className="font-mono text-xs">{g.expiresAt ? g.expiresAt.slice(0, 10) : '—'}</span>,
+                    },
+                    {
+                      header: 'Reason',
+                      cell: g => <span className="text-xs text-[var(--muted)]">{g.reason}</span>,
+                    },
+                  ]}
+                />
               )}
             </div>
           </div>

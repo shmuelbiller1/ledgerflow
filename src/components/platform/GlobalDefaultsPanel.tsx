@@ -7,7 +7,7 @@
  * policy fields — plan (the paid subscription), balances, seats and the grant ledger can never
  * be overwritten by a defaults apply. Every target gets an explicit outcome.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Sliders, Loader2, AlertOctagon, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchWithAuth, errorMessage } from './SystemCommandCenterShared';
@@ -53,20 +53,27 @@ export function GlobalDefaultsPanel() {
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Monotonic request sequences: a later Preview/Apply invalidates an earlier in-flight
+  // response, so its state writes can never clobber the newer one (stale-async guard).
+  const previewSeq = useRef(0);
+  const applySeq = useRef(0);
 
   const runPreview = async () => {
+    const seq = ++previewSeq.current;
     setLoading(true);
     setError(null);
     try {
       const res = await fetchWithAuth('/api/v1/admin/workspace-defaults');
       const data = (await res.json()) as Preview & { status?: string; message?: string };
+      if (seq !== previewSeq.current) return;
       if (data?.status !== 'success') throw new Error(data?.message || 'Preview unavailable');
       setPreview(data);
       setSelected(new Set(data.workspaces.filter(w => w.diffs.length > 0).map(w => w.id)));
     } catch (err) {
+      if (seq !== previewSeq.current) return;
       setError(errorMessage(err));
     } finally {
-      setLoading(false);
+      if (seq === previewSeq.current) setLoading(false);
     }
   };
 
@@ -85,6 +92,7 @@ export function GlobalDefaultsPanel() {
       return;
     }
     if (!window.confirm(`Apply these defaults to ${targets.length} workspace(s)? Plan, balances, seats, subscriptions and grants are never touched.`)) return;
+    const seq = ++applySeq.current;
     setApplying(true);
     setError(null);
     try {
@@ -94,15 +102,17 @@ export function GlobalDefaultsPanel() {
         body: JSON.stringify({ defaults: form, workspaceIds: targets.map(t => t.id) }),
       });
       const data = await res.json();
+      if (seq !== applySeq.current) return;
       if (data?.status !== 'success') throw new Error(data?.message || 'Apply failed');
       const updated = data.data?.updated ?? [];
       const skipped = data.data?.skipped ?? [];
       toast.success(`Defaults applied to ${updated.length} workspace(s)${skipped.length ? `; ${skipped.length} skipped` : ''}.`);
       await runPreview();
     } catch (err) {
+      if (seq !== applySeq.current) return;
       toast.error(errorMessage(err));
     } finally {
-      setApplying(false);
+      if (seq === applySeq.current) setApplying(false);
     }
   };
 
@@ -132,7 +142,7 @@ export function GlobalDefaultsPanel() {
                   className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-sm font-mono focus:border-[#0047AB] focus:ring-2 focus:ring-[#0047AB]/20 transition-all"
                 />
               </Labelled>
-              <p className="text-[11px] text-[var(--muted)]">{f.hint}</p>
+              <p className="text-xs text-[var(--muted)]">{f.hint}</p>
             </div>
           ))}
         </div>
