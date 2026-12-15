@@ -109,11 +109,20 @@ admitting it. None is admitted here.
   `ignored` (a workspace-row status change); `peopleOnly`, `inverse() { return null }`, truthful
   preview. Preparation: area admission and review — it is operator-facing (clearing a quarantine
   queue), so admission needs a clear before/after and the reason captured on the record.
+  **Preparation evidence delivered** (AI #6, commit `f775cad8`, `src/tests/flo15-prepare-admission.test.ts`):
+  the preview shows the quarantined record and its reason and writes nothing; applying marks it
+  `ignored` with the actor, time and PII-scrubbed note; an already-resolved exception is refused with
+  `ALREADY_RESOLVED`; a non-admin role is refused with `ROLE_REQUIRED`.
 - **`workspace.savetemplate`** (area `workspace`). Captures the active chart as a reusable template
   (writes `customTemplates`); bounded, complete, truthful preview ("Only active accounts are kept."),
   `inverse() { return null }`. Preparation: area admission and review — the write is bounded and
   non-destructive to the books, so this is the closest candidate to admission, but it still needs
   AI #1's review and an area admission.
+  **Preparation evidence delivered** (AI #6, commit `f775cad8`, `src/tests/flo15-prepare-admission.test.ts`):
+  the preview is truthful and writes nothing; applying captures exactly the active (non-archived,
+  `isActive !== false`) accounts into a `customTemplates` document and writes nothing to the books
+  (the chart is unchanged); an empty chart is refused with `CONFLICT`; a non-admin role is refused
+  with `ROLE_REQUIRED`.
 
 ## Convert to a read tool (not an accepted step)
 
@@ -121,11 +130,21 @@ These are read-only previews. The `read-only-candidate` rule is that a read-only
 appropriate read tool with role/workspace isolation, not an empty or misleading accepted step. They
 should not be admitted as draft steps.
 
+**Delivered as read tools** (AI #6, commit `dfd3843f`): both are now assistant read tools, always
+offered first alongside the other reads, wired through `runReadTool` to the existing
+`previewAccountMerge` / `previewSchedule` services, and whitelisted in `LIVE_READ_TOOLS` for the
+server-owned live-assistant path. Neither is admitted as a draft step; `flo-allowed-commands.json` and
+`stepCommandNames()` are unchanged. The merge preview keeps the service's `CLOSE_ROLES`
+(owner/accountant) refusal; the schedule preview returns only the bounded period/subject/attachments
+(no rendered body, nothing sent). Pinned by `src/tests/sandbox-merge-schedule-preview-reads.test.ts`.
+
 - **`account.mergepreview`** (area `account`). A read-only "what would merging these accounts change"
-  view. Provide as a read tool; do not admit as a step.
+  view. Provide as a read tool; do not admit as a step. **Done** — exposed as the `account_mergepreview`
+  read tool.
 - **`reportschedule.preview`** (area `reportschedule`). A read-only "show the email a schedule would
   send" view (nothing sent, nothing saved). Provide as a read tool; do not admit as a step. (The
   sibling `reportschedule.send` stays on the never list: it sends email outside the sandbox.)
+  **Done** — exposed as the `reportschedule_preview` read tool.
 
 ## Notes for AI #1's review
 
