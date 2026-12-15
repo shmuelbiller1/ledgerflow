@@ -3102,5 +3102,14 @@
   "audit/function-audit/SCORECARD.md:A failed live collection never retries itself on `online`/visible; only the manual Try again path exists": "OPEN-3101",
   "audit/function-audit/SCORECARD.md:The P&L route answers from its 60-second cache before the workspace-membership check; the key includes the user id, so no cross-user leak — only a revoked user's own last-minute answer (`reportRoutes.ts:108–110` vs the b": "OPEN-3102",
   "audit/function-audit/SCORECARD.md:Template drops non-positive tax/discount legs (posting guards block reachability)": "OPEN-3103",
-  "audit/function-audit/SCORECARD.md:allocator contracts, amount parser sign/throw/Latin digits, CSV formula guard, `formatDecimal(Infinity)`, expression precision": "OPEN-3104"
+  "audit/function-audit/SCORECARD.md:allocator contracts, amount parser sign/throw/Latin digits, CSV formula guard, `formatDecimal(Infinity)`, expression precision": "OPEN-3104",
+  "ai-queue:docs/coordination/AI-4.md:PR-044#2": "OPEN-3105",
+  "docs/FOR_YOU.md:14 Dec — API monthly quota (PR #1340, AI #3): DECIDED by owner 14 Dec — \"quota $1\" and \"quota no seed\"": "OPEN-3106",
+  "docs/coordination/AI-4.md:TY1 — DO FIRST, deadline 1 Jan 2027 (AI #1, 14 Dec, owner-assigned; OPEN.md OPEN-026, GitHub #1324) — from 1 Jan 2027 the data checks crash for every workspace. Reproduced on main 4221813d: `runDataChecks` with the `fili": "OPEN-3107",
+  "docs/coordination/AI-4.md:#1322 challenged ticks (AI #1, 14 Dec, per `docs/LEAD_RUNBOOK.md`) — #1081 marks PR-017, PR-029 and PR-046 done; #1322 challenges them. For each: find the claimed fix commit, check the failing path on current main, and e#2": "OPEN-3108",
+  "ai-queue:docs/coordination/AI-4.md:CUR-1a": "OPEN-3109",
+  "docs/coordination/AI-4.md:#1322 challenged ticks (#1081 PR-017/029/046) — adjudication recorded on both issues. PR-029/BU1 + MA4 repaired and independently reviewed in merged #1355, including generated-rule notes migration. PR-046/DC1 decimal-com": "OPEN-3110",
+  "ai-queue:docs/coordination/AI-4.md:CUR-1b": "OPEN-3111",
+  "ai-queue:docs/coordination/AI-4.md:CUR-1c": "OPEN-3112",
+  "ai-queue:docs/coordination/AI-4.md:CUR-1d": "OPEN-3113"
 }

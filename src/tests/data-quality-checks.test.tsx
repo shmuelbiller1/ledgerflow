@@ -12,7 +12,7 @@ import {
   missingRequiredLabelEntries,
 } from '../lib/dataQualityChecks';
 import { runDataChecks } from '../lib/dataChecks';
-import DataQualityReportView from '../components/reporting/DataQualityReportView';
+import DataQualityReportView, { DataQualityReportPanel } from '../components/reporting/DataQualityReportView';
 import DataHealthView from '../components/system/DataHealthView';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -43,6 +43,32 @@ const dimensions: DimensionDefinition[] = [
 ];
 
 describe('A-194 / A-196 / A-197: pure data-quality checks', () => {
+  test('TY1: missing-year threshold is disclosed in the report, DOM and CSV while explicit filing checks survive', () => {
+    const report = evaluateDataQuality({ transactions: [], accounts, taxYear: 2028, homeCurrency: 'USD', workspaceCountry: 'US',
+      vendors: [{ id: 'marked', name: 'Explicit 1099 vendor', is1099: true }, { id: 'threshold-only', name: 'Unknown threshold vendor' }, { id: 'withheld', name: 'Withheld vendor' }],
+      payments: ['marked', 'threshold-only', 'withheld'].map(contactId => ({ id: contactId, contactId, date: '2028-01-01', direction: 'made', status: 'posted', currency: 'USD', amountCents: 900_000,
+        ...(contactId === 'withheld' ? { withholdingCents: 100 } : {}) } as unknown as Payment)),
+      inventory: [{ id: 'service', name: 'Missing service price', itemType: 'service', unitPriceCents: 0 }],
+    });
+    assert.deepEqual(report.missingFilingParties.map(r => r.contactId).sort(), ['marked', 'withheld']);
+    assert.equal(report.missingItemPricing.length, 1);
+    assert.equal(report.skippedChecks.length, 1);
+    assert.match(report.skippedChecks[0].reason, /2028.*1099.*threshold.*not recorded.*paused/i);
+    assert.match(JSON.stringify(dataQualityCsvRows(report)), /2028.*1099.*threshold.*not recorded.*paused/i);
+    render(<DataQualityReportPanel report={report} taxYear={2028} onTaxYearChange={() => {}} scope="all" onScopeChange={() => {}} search="" onSearchChange={() => {}} />);
+    assert.equal(screen.getAllByRole('status').filter(node => /2028.*1099.*threshold.*not recorded.*paused/i.test(node.textContent || '')).length, 1);
+    assert.match(document.body.textContent || '', /Explicit 1099 vendor/);
+    assert.match(document.body.textContent || '', /Missing service price/);
+  });
+
+  test('TY1: recorded 2026 threshold still distinguishes payments immediately below and at $2,000', () => {
+    const rows = contactsMissingFilingDetails({ taxYear: 2026, homeCurrency: 'USD', workspaceCountry: 'US',
+      vendors: [{ id: 'below' }, { id: 'at' }],
+      payments: [{ id: 'below', contactId: 'below', amountCents: 199_999 }, { id: 'at', contactId: 'at', amountCents: 200_000 }].map(p => ({ ...p, date: '2026-12-31', currency: 'USD', direction: 'made', status: 'posted' } as Payment)),
+    });
+    assert.deepEqual(rows.map(r => r.contactId), ['at']);
+  });
+
   test('A-194: flags posted entries missing required labels, ignores drafts and reversals', () => {
     const missingTx = makeTransaction({
       id: 'tx-unlabelled',
@@ -187,6 +213,21 @@ describe('A-194 / A-196 / A-197: pure data-quality checks', () => {
 });
 
 describe('DataQualityReportView & DataHealthView UI integration', () => {
+  test('TY1: Data Health renders the 2028 pause notice and other findings instead of crashing', t => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2028-01-01T12:00:00.000Z') });
+    const workspace = setComponentWorkspace('owner');
+    useAuthStore.setState({ workspaces: [{ ...workspace, currency: 'USD' }] });
+    markComponentCollectionsLoaded('bankLines', 'bills', 'customers', 'inventory', 'invoices', 'payments', 'recurring', 'vendors');
+    useLedgerStore.setState({ accounts, transactions: [], customers: [], vendors: [], invoices: [], bills: [], payments: [], recurring: [], bankLines: [],
+      inventory: [{ id: 'service-2028', name: 'Rollover service', itemType: 'service', unitPriceCents: 0 } as InventoryItem], truncatedCollections: {},
+    });
+    render(<DataHealthView />);
+    assert.ok(screen.getByRole('heading', { name: 'Data health' }));
+    assert.equal(screen.getAllByText(/2028 IRS 1099 threshold is not recorded/).length, 1);
+    assert.match(document.body.textContent || '', /Rollover service: missing selling price/);
+    assert.doesNotMatch(document.body.textContent || '', /nothing to fix/i);
+  });
+
   test('renders findings, masks tax IDs in DOM & CSV, filters by group, and opens linked records', () => {
     const secretEin = '75-5544332';
     const wsBase = setComponentWorkspace('owner');
@@ -301,4 +342,14 @@ describe('DataQualityReportView & DataHealthView UI integration', () => {
       today: '2026-10-01', baseCurrency: 'USD',
     }).length === 0);
   });
+});
+
+test('TY1: 2027 data quality applies the sourced floor instead of pausing the known year', () => {
+  const report = evaluateDataQuality({ transactions: [], accounts, taxYear: 2027, homeCurrency: 'USD', workspaceCountry: 'US',
+    vendors: [{ id: 'below', name: 'Below' }, { id: 'at', name: 'At floor' }],
+    payments: [{ contactId: 'below', amountCents: 209_999 }, { contactId: 'at', amountCents: 210_000 }].map(p => ({ ...p, date: '2027-01-01', currency: 'USD', direction: 'made', status: 'posted' } as Payment)),
+  });
+  assert.deepEqual(report.skippedChecks, []);
+  assert.deepEqual(report.missingFilingParties.map(row => row.contactId), ['at']);
+  assert.match(report.missingFilingParties[0].filingReasons.join('; '), /2027 US 1099 threshold/);
 });

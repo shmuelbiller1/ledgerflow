@@ -1,7 +1,7 @@
 /**
  * Batch create (Z-03): several entries in one request, all or none. Each is checked as a single entry
  * is (balanced lines, the period lock, a unique id); one bad entry refuses the whole batch, named by
- * its index, and nothing is written; a batch counts in full against the plan's entry limit.
+ * its index, and nothing is written; a batch counts in full against the plan's monthly entry quota.
  */
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,6 +9,7 @@ import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
+import { MANUAL_JOURNAL_ENTRY_CLASS, MANUAL_JOURNAL_METADATA_KEY } from '../server/journalEntryClass';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 
@@ -48,7 +49,7 @@ describe('Batch create (database)', { skip: !url && 'LF_TEST_DATABASE_URL not se
 
   after(async () => {
     server?.close();
-    for (const table of ['transactions', 'chartAccounts', 'auditLogs', 'idempotencyKeys', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    for (const table of ['transactions', 'chartAccounts', 'auditLogs', 'idempotencyKeys', 'quotaMeters', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     await db.terminate();
   });
 
@@ -73,10 +74,58 @@ describe('Batch create (database)', { skip: !url && 'LF_TEST_DATABASE_URL not se
     assert.equal(await count(), 3, 'nothing written by the refused batches');
   });
 
-  test('a batch counts in full against the plan\'s entry limit', async () => {
+  /**
+   * QT1: a batch is judged whole. The meter takes the batch's whole length in the same transaction that saves
+   * it, so a batch that does not fit writes none of its rows and consumes nothing.
+   */
+  test('a batch counts in full against the plan\'s entry limit, and a refused batch takes nothing', async () => {
+    const month = new Date().toISOString().slice(0, 7);
+    const meterId = `qm_${month}_${crypto.createHash('sha256').update(`${ws}\u0000${month}`).digest('hex').slice(0, 32)}`;
+    const meter = async () => Number((await db.collection('quotaMeters').doc(meterId).get()).data()?.count || 0);
+    // The earlier tests saved entries through the same (uncapped) workspace, so the month is already metered:
+    // start this test by clearing the counter, so the batch's own accounting is the only thing it sees.
+    await db.collection('quotaMeters').doc(meterId).delete().catch(() => undefined);
     await db.collection('workspaces').doc(ws).update({ apiQuotaMonthlyLimitCents: 400 });
-    const res = await send([entry('2026-10-06', 100), entry('2026-10-07', 100)]);
-    assert.equal(res.status, 402, '3 + 2 is over a limit of 4');
-    assert.equal((await send([entry('2026-10-06', 100)])).status, 200, '3 + 1 fits');
+    assert.equal(await meter(), 0, 'the counter is cleared, so the batch takes it from zero');
+    const before = await count();
+    const fits = await send([entry('2026-10-06', 100), entry('2026-10-07', 100), entry('2026-10-08', 100)]);
+    assert.equal(fits.status, 200, JSON.stringify(fits.body));
+    assert.equal(await meter(), 3, 'the batch took its whole length in one step');
+    const tooBig = await send([entry('2026-10-09', 100), entry('2026-10-10', 100)]);
+    assert.equal(tooBig.status, 402, '3 used + 2 requested is over a limit of 4');
+    assert.equal(await meter(), 3, 'the refused batch took nothing');
+    assert.equal(await count(), before + 3, 'and wrote none of its rows');
+    assert.equal((await send([entry('2026-10-11', 100)])).status, 200, '3 + 1 fits');
+    assert.equal(await meter(), 4);
+  });
+
+  /**
+   * QT1 (#1337, PR-017). The quota is the month's metered entries, not every ledger row: document postings,
+   * automation and earlier months sit in the ledger without ever consuming it, because they are not saved by a
+   * gated path. Seeding such rows moves no counter, which is the property that made the old count(*) wrong.
+   */
+  test('the quota counts the gated paths\' entries only: postings, automation and past months sit outside it', async () => {
+    const now = new Date();
+    const month = now.toISOString().slice(0, 7);
+    const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15)).toISOString();
+    // a real posting is a balanced two-line entry; the ledger's own trigger refuses anything less
+    const seeded = async (id: string, fields: Record<string, unknown>) => {
+      await db.collection('transactions').doc(`${ws}_${id}`).create({ workspaceId: ws, uid: 'owner-1', status: 'completed', currency: 'USD',
+        date: `${month}-01`, totalAmountCents: 100, createdAt: now.toISOString(),
+        lines: [{ accountId: acc('bank'), amountCents: 100 }, { accountId: acc('sales'), amountCents: -100 }], ...fields });
+    };
+    for (let i = 0; i < 10; i++) await seeded(`last${i}`, { createdAt: lastMonth, metadata: { [MANUAL_JOURNAL_METADATA_KEY]: MANUAL_JOURNAL_ENTRY_CLASS } });
+    for (const key of ['invoiceId', 'billId', 'creditNoteId', 'vendorCreditId']) await seeded(`post${key}`, { metadata: { type: 'invoice-accrual', [key]: `doc-${key}` } });
+    await seeded('auto', { metadata: { type: 'payroll-import' } });
+    const before = await count();
+
+    // four metered entries so far (the previous test), a quota of five: fifteen non-metered rows change nothing
+    await db.collection('workspaces').doc(ws).update({ apiQuotaMonthlyLimitCents: 500 });
+    assert.equal((await send([entry(`${month}-02`, 100)])).status, 200, 'the fifth metered entry fits despite 15 other rows');
+    const refused = await send([entry(`${month}-03`, 100)]);
+    assert.equal(refused.status, 402, 'the sixth this month is over the five-entry quota');
+    assert.match(String(refused.body.message), /\(5\/5\)/);
+    assert.equal(await count(), before + 1, 'only the allowed entry was written');
   });
 });
+

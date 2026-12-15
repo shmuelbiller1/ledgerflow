@@ -51,7 +51,10 @@ export const BATCH_STATUSES = [
  * accounts of an entry (which the ledger check below verifies), never change what the entry totals.
  */
 export const BATCH_FIELDS = new Set([
-  'lines', 'description', 'status', 'tags', 'metadata', 'classId', 'locationId', 'projectId', 'dimensions',
+  // Source ownership, reversal identity and system-run provenance are not batch
+  // annotations. Replacing metadata can detach a posting or forge another one's
+  // reversal; notes and review flags have their own fields below (PR-029).
+  'lines', 'description', 'status', 'tags', 'classId', 'locationId', 'projectId', 'dimensions',
   'dimensions.category', 'dimensions.project', 'category', 'isLocked', 'isFlagged', 'isReviewed', 'isCleared',
   'reconciled', 'isReconciled', 'reconciledAt', 'isTransfer', 'transferDetails', 'verification', 'notes', 'memo',
   'updatedAt',
@@ -102,6 +105,10 @@ export class BatchVersionConflict extends Error {
  * A version conflict throws `BatchVersionConflict` with the entry as it is now.
  */
 export async function batchWrites(db: Firestore, actor: BatchActor, updates: readonly BatchUpdate[], outerTx?: DbTransaction): Promise<{ updated: number }> {
+  // Keep the allowlist at the write owner too: internal/staged callers must not
+  // bypass the command's early batchProblem check.
+  const problem = batchProblem(updates);
+  if (problem) throw Object.assign(new Error(problem), { status: 400 });
   const { workspaceId, uid } = actor;
   const ids = updates.map(update => String(update.id));
   const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);

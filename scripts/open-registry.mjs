@@ -66,6 +66,9 @@ const GITHUB_PATH = path.join(ROOT, 'docs/open-registry-github.json');
 // renumbers the rest (Codex P2: one new checkbox shifted all 1,354 IDs).
 const IDS_PATH = path.join(ROOT, 'docs/open-registry-ids.json');
 const CODE_CHECKS_PATH = path.join(ROOT, 'docs/open-registry-code-checks.json');
+// Human/AI verdicts from actually reading the cited code: which open items are still
+// really open, which are already fixed, how bad each one is once you look at the code.
+const VERDICTS_PATH = path.join(ROOT, 'docs/open-registry-verdicts.json');
 
 const SOURCES = [
   { file: 'docs/TRACKER.md', kind: 'tracker', owner: 'AI #1' },
@@ -710,6 +713,8 @@ export function buildRegistry({ recheckCode = false } = {}) {
   let codeChecks = {};
   try { codeChecks = JSON.parse(fs.readFileSync(CODE_CHECKS_PATH, 'utf8')); } catch { /* no fingerprints yet */ }
   const nextChecks = {};
+  let verdicts = {};
+  try { verdicts = JSON.parse(fs.readFileSync(VERDICTS_PATH, 'utf8')); } catch { /* nothing read against the code yet */ }
   const dupGroups = findDuplicates(raw, mergeIds);
 
   // Pass 1: same code site (BUG_PATTERNS double-counts) → first is canonical.
@@ -786,6 +791,28 @@ export function buildRegistry({ recheckCode = false } = {}) {
     let owner = o.owner || it.owner;
     const v = verifyItem(it, codeChecks, key, recheckCode);
     if (v.checkEntry) nextChecks[key] = v.checkEntry;
+    const vd = verdicts[key];
+    if (vd && vd.verdict) {
+      // If the cited code has drifted since the verdict was recorded, invalidate the
+      // verdict rather than presenting stale evidence as current. An open row whose cited
+      // code changed is marked 'unclear' (not still-open, not fixed) until a human re-reads
+      // — the old verdict may be wrong now that the code is different.
+      if (v.codeDrift) {
+        it.codeVerdict = 'unclear';
+        // keep the last assessed severity so a stale row never loses how bad it was; the note and
+        // evidence say it must be re-read before anyone relies on it
+        it.assessedSeverity = vd.assessed || null;
+        it.verdictEvidence = `${vd.evidence} — VERDICT STALE: ${v.codeDrift}`;
+        it.verdictCheckedAt = vd.checkedAt || '';
+        it.verdictNote = 'verdict invalidated by code drift — re-read required';
+      } else {
+        it.codeVerdict = vd.verdict;
+        it.assessedSeverity = vd.assessed || null;
+        it.verdictEvidence = vd.evidence || '';
+        it.verdictCheckedAt = vd.checkedAt || '';
+        it.verdictNote = vd.note || '';
+      }
+    }
     let status = o.status || (it.kind === 'foryou' ? inferStatus(it, refs) : v.status);
     let evidence = o.evidence || evidenceFor(it);
     if (it.kind === 'foryou' && status === 'done') {
@@ -1009,12 +1036,21 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
     byStatus[it.status] = (byStatus[it.status] || 0) + 1;
     bySource[it.file] = (bySource[it.file] || 0) + 1;
   }
+  // What the CODE says, not what the source file says: verdict = read against the
+  // cited code at verdictAt (still-open / fixed / unclear), assessed = how bad it
+  // looks from the code itself. "unchecked" = cites code but nobody has read it yet.
+  const codeCell = it => {
+    if (it.codeVerdict === 'still-open') return `**still open** (assessed ${it.assessedSeverity || '?'})`;
+    if (it.codeVerdict === 'fixed') return `**fixed in code** — close candidate`;
+    if (it.codeVerdict === 'unclear') return `unclear — needs a human`;
+    return it.filePath ? 'unchecked' : 'no code cited';
+  };
   const row = it => {
     const src = it.sourceId ? `${it.file} (${it.sourceId})` : it.file;
-    return `| ${it.openId} | ${it.severity} | ${esc(it.owner)} | ${it.status} | ${esc(it.title)} | ${esc(src)} | ${esc(it.evidence)} |`;
+    return `| ${it.openId} | ${it.severity} | ${esc(it.owner)} | ${it.status} | ${esc(it.title)} | ${esc(src)} | ${codeCell(it)} | ${esc(it.evidence)} |`;
   };
   const table = list => {
-    const out = [`| ID | Sev | Owner | Status | Title | Source | Evidence |`, `|---|---|---|---|---|---|---|`];
+    const out = [`| ID | Sev | Owner | Status | Title | Source | Code check | Evidence |`, `|---|---|---|---|---|---|---|---|`];
     for (const it of list) out.push(row(it));
     return out;
   };
@@ -1065,6 +1101,25 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   L.push(``);
   L.push(`Severity coverage of those ${open.length}: **${unrated.length} carry no severity** (no source states a grade — the check pass assigns it), ${rated.length} are source-graded P0–P2, ${backlog.length} are P3 backlog.`);
   L.push(``);
+  const cited = open.filter(i => i.filePath);
+  const checked = cited.filter(i => i.codeVerdict);
+  const stillOpen = checked.filter(i => i.codeVerdict === 'still-open');
+  const fixedInCode = checked.filter(i => i.codeVerdict === 'fixed');
+  const unclear = checked.filter(i => i.codeVerdict === 'unclear');
+  const unchecked = cited.length - checked.length;
+  const noCited = open.length - cited.length;
+  const checkedDates = [...new Set(checked.map(i => i.verdictCheckedAt).filter(Boolean))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+  const checkedRange = checkedDates.length
+    ? (checkedDates.length === 1 ? `on ${checkedDates[0]}` : `between ${checkedDates[0]} and ${checkedDates[checkedDates.length - 1]}`)
+    : 'so far';
+  L.push(`**Code check — read against the actual code, not just the citation:** ${checked.length} of ${cited.length} open rows that cite code have been read (${checkedRange}): ${stillOpen.length} still open in the code, ${fixedInCode.length} fixed in code (close candidates), ${unclear.length} unclear; ${unchecked} cited rows not yet read. The other ${noCited} open rows cite no code (owner questions/decisions — they are not code-checkable).`);
+  L.push(``);
+  if (checked.length) {
+    const assessedCounts = {};
+    for (const i of stillOpen) assessedCounts[i.assessedSeverity || 'unassessed'] = (assessedCounts[i.assessedSeverity || 'unassessed'] || 0) + 1;
+    L.push(`How bad the ${stillOpen.length} code-verified-still-open rows are, judged from the code: ${Object.entries(assessedCounts).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => `${v} ${k}`).join(' · ')}.`);
+    L.push(``);
+  }
   const unmergedEntries = Object.entries(unmergedSameId);
   if (unmergedEntries.length) {
     const rows = unmergedEntries.reduce((s, [, n]) => s + n, 0);
@@ -1085,6 +1140,30 @@ export function renderOpenMd(registry, generatedAt = new Date().toISOString().sl
   L.push(`|---|---|`);
   for (const [k, v] of Object.entries(byStatus).sort((a, b) => cmpStr(a[0], b[0]))) L.push(`| ${esc(k)} | ${v} |`);
   L.push(``);
+  // Per-item verdicts: what reading the actual code showed, row by row.
+  const verdictRows = [...checked].sort((a, b) => {
+    const rank = { 'still-open': 0, unclear: 1, fixed: 2 };
+    return (rank[a.codeVerdict] - rank[b.codeVerdict]) ||
+      ((SEV_RANK[a.assessedSeverity] ?? 9) - (SEV_RANK[b.assessedSeverity] ?? 9)) ||
+      cmpStr(a.openId, b.openId);
+  });
+  if (verdictRows.length) {
+    L.push(`## Code check — ${checked.length} open rows read against the code (${stillOpen.length} still open · ${fixedInCode.length} fixed · ${unclear.length} unclear)`);
+    L.push(``);
+    L.push(`Each row was read at the cited location in the current code. **assessed** is how bad the bug looks from the code itself (judgement from this review, separate from the source-stated Sev column). **fixed in code** = the cited condition is gone — source file still lists it, so it is a close candidate, not silently closed here.`);
+    L.push(``);
+    L.push(`| ID | Verdict | Assessed | Source sev | Where | What the code shows |`);
+    L.push(`|---|---|---|---|---|---|`);
+    for (const it of verdictRows) {
+      const where = it.filePath ? `${esc(it.filePath)}` : esc(it.file);
+      L.push(`| ${it.openId} | ${it.codeVerdict} | ${it.assessedSeverity || '—'} | ${it.severity} | ${where} | ${esc(it.verdictEvidence)} |`);
+    }
+    L.push(``);
+  }
+  if (unchecked) {
+    L.push(`**Not yet read against the code:** ${unchecked} open rows cite code but have no verdict (their ID's Code check cell says \`unchecked\`). ${noCited} open rows cite no code at all.`);
+    L.push(``);
+  }
   L.push(`## Open — source-stated P0–P2 (${rated.length}) — work these first`);
   L.push(``);
   L.push(...table(rated));
@@ -1198,7 +1277,8 @@ export function lintRegistry() {
   // shifted fields) pass the only blocking check (Codex P2, 13 Dec).
   const expectedCells = h => {
     if (!h) return null;
-    if (h.startsWith('Open') || h.startsWith('Backlog') || h.startsWith('Decided')) return 9;
+    if (h.startsWith('Open') || h.startsWith('Backlog') || h.startsWith('Decided')) return 10; // + Code check column
+    if (h.startsWith('Code check —')) return 8; // verdict view: ID | Verdict | Assessed | Source sev | Where | What
     if (h.startsWith('Done')) return 8;
     if (h.startsWith('Duplicates merged')) return 6;
     if (h.startsWith('Frozen audit history')) return 7; // ID | Audit status | Title | Source | Evidence
@@ -1216,8 +1296,12 @@ export function lintRegistry() {
     const cells = line.split(/(?<!\\)\|/); // ['', ID, …, '']
     const id = (cells[1] || '').trim();
     if (!/^OPEN-\d{3,}$/.test(id)) { errors.push(`Malformed ID in docs/OPEN.md: ${id.slice(0, 60)}`); continue; }
-    if (seen.has(id)) errors.push(`Duplicate ID ${id} in docs/OPEN.md`);
-    seen.add(id);
+    // The Code check section re-lists the same IDs as a second view of one row — not a duplicate.
+    const inVerdictView = String(tbl).startsWith('Code check —');
+    if (!inVerdictView) {
+      if (seen.has(id)) errors.push(`Duplicate ID ${id} in docs/OPEN.md`);
+      seen.add(id);
+    }
     const expected = expectedCells(tbl);
     if (expected === null) {
       errors.push(`${id}: row sits outside a known table ("${String(tbl).slice(0, 50)}") in docs/OPEN.md`);
@@ -1227,7 +1311,7 @@ export function lintRegistry() {
       errors.push(`${id}: row has ${cells.length - 2} columns in the "${String(tbl).slice(0, 50)}" table, expected ${expected - 2} (docs/OPEN.md)`);
       continue;
     }
-    if (expected === 9) {
+    if (expected === 10) {
       const sev = (cells[2] || '').trim();
       const status = (cells[4] || '').trim();
       if (!SEVERITIES.includes(sev)) errors.push(`${id}: bad severity "${sev}" in docs/OPEN.md`);
@@ -1248,6 +1332,27 @@ export function lintRegistry() {
   const raw = scanSources();
   if (raw.length === 0) errors.push('No source items found — parser may be broken.');
   if (registry.items.length !== raw.length) errors.push(`Registry (${registry.items.length}) != scanned (${raw.length})`);
+  // A read-against-the-code verdict must say how bad the bug is and quote what was read;
+  // a fingerprint match alone never counts (owner rule, point 4). Orphan keys mean an
+  // identity drifted — the verdict silently stopped applying to its row.
+  const verdictKeys = new Set(registry.items.map(it => `${it.file}:${it.sourceId || it.title}`));
+  let verdicts = {};
+  try { verdicts = JSON.parse(fs.readFileSync(VERDICTS_PATH, 'utf8')); }
+  catch { errors.push('docs/open-registry-verdicts.json is unreadable — run: node scripts/open-registry.mjs'); }
+  for (const [k, v] of Object.entries(verdicts)) {
+    if (!v || !['still-open', 'fixed', 'unclear'].includes(v.verdict)) {
+      errors.push(`verdict ${k}: bad verdict "${v && v.verdict}" (still-open | fixed | unclear)`);
+      continue;
+    }
+    if (!v.assessed || !/^(P[0-3]|none)$/.test(v.assessed)) {
+      errors.push(`verdict ${k}: missing/bad assessed severity "${v.assessed}" (P0..P3 | none)`);
+    }
+    if (!v.evidence || String(v.evidence).length < 20) {
+      errors.push(`verdict ${k}: evidence too short — quote the code that was read`);
+    }
+    if (!v.checkedAt) errors.push(`verdict ${k}: missing checkedAt`);
+    if (!verdictKeys.has(k)) errors.push(`verdict ${k}: no row has this identity (drifted key)`);
+  }
   return { ok: errors.length === 0, errors, registry };
 }
 
@@ -1489,6 +1594,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const doneL = registry.items.filter(i => isLiveN(i) && i.status === 'done').length;
     const dupsL = registry.items.filter(i => isLiveN(i) && i.status === 'duplicate').length;
     const decidedL = registry.items.filter(i => isLiveN(i) && i.status === 'decided').length;
-    console.log(`Wrote docs/OPEN.md: ${open} live open, ${frozenN} frozen audit rows (own section), ${decidedL} decided, ${doneL} done, ${dupsL} duplicates merged (${registry.items.length} rows scanned).`);
+    const citedN = registry.items.filter(i => i.kind !== 'audit-frozen' && !['done', 'duplicate', 'decided'].includes(i.status) && i.filePath).length;
+    // Pair like the Counts section: verdicts on rows that actually cite code, over the cited rows.
+    const checkedN = registry.items.filter(i => i.kind !== 'audit-frozen' && !['done', 'duplicate', 'decided'].includes(i.status) && i.filePath && i.codeVerdict).length;
+    console.log(`Wrote docs/OPEN.md: ${open} live open, ${frozenN} frozen audit rows (own section), ${decidedL} decided, ${doneL} done, ${dupsL} duplicates merged (${registry.items.length} rows scanned; code check: ${checkedN}/${citedN} cited rows read).`);
   }
 }

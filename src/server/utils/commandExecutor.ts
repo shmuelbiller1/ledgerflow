@@ -26,6 +26,7 @@ import {
   IMPLICIT_REPLAY_WINDOW_MS,
 } from './idempotency';
 import { logSafe, logSafeDetail } from './logSafe';
+import { pendingEntries, QuotaPolicyUnavailable, quotaFailureBody, withMonthlyQuota } from '../quotaMeter';
 import { ZodError, type ZodType } from 'zod';
 
 export interface CommandContext {
@@ -76,7 +77,12 @@ async function executeLegacyCommand<T>(
   /** EG-4: fields added to a successful answer beside `data` (e.g. budgetWarnings), read after the action ran */
   extra: () => Record<string, unknown> = () => ({}),
   /** ID-01: money-creating legacy routes opt in to an implicit content-scoped operation id */
-  options: { implicitIdempotency?: boolean } = {},
+  /**
+   * `capacity`: the route's writes are metered by the API transaction quota, so the slot is taken here, inside the
+   * save's own transaction (the middleware before the route is only the early refusal).
+   * `getDb`: the same injection point `runRegisteredCommand`'s dependencies offer, for tests to supply a database.
+   */
+  options: { implicitIdempotency?: boolean; capacity?: 'transactions'; getDb?: () => Firestore } = {},
 ) {
   if (!workspaceId || typeof workspaceId !== 'string' || !workspaceId.trim()) {
     return res.status(400).json(withResponseRequestId(res, {
@@ -100,17 +106,34 @@ async function executeLegacyCommand<T>(
     operationId
   };
 
-  const db = getDb();
+  const db = options.getDb ? options.getDb() : getDb();
+  // QT1 (#1337): a legacy route that the API quota gates takes its slot inside the same transaction that saves
+  // the entry — the middleware before the route is only the friendly early refusal. A batch counts in full.
+  const actionInTransaction = async (t: FirestoreTransaction) => {
+    if (options.capacity !== 'transactions') return action(ctx, t);
+    const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
+    const latest = snap.data();
+    // A workspace that is gone is refused as before (the route's own membership check: 403), never saved
+    // unmetered; a present document whose policy cannot be read is refused inside withMonthlyQuota (D5BW1).
+    if (!snap.exists || !isWorkspaceMemberData(latest, user, ctx.workspaceId)) {
+      throw new HttpError('Not a member', 403);
+    }
+    return withMonthlyQuota(t as never, db, ctx.workspaceId, latest, pendingEntries(req.body), () => action(ctx, t));
+  };
 
   if (!operationId) {
     // No operation ID and the route did not opt into an implicit one: execute within a single
     // Firestore transaction, exactly as before ID-01.
     try {
       const result = await db.runTransaction(async (t) => {
-        return await action(ctx, t);
+        return await actionInTransaction(t);
       });
       return res.json({ status: 'success', data: result, ...extra() });
     } catch (error) {
+      const quotaBody = quotaFailureBody(error);
+      if (quotaBody) {
+        return res.status((error as { status: number }).status).json(withResponseRequestId(res, quotaBody));
+      }
       const status = (error as { status?: number }).status || 500;
       if (status >= 500) {
         const correlationId = `err_${Date.now()}_${randomBytes(4).toString('hex')}`;
@@ -122,11 +145,8 @@ async function executeLegacyCommand<T>(
         }));
       }
       console.error('[CommandExecutor] Operation %s failed:', operationType, error);
-      return res.status(status).json(withResponseRequestId(res, {
-        status: 'error',
-        message: errorMessage(error),
-        details: (error as { details?: unknown }).details
-      }));
+      return res.status(status).json(withResponseRequestId(res,
+        { status: 'error', message: errorMessage(error), details: (error as { details?: unknown }).details }));
     }
   }
 
@@ -135,13 +155,15 @@ async function executeLegacyCommand<T>(
 
   try {
     const implicit = !rawOperationId;
-    const result = await executeIdempotent(scopedKey, { ...ctx, payloadHash: requestPayloadHash(req.body), ...(implicit ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}) }, async (t) => {
-      return await action(ctx, t);
-    });
+    const result = await executeIdempotent(scopedKey, { ...ctx, payloadHash: requestPayloadHash(req.body), ...(implicit ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}) }, actionInTransaction);
     return res.json({ status: 'success', data: result, ...extra() });
   } catch (error) {
     if ((error as { status?: number }).status === 409 || errorMessage(error).includes('already in progress')) {
       return res.status(409).json(withResponseRequestId(res, { status: 'error', message: errorMessage(error) }));
+    }
+    const quotaBody = quotaFailureBody(error);
+    if (quotaBody) {
+      return res.status((error as { status: number }).status).json(withResponseRequestId(res, quotaBody));
     }
     const status = (error as { status?: number }).status || 500;
     if (status >= 500) {
@@ -154,11 +176,8 @@ async function executeLegacyCommand<T>(
       }));
     }
     console.error('[CommandExecutor] Idempotent operation %s failed:', logSafe(scopedKey), logSafeDetail(error));
-    return res.status(status).json(withResponseRequestId(res, {
-      status: 'error',
-      message: errorMessage(error),
-      details: (error as { details?: unknown }).details
-    }));
+    return res.status(status).json(withResponseRequestId(res,
+      { status: 'error', message: errorMessage(error), details: (error as { details?: unknown }).details }));
   }
 }
 
@@ -252,6 +271,11 @@ function defaultResponse(outcome: CommandExecutionOutcome): { status: number; bo
 }
 
 export function errorOutcome(error: unknown, command: string): CommandExecutionOutcome {
+  // D5BW1: a metered save refused because its workspace policy could not be read keeps its own answer (503,
+  // QUOTA_POLICY_UNAVAILABLE) instead of being reported as an unexplained internal failure.
+  if (error instanceof QuotaPolicyUnavailable) {
+    return { ok: false, status: error.status, command, message: error.message, code: error.code, error };
+  }
   if (error instanceof ZodError) {
     return { ok: false, status: 400, command, message: 'Invalid command input', code: 'INVALID_INPUT', details: error.issues, error };
   }
@@ -607,15 +631,24 @@ export async function runRegisteredCommand(
       context.role = assertCommandCommitAccess(command, latestWorkspace, user, workspaceId, date);
       context.workspace = latestWorkspace || {};
     }
-    const { result } = await handlePreparedCommand(
-      command,
-      context,
-      tx,
-      input,
-      dependencies.auditWriter,
-      dependencies.outboxWriter,
-      allocateEventId,
-    );
+    const run = async () => {
+      const { result } = await handlePreparedCommand(
+        command,
+        context,
+        tx,
+        input,
+        dependencies.auditWriter,
+        dependencies.outboxWriter,
+        allocateEventId,
+      );
+      return result;
+    };
+    // QT1 (#1337): the transaction quota's slot is taken in the same serialized transaction as the save, so
+    // two requests holding the last slot cannot both pass; a refusal here writes nothing. The admission check
+    // before the transaction stays as the friendly early refusal; this is the one that holds.
+    const result = command.capacity === 'transactions'
+      ? await withMonthlyQuota(tx as never, db, workspaceId, context.workspace, pendingEntries(input), run)
+      : await run();
     didRunHandler = true;
     return result;
   };
@@ -731,7 +764,7 @@ export function executeCommand<T>(
   operationType: string,
   action: (ctx: CommandContext, t: FirestoreTransaction) => Promise<T>,
   extra?: () => Record<string, unknown>,
-  options?: { implicitIdempotency?: boolean },
+  options?: { implicitIdempotency?: boolean; capacity?: 'transactions'; getDb?: () => Firestore },
 ): Promise<unknown>;
 export async function executeCommand<T>(
   req: Request,
@@ -740,7 +773,7 @@ export async function executeCommand<T>(
   operationTypeOrDependencies?: string | CommandRunnerDependencies,
   action?: (ctx: CommandContext, t: FirestoreTransaction) => Promise<T>,
   extra?: () => Record<string, unknown>,
-  options?: { implicitIdempotency?: boolean },
+  options?: { implicitIdempotency?: boolean; capacity?: 'transactions'; getDb?: () => Firestore },
 ): Promise<unknown> {
   if (typeof invocationOrWorkspaceId === 'string') {
     return executeLegacyCommand(req, res, invocationOrWorkspaceId, String(operationTypeOrDependencies || ''), action || (async () => {

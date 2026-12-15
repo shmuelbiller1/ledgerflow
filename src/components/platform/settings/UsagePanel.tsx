@@ -90,7 +90,8 @@ export default function UsagePanel() {
   }> = [];
 
   if (usage.entries && typeof usage.entries.limit === 'number') {
-    rows.push({ label: 'Entries', used: usage.entries.used, limit: usage.entries.limit, refusalNoun: 'entries' });
+    // QT1: the quota meters manually written journal entries for the current month, not every ledger row
+    rows.push({ label: 'Journal entries this month', used: usage.entries.used, limit: usage.entries.limit, refusalNoun: 'journal entries this month' });
   }
   if (usage.entities) {
     rows.push({ label: 'Companies / entities', used: usage.entities.used, limit: usage.entities.limit, refusalNoun: 'companies' });
@@ -150,7 +151,7 @@ export default function UsagePanel() {
         </h3>
         {usage.entries && usage.entries.limit === null && (
           <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
-            {usage.entries.used.toLocaleString()} entries recorded · Unlimited entries
+            {usage.entries.used.toLocaleString()} journal entries this month · Unlimited entries
           </span>
         )}
       </div>

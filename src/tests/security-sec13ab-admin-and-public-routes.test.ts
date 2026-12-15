@@ -136,7 +136,22 @@ class QueryableMockDb extends MockTransactionalDb {
   }
 }
 
+const adminFixtureUids: string[] = [];
+
 async function mintAnonJwt(uid: string, admin = false): Promise<string> {
+  const configuredDbUrl = process.env.LF_TEST_DATABASE_URL || process.env.DATABASE_URL || '';
+  if (admin && configuredDbUrl.startsWith('postgres')) {
+    // #1335 C2: admin rights are verified against the directory, so the fixture writes the rows a
+    // real administrator has (grant-admin writes users.role + the admins index alongside claims).
+    try {
+      const { getDb } = await import('../server/db/firestore');
+      const now = new Date().toISOString();
+      const db = getDb();
+      await db.collection('users').doc(uid).set({ uid, email: `${uid}@sec13.test`, role: 'admin', updatedAt: now }, { merge: true });
+      await db.collection('admins').doc(uid).set({ uid, email: `${uid}@sec13.test`, isAdmin: true, updatedAt: now }, { merge: true });
+      adminFixtureUids.push(uid);
+    } catch { /* no usable database: the claims fast path is the only path */ }
+  }
   return new SignJWT({
     is_anonymous: true,
     aal: 'aal2',
@@ -196,6 +211,17 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
     if (prevCron === undefined) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = prevCron;
     restoreEnv(savedEnv);
+    // the minted admin directories exist only for this suite
+    if (adminFixtureUids.length && (process.env.LF_TEST_DATABASE_URL || '').startsWith('postgres')) {
+      try {
+        const { getDb } = await import('../server/db/firestore');
+        const db = getDb();
+        await Promise.all(adminFixtureUids.flatMap(uid => [
+          db.collection('admins').doc(uid).delete(),
+          db.collection('users').doc(uid).delete(),
+        ]));
+      } catch { /* best effort */ }
+    }
   });
 
   it('refuses signed-out and non-admin callers on all 11 admin and system routes, while allowing platform admin on global-config', async () => {

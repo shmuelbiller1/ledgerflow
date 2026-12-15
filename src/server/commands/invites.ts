@@ -5,6 +5,7 @@ import { isWorkspaceMemberData, type Transaction } from '../db/firestore';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { notify } from '../services/notificationService';
 import { CommandRefusal } from '../utils/commandExecutor';
+import { workspaceBillingBypassed } from '../services/platformGrantService';
 import { COMMAND_ROLES, type CommandContext, type CommandDefinition } from './types';
 
 export const inviteTokenParamsSchema = z.object({ token: z.string().min(10, 'Token too short').max(256, 'Token too long') });
@@ -42,7 +43,8 @@ async function target({ db, user }: Context, { token }: z.output<typeof input>, 
   // the legacy seat check; ownership, role-only/admin access and platform admin do not.
   const alreadyListed = isWorkspaceMemberData({ members }, { uid: user.uid });
   const maxSeats = data.maxSeats || Math.max(5, planFor(String(data.plan || 'free')).limits.seats);
-  if (data.bypassBilling !== true && !alreadyListed && new Set([...members, data.uid || 'owner']).size >= maxSeats) {
+  const bypassed = await workspaceBillingBypassed(db, data, invite.workspaceId, new Date(), tx);
+  if (!bypassed && !alreadyListed && new Set([...members, data.uid || 'owner']).size >= maxSeats) {
     throw new CommandRefusal('Payment Required: Workspace seat limit reached. The workspace owner must upgrade the plan.', 402, 'SEAT_LIMIT_EXCEEDED');
   }
   return { inviteRef: inviteDoc.ref, invite, wsRef, data, members, alreadyListed };
