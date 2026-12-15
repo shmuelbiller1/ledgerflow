@@ -180,12 +180,18 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
 };
 
 const documentRemoveInput = z.object({ id: nonempty.describe('Id of the attachment row, not the linked record') }).strict();
-type AttachmentRow = { uid?: string; workspaceId?: string; name?: string; linkedCollection?: string; linkedId?: string; linkedLabel?: string };
+type AttachmentRow = { uid?: string; workspaceId?: string; kind?: unknown; name?: string; linkedCollection?: string; linkedId?: string; linkedLabel?: string };
 type RemovedAttachment = { id: string; file: Omit<AttachmentRow, 'uid' | 'workspaceId'> };
 
 function checkRemoval(ctx: Pick<CommandContext, 'workspaceId' | 'role' | 'actor'>, file: AttachmentRow | undefined) {
   if (!file || file.workspaceId !== ctx.workspaceId) {
     throw new CommandRefusal('That file is not in this workspace (already removed?)', 404, 'NOT_FOUND');
+  }
+  // DR1 (#1322): `documents` also holds time entries, hourly rates, journal templates, approval stages, tasks,
+  // entry links and watches — each marked by `kind`. A file never has one (document.save cannot write it), so
+  // only a kind-less row is a file this command may remove; the others have their own commands and checks.
+  if (file.kind !== undefined && file.kind !== null && file.kind !== '') {
+    throw new CommandRefusal('That is not a file; remove it from its own screen', 409, 'NOT_A_FILE');
   }
   if (!mayRemoveAttachment(ctx.role, ctx.actor, { uid: String(file.uid || '') })) {
     throw new CommandRefusal('Only the person who added it, or an owner, accountant or bookkeeper, can remove it', 403, 'NOT_UPLOADER');
@@ -227,6 +233,7 @@ export const documentRemoveCommand: CommandDefinition<typeof documentRemoveInput
     example: { id: 'attachment_1' },
     refusals: [
       { code: 'NOT_FOUND', when: 'The file is not in the current workspace, or was already removed.', next: 'Reload the workspace’s files.' },
+      { code: 'NOT_A_FILE', when: 'The id names a time entry, rate table, template, stage, task or other non-file row.', next: 'Remove it from its own screen.' },
       { code: 'NOT_UPLOADER', when: 'A viewer tries to remove someone else’s file.', next: 'Ask the uploader or a workspace writer to remove it.' },
     ],
   },
