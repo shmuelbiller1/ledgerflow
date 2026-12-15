@@ -2331,6 +2331,8 @@
    "d7e8a7c4be",
    "5c553b93d1",
    "6ff194ae00",
+   "b07862656d",
+   "2faf83aea3",
    "42d45fa8ec",
    "51d56d565a"
   ],
@@ -2811,7 +2813,7 @@
  "src/lib/tax/taxTableLastDays.ts": {
   "TAX_TABLES": {
    "us-federal-payroll": "7bf6d2e4c9",
-   "us-1099-thresholds": "7bf6d2e4c9",
+   "us-1099-thresholds": "0deb538b7e",
    "us-mileage": "7bf6d2e4c9",
    "uk-vat": "7bf6d2e4c9",
    "il-self-employment-ni": "7bf6d2e4c9"

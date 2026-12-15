@@ -26,6 +26,7 @@ import {
 } from './tax/profile';
 import { filingCalendarRow, filingDueDate } from './tax/usFilingCalendar';
 import { nexusThreshold } from './tax/usNexus';
+import { threshold1099Row } from './tax/us1099Thresholds';
 import { usSalesTaxReturn, usSalesTaxReturnBoxes, type UsSalesDocument } from './tax/usSalesTaxReturn';
 import { filedRegistrationChanges, type FiledReturnChange } from './tax/filedReturns';
 import { NO_STATE_SALES_TAX, US_STATE_SALES_TAX } from './tax/usStateSalesTax';
@@ -375,9 +376,9 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
     else if (found.state === 'expired') certificates.expired++;
   }
 
-  // 5. the 1099 preview for the quarter's tax year. The threshold table covers 2020 and later, so an
-  //    earlier quarter says so instead of asking a table that has no row for it.
-  const readiness: VendorReadinessReport | null = input.vendors && input.payments && taxYear >= 2020 && taxYear <= 2099
+  // 5. Read only an actually covered year, not a previous year's ordinary floor.
+  const missing1099Threshold = taxYear >= 2020 && !threshold1099Row('1099-NEC', taxYear);
+  const readiness: VendorReadinessReport | null = input.vendors && input.payments && taxYear >= 2020 && taxYear <= 2099 && !missing1099Threshold
     ? vendor1099Readiness({ vendors: input.vendors, payments: input.payments, taxYear, homeCurrency: homeCurrency })
     : null;
 
@@ -477,12 +478,14 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
       screen: 'vendor-1099-readiness',
       tab: 'reports',
       screenLabel: 'Reports → Vendor 1099 readiness',
-      status: !readiness ? 'not-applicable' : readiness.rows.some(r => r.overThreshold) ? 'attention' : 'done',
-    detail: !readiness
-      ? taxYear < 2020
-        ? `The 1099 threshold table covers 2020 and later, so ${taxYear} is not read here; open the 1099 readiness report for a year the table covers.`
-        : 'Vendors and payments are not read on this screen; open the 1099 readiness report for the year’s figures.'
-        : readiness.rows.some(r => r.overThreshold)
+      status: missing1099Threshold ? 'attention' : !readiness ? 'not-applicable' : readiness.rows.some(r => r.overThreshold) ? 'attention' : 'done',
+      detail: missing1099Threshold
+        ? `The ${taxYear} IRS 1099 threshold is not recorded yet, so threshold-based 1099 filing checks are paused. The other quarter steps still run.`
+        : !readiness
+          ? taxYear < 2020
+            ? `The 1099 threshold table covers 2020 and later, so ${taxYear} is not read here; open the 1099 readiness report for a year the table covers.`
+            : 'Vendors and payments are not read on this screen; open the 1099 readiness report for the year’s figures.'
+          : readiness.rows.some(r => r.overThreshold)
           ? `${readiness.rows.filter(r => r.overThreshold).length} vendor(s) are at or over the ${taxYear} threshold of ${money(readiness.thresholdCents, currency)}: collect the tax ID and address, then prepare the forms outside this screen. Nothing here files a form.`
           : `No vendor reached the ${taxYear} threshold of ${money(readiness.thresholdCents, currency)} from posted payments${readiness.rows.length ? ` (${readiness.rows.length} vendor(s) paid)` : ''}.`,
       figures: readiness
@@ -559,7 +562,7 @@ export function usQuarterJourneyCsvRows(journey: UsQuarter, currency?: string): 
   // Plain decimals for a spreadsheet cell, in the book's digits (a yen column has none).
   const cell = (minor: number) => formatDecimal(minor, currency);
   for (const step of journey.steps) {
-    rows.push([journey.quarter, step.title, step.status, step.what, step.screenLabel, '', '', '', '', '', '', '', '']);
+    rows.push([journey.quarter, step.title, step.status, `${step.what} ${step.detail}`, step.screenLabel, '', '', '', '', '', '', '', '']);
     for (const r of step.returns) {
       rows.push([
         journey.quarter, `${step.title} — ${r.state}`, step.status, `Permit ${r.permitNumber}`, step.screenLabel,

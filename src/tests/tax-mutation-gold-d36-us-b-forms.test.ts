@@ -149,6 +149,8 @@ const paid = (vendorId: string, vendorName: string, form: Form1099Total['form'],
 test('D-36 us-b 1099: each form and box has its floor for the year; an unsupported year or box is refused', () => {
   assert.equal(threshold1099Cents(2025, '1099-NEC', '1a'), 60_000);
   assert.equal(threshold1099Cents(2026, '1099-NEC', '1a'), 200_000);
+  assert.equal(threshold1099Cents(2027, '1099-NEC', '1a'), 210_000);
+  assert.equal(threshold1099Cents(2027, '1099-MISC', '1'), 210_000);
   assert.equal(threshold1099Cents(2026, '1099-MISC', '1'), 200_000);
   assert.equal(threshold1099Cents(2020, '1099-MISC', '3'), 60_000);
   assert.equal(threshold1099Cents(2027, '1099-MISC', '2'), 1_000);
@@ -157,7 +159,7 @@ test('D-36 us-b 1099: each form and box has its floor for the year; an unsupport
   assert.equal(threshold1099Cents(2099, '1099-MISC', '2'), 1_000);
   assert.equal(error(() => threshold1099Cents(2026, '1099-NEC', '1')), '1099-NEC box must be 1a.');
   assert.equal(error(() => threshold1099Cents(2026, '1099-MISC', '1a')), 'Unsupported 1099-MISC box.');
-  assert.equal(error(() => threshold1099Cents(2027, '1099-NEC', '1a')), 'No IRS 1099 threshold is recorded for 2027 yet; the ordinary floor is inflation-adjusted after 2026.');
+  assert.equal(error(() => threshold1099Cents(2028, '1099-NEC', '1a')), 'No IRS 1099 threshold is recorded for 2028 yet; the ordinary floor is inflation-adjusted after 2026.');
 });
 
 test('D-36 us-b 1099: payments are added per payee, form and box; at the floor a form is drafted, below it is counted out', () => {
