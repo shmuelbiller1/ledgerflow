@@ -39,8 +39,8 @@ import { BACKGROUND_JOBS, CRON_SCHEDULES, jobsFor, runCron } from '../server/job
 import { API_KEY_SCOPE_IDS, isApiKeyScope, validateApiKeyScopes } from '../lib/apiScopes';
 import { draftableCommands } from '../server/services/assistantCatalog';
 import {
-  ASSISTANT_READ_TOOL_NAMES, commandToolSpec, findCommandInput, geminiReadTools,
-  listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, previewProposalInput,
+  ASSISTANT_READ_TOOL_NAMES, accountMergePreviewInput, commandToolSpec, findCommandInput, geminiReadTools,
+  listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, reportSchedulePreviewInput, previewProposalInput,
   proposedToolName, rememberedChoicesInput,
 } from '../server/services/assistantToolDefinitions';
 import {
@@ -336,9 +336,9 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 253 as
     assert.equal(acceptsPasswordOnlySession('POST', '/api/v1/commands/apikey.provision'), false);
   });
 
-  test('verifies all 13 assistant-read-tool input schemas and declaration/admission/high-risk gates across all 253 assistant-proposal-tools', () => {
-    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 13);
-    assert.equal(geminiReadTools.length, 13);
+  test('verifies all 15 assistant-read-tool input schemas and declaration/admission/high-risk gates across all 253 assistant-proposal-tools', () => {
+    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 15);
+    assert.equal(geminiReadTools.length, 15);
 
     const readToolSchemaCases: ReadonlyArray<{
       name: (typeof ASSISTANT_READ_TOOL_NAMES)[number];
@@ -359,6 +359,8 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 253 as
       { name: 'lookup_us_sales_tax', schema: lookupUsSalesTaxInput, valid: { customerId: 'c1', date: '2026-01-15' }, invalid: { customerId: 'c1', state: 'NY', address: '123 Main St' } },
       { name: 'find_command', schema: findCommandInput, valid: { words: 'void invoice', limit: 5 }, invalid: { words: '', limit: 99 } },
       { name: 'plan_my_day', schema: planMyDayInput, valid: {}, invalid: { today: '2026-01-01' } },
+      { name: 'account_mergepreview', schema: accountMergePreviewInput, valid: { fromId: 'acc_from', intoId: 'acc_into' }, invalid: { fromId: 'acc_from' } },
+      { name: 'reportschedule_preview', schema: reportSchedulePreviewInput, valid: { report: 'profit-and-loss', frequency: 'monthly' }, invalid: { report: 'nope', frequency: 'monthly' } },
     ];
     assert.deepEqual(readToolSchemaCases.map((c) => c.name).sort(), [...ASSISTANT_READ_TOOL_NAMES].sort());
     for (const tc of readToolSchemaCases) {
@@ -598,7 +600,7 @@ describe(
       }
     });
 
-    test('enforces live sandbox proposal admission, assistant non-commit (401/403), unchanged live books until person accept, and all 13 assistant-read-tools', async () => {
+    test('enforces live sandbox proposal admission, assistant non-commit (401/403), unchanged live books until person accept, and all 15 assistant-read-tools', async () => {
       const sbxCall = async (method: string, path: string, bearer: string, body?: unknown) => {
         const res = await fetch(`${sbxBaseUrl}${path}`, {
           method,
@@ -673,6 +675,8 @@ describe(
         lookup_us_sales_tax: { customerId: foreignCustId },
         find_command: { words: 'create project', limit: 3 },
         plan_my_day: {},
+        account_mergepreview: { fromId: 'acc_from', intoId: 'acc_into' },
+        reportschedule_preview: { report: 'profit-and-loss', frequency: 'monthly' },
       };
 
       for (const tool of ASSISTANT_READ_TOOL_NAMES) {
@@ -684,7 +688,10 @@ describe(
         assert.equal(otherPerson.status, 404);
 
         const okRes = await sbxCall('POST', `/api/v1/sandboxes/${sandboxId}/tools/${tool}`, assistantToken, liveReadPayloads[tool]);
-        const expectedStatus = tool === 'get_record' || tool === 'lookup_us_sales_tax' ? 404 : 200;
+        // get_record/lookup_us_sales_tax resolve a foreign id (404); account_mergepreview enforces the
+        // merge command's CLOSE_ROLES (owner/accountant), so a bookkeeper sandbox gets 403.
+        const expectedStatus = tool === 'get_record' || tool === 'lookup_us_sales_tax' ? 404
+          : tool === 'account_mergepreview' ? 403 : 200;
         assert.equal(okRes.status, expectedStatus, `Read tool ${tool} expected ${expectedStatus}, got ${okRes.status}: ${okRes.text}`);
       }
       assert.equal(await liveCustomersCount(), 0);
