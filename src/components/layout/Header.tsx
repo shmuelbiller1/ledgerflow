@@ -137,7 +137,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         {/* Help & Guide Button */}
         <button
           onClick={() => setActiveTab('help' as unknown as string)}
-          className="p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
+          className="hidden sm:inline-flex p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
           title="Open Help & Operational Guide"
           aria-label="Open Help & Operational Guide"
         >

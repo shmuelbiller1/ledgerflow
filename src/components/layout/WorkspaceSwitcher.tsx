@@ -68,7 +68,7 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
                 onMouseDown={e => { e.preventDefault(); choose(w.id); }} onMouseEnter={() => setActive(i)}
                 className={cn('option-state min-h-11 flex items-center justify-between gap-2 px-2 py-1.5 rounded text-[0.8125rem] cursor-pointer', i === active ? '' : 'text-[var(--text)]', w.current ? 'font-semibold' : '')}>
                 <bdi className="truncate">{w.name}</bdi>
-                <span className="shrink-0 text-xs text-[var(--muted)]">{w.role}{w.currency ? ` · ${w.currency}` : ''}</span>
+                <span className="shrink-0 text-xs text-[var(--muted)]">{w.current && <span className="me-1 font-semibold text-[var(--brass)]">Current ·</span>}{w.role}{w.currency ? ` · ${w.currency}` : ''}</span>
               </li>
             ))}
             {rows.length === 0 && <li className="px-2 py-1.5 text-xs text-[var(--muted)]">No workspace has that name.</li>}

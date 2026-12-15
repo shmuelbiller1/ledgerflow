@@ -29,7 +29,11 @@ function hasExpr(node, name) {
 function quotedValue(attribute) {
   const init = attribute?.initializer;
   if (!init || (!ts.isStringLiteral(init) && !ts.isJsxExpression(init))) return '';
-  return ts.isStringLiteral(init) ? init.text : init.expression?.getText() ?? '';
+  if (ts.isStringLiteral(init)) return init.text;
+  if (!ts.isJsxExpression(init) || !init.expression) return '';
+  return ts.isStringLiteral(init.expression) || ts.isNoSubstitutionTemplateLiteral(init.expression)
+    ? init.expression.text
+    : init.expression.getText();
 }
 function expressionMayNameControl(expression) {
   if (ts.isStringLiteral(expression) || ts.isNoSubstitutionTemplateLiteral(expression)) return expression.text.length > 0;
@@ -135,8 +139,12 @@ const summary = rows.reduce((acc, row) => {
   return acc;
 }, { total: 0, byType: {}, byArea: {}, bySourceGroup: {}, customClickable: 0, nativeFileInputs: 0, selectedStateCandidates: 0, selectedWithoutSharedState: 0, menuExpandedStateCandidates: 0, accessibleNameCandidates: 0, missingStateSemanticsCandidates: 0, documentedExceptions: 0, nodesWithHardcodedColorCandidates: 0, nodesWithVisibilityGates: 0, plainTextAffordanceCandidates: 0, plainTextLinkCandidates: 0 });
 const result = { generatedAt: new Date().toISOString(), scope: 'Static JSX source candidates under src; not rendered instances or proof of behavior/contrast.', summary, controls: rows };
-const jsonPath = process.argv[2] || 'artifacts/frontend-control-inventory.json';
-fs.mkdirSync(path.dirname(path.resolve(jsonPath)), { recursive: true });
+const requestedPath = process.argv[2] || 'artifacts/frontend-control-inventory.json';
+const jsonPath = path.resolve(root, requestedPath);
+if (jsonPath !== root && !jsonPath.startsWith(`${root}${path.sep}`)) {
+  throw new Error('Inventory output must be inside the repository workspace.');
+}
+fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
 fs.writeFileSync(jsonPath, `${JSON.stringify(result, null, 2)}\n`);
 const mdPath = jsonPath.replace(/\.json$/i, '.md');
 const counts = (title, values) => [`## ${title}`, ...Object.entries(values).sort(([a], [b]) => a.localeCompare(b)).map(([key, count]) => `- ${key}: ${count}`), ''];

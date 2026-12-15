@@ -1,12 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 test('frontend control inventory emits stable source-candidate data and readable summary', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'ledgerflow-ui-inventory-'));
+  const dir = mkdtempSync(join(process.cwd(), '.tmp-ledgerflow-ui-inventory-'));
   try {
     const output = join(dir, 'inventory.json');
     const run = spawnSync(process.execPath, ['scripts/frontend-control-inventory.mjs', output], { encoding: 'utf8' });

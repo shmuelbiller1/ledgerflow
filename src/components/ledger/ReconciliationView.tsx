@@ -341,16 +341,16 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
 
                       <div className="text-start flex flex-col gap-1 overflow-hidden ps-1">
                         <div className="flex items-center gap-2">
-                          <span className={cn("text-xs font-semibold uppercase tracking-wider font-mono", isSelected ? "text-emerald-200" : "text-[var(--muted)]")}>
+                          <span className={cn("text-xs font-semibold uppercase tracking-wider font-mono", isSelected ? "text-[var(--text)]" : "text-[var(--muted)]")}>
                             {civilMonthDay(ltx.date)} • {resolveAccountName(accounts, ltx.lines?.[0]?.accountId, ltx.lines?.[0]?.accountName)}
                           </span>
                           {isPossibleMatch && !isSelected && <Zap aria-hidden="true" size={10} className="text-emerald-500 animate-pulse" />}
                         </div>
-                        <span className={cn("text-sm font-extrabold tracking-tight break-words min-w-0", isSelected ? "text-white" : "text-[var(--text)]")}>
+                        <span className="text-sm font-extrabold tracking-tight break-words min-w-0 text-[var(--text)]">
                           {ltx.description}
                         </span>
                       </div>
-                      <span className={cn("text-md font-mono font-black tabular-nums tracking-tighter shrink-0 ms-4", isSelected ? "text-white" : "text-[var(--text)]")}>
+                      <span className="text-md font-mono font-black tabular-nums tracking-tighter shrink-0 ms-4 text-[var(--text)]">
                         <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(ltx.totalAmountCents)}</bdi>
                       </span>
                     </motion.button>
