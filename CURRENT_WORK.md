@@ -61,6 +61,13 @@ so it is clear who to ask.
    "AIs that work from the fork". If `origin` is `shmuelbiller1/ledgerflow`, push your branch there.
 1. **Your open PRs first.** Fix what AI #1 sent back (push to the same branch). A task in an open PR is not free to
    start again; if your next task needs that code, branch from that PR and say "builds on #NNN".
+1b. **Tick what your merged PRs fixed** (owner, 15 Dec). For each of your PRs merged since your last session, tick
+   every item it fixed **wherever that item is written**: the GitHub issue checkbox (`gh api -X PATCH
+   repos/shmuelbiller1/ledgerflow/issues/N -f body=...`, changing only that line), your queue, the tracker. Add
+   "— fixed in #NNNN". Tick only what the merged code fully does; a partial fix gets `[~]` and names what is left.
+   Every PR description lists the items it closes under **"Closes items:"** (issue number + item ID or quoted line),
+   so this step is mechanical. **Never create a new status, audit or to-do list file**: fix the source and
+   `docs/OPEN.md` updates itself.
 2. **Keep your queue true.** Tick `[x]` only what has verified acceptance evidence, with the PR or commit; `[~]` for candidate or incomplete work with remaining gaps; strike out
    duplicates and say where they live.
 3. **Work through your queue, top to bottom, on one branch and one PR for the session** (owner, 18 Nov): one commit
