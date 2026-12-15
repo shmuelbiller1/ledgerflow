@@ -23,6 +23,7 @@ import {
   deriveScopedOperationKey,
   assertSameRequest,
   implicitKeyExpired,
+  replayStoredIdempotencyChain,
   IMPLICIT_REPLAY_WINDOW_MS,
 } from './idempotency';
 import { logSafe, logSafeDetail } from './logSafe';
@@ -551,8 +552,7 @@ export async function runRegisteredCommand(
   // the command fingerprints its input. Commands that do not opt in keep the old behavior: no
   // key, no replay lookup, one execution per request.
   let payloadHash: string | undefined;
-  // ID-01 (Gitar): an implicit key replays only within its retry window — the same content later is a
-  // genuine second event (two identical installments the same day) and executes again
+  // ID-01: implicit keys expire after the retry window so later identical content is a new event.
   let implicitKey = false;
   const implicitOptIn = command.implicitIdempotency === true || command.implicitIdempotencyFor?.(input) === true;
   if (operationId || implicitOptIn) {
@@ -577,37 +577,20 @@ export async function runRegisteredCommand(
       const scopedKey = deriveScopedOperationKey(workspaceId, operationType, operationId);
       const previous = await db.collection('idempotencyKeys').doc(scopedKey).get();
       const record = previous.data();
-      if (!command.idempotencyReplay && record?.status === 'success' && !implicitKeyExpired(record, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined)) {
-        assertSameRequest(record, idempotencyActor, payloadHash);
-        return { ok: true, status: 200, command: command.name, data: record.result, replayed: true };
-      }
-      if (command.idempotencyReplay && record?.status === 'success' && !implicitKeyExpired(record, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined)) {
-        // Resolve a committed effect before prepare-time eligibility checks. For example, the same
-        // part invoice may now exceed the order's remaining balance because that very invoice was
-        // committed, or the final part may have moved the order to converted.
-        const replay = await db.runTransaction(async tx => {
-          let currentKey = scopedKey;
-          let current = await tx.get(db.collection('idempotencyKeys').doc(currentKey));
-          while (current.exists) {
-            const stored = current.data() as { status?: string; result?: unknown; createdAt?: unknown; updatedAt?: unknown; actor?: unknown; payloadHash?: unknown };
-            if (stored.status !== 'success' || implicitKeyExpired(stored, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined)) return undefined;
-            assertSameRequest(stored, idempotencyActor, payloadHash);
-            const result = stored.result;
-            if (await command.idempotencyReplay!(initialContext, tx, input, result)) return result;
-            const nextKey = command.idempotencyReplacementKey?.(currentKey, input, result);
-            if (!nextKey || nextKey === currentKey) return undefined;
-            currentKey = nextKey;
-            current = await tx.get(db.collection('idempotencyKeys').doc(currentKey));
-          }
-          return undefined;
-        });
+      if (record?.status === 'success' && !implicitKeyExpired(record, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined)) {
+        if (!command.idempotencyReplay) {
+          assertSameRequest(record, idempotencyActor, payloadHash);
+          return { ok: true, status: 200, command: command.name, data: record.result, replayed: true };
+        }
+        const replay = await replayStoredIdempotencyChain(db, scopedKey, idempotencyActor, payloadHash, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined,
+          (tx, result) => command.idempotencyReplay!(initialContext, tx, input, result),
+          (key, result) => command.idempotencyReplacementKey?.(key, input, result));
         if (replay !== undefined) return { ok: true, status: 200, command: command.name, data: replay, replayed: true };
       }
     } catch (error) {
       return errorOutcome(error, command.name);
     }
   }
-
   const baseContext = { ...initialContext, ...(date ? { effectiveDate: date } : {}) };
   if (date) {
     const lock = postingLock(date, workspace, user.uid);
@@ -620,7 +603,6 @@ export async function runRegisteredCommand(
       return errorOutcome(error, command.name);
     }
   }
-
   const afterCommitCallbacks: CommandAfterCommit[] = [];
   let prepared: unknown;
   if (command.prepare) {

@@ -270,13 +270,8 @@ const commandError = (message: string, status: number, code: string): never => {
   throw Object.assign(new HttpError(message, status), { code });
 };
 
-// #1333 P0.4 — one atomic conversion for both call paths the screen had. The screen used to write the draft
-// invoice and then the quote's stage as two separate requests: a failure between them left a live invoice on
-// a quote still offered for conversion, and the next click (or a second screen) made a second invoice. This
-// command takes the invoice the screen built — the whole quote's conversion, or one part of an accepted order
-// — and moves the quote's stage in the same serializable transaction, and the handler re-reads the quote (and
-// the order's progress) inside that transaction, so a repeat or a race finds the invoice that exists instead
-// of creating another one.
+// #1333 P0.4: atomically create the quote/order invoice and move its stage. Re-read order progress in
+// the same transaction so retries and races replay instead of leaving a live invoice on an open quote.
 export const estimateConvertInput = invoiceCreateInput.extend({
   // Preserve unknown invoice keys so the conversion allowlist can refuse fields added by new callers/schema versions.
   invoice: invoiceCreateInput.shape.invoice.passthrough(),

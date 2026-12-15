@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import { getDb } from '../db/firestore';
-import type { Transaction as FirestoreTransaction } from '../db/firestore';
+import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 export interface IdempotencyRecord {
@@ -98,6 +98,34 @@ export function implicitKeyExpired(record: { createdAt?: unknown; updatedAt?: un
   if (!windowMs || !record) return false;
   const at = new Date(String(record.updatedAt || record.createdAt || '')).getTime();
   return Number.isFinite(at) && now - at >= windowMs;
+}
+
+/** Replay stored successes before prepare-time checks, following replacement keys read-only. */
+export async function replayStoredIdempotencyChain(
+  db: Firestore,
+  scopedKey: string,
+  actor: string,
+  payloadHash: string | undefined,
+  replayWindowMs: number | undefined,
+  shouldReplay: (tx: FirestoreTransaction, result: unknown) => boolean | Promise<boolean>,
+  replacementKey?: (key: string, result: unknown) => string | undefined,
+): Promise<unknown | undefined> {
+  return db.runTransaction(async tx => {
+    let key = scopedKey;
+    let snapshot = await tx.get(db.collection('idempotencyKeys').doc(key));
+    while (snapshot.exists) {
+      const stored = snapshot.data() as IdempotencyRecord;
+      if (stored.status !== 'success' || implicitKeyExpired(stored, replayWindowMs)) return undefined;
+      assertSameRequest(stored, actor, payloadHash);
+      const result = stored.result;
+      if (await shouldReplay(tx, result)) return result;
+      const nextKey = replacementKey?.(key, result);
+      if (!nextKey || nextKey === key) return undefined;
+      key = nextKey;
+      snapshot = await tx.get(db.collection('idempotencyKeys').doc(key));
+    }
+    return undefined;
+  });
 }
 
 export async function executeIdempotent<T>(
