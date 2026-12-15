@@ -91,7 +91,9 @@ export async function recordSubscriptionUpdated(db: Firestore, eventId: string, 
         ...(periodEnd ? { currentPeriodEnd: periodEnd } : {}),
         ...(sub.status === 'active' || sub.status === 'trialing' ? { paymentStatus: 'active' } : {}),
         ...(sub.status === 'past_due' || sub.status === 'unpaid' ? { paymentStatus: 'past_due' } : {}),
-        ...(known ? { plan: known } : {}),
+        // `plan` is the effective meter; `subscriptionPlan` is the Stripe-side fact (never
+        // written by grants), so entitlements can always tell the two apart (#1335 review).
+        ...(known ? { plan: known, subscriptionPlan: known } : {}),
       }, { merge: true });
     }
     t.set(eventRef, {
@@ -145,7 +147,8 @@ export async function recordSubscriptionRenewed(db: Firestore, eventId: string, 
       t.set(ws.ref, {
         ...(added > 0 ? { computeCreditBalance: FieldValue.increment(added) } : {}),
         paymentStatus: 'active',
-        ...(paidPlan ? { plan: paidPlan } : {}),
+        // Stripe fact stored twice on purpose: `plan` is the meter, `subscriptionPlan` the source.
+        ...(paidPlan ? { plan: paidPlan, subscriptionPlan: paidPlan } : {}),
         lastRenewedAt: new Date().toISOString(),
       }, { merge: true });
     }

@@ -101,5 +101,7 @@ export const KEPT_AFTER_WORKSPACE_PURGE: Record<string, string> = {
   workspaceGroups: 'a person\'s own groups of workspaces (DA-01), not workspace data; a purged workspace drops out of sight because nobody can open it, and the groups go with the account',
   stripeProcessedEvents: 'payment webhook de-duplication across all workspaces',
   external_api_cache: 'shared cache of public data (exchange rates)',
+  platformGrants:
+    'platform access grants belong to a person, not a workspace (#1335 A5); a purged workspace simply drops out of the grant scope and its mirror fields go with the workspace row',
 };
 

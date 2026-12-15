@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import { changedRuleFields } from '../hooks/useAutoRules';
+import { applyRuleAction } from '../lib/rulesEngine';
+import type { AutoRule } from '../types';
 import { makeTransaction } from './fixtures';
 
 function files(dir: string): string[] {
@@ -24,6 +26,14 @@ describe('Saving automation rules', () => {
     const after = { ...before, description: '[IT] AWS invoice', tags: ['cloud', 'it'] };
     assert.deepEqual(changedRuleFields(before, after), { description: '[IT] AWS invoice', tags: ['cloud', 'it'] });
     assert.deepEqual(changedRuleFields(before, { ...before }), {});
+  });
+
+  test('rule notes use the supported field and the diff cannot send source metadata', () => {
+    const before = makeTransaction({ notes: 'Old note', metadata: { invoiceId: 'inv-1', notes: 'Legacy note' } });
+    const rule = { id: 'notes', name: 'Annotate', condition: {}, action: { setNotes: 'Saved rule note', descriptionSuffix: ' [review]' } } as AutoRule;
+    const after = applyRuleAction(rule, before).modifiedTx;
+    assert.deepEqual(changedRuleFields(before, after), { notes: 'Saved rule note', description: `${before.description} [review]` });
+    assert.deepEqual(changedRuleFields(before, { ...before, metadata: { invoiceId: '', isReversal: true } }), {}, 'even unexpected metadata differences cannot reach the batch');
   });
 
   test('rule state changes follow successful persistence commands', () => {

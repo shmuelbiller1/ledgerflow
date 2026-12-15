@@ -1,6 +1,7 @@
 import { useDialog } from '../../hooks/useDialog';
 import { SystemCommandCenterView } from './SystemCommandCenterView';
-import React, { useState, useEffect, useId } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
+import type { DirectoryUserDetail } from '../../server/services/adminDirectoryService';
 
 import { toast } from 'sonner';
 
@@ -23,6 +24,14 @@ function parseGlobalConfig(value: unknown) {
     bypassBilling, customKeyCreditCharge: customKeyCreditCharge as number, customKeyCentsCharge: customKeyCentsCharge as number,
     maxRegistrationLimit: maxRegistrationLimit as number, freeWorkspaceTxCap: freeWorkspaceTxCap as number };
 }
+
+/** B1 directory query: every value maps 1:1 to a GET /api/v1/admin/users query parameter. */
+type UsersQuery = { role: string; status: string; grant: string; plan: string; search: string };
+/**
+ * The unfiltered first page. Module-level so `fetchUsersData`'s default argument reads no
+ * component state — the mount effect can call it with an empty dependency list.
+ */
+const EMPTY_USERS_QUERY: UsersQuery = { role: '', status: '', grant: '', plan: '', search: '' };
 
 /** Provides tenant telemetry, global billing controls, and tab-scoped polling for SystemCommandCenter. */
 function useSystemCommandCenterModel() {
@@ -54,17 +63,39 @@ function useSystemCommandCenterModel() {
   const [showBulkSuccess, setShowBulkSuccess] = useState(false);
   const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(() => setShowBulkSuccess(false), showBulkSuccess);
 
-  // User Management Engine
+  // User Management Engine — B1: the landing owns its directory query (filters, server search,
+  // keyset paging) so the grid shows exactly what GET /api/v1/admin/users returned, plus the
+  // response's counts instead of a hardcoded "first 100" caveat.
   const [usersList, setUsersList] = useState<AdminUser[]>([]);
-  const [, setLoadingUsers] = useState(false);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [usersQuery, setUsersQuery] = useState<UsersQuery>({ role: '', status: '', grant: '', plan: '', search: '' });
+  const [usersNextStartAfter, setUsersNextStartAfter] = useState<string | null>(null);
+  // Whether the operator has loaded BEYOND the first page (review P2): a null cursor after the
+  // final page means the source is exhausted, not that paging never happened — polling must not
+  // treat those the same and replace the accumulated rows with page one.
+  const [usersPaged, setUsersPaged] = useState(false);
+  const [usersCounts, setUsersCounts] = useState<{ profiles: number; orphaned: number } | null>(null);
+  // B2: one person's full directory detail (identity agreement, grants, workspaces, drift).
+  const [userDetail, setUserDetail] = useState<DirectoryUserDetail | null>(null);
+  const [userDetailError, setUserDetailError] = useState('');
+  const [loadingUserDetail, setLoadingUserDetail] = useState(false);
+  /** Monotonic id so a slow detail response can never overwrite a newer selection. */
+  const detailSeq = useRef(0);
+  // Directory query generation (review P2): a filter change supersedes every in-flight page, so a
+  // slow older response may neither overwrite the list/cursor nor append stale rows.
+  const usersFetchSeq = useRef(0);
   const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit'>('workspaces');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [savingUser, setSavingUser] = useState(false);
-  const [userFormState, setUserFormState] = useState({
-    role: 'client',
-    customLimit: 0,
-    computeCreditLimit: 0
-  });
+  // #1335 E15: the editor only carries operations that are actually enforced (role; suspension and
+  // reactivate live in handleSuspendUser/handleReactivateUser). The legacy per-user limit fields
+  // were traced: PUT accepted them but nothing on the server ever read them, so editing them was
+  // theatre and the presets silently wrote 1e9 or 1. Removed from the UI; the PUT schema still
+  // accepts the fields for API compatibility.
+  const [userFormState, setUserFormState] = useState({ role: 'client' });
+  const [suspendingUid, setSuspendingUid] = useState<string | null>(null);
+  /** Monotonic id so a slow suspend/reactivate response can never apply over a newer action. */
+  const suspendSeq = useRef(0);
 
   const [formState, setFormState] = useState({
     plan: 'sandbox',
@@ -224,11 +255,7 @@ function useSystemCommandCenterModel() {
 
   const startEditingUser = (u: AdminUser) => {
     setEditingUser(u);
-    setUserFormState({
-      role: u.role || 'client',
-      customLimit: u.customLimit || 0,
-      computeCreditLimit: u.computeCreditLimit || 0
-    });
+    setUserFormState({ role: u.role || 'client' });
   };
 
   const handleSaveUser = async (e: React.FormEvent) => {
@@ -236,11 +263,8 @@ function useSystemCommandCenterModel() {
     if (!editingUser) return;
     setSavingUser(true);
     try {
-      const payload = {
-        role: userFormState.role as 'client' | 'admin',
-        customLimit: userFormState.customLimit ? Number(userFormState.customLimit) : null,
-        computeCreditLimit: userFormState.computeCreditLimit ? Number(userFormState.computeCreditLimit) : null
-      };
+      // E15: role only — never silently write (or clear) limit fields nothing enforces.
+      const payload = { role: userFormState.role as 'client' | 'admin' };
 
       const res = await fetchWithAuth(`/api/v1/admin/users/${editingUser.uid}`, {
         method: 'PUT',
@@ -255,13 +279,88 @@ function useSystemCommandCenterModel() {
 
       toast.success('User updated successfully');
 
-      // Re-fetch users instantly
-      await fetchUsersData();
+      // Re-fetch users instantly so the row shows the confirmed after-state.
+      await fetchUsersData(usersQuery);
       setEditingUser(null);
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
       setSavingUser(false);
+    }
+  };
+
+  // #1335 E15: the explicit account operations that replace the old "God Mode"/"Restrict" presets.
+  // Each one confirms first, then reports the server's effective result (sessions revoked, sign-in
+  // blocked) and refreshes the list so the before/after is visible on the row.
+  const handleSuspendUser = async (u: AdminUser): Promise<boolean> => {
+    // The busy guard runs BEFORE the sequence bump (AI #1): a refused request must not mark the
+    // in-flight one stale, or its success would be dropped and the busy state never cleared.
+    if (suspendingUid) return false;
+    const requestId = ++suspendSeq.current;
+    const reason = window.prompt(
+      `Suspend ${u.email || u.uid}? Their sessions are deleted and their sign-in tokens stop working immediately. ` +
+      'Enter a reason (at least 8 characters); books and data are never touched.');
+    if (reason === null) return false;
+    const trimmed = reason.trim();
+    if (trimmed.length < 8) {
+      toast.error('A reason of at least 8 characters is required to suspend an account.');
+      return false;
+    }
+    setSuspendingUid(u.uid);
+    try {
+      const res = await fetchWithAuth(`/api/v1/admin/users/${u.uid}/suspend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: trimmed })
+      });
+      const data = await res.json();
+      if (!res.ok || !data || data.status !== 'success') {
+        throw new Error(data?.message || `Suspension returned HTTP ${res.status}.`);
+      }
+      // A newer suspend/reactivate started while this one was in flight: drop the stale tail.
+      if (requestId !== suspendSeq.current) return false;
+      const result = data.data || {};
+      toast.success(
+        `Suspended — sessions ${result.sessionsRevoked ? 'revoked' : 'revocation FAILED'}, ` +
+        `sign-in ${result.authBanned ? 'blocked' : 'ban FAILED'} ` +
+        `(accountStatus: ${result.accountStatus || 'suspended'}, enforcement: ${result.enforcement || 'complete'})`);
+      await fetchUsersData(usersQuery);
+      if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
+      return true;
+    } catch (err) {
+      toast.error(errorMessage(err));
+      return false;
+    } finally {
+      if (requestId === suspendSeq.current) setSuspendingUid(null);
+    }
+  };
+
+  const handleReactivateUser = async (u: AdminUser): Promise<boolean> => {
+    if (suspendingUid) return false;
+    const requestId = ++suspendSeq.current;
+    if (!window.confirm(`Reactivate ${u.email || u.uid}? Their account can sign in again; grants and roles are unchanged.`)) return false;
+    setSuspendingUid(u.uid);
+    try {
+      const res = await fetchWithAuth(`/api/v1/admin/users/${u.uid}/reactivate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      const data = await res.json();
+      if (!res.ok || !data || data.status !== 'success') {
+        throw new Error(data?.message || `Reactivation returned HTTP ${res.status}.`);
+      }
+      if (requestId !== suspendSeq.current) return false;
+      const result = data.data || {};
+      toast.success(`Reactivated — accountStatus: ${result.accountStatus || 'active'}, enforcement: ${result.enforcement || 'complete'}`);
+      await fetchUsersData(usersQuery);
+      if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
+      return true;
+    } catch (err) {
+      toast.error(errorMessage(err));
+      return false;
+    } finally {
+      if (requestId === suspendSeq.current) setSuspendingUid(null);
     }
   };
 
@@ -315,22 +414,91 @@ function useSystemCommandCenterModel() {
       }
     };
 
-    const fetchUsersData = async () => {
-      setLoadingUsers(true);
+    const fetchUsersData = async (query: UsersQuery = EMPTY_USERS_QUERY, opts: { startAfter?: string; append?: boolean } = {}) => {
+      const append = opts.append === true;
+      // Every call supersedes the ones before it (review P2): only the newest generation may
+      // touch the list, the cursor or the error state — a slow unfiltered response must not
+      // overwrite a completed filtered query, and an old load-more must not append stale rows.
+      const generation = ++usersFetchSeq.current;
+      if (!append) setLoadingUsers(true);
       try {
-        const res = await fetchWithAuth('/api/v1/admin/users');
+        // No params until a filter is set: the server's default page is the landing's first page.
+        const params = new URLSearchParams();
+        if (query.role) params.set('role', query.role);
+        if (query.status) params.set('status', query.status);
+        if (query.grant === 'tester' || query.grant === 'complimentary') params.set('kind', query.grant);
+        else if (query.grant) params.set('grant', query.grant);
+        if (query.plan) params.set('plan', query.plan);
+        if (query.search) params.set('search', query.search);
+        if (opts.startAfter) params.set('startAfter', opts.startAfter);
+        const qs = params.toString();
+        const res = await fetchWithAuth(`/api/v1/admin/users${qs ? `?${qs}` : ''}`);
         if (!res.ok) throw new Error(`Admin users returned HTTP ${res.status}.`);
         const data: unknown = await res.json();
         if (!data || typeof data !== 'object' || !('status' in data) || data.status !== 'success' ||
             !('users' in data) || !Array.isArray(data.users)) throw new Error('The admin users response was not readable.');
-        setUsersList(data.users as AdminUser[]);
+        const payload = data as { users: AdminUser[]; orphaned?: AdminUser[]; counts?: { profiles: number; orphaned: number }; nextStartAfter?: string };
+        if (generation !== usersFetchSeq.current) return; // superseded while in flight
+        // Orphaned auth identities ride along with the first page (the server only returns them
+        // there), already labelled with their explicit state — never silently omitted (E1).
+        const rows = [...payload.users, ...(Array.isArray(payload.orphaned) ? payload.orphaned : [])];
+        setUsersList(prev => (append ? [...prev, ...rows] : rows));
+        setUsersNextStartAfter(payload.nextStartAfter ?? null);
+        setUsersCounts(payload.counts ?? null);
         setUsersError('');
       } catch (error) {
-        setUsersList([]);
+        if (generation !== usersFetchSeq.current) return; // superseded while in flight
+        if (!append) {
+          setUsersList([]);
+          setUsersNextStartAfter(null);
+          setUsersCounts(null);
+        }
         setUsersError(errorMessage(error));
       } finally {
-        setLoadingUsers(false);
+        if (generation === usersFetchSeq.current && !append) setLoadingUsers(false);
       }
+    };
+
+    /** B1: apply a filter/search change — always a fresh first page, never a stale merge. */
+    const setUsersFilter = (patch: Partial<UsersQuery>) => {
+      const next: UsersQuery = { ...usersQuery, ...patch };
+      setUsersQuery(next);
+      setUsersPaged(false); // a new query starts back at the un-paged view
+      void fetchUsersData(next);
+    };
+
+    /** B1: keyset "load more" — appends the next directory page for the current query. */
+    const loadMoreUsers = () => {
+      if (!usersNextStartAfter) return;
+      setUsersPaged(true);
+      void fetchUsersData(usersQuery, { startAfter: usersNextStartAfter, append: true });
+    };
+
+    /** B2: open one person's canonical detail — identity, grants, workspaces and drift. */
+    const openUserDetail = async (uid: string) => {
+      const requestId = ++detailSeq.current;
+      setLoadingUserDetail(true);
+      setUserDetailError('');
+      try {
+        const res = await fetchWithAuth(`/api/v1/admin/users/${uid}`);
+        if (!res.ok) throw new Error(`Directory detail returned HTTP ${res.status}.`);
+        const data: unknown = await res.json();
+        if (!data || typeof data !== 'object' || (data as { status?: string }).status !== 'success' ||
+            !('data' in data)) throw new Error('The directory detail response was not readable.');
+        // A newer selection started while this one was in flight: drop the stale tail.
+        if (requestId !== detailSeq.current) return;
+        setUserDetail((data as { data: DirectoryUserDetail }).data);
+      } catch (err) {
+        if (requestId === detailSeq.current) setUserDetailError(errorMessage(err));
+      } finally {
+        if (requestId === detailSeq.current) setLoadingUserDetail(false);
+      }
+    };
+
+    const closeUserDetail = () => {
+      detailSeq.current += 1;
+      setUserDetail(null);
+      setUserDetailError('');
     };
 
     const fetchGlobalConfig = async () => {
@@ -364,7 +532,12 @@ function useSystemCommandCenterModel() {
   useVisibilityPolling(fetchTelemetry, 15_000, {
     enabled: activeMainTab === 'workspaces' || activeMainTab === 'audit',
   });
-  useVisibilityPolling(fetchUsersData, 15_000, {
+  useVisibilityPolling(() => {
+    // While the operator has paged past the first page, an auto-refresh would collapse their
+    // place in the directory back to page one (review P2): a null cursor after the LAST page must
+    // not re-enable polling — only the never-paged first-page view refreshes in place.
+    if (!usersNextStartAfter && !usersPaged) void fetchUsersData(usersQuery);
+  }, 15_000, {
     enabled: activeMainTab === 'users',
   });
 
@@ -374,7 +547,7 @@ function useSystemCommandCenterModel() {
 
   useAuthStore(s => s.isAdmin);
 
-  return { overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors };
+  return { overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers, userDetail, userDetailError, loadingUserDetail, openUserDetail, closeUserDetail };
 }
 
 export type SystemCommandCenterModel = ReturnType<typeof useSystemCommandCenterModel>;

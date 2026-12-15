@@ -513,7 +513,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['stripeProcessedEvents','idempotencyKeys','external_api_cache','jobRuns',
-                           'emailEvents','numberingSeries','members','banks','admins'] loop
+                           'emailEvents','numberingSeries','members','banks','admins','platformGrants'] loop
     perform set_config('request.jwt.claims', '', true);
     execute format('insert into public.%I (id, data) values (%L, %L::jsonb)', t, 'srv-' || t, '{"workspaceId":"ws1","uid":"u-owner"}');
     if pg_temp.count_rows('u-owner', format('select count(*) from public.%I', t)) <> 0 then
@@ -535,7 +535,9 @@ select pg_temp.expect_denied('owner cannot insert loginAudits from browser', 'u-
 select pg_temp.expect_denied('owner cannot delete loginAudits from browser', 'u-owner',
   $$delete from "loginAudits" where id = 'la-owner'$$);
 
--- Platform admin comes from app_metadata (set by the server), never from an email address.
+-- Platform admin comes from the CURRENT directory (the admin index the server writes, or the
+-- profile role) — never from an email address, and never from the admin bit of an already-issued
+-- JWT: a demotion drops the index while old tokens keep their claims (#1335 review P1).
 do $$
 declare n bigint;
 begin
@@ -546,12 +548,30 @@ begin
   execute 'reset role';
   if n <> 0 then raise exception 'FAIL an admin-looking email reads other workspaces'; end if;
 
+  -- server context for the directory write (the browser guard keys off lf_is_client)
+  perform set_config('request.jwt.claims', '', true);
+  -- AI#1 regression (separate from the suspension tests): an admin JWT ISSUED BEFORE the
+  -- demotion — claims still carry app_metadata.admin — must lose the cross-workspace bypass
+  -- the moment the directory drops the index, because lf_is_platform_admin reads current
+  -- directory state (20261211030000), never the token.
+  insert into admins(id, data) values ('u-admin', '{"isAdmin":true}'::jsonb)
+    on conflict (id) do update set data = excluded.data;
   perform set_config('request.jwt.claims',
     json_build_object('role', 'authenticated', 'sub', 'u-admin', 'app_metadata', json_build_object('admin', true))::text, true);
   execute 'set local role authenticated';
   select count(*) into n from workspaces where id = 'ws1';
   execute 'reset role';
   if n <> 1 then raise exception 'FAIL a platform admin cannot read workspaces'; end if;
+
+  -- demotion: the directory drops the index, the signed-in token's claims stay admin
+  perform set_config('request.jwt.claims', '', true);
+  delete from admins where id = 'u-admin';
+  perform set_config('request.jwt.claims',
+    json_build_object('role', 'authenticated', 'sub', 'u-admin', 'app_metadata', json_build_object('admin', true))::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from workspaces where id = 'ws1';
+  execute 'reset role';
+  if n <> 0 then raise exception 'FAIL a demoted admin kept the bypass on an old token'; end if;
 end $$;
 
 -- Profiles and balances the browser may not change
@@ -1243,7 +1263,7 @@ begin
   foreach t in array array[
     'admins', 'apiKeys', 'banks', 'billingLedgerTraces', 'customTemplates', 'deepAuditJobs', 'deletedProjects',
     'emailEvents', 'errorLogs', 'external_api_cache', 'idempotencyKeys', 'invites', 'jobRuns', 'learnedDeltas',
-    'loginAudits', 'members', 'notifications', 'presence', 'rateLimitEntries', 'recoveryCodes', 'sbx_future_private',
+    'loginAudits', 'members', 'notifications', 'platformGrants', 'presence', 'rateLimitEntries', 'recoveryCodes', 'sbx_future_private',
     'stripeProcessedEvents', 'supportMessages', 'supportTickets', 'users', 'workspaceGroups', 'workspaceShards'
   ] loop
     if has_any_column_privilege('lf_sandbox', format('public.%I', t), 'SELECT') then

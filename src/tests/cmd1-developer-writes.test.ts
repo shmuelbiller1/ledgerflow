@@ -10,7 +10,7 @@ import type { ServerContext } from '../server/http/serverKit';
 const url = process.env.LF_TEST_DATABASE_URL;
 describe('Developer API compatibility (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
   const ws = `ws_dev_${crypto.randomBytes(4).toString('hex')}`;
-  const owner = `${ws}_owner`;
+  const owner = crypto.randomUUID();
   const keyId = `lf_id_${ws}_test`;
   const seed = crypto.randomBytes(32).toString('hex');
   let db: Firestore;

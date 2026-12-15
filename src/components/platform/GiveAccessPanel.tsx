@@ -40,6 +40,13 @@ export function GiveAccessPanel() {
   const latestGrantRequest = useRef(0);
   const latestRevokeRequest = useRef(0);
   const latestAdminListSeq = useRef(0);
+  // Stable operation identity for the grant submission (review P2): kept across retries of the
+  // same submission so a lost response replays the committed grant; a fresh id after each success
+  // so genuinely separate grants stay separate — and a fresh id whenever the payload CHANGES,
+  // because replaying the retained id with a different grant would be answered with a 409 that
+  // never clears (the ref only reset on success, leaving the form stuck until remount).
+  const grantOperationId = useRef('');
+  const grantOpPayload = useRef('');
   const mountedRef = useRef(true);
   const actionPending = busy || removingEmail !== null;
 
@@ -87,16 +94,26 @@ export function GiveAccessPanel() {
     e.preventDefault();
     if (busy || removingEmail !== null) return;
     const requestId = ++latestGrantRequest.current;
+    // The retained id belongs to ONE payload: an unchanged retry reuses it (idempotent replay),
+    // a changed email/level/admin flag is a genuinely different operation (review P2).
+    const payloadKey = JSON.stringify({ email: email.trim().toLowerCase(), level, makeAdmin });
+    if (!grantOperationId.current || grantOpPayload.current !== payloadKey) {
+      grantOperationId.current = crypto.randomUUID();
+      grantOpPayload.current = payloadKey;
+    }
+    const operationId = grantOperationId.current;
     setBusy(true); setDone(null);
     try {
       const res = await fetchWithAuth('/api/v1/admin/give-access', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, level, makeAdmin }),
+        body: JSON.stringify({ email, level, makeAdmin, operationId }),
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== latestGrantRequest.current) return;
       if (!res.ok) throw new Error(data?.message || 'Access could not be given');
+      grantOperationId.current = '';
+      grantOpPayload.current = '';
       const names = (data.workspaces as { name: string }[]).map(w => w.name);
       setDone(
         names.length
@@ -131,6 +148,9 @@ export function GiveAccessPanel() {
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== latestRevokeRequest.current) return;
       if (!res.ok) throw new Error(data?.message || 'Admin rights could not be removed');
+      // res.ok alone is not enough (review P1): the server reports an admin change that did not
+      // commit as an error, and a success toast must never claim rights were removed otherwise.
+      if (data?.removedAdmin !== true) throw new Error(data?.adminError || 'Admin rights could not be removed');
       setDone(`Removed platform admin rights from ${trimmed}.`);
       toast.success('Platform admin removed');
       await loadAdmins();

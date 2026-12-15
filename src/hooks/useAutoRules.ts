@@ -24,7 +24,7 @@ import { commandErrorMessage, runCommand as sendRequest, writeWasAccepted, Serve
  */
 
 /** Fields of a transaction a rule may change (rulesEngine applyRuleAction), sent when they differ. */
-const RULE_FIELDS = ['lines', 'description', 'status', 'tags', 'metadata', 'classId', 'locationId', 'projectId', 'dimensions', 'category'] as const;
+const RULE_FIELDS = ['lines', 'description', 'status', 'tags', 'notes', 'classId', 'locationId', 'projectId', 'dimensions', 'category'] as const;
 const RULE_EDITABLE_FIELDS = ['name', 'groupName', 'groupIsActive', 'condition', 'action', 'confidence', 'isHardened', 'priority', 'isActive', 'stopProcessingOnMatch'] as const satisfies readonly (keyof AutoRule)[];
 
 function commandRuleData(rule: AutoRule): Record<string, unknown> {

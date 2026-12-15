@@ -84,6 +84,7 @@ const PINNED_AUDIT_HS256_CALLERS = [
  * from `liveApiServer.ts` / `secHarness.ts` (automatically migrated once those 2 helpers switch to JWKS).
  */
 const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
+  'src/tests/acc6-admin-directory.test.ts',
   'src/tests/ai4-review-concurrency.test.ts',
   'src/tests/aup01-branding-profiles.test.ts',
   'src/tests/aup10-14-api-reads.test.ts',

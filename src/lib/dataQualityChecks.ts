@@ -12,7 +12,7 @@ import type { RecordRef } from './recordLinks';
 import { isBundle } from './itemBundles';
 import { missingLabels, requiredLabelRules, type MissingLabel } from './requiredLabels';
 import { allocationThresholdCents } from './tax/ilAllocation';
-import { threshold1099Cents } from './tax/us1099Preview';
+import { threshold1099Row } from './tax/us1099Thresholds';
 import { isPostable, lineAmount } from './txFilters';
 import { maskRecordedTaxId } from './vendorTaxRecords';
 import { convertMinorUnits } from './currencyMinorUnits';
@@ -191,6 +191,18 @@ export function missingRequiredLabelEntries(input: {
   return rows.sort((a, b) => b.date.localeCompare(a.date) || a.transactionId.localeCompare(b.transactionId));
 }
 
+/** A missing reference pauses only the threshold-dependent test, never the remaining checks. */
+export function filingDetailsSkippedChecks(taxYear: number, homeCurrency: string): SkippedCheckRow[] {
+  const reasons: string[] = [];
+  if (!threshold1099Row('1099-NEC', taxYear)) {
+    reasons.push(`The ${taxYear} IRS 1099 threshold is not recorded yet, so threshold-based 1099 filing checks are paused.`);
+  }
+  if (!homeCurrency) {
+    reasons.push('The workspace names no currency, and the 1099 threshold is a US dollar amount, so the threshold-based check could not run.');
+  }
+  return reasons.length ? [{ check: '1099 filing details', reason: reasons.join(' ') }] : [];
+}
+
 /** A-196: customers and vendors missing tax IDs or addresses required by active tax/information filings. */
 export function contactsMissingFilingDetails(input: {
   customers?: DataQualityInput['customers'];
@@ -207,8 +219,7 @@ export function contactsMissingFilingDetails(input: {
   const yearPrefix = `${year}-`;
   const homeCurrency = input.homeCurrency.toUpperCase();
   const wsCountry = (input.workspaceCountry || '').toUpperCase();
-  const clampedYear = Math.max(2020, Math.min(2099, Number.isInteger(year) ? year : 2026));
-  const threshold1099 = threshold1099Cents(clampedYear, '1099-NEC', '1a');
+  const threshold1099 = threshold1099Row('1099-NEC', year)?.thresholdCents;
 
   const paymentsByVendor = new Map<string, { paidHomeCents: number; count: number; withheldCents: number }>();
   for (const p of input.payments || []) {
@@ -297,7 +308,7 @@ export function contactsMissingFilingDetails(input: {
     const reasons: string[] = [];
     if (marked1099 && ((pay?.paidHomeCents || 0) > 0 || (bill?.count || 0) > 0)) {
       reasons.push(`Marked 1099 vendor with ${year} activity`);
-    } else if (!isForeign && (wsCountry === 'US' || homeCurrency === 'USD' || country === 'US') && (pay?.paidHomeCents || 0) >= threshold1099) {
+    } else if (threshold1099 !== undefined && !isForeign && (wsCountry === 'US' || homeCurrency === 'USD' || country === 'US') && (pay?.paidHomeCents || 0) >= threshold1099) {
       reasons.push(`Paid at or above the ${year} US 1099 threshold`);
     }
     if ((pay?.withheldCents || 0) > 0 || (bill?.withheldCents || 0) > 0) {
@@ -451,9 +462,7 @@ export function evaluateDataQuality(input: DataQualityInput): DataQualityReport 
       workspaceCountry: input.workspaceCountry,
     }),
     missingItemPricing: itemsMissingPricing(input.inventory || []),
-    skippedChecks: homeCurrency
-      ? []
-      : [{ check: '1099 filing details', reason: 'The workspace names no currency, and the $600 threshold is a US dollar amount, so this check could not run.' }],
+    skippedChecks: filingDetailsSkippedChecks(taxYear, homeCurrency),
   };
 }
 
