@@ -262,26 +262,56 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
   if (input.db.sandboxId) throw new Error('handleInboundProviderWebhook requires the live database');
   const providerRaw = input.provider.trim().toLowerCase();
   const connectionId = input.connectionId.trim();
-  if (!isSupportedWebhookProvider(providerRaw) || !connectionId) return INVALID_CONN;
-
-  const rawConn = (await input.db.collection('integrationConnections').doc(connectionId).get()).data() as IntegrationConnectionRecord | undefined;
-  if (!rawConn || rawConn.provider !== providerRaw || rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) {
-    return INVALID_CONN;
-  }
-
-  let connection: PublicIntegrationConnection;
-  let secret: string | undefined;
-  try {
-    const dec = await getIntegrationCredentials(input.db, rawConn.workspaceId, connectionId);
-    connection = dec.connection;
-    secret = dec.credentials.webhookSecret;
-  } catch {
-    return INVALID_CONN;
-  }
+  if (!isSupportedWebhookProvider(providerRaw)) return INVALID_CONN;
+  // Configured Connect endpoints use only the signed account, never a caller-selected connection.
+  // Existing per-connection endpoints require both a connection ID and its own valid signature.
+  const platformSecret = providerRaw === 'stripe' ? process.env.STRIPE_CONNECT_WEBHOOK_SECRET?.trim() : undefined;
+  if (!platformSecret && !connectionId) return INVALID_CONN;
 
   const nowFn = input.now ?? (() => new Date());
-  if (!secret || !verifyInboundWebhookSignature({ provider: providerRaw, secret, rawBody: input.rawBody, headers: input.headers, now: nowFn() })) {
-    return INVALID_CONN;
+  let connection: PublicIntegrationConnection;
+  let secret: string | undefined;
+  if (platformSecret) {
+    // Authenticate the raw body before using its account ID for any database lookup.
+    secret = platformSecret;
+    if (!secret || !verifyInboundWebhookSignature({ provider: providerRaw, secret, rawBody: input.rawBody, headers: input.headers, now: nowFn() })) {
+      return INVALID_CONN;
+    }
+    let decoded: unknown;
+    try { decoded = JSON.parse(input.rawBody.toString('utf8')) as unknown; }
+    catch { return { httpStatus: 400, body: { error: 'Malformed JSON webhook body' } }; }
+    if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)) {
+      return { httpStatus: 400, body: { error: 'Webhook body must be a JSON object' } };
+    }
+    const account = (decoded as Record<string, unknown>).account;
+    if (typeof account !== 'string' || !account.trim()) return INVALID_CONN;
+    const matches = await input.db.collection('integrationConnections')
+      .where('provider', '==', 'stripe')
+      .where('externalAccountId', '==', account)
+      .limit(2).get();
+    // Ambiguous account mappings must never select an arbitrary workspace.
+    if (matches.docs.length !== 1) return INVALID_CONN;
+    const doc = matches.docs[0];
+    const rawConn = doc.data() as IntegrationConnectionRecord;
+    if (rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) return INVALID_CONN;
+    try {
+      const dec = await getIntegrationCredentials(input.db, rawConn.workspaceId, doc.id);
+      connection = dec.connection;
+      if (connection.provider !== 'stripe' || connection.externalAccountId !== account || connection.status === 'disconnected') return INVALID_CONN;
+    } catch {
+      return INVALID_CONN;
+    }
+  } else {
+    const rawConn = (await input.db.collection('integrationConnections').doc(connectionId).get()).data() as IntegrationConnectionRecord | undefined;
+    if (!rawConn || rawConn.provider !== providerRaw || rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) return INVALID_CONN;
+    try {
+      const dec = await getIntegrationCredentials(input.db, rawConn.workspaceId, connectionId);
+      connection = dec.connection;
+      secret = dec.credentials.webhookSecret;
+    } catch {
+      return INVALID_CONN;
+    }
+    if (!secret || !verifyInboundWebhookSignature({ provider: providerRaw, secret, rawBody: input.rawBody, headers: input.headers, now: nowFn() })) return INVALID_CONN;
   }
 
   let payload: Record<string, unknown>;

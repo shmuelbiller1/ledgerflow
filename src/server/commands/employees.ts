@@ -1,5 +1,6 @@
 import { trimmedText, optionalBool, nonnegativeSafeInteger, optionalTrimmedLabel120, trimmedLabel120, z } from '../../lib/validation';
 
+import { bankProblem } from '../../lib/nacha';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -156,17 +157,58 @@ export const employeeCreateCommand: CommandDefinition<typeof employeeCreateInput
   },
 };
 
+// Sensitive fields that need owner/accountant role and bank validation
+const BANK_FIELDS = ['bankRouting', 'bankAccount', 'bankAccountType'] as const;
+const PAY_FIELDS = ['salaryCents', 'hourlyRateCents'] as const;
+const SENSITIVE_FIELDS = [...BANK_FIELDS, ...PAY_FIELDS];
+
 export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput, EmployeeSaved> = {
   name: 'employee.update', apiKeyScope: 'write:workspaces',
   input: employeeUpdateInput,
   roles: ROLES,
+  async authorizeInput(ctx, input) {
+    // EM1: sensitive fields (bank account, routing, pay rates) need owner or accountant role
+    if (SENSITIVE_FIELDS.some(k => k in input)) {
+      if (ctx.user.usedApiKeyId || ctx.user.developerWorkspaceId || ctx.user.aal !== 'aal2') {
+        throw new HttpError('Sign in with two-factor authentication to change bank details or pay rates.', 403);
+      }
+      if (!['owner', 'accountant'].includes(ctx.role)) {
+        throw new HttpError('Only owners and accountants can change bank details or pay rates; bookkeepers can edit other roster fields.', 403);
+      }
+    }
+  },
   async handler(ctx: CommandContext, tx, input: UpdateInput) {
-    const { ref } = await requireEmployee(ctx, tx as never, input.id);
+    const { ref, row } = await requireEmployee(ctx, tx as never, input.id);
     const { id: _id, ...fields } = input;
     const names = Object.keys(fields);
     if (names.length === 0) return { id: input.id, created: false, fields: [] };
+
+    if (BANK_FIELDS.some(key => key in fields)) {
+      const bankRouting = fields.bankRouting ?? String(row.bankRouting ?? '');
+      const bankAccount = fields.bankAccount ?? String(row.bankAccount ?? '');
+      const bankAccountType = fields.bankAccountType ?? row.bankAccountType as UpdateInput['bankAccountType'];
+      if (bankRouting || bankAccount || fields.bankAccountType) {
+        const problem = bankProblem({ bankRouting, bankAccount, bankAccountType });
+        if (problem) throw new HttpError(problem, 400);
+      }
+    }
+
     tx.update(ref, { ...fields, updatedAt: new Date().toISOString() });
-    return { id: input.id, created: false, fields: names };
+    const mask = (value: unknown) => {
+      const digits = String(value ?? '');
+      if (!digits) return null;
+      return digits.length <= 4 ? '••••' : '••••' + digits.slice(-4);
+    };
+    const changes: Record<string, unknown> = {};
+    for (const key of SENSITIVE_FIELDS) {
+      if (!(key in fields)) continue;
+      const protect = key === 'bankRouting' || key === 'bankAccount';
+      changes[key] = {
+        from: protect ? mask(row[key]) : row[key] ?? null,
+        to: protect ? mask(fields[key]) : fields[key] ?? null,
+      };
+    }
+    return { id: input.id, created: false, fields: names, changes };
   },
   async preview(ctx: CommandContext, input: UpdateInput) {
     const snapshot = await ctx.db.collection('employees').doc(input.id).get();
@@ -179,13 +221,14 @@ export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput
       lines: Object.keys(input).filter(key => key !== 'id').map(key => `Sets ${key}`),
     };
   },
-  audit(_input: UpdateInput, result: EmployeeSaved) {
+  audit(_input: UpdateInput, result: EmployeeSaved & { changes?: Record<string, unknown> }) {
+    const details = { fields: result.fields, ...result.changes };
     return {
       action: 'EMPLOYEE_UPDATED',
       entityType: 'employees',
       entityId: result.id,
       description: result.fields.length ? `Changed ${result.fields.join(', ')} on ${result.id}` : `Saved ${result.id} with no change`,
-      details: { fields: result.fields },
+      details,
     };
   },
   inverse() { return null; },

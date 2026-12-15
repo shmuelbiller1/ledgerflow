@@ -549,6 +549,60 @@
       }
     },
     {
+      "name": "account_mergepreview",
+      "description": "Read-only: what merging two chart accounts would change, counted per table, without changing anything. Use before proposing account.merge; never apply a merge from a preview.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "fromId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "intoId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "fromId",
+          "intoId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "reportschedule_preview",
+      "description": "Read-only: the period, subject and attachments the email a scheduled report would send for its last finished period, without sending or saving it. Use before proposing a report schedule.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "type": "string",
+            "enum": [
+              "profit-and-loss",
+              "balance-sheet",
+              "receivables-aging",
+              "report-pack"
+            ]
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly"
+            ]
+          }
+        },
+        "required": [
+          "report",
+          "frequency"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_account_importarchive",
       "description": "Propose account.importarchive for review; never apply it to the live books. Fill a workspace you own from your signed full-account archive (books, files, Flo memory, templates); do not use it to undo one record.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"archive\":{\"kind\":\"ledgerflow-account-archive\",\"schemaVersion\":1},\"from\":\"ws_old\"}\nINVALID_INPUT: The archive was changed after export, or has no such workspace. Use the unchanged file from \"Download full archive\".\nROLE_REQUIRED: The caller does not own this workspace. Create a workspace, then import into it.",
       "parametersJsonSchema": {

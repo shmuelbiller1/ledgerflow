@@ -166,7 +166,15 @@ async function lookup(q: UsTaxQuery, key: string, deps: UsTaxDeps): Promise<UsTa
 
   // 2. the paid key, within the budget
   if (!deps.apiKey) return freeWhy;
-  if (!(await deps.takePaid())) return { ...freeWhy, message: `${freeWhy.ok ? '' : freeWhy.message} The paid fallback budget is used up or turned off.`.trim() };
+  let paidAvailable: boolean;
+  try {
+    paidAvailable = await deps.takePaid();
+  } catch {
+    // The budget reservation failed before the paid provider request, so this result did not incur
+    // a paid lookup. Return a normal refusal so the caller can release its per-person reservation.
+    return { ok: false, reason: 'failed', message: 'The paid address lookup budget could not be checked.', route: 'free' };
+  }
+  if (!paidAvailable) return { ...freeWhy, message: `${freeWhy.ok ? '' : freeWhy.message} The paid fallback budget is used up or turned off.`.trim() };
   const paid = await ask(deps.apiKey);
   if (paid.status === 200) return settle(paid, 'paid');
   if (paid.status === 401 || paid.status === 403) return { ok: false, reason: 'key-invalid', message: 'The paid address rate key was refused.', route: 'paid' };

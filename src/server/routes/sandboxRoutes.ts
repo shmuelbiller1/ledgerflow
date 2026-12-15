@@ -10,7 +10,9 @@ import { listOpenSandboxes, ownsOpenSandbox } from '../db/pg/sandboxReviewStore'
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { answerCents, calculate, explainNumberInput, getRecord, listRecords, readBooksQuestion, runReportInput, searchRecords } from '../services/sandboxTools';
 import { defaultAssistantTools, draftableCommands, findAssistantCommands } from '../services/assistantCatalog';
-import { ASSISTANT_READ_TOOL_NAMES, findCommandInput, listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
+import { ASSISTANT_READ_TOOL_NAMES, accountMergePreviewInput, findCommandInput, listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, reportSchedulePreviewInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
+import { AccountMergeError, previewAccountMerge } from '../services/accountMergeService';
+import { ScheduledReportError, previewSchedule } from '../services/scheduledReportService';
 import { lookupUsSalesTaxFor } from '../services/usTaxLive';
 import { lookupUsSalesTaxForTool } from '../services/customerTaxAddress';
 import { planMyDay } from '../services/floDayPlan';
@@ -279,6 +281,32 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
         return typeof explanation?.totalCents === 'number'
           ? ok({ question, today, reading, answer: { ...explanation, answerCents: answerCents(explanation.totalCents, reading.sense), sense: reading.sense } })
           : explained;
+      }
+      case 'account_mergepreview': {
+        // FLO-15 read tool: the read-only preview of account.merge (never a draft step). The service
+        // enforces the owner/accountant role and refuses a merge that would touch a closed period, so a
+        // refusal is surfaced as a CommandRefusal instead of a raw service error.
+        const { fromId, intoId } = parse(accountMergePreviewInput, input);
+        try {
+          return ok(await previewAccountMerge(books, { workspaceId, uid: user.uid, email: user.email, fromId, intoId }));
+        } catch (err) {
+          if (err instanceof AccountMergeError) throw new CommandRefusal(err.message, err.status, 'ACCOUNT_MERGE_PREVIEW_REFUSED', err.details);
+          throw err;
+        }
+      }
+      case 'reportschedule_preview': {
+        // FLO-15 read tool: the read-only preview of reportschedule.preview. The schema already restricts
+        // report/frequency to the valid values; the service validates again and refuses a missing workspace.
+        // Only the period, subject and attachment names are returned: the rendered email body is report
+        // content the books tools already expose, and omitting it keeps the tool result bounded.
+        const { report, frequency } = parse(reportSchedulePreviewInput, input);
+        try {
+          const preview = await previewSchedule(books, { workspaceId, report, frequency });
+          return ok({ period: preview.period, subject: preview.subject, attachments: preview.attachments });
+        } catch (err) {
+          if (err instanceof ScheduledReportError) throw new CommandRefusal(err.message, err.status, 'REPORT_SCHEDULE_PREVIEW_REFUSED');
+          throw err;
+        }
       }
       default: throw new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND');
     }

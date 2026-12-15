@@ -13,7 +13,6 @@ import {
   type ExternalLinkEntityType,
 } from './externalLinks';
 import {
-  listSyncExceptions,
   quarantineSyncException,
   resolveSyncException,
   type SyncExceptionReasonCode,
@@ -243,6 +242,52 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
     }),
   });
 
+  const resolveOpenExceptionsForEntity = async (commandName: string, internalId: string): Promise<void> => {
+    let docs: Array<{ id: string; data: () => unknown }>;
+    try {
+      docs = (await params.db.collection('syncExceptions')
+        .where('workspaceId', '==', params.workspaceId)
+        .where('provider', '==', params.provider)
+        .where('connectionId', '==', params.connectionId)
+        .where('entityType', '==', params.entityType)
+        .where('externalId', '==', params.externalId)
+        .where('status', '==', 'open')
+        .get()).docs;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[commandIngestion] failed to find sync exceptions for ${params.entityType} ${params.externalId}: ${msg}`);
+      return;
+    }
+
+    for (const doc of docs) {
+      const exception = doc.data() as SyncExceptionRecord;
+      if (exception.status !== 'open') continue;
+      try {
+        await resolveSyncException(params.db, {
+          workspaceId: params.workspaceId,
+          exceptionId: doc.id,
+          actorUid: params.actorUser.uid,
+          status: 'resolved',
+          resolutionNote: `Ingested via ${commandName} (${internalId})`,
+          expected: {
+            provider: params.provider,
+            connectionId: params.connectionId,
+            entityType: params.entityType,
+            externalId: params.externalId,
+            status: 'open',
+            lastSeenAt: exception.lastSeenAt,
+            occurrences: exception.occurrences,
+          },
+          now: nowFn,
+        });
+      } catch (err) {
+        // A successful import must not be rolled back by this secondary action. A later unchanged replay retries it.
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`[commandIngestion] failed to resolve sync exception ${doc.id}: ${msg}`);
+      }
+    }
+  };
+
   return serializeEntity(params.db, entityKey, nowFn, async () => {
     const existingLink = await resolveInternalIdForExternalEntity(params.db, entityKey);
     const contentHash = params.contentHash ?? fingerprint(params.input);
@@ -250,6 +295,9 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
     if (existingLink) {
       const sameVer = params.externalVersion !== undefined && params.externalVersion !== null && existingLink.externalVersion === params.externalVersion;
       if (sameVer || (existingLink.contentHash !== null && existingLink.contentHash === contentHash)) {
+        // The previous import may have committed while its exception-resolution step failed.
+        // Retry that secondary cleanup on unchanged replays instead of leaving a stale open item forever.
+        await resolveOpenExceptionsForEntity(params.commandName, existingLink.internalId);
         return { status: 'skipped_unchanged', internalId: existingLink.internalId, link: existingLink };
       }
       if (!params.onExistingLink) {
@@ -322,19 +370,8 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
       }),
     );
 
-    const openList = await listSyncExceptions(params.db, params.workspaceId, { status: 'open', connectionId: params.connectionId, limit: 50 });
-    for (const exc of openList) {
-      if (exc.entityType === params.entityType && exc.externalId === params.externalId) {
-        await resolveSyncException(params.db, {
-          workspaceId: params.workspaceId,
-          exceptionId: exc.id,
-          actorUid: params.actorUser.uid,
-          status: 'resolved',
-          resolutionNote: `Ingested via ${target.commandName} (${claimed.link.internalId})`,
-          now: nowFn,
-        });
-      }
-    }
+    // Resolve by full entity scope instead of listing the 50 newest open exceptions on the connection.
+    await resolveOpenExceptionsForEntity(target.commandName, claimed.link.internalId);
 
     return {
       status: claimed.status === 'claimed_new' ? 'imported' : 'updated',
