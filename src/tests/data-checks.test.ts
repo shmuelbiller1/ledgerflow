@@ -16,6 +16,36 @@ const base = (): CheckContext => ({
 const ids = (ctx: CheckContext, checkId: string) => runDataChecks(ctx).filter(f => f.checkId === checkId).map(f => f.record?.id);
 
 describe('Data-health checks', () => {
+  test('TY1: year rollover pauses only the unavailable 1099 threshold and retains other findings', () => {
+    const ctx = { ...base(), transactions: [makeTransaction({ id: 'missing-account', currency: 'USD',
+      lines: [{ accountId: 'gone', amountCents: 100 }, { accountId: 'cash', amountCents: -100 }] })],
+      inventory: [{ id: 'missing-price', itemType: 'service' as const, unitPriceCents: 0 }] };
+    assert.ok(runDataChecks({ ...ctx, today: '2026-12-31' }).every(f => !f.id.includes('1099-threshold')));
+    const covered = runDataChecks({ ...ctx, today: '2027-01-01' });
+    assert.ok(covered.every(f => !f.id.includes('1099-threshold')), 'the published 2027 row is active');
+    for (const year of [2019, 2028, 2030, 2099]) {
+      const findings = runDataChecks({ ...ctx, today: `${year}-01-01` });
+      assert.ok(findings.some(f => f.checkId === 'missing-account'));
+      assert.ok(findings.some(f => f.checkId === 'item-missing-pricing'));
+      const notes = findings.filter(f => f.id.includes('1099-threshold'));
+      assert.equal(notes.length, 1);
+      assert.match(notes[0].description, new RegExp(`${year}.*1099.*threshold.*not recorded.*paused`, 'i'));
+      assert.ok(!findings.some(f => f.id.startsWith('check-error-')), 'a missing reference is not an unexpected exception');
+    }
+  });
+
+  test('TY1: an unexpected check failure is visible, isolated, and does not leak raw error details', () => {
+    const findings = runDataChecks(base(), [
+      { id: 'before', label: 'Before', remedy: '', run: () => [{ id: 'first', checkId: 'before', severity: 'low', title: 'First', description: '' }] },
+      { id: 'broken', label: 'Broken check', remedy: '', run: () => { throw new Error('secret tax ID 123-45-6789'); } },
+      { id: 'after', label: 'After', remedy: '', run: () => [{ id: 'last', checkId: 'after', severity: 'high', title: 'Last', description: '' }] },
+    ]);
+    assert.deepEqual(findings.map(f => f.id), ['last', 'check-error-broken', 'first']);
+    assert.equal(findings[1].checkId, 'broken');
+    assert.match(findings[1].description, /could not finish.*other checks/i);
+    assert.doesNotMatch(JSON.stringify(findings), /123-45-6789/);
+  });
+
   test('a clean workspace has no findings', () => {
     const ctx = base();
     ctx.transactions = [makeTransaction({ currency: 'USD', id: 't1', date: '2026-09-01', lines: [{ accountId: 'cash', amountCents: 500 }, { accountId: 'rev', amountCents: -500 }] })];

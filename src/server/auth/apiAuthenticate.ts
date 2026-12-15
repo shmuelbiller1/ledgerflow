@@ -2,12 +2,13 @@ import express from "express";
 import crypto from "crypto";
 import { getDb, FieldValue } from "../db/firestore";
 import { getShardedCounterValue } from "../services/shardedCounterService";
-import { verifyIdToken } from "./supabaseAuth";
+import { verifyIdToken, authUserBanned } from "./supabaseAuth";
 import { globalAdminConfig, refreshGlobalAdminConfigIfStale } from "../http/serverKit";
 import { apiKeyLimit, apiKeyRateLimiter } from "../middleware/rateLimiters";
 import type { AuthenticatedRequest, AuthUser } from "../http/serverKit";
 import { commandRegistry } from "../commands/defaultRegistry";
 import type { CommandRegistry } from "../commands/registry";
+import { workspaceBillingBypassed } from "../services/platformGrantService";
 
 import { BRAND_NAME } from '../../config/brand';
 
@@ -139,6 +140,32 @@ export const apiAuthenticate = async (req: express.Request, res: express.Respons
          }
       }
 
+      // #1335 review P1: the issuer's suspension policy applies to keys too. A banned auth
+      // account or a suspended profile refuses this credential — session revocation alone never
+      // contained a suspended person's own API key, and the server-side DB operations behind
+      // this path bypass the browser RLS gate entirely. The key's stored uid IS the issuer
+      // identity: a row without a valid uuid cannot be checked against the suspension policy,
+      // so it fails CLOSED (review AI#1: never skip the check on a malformed uid).
+      const issuerUid = typeof docData?.uid === 'string'
+        && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(docData.uid)
+        ? docData.uid : '';
+      if (!issuerUid) {
+        return res.status(401).json({ status: "error", message: "API key corrupt." });
+      }
+      {
+        const profileState = await db.pool.query<{ status: string | null }>(
+          `select data->>'accountStatus' as status from ${db.tableSource('users')} where id = $1`,
+          [issuerUid]);
+        const suspended = await authUserBanned(issuerUid)
+          || profileState.rows[0]?.status === 'suspended';
+        if (suspended) {
+          return res.status(401).json({
+            status: "error",
+            message: "This account has been suspended by the platform team.",
+          });
+        }
+      }
+
       // #941: a person's own account is never managed with a workspace key
       if (isPersonOnlyPath(req.originalUrl || req.url)) {
         return res.status(403).json({ status: "error", message: "Forbidden: account and sign-in actions need the person signed in, not an API key." });
@@ -159,7 +186,8 @@ export const apiAuthenticate = async (req: express.Request, res: express.Respons
       try {
         const wsRef = db.collection("workspaces").doc(workspaceIdPattern);
         const wsData = (await wsRef.get()).data() || {};
-        const bypass = wsData.bypassBilling === true || globalAdminConfig.bypassBilling === true;
+        const bypass = globalAdminConfig.bypassBilling === true
+          || await workspaceBillingBypassed(db, wsData, workspaceIdPattern);
         const baseline = wsData.computeCreditBalance !== undefined ? wsData.computeCreditBalance : 100000;
         const currentCredit = await getShardedCounterValue(db, workspaceIdPattern, 'computeCreditBalance', baseline);
         

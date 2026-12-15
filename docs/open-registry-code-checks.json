@@ -3,1506 +3,1506 @@
     "file": "src/components/assets/MaintenanceLog.tsx",
     "line": 60,
     "snippet": "try { const details = JSON.parse(message) as { error?: string }; message = details.error || message; } catch { /* already plain text */ }",
-    "at": "2026-12-14T16:16:37.819Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/collaboration/TimeTimer.tsx:30 — start": {
     "file": "src/components/collaboration/TimeTimer.tsx",
     "line": 30,
     "snippet": "try { localStorage.setItem(key(workspaceId), JSON.stringify(next)); } catch { /* runs for this visit only */ }",
-    "at": "2026-12-14T16:16:37.819Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/collaboration/TimeTimer.tsx:36 — stop": {
     "file": "src/components/collaboration/TimeTimer.tsx",
     "line": 36,
     "snippet": "try { localStorage.removeItem(key(workspaceId)); } catch { /* nothing kept */ }",
-    "at": "2026-12-14T16:16:37.819Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout": {
     "file": "src/components/dashboard/DashboardWidgets.tsx",
     "line": 111,
     "snippet": "const resetLayout = () => { setLayout(startingLayout(null, workspace?.roleDashboards, role)); try { localStorage.removeItem(preferenceKey); } catch { /* nothing kept to remove */ } };",
-    "at": "2026-12-14T16:16:37.819Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/finance/CreditNotesView.tsx:95 — (anonymous)": {
     "file": "src/components/finance/CreditNotesView.tsx",
     "line": 95,
     "snippet": "if (saving) return;",
-    "at": "2026-12-14T16:16:37.819Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/finance/PettyCashView.tsx:69 — writePreference": {
     "file": "src/components/finance/PettyCashView.tsx",
     "line": 69,
     "snippet": "} catch {",
-    "at": "2026-12-14T16:16:37.819Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/forensics/Vault.tsx:324 — handleInjectTransaction": {
     "file": "src/components/forensics/Vault.tsx",
     "line": 324,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.820Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/hr/DirectDepositDialog.tsx:18 — readCompany": {
     "file": "src/components/hr/DirectDepositDialog.tsx",
     "line": 18,
     "snippet": "} catch { /* nothing kept */ }",
-    "at": "2026-12-14T16:16:37.820Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/hr/DirectDepositDialog.tsx:63 — download": {
     "file": "src/components/hr/DirectDepositDialog.tsx",
     "line": 63,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.820Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate": {
     "file": "src/components/intelligence/AICustomBlueprint.tsx",
     "line": 60,
     "snippet": "} catch (aiError) {",
-    "at": "2026-12-14T16:16:37.820Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize": {
     "file": "src/components/ledger/ReconciliationWizard.tsx",
     "line": 188,
     "snippet": "} catch (err) {",
-    "at": "2026-12-14T16:16:37.823Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/StatementImporter.tsx:335 — saveColumnLayout": {
     "file": "src/components/ledger/StatementImporter.tsx",
     "line": 335,
     "snippet": "} catch {",
-    "at": "2026-12-14T16:16:37.823Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/TransactionGridShared.tsx:56 — handleEvaluateAndSave": {
     "file": "src/components/ledger/TransactionGridShared.tsx",
     "line": 56,
     "snippet": "} catch {",
-    "at": "2026-12-14T16:16:37.823Z"
+    "at": "2026-12-14T22:18:46.368Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus": {
     "file": "src/components/platform/settings/BillingSettings.tsx",
     "line": 27,
     "snippet": "} catch {",
-    "at": "2026-12-14T16:16:37.823Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/platform/ToolsCatalog.tsx:139 — (anonymous)": {
     "file": "src/components/platform/ToolsCatalog.tsx",
     "line": 139,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.823Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/platform/useApiHubModel.ts:94 — loadBillingStatus": {
     "file": "src/components/platform/useApiHubModel.ts",
     "line": 94,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.823Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/purchases/BillModal.tsx:110 — fetchNextNumber": {
     "file": "src/components/purchases/BillModal.tsx",
     "line": 110,
     "snippet": "setBill(prev => ({ ...prev, number }));",
-    "at": "2026-12-14T16:16:37.823Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/purchases/ExpenseClaims.tsx:29 — saveRates": {
     "file": "src/components/purchases/ExpenseClaims.tsx",
     "line": 29,
     "snippet": "localStorage.setItem(RATES_KEY, JSON.stringify({ ...savedRates(), ...(mileage ? { mileageRate: mileage.rate, unit: mileage.unit } : {}), ...(perDiem ? { dailyRate: perDiem.rate } : {}) }));",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber": {
     "file": "src/components/sales/EstimatesView.tsx",
     "line": 169,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/components/sales/InvoiceModal.tsx:156 — fetchNextNumber": {
     "file": "src/components/sales/InvoiceModal.tsx",
     "line": 156,
     "snippet": "// a new invoice gets the next number; an existing one keeps its own",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern": {
     "file": "src/hooks/transactionActions/postingHelpers.ts",
     "line": 121,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/hooks/useCollaborators.ts:79 — updatePresence": {
     "file": "src/hooks/useCollaborators.ts",
     "line": 79,
     "snippet": "} catch (err) {",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/hooks/useEntityOperations.ts:144 — syncEntityBalance": {
     "file": "src/hooks/useEntityOperations.ts",
     "line": 144,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/hooks/useEntityOperations.ts:161 — recordLearnedPattern": {
     "file": "src/hooks/useEntityOperations.ts",
     "line": 161,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/hooks/useLedgerData.ts:426 — (anonymous)": {
     "file": "src/hooks/useLedgerData.ts",
     "line": 426,
     "snippet": "} catch {",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/hooks/useTransactionColumnLayout.ts:18 — persistLayout": {
     "file": "src/hooks/useTransactionColumnLayout.ts",
     "line": 18,
     "snippet": "try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* Kept for this visit when storage is blocked. */ }",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility": {
     "file": "src/hooks/useTransactionColumnLayout.ts",
     "line": 35,
     "snippet": "try { localStorage.setItem(hiddenKey, JSON.stringify([...next])); } catch { /* Kept for this visit. */ }",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/services/strategicEngine.ts:634 — (anonymous)": {
     "file": "src/services/strategicEngine.ts",
     "line": 634,
     "snippet": "} catch {",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/stores/useRecentRecordsStore.ts:29 — remember": {
     "file": "src/stores/useRecentRecordsStore.ts",
     "line": 29,
     "snippet": "try { localStorage.setItem(key, JSON.stringify(records)); } catch { /* Readable for this visit when storage is blocked. */ }",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:166 — loadViewsFromStorage": {
     "file": "src/stores/useSavedViewsStore.ts",
     "line": 166,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:213 — (anonymous)": {
     "file": "src/stores/useSavedViewsStore.ts",
     "line": 213,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:236 — (anonymous)": {
     "file": "src/stores/useSavedViewsStore.ts",
     "line": 236,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.824Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:248 — (anonymous)": {
     "file": "src/stores/useSavedViewsStore.ts",
     "line": 248,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:262 — (anonymous)": {
     "file": "src/stores/useSavedViewsStore.ts",
     "line": 262,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:274 — (anonymous)": {
     "file": "src/stores/useSavedViewsStore.ts",
     "line": 274,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews": {
     "file": "src/stores/useSavedViewsStore.ts",
     "line": 295,
     "snippet": "} catch (e) {",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.369Z"
   },
   "docs/BUG_PATTERNS.md:silent-catch src/stores/useUIStore.ts:460 — setDeveloperMode": {
     "file": "src/stores/useUIStore.ts",
     "line": 460,
     "snippet": "setProMode: (isProMode) => set({ isProMode }),",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:stale-async src/components/assets/ConstructionActions.tsx:64 — placeInService": {
     "file": "src/components/assets/ConstructionActions.tsx",
     "line": 64,
     "snippet": "date, amountCents: cents, ...(note.trim() ? { note: note.trim().slice(0, 120) } : {}),",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 100,
     "snippet": "const handleSaveWorkspaceLimits = async (e: React.FormEvent) => {",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:132 — handleBulkApplyBaseline": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 132,
     "snippet": "const handleBulkApplyBaseline = async () => {",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:234 — handleSaveUser": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 234,
     "snippet": "const handleSaveUser = async (e: React.FormEvent) => {",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:268 — handleSaveGlobalConfig": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 268,
     "snippet": "const handleSaveGlobalConfig = async (e: React.FormEvent) => {",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:299 — fetchTelemetry": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 299,
     "snippet": "const fetchTelemetry = async () => {",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:318 — fetchUsersData": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 318,
     "snippet": "const fetchUsersData = async () => {",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:336 — fetchGlobalConfig": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 336,
     "snippet": "const fetchGlobalConfig = async () => {",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:success-after-call src/components/inventory/Inventory.tsx:218 — recordOpeningStock": {
     "file": "src/components/inventory/Inventory.tsx",
     "line": 218,
     "snippet": "unitCostCents: TruthEngine.parseAmountToCents(formData.get('unitCost') as string, baseCurrency),",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:success-after-call src/components/platform/settings/BlueprintSettings.tsx:130 — handleCloseMonth": {
     "file": "src/components/platform/settings/BlueprintSettings.tsx",
     "line": 130,
     "snippet": "await txActions.handleCloseMonth(selectedLockDate);",
-    "at": "2026-12-14T16:16:37.825Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:success-after-call src/components/platform/settings/SecuritySettings.tsx:223 — handleCloseMonth": {
     "file": "src/components/platform/settings/SecuritySettings.tsx",
     "line": 223,
     "snippet": "await txActions.handleCloseMonth(dateStr);",
-    "at": "2026-12-14T16:16:37.826Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:success-after-call src/hooks/transactionActions/entryActions.ts:607 — recordAudit": {
     "file": "src/hooks/transactionActions/entryActions.ts",
     "line": 607,
     "snippet": "return false;",
-    "at": "2026-12-14T16:16:37.826Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:success-after-call src/hooks/transactionActions/entryActions.ts:694 — recordAudit": {
     "file": "src/hooks/transactionActions/entryActions.ts",
     "line": 694,
     "snippet": "if (data.replacement) toAdd.push(data.replacement);",
-    "at": "2026-12-14T16:16:37.826Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:success-after-call src/hooks/transactionActions/integrityActions.ts:51 — handleBulkRepair": {
     "file": "src/hooks/transactionActions/integrityActions.ts",
     "line": 51,
     "snippet": "await handleBulkRepair(repaired);",
-    "at": "2026-12-14T16:16:37.826Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/assets/ConstructionActions.tsx:34 — addCost": {
     "file": "src/components/assets/ConstructionActions.tsx",
     "line": 34,
     "snippet": "? Boolean(amount.trim() || note.trim() || date !== today)",
-    "at": "2026-12-14T16:16:37.826Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/auth/AcceptInviteView.tsx:63 — handleAcceptInvite": {
     "file": "src/components/auth/AcceptInviteView.tsx",
     "line": 63,
     "snippet": "const handleAcceptInvite = async () => {",
-    "at": "2026-12-14T16:16:37.826Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/banking/Banking.tsx:71 — handleSyncNow": {
     "file": "src/components/banking/Banking.tsx",
     "line": 71,
     "snippet": "const handleSyncNow = async (accountName: string, accountId: string) => {",
-    "at": "2026-12-14T16:16:37.826Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/AccountRegisterView.tsx:157 — handleToggleCleared": {
     "file": "src/components/finance/AccountRegisterView.tsx",
     "line": 157,
     "snippet": "const handleToggleCleared = async (txId: string, currentCleared: boolean) => {",
-    "at": "2026-12-14T16:16:37.826Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/IntercompanyManager.tsx:55 — handlePostIntercompany": {
     "file": "src/components/finance/IntercompanyManager.tsx",
     "line": 55,
     "snippet": "() => {",
-    "at": "2026-12-14T16:16:37.826Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:188 — saveLoan": {
     "file": "src/components/finance/LoansView.tsx",
     "line": 188,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.826Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:229 — recordMoneyArriving": {
     "file": "src/components/finance/LoansView.tsx",
     "line": 229,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.826Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:246 — recordPayment": {
     "file": "src/components/finance/LoansView.tsx",
     "line": 246,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.827Z"
+    "at": "2026-12-14T22:18:46.370Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:177 — recordSpend": {
     "file": "src/components/finance/PettyCashView.tsx",
     "line": 177,
     "snippet": "const recordSpend = async () => {",
-    "at": "2026-12-14T16:16:37.827Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:199 — recordTopUp": {
     "file": "src/components/finance/PettyCashView.tsx",
     "line": 199,
     "snippet": "const recordTopUp = async () => {",
-    "at": "2026-12-14T16:16:37.827Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:221 — recordCount": {
     "file": "src/components/finance/PettyCashView.tsx",
     "line": 221,
     "snippet": "const recordCount = async () => {",
-    "at": "2026-12-14T16:16:37.827Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:107 — handleFileUpload": {
     "file": "src/components/forensics/Vault.tsx",
     "line": 107,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.827Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:199 — handleScanReceipt": {
     "file": "src/components/forensics/Vault.tsx",
     "line": 199,
     "snippet": "const sameBooks = () => useAuthStore.getState().currentWorkspaceId === scanFor;",
-    "at": "2026-12-14T16:16:37.827Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:240 — handleInjectTransaction": {
     "file": "src/components/forensics/Vault.tsx",
     "line": 240,
     "snippet": "return;",
-    "at": "2026-12-14T16:16:37.828Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:337 — handleDelete": {
     "file": "src/components/forensics/Vault.tsx",
     "line": 337,
     "snippet": "// the delete button sits inside the card that opens the document, and the click can still land",
-    "at": "2026-12-14T16:16:37.828Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/hr/DirectDepositDialog.tsx:47 — saveBank": {
     "file": "src/components/hr/DirectDepositDialog.tsx",
     "line": 47,
     "snippet": "const companyIssue = companyProblem(company);",
-    "at": "2026-12-14T16:16:37.828Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/hr/PayrollView.tsx:167 — handleSaveEmployee": {
     "file": "src/components/hr/PayrollView.tsx",
     "line": 167,
     "snippet": "wagesAccountId: nextWages,",
-    "at": "2026-12-14T16:16:37.828Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/hr/PayrollView.tsx:213 — handlePostPayRunToLedger": {
     "file": "src/components/hr/PayrollView.tsx",
     "line": 213,
     "snippet": "let totalTaxWithheldCents = 0;",
-    "at": "2026-12-14T16:16:37.829Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/intelligence/AICustomBlueprint.tsx:44 — handleGenerate": {
     "file": "src/components/intelligence/AICustomBlueprint.tsx",
     "line": 44,
     "snippet": "const handleGenerate = async () => {",
-    "at": "2026-12-14T16:16:37.829Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/intelligence/DiagnosticConsole.tsx:54 — handleCommand": {
     "file": "src/components/intelligence/DiagnosticConsole.tsx",
     "line": 54,
     "snippet": "const handleCommand = async (e: React.FormEvent) => {",
-    "at": "2026-12-14T16:16:37.829Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:129 — handleUpdate": {
     "file": "src/components/inventory/Inventory.tsx",
     "line": 129,
     "snippet": "const data = snapshot.docs.map(d => ({ ...d.data(), id: d.id } as InventoryItem));",
-    "at": "2026-12-14T16:16:37.829Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:166 — recordOpeningStock": {
     "file": "src/components/inventory/Inventory.tsx",
     "line": 166,
     "snippet": "bundleParts: parseBundleParts(formData.get('bundleParts')),",
-    "at": "2026-12-14T16:16:37.829Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:182 — handleAdd": {
     "file": "src/components/inventory/Inventory.tsx",
     "line": 182,
     "snippet": "toast.error('Failed to update item');",
-    "at": "2026-12-14T16:16:37.829Z"
+    "at": "2026-12-14T22:18:46.371Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/AskLoop.tsx:49 — handleResolve": {
     "file": "src/components/ledger/AskLoop.tsx",
     "line": 49,
     "snippet": "const handleResolve = async (txId: string, accountId: string, accountName: string, note?: string) => {",
-    "at": "2026-12-14T16:16:37.829Z"
+    "at": "2026-12-14T22:18:46.372Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:72 — handleUpload": {
     "file": "src/components/ledger/BankFeedImport.tsx",
     "line": 72,
     "snippet": "if (acceptedFiles.length > 0) {",
-    "at": "2026-12-14T16:16:37.829Z"
+    "at": "2026-12-14T22:18:46.372Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:122 — handleAutoMap": {
     "file": "src/components/ledger/BankFeedImport.tsx",
     "line": 122,
     "snippet": "}",
-    "at": "2026-12-14T16:16:37.829Z"
+    "at": "2026-12-14T22:18:46.372Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:134 — saveTemplate": {
     "file": "src/components/ledger/JournalEntryModal.tsx",
     "line": 134,
     "snippet": "setAdjusting(Boolean(template.adjusting));",
-    "at": "2026-12-14T16:16:37.830Z"
+    "at": "2026-12-14T22:18:46.372Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:149 — removeTemplate": {
     "file": "src/components/ledger/JournalEntryModal.tsx",
     "line": 149,
     "snippet": "toast.error(err instanceof Error ? err.message : String(err));",
-    "at": "2026-12-14T16:16:37.830Z"
+    "at": "2026-12-14T22:18:46.372Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:253 — handleSubmit": {
     "file": "src/components/ledger/JournalEntryModal.tsx",
     "line": 253,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.830Z"
+    "at": "2026-12-14T22:18:46.372Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/Ledger.tsx:185 — handleAddAccount": {
     "file": "src/components/ledger/Ledger.tsx",
     "line": 185,
     "snippet": "const accountDirty = Boolean(",
-    "at": "2026-12-14T16:16:37.830Z"
+    "at": "2026-12-14T22:18:46.372Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/ReconciliationWizard.tsx:171 — handleFinalize": {
     "file": "src/components/ledger/ReconciliationWizard.tsx",
     "line": 171,
     "snippet": "const handleFinalize = async () => {",
-    "at": "2026-12-14T16:16:37.830Z"
+    "at": "2026-12-14T22:18:46.372Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:158 — handleFileUpload": {
     "file": "src/components/ledger/StatementImporter.tsx",
     "line": 158,
     "snippet": "const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {",
-    "at": "2026-12-14T16:16:37.830Z"
+    "at": "2026-12-14T22:18:46.372Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:320 — saveColumnLayout": {
     "file": "src/components/ledger/StatementImporter.tsx",
     "line": 320,
     "snippet": "const saveColumnLayout = async (header: string[], used: ColumnMapping) => {",
-    "at": "2026-12-14T16:16:37.830Z"
+    "at": "2026-12-14T22:18:46.372Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:340 — handleParse": {
     "file": "src/components/ledger/StatementImporter.tsx",
     "line": 340,
     "snippet": "const handleParse = async () => {",
-    "at": "2026-12-14T16:16:37.831Z"
+    "at": "2026-12-14T22:18:46.375Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:247 — handleAutoReconcile": {
     "file": "src/components/ledger/useReconciliationModel.ts",
     "line": 247,
     "snippet": "const handleAutoReconcile = async () => {",
-    "at": "2026-12-14T16:16:37.831Z"
+    "at": "2026-12-14T22:18:46.375Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:262 — handleUndoAlignment": {
     "file": "src/components/ledger/useReconciliationModel.ts",
     "line": 262,
     "snippet": "const handleUndoAlignment = async (bankLineId: string, matchedTxId?: string) => {",
-    "at": "2026-12-14T16:16:37.831Z"
+    "at": "2026-12-14T22:18:46.375Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/migration/QBOMigrationWizard.tsx:426 — handleNext": {
     "file": "src/components/migration/QBOMigrationWizard.tsx",
     "line": 426,
     "snippet": "});",
-    "at": "2026-12-14T16:16:37.831Z"
+    "at": "2026-12-14T22:18:46.375Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/planning/BudgetManager.tsx:78 — handleAddBudget": {
     "file": "src/components/planning/BudgetManager.tsx",
     "line": 78,
     "snippet": "// EU-E5: an optional label value on the budget (kept in metadata.label; budgets already allow metadata)",
-    "at": "2026-12-14T16:16:37.831Z"
+    "at": "2026-12-14T22:18:46.375Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/AppearanceSettings.tsx:60 — handleTimezoneChange": {
     "file": "src/components/platform/settings/AppearanceSettings.tsx",
     "line": 60,
     "snippet": "const handleTimezoneChange = async (newZone: string) => {",
-    "at": "2026-12-14T16:16:37.831Z"
+    "at": "2026-12-14T22:18:46.375Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/AppearanceSettings.tsx:82 — handleFiscalStartChange": {
     "file": "src/components/platform/settings/AppearanceSettings.tsx",
     "line": 82,
     "snippet": "const handleFiscalStartChange = async (month: number) => {",
-    "at": "2026-12-14T16:16:37.831Z"
+    "at": "2026-12-14T22:18:46.375Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BackupExportSettings.tsx:206 — handleFileSelect": {
     "file": "src/components/platform/settings/BackupExportSettings.tsx",
     "line": 206,
     "snippet": "const handleFileSelect = async (event: ChangeEvent<HTMLInputElement>) => {",
-    "at": "2026-12-14T16:16:37.831Z"
+    "at": "2026-12-14T22:18:46.375Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BillingSettings.tsx:71 — handleCheckout": {
     "file": "src/components/platform/settings/BillingSettings.tsx",
     "line": 71,
     "snippet": "const handleCheckout = async (plan: string) => {",
-    "at": "2026-12-14T16:16:37.831Z"
+    "at": "2026-12-14T22:18:46.375Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BillingSettings.tsx:91 — handleOpenPortal": {
     "file": "src/components/platform/settings/BillingSettings.tsx",
     "line": 91,
     "snippet": "const handleOpenPortal = async () => {",
-    "at": "2026-12-14T16:16:37.831Z"
+    "at": "2026-12-14T22:18:46.375Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BlueprintSettings.tsx:87 — handleSaveMappings": {
     "file": "src/components/platform/settings/BlueprintSettings.tsx",
     "line": 87,
     "snippet": "const handleSaveMappings = async () => {",
-    "at": "2026-12-14T16:16:37.832Z"
+    "at": "2026-12-14T22:18:46.375Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BlueprintSettings.tsx:140 — handleSaveCurrency": {
     "file": "src/components/platform/settings/BlueprintSettings.tsx",
     "line": 140,
     "snippet": "const handleSaveCurrency = async (curr: string) => {",
-    "at": "2026-12-14T16:16:37.832Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:281 — handleSaveChanges": {
     "file": "src/components/platform/settings/DimensionsSettings.tsx",
     "line": 281,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.832Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:315 — handleRunMigration": {
     "file": "src/components/platform/settings/DimensionsSettings.tsx",
     "line": 315,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.832Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:384 — handleRunBackfillOnly": {
     "file": "src/components/platform/settings/DimensionsSettings.tsx",
     "line": 384,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.832Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/RulesSettings.tsx:91 — handleToggleGroup": {
     "file": "src/components/platform/settings/RulesSettings.tsx",
     "line": 91,
     "snippet": "formName,",
-    "at": "2026-12-14T16:16:37.832Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/RulesSettings.tsx:286 — handleGenerateAiRule": {
     "file": "src/components/platform/settings/RulesSettings.tsx",
     "line": 286,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.832Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/SecuritySettings.tsx:233 — handleSystemPurge": {
     "file": "src/components/platform/settings/SecuritySettings.tsx",
     "line": 233,
     "snippet": "const handleSystemPurge = async () => {",
-    "at": "2026-12-14T16:16:37.832Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:110 — handleRemoveMember": {
     "file": "src/components/platform/settings/TeamSettings.tsx",
     "line": 110,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.832Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:122 — handleRevokeInvite": {
     "file": "src/components/platform/settings/TeamSettings.tsx",
     "line": 122,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.833Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:137 — handleOpenMemberActivity": {
     "file": "src/components/platform/settings/TeamSettings.tsx",
     "line": 137,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.833Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 100,
     "snippet": "const handleSaveWorkspaceLimits = async (e: React.FormEvent) => {",
-    "at": "2026-12-14T16:16:37.833Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/SystemCommandCenter.tsx:132 — handleBulkApplyBaseline": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 132,
     "snippet": "const handleBulkApplyBaseline = async () => {",
-    "at": "2026-12-14T16:16:37.833Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/SystemCommandCenter.tsx:234 — handleSaveUser": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 234,
     "snippet": "const handleSaveUser = async (e: React.FormEvent) => {",
-    "at": "2026-12-14T16:16:37.833Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/SystemCommandCenter.tsx:268 — handleSaveGlobalConfig": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 268,
     "snippet": "const handleSaveGlobalConfig = async (e: React.FormEvent) => {",
-    "at": "2026-12-14T16:16:37.833Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/useApiHubModel.ts:99 — handleCheckout": {
     "file": "src/components/platform/useApiHubModel.ts",
     "line": 99,
     "snippet": "const handleCheckout = async (plan: string) => {",
-    "at": "2026-12-14T16:16:37.833Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:125 — handleAddProject": {
     "file": "src/components/projects/Projects.tsx",
     "line": 125,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.833Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:148 — handleUpdateProject": {
     "file": "src/components/projects/Projects.tsx",
     "line": 148,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.833Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:162 — handleDeleteProject": {
     "file": "src/components/projects/Projects.tsx",
     "line": 162,
     "snippet": "budgetCents: 0",
-    "at": "2026-12-14T16:16:37.833Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/EstimatesView.tsx:101 — handleCreateEstimate": {
     "file": "src/components/sales/EstimatesView.tsx",
     "line": 101,
     "snippet": "const [previewEstimate, setPreviewEstimate] = useState<import(\"../../types\").Estimate | null>(null);",
-    "at": "2026-12-14T16:16:37.835Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/EstimatesView.tsx:176 — handleConvertToInvoice": {
     "file": "src/components/sales/EstimatesView.tsx",
     "line": 176,
     "snippet": "return await nextDocumentNumber(currentWorkspaceId || '', 'invoice');",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/OrderDeliveryDialog.tsx:79 — recordReturn": {
     "file": "src/components/sales/OrderDeliveryDialog.tsx",
     "line": 79,
     "snippet": "const [initialDate] = useState(getLocalDateISO);",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/PublicInvoicePage.tsx:46 — handlePay": {
     "file": "src/components/sales/PublicInvoicePage.tsx",
     "line": 46,
     "snippet": "const handlePay = async (paymentMethod?: 'card' | 'us_bank_account') => {",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.376Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/ReceivePaymentModal.tsx:198 — handleSubmit": {
     "file": "src/components/sales/ReceivePaymentModal.tsx",
     "line": 198,
     "snippet": "toast.success('Payment undone — what it paid is due again.');",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/WriteOffModal.tsx:39 — handleWriteOff": {
     "file": "src/components/sales/WriteOffModal.tsx",
     "line": 39,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/support/SupportView.tsx:119 — handleCreateTicket": {
     "file": "src/components/support/SupportView.tsx",
     "line": 119,
     "snippet": "}, [messages, selectedTicketId]);",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/support/SupportView.tsx:159 — handleSendMessage": {
     "file": "src/components/support/SupportView.tsx",
     "line": 159,
     "snippet": "// form rendering again. Never send a replacement for the selected error.",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/components/support/SupportView.tsx:183 — updateStatus": {
     "file": "src/components/support/SupportView.tsx",
     "line": 183,
     "snippet": "} finally {",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/importActions.ts:196 — handleParseReceipt": {
     "file": "src/hooks/transactionActions/importActions.ts",
     "line": 196,
     "snippet": "const handleParseReceipt = async (file: File, transactionId?: string) => {",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/integrityActions.ts:18 — handleBulkRepair": {
     "file": "src/hooks/transactionActions/integrityActions.ts",
     "line": 18,
     "snippet": "const handleBulkRepair = async (repairedTxs: Transaction[]) => {",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/postingHelpers.ts:18 — recordRulePattern": {
     "file": "src/hooks/transactionActions/postingHelpers.ts",
     "line": 18,
     "snippet": "const recordRulePattern = async (description: string, accountId: string, accountName: string, tags?: string[], dimensions?: Record<string, string>) => {",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:30 — handleReconcileMatch": {
     "file": "src/hooks/transactionActions/reconcileActions.ts",
     "line": 30,
     "snippet": "const handleReconcileMatch = async (bankLineId: string, transactionId: string) => {",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:45 — handleReconcileIgnore": {
     "file": "src/hooks/transactionActions/reconcileActions.ts",
     "line": 45,
     "snippet": "const handleReconcileIgnore = async (bankLineId: string) => {",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:62 — handleReconcileCreate": {
     "file": "src/hooks/transactionActions/reconcileActions.ts",
     "line": 62,
     "snippet": "const handleReconcileCreate = async (bankLine: BankStatementLine, choice: ReconcileCreateChoice = {}) => {",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:127 — handleReconcileUndo": {
     "file": "src/hooks/transactionActions/reconcileActions.ts",
     "line": 127,
     "snippet": "const handleReconcileUndo = async (bankLineId: string, transactionId?: string) => {",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:149 — handleAutoReconcile": {
     "file": "src/hooks/transactionActions/reconcileActions.ts",
     "line": 149,
     "snippet": "const handleAutoReconcile = async (scope?: { bankLines: BankStatementLine[]; transactions: Transaction[] }) => {",
-    "at": "2026-12-14T16:16:37.836Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:24 — handleAddRule": {
     "file": "src/hooks/transactionActions/ruleActions.ts",
     "line": 24,
     "snippet": "const handleAddRule = async (data: Partial<AutoRule>) => {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:51 — handleDeleteRule": {
     "file": "src/hooks/transactionActions/ruleActions.ts",
     "line": 51,
     "snippet": "const handleDeleteRule = async (id: string) => {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:65 — handleUpdateRule": {
     "file": "src/hooks/transactionActions/ruleActions.ts",
     "line": 65,
     "snippet": "const handleUpdateRule = async (id: string, updates: Partial<AutoRule>) => {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:86 — handleApplyRules": {
     "file": "src/hooks/transactionActions/ruleActions.ts",
     "line": 86,
     "snippet": "const handleApplyRules = async (ruleIds: string[]) => {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/shared.ts:75 — recordAudit": {
     "file": "src/hooks/transactionActions/shared.ts",
     "line": 75,
     "snippet": "const recordAudit = async (action: string, entityType: string, entityId: string, details: AuditLogDetails | Partial<Transaction> | string) => {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/workspaceActions.ts:39 — handleResetWorkspace": {
     "file": "src/hooks/transactionActions/workspaceActions.ts",
     "line": 39,
     "snippet": "const handleResetWorkspace = async () => {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/workspaceActions.ts:108 — handleDeleteAccount": {
     "file": "src/hooks/transactionActions/workspaceActions.ts",
     "line": 108,
     "snippet": "const handleDeleteAccount = async (id: string, force = false) => {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/workspaceActions.ts:157 — handleCloseMonth": {
     "file": "src/hooks/transactionActions/workspaceActions.ts",
     "line": 157,
     "snippet": "const handleCloseMonth = async (dateStr: string | null) => {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useAIActions.ts:23 — handleAnalyzeTrends": {
     "file": "src/hooks/useAIActions.ts",
     "line": 23,
     "snippet": "const handleAnalyzeTrends = async () => {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useCollaborators.ts:69 — updatePresence": {
     "file": "src/hooks/useCollaborators.ts",
     "line": 69,
     "snippet": "const updatePresence = async () => {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useEntityOperations.ts:149 — recordLearnedPattern": {
     "file": "src/hooks/useEntityOperations.ts",
     "line": 149,
     "snippet": "const recordLearnedPattern = async (description: string, accountId: string, accountName: string) => {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:unchecked-write src/components/platform/SystemCommandCenter.tsx:159 — fetchWithAuth": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 159,
     "snippet": "await fetchWithAuth(`/api/v1/admin/workspaces/${tenant.id}`, {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:write-in-loop src/components/ledger/MonthEndCloseView.tsx:230 — updateEntity": {
     "file": "src/components/ledger/MonthEndCloseView.tsx",
     "line": 230,
     "snippet": "try {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:write-in-loop src/components/migration/QBOMigrationWizard.tsx:501 — addEntity": {
     "file": "src/components/migration/QBOMigrationWizard.tsx",
     "line": 501,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.377Z"
   },
   "docs/BUG_PATTERNS.md:write-in-loop src/components/platform/SystemCommandCenter.tsx:159 — fetchWithAuth": {
     "file": "src/components/platform/SystemCommandCenter.tsx",
     "line": 159,
     "snippet": "await fetchWithAuth(`/api/v1/admin/workspaces/${tenant.id}`, {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:write-in-loop src/services/bulkDocumentActions.ts:33 — post": {
     "file": "src/services/bulkDocumentActions.ts",
     "line": 33,
     "snippet": "const result = await post('/api/v1/payments', {",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:write-in-loop src/services/bulkDocumentActions.ts:63 — post": {
     "file": "src/services/bulkDocumentActions.ts",
     "line": 63,
     "snippet": "const data = await post(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/emails/invoices/${encodeURIComponent(invoice.id)}`, { template: 'invoice' });",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:server-partial-batch-commit src/server/services/maintenanceService.ts:25 — batch.commit": {
     "file": "src/server/services/maintenanceService.ts",
     "line": 25,
     "snippet": "await batch.commit();",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:server-partial-batch-commit src/server/services/notificationService.ts:164 — batch.commit": {
     "file": "src/server/services/notificationService.ts",
     "line": 164,
     "snippet": "const snap = await query.limit(500).get();",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:server-partial-batch-commit src/server/services/retentionService.ts:94 — batch.commit": {
     "file": "src/server/services/retentionService.ts",
     "line": 94,
     "snippet": "let removed = 0;",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:server-partial-batch-commit src/server/services/workspacePurgeService.ts:82 — batch.commit": {
     "file": "src/server/services/workspacePurgeService.ts",
     "line": 82,
     "snippet": "await batch.commit();",
-    "at": "2026-12-14T16:16:37.837Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:server-unkeyed-payment-path src/server/commands/payments.ts:105 — createPaymentInTransaction (#114)": {
     "file": "src/server/commands/payments.ts",
     "line": 105,
     "snippet": "const prepared = await preparePayment(ctx, input);",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:server-unkeyed-payment-path src/server/commands/payments.ts:161 — createPaymentInTransaction (#114)": {
     "file": "src/server/commands/payments.ts",
     "line": 161,
     "snippet": "}",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20260924190000_init.sql:198 — lf_guard": {
     "file": "supabase/migrations/20260924190000_init.sql",
     "line": 198,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20260924190000_init.sql:279 — lf_guard": {
     "file": "supabase/migrations/20260924190000_init.sql",
     "line": 279,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20260924210000_server_ids.sql:29 — lf_guard": {
     "file": "supabase/migrations/20260924210000_server_ids.sql",
     "line": 29,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20260925000000_workspace_fields.sql:32 — lf_guard": {
     "file": "supabase/migrations/20260925000000_workspace_fields.sql",
     "line": 32,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261008000000_invoice_approval_guard.sql:11 — lf_guard": {
     "file": "supabase/migrations/20261008000000_invoice_approval_guard.sql",
     "line": 11,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261020120000_inventory_cost_server_only.sql:11 — lf_guard": {
     "file": "supabase/migrations/20261020120000_inventory_cost_server_only.sql",
     "line": 11,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261021010000_inventory_cost_editable_at_zero.sql:13 — lf_guard": {
     "file": "supabase/migrations/20261021010000_inventory_cost_editable_at_zero.sql",
     "line": 13,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261022000000_rma_server_only.sql:13 — lf_guard": {
     "file": "supabase/migrations/20261022000000_rma_server_only.sql",
     "line": 13,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:54 — lf_guard": {
     "file": "supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql",
     "line": 54,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:133 — lf_guard": {
     "file": "supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql",
     "line": 133,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:40 — lf_guard": {
     "file": "supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql",
     "line": 40,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:180 — lf_guard": {
     "file": "supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql",
     "line": 180,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261115000000_document_commands_server_only.sql:34 — lf_guard": {
     "file": "supabase/migrations/20261115000000_document_commands_server_only.sql",
     "line": 34,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "docs/BUG_PATTERNS.md:sql-trusted-server-exemption supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:24 — lf_guard": {
     "file": "supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql",
     "line": 24,
     "snippet": "if not public.lf_is_client() then",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "FINDINGS.md:PR-001": {
     "file": "src/lib/tax/usExemptionCertificates.ts",
     "line": 95,
     "snippet": "* The 23 full members per the Governing Board FAQ are AR, GA, IN, IA, KS, KY, MI, MN, NE, NV, NJ,",
-    "at": "2026-12-14T16:16:37.838Z"
+    "at": "2026-12-14T22:18:46.378Z"
   },
   "FINDINGS.md:PR-038": {
     "file": "src/lib/txFilters.ts",
     "line": 402,
     "snippet": "for (let i = 0; i < transactions.length; i++) {",
-    "at": "2026-12-14T16:16:37.839Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-039": {
     "file": "src/server/services/recategorizeService.ts",
     "line": 49,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.839Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-041": {
     "file": "src/server/services/contactMergeService.ts",
     "line": 17,
     "snippet": "constructor(readonly status: number, message: string) {",
-    "at": "2026-12-14T16:16:37.839Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-042": {
     "file": "src/server/services/aiBackendService.ts",
     "line": 70,
     "snippet": "}",
-    "at": "2026-12-14T16:16:37.839Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-043": {
     "file": "src/server/services/pdfService.ts",
     "line": 177,
     "snippet": "if (s === 'paid' && (type === 'invoice' || type === 'bill')) return 'PAID';",
-    "at": "2026-12-14T16:16:37.839Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-044": {
     "file": "src/server/services/documentEmailService.ts",
     "line": 99,
     "snippet": "uid: string;",
-    "at": "2026-12-14T16:16:37.840Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-045": {
     "file": "src/server/services/bookAlertService.ts",
     "line": 130,
     "snippet": "}",
-    "at": "2026-12-14T16:16:37.840Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-047": {
     "file": "src/services/strategicEngine.ts",
     "line": 316,
     "snippet": "}",
-    "at": "2026-12-14T16:16:37.840Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-048": {
     "file": "src/services/strategicEngine.ts",
     "line": 450,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.840Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-051": {
     "file": "src/lib/corporateCardImport.ts",
     "line": 238,
     "snippet": "// Written in the claim currency's own minor units so reading it back with readAmountCents",
-    "at": "2026-12-14T16:16:37.840Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-053": {
     "file": "src/lib/cashForecast13Week.ts",
     "line": 254,
     "snippet": "const money = csvMoneyForBook(report.homeCurrency);",
-    "at": "2026-12-14T16:16:37.840Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-054": {
     "file": "src/lib/algorithms/dupont-analysis.ts",
     "line": 34,
     "snippet": "if (accounting.isRevenue(l.accountId)) {",
-    "at": "2026-12-14T16:16:37.840Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-055": {
     "file": "src/components/purchases/billColumns.tsx",
     "line": 111,
     "snippet": "header: purchasesText('col.status', 'Status'),",
-    "at": "2026-12-14T16:16:37.840Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-057": {
     "file": "src/lib/paymentRun.ts",
     "line": 77,
     "snippet": "export function bankFileRows(payments: PlannedPayment[], bank: (vendorId: string) => VendorBankDetails | undefined, options: { date: string; currency: string }): { headers: string[]; rows: string[][] } {",
-    "at": "2026-12-14T16:16:37.840Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-060": {
     "file": "src/lib/xeroDocumentsImport.ts",
     "line": 128,
     "snippet": "});",
-    "at": "2026-12-14T16:16:37.840Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-062": {
     "file": "src/components/sales/salesColumns.tsx",
     "line": 141,
     "snippet": "{formatCurrency(row.original.amountCents || 0, row.original.currency)}",
-    "at": "2026-12-14T16:16:37.840Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-064": {
     "file": "src/components/reporting/CashForecast13WeekView.tsx",
     "line": 21,
     "snippet": "function centsFromText(value: string, currency?: string): number | undefined {",
-    "at": "2026-12-14T16:16:37.841Z"
+    "at": "2026-12-14T22:18:46.379Z"
   },
   "FINDINGS.md:PR-065": {
     "file": "src/components/ledger/TransactionGridBody.tsx",
     "line": 345,
     "snippet": "className=\"w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono focus:ring-1 focus:ring-indigo-600 outline-none\"",
-    "at": "2026-12-14T16:16:37.841Z"
+    "at": "2026-12-14T22:18:46.380Z"
   },
   "audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:#161 chained rule overrides depend on array order": {
     "file": "src/lib/rules/rules.ts",
     "line": 80,
     "snippet": "for (const { rule } of candidates) if (rule.combine === 'exclude') for (const t of rule.targets || []) if (!excludedBy.has(t)) excludedBy.set(t, rule.id);",
-    "at": "2026-12-14T16:16:37.852Z"
+    "at": "2026-12-14T22:18:46.386Z"
   },
   "audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:#519 / #518 / #517 US state return uses mutable/derived facts": {
     "file": "src/lib/tax/usSalesTaxReturn.ts",
     "line": 60,
     "snippet": "};",
-    "at": "2026-12-14T16:16:37.853Z"
+    "at": "2026-12-14T22:18:46.386Z"
   },
   "audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:#573 (Sonar S8786 part 6)": {
     "file": "src/lib/textShape.ts",
     "line": 344,
     "snippet": "* /<Amt\\b([^<>]*)>\\s*([^<]+)<\\/Amt\\s*>/i.exec(xml) → [, attributes, value]. */",
-    "at": "2026-12-14T16:16:37.853Z"
+    "at": "2026-12-14T22:18:46.386Z"
   },
   "audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:#585 (stale-chunk reload)": {
     "file": "src/main.tsx",
     "line": 15,
     "snippet": "// AF6-20261120-02: a token in the path (/i/, /c/, /e/, /invite/) is a credential — those pages are",
-    "at": "2026-12-14T16:16:37.853Z"
+    "at": "2026-12-14T22:18:46.386Z"
   },
   "audit/AI2_FINAL_ACCURATE_LIST_2026-12-02.md:PR-062": {
     "file": "src/components/sales/salesColumns.tsx",
     "line": 164,
     "snippet": "{salesText('status.writtenOff', 'written off')} {formatCurrency(inv.writtenOffCents || 0, inv.currency || homeCurrency)}",
-    "at": "2026-12-14T16:16:37.853Z"
+    "at": "2026-12-14T22:18:46.386Z"
   },
   "audit/FINAL_ACCURATE_LIST_2026-10-25.md:There is no \"test environment\" banner in the app. Gate G-05 (\"test records and real customer records cannot be confused — clear sandbox banner\") is recorded as PASSED in `docs/archive/audit/FIRST_TESTERS_READINESS.md`; t": {
     "file": "src/App.tsx",
     "line": 266,
     "snippet": "url.searchParams.set('exportDialog', '1');",
-    "at": "2026-12-14T16:22:36.652Z"
+    "at": "2026-12-14T22:18:46.386Z"
   },
   "audit/FINAL_ACCURATE_LIST_2026-10-27.md:AF-015": {
     "file": "src/server/routes/reportRoutes.ts",
     "line": 108,
-    "snippet": "function sendError(res: express.Response, message: string, status: number = 500, details?: unknown) {",
-    "at": "2026-12-14T16:16:37.854Z"
+    "snippet": "if (db.sandboxId) reportRouter.use((_req, res, next) => {",
+    "at": "2026-12-14T22:18:46.386Z"
   },
   "audit/FINAL_ACCURATE_LIST_2026-10-27.md:Equity subtotal drill-down = [#423](https://github.com/shmuelbiller1/ledgerflow/issues/423) (new, 27 Oct)": {
     "file": "src/lib/txFilters.ts",
     "line": 323,
     "snippet": "export function calculateTransactionImpact(t: Transaction, accountMap?: Map<string, ChartAccount>): number {",
-    "at": "2026-12-14T16:16:37.854Z"
+    "at": "2026-12-14T22:18:46.387Z"
   },
   "audit/VERIFIED_BUG_REPORT.md:Raw-balanced foreign-currency lines can pass validation while base-currency values do not balance": {
     "file": "src/kernel/validation/TransactionValidator.ts",
     "line": 126,
     "snippet": "throw new PostingInputError(`Account ${id} does not exist or does not belong to authorized workspace.`);",
-    "at": "2026-12-14T17:58:48.320Z"
+    "at": "2026-12-14T22:18:46.387Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:Full-Tenant Workspace Takeover: `POST /api/v1/workspaces` accepts caller-supplied `id` and executes privileged `.doc(newId).set(newWorkspace)` (`ON CONFLICT DO UPDATE`), overwriting any victim workspace (`uid: attackerUi": {
     "file": "src/server/routes/workspaceApiRoutes.ts",
     "line": 58,
     "snippet": "} catch (err) {",
-    "at": "2026-12-14T16:22:36.655Z"
+    "at": "2026-12-14T22:18:46.388Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:Cross-Tenant `chartAccounts` Hijack & System Overwrite: `POST /api/v1/ledger` executes unchecked `.doc(validation.data.id).set(...)` on `chartAccounts`, re-parenting victim CoA rows into attacker workspace or overwriting": {
     "file": "src/server/routes/developerApiRoutes.ts",
     "line": 151,
     "snippet": "legacyOperationId: 'ignore',",
-    "at": "2026-12-14T16:22:36.655Z"
+    "at": "2026-12-14T22:18:46.388Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:Manual Foreign-Currency Journal `exchangeRate²` Double-Conversion & Minor-Unit Bug: `JournalEntryModal` pre-multiplies `amountCents` by `appliedRate` (omitting `minorUnitRate` for `JPY`/`KWD`), sets `currency: baseCurren": {
     "file": "src/components/ledger/JournalEntryModal.tsx",
     "line": 263,
     "snippet": "}",
-    "at": "2026-12-14T16:22:36.655Z"
+    "at": "2026-12-14T22:18:46.388Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:IRS Pub 15-T W-4 Step 2 Standard Deduction Halving Error: When `step2Checked: true`, `standardDeductionAdjustmentCents` drops from `$8,600` (`$12,900` MFJ) to `$0`, AND the Step-2 table (`B2026_SINGLE_STEP2` / `B2025_SIN": {
     "file": "src/lib/tax/usFederalPayroll.ts",
     "line": 147,
     "snippet": "// 2026 STANDARD Withholding Rate Schedules",
-    "at": "2026-12-14T16:22:36.655Z"
+    "at": "2026-12-14T22:18:46.388Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:100× / 10× FX Revaluation Error on Non-2-Decimal Currencies (`JPY`/`KRW`/`KWD`): `computeUnrealizedFxRevaluation` multiplies `foreignBalanceCents * closingRate` directly without `minorUnitRate(closingRate, accountCurrenc": {
     "file": "src/lib/fxRevaluation.ts",
     "line": 195,
     "snippet": "",
-    "at": "2026-12-14T16:22:36.655Z"
+    "at": "2026-12-14T22:18:46.388Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:Broken `auditLogService.verifyAuditHashChain` & Rollback Cache Poisoning: `writeServerAuditLog` chains `prevHash = prev.entryHash` (`auditHashChain.ts`), whereas `auditLogService.verifyAuditHashChain` compares `prevHash`": {
     "file": "src/server/services/auditLogService.ts",
     "line": 61,
     "snippet": "id: string;",
-    "at": "2026-12-14T16:22:36.655Z"
+    "at": "2026-12-14T22:18:46.388Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:Reconciliation TOCTOU & `updateTransaction` Lock/Door Bypass: Reads `wsData` and role outside `db.runTransaction` (TOCTOU against concurrent period close), writes `t.update`/`t.create` bypassing `ledgerDoor`, and lets `u": {
     "file": "src/server/routes/transactions/reconcileRoutes.ts",
     "line": 40,
     "snippet": "const parsed = reconcileInput.safeParse(req.body);",
-    "at": "2026-12-14T16:22:36.655Z"
+    "at": "2026-12-14T22:18:46.389Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:Read-Only `viewer` Consumes One-Time Statutory Original (`מקור`) Stamp: `GET /:type/:id/pdf` and `POST /pdf-zip` allow `viewer` role to trigger `claimOriginalIssue`, permanently stamping `originalIssuedAt` so the custome": {
     "file": "src/server/routes/documentRoutes.ts",
     "line": 75,
     "snippet": "const own = contact && contact.workspaceId === workspaceId ? contact : null;",
-    "at": "2026-12-14T16:22:36.655Z"
+    "at": "2026-12-14T22:18:46.389Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:SQL Trigger Escape Hatches: (a) `isYearEndClose: true` and `lines: []` (`line_count = 0`) bypass double-entry balance and CoA triggers on `completed` rows; (b) settlement triggers block transitions *into* `'paid'/'partia": {
     "file": "supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql",
     "line": 85,
     "snippet": "old_status := coalesce(old.data->>'status', '');",
-    "at": "2026-12-14T16:22:36.655Z"
+    "at": "2026-12-14T22:18:46.389Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:`/api/v1/ai/process` Bypasses `requireTwoStep` (AAL2) & Lacks Per-User Rate Limiter: Calls `verifyIdToken` + `validateWorkspaceMember` directly instead of `authenticate` + `assertWorkspaceAccess`, letting password-only (": {
     "file": "src/server/routes/aiRoutes.ts",
     "line": 55,
     "snippet": "async function requireAiUser(req: express.Request, res: express.Response, next: express.NextFunction) {",
-    "at": "2026-12-14T16:22:36.656Z"
+    "at": "2026-12-14T22:18:46.389Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:`consolidationRoutes` Bypasses `requireTwoStep`, Skips Subsidiary Writer-Role Check & Ignores `developerWorkspaceId` Scope: Uses `validateWorkspaceMember` instead of `assertWorkspaceAccess`, never enforces `user.develope": {
     "file": "src/server/routes/consolidationRoutes.ts",
     "line": 25,
     "snippet": "}",
-    "at": "2026-12-14T16:22:36.656Z"
+    "at": "2026-12-14T22:18:46.389Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:Recurring Entry `rule.uid` Soft-Lock Bypass & Missing `settleHomeCurrency` / `ledgerWrite`: `recurring` allows client writers to edit `uid`; `generateEntry` uses `rule.uid` outside `runTransaction` for `assertPostingOpen": {
     "file": "src/server/services/recurringService.ts",
     "line": 239,
     "snippet": "tx.set(estimateRef, estimate);",
-    "at": "2026-12-14T16:22:36.656Z"
+    "at": "2026-12-14T22:18:46.389Z"
   },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:`server-direct-ledger-write` Blind to Variable-Held `DocumentReference` Writes: Scanner only matched inline `collection('transactions')`, reporting `0` direct writes while missing 13 real variable-held `DocumentReference": {
     "file": "scripts/bug-patterns.ts",
     "line": 204,
     "snippet": "for (const col of txColVars) {",
-    "at": "2026-12-14T16:22:36.656Z"
+    "at": "2026-12-14T22:18:46.389Z"
   },
   "audit/agent6-2026-11-16/02-LIVE-AUDIT-FINDINGS-AND-SCAN-RESULTS.md:Two-layer FX & ISO-4217 minor-unit corruption across `TransactionValidator`, `refundCredit`, and foreign journals: (1) `TransactionLineSchema.exchangeRate` has `.default(1)` (`src/schemas.ts:19`), so `TransactionSchema.p": {
     "file": "src/schemas.ts",
     "line": 19,
     "snippet": "const optionalLabel = z.string().max(100).optional();",
-    "at": "2026-12-14T16:22:36.656Z"
+    "at": "2026-12-14T22:18:46.389Z"
   },
   "audit/agent6-2026-11-16/02-LIVE-AUDIT-FINDINGS-AND-SCAN-RESULTS.md:API-key scope privilege escalation on `period.*` commands: `requiredApiKeyScope` enumerates `/^period\\.(close\\": {
     "file": "src/server/auth/apiAuthenticate.ts",
     "line": 20,
     "snippet": "const clean = path.toLowerCase().split('?')[0].replace(/\\/$/, '');",
-    "at": "2026-12-14T16:22:36.656Z"
+    "at": "2026-12-14T22:18:46.389Z"
   },
   "audit/agent6-2026-11-16/02-LIVE-AUDIT-FINDINGS-AND-SCAN-RESULTS.md:Express HTML stack-trace & filesystem-path leak (`ST105`): `applyJsonBodyParser` passes `body-parser` `SyntaxError` / `PayloadTooLargeError` to `next(err)` with no JSON error middleware registered, returning `400 text/ht": {
     "file": "src/server/http/securityMiddleware.ts",
     "line": 95,
     "snippet": "res.status(503).json({",
-    "at": "2026-12-14T16:22:36.656Z"
+    "at": "2026-12-14T22:18:46.389Z"
   },
   "audit/agent6-2026-11-16/02-LIVE-AUDIT-FINDINGS-AND-SCAN-RESULTS.md:`Z-02` per-API-key rate limits (`10`–`10,000`/min) overridden by global IP limiters: `limiter` (`1,000`/15m/IP) and `apiLimiter` (`100`/min/IP) run on `/api/` and `/api/v1/` before `apiAuthenticate` -> `apiKeyRateLimiter": {
     "file": "src/server/middleware/rateLimiters.ts",
     "line": 88,
     "snippet": "}",
-    "at": "2026-12-14T16:22:36.656Z"
+    "at": "2026-12-14T22:18:46.389Z"
   },
   "audit/agent6-2026-11-16/02-LIVE-AUDIT-FINDINGS-AND-SCAN-RESULTS.md:Direct PostgREST RLS write surfaces for read-only `viewer` role: `public.documents` (`own_insert` / `own_update`) and `public.\"supportTickets\"` (`ticket_update`) check `lf_is_member(workspace_id)` rather than `lf_can_wri": {
     "file": "supabase/migrations/20260924190000_init.sql",
     "line": 476,
     "snippet": "create policy ticket_update on public.\"supportTickets\" for update to authenticated",
-    "at": "2026-12-14T16:22:36.656Z"
+    "at": "2026-12-14T22:18:46.390Z"
   },
   "audit/agent6-2026-11-16/02-LIVE-AUDIT-FINDINGS-AND-SCAN-RESULTS.md:`ST101` HTTP `500` crashes on `POST /api/v1/transactions` & `POST /api/v1/transactions/batch-create`: (1) `POST /api/v1/transactions` catches plain `Error` throws from `TransactionValidator.validateAndPrepare` (unknown a": {
     "file": "src/server/routes/transactions/crudRoutes.ts",
     "line": 148,
     "snippet": "const done = (await db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get()).data();",
-    "at": "2026-12-14T16:22:36.656Z"
+    "at": "2026-12-14T22:18:46.390Z"
   },
   "audit/agent6-2026-11-16/02-LIVE-AUDIT-FINDINGS-AND-SCAN-RESULTS.md:Odoo `#739` (`EU-A4b`) import defects: (1) Odoo 18 replaced `account.account.deprecated` with `active`; `normalizeOdooCsv` ignores `Active = False` on accounts, resurrecting archived Odoo 18 accounts as active. (2) Impor": {
     "file": "src/lib/odooImport.ts",
     "line": 68,
     "snippet": "// the preview lists it) instead of coming back as an active account",
-    "at": "2026-12-14T16:22:36.656Z"
+    "at": "2026-12-14T22:18:46.390Z"
   },
   "audit/agent7-2026-11-16/01_INSTRUCTION_SOURCES_AND_CONFLICT_RESOLUTION.md:`refundCredit` non-2-decimal FX minor-unit bug (`JPY`/`KWD`), custom `arAccountId`/`apAccountId` ignored, missing server audit log": {
     "file": "src/server/services/creditService.ts",
     "line": 417,
     "snippet": "if (input.date !== undefined && !/^\\d{4}-\\d{2}-\\d{2}$/.test(input.date)) throw new CreditError(400, 'Date must be YYYY-MM-DD');",
-    "at": "2026-12-14T17:58:48.326Z"
+    "at": "2026-12-14T22:18:46.391Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-005": {
     "file": "src/server/commands/documents.ts",
     "line": 62,
     "snippet": "messageId: optionalText500,",
-    "at": "2026-12-14T16:16:37.860Z"
+    "at": "2026-12-14T22:18:46.392Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-007": {
     "file": "src/server/services/documentPostService.ts",
     "line": 102,
     "snippet": "'writtenOffCents',",
-    "at": "2026-12-14T16:16:37.860Z"
+    "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-008": {
     "file": "src/services/ledgerPost/deletePostings.ts",
     "line": 1,
     "snippet": "import { getTransactions, postTxsServerApi, postingToday, postingUid, liveDocumentPostings, reversalEntries } from './postingCore';",
-    "at": "2026-12-14T16:16:37.860Z"
+    "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-012": {
     "file": "src/server/services/assetDisposalService.ts",
     "line": 171,
     "snippet": "if (asset.status !== 'disposed' && shares.length) {",
-    "at": "2026-12-14T16:16:37.860Z"
+    "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-019": {
     "file": "src/server/services/paymentVoidService.ts",
     "line": 129,
     "snippet": "for (const e of toReverse) {",
-    "at": "2026-12-14T16:16:37.860Z"
+    "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-024": {
     "file": "src/lib/taxCodes.ts",
     "line": 265,
     "snippet": "purchases: TaxReturnDocument[];",
-    "at": "2026-12-14T16:16:37.860Z"
+    "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-016": {
     "file": "src/server/services/depositService.ts",
     "line": 32,
     "snippet": "this.name = 'DepositError';",
-    "at": "2026-12-14T16:16:37.860Z"
+    "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-017": {
     "file": "src/server/services/workspaceRestoreService.ts",
     "line": 31,
     "snippet": "* Restores a workspace from a backup file (the export's JSON), all or nothing.",
-    "at": "2026-12-14T16:16:37.861Z"
+    "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-013": {
     "file": "src/server/services/badDebtService.ts",
     "line": 96,
     "snippet": "const dueCents = calculateAmountDue(invoice);",
-    "at": "2026-12-14T16:16:37.861Z"
+    "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-003": {
     "file": "src/server/utils/commandExecutor.ts",
     "line": 255,
     "snippet": "if (error instanceof ZodError) {",
-    "at": "2026-12-14T16:16:37.861Z"
+    "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-004": {
     "file": "src/server/commands/ledger.ts",
     "line": 56,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.861Z"
+    "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-001": {
     "file": "src/server/services/fxRevaluationService.ts",
     "line": 242,
     "snippet": "if (settledLater.size > 0) {",
-    "at": "2026-12-14T16:16:37.861Z"
+    "at": "2026-12-14T22:18:46.393Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-002": {
     "file": "src/server/commands/periods.ts",
     "line": 103,
     "snippet": "assertYearCloseable(input.closingDate, ctx.workspace);",
-    "at": "2026-12-14T16:16:37.861Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-006": {
     "file": "src/server/services/ledgerBulkCommit.ts",
     "line": 383,
     "snippet": "if (!target) continue;",
-    "at": "2026-12-14T16:16:37.862Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-011b": {
     "file": "src/server/services/assetTransferService.ts",
     "line": 115,
     "snippet": "const asset = (await t.get(assetRef)).data() as (FixedAsset & { location?: string }) | undefined;",
-    "at": "2026-12-14T16:16:37.862Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-014": {
     "file": "src/server/services/payRunService.ts",
     "line": 163,
     "snippet": "const imported = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.type', '==', 'payroll-import'))).docs",
-    "at": "2026-12-14T16:16:37.862Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-021": {
     "file": "src/server/services/stockClosingService.ts",
     "line": 71,
     "snippet": "",
-    "at": "2026-12-14T16:16:37.862Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-023": {
     "file": "src/server/routes/publicInvoiceRoutes.ts",
     "line": 62,
     "snippet": "if (snapshot.empty) snapshot = await db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get();",
-    "at": "2026-12-14T16:16:37.862Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A7N-02": {
     "file": "src/server/services/creditService.ts",
     "line": 397,
     "snippet": "// one operation per request; two credits to one invoice are two rows (sourceId differs)",
-    "at": "2026-12-14T16:16:37.862Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A7N-05": {
     "file": "src/server/services/fxRevaluationService.ts",
     "line": 118,
     "snippet": "rows: Array<DocumentData>,",
-    "at": "2026-12-14T16:16:37.862Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A7N-07a/b/c": {
     "file": "src/server/reports/computeReports.ts",
     "line": 175,
-    "snippet": "}",
-    "at": "2026-12-14T16:16:37.863Z"
+    "snippet": "debit: asDebit > 0 ? asDebit : 0,",
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A7N-09": {
     "file": "src/server/services/payrollImportService.ts",
     "line": 105,
     "snippet": "* Validate the same journals for a read-only preview and for posting. On commit, the period and",
-    "at": "2026-12-14T16:16:37.863Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-025": {
     "file": "src/server/commands/autoRules.ts",
     "line": 22,
     "snippet": "dateRange: z.object({ start: z.string().max(40), end: z.string().max(40) }).strict().optional(),",
-    "at": "2026-12-14T16:16:37.863Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-026": {
     "file": "src/server/routes/taxRoutes.ts",
     "line": 39,
     "snippet": "fail(res, err);",
-    "at": "2026-12-14T16:16:37.863Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A8-027": {
     "file": "src/server/services/onlinePaymentService.ts",
     "line": 154,
     "snippet": "workspaceId,",
-    "at": "2026-12-14T16:16:37.863Z"
+    "at": "2026-12-14T22:18:46.394Z"
   },
   "audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:AI12-N3-PAY-01 · Medium · UX defect": {
     "file": "src/server/services/paymentService.ts",
     "line": 306,
     "snippet": "? docData.arAccountId || wsData.defaultAccountMappings?.ar",
-    "at": "2026-12-14T16:16:37.867Z"
+    "at": "2026-12-14T22:18:46.395Z"
   },
   "audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:AI12-N3-PAY-02 · Low · Localization defect": {
     "file": "src/components/sales/ReceivePaymentModal.tsx",
     "line": 253,
     "snippet": "allocations,",
-    "at": "2026-12-14T16:16:37.867Z"
+    "at": "2026-12-14T22:18:46.395Z"
   },
   "audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:AI12-N3-PAY-03 · Medium · Incorrect confirmation": {
     "file": "src/lib/runCommand.ts",
     "line": 103,
     "snippet": "// is the part that matters, so read the body best-effort",
-    "at": "2026-12-14T16:16:37.867Z"
+    "at": "2026-12-14T22:18:46.395Z"
   },
   "audit/function-audit/AF-004-tax-authority.md:`resolveSellerProfile` (`src/lib/tax/profile.ts:82–102`)": {
     "file": "src/lib/tax/profile.ts",
     "line": 82,
     "snippet": "from: string[];",
-    "at": "2026-12-14T16:22:36.663Z"
+    "at": "2026-12-14T22:18:46.395Z"
   },
   "audit/function-audit/AF-004-tax-authority.md:`composeFacts` (`src/lib/rules/facts.ts:91–129`)": {
     "file": "src/lib/rules/facts.ts",
     "line": 91,
     "snippet": "export function composeFacts(sources: FactSources | null | undefined, dimensions: Record<string, string> | null | undefined, order: string[], date: string): ComposedFacts {",
-    "at": "2026-12-14T16:22:36.664Z"
+    "at": "2026-12-14T22:18:46.395Z"
   },
   "audit/function-audit/AF-004-tax-authority.md:`usSalesTaxReturn` + `add` closure + `toBase` (`src/lib/tax/usSalesTaxReturn.ts:36–80`)": {
     "file": "src/lib/tax/usSalesTaxReturn.ts",
     "line": 36,
     "snippet": "export interface UsSalesTaxReturn {",
-    "at": "2026-12-14T16:22:36.664Z"
+    "at": "2026-12-14T22:18:46.395Z"
   },
   "audit/function-audit/AF-004-tax-authority.md:`israelVatReturn` (`src/lib/tax/ilVatReturn.ts:58–89`)": {
     "file": "src/lib/tax/ilVatReturn.ts",
     "line": 58,
     "snippet": "* counted-purchase status, period and VAT registration the return uses. Their input VAT is reported under",
-    "at": "2026-12-14T16:22:36.664Z"
+    "at": "2026-12-14T22:18:46.395Z"
   },
   "audit/function-audit/AF-004-tax-authority.md:`usQuarterJourney` — exemption-certificate block only (`src/lib/usQuarterJourney.ts:295–327`)": {
     "file": "src/lib/usQuarterJourney.ts",
     "line": 295,
     "snippet": "const changes = filedCopy",
-    "at": "2026-12-14T16:22:36.664Z"
+    "at": "2026-12-14T22:18:46.396Z"
   },
   "audit/function-audit/AF-004-tax-authority.md:`evaluateRules` (`src/lib/rules/rules.ts:63–86`)": {
     "file": "src/lib/rules/rules.ts",
     "line": 63,
     "snippet": "",
-    "at": "2026-12-14T16:22:36.664Z"
+    "at": "2026-12-14T22:18:46.396Z"
   },
   "audit/function-audit/AF-004-tax-authority.md:`buildTaxReturn`, `taxReturnDocument` (`src/lib/taxReturnDocs.ts:23–53`)": {
     "file": "src/lib/taxReturnDocs.ts",
     "line": 23,
     "snippet": "}",
-    "at": "2026-12-14T16:22:36.664Z"
+    "at": "2026-12-14T22:18:46.396Z"
   }
 }

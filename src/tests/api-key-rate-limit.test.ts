@@ -30,7 +30,7 @@ describe('Each API key has its own limit (database)', { skip: !url && 'LF_TEST_D
     const keyId = `lf_id_${ws}_${crypto.randomBytes(8).toString('hex')}`;
     const secret = crypto.randomBytes(32).toString('hex');
     await db.collection('apiKeys').doc(keyId).set({
-      id: keyId, workspaceId: ws, uid: 'owner-1', name: 'Test key', keyHash: crypto.createHash('sha256').update(secret).digest('hex'),
+      id: keyId, workspaceId: ws, uid: '44444444-4444-4444-8444-444444444444', name: 'Test key', keyHash: crypto.createHash('sha256').update(secret).digest('hex'),
       scopes, expiresAt: 'never', createdAt: new Date().toISOString(), rateLimitPerMinute: limit,
     });
     return `${keyId}.${secret}`;
@@ -40,7 +40,7 @@ describe('Each API key has its own limit (database)', { skip: !url && 'LF_TEST_D
   before(async () => {
     process.env.DATABASE_URL = url;
     db = (await import('../server/db/firestore')).getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Rate Co', currency: 'USD', members: ['owner-1'], bypassBilling: true });
+    await db.collection('workspaces').doc(ws).set({ uid: '44444444-4444-4444-8444-444444444444', name: 'Rate Co', currency: 'USD', members: ['44444444-4444-4444-8444-444444444444'], bypassBilling: true });
     const express = (await import('express')).default;
     const { apiAuthenticate } = await import('../server/auth/apiAuthenticate');
     const { transactionRouter } = await import('../server/routes/transactionRoutes');

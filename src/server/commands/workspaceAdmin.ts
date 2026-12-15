@@ -26,6 +26,7 @@ import {
   type ImportRecordsInput, type PreparedImport,
 } from '../services/recordImportService';
 import { countWorkspaceOwners } from '../services/workspaceOwners';
+import { workspaceBillingBypassed } from '../services/platformGrantService';
 import { HttpError } from '../auth/requestUser';
 import { isWorkspaceMemberData } from '../db/firestore';
 import type { CommandContext, CommandDefinition } from './types';
@@ -330,10 +331,11 @@ export const workspaceInviteCommand: CommandDefinition<typeof workspaceInviteInp
     // unique people: the creator is counted once (ACC-1b); a pending invitation holds a seat too (#840)
     const usedSeats = new Set([...members, String(data.uid || 'owner')]).size
       + await pendingInvites(ctx.db, ctx.workspaceId, query => query.get());
-    if (data.bypassBilling !== true && usedSeats >= maxSeats) {
+    const bypassed = await workspaceBillingBypassed(ctx.db, data, ctx.workspaceId);
+    if (!bypassed && usedSeats >= maxSeats) {
       throw new WorkspaceAdminError(402, `Payment Required: Workspace seat limit reached (${usedSeats}/${maxSeats} seats used). Upgrade plan to invite more team members.`, 'SEAT_LIMIT_REACHED');
     }
-    return { maxSeats, usedSeats };
+    return { maxSeats, usedSeats, bypassed };
   },
   async handler(ctx, tx, input) {
     const invite = generateInviteToken(ctx.workspaceId, input.email, input.role);
@@ -341,12 +343,13 @@ export const workspaceInviteCommand: CommandDefinition<typeof workspaceInviteInp
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     const data = (await tx.get(ref)).data();
     if (!data) throw new WorkspaceAdminError(404, 'Workspace not found', 'WORKSPACE_NOT_FOUND');
-    const { maxSeats } = ctx.prepared as { maxSeats: number; usedSeats: number };
+    const { maxSeats } = ctx.prepared as { maxSeats: number; usedSeats: number; bypassed: boolean };
     const members: string[] = Array.isArray(data.members) ? data.members : [];
     // #840: checked again inside the write, whatever prepare saw, with the pending invitations counted
     const seatsNow = new Set([...members, String(data.uid || 'owner')]).size
       + await pendingInvites(ctx.db, ctx.workspaceId, query => tx.get(query) as never);
-    if (data.bypassBilling !== true && seatsNow >= maxSeats) {
+    const bypassed = await workspaceBillingBypassed(ctx.db, data, ctx.workspaceId, new Date(), tx);
+    if (!bypassed && seatsNow >= maxSeats) {
       throw new WorkspaceAdminError(402, `Payment Required: Workspace seat limit reached (${seatsNow}/${maxSeats} seats used). Upgrade plan to invite more team members.`, 'SEAT_LIMIT_REACHED');
     }
     const id = invite.id || invite.token;

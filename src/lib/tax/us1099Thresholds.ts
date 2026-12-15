@@ -1,10 +1,10 @@
 /**
  * A-106: the US 1099-NEC / 1099-MISC reporting thresholds by year, as dated rows with the source
- * each row was read from — including the 2026 change.
+ * each row was read from — including the 2026 change and 2027 inflation adjustment.
  *
  * The rule: a payment is reportable when the year's total paid to one payee reaches the threshold
  * for that form and box. Ordinary nonemployee compensation ($600 until 2025, $2,000 for payments
- * made after 31 December 2025 under the 2025 tax act) is the common case; royalties (MISC box 2,
+ * made in 2026 under the 2025 tax act, $2,100 in 2027) is the common case; royalties (MISC box 2,
  * $10) and gross proceeds to an attorney (MISC box 10, $600) have their own floors and did not
  * change with the 2026 increase.
  *
@@ -50,12 +50,21 @@ const ROW_2000_2026 = (kind: Form1099ThresholdKind, form: string, note?: string)
   note: note || 'the 2025 tax act raised the ordinary 1099 threshold to $2,000 for payments made after 31 Dec 2025; confirm the form instructions in force for the year before filing',
 });
 
+/** IRS Rev. Proc. 2026-35 §3.52; NEC follows §6041(a) through 26 USC 6041A(a)(2). */
+const ROW_2100_2027 = (kind: Form1099ThresholdKind, form: string): Form1099ThresholdRow => ({
+  kind, form, thresholdCents: 210_000, validFrom: '2027-01-01', validTo: '2027-12-31',
+  source: { authority: 'Internal Revenue Service', url: 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf', retrieved: '2026-12-04' },
+  note: 'Rev. Proc. 2026-35 section 3.52 sets $2,100 for payments made in calendar year 2027 under section 6041(a); section 6041A(a)(2) applies that calendar-year amount to nonemployee compensation. Do not carry this indexed amount into later years.',
+});
+
 export const US_1099_THRESHOLDS: Form1099ThresholdRow[] = [
   // ordinary nonemployee compensation / other payments
   ROW_600_2025('1099-NEC', '1099-NEC box 1 (nonemployee compensation)'),
   ROW_600_2025('1099-MISC-ordinary', '1099-MISC boxes 1 and 3 (rents, other income)'),
   ROW_2000_2026('1099-NEC', '1099-NEC box 1 (nonemployee compensation)'),
   ROW_2000_2026('1099-MISC-ordinary', '1099-MISC boxes 1 and 3 (rents, other income)'),
+  ROW_2100_2027('1099-NEC', '1099-NEC box 1 (nonemployee compensation)'),
+  ROW_2100_2027('1099-MISC-ordinary', '1099-MISC boxes 1 and 3 (rents, other income)'),
 
   // the exceptions: unchanged by the 2026 increase
   {
@@ -107,16 +116,18 @@ export function us1099ThresholdProblems(rows: readonly Form1099ThresholdRow[] = 
     if (row.validTo && row.validFrom > row.validTo) problems.push(`${row.kind} ${row.validFrom}: the row ends before it starts`);
     if (!Number.isSafeInteger(row.thresholdCents) || row.thresholdCents <= 0) problems.push(`${row.kind} ${row.validFrom}: the threshold is not whole positive cents`);
   }
-  // every published year from 2020 to 2026 needs one ordinary row — no silent gap; later years are
+  // every published year from 2020 to 2027 needs one ordinary row — no silent gap; later years are
   // inflation-indexed and stay uncovered until the IRS publishes them (AR-05, audit #1002)
-  for (const year of [2020, 2021, 2022, 2023, 2024, 2025, 2026]) {
+  for (const year of [2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027]) {
     for (const kind of ['1099-NEC', '1099-MISC-ordinary'] as const) {
       if (!rowIn(rows, kind, year)) problems.push(`${kind}: no row covers ${year}`);
     }
   }
-  // the stated change: 2025 $600, 2026 $2,000
+  // the stated changes: 2025 $600, 2026 $2,000, 2027 $2,100
   if (cents('1099-NEC', 2025) !== 60_000) problems.push('2025 1099-NEC should be $600');
   if (cents('1099-NEC', 2026) !== 200_000) problems.push('2026 1099-NEC should be $2,000');
+  if (cents('1099-NEC', 2027) !== 210_000) problems.push('2027 1099-NEC should be $2,100');
+  if (cents('1099-MISC-ordinary', 2027) !== 210_000) problems.push('2027 1099-MISC should be $2,100');
   if (cents('1099-MISC-royalties', 2026) !== 1_000) problems.push('royalties should stay at $10');
   if (cents('1099-MISC-attorney', 2026) !== 60_000) problems.push('attorney proceeds should stay at $600');
   return problems;

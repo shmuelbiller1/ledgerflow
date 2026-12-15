@@ -6,7 +6,7 @@
  *   - All 253 `assistant-proposal-tool` declarations + sandbox admission/dispatch/acceptance gates
  *   - All 13 `assistant-read-tool` schemas + sandbox/foreign-sandbox execution gates
  *   - All 11 `api-key-scope` entries + live wrong-scope & cross-workspace API-key enforcement across all 253 commands
- *   - All 15 `scheduled-job` entries (`BACKGROUND_JOBS`) + 1 `cron-endpoint` (`daily`)
+ *   - All 16 `scheduled-job` entries (`BACKGROUND_JOBS`) + 1 `cron-endpoint` (`daily`)
  *   - All 6 `browser-rpc-call` call sites in `src/lib/db/firestore.ts` + live PostgreSQL `ROLE authenticated` RLS RPC verification
  */
 import test, { after, before, describe } from 'node:test';
@@ -431,12 +431,13 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 253 as
     );
   });
 
-  test('verifies cron-endpoint secret gate and all 15 scheduled-job registry definitions & failure isolation', async () => {
+  test('verifies cron-endpoint secret gate and all 16 scheduled-job registry definitions & failure isolation', async () => {
     assert.equal(CRON_SCHEDULES.length, 1);
     assert.equal(CRON_SCHEDULES[0].id, 'daily');
     assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
-    assert.equal(BACKGROUND_JOBS.length, 15);
-    assert.equal(jobsFor('daily').length, 15);
+    // 16 since #1335 registered `platformGrantExpiry` alongside the original 15 daily jobs.
+    assert.equal(BACKGROUND_JOBS.length, 16);
+    assert.equal(jobsFor('daily').length, 16);
 
     const seenIds = new Set<string>();
     for (const job of BACKGROUND_JOBS) {

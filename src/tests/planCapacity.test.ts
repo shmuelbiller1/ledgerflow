@@ -119,7 +119,12 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
           return { doc: () => ({ get: async () => ({ exists: true, data: () => ({ count: 100, month: '2026-12' }) }) }) };
         }
         if (col === 'platformGrants') {
-          return { where: (field: string, _op: string, value: unknown) => ({ get: async () => ({ docs: grants.filter(g => g.uid === value).map(g => ({ id: 'grant_1', data: () => g })) }) }) };
+          // chainable like the real query: the grant service filters by uid, then by status
+          const query = (rows: typeof grants): Record<string, unknown> => ({
+            where: (field: string, _op: string, value: unknown) => query(rows.filter(g => (g as Record<string, unknown>)[field] === value)),
+            get: async () => ({ docs: rows.map(g => ({ id: 'grant_1', data: () => g })) }),
+          });
+          return query(grants);
         }
         throw new Error(`the quota gate must not read ${col}`);
       },
