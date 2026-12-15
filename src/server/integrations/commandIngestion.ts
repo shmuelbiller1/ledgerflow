@@ -326,6 +326,7 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
     // open exceptions per connection (W5: listing hides exceptions beyond the 50 most recent).
     const snap = await params.db.collection('syncExceptions')
       .where('workspaceId', '==', params.workspaceId)
+      .where('connectionId', '==', params.connectionId)
       .where('entityType', '==', params.entityType)
       .where('externalId', '==', params.externalId)
       .where('status', '==', 'open')

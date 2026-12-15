@@ -406,7 +406,7 @@ export const chartAccountRegisterCommand: CommandDefinition<typeof chartAccountR
   async authorizeInput(ctx) {
     if (!ctx.user.admin) await assertDeveloperUsageQuota(ctx.db, ctx.workspaceId, ctx.workspace);
     // Register is meant for developer integrations; sessions need owner or accountant.
-    if (!ctx.user.usedApiKeyId && !ACCOUNTANTS.includes(ctx.role)) {
+    if (!ctx.user.usedApiKeyId && !ACCOUNTANTS.some(role => role === ctx.role)) {
       throw new HttpError('Only owners and accountants can register chart accounts from the screen; use an API key for integrations.', 403);
     }
   },
@@ -414,17 +414,19 @@ export const chartAccountRegisterCommand: CommandDefinition<typeof chartAccountR
     const id = input.id || `acc_${randomUUID().replace(/-/g, '')}`;
     const ref = ctx.db.collection('chartAccounts').doc(id);
     if ((await tx.get(ref)).exists) throw accountIdConflict();
-    // Reuse create's code-uniqueness and parent checks so register cannot sneak in a duplicate or bad parent.
-    const existing = await tx.get(ctx.db.collection('chartAccounts')
-      .where('workspaceId', '==', ctx.workspaceId)
-      .where('code', '==', input.code)
-      .limit(1));
-    if (!existing.empty) {
-      const clash = existing.docs[0].data() as AccountRow;
-      throw Object.assign(new HttpError(
-        `Code ${input.code} is already used by "${String(clash.name || existing.docs[0].id)}" in this chart.`,
-        409,
-      ), { code: 'CONFLICT' });
+    // Codes are optional on legacy registration; only nonempty codes must be unique.
+    if (input.code) {
+      const existing = await tx.get(ctx.db.collection('chartAccounts')
+        .where('workspaceId', '==', ctx.workspaceId)
+        .where('code', '==', input.code)
+        .limit(1));
+      if (!existing.empty) {
+        const clash = existing.docs[0].data() as AccountRow;
+        throw Object.assign(new HttpError(
+          `Code ${input.code} is already used by "${String(clash.name || existing.docs[0].id)}" in this chart.`,
+          409,
+        ), { code: 'CONFLICT' });
+      }
     }
     if (input.parentId) {
       const chart = await chartOf(ctx, tx);

@@ -264,56 +264,50 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
   const connectionId = input.connectionId.trim();
   if (!isSupportedWebhookProvider(providerRaw) || !connectionId) return INVALID_CONN;
 
-  // W1: Stripe Connect webhooks are signed with one platform endpoint secret for all connected
-  // accounts, and the event's payload.account identifies the connected account — not the URL's
-  // connectionId. Use the platform secret and look up the connection by externalAccountId.
+  const nowFn = input.now ?? (() => new Date());
   let connection: PublicIntegrationConnection;
   let secret: string | undefined;
-  let workspaceId: string;
   if (providerRaw === 'stripe') {
-    const platformSecret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET?.trim();
-    if (!platformSecret) return { httpStatus: 401, body: { error: 'Stripe Connect webhook secret not configured' } };
-    secret = platformSecret;
-    // parse the payload early to find the connected account
-    let payload: Record<string, unknown>;
-    try {
-      payload = JSON.parse(input.rawBody.toString('utf8')) as unknown;
-      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return { httpStatus: 400, body: { error: 'Webhook body must be a JSON object' } };
-      payload = payload as Record<string, unknown>;
-    } catch {
-      return { httpStatus: 400, body: { error: 'Malformed JSON webhook body' } };
-    }
-    const externalAccountId = String(payload.account ?? payload.connected_account ?? payload.connectedAccount ?? '');
-    if (!externalAccountId) return INVALID_CONN;
-    // find the connection for this Stripe provider with this external account id
-    const connSnap = await input.db.collection('integrationConnections')
-      .where('provider', '==', 'stripe')
-      .where('externalAccountId', '==', externalAccountId)
-      .limit(1).get();
-    if (connSnap.empty) return INVALID_CONN;
-    const rawConn = connSnap.docs[0].data() as IntegrationConnectionRecord;
-    if (rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) return INVALID_CONN;
-    connection = { id: rawConn.id, workspaceId: rawConn.workspaceId, provider: rawConn.provider, displayName: rawConn.displayName, status: rawConn.status, scopes: rawConn.scopes, credentialLastFour: rawConn.credentialLastFour, syncCursor: rawConn.syncCursor, lastSyncedAt: rawConn.lastSyncedAt, lastError: rawConn.lastError, metadata: rawConn.metadata };
-    workspaceId = rawConn.workspaceId;
-    // do not overwrite secret for Stripe — it is the platform secret
-  } else {
-    const rawConn = (await input.db.collection('integrationConnections').doc(connectionId).get()).data() as IntegrationConnectionRecord | undefined;
-    if (!rawConn || rawConn.provider !== providerRaw || rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) {
+    // Authenticate the raw body before using its account ID for any database lookup.
+    secret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET?.trim();
+    if (!secret || !verifyInboundWebhookSignature({ provider: providerRaw, secret, rawBody: input.rawBody, headers: input.headers, now: nowFn() })) {
       return INVALID_CONN;
     }
+    let decoded: unknown;
+    try { decoded = JSON.parse(input.rawBody.toString('utf8')) as unknown; }
+    catch { return { httpStatus: 400, body: { error: 'Malformed JSON webhook body' } }; }
+    if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)) {
+      return { httpStatus: 400, body: { error: 'Webhook body must be a JSON object' } };
+    }
+    const account = (decoded as Record<string, unknown>).account;
+    if (typeof account !== 'string' || !account.trim()) return INVALID_CONN;
+    const matches = await input.db.collection('integrationConnections')
+      .where('provider', '==', 'stripe')
+      .where('externalAccountId', '==', account)
+      .limit(2).get();
+    // Ambiguous account mappings must never select an arbitrary workspace.
+    if (matches.docs.length !== 1) return INVALID_CONN;
+    const doc = matches.docs[0];
+    const rawConn = doc.data() as IntegrationConnectionRecord;
+    if (rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) return INVALID_CONN;
+    try {
+      const dec = await getIntegrationCredentials(input.db, rawConn.workspaceId, doc.id);
+      connection = dec.connection;
+      if (connection.provider !== 'stripe' || connection.externalAccountId !== account || connection.status === 'disconnected') return INVALID_CONN;
+    } catch {
+      return INVALID_CONN;
+    }
+  } else {
+    const rawConn = (await input.db.collection('integrationConnections').doc(connectionId).get()).data() as IntegrationConnectionRecord | undefined;
+    if (!rawConn || rawConn.provider !== providerRaw || rawConn.status === 'disconnected' || !rawConn.credentialsEncrypted) return INVALID_CONN;
     try {
       const dec = await getIntegrationCredentials(input.db, rawConn.workspaceId, connectionId);
       connection = dec.connection;
       secret = dec.credentials.webhookSecret;
-      workspaceId = rawConn.workspaceId;
     } catch {
       return INVALID_CONN;
     }
-  }
-
-  const nowFn = input.now ?? (() => new Date());
-  if (!secret || !verifyInboundWebhookSignature({ provider: providerRaw, secret, rawBody: input.rawBody, headers: input.headers, now: nowFn() })) {
-    return INVALID_CONN;
+    if (!secret || !verifyInboundWebhookSignature({ provider: providerRaw, secret, rawBody: input.rawBody, headers: input.headers, now: nowFn() })) return INVALID_CONN;
   }
 
   let payload: Record<string, unknown>;
