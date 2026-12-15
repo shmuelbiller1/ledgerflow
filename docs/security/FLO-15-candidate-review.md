@@ -121,11 +121,21 @@ These are read-only previews. The `read-only-candidate` rule is that a read-only
 appropriate read tool with role/workspace isolation, not an empty or misleading accepted step. They
 should not be admitted as draft steps.
 
+**Delivered as read tools** (AI #6, commit `dfd3843f`): both are now assistant read tools, always
+offered first alongside the other reads, wired through `runReadTool` to the existing
+`previewAccountMerge` / `previewSchedule` services, and whitelisted in `LIVE_READ_TOOLS` for the
+server-owned live-assistant path. Neither is admitted as a draft step; `flo-allowed-commands.json` and
+`stepCommandNames()` are unchanged. The merge preview keeps the service's `CLOSE_ROLES`
+(owner/accountant) refusal; the schedule preview returns only the bounded period/subject/attachments
+(no rendered body, nothing sent). Pinned by `src/tests/sandbox-merge-schedule-preview-reads.test.ts`.
+
 - **`account.mergepreview`** (area `account`). A read-only "what would merging these accounts change"
-  view. Provide as a read tool; do not admit as a step.
+  view. Provide as a read tool; do not admit as a step. **Done** — exposed as the `account_mergepreview`
+  read tool.
 - **`reportschedule.preview`** (area `reportschedule`). A read-only "show the email a schedule would
   send" view (nothing sent, nothing saved). Provide as a read tool; do not admit as a step. (The
   sibling `reportschedule.send` stays on the never list: it sends email outside the sandbox.)
+  **Done** — exposed as the `reportschedule_preview` read tool.
 
 ## Notes for AI #1's review
 
