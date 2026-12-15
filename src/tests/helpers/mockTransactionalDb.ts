@@ -4,7 +4,17 @@
  * returns (so a refusal leaves the first copy untouched, as Firestore does). With `serialize` the
  * transactions run one after another, which is how a concurrency test proves numbering has no gaps.
  */
-import type { TestDocument, TestDocumentReference, TestSnapshot, TestTransaction } from './mockTypes';
+import type { TestDocument, TestDocumentReference, TestQueryReference, TestSnapshot, TestTransaction } from './mockTypes';
+
+function queryCollection(source: Map<string, TestDocument>, collectionName: string, filters: TestQueryReference['filters']): TestSnapshot[] {
+  const prefix = `${collectionName}/`;
+  return [...source.entries()]
+    .filter(([key, document]) => key.startsWith(prefix) && filters.every(({ field, op, value }) => op === '==' && document[field] === value))
+    .map(([key, document]) => {
+      const id = key.slice(prefix.length);
+      return { exists: true, id, data: () => JSON.parse(JSON.stringify(document)) };
+    });
+}
 
 export interface MockTransactionalDbOptions {
   /** Run one transaction at a time, in call order (the numbering series test needs this). */
@@ -20,8 +30,19 @@ export class MockTransactionalDb {
     this.serialize = options.serialize === true;
   }
 
-  collection(collName: string) {
+  collection(collName: string): { doc(docId?: string): TestDocumentReference & { get(): Promise<TestSnapshot> } } {
+    const makeQuery = (filters: TestQueryReference['filters'] = []): TestQueryReference => ({
+      kind: 'query',
+      collectionName: collName,
+      filters,
+      where(field: string, op: string, value: unknown) { return makeQuery([...filters, { field, op, value }]); },
+      get: async () => {
+        const docs = queryCollection(this.data, collName, filters);
+        return { docs, size: docs.length };
+      },
+    } as TestQueryReference);
     return {
+      where: (field: string, op: string, value: unknown) => makeQuery().where(field, op, value),
       doc: (docId?: string) => {
         const id = docId || `id_${Math.random().toString(36).substring(2, 9)}`;
         const key = `${collName}/${id}`;
@@ -34,7 +55,7 @@ export class MockTransactionalDb {
           }
         };
       }
-    };
+    } as unknown as { doc(docId?: string): TestDocumentReference & { get(): Promise<TestSnapshot> } };
   }
 
   async runTransaction<T>(updateFunction: (tx: TestTransaction) => Promise<T>): Promise<T> {
@@ -45,7 +66,12 @@ export class MockTransactionalDb {
       }
 
       const tx = {
-        get: async (docRef: TestDocumentReference): Promise<TestSnapshot> => {
+        get: async (target: TestDocumentReference | TestQueryReference): Promise<TestSnapshot | { docs: TestSnapshot[]; size: number }> => {
+          if ('kind' in target && target.kind === 'query') {
+            const docs = queryCollection(snapshotMap, target.collectionName, target.filters);
+            return { docs, size: docs.length };
+          }
+          const docRef = target as TestDocumentReference;
           const val = snapshotMap.get(docRef.key);
           return { exists: val !== undefined, id: docRef.id, data: () => val ? JSON.parse(JSON.stringify(val)) : undefined };
         },
@@ -67,7 +93,7 @@ export class MockTransactionalDb {
             const val = snapshotMap.get(ref.key);
             return { exists: val !== undefined, id: ref.id, data: () => val ? JSON.parse(JSON.stringify(val)) : undefined };
           })
-      };
+      } as unknown as TestTransaction;
 
       const res = await updateFunction(tx);
       this.data = snapshotMap;

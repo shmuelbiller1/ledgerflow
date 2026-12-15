@@ -5,13 +5,21 @@ export type { AddressInfo } from 'node:net';
 /** JSON documents used by the small in-memory database doubles. */
 export type TestDocument = Record<string, unknown>;
 export interface TestDocumentReference { id: string; key: string }
+export interface TestQueryReference {
+  kind: 'query';
+  collectionName: string;
+  filters: Array<{ field: string; op: string; value: unknown }>;
+  where(field: string, op: string, value: unknown): TestQueryReference;
+}
 export interface TestSnapshot {
   exists: boolean;
   id?: string;
   data(): TestDocument | undefined;
 }
+export interface TestQuerySnapshot { docs: TestSnapshot[]; size: number }
 export interface TestTransaction {
   get(ref: TestDocumentReference): Promise<TestSnapshot>;
+  get(query: TestQueryReference): Promise<TestQuerySnapshot>;
   update(ref: TestDocumentReference, data: TestDocument): void;
   set(ref: TestDocumentReference, data: TestDocument): void;
 }

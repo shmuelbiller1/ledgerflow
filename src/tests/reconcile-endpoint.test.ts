@@ -195,6 +195,41 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
     assert.equal(db.getDocData('bankLines', 'w').status, 'matched');
   });
 
+  test('a transfer can match one bank line per cash account after its first match', async () => {
+    const db = new MockTransactionalDb();
+    db.data.set('workspaces/ws-1', { id: 'ws-1', currency: 'USD', roles: { 'user-owner': 'owner' } });
+    db.data.set('chartAccounts/bank-a', { id: 'bank-a', workspaceId: 'ws-1', name: 'Checking', type: 'asset', subtype: 'bank' });
+    db.data.set('chartAccounts/bank-b', { id: 'bank-b', workspaceId: 'ws-1', name: 'Savings', type: 'asset', subtype: 'bank' });
+    db.data.set('transactions/transfer', {
+      id: 'transfer', workspaceId: 'ws-1', uid: 'user-owner', date: '2026-10-17', description: 'Transfer',
+      currency: 'USD', type: 'actual', status: 'pending',
+      lines: [{ accountId: 'bank-a', amountCents: -5000 }, { accountId: 'bank-b', amountCents: 5000 }],
+    });
+    db.data.set('bankLines/first', { id: 'first', workspaceId: 'ws-1', accountId: 'bank-a', date: '2026-10-17', status: 'pending', amountCents: -5000, currency: 'USD' });
+    db.data.set('bankLines/second', { id: 'second', workspaceId: 'ws-1', accountId: 'bank-b', date: '2026-10-17', status: 'pending', amountCents: 5000, currency: 'USD' });
+    db.data.set('bankLines/duplicate', { id: 'duplicate', workspaceId: 'ws-1', accountId: 'bank-a', date: '2026-10-17', status: 'pending', amountCents: -5000, currency: 'USD' });
+
+    const run = async (lineId: string, includeTransactionStatus = false) => {
+      const operations: Array<Record<string, unknown>> = [
+        { id: lineId, type: 'updateBankLine', data: { status: 'matched', matchedTransactionId: 'transfer' } },
+      ];
+      if (includeTransactionStatus) operations.push({ id: 'transfer', type: 'updateTransaction', data: { status: 'reconciled' } });
+      const answer = recordingResponse();
+      await handleReconcile({ user: { uid: 'user-owner' }, body: { workspaceId: 'ws-1', operations } } as unknown as express.Request,
+        answer.res, db as unknown as Firestore);
+      return { statusCode: answer.statusCode, error: String(answer.body?.error || '') };
+    };
+
+    assert.equal((await run('first', true)).statusCode, 200, 'the first transfer side reconciles the entry');
+    assert.equal(db.getDocData('transactions', 'transfer').status, 'reconciled');
+    assert.equal((await run('second')).statusCode, 200, 'the other bank account clears its own transfer movement');
+    assert.equal(db.getDocData('bankLines', 'second').status, 'matched');
+    const duplicate = await run('duplicate');
+    assert.equal(duplicate.statusCode, 400, duplicate.error);
+    assert.match(duplicate.error, /already matched to bank line/);
+    assert.equal(db.getDocData('bankLines', 'duplicate').status, 'pending', 'a second line for one account remains untouched');
+  });
+
   test('AF-001: undoing a match applies what the bank changed since (CodeRabbit on #439)', async () => {
     const db = new MockTransactionalDb();
     db.data.set('workspaces/ws-1', { id: 'ws-1', currency: 'USD', roles: { 'user-owner': 'owner' } });
