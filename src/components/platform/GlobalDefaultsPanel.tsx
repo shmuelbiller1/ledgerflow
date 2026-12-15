@@ -1,0 +1,207 @@
+/**
+ * #1335 B5: global workspace policy defaults with a safe preview.
+ *
+ * The admin sets the operational policy defaults (limits and pricing fields only) and previews,
+ * per workspace, exactly which fields differ from the proposed defaults. The apply targets only
+ * the previewed workspaces the admin selects, and the server contract is strictly scoped to the
+ * policy fields — plan (the paid subscription), balances, seats and the grant ledger can never
+ * be overwritten by a defaults apply. Every target gets an explicit outcome.
+ */
+import { useState } from 'react';
+import { Sliders, Loader2, AlertOctagon, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { toast } from 'sonner';
+import { fetchWithAuth, errorMessage } from './SystemCommandCenterShared';
+import { Labelled } from '../ui/Labelled';
+
+interface DefaultFields {
+  concurrentUserLimit?: number;
+  apiQuotaMonthlyLimitCents?: number;
+  creditCostMultiplier?: number;
+  quotaCentsMultiplier?: number;
+  customKeyCreditCharge?: number;
+  customKeyCentsCharge?: number;
+  freeWorkspaceTxCap?: number;
+}
+interface Diff { field: string; current: unknown; default: unknown }
+interface PreviewWorkspace { id: string; name: string; diffs: Diff[] }
+interface Preview { defaults: DefaultFields; workspaces: PreviewWorkspace[] }
+
+const EMPTY_FORM: DefaultFields = {
+  concurrentUserLimit: 50,
+  apiQuotaMonthlyLimitCents: 0,
+  creditCostMultiplier: 1,
+  quotaCentsMultiplier: 1,
+  customKeyCreditCharge: 10,
+  customKeyCentsCharge: 0,
+  freeWorkspaceTxCap: 100,
+};
+
+const NUMBER_FIELDS: Array<{ key: keyof DefaultFields; label: string; hint: string }> = [
+  { key: 'concurrentUserLimit', label: 'Concurrent user limit', hint: 'Default simultaneous users per workspace' },
+  { key: 'apiQuotaMonthlyLimitCents', label: 'Monthly API quota (cents)', hint: 'Default monthly quota cap in cents' },
+  { key: 'creditCostMultiplier', label: 'Credit cost multiplier', hint: 'Default multiplier on credit charges' },
+  { key: 'quotaCentsMultiplier', label: 'Quota cents multiplier', hint: 'Default multiplier on quota cents' },
+  { key: 'customKeyCreditCharge', label: 'Custom key credit charge', hint: 'Default credits charged per custom key' },
+  { key: 'customKeyCentsCharge', label: 'Custom key cents charge', hint: 'Default cents charged per custom key' },
+  { key: 'freeWorkspaceTxCap', label: 'Free workspace tx cap', hint: 'Default transaction cap for free workspaces' },
+];
+
+export function GlobalDefaultsPanel() {
+  const [form, setForm] = useState<DefaultFields>(EMPTY_FORM);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const runPreview = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetchWithAuth('/api/v1/admin/workspace-defaults');
+      const data = (await res.json()) as Preview & { status?: string; message?: string };
+      if (data?.status !== 'success') throw new Error(data?.message || 'Preview unavailable');
+      setPreview(data);
+      setSelected(new Set(data.workspaces.filter(w => w.diffs.length > 0).map(w => w.id)));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggle = (id: string) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const runApply = async () => {
+    const targets = preview ? preview.workspaces.filter(w => selected.has(w.id)) : [];
+    if (targets.length === 0) {
+      toast.warning('Select at least one workspace to apply the defaults to.');
+      return;
+    }
+    if (!window.confirm(`Apply these defaults to ${targets.length} workspace(s)? Plan, balances, seats, subscriptions and grants are never touched.`)) return;
+    setApplying(true);
+    setError(null);
+    try {
+      const res = await fetchWithAuth('/api/v1/admin/workspace-defaults', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ defaults: form, workspaceIds: targets.map(t => t.id) }),
+      });
+      const data = await res.json();
+      if (data?.status !== 'success') throw new Error(data?.message || 'Apply failed');
+      const updated = data.data?.updated ?? [];
+      const skipped = data.data?.skipped ?? [];
+      toast.success(`Defaults applied to ${updated.length} workspace(s)${skipped.length ? `; ${skipped.length} skipped` : ''}.`);
+      await runPreview();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  return (
+    <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[32px] shadow-3xs overflow-hidden">
+      <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center gap-3">
+        <Sliders aria-hidden="true" size={16} className="text-[#0047AB]" />
+        <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Global workspace policy defaults</h2>
+      </div>
+      <div className="p-6 md:p-8 space-y-6">
+        <p className="flex items-start gap-2 text-sm text-[var(--muted)]">
+          <ShieldAlert aria-hidden="true" size={14} className="mt-0.5 shrink-0" />
+          Defaults cover operational policy fields only. Applying them never overwrites a workspace's
+          plan (paid subscription), compute credit balance, seats, or any grant — the server contract
+          does not accept those fields.
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {NUMBER_FIELDS.map(f => (
+            <div key={f.key} className="space-y-1">
+              <Labelled label={f.label} labelClassName="block text-xs font-bold text-slate-700 tracking-wide">
+                <input
+                  type="number"
+                  aria-label={f.label}
+                  value={String(form[f.key] ?? '')}
+                  onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.value === '' ? undefined : Number(e.target.value) }))}
+                  className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-sm font-mono focus:border-[#0047AB] focus:ring-2 focus:ring-[#0047AB]/20 transition-all"
+                />
+              </Labelled>
+              <p className="text-[11px] text-[var(--muted)]">{f.hint}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={runPreview}
+            disabled={loading}
+            className="px-4 py-2 rounded-xl bg-[var(--ink)] text-[var(--text)] text-xs font-black uppercase tracking-widest border border-[var(--line)] hover:bg-[#0047AB] hover:text-white transition-all cursor-pointer disabled:opacity-50"
+          >
+            {loading ? <Loader2 aria-hidden="true" size={12} className="animate-spin inline mr-1.5" /> : null}
+            Preview affected workspaces
+          </button>
+          <button
+            type="button"
+            onClick={runApply}
+            disabled={applying || !preview}
+            className="px-4 py-2 rounded-xl bg-[var(--brass)] text-[var(--ink)] text-xs font-black uppercase tracking-widest border border-[var(--brass)] hover:opacity-90 transition-all cursor-pointer disabled:opacity-50"
+          >
+            {applying ? <Loader2 aria-hidden="true" size={12} className="animate-spin inline mr-1.5" /> : null}
+            Apply to selected ({selected.size})
+          </button>
+        </div>
+
+        {error && (
+          <div className="flex items-center gap-2 text-sm text-rose-600"><AlertOctagon aria-hidden="true" size={14} /> {error}</div>
+        )}
+
+        {preview && (
+          <div className="space-y-3">
+            <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text)]">
+              Safe preview — {preview.workspaces.filter(w => w.diffs.length > 0).length} of {preview.workspaces.length} workspaces differ
+            </h3>
+            {preview.workspaces.length === 0 ? (
+              <p className="text-sm text-[var(--muted)]">No workspaces in the snapshot.</p>
+            ) : (
+              preview.workspaces.map(w => (
+                <div key={w.id} className="p-3 bg-[var(--ink)] rounded-xl border border-[var(--line)]">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(w.id)}
+                      onChange={() => toggle(w.id)}
+                      className="accent-[#0047AB]"
+                    />
+                    <span className="text-sm font-bold text-[var(--text)]">{w.name}</span>
+                    <span className="text-xs font-mono text-[var(--muted)]">{w.id}</span>
+                  </label>
+                  {w.diffs.length === 0 ? (
+                    <p className="ml-6 text-xs text-[var(--muted)] mt-1 flex items-center gap-1">
+                      <CheckCircle2 aria-hidden="true" size={12} className="text-emerald-500" />
+                      Already matches the proposed defaults — nothing would change.
+                    </p>
+                  ) : (
+                    <ul className="ml-6 mt-1 space-y-0.5">
+                      {w.diffs.map(d => (
+                        <li key={d.field} className="text-xs font-mono text-[var(--muted)]">
+                          {d.field}: <span className="text-rose-500">{String(d.current)}</span> → <span className="text-emerald-600">{String(d.default)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
