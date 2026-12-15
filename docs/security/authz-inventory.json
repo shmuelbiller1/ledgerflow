@@ -51688,7 +51688,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurn.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurn.ts",
-      "line": 160,
+      "line": 174,
       "operation": "client.models.generateContent",
       "fingerprint": "c90b09f796f4ecba33211677d8cdd5f8ed980a6d41c043ae572357d50048680c",
       "policy": "outbound-unreviewed",
@@ -51699,6 +51699,7 @@
       "relatedTests": [
         "src/tests/ai-credits.test.ts",
         "src/tests/assistant-final-step.test.ts",
+        "src/tests/assistant-model-error-redaction.test.ts",
         "src/tests/assistant-router-sbx2.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-turn-metric-sbx2.test.ts",
@@ -51712,7 +51713,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurn.ts:client.models.generateContent#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurn.ts",
-      "line": 195,
+      "line": 209,
       "operation": "client.models.generateContent",
       "fingerprint": "6aa4f83903c230acf56114c21473687eb7e4d06b367e54421d751cac3f8871ee",
       "policy": "outbound-unreviewed",
@@ -51723,6 +51724,7 @@
       "relatedTests": [
         "src/tests/ai-credits.test.ts",
         "src/tests/assistant-final-step.test.ts",
+        "src/tests/assistant-model-error-redaction.test.ts",
         "src/tests/assistant-router-sbx2.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-turn-metric-sbx2.test.ts",
