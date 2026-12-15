@@ -1,5 +1,7 @@
 import { errorMessage, requestUser, type RequestUser } from '../auth/requestUser';
 import { planFor } from '../../lib/plans';
+import { resolveEffectiveEntitlement } from '../../lib/entitlements';
+import { workspaceGrantState } from '../services/platformGrantService';
 import express from "express";
 import { getDb, validateWorkspaceMember, FieldValue } from "../db/firestore.ts";
 import { checkoutIdempotencyKey, checkoutSessionClaimId, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight } from "../services/stripeService.ts";
@@ -205,6 +207,18 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
     const shardedQueries = await getShardedCounterValue(db, workspaceId, 'totalQueriesThisMonth', baselineQueries);
     const shardedCredit = await getShardedCounterValue(db, workspaceId, 'computeCreditBalance', baselineCredit);
 
+    // #1335 B7: the customer screens must report the SAME effective policy enforcement applies —
+    // the effective plan (grants/bypass/plan override) and the effective seat limit, not just the
+    // raw stored fields. Same resolution as planCapacity/workspaceUsage, so a grant that expired
+    // before the sweep cannot keep overstating the plan or the seats on the customer screen.
+    const grantState = await workspaceGrantState(db, wsData, workspaceId);
+    const effective = resolveEffectiveEntitlement(
+      { ...wsData, id: workspaceId, plan: String(wsData.plan ?? 'free').toLowerCase() },
+      grantState.covering,
+      new Date(),
+    );
+    const effectiveSeatLimit = Number(wsData.concurrentUserLimit || wsData.maxSeats) || planFor(effective.effectivePlan).limits.seats;
+
     // Populate secure default development limits if missing to maintain continuous operations
     const statusData = {
       workspaceId,
@@ -225,6 +239,12 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
       paymentStatus: typeof wsData.paymentStatus === 'string' ? wsData.paymentStatus : null,
       // a cancel booked for the end of the paid month: the plan stays until this date
       planEndsAt: typeof wsData.planEndsAt === 'string' ? wsData.planEndsAt : null,
+      // #1335 B7: the effective policy, resolved exactly as enforcement resolves it
+      effectivePlan: effective.effectivePlan,
+      planSource: effective.planSource,
+      effectiveSeatLimit,
+      effectiveBillingBypassed: effective.billingBypassed,
+      effectiveTester: effective.tester,
     };
 
     res.json(statusData);

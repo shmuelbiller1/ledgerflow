@@ -1,0 +1,182 @@
+/**
+ * #1335 B7: the customer-facing Billing/Usage/Team screens report the SAME effective policy
+ * enforcement applies — the effective plan (paid subscription, platform grant, plan override,
+ * legacy bypass, grant baseline), the effective seat limit and the effective billing bypass —
+ * rather than only the raw stored fields.
+ *
+ * The server test pins the /api/v1/billing/status payload against a grant-covered workspace;
+ * the component tests pin what the Team and Billing screens show from that payload.
+ */
+import './helpers/dom';
+import { afterEach, before, after, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import TeamSettings from '../components/platform/settings/TeamSettings';
+import BillingSettings from '../components/platform/settings/BillingSettings';
+import { setComponentWorkspace } from './helpers/componentFixtures';
+import { useAuthStore } from '../stores/useAuthStore';
+import { closeServer, restoreEnv, useLiveApiEnv } from './helpers/liveApiServer';
+
+afterEach(cleanup);
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+function asAdmin() {
+  setComponentWorkspace('owner');
+  useAuthStore.setState(state => ({
+    user: state.user ? { ...state.user, uid: 'admin-self', email: 'admin@example.com' } : state.user,
+  }));
+}
+
+describe('B7: the billing status endpoint reports the effective policy', { skip: !process.env.LF_TEST_DATABASE_URL && 'requires LF_TEST_DATABASE_URL' }, () => {
+  let server: import('node:http').Server | undefined;
+  let base = '';
+  let token = '';
+  let db: Awaited<ReturnType<(typeof import('../server/db/firestore'))['getDb']>>;
+  let ws = '';
+  let owner = '';
+  let env: Record<string, string | undefined> = {};
+
+  before(async () => {
+    const { randomUUID } = await import('node:crypto');
+    const live = await import('./helpers/liveApiServer');
+    env = useLiveApiEnv('b7-billing-status');
+    const { getDb } = await import('../server/db/firestore');
+    const { createApp } = await import('../../server');
+    db = getDb();
+    owner = randomUUID();
+    ws = `ws_b7_${randomUUID()}`;
+    await db.pool.query("insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data) values ($1::uuid,$2,now(),'{}'::jsonb)", [owner, `${owner}@example.test`]);
+    await db.collection('workspaces').doc(ws).set({
+      uid: owner, name: 'B7 Workspace', currency: 'USD', members: [owner], roles: { [owner]: 'owner' },
+      plan: 'free',
+    });
+    token = await live.signTestJwt({ uid: owner, email: `${owner}@example.test`, aal: 'aal2', userMetadata: { email_verified: true } });
+    const started = await live.listenOnRandomPort(await createApp());
+    server = started.server;
+    base = started.base;
+  });
+
+  after(async () => {
+    await closeServer(server);
+    if (db) {
+      await db.pool.query('delete from public.workspaces where id = $1', [ws]);
+      await db.pool.query('delete from public."platformGrants" where data->>\'uid\' = $1', [owner]);
+      await db.pool.query('delete from public.users where id = $1', [owner]);
+      await db.pool.query('delete from auth.users where id = $1::uuid', [owner]);
+      await db.terminate();
+    }
+    restoreEnv(env);
+  });
+
+  it('resolves the effective plan, bypass and seat limit through the grant, not the raw mirror', async () => {
+    const { createPlatformGrant } = await import('../server/services/platformGrantService');
+    await createPlatformGrant(db, { uid: 'platform-admin', email: 'platform@example.test' }, {
+      uid: owner, email: `${owner}@example.test`, kind: 'complimentary', level: 'full',
+      reason: 'B7 effective policy check',
+    });
+    const res = await fetch(`${base}/api/v1/billing/status?workspaceId=${ws}`, { headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(res.status, 200, JSON.stringify(await res.json().catch(() => ({}))));
+    const body = await res.json();
+    // the grant decides the effective policy — the same resolution planCapacity applies on write
+    // paths — and the seat limit follows the effective plan, not the raw stored fields
+    assert.equal(body.effectivePlan, 'enterprise');
+    assert.equal(body.planSource, 'platform_grant');
+    assert.equal(body.effectiveBillingBypassed, true);
+    assert.equal(typeof body.effectiveSeatLimit, 'number');
+    assert.ok(body.effectiveSeatLimit >= 1);
+    // the raw fields stay: the plan tiers table and the past-due notice still read them
+    assert.equal(body.plan, 'free');
+    assert.equal(body.hasSubscription, false);
+  });
+});
+
+describe('B7: the Team screen reports the effective seat policy', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = originalFetch; });
+
+  it('shows the effective seat limit and unlimited seats from the billing status payload', async () => {
+    asAdmin();
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/v1/billing/status')) {
+        // a grant covers this workspace: the effective policy is unlimited seats at plan pro
+        return json({ effectivePlan: 'pro', planSource: 'platform_grant', effectiveBillingBypassed: true, effectiveSeatLimit: 25 });
+      }
+      if (url.endsWith('/members')) return json({ status: 'success', members: ['member-1'], ownerUid: 'test-user' });
+      if (url.endsWith('/roles')) return json({ status: 'success', roles: { 'member-1': 'viewer' } });
+      return json({ status: 'success', invites: [] });
+    }) as typeof fetch;
+
+    render(<TeamSettings />);
+    await waitFor(() => {
+      assert.ok(screen.getByText('2 / Unlimited Used'), 'the seat counter follows the effective bypass');
+      assert.ok(screen.getByText('Unlimited seats'), 'the seat badge says unlimited');
+    });
+  });
+
+  it('falls back to the raw plan seat limit when the billing payload has no effective fields', async () => {
+    asAdmin();
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/v1/billing/status')) {
+        // an older server or a payload without the B7 fields: the raw fields stay authoritative
+        return json({ plan: 'free', hasSubscription: false });
+      }
+      if (url.endsWith('/members')) return json({ status: 'success', members: ['member-1'], ownerUid: 'test-user' });
+      if (url.endsWith('/roles')) return json({ status: 'success', roles: { 'member-1': 'viewer' } });
+      return json({ status: 'success', invites: [] });
+    }) as typeof fetch;
+
+    render(<TeamSettings />);
+    await waitFor(() => {
+      // free plan seats = 1, at least 5 by the ACC-1 display rule: raw fallback keeps the old behaviour
+      assert.ok(screen.getByText('2 / 5 Used'), 'the raw seat limit is shown when no effective policy arrives');
+    });
+  });
+});
+
+describe('B7: the Billing screen names where the effective plan comes from', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = originalFetch; });
+
+  it('labels the plan source next to the current plan badge', async () => {
+    asAdmin();
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/v1/billing/status')) {
+        return json({ plan: 'free', effectivePlan: 'enterprise', planSource: 'platform_grant', hasSubscription: false, paymentStatus: null, planEndsAt: null });
+      }
+      return json({ status: 'success' });
+    }) as typeof fetch;
+
+    render(<BillingSettings />);
+    await waitFor(() => {
+      // the badge span carries the plan name in uppercase; the tiers table also lists it, so the
+      // badge is matched by its class, not by text alone
+      const badge = screen.getAllByText(/ENTERPRISE/i).find(el => el.className.includes('brass-soft'));
+      assert.ok(badge, 'the badge shows the effective plan');
+      assert.ok(screen.getByText(/platform grant/i), 'the source of the effective plan is named');
+    });
+  });
+
+  it('shows the paid subscription source when the plan is paid', async () => {
+    asAdmin();
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/v1/billing/status')) {
+        return json({ plan: 'pro', effectivePlan: 'pro', planSource: 'paid_subscription', hasSubscription: true, paymentStatus: 'active', planEndsAt: null });
+      }
+      return json({ status: 'success' });
+    }) as typeof fetch;
+
+    render(<BillingSettings />);
+    await waitFor(() => {
+      const badge = screen.getAllByText(/^PRO$/i).find(el => el.className.includes('brass-soft'));
+      assert.ok(badge, 'the badge shows the effective plan');
+      assert.ok(screen.getByText(/paid subscription/i), 'the paid source is named');
+    });
+  });
+});

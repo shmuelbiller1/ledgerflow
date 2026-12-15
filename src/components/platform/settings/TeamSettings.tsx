@@ -9,6 +9,7 @@ import { RequireRole } from '../../ui/RequireRole';
 import InlineEdit from '../../ui/InlineEdit';
 import { EmptyState } from '../../ui/EmptyState';
 import { useTeamRequests } from '../../../hooks/useTeamRequests';
+import { runCommand } from '../../../lib/runCommand';
 import { copyWithFeedback } from '../../../lib/clipboard';
 import { planFor } from '../../../lib/plans';
 import { isEmailShape } from '../../../lib/textShape';
@@ -32,6 +33,10 @@ function ScopedTeamSettings() {
   const [invites, setInvites] = useState<WorkspaceInvite[]>([]);
   const [ownerUid, setOwnerUid] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  // #1335 B7: the seat policy the screen reports is the EFFECTIVE one enforcement applies
+  // (platform grants and the preserved legacy bypass decide it), not only the raw stored fields.
+  // Absent while loading or when the server does not report it: fall back to the raw values.
+  const [effectivePolicy, setEffectivePolicy] = useState<{ seatLimit?: number; bypassed?: boolean; plan?: string } | null>(null);
   
   const [selectedRole, setSelectedRole] = useState<WorkspaceRole>('viewer');
   const [inviteEmail, setInviteEmail] = useState('');
@@ -54,6 +59,9 @@ function ScopedTeamSettings() {
   const fetchTeamData = useCallback(async () => {
     try {
       setLoading(true);
+      // #1335 B7: the billing endpoint reports the effective policy (grants, bypass, plan) the same
+      // way enforcement resolves it; it answers a flat object, so it goes through runCommand directly.
+      const billingData = await runCommand<Record<string, unknown>>({ path: `/api/v1/billing/status?workspaceId=${encodeURIComponent(workspaceId)}` });
       const [membersData, rolesData, invitesData] = await Promise.all([
         request(`/api/v1/workspaces/${workspaceId}/members`),
         request(`/api/v1/workspaces/${workspaceId}/roles`),
@@ -66,6 +74,16 @@ function ScopedTeamSettings() {
 
       if (rolesData.roles) {
         setRoles(rolesData.roles);
+      }
+
+      if (billingData && typeof billingData.effectiveSeatLimit === 'number') {
+        setEffectivePolicy({
+          seatLimit: billingData.effectiveSeatLimit,
+          bypassed: billingData.effectiveBillingBypassed === true,
+          plan: typeof billingData.effectivePlan === 'string' ? billingData.effectivePlan : undefined,
+        });
+      } else {
+        setEffectivePolicy(null);
       }
 
       if (Array.isArray(invitesData.invites)) {
@@ -84,8 +102,11 @@ function ScopedTeamSettings() {
   }, [fetchTeamData]);
 
   const activeSeatCount = new Set([...members, ownerUid || currentWorkspace?.uid || 'owner']).size; // unique people, owner counted once (ACC-1b)
-  const seatsRemaining = Math.max(0, maxSeats - activeSeatCount);
-  const isSeatLimitReached = !unlimitedSeats && activeSeatCount >= maxSeats;
+  // #1335 B7: the effective policy decides the seat cap and the bypass the same way enforcement does
+  const effectiveSeatLimit = effectivePolicy?.seatLimit ?? maxSeats;
+  const effectiveUnlimited = effectivePolicy?.bypassed ?? unlimitedSeats;
+  const seatsRemaining = Math.max(0, effectiveSeatLimit - activeSeatCount);
+  const isSeatLimitReached = !effectiveUnlimited && activeSeatCount >= effectiveSeatLimit;
 
   const handleSendInvite = async (next: string | number) => {
     const email = String(next).trim();
@@ -178,17 +199,17 @@ function ScopedTeamSettings() {
           <div className="flex items-center justify-between text-xs font-bold">
             <span className="text-[var(--muted)] uppercase tracking-wider text-xs">Seat Capacity</span>
             <span className={isSeatLimitReached ? "text-amber-800 dark:text-amber-300 font-mono" : "text-emerald-800 dark:text-emerald-300 font-mono"}>
-              {activeSeatCount} / {unlimitedSeats ? 'Unlimited' : maxSeats} Used
+              {activeSeatCount} / {effectiveUnlimited ? 'Unlimited' : effectiveSeatLimit} Used
             </span>
           </div>
           <div className="w-full h-2 bg-[var(--surface)] rounded-full overflow-hidden border border-[var(--line)]">
             <div
               className={`h-full transition-all ${isSeatLimitReached ? "bg-amber-500" : "bg-indigo-600"}`}
-              style={percentWidthStyle(unlimitedSeats ? 100 : maxSeats > 0 ? (activeSeatCount / maxSeats) * 100 : 0)}
+              style={percentWidthStyle(effectiveUnlimited ? 100 : effectiveSeatLimit > 0 ? (activeSeatCount / effectiveSeatLimit) * 100 : 0)}
             />
           </div>
           <div className="text-xs text-[var(--muted)] font-medium text-right">
-            {unlimitedSeats ? "Unlimited seats" : isSeatLimitReached ? "Limit reached · Upgrade required" : `${seatsRemaining} available seats`}
+            {effectiveUnlimited ? "Unlimited seats" : isSeatLimitReached ? "Limit reached · Upgrade required" : `${seatsRemaining} available seats`}
           </div>
         </div>
       </div>
