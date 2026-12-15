@@ -95,6 +95,7 @@ test('FLO-15 prepare-for-admission: integration.dismissexception is operator-fac
   assert.equal(appliedBody.data.exception.resolutionNote, 'Void test invoice');
   assert.equal(appliedBody.data.exception.reasonCode, 'UNMAPPED_ACCOUNT');
   assert.equal(db.read('syncExceptions/syncexc_open')?.status, 'ignored');
+  assert.equal(harness.counters.audits, 1, 'dismissing writes one audit line (the operator action is traceable)');
 
   // An already-resolved exception is refused, not double-dismissed.
   const again = await harness.run(OWNER, 'integration.dismissexception', { id: 'syncexc_done' });
@@ -132,6 +133,7 @@ test('FLO-15 prepare-for-admission: workspace.savetemplate captures only active 
   const appliedBody = await applied.json() as { data: { id: string; name: string; accounts: number } };
   assert.equal(appliedBody.data.name, 'Signed-up clone');
   assert.equal(appliedBody.data.accounts, 1, 'only the one active account is captured');
+  assert.equal(harness.counters.audits, 1, 'saving the template writes one audit line (the template save is traceable)');
   const templates = db.entries('customTemplates');
   assert.equal(templates.length, 1);
   const accounts = (templates[0].data.accounts as Array<{ code: string; name: string }>);
