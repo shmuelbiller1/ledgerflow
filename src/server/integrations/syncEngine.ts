@@ -234,7 +234,7 @@ export async function runIntegrationConnectionSync(
   if (!lease) return { kind: 'busy' };
 
   try {
-    const decrypted = await getIntegrationCredentials(db, input.workspaceId, input.connectionId);
+    const decrypted = await getIntegrationCredentials(db, input.workspaceId, input.connectionId, nowFn());
     const adapter = syncAdapters.get(decrypted.connection.provider);
     if (!adapter) return { kind: 'no_adapter' };
 
@@ -365,7 +365,7 @@ export async function retryQuarantinedSyncException(
   try {
     let decrypted: Awaited<ReturnType<typeof getIntegrationCredentials>>;
     try {
-      decrypted = await getIntegrationCredentials(db, input.workspaceId, exc.connectionId);
+      decrypted = await getIntegrationCredentials(db, input.workspaceId, exc.connectionId, nowFn());
     } catch (err) {
       return { ok: false, status: 409, code: 'CONNECTION_UNAVAILABLE', message: err instanceof Error ? err.message : 'Integration connection unavailable.' };
     }
