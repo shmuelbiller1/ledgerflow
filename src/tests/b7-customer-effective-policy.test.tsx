@@ -265,7 +265,7 @@ describe('B7: the Billing screen names where the effective plan comes from', () 
       assert.ok(badge, 'the badge shows the effective plan');
       assert.ok(screen.getByText(/platform grant/i), 'the source of the effective plan is named');
       // the grant expiry is shown next to the source, the same detail the admin directory shows
-      assert.ok(screen.getAllByText((_, el) => el?.textContent?.includes('until 2027-06-30')).length >= 1, 'the grant expiry is shown');
+      assert.ok(screen.getAllByText((content: string, el: Element | null) => (el?.textContent || content).includes('until 2027-06-30')).length >= 1, 'the grant expiry is shown');
     });
   });
 
