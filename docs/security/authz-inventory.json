@@ -1774,7 +1774,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "cf28f83ad1044bb55fb436644a7b40588ae43ce1",
+  "sourceRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -26276,7 +26276,7 @@
       "operation": "reconciliations.bankline",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26314,7 +26314,7 @@
       "operation": "reconciliations.banklinepay",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26352,7 +26352,7 @@
       "operation": "reconciliations.banklinesplit",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26388,7 +26388,7 @@
       "operation": "reconciliations.bankrules",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26423,7 +26423,7 @@
       "operation": "reconciliations.clear",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26459,7 +26459,7 @@
       "operation": "reconciliations.complete",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26495,7 +26495,7 @@
       "operation": "reconciliations.reconcile",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [

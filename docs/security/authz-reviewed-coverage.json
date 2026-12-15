@@ -14541,7 +14541,7 @@
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.bankline#1",
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14563,16 +14563,17 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
+      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
       "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinepay#1",
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14594,16 +14595,17 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
+      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
       "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinesplit#1",
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14625,16 +14627,17 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
+      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
       "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.bankrules#1",
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14655,16 +14658,17 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
+      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
       "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.clear#1",
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14686,16 +14690,17 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
+      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
       "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.complete#1",
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14717,16 +14722,17 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
+      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
       "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.reconcile#1",
-      "fingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14748,10 +14754,11 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
+      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
       "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
       "reviewedPolicy": "command-workspace"
     },
