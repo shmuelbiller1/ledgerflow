@@ -109,11 +109,20 @@ admitting it. None is admitted here.
   `ignored` (a workspace-row status change); `peopleOnly`, `inverse() { return null }`, truthful
   preview. Preparation: area admission and review — it is operator-facing (clearing a quarantine
   queue), so admission needs a clear before/after and the reason captured on the record.
+  **Preparation evidence delivered** (AI #6, commit `f775cad8`, `src/tests/flo15-prepare-admission.test.ts`):
+  the preview shows the quarantined record and its reason and writes nothing; applying marks it
+  `ignored` with the actor, time and PII-scrubbed note; an already-resolved exception is refused with
+  `ALREADY_RESOLVED`; a non-admin role is refused with `ROLE_REQUIRED`.
 - **`workspace.savetemplate`** (area `workspace`). Captures the active chart as a reusable template
   (writes `customTemplates`); bounded, complete, truthful preview ("Only active accounts are kept."),
   `inverse() { return null }`. Preparation: area admission and review — the write is bounded and
   non-destructive to the books, so this is the closest candidate to admission, but it still needs
   AI #1's review and an area admission.
+  **Preparation evidence delivered** (AI #6, commit `f775cad8`, `src/tests/flo15-prepare-admission.test.ts`):
+  the preview is truthful and writes nothing; applying captures exactly the active (non-archived,
+  `isActive !== false`) accounts into a `customTemplates` document and writes nothing to the books
+  (the chart is unchanged); an empty chart is refused with `CONFLICT`; a non-admin role is refused
+  with `ROLE_REQUIRED`.
 
 ## Convert to a read tool (not an accepted step)
 
