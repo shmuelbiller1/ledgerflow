@@ -7,7 +7,7 @@
  */
 import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { computePeriodPayroll } from '../../lib/payroll-engine';
 import { DEFAULT_GARNISHMENT_PERCENT, deductionProblem, KIND_LABEL, type DeductionKind, type EmployeeDeduction } from '../../lib/payrollDeductions';
@@ -29,7 +29,6 @@ const describe = (d: EmployeeDeduction) => {
 
 export function DeductionsCell({ employee, canWrite }: { employee: Employee; canWrite: boolean }) {
   const [open, setOpen] = useState(false);
-  const { dialogProps, titleId } = useDialog(() => setOpen(false), open);
   const [name, setName] = useState('');
   const [kind, setKind] = useState<DeductionKind>('pre_tax');
   const [how, setHow] = useState<'amount' | 'percent'>('amount');
@@ -39,6 +38,16 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const deductionDirty = canWrite && Boolean(
+    name.trim() ||
+    value.trim() ||
+    kind !== 'pre_tax' ||
+    how !== 'amount' ||
+    limit !== String(DEFAULT_GARNISHMENT_PERCENT) ||
+    section125,
+  );
+  const closeDialog = useGuardedClose(deductionDirty, 'deduction', () => setOpen(false), open);
+  const { dialogProps, titleId } = useDialog(closeDialog, open);
 
   if (employee.workerType === 'contractor') return null;
   const list = employee.deductions || [];
@@ -52,6 +61,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
     setHow('amount');
     setValue('');
     setLimit(String(DEFAULT_GARNISHMENT_PERCENT));
+    setSection125(false);
     setError('');
     setOpen(true);
   };
@@ -97,7 +107,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left font-sans">
             <div className="flex items-start justify-between gap-3">
               <h2 id={titleId} className="text-base font-bold text-[var(--text)]">Deductions: {employee.name}</h2>
-              <button type="button" onClick={() => setOpen(false)} className="text-[var(--muted)] hover:text-[var(--text)]">Close</button>
+              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">Close</button>
             </div>
             <p role="status" className="text-sm text-[var(--text)]">
               This pay period: {formatCurrency(period.grossPayCents)} gross, {formatCurrency(period.totalWithholdingCents)} taxes, {formatCurrency(total)} deducted, {formatCurrency(period.netPayCents)} net pay.

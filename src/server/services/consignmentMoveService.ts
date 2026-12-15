@@ -67,6 +67,13 @@ export async function consignmentMoveInTransaction(
   }
 
   const vendorId = locNode.consignment.vendorId;
+  // A location's saved mark is not continuing authority over its supplier.
+  // Re-read with the same transaction so stale/imported marks cannot write
+  // stock ownership against a missing supplier or one in another workspace.
+  const vendor = await t.get(db.collection('vendors').doc(vendorId));
+  if (!vendor.exists || vendor.data()?.workspaceId !== input.workspaceId) {
+    throw new StockAdjustmentError(404, 'Choose an existing supplier in this workspace for the consignor location.');
+  }
   const history = (
     await t.get(
       db.collection('stockMoves')

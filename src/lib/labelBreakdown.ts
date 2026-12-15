@@ -91,6 +91,20 @@ export function withPlLabelParams(params: URLSearchParams, filter: { dimensionId
 }
 
 /** The label filter a link asked the P&L for, or null (only on a P&L link, and only with both parts). */
+/**
+ * The P&L label selector's kinds beside the four built in: the workspace's own label kinds (Property, Region…) and a
+ * linked kind that is neither, so the selector always names the filter that is applied (Codex on #1170: a Property
+ * link showed "All").
+ */
+export function plExtraLabelKinds(workspaceDimensions: ReadonlyArray<{ id?: string; name?: string; isWorld?: boolean }> | null | undefined, labelDimension: string): Array<{ id: string; name: string }> {
+  const builtIn = new Set(['location', 'class', 'project', 'department']);
+  const kinds = (workspaceDimensions || [])
+    .filter((dimension): dimension is { id: string; name?: string } => Boolean(dimension && typeof dimension.id === 'string' && dimension.id && !builtIn.has(dimension.id) && !dimension.isWorld))
+    .map(dimension => ({ id: dimension.id, name: dimension.name || dimension.id }));
+  if (labelDimension && !builtIn.has(labelDimension) && !kinds.some(kind => kind.id === labelDimension)) kinds.push({ id: labelDimension, name: labelDimension });
+  return kinds;
+}
+
 export function plLabelFilterFromParams(params: URLSearchParams): { dimensionId: string; value: string } | null {
   if (params.get('report') !== 'pnl') return null;
   const dimensionId = (params.get(PL_LABEL_PARAM) || '').trim();

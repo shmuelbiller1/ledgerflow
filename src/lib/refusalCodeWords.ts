@@ -92,6 +92,27 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   COMMAND_NOT_FOUND: {
     en: { title: 'This action is not available', remedy: 'Refresh the page; the app may have been updated.' },
     he: { title: 'הפעולה לא זמינה', remedy: 'יש לרענן את הדף; ייתכן שהאפליקציה עודכנה.' } },
+  TURN_NOT_READY: {
+    en: { title: 'This answer is not ready', remedy: 'Wait for the assistant to finish.' },
+    he: { title: 'התשובה עדיין לא מוכנה', remedy: 'יש להמתין לסיום פעולת העוזר.' } },
+  TURN_IN_PROGRESS: {
+    en: { title: 'This turn is still running or was interrupted', remedy: 'Start a new turn; this one cannot be resumed.' },
+    he: { title: 'הפעולה עדיין מתבצעת או שנקטעה', remedy: 'יש להתחיל פעולה חדשה; הפעולה הנוכחית לא dapat להתאמה מחדש.' } },
+  TURN_UNCERTAIN: {
+    en: { title: 'The answer could not be confirmed', remedy: 'Start a new turn to get a fresh answer.' },
+    he: { title: 'לא ניתן לאשר שהתשובה נשמרה', remedy: 'יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.' } },
+  TURN_EXPIRED: {
+    en: { title: 'The saved answer has expired', remedy: 'Start a new turn to get a fresh answer.' },
+    he: { title: 'פג תוקף התשובה השמורה', remedy: 'יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.' } },
+  TURN_MISMATCH: {
+    en: { title: 'This turn ID belongs to another request', remedy: 'Check the draft before starting another turn.' },
+    he: { title: 'מזהה הפעולה שייך לבקשה אחרת', remedy: 'יש לבדוק את הטיוטה לפני שמתחילים פעולה נוספת.' } },
+  TURN_ID_REQUIRED: {
+    en: { title: 'The draft needs a turn ID', remedy: 'Refresh the app and try again.' },
+    he: { title: 'נדרש מזהה לפעולה בטיוטה', remedy: 'יש לרענן את האפליקציה ולנסות שוב.' } },
+  TURN_LIMIT: {
+    en: { title: 'This draft has reached its turn limit', remedy: 'Review the draft before opening another one.' },
+    he: { title: 'הטיוטה הגיעה למגבלת הפעולות', remedy: 'יש לבדוק את הטיוטה לפני שפותחים טיוטה נוספת.' } },
   ASSISTANT_MODEL_UNAVAILABLE: {
     en: { title: 'The assistant is not available right now', remedy: 'Try again later. Answers from your books still work.' },
     he: { title: 'העוזר לא זמין כרגע', remedy: 'יש לנסות שוב מאוחר יותר. תשובות מהספרים עדיין עובדות.' } },
@@ -101,6 +122,22 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   ADMIN_REQUIRED: {
     en: { title: 'Only an admin can do this', remedy: 'Ask an owner or admin of these books.' },
     he: { title: 'רק מנהל יכול לבצע את הפעולה', remedy: 'יש לפנות לבעל העסק או למנהל.' } },
+  // RCC-1: a report filter that cannot be honoured is refused rather than ignored; the server's sentence names which one
+  LABEL_UNSUPPORTED: { keepsServerWords: true,
+    en: { title: 'This report cannot be filtered that way', remedy: 'Remove the filter, or open a report that supports it (profit and loss, balance sheet, trial balance, cash flow or general ledger).' },
+    he: { title: 'אי אפשר לסנן את הדוח הזה כך', remedy: 'יש להסיר את המסנן, או לפתוח דוח שתומך בו (רווח והפסד, מאזן, מאזן בוחן, תזרים מזומנים או כרטסת).' } },
+  LABEL_AMBIGUOUS: { keepsServerWords: true,
+    en: { title: 'The filter could mean more than one thing', remedy: 'Say whether the values should be added together (one OR the other) or shown one at a time.' },
+    he: { title: 'המסנן יכול להתפרש ביותר מדרך אחת', remedy: 'יש לציין אם לחבר את הערכים יחד (זה או זה) או להציג כל אחד בנפרד.' } },
+  LABEL_UNKNOWN: { keepsServerWords: true,
+    en: { title: 'No label by that name in these books', remedy: 'Check the spelling, or pick the label from the list.' },
+    he: { title: 'אין תווית בשם הזה בספרים האלה', remedy: 'יש לבדוק את האיות, או לבחור את התווית מהרשימה.' } },
+  LABEL_SYNTAX: { keepsServerWords: true,
+    en: { title: 'The label filter is not written in a form the report can read', remedy: 'Write it like property=House 1|House 2;project=Roof, or pick the labels from the list.' },
+    he: { title: 'מסנן התוויות לא כתוב בצורה שהדוח יכול לקרוא', remedy: 'יש לכתוב אותו כך: property=House 1|House 2;project=Roof, או לבחור את התוויות מהרשימה.' } },
+  UNSUPPORTED_PARAMETER: { keepsServerWords: true,
+    en: { title: 'This report does not take one of the settings it was given', remedy: 'Remove that setting and run the report again.' },
+    he: { title: 'הדוח הזה לא מקבל אחת מההגדרות שנשלחו', remedy: 'יש להסיר את ההגדרה ולהריץ את הדוח שוב.' } },
   VERIFIED_EMAIL_REQUIRED: {
     en: { title: 'Your email is not confirmed yet', remedy: 'Open the confirmation email we sent and follow its link, then try again.' },
     he: { title: 'כתובת הדוא״ל עדיין לא אומתה', remedy: 'יש לפתוח את הודעת האימות שנשלחה וללחוץ על הקישור, ואז לנסות שוב.' } },

@@ -249,7 +249,17 @@ export const PurchaseOrdersView: React.FC = () => {
   );
   const closeNewPo = useGuardedClose(poDirty, 'purchase order', resetNewPo, isCreatingPO);
   const { dialogProps: newPoDialogProps } = useDialog(closeNewPo, isCreatingPO);
-  const { dialogProps: receiveDialogProps } = useDialog(() => setReceivingPO(null), !!receivingPO);
+  const receiveDirty = Boolean(
+    receivingPO && (
+      receivedCondition !== 'good' ||
+      receivingPO.items.some(i => (receivedQuantities[i.id] ?? 0) !== Math.max(0, i.quantity - (i.receivedQuantity || 0))) ||
+      Object.values(receivedSerials).some(v => v.trim() !== '') ||
+      Object.values(receivedLots).some(v => v.trim() !== '') ||
+      Object.values(receivedExpiry).some(v => v.trim() !== '')
+    ),
+  );
+  const closeReceive = useGuardedClose(receiveDirty, 'goods receipt', () => setReceivingPO(null), Boolean(receivingPO));
+  const { dialogProps: receiveDialogProps } = useDialog(closeReceive, !!receivingPO);
 
   return (
     <div className="space-y-6 w-full min-w-0 max-w-6xl mx-auto p-4 sm:p-6 text-[var(--text)]" id="purchase-orders-view">
@@ -650,7 +660,7 @@ export const PurchaseOrdersView: React.FC = () => {
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between">
               <h2 id={`${ids}-receive`} className="text-sm font-bold">Goods received for {receivingPO.poNumber}</h2>
-              <button type="button" onClick={() => setReceivingPO(null)} className="p-1.5 text-[var(--muted)]" aria-label="Close"><X className="w-4 h-4" aria-hidden="true" /></button>
+              <button type="button" onClick={closeReceive} className="p-1.5 text-[var(--muted)]" aria-label="Close"><X className="w-4 h-4" aria-hidden="true" /></button>
             </div>
             <div className="p-5 space-y-4 text-xs">
               <div>
@@ -704,7 +714,7 @@ export const PurchaseOrdersView: React.FC = () => {
                 })}
               </fieldset>
               <div className="pt-3 flex items-center justify-end gap-2">
-                <button type="button" onClick={() => setReceivingPO(null)} className="px-4 py-2 font-semibold border border-[var(--line)] rounded-lg">Cancel</button>
+                <button type="button" onClick={closeReceive} className="px-4 py-2 font-semibold border border-[var(--line)] rounded-lg">Cancel</button>
                 <button type="button" disabled={saving || receivingPO.items.some(item => item.itemId && receivedLineProblem(item.id))} onClick={handleSaveGoodsReceipt} className="px-4 py-2 font-semibold bg-[var(--brass)] text-[var(--ink)] rounded-lg flex items-center gap-1.5 disabled:opacity-50">
                   <Check className="w-3.5 h-3.5" aria-hidden="true" /> Save
                 </button>

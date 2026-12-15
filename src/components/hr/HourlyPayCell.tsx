@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, readAmountCents } from '../../lib/utils';
@@ -16,18 +16,23 @@ import { saveEmployee } from '../../lib/recordWrites';
  */
 export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canWrite: boolean }) {
   const [open, setOpen] = useState(false);
-  const { dialogProps, titleId } = useDialog(() => setOpen(false), open);
   useLedgerCollections('employees');
   const employees = useLedgerStore(s => s.employees);
   const setEmployees = useLedgerStore(s => s.setEmployees);
   const { people } = useHandOvers();
-  const [hourly, setHourly] = useState(isHourly(employee));
+  const initialHourly = isHourly(employee);
   // review #1062: the rate is in the books' currency and its minor units (whole yen, three-decimal dinars)
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
-  const [rate, setRate] = useState(employee.hourlyRateCents ? String(employee.hourlyRateCents / 10 ** currencyDigits(currency)) : '');
-  const [timeUid, setTimeUid] = useState(employee.timeUid || '');
+  const initialRate = employee.hourlyRateCents ? String(employee.hourlyRateCents / 10 ** currencyDigits(currency)) : '';
+  const initialTimeUid = employee.timeUid || '';
+  const [hourly, setHourly] = useState(initialHourly);
+  const [rate, setRate] = useState(initialRate);
+  const [timeUid, setTimeUid] = useState(initialTimeUid);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const payDirty = hourly !== initialHourly || (hourly && (rate !== initialRate || timeUid !== initialTimeUid));
+  const closeDialog = useGuardedClose(payDirty, 'pay setting', () => setOpen(false), open);
+  const { dialogProps, titleId } = useDialog(closeDialog, open);
   if (employee.workerType === 'contractor') return null;
   const draft = { payType: hourly ? 'hourly' as const : 'salary' as const, hourlyRateCents: readAmountCents(rate.replace(',', '.'), { currency }) ?? Number.NaN, timeUid };
   const problem = hourlyProblem(draft);
@@ -48,7 +53,13 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
 
   return (
     <>
-      <button type="button" disabled={!canWrite} onClick={() => setOpen(true)} className="text-xs font-normal text-[var(--muted)] hover:underline disabled:no-underline">
+      <button type="button" disabled={!canWrite} onClick={() => {
+        setHourly(initialHourly);
+        setRate(initialRate);
+        setTimeUid(initialTimeUid);
+        setError('');
+        setOpen(true);
+      }} className="text-xs font-normal text-[var(--muted)] hover:underline disabled:no-underline">
         {isHourly(employee) ? `Hourly, ${formatCurrency(employee.hourlyRateCents || 0)} an hour` : 'Salary'}<span className="sr-only">: how {employee.name} is paid</span>
       </button>
       {open && (
@@ -72,7 +83,7 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
             )}
             {error && <p role="alert" className="text-rose-600">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setOpen(false)} className="text-[var(--muted)] hover:underline">Cancel</button>
+              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:underline">Cancel</button>
               <button type="button" disabled={busy} onClick={() => void save()} className="px-3 py-1.5 rounded-lg bg-neutral-900 text-white font-semibold disabled:opacity-50">Save</button>
             </div>
           </div>

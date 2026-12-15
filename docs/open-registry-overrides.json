@@ -1,0 +1,1302 @@
+{
+  "$comment": "Manual corrections for docs/OPEN.md (never hand-edit OPEN.md itself). Key: '<file>:<sourceId>' or '<sourceId>', or — for findings with no source ID — '<file>:<line>' (their exact location; GitHub checkbox rows use '<file>:<title prefix>'). Values: severity P0-P3 or unrated, owner, status (open|in-progress|needs-owner|needs-verification|parked|decided|duplicate|done), evidence, and duplicateOf. For status 'duplicate', set duplicateOf to '<file>:<line>' of the canonical row (manual merges are never targetless). Severity/status changes here must be evidence-based (checked), never a wording guess. Top-level 'mergeIds' maps a source ID to the exact files that share its identity: rows with the same ID in different files merge only when both files are named here (an ID alone is not an identity — independently numbered queues reuse IDs for unrelated tasks). To let a new file join an existing identity, add its path to that ID's list. Re-run: node scripts/open-registry.mjs",
+  "overrides": {
+    "GitHub #1322:RC1": {
+      "status": "in-progress",
+      "owner": "PR #1331 author",
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: reconciliationWriteService.ts:332-349 still merges op.data (minus workspaceId/uid) into the entry — a bookkeeper can set status void, re-date, or overwrite metadata (unlinking invoiceId) on a non-certified entry; only line rewrites on linked entries and certified/void entries are refused. Still a real P0. Fix in flight in draft PR #1331 (single allowlist), CI red there."
+    },
+    "GitHub #1333:P0.1": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.2": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.3": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.4": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.5": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.6": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1333:P0.7": {
+      "status": "in-progress",
+      "owner": "PR #1338 author",
+      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+    },
+    "GitHub #1324:TY1": {
+      "status": "open",
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: reproduced. runDataChecks with the filing-party-details check and today=2027-01-01 throws \"No IRS 1099 threshold is recorded for 2027 yet\" (dataChecks.ts:434 takes the year from today; dataQualityChecks.ts:211 calls threshold1099Cents; us1099Thresholds.ts:89 throws; runDataChecks at dataChecks.ts:613 has no try/catch). 2026-12-31 runs fine. Breaks on 1 Jan 2027 — 18 days away.",
+      "owner": "AI #4"
+    },
+    "FINDINGS.md:PR-034": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRoutes.ts:340 books the payment with createPaymentIdempotent first; sendTransfer (:288) runs only after, with idempotency key payout_<ws>_<operationId> (no date), and a replay resends only when no reference is stored."
+    },
+    "FINDINGS.md:PR-035": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). workspaceApiRoutes.ts:150-155 refuses the backup export (403) unless the caller has a ledger-writer role, so a viewer no longer gets employees/payRuns."
+    },
+    "FINDINGS.md:PR-057": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234."
+    },
+    "GitHub #1081:PR-034": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRoutes.ts:340 books the payment with createPaymentIdempotent first; sendTransfer (:288) runs only after, with idempotency key payout_<ws>_<operationId> (no date), and a replay resends only when no reference is stored."
+    },
+    "GitHub #1081:PR-035": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). workspaceApiRoutes.ts:150-155 refuses the backup export (403) unless the caller has a ledger-writer role, so a viewer no longer gets employees/payRuns."
+    },
+    "GitHub #1081:PR-057": {
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234."
+    },
+    "GitHub #1325:#1171 src/server/routes/giveAccessRoutes.ts:144 — Removing platform admin only clears the DB row and the app_metadata claim. `requireAdmin` trusts the JWT claim (supabaseAuth.ts:238), and the target's sessions are not re": {
+      "status": "open",
+      "evidence": "AI #1 code check 14 Dec on main 4221813d: still open. serverKit.ts:341 (authenticate) sets admin=true from the token claim alone and reads users.role only when the claim is absent; requireAdmin (serverKit.ts:388) trusts that flag. A removed admin keeps admin rights until the token expires. PR #1339 head 5ff27e79c leaves this code unchanged."
+    },
+    "GitHub #1329:MA4": {
+      "status": "in-progress",
+      "evidence": "Fixed by #1355 (merged 14 Dec, 989a1e945): metadata removed from BATCH_FIELDS and batchWrites re-checks the allowlist; PG tests prove forged metadata → 400, nothing written. Close by ticking MA4 on GitHub #1329."
+    }
+  },
+  "mergeIds": {
+    "A-103": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-104": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-105": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-123": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-131": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-150": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-154": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-156": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-157": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-158": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-159": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-160": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-161": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-162": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-163": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-164": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-166": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "A-167": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-180": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-183": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-185": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-200": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-215": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-230": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-231": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-283": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-284": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-285": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-286": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-287": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-290": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-293": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-294": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-295": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-32": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-33": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-70": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-81": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-82": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-83": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-84": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-85": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-86": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-87": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-88": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-89": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-90": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-91": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-92": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-93": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-94": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-95": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-96": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-97": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "A-98": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "B-3": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-15.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "B-5": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-15.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "B-6": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-15.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "B-7": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-15.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "B-8": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-15.md"
+    ],
+    "BF-05": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-9.md"
+    ],
+    "C-19": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-9.md"
+    ],
+    "C-42": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-44": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-45": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-46": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-49": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-50": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-51": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-52": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-53": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-55": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "C-56": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-57": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-59": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-60": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-62": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-64": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-66": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-69": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-70": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-71": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-2.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "C-78": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "C-88": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-2.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "C-92": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-93": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md"
+    ],
+    "C-99": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-2.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "CUR-2": [
+      "GitHub #1081",
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-19.md"
+    ],
+    "CUR-3": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-19.md"
+    ],
+    "CUR-4": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-19.md"
+    ],
+    "D-16": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-17": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-19": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-20": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-25": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-31": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-36": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md",
+      "docs/coordination/AI-5.md"
+    ],
+    "D-37": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-38": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-39": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-40": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-41": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-48": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-49": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-52": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-53": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-54": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-55": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-56": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-59": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-60": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-61": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-62": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-63": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-66": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-67": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-68": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-69": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-71": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-72": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "D-73": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "E-33": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-5.md"
+    ],
+    "E-34": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-5.md"
+    ],
+    "E-50": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-5.md"
+    ],
+    "E-51": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-5.md"
+    ],
+    "E-56": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-5.md"
+    ],
+    "EU-A3": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-14.md"
+    ],
+    "EU-A4": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-14.md"
+    ],
+    "EU-A4b": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-14.md"
+    ],
+    "EU-B5": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-14.md"
+    ],
+    "EU-B6": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-14.md"
+    ],
+    "EU-C1": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-14.md"
+    ],
+    "EU-C2": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-14.md"
+    ],
+    "EU-E2": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-14.md"
+    ],
+    "EU-E4": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-14.md"
+    ],
+    "EU-E9": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-14.md"
+    ],
+    "EU-X1": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-14.md"
+    ],
+    "F-10": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-11": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-12": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-13": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-15": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-18": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-19": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-2": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-20": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-22": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-24": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-26": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-27": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-29": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-31": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-4": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-5": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-6": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-7": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-8": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "F-9": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "FLO-11": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-18.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "FLO-12": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-18.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "FLO-13": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-18.md"
+    ],
+    "FLO-14": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-18.md"
+    ],
+    "FLO-15": [
+      "docs/TRACKER.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "FLO-6": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-18.md"
+    ],
+    "G-15": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-13.md"
+    ],
+    "G-17": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-7.md",
+      "docs/coordination/AI-8.md"
+    ],
+    "G-18": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md",
+      "docs/coordination/AI-8.md"
+    ],
+    "G-19": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-7.md",
+      "docs/coordination/AI-8.md"
+    ],
+    "G-22": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "G-23": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-13.md"
+    ],
+    "G-25": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-8.md"
+    ],
+    "G-26": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-8.md"
+    ],
+    "G-27": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-8.md"
+    ],
+    "G-28": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-8.md"
+    ],
+    "G-29": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-8.md"
+    ],
+    "G-6": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "G-8": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "H-10": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-10.md"
+    ],
+    "H-11": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-10.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "H-12": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-10.md"
+    ],
+    "H-13": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-10.md"
+    ],
+    "H-14": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-10.md"
+    ],
+    "H-15": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-10.md"
+    ],
+    "H-2": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-10.md"
+    ],
+    "H-3": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-10.md"
+    ],
+    "H-5": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-10.md"
+    ],
+    "J-13": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-11.md"
+    ],
+    "J-14": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-11.md"
+    ],
+    "J-15": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-11.md"
+    ],
+    "J-16": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-11.md"
+    ],
+    "J-3": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-11.md"
+    ],
+    "N-11": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-12.md"
+    ],
+    "N-12": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-3.md"
+    ],
+    "N-13": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-12.md"
+    ],
+    "N-3": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-12.md"
+    ],
+    "P-1": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-16.md"
+    ],
+    "P-2": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-16.md"
+    ],
+    "P-3": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-16.md"
+    ],
+    "P-4": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-16.md"
+    ],
+    "PR-001": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-002": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-003": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-004": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-009": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-010": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-011": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-012": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-013": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-014": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-015": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-016": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-017": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-018": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-019": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-020": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-021": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-022": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-023": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-024": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-025": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-026": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-027": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-028": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-029": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-030": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-031": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-032": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-033": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-034": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-035": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-036": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-037": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-038": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-039": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-040": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-041": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-042": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-043": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-044": [
+      "FINDINGS.md",
+      "GitHub #1081",
+      "docs/coordination/AI-4.md"
+    ],
+    "PR-045": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-046": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-047": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-048": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-049": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-050": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-051": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-052": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-053": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-054": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-055": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-056": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-057": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-058": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-059": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-060": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-061": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-062": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-063": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-064": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "PR-065": [
+      "FINDINGS.md",
+      "GitHub #1081"
+    ],
+    "Q-1": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-17.md"
+    ],
+    "Q-2": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-17.md"
+    ],
+    "Q-3": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-17.md"
+    ],
+    "Q-4": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-17.md"
+    ],
+    "R-8": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-13.md",
+      "docs/coordination/AI-7.md"
+    ],
+    "R-9": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-13.md"
+    ],
+    "S-11": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-13": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-15": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-21": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-22": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-26": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-27": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-28": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-46": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-47": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-48": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-49": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-5": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "S-6": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-6.md"
+    ],
+    "SEC-0": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md"
+    ],
+    "SEC-1": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "SEC-10": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md",
+      "docs/coordination/AI-4.md"
+    ],
+    "SEC-11": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md"
+    ],
+    "SEC-12": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md"
+    ],
+    "SEC-13": [
+      "docs/coordination/AI-2.md"
+    ],
+    "SEC-2": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md"
+    ],
+    "SEC-3": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md"
+    ],
+    "SEC-4": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md"
+    ],
+    "SEC-5": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md"
+    ],
+    "SEC-6": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md"
+    ],
+    "SEC-7": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md"
+    ],
+    "SEC-8": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md"
+    ],
+    "SEC-9": [
+      "docs/COORDINATION.md",
+      "docs/coordination/AI-20.md"
+    ],
+    "T-10": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-9.md"
+    ],
+    "T-11": [
+      "docs/COORDINATION.md",
+      "docs/TRACKER.md",
+      "docs/coordination/AI-9.md"
+    ]
+  }
+}

@@ -3,7 +3,7 @@ import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { AlertTriangle, FileText, Mail, Upload, X } from 'lucide-react';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { workspaceActor } from '../../lib/guestActor';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -60,8 +60,6 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const savingRef = useRef(false);
   const fileRequest = useRef(0);
-  const requestClose = () => { if (!savingRef.current) onClose(); };
-  const { dialogProps, titleId } = useDialog(requestClose, isOpen);
 
   const user = useAuthStore(workspaceActor);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -79,6 +77,11 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
   const [rows, setRows] = useState<StagedRowState[]>([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const inboxDirty = Boolean(rawEml.trim() || rows.length > 0);
+  const guardedClose = useGuardedClose(inboxDirty, 'staged receipt e-mail', onClose, isOpen);
+  const requestClose = () => { if (!savingRef.current) guardedClose(); };
+  const { dialogProps, titleId } = useDialog(requestClose, isOpen);
 
   if (!isOpen) return null;
 

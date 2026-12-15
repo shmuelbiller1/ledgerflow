@@ -3,10 +3,20 @@ import { isUndepositedFundsAccount, openingDebitCents, resolveAccountRole } from
 import type { Invoice, Bill, Payment, Customer, Vendor, Transaction, ChartAccount, TransactionLine, CreditNote, VendorCredit } from "../../types";
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
+import { LabelExpressionError, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../lib/labelExpression";
 
 export { INVOICE_IS_ISSUED, BILL_IS_ISSUED };
 
 /** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
+/**
+ * The entries a profit and loss for startDate..endDate reads: the same dates computeProfitAndLoss applies. A label
+ * filter is checked only against these. On cash basis the whole history is loaded for settlement, and an ambiguous
+ * label on an older entry refused a later period whose figure it cannot change (Codex on #1349).
+ */
+export function profitAndLossPeriodEntries<T extends Transaction>(transactions: readonly T[], startDate?: string, endDate?: string): T[] {
+  return transactions.filter(tx => isTransactionInDateRange(tx, startDate || "1970-01-01", endDate || "2099-12-31"));
+}
+
 export function computeProfitAndLoss(accounts: ChartAccount[], transactions: Transaction[], startDate?: string, endDate?: string, homeCurrency?: string) {
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
@@ -222,6 +232,40 @@ export function computeTrialBalance(accounts: ChartAccount[], transactions: Tran
 /** Bank and cash accounts for the cash flow statement, including money received but not yet deposited. */
 export function isCashFlowCashAccount(acc: ChartAccount): boolean {
   return resolveAccountRole(acc) === 'cash' || isUndepositedFundsAccount(acc) || (acc.type === 'asset' && Boolean(acc.code?.startsWith('10')));
+}
+
+/**
+ * RCC-1: a label filter's cash flow, the one rule the cash-flow routes, the registry, Flo and the Cash flow screen share.
+ * Only posted entries count (a draft or a voided entry never reaches the cash flow, so it cannot make it unanswerable).
+ * Throws LabelExpressionError (LABEL_UNSUPPORTED) when an unlabelled cash line serves lines both inside and outside
+ * the filter: the books do not say how much of that cash is the filter's (labelExpression.ts).
+ */
+export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null, homeCurrency: string | undefined, period?: { startDate?: string; endDate?: string }): T[] {
+  if (!expr) return [...transactions];
+  const cashIds = new Set(accounts.filter(isCashFlowCashAccount).map(a => a.id));
+  // an entry with no cash line is never in the cash flow and moves no opening cash, so its labels are not checked
+  // (Codex P2 on #1349: an unpaid invoice storing a shared name refused P1's cash flow)
+  const withCash = transactions.filter(t => isPostable(t) && (t.lines || []).some(l => cashIds.has(l.accountId)));
+  const scoped = scopeCashEntriesToExpression(withCash, expr, line => cashIds.has(line.accountId));
+  // Codex P1 on #1349: an entry whose kept lines are all cash and do not net to zero moves cash between the filter and
+  // the rest — a transfer from one label's cash to another's, or a bank line labelled apart from what it paid for.
+  // computeCashFlow classifies cash by its other lines and has none here, so it would drop the movement while the
+  // labelled cash balance moves (closing cash ≠ opening + net change). Refused, like the split receipt, never dropped.
+  // Only in the period reported: one before it is part of the labelled opening cash, which it moves consistently.
+  const transfers = scoped.filter(t => {
+    if (period && !isTransactionInDateRange(t, period.startDate, period.endDate)) return false;
+    const lines = t.lines || [];
+    // in the books' currency, as computeCashFlow and the labelled opening cash count it (owner review on #1349: a
+    // foreign entry with no stored home amounts rounds each line at the books' minor unit, not a dollar's)
+    return lines.length > 0 && lines.every(l => cashIds.has(l.accountId)) && lines.reduce((sum, l) => sum + lineAmount(l, t, homeCurrency), 0) !== 0;
+  });
+  if (transfers.length) {
+    const shown = transfers.slice(0, 5).map(t => `${String(t.date || '').slice(0, 10)} ${String(t.id ?? '')}`.trim()).join(', ');
+    throw new LabelExpressionError('LABEL_UNSUPPORTED',
+      `${transfers.length} entr${transfers.length === 1 ? 'y moves' : 'ies move'} cash on lines inside ${expr.text} that do not net to zero, with every other line of the entry outside it (${shown}${transfers.length > 5 ? ', …' : ''}), so the labelled cash moves with nothing in the filter to say what for (a transfer between labels, or a rounding difference left on cash), which no cash-flow section can show. Give the entry's cash lines one label, or read that cash on the general ledger.`,
+      { count: transfers.length, entries: transfers.slice(0, 20).map(t => ({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) })) });
+  }
+  return scoped;
 }
 
 const INVESTING_ASSET = /fixed|equipment|property|vehicle|machinery|furniture|building|land|investment|depreciation|intangible/;

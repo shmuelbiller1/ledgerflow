@@ -74,12 +74,24 @@ describe('Rule actions', () => {
     assert.deepEqual(changes, ['Set project to "P9"', 'Set class to "eng"', 'Set location to "TLV"', 'Added tags: monthly', 'Removed tags: old', 'Categorized to "Dev Tools"']);
   });
 
+  test('setNotes replaces the editable note without mutating legacy metadata or source lineage', () => {
+    const before = tx({ notes: 'Existing top-level note', metadata: { notes: 'Legacy rule note', invoiceId: 'inv-1', type: 'invoice-accrual' } });
+    const metadata = structuredClone(before.metadata);
+    const r = rule('notes', {}, { setNotes: 'New note' });
+    const after = applyRuleAction(r, before).modifiedTx;
+    assert.equal(after.notes, 'New note');
+    assert.deepEqual(after.metadata, metadata);
+    assert.equal(before.notes, 'Existing top-level note');
+    assert.deepEqual(before.metadata, metadata, 'the preview never mutates its source');
+  });
+
   test('flag, prefix, suffix (once), notes; never the amount', () => {
     const r = rule('r', {}, { flagForReview: true, descriptionPrefix: '[SaaS] ', descriptionSuffix: ' (auto)', setNotes: 'Check plan', setAmountCents: 99 });
     const once = applyRuleAction(r, tx({})).modifiedTx;
     assert.equal(once.status, 'flagged');
     assert.equal(once.description, '[SaaS] GITHUB INC SUBSCRIPTION (auto)');
-    assert.equal(once.metadata?.notes, 'Check plan');
+    assert.equal(once.notes, 'Check plan');
+    assert.equal(once.metadata?.notes, undefined, 'a rule note is not source metadata');
     assert.equal(once.totalAmountCents, 2500, 'the amount stays');
     assert.equal(applyRuleAction(r, once).modifiedTx.description, '[SaaS] GITHUB INC SUBSCRIPTION (auto)', 'not added twice');
     assert.deepEqual(applyRuleAction({ ...r, action: undefined } as unknown as AutoRule, tx({})).changes, []);

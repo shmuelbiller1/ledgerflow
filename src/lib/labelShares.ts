@@ -8,6 +8,7 @@
 import type { Transaction, TransactionLine } from '../types';
 import { allocateCents } from './Allocation';
 import { getLineDimension } from './dimensionUtils';
+import { lineAmount } from './txFilters';
 
 export const UNLABELLED = 'Unassigned';
 
@@ -15,21 +16,28 @@ export interface LabelShare { value: string; line: TransactionLine }
 
 function shares(total: number, weights: number[]): number[] | null {
   try {
-    return allocateCents(total, weights);
+    // sign-symmetric: -5 splits as the exact negation of +5 ([-3, -2] for [3, 2]), so a reversal (a voided payment's
+    // copy) cancels its original part by part (Codex P2 on #1349: the floor-based split left -1 and +1 cent)
+    return total < 0 ? allocateCents(-total, weights).map(v => 0 - v) : allocateCents(total, weights);
   } catch {
     return null; // weights that cannot share anything out: the line stays whole
   }
 }
 
-/** The line's parts for one label, one per value, in the order the values first appear. */
-export function lineLabelShares(line: TransactionLine, tx: Transaction | undefined, dimensionId: string): LabelShare[] {
+/**
+ * The line's parts for one label, one per value, in the order the values first appear. With the books' currency, a
+ * line with no stored home amount has its converted amount shared out too (as lineAllocationParts), so the values'
+ * columns add back to the whole line rather than each part being converted, and rounded, on its own.
+ */
+export function lineLabelShares(line: TransactionLine, tx: Transaction | undefined, dimensionId: string, homeCurrency?: string): LabelShare[] {
   const own = getLineDimension(line, tx, dimensionId) || UNLABELLED;
   const allocs = Array.isArray(line.splitAllocations) ? line.splitAllocations : [];
   if (!allocs.some(a => a?.dimensions?.[dimensionId])) return [{ value: own, line }];
   const weights = allocs.map(a => Number(a?.weight) || 0);
   const cents = shares(Math.trunc(Number(line.amountCents) || 0), weights);
-  const home = line.baseAmountCents === undefined ? null : shares(Math.trunc(Number(line.baseAmountCents) || 0), weights);
-  if (!cents || (line.baseAmountCents !== undefined && !home)) return [{ value: own, line }];
+  const homeTotal = line.baseAmountCents !== undefined ? Math.trunc(Number(line.baseAmountCents) || 0) : homeCurrency ? lineAmount(line, tx, homeCurrency) : undefined;
+  const home = homeTotal === undefined ? null : shares(homeTotal, weights);
+  if (!cents || (homeTotal !== undefined && !home)) return [{ value: own, line }];
   const byValue = new Map<string, LabelShare>();
   allocs.forEach((alloc, i) => {
     const value = alloc?.dimensions?.[dimensionId] || own;
@@ -43,12 +51,12 @@ export function lineLabelShares(line: TransactionLine, tx: Transaction | undefin
 }
 
 /** Each entry split into one copy per value of the label, holding only that value's lines (or line parts). */
-export function entriesByLabelValue(transactions: readonly Transaction[], dimensionId: string): Map<string, Transaction[]> {
+export function entriesByLabelValue(transactions: readonly Transaction[], dimensionId: string, homeCurrency?: string): Map<string, Transaction[]> {
   const byValue = new Map<string, Transaction[]>();
   for (const tx of transactions) {
     const parts = new Map<string, TransactionLine[]>();
     for (const line of tx.lines || []) {
-      for (const share of lineLabelShares(line, tx, dimensionId)) parts.set(share.value, [...(parts.get(share.value) || []), share.line]);
+      for (const share of lineLabelShares(line, tx, dimensionId, homeCurrency)) parts.set(share.value, [...(parts.get(share.value) || []), share.line]);
     }
     for (const [value, lines] of parts) byValue.set(value, [...(byValue.get(value) || []), { ...tx, lines }]);
   }
@@ -60,13 +68,17 @@ export function entriesByLabelValue(transactions: readonly Transaction[], dimens
  * `splitAllocations` name any of the labels, one part per allocation, carrying all that allocation's labels
  * and its weight's share in whole cents (both currencies); otherwise the line itself. Parts add back to the line.
  */
-export function lineAllocationParts(line: TransactionLine, dimensionIds: readonly string[]): TransactionLine[] {
+export function lineAllocationParts(line: TransactionLine, dimensionIds: readonly string[], homeCents?: number): TransactionLine[] {
   const allocs = Array.isArray(line.splitAllocations) ? line.splitAllocations : [];
   if (!allocs.some(a => dimensionIds.some(id => a?.dimensions?.[id]))) return [line];
   const weights = allocs.map(a => Number(a?.weight) || 0);
   const cents = shares(Math.trunc(Number(line.amountCents) || 0), weights);
-  const home = line.baseAmountCents === undefined ? null : shares(Math.trunc(Number(line.baseAmountCents) || 0), weights);
-  if (!cents || (line.baseAmountCents !== undefined && !home)) return [line];
+  // the home amount is split too, never converted part by part: the stored one, else the whole line's converted
+  // amount when the caller gives it (Codex P1 on #1349: 2 US cents at 150 yen are 3 yen, but each 1-cent part
+  // converted on its own is 2 yen between them, so a filter on both halves lost a yen)
+  const homeTotal = line.baseAmountCents !== undefined ? Math.trunc(Number(line.baseAmountCents) || 0) : homeCents;
+  const home = homeTotal === undefined ? null : shares(homeTotal, weights);
+  if (!cents || (homeTotal !== undefined && !home)) return [line];
   const { splitAllocations: _s, ...rest } = line;
   return allocs.map((alloc, i) => ({
     ...rest,
