@@ -28372,7 +28372,7 @@
       "operation": "workspace.applytemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
+      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28404,7 +28404,7 @@
       "operation": "workspace.importrecords",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
+      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28438,7 +28438,7 @@
       "operation": "workspace.invite",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
+      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28470,7 +28470,7 @@
       "operation": "workspace.savetemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
+      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28502,7 +28502,7 @@
       "operation": "workspace.scheduledeletion",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
+      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28536,7 +28536,7 @@
       "operation": "workspace.undoimport",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
+      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28570,7 +28570,7 @@
       "operation": "workspace.updaterole",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "60ef7bf6c8a2a84b0547dcddda69ccb42598b51d536842ac3c5a2ddfaa1f94d1",
+      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -39055,14 +39055,15 @@
       "source": "src/server/routes/billingRoutes.ts",
       "line": 196,
       "operation": "billingRouter.get \"/status\"",
-      "fingerprint": "a6932f1238637a46277151ec8de9183e38447da66fc8ab8596493c03cd1f199d",
+      "fingerprint": "7f6c80d484d6fd2b108437018672961b21e7c0a3bc22217de3aa6639cb446dc6",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/status\"",
         "middleware": [],
         "guardCallCandidates": [
-          "authorizeWorkspace"
+          "authorizeWorkspace",
+          "workspaceOwnerUids"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -39136,7 +39137,7 @@
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/record-compute\"#1",
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 257,
+      "line": 264,
       "operation": "billingRouter.post \"/record-compute\"",
       "fingerprint": "679f6424049398070fd6f43c09d5becd46a0a5c2868f123b4c33de15f558ce8e",
       "policy": "route-unreviewed",
