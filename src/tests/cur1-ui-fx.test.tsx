@@ -1,0 +1,88 @@
+import { stubFetch } from './helpers/dom';
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import PivotSheet from '../components/ledger/PivotSheet';
+import BudgetManager from '../components/planning/BudgetManager';
+import ProfitAndLossView from '../components/ledger/ProfitAndLossView';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import { useAuthStore } from '../stores/useAuthStore';
+import { getSupabase } from '../lib/db/client';
+import { plLabelLink } from '../lib/labelBreakdown';
+import { parseCsv } from '../lib/csv';
+import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { CUR1_CASES, cur1Accounts, cur1Entry, cur1Nodes } from './helpers/cur1Fixtures';
+
+const originalFetch = globalThis.fetch;
+afterEach(async () => { cleanup(); globalThis.fetch = originalFetch; window.history.replaceState(null, '', '/'); await getSupabase().auth.dispose(); });
+function setup(c: typeof CUR1_CASES[number]) {
+  stubFetch(404);
+  const workspace = setComponentWorkspace('owner', c.books);
+  useAuthStore.setState({ workspaces: [{ ...workspace, dimensions: [{ id: 'project', name: 'Project' }, { id: 'category', name: 'Category' }] }] } as never);
+  useLedgerStore.setState({ transactions: [cur1Entry(c)], accounts: cur1Accounts, dimensionNodes: cur1Nodes, budgets: [], journalEntries: [], truncatedCollections: {}, isDataTruncated: false });
+  markComponentCollectionsLoaded('transactions', 'accounts', 'budgets');
+}
+// Independent serialization/display oracle: statutory book minor units, not production helpers.
+const digits = (books: string) => books === 'JPY' ? 0 : books === 'KWD' ? 3 : 2;
+const csvAmount = (n: number, books: string) => (n / 10 ** digits(books)).toFixed(digits(books));
+const money = (n: number, books: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency: books, minimumFractionDigits: digits(books), maximumFractionDigits: digits(books) }).format(n / 10 ** digits(books)).replace(/\s/g, ' ');
+async function download(button: string): Promise<string[][]> {
+  const anchor = window.HTMLAnchorElement.prototype;
+  const click = anchor.click;
+  const urls = [URL, window.URL];
+  const saved = urls.map(u => ({ create: u.createObjectURL, revoke: u.revokeObjectURL }));
+  let blob: Blob | undefined;
+  try {
+    anchor.click = () => {};
+    for (const u of urls) { u.createObjectURL = b => { blob = b as Blob; return 'blob:cur1'; }; u.revokeObjectURL = () => {}; }
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    await waitFor(() => assert.ok(blob));
+  } finally {
+    anchor.click = click;
+    urls.forEach((u, i) => { u.createObjectURL = saved[i].create; u.revokeObjectURL = saved[i].revoke; });
+  }
+  return parseCsv((await blob!.text()).replace(/^\uFEFF/, ''));
+}
+for (const c of CUR1_CASES) {
+  test(`CUR-1d: pivot flat, matrix and exported source lines use the same book whole (${c.books})`, async () => {
+    setup(c);
+    render(<PivotSheet transactions={useLedgerStore.getState().transactions} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Project' }));
+    const flat = await download('Pivot CSV');
+    for (const [i, value] of ['Alpha', 'Beta'].entries()) {
+      assert.equal(flat.find(row => row[0] === value)?.at(-1), csvAmount(c.parts[i], c.books));
+    }
+    assert.equal(flat.find(row => row[0] === 'Total')?.at(-1), csvAmount(0, c.books));
+    fireEvent.click(screen.getByRole('button', { name: /Cross-Tab Matrix/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Project' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Category' })[1]);
+    const matrix = await download('Pivot CSV');
+    for (const [i, value] of ['Alpha', 'Beta'].entries()) {
+      assert.equal(matrix.find(row => row[0] === value)?.at(-1), csvAmount(c.parts[i], c.books));
+    }
+    assert.equal(matrix.find(row => row[0] === 'Total')?.at(-1), csvAmount(0, c.books));
+    const lines = await download('Lines CSV');
+    assert.deepEqual(lines.slice(1).map(row => row.at(-1)), [csvAmount(c.whole, c.books), csvAmount(-c.whole, c.books)]);
+  });
+
+  test(`CUR-1d: budget label actuals conserve the converted whole (${c.books})`, () => {
+    setup(c);
+    useLedgerStore.setState({ budgets: ['Alpha', 'Beta'].map((value, i) => ({ id: `b${i}`, uid: 'test-user', workspaceId: 'component-workspace', targetType: 'account', targetId: 'expense', amountCents: 100, period: 'monthly', startDate: '2026-01-01', createdAt: '2026-01-01', metadata: { label: { dimensionId: 'project', value } } })) } as never);
+    render(<BudgetManager />);
+    const actuals = screen.getAllByText('Consumption Flow');
+    assert.equal(actuals.length, 2);
+    actuals.forEach((node, i) => assert.equal(node.nextElementSibling?.textContent?.replace(/\s/g, ' '), money(c.parts[i], c.books)));
+  });
+
+  test(`CUR-1c: actual offline P&L renders the server's split figure (${c.books})`, async () => {
+    setup(c);
+    window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'project', value: 'Alpha' }, '2026-03-01', '2026-03-31')}`);
+    render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);
+    await waitFor(() => {
+      const row = screen.getByRole('button', { name: /Repairs/ });
+      assert.ok(row?.textContent?.replace(/\s/g, ' ').includes(money(c.parts[0], c.books)));
+    });
+    assert.equal(screen.queryByTestId('pl-label-refusal'), null);
+  });
+}

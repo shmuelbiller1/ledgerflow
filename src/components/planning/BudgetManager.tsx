@@ -163,13 +163,13 @@ function BudgetManager() {
         // EU-E5: a label budget counts only the lines carrying its label value
         const label = budgetLabel(budget);
         // ARCH-6: a line split across label values counts only its share for the budget's value
-        const lines = (t.lines || []).flatMap(l => (label ? lineAllocationParts(l, [label.dimensionId]) : [l])).filter((l) =>
+        const lines = (t.lines || []).flatMap(l => (label ? lineAllocationParts(l, [label.dimensionId], lineAmount(l, t, budgetCurrency)) : [l])).filter((l) =>
           (l.accountId === budget.targetId ||
           (matchingAccount && l.accountId === matchingAccount.id) ||
           (l.accountName || '').toLowerCase() === targetLower) &&
           (!label || lineHasLabel(l, t, label, allNodes))
         );
-        return sum + lines.reduce((s: number, l) => s + Math.max(0, lineAmount(l, t) || 0), 0);
+        return sum + lines.reduce((s: number, l) => s + Math.max(0, lineAmount(l, t, budgetCurrency) || 0), 0);
       }, 0);
       
       const variance = budget.amountCents - actualCents;
@@ -182,7 +182,7 @@ function BudgetManager() {
         percentUsed
       };
     });
-  }, [budgets, transactions, accounts, allNodes]);
+  }, [budgets, transactions, accounts, allNodes, budgetCurrency]);
 
   return (
     <div className="space-y-12">

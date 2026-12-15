@@ -20,6 +20,7 @@ export type PeriodFilter = 'all' | 'this_year' | 'last_year' | 'this_quarter' | 
 
 function usePivotSheetModel({ transactions, isEmbedded = false }: PivotSheetProps) {
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
+  const homeCurrency = currentWorkspace?.currency || 'USD';
   const accounts = useLedgerStore(s => s.accounts);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const activeDimensions = useMemo(() => {
@@ -149,7 +150,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false }: PivotSheetProp
         : [{ accountId: '', accountName: '', amountCents: t.totalAmountCents, description: t.description }];
 
       // ARCH-6: a line split across label values counts each share under its own value
-      linesToProcess.flatMap(l => lineAllocationParts(l, [groupBy])).forEach(line => {
+      linesToProcess.flatMap(l => lineAllocationParts(l, [groupBy], lineAmount(l, t, homeCurrency))).forEach(line => {
         const key = getLineDimensionValue(t, line, groupBy);
 
         if (searchTerm && 
@@ -159,7 +160,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false }: PivotSheetProp
           return;
         }
 
-        const convertedCents = lineAmount(line, t) || 0; // already in the base currency (L-153)
+        const convertedCents = lineAmount(line, t, homeCurrency) || 0; // already in the base currency (L-153)
 
         if (!groups[key]) {
           groups[key] = { total: 0, items: [], lineCount: 0 };
@@ -176,7 +177,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false }: PivotSheetProp
     });
 
     return Object.entries(groups).sort((a, b) => Math.abs(b[1].total) - Math.abs(a[1].total));
-  }, [scopedTransactions, groupBy, searchTerm, getLineDimensionValue]);
+  }, [scopedTransactions, groupBy, searchTerm, getLineDimensionValue, homeCurrency]);
 
   // 2. CROSS-TAB MATRIX MODE COMPILATION
   const matrixData = useMemo(() => {
@@ -205,7 +206,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false }: PivotSheetProp
         ? t.lines 
         : [{ accountId: '', accountName: '', amountCents: t.totalAmountCents, description: t.description }];
 
-      linesToProcess.flatMap(l => lineAllocationParts(l, [rowDim, colDim])).forEach(line => {
+      linesToProcess.flatMap(l => lineAllocationParts(l, [rowDim, colDim], lineAmount(l, t, homeCurrency))).forEach(line => {
         const rKey = getLineDimensionValue(t, line, rowDim);
         const cKey = getLineDimensionValue(t, line, colDim);
 
@@ -219,7 +220,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false }: PivotSheetProp
         rowKeys.add(rKey);
         colKeys.add(cKey);
 
-        const convertedCents = lineAmount(line, t) || 0; // already in the base currency (L-153)
+        const convertedCents = lineAmount(line, t, homeCurrency) || 0; // already in the base currency (L-153)
 
         if (!cells[rKey]) cells[rKey] = {};
         if (!cells[rKey][cKey]) cells[rKey][cKey] = 0;
@@ -276,9 +277,9 @@ function usePivotSheetModel({ transactions, isEmbedded = false }: PivotSheetProp
       grandTotal
     };
 
-  }, [scopedTransactions, pivotMode, rowDim, colDim, searchTerm, getLineDimensionValue]);
+  }, [scopedTransactions, pivotMode, rowDim, colDim, searchTerm, getLineDimensionValue, homeCurrency]);
 
-  return { layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData };
+  return { homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData };
 }
 
 export type PivotSheetModel = NonNullable<ReturnType<typeof usePivotSheetModel>>;
