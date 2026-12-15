@@ -94,6 +94,49 @@ describe('B7: the billing status endpoint reports the effective policy', { skip:
     assert.equal(body.plan, 'enterprise');
     assert.equal(body.hasSubscription, false);
   });
+
+  it('the invitation cap and the status seat limit agree when a grant has expired but the mirror is not swept', async () => {
+    // the expired-grant-before-sweep case (review P1/P2): the stored plan is still the mirrored
+    // enterprise, but the effective plan the grant state resolves is free. The invite command must
+    // hold invitations to the effective plan's seats, and /status must report the same number.
+    const expiredAt = new Date(Date.now() - 60_000).toISOString();
+    await db.collection('platformGrants').doc(`grant_b7_expired_${ws}`).set({
+      uid: owner,
+      workspaceIds: [ws],
+      scope: 'selected_workspaces',
+      kind: 'complimentary',
+      level: 'enterprise',
+      status: 'expired',
+      expiresAt: expiredAt,
+      reason: 'B7 expired grant',
+      grantedAt: new Date(Date.now() - 86_400_000).toISOString(),
+      grantedBy: 'platform-admin',
+      mirroredAt: new Date(Date.now() - 86_400_000).toISOString(),
+    });
+    // the sweep has not run yet: the mirror still says enterprise
+    await db.collection('workspaces').doc(ws).update({ plan: 'enterprise' });
+
+    const statusRes = await fetch(`${base}/api/v1/billing/status?workspaceId=${ws}`, { headers: { Authorization: `Bearer ${token}` } });
+    const statusBody = await statusRes.json() as Record<string, unknown>;
+    assert.equal(statusRes.status, 200, JSON.stringify(statusBody));
+    assert.equal(statusBody.effectivePlan, 'free', 'the expired grant does not cover');
+    assert.equal(statusBody.effectiveSeatLimit, 5, 'the status reports the free plan seat floor');
+
+    // fill the effective cap (owner + 4 members = 5 seats), then the next invitation must be
+    // refused at the effective limit — not at the mirrored enterprise seats
+    await db.collection('workspaces').doc(ws).update({
+      members: [owner, 'm1', 'm2', 'm3', 'm4'],
+      roles: { [owner]: 'owner', m1: 'viewer', m2: 'viewer', m3: 'viewer', m4: 'viewer' },
+    });
+    const inviteRes = await fetch(`${base}/api/v1/workspaces/${ws}/invites`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ email: 'invitee@example.test', role: 'viewer' }),
+    });
+    const inviteBody = await inviteRes.json() as Record<string, unknown>;
+    assert.equal(inviteRes.status, 402, JSON.stringify(inviteBody));
+    assert.match(String(inviteBody.message || ''), /5 seats used/, 'the invitation is refused at the effective seat limit');
+  });
 });
 
 describe('B7: the Team screen reports the effective seat policy', () => {
