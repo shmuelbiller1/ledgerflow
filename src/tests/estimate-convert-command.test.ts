@@ -274,6 +274,25 @@ test('part billing refuses a part asked for on something that is not an accepted
   assert.equal(db.entries('invoices').length, 0);
 });
 
+test('part billing refuses a draft that arrives already marked paid (no payment exists yet)', async () => {
+  // Codex P1 on #1338: amountPaidCents is an allowed conversion field, so a part must check it is zero
+  // the way a whole conversion does — otherwise the invoice shows less due with no payment behind it.
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  db.seed('estimates/est_1', order);
+  const draft = orderPartInvoice(order as unknown as Estimate, orderProgress(order as unknown as Estimate, []), 100_000, 'part');
+  const refused = await runConvert(db, {
+    id: 'est_1',
+    invoice: { ...draft, number: 'INV-PAID', currency: 'USD', amountPaidCents: 75_000 },
+    postingDay: '2026-12-11',
+    partCents: 100_000,
+  });
+  assert.equal(refused.ok, false);
+  if (!refused.ok) assert.equal(refused.code, 'INVALID_INPUT');
+  assert.equal(db.entries('invoices').length, 0);
+});
+
 test('one operation id bills one part: concurrent tabs and a lost response replay, never a second invoice', async () => {
   // #1333 P1: the tab derives the operation id from the order and what it has billed so far, so two
   // screens at the same point — or a resend after a lost response — are the SAME attempt: the second

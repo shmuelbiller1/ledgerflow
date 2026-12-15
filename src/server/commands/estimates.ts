@@ -463,6 +463,8 @@ function assertPartBillable(
   const fieldProblem = conversionDocumentFieldProblem(invoice);
   if (fieldProblem) problems.push(fieldProblem);
   if (Number(invoice.amountCents) !== Number(partCents)) problems.push('its total is not the part named');
+  // a new draft owes its whole total: no payment exists yet, so nothing may arrive marked paid
+  if (Number(invoice.amountPaidCents ?? 0) !== 0) problems.push('it is already paid');
   if (problems.length > 0) {
     commandError(`This invoice is not that part of the order: ${problems.join('; ')}.`, 400, 'INVALID_INPUT');
   }
