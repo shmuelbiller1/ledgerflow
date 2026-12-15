@@ -150,6 +150,10 @@ export interface CommandDefinition<Schema extends z.ZodType = z.ZodType, Result 
   legacyKey?(workspaceId: string, operationId: string): string;
   /** Preserve the old request fingerprint when a route is adopted; defaults to requestPayloadHash(req.body). */
   idempotencyHash?(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: z.output<Schema>, prepared: Prepared | undefined, req: import('express').Request): string | undefined;
+  /** A stored success may replay only while its durable effect still exists (for example, a part invoice was not voided or deleted). */
+  idempotencyReplay?(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, tx: Transaction, input: z.output<Schema>, result: Result): boolean | Promise<boolean>;
+  /** A durable effect that has ended may be retried under a distinct operation key, leaving the old identity intact. */
+  idempotencyReplacementKey?(scopedKey: string, input: z.output<Schema>, result: Result): string;
   /**
    * ID-01 (audit PR #1002): when the caller sends no `Idempotency-Key`, derive an implicit
    * content-scoped operation id from the request fingerprint, so a headerless retry of the same

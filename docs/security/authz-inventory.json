@@ -1774,7 +1774,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "5ff27e79c6a6948e17fa523bc08451a144fc00ee",
+  "sourceRevision": "cf28f83ad1044bb55fb436644a7b40588ae43ce1",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -4236,6 +4236,43 @@
         "recentSignInSec": null,
         "authorizeInput": false,
         "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_estimate_convert#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_estimate_convert",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "c38b087dd688819310547eed4ca88660dc6fd869ce22eb2e0bde64639dd066d7",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "estimate.convert",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "invoice.date",
         "capacity": null
       },
       "relatedTests": [
@@ -12219,6 +12256,7 @@
         "src/tests/opening-documents.test.tsx",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-items.test.tsx",
+        "src/tests/p0-estimates-discoverability.test.tsx",
         "src/tests/party-opening-balance.test.tsx",
         "src/tests/party-row-actions.test.tsx",
         "src/tests/passkeys.test.tsx",
@@ -23047,12 +23085,49 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/estimates.ts:estimate.convert#1",
+      "kind": "command",
+      "operation": "estimate.convert",
+      "source": "src/server/commands/estimates.ts",
+      "line": 1,
+      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": "invoice.date",
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/commands.test.ts",
+        "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/estimate-convert-command.test.ts",
+        "src/tests/flo11-other-record-links.test.tsx",
+        "src/tests/m21-step2-bot-round3.test.ts",
+        "src/tests/p0-estimates-discoverability.test.tsx",
+        "src/tests/w08-dropship.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/estimates.ts:estimate.dropship#1",
       "kind": "command",
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23075,6 +23150,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/estimate-convert-command.test.ts",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/w08-dropship.test.ts"
@@ -23087,7 +23163,7 @@
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23110,6 +23186,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/estimate-convert-command.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/m21-step2-bot-round3.test.ts",
@@ -23123,7 +23200,7 @@
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "bb7337a1889a20b2e83f9789771683a5cf462a1a309f70480cde835589cab0d0",
+      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23146,6 +23223,7 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
+        "src/tests/estimate-convert-command.test.ts",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/m21-step2-bot-round3.test.ts",
         "src/tests/w08-dropship.test.ts"
@@ -50329,6 +50407,7 @@
         "src/tests/opening-documents.test.tsx",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-items.test.tsx",
+        "src/tests/p0-estimates-discoverability.test.tsx",
         "src/tests/party-opening-balance.test.tsx",
         "src/tests/party-row-actions.test.tsx",
         "src/tests/passkeys.test.tsx",

@@ -19,7 +19,7 @@ import {
   vendorCreditUpdateCommand,
 } from '../documents';
 import { employeeCreateCommand, employeeUpdateCommand } from '../employees';
-import { estimateDropshipCommand, estimateSaveCommand, estimateStatusCommand } from '../estimates';
+import { estimateConvertCommand, estimateDropshipCommand, estimateSaveCommand, estimateStatusCommand } from '../estimates';
 import { numberingUpdateCommand } from '../numbering';
 import { projectCreateCommand, projectDeleteCommand, projectRestoreCommand } from '../projects';
 import { RMA_COMMANDS } from '../returns';
@@ -32,6 +32,7 @@ export const DOCUMENT_AND_PARTY_COMMANDS: readonly AnyCommandDefinition[] = [
   estimateDropshipCommand,
   estimateSaveCommand,
   estimateStatusCommand,
+  estimateConvertCommand,
   documentSaveCommand,
   documentRemoveCommand,
   documentPostCommand,

@@ -38,6 +38,29 @@ describe('estimate conversion', () => {
     assert.throws(() => convertEstimateToInvoice({ ...estimate, status: 'declined' }));
   });
 
+  // #1333 P1: a legacy estimate carries no currency. The helper must not compute in one currency
+  // and let the screen relabel the result: it copies minor units verbatim and never stamps a
+  // currency — the screen adds `est.currency || workspaceCurrency` (JPY here, KWD there).
+  test('legacy no-currency estimates keep their minor units: JPY and KWD books relabel, never rescale', () => {
+    const cases: Array<[string, number, Array<[string, number, number]>]> = [
+      ['JPY', 123_456, [['Delivery', 1, 80_000], ['Install', 1, 43_456]]],
+      ['KWD', 98_765, [['Delivery', 1, 50_000], ['Install', 1, 48_765]]],
+    ];
+    for (const [book, total, lines] of cases) {
+      const legacy: Estimate = {
+        ...estimate,
+        amountCents: total,
+        lines: lines.map(([description, quantity, unitPriceCents]) => ({ description, quantity, unitPriceCents, amountCents: unitPriceCents })),
+      };
+      const inv = convertEstimateToInvoice(legacy);
+      assert.equal(inv.amountCents, total, `${book}: the draft total is the estimate's own minor units`);
+      assert.equal((inv.items ?? []).reduce((sum, item) => sum + item.amountCents, 0), total, `${book}: line totals add up untouched`);
+      assert.deepEqual((inv.items ?? []).map(item => [item.quantity, item.rateCents, item.amountCents]),
+        lines.map(([, quantity, rateCents]) => [quantity, rateCents, rateCents]), `${book}: every line is copied, not converted`);
+      assert.equal('currency' in inv, false, `${book}: the helper never stamps a currency for the screen to trust`);
+    }
+  });
+
   test('guard: screens never write money documents straight to the database (they skip the ledger)', () => {
     const walk = (dir: string): string[] => fs.readdirSync(dir).flatMap(name => {
       const p = path.join(dir, name);
