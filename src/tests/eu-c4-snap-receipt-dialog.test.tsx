@@ -49,6 +49,9 @@ describe('EU-C4: Snap a receipt', () => {
   beforeEach(() => {
     calls = [];
     closed = 0;
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith('ledgerflow:receipt-pending:')) window.localStorage.removeItem(key);
+    }
     setComponentWorkspace('owner');
     useLedgerStore.setState({ vendors });
     markComponentCollectionsLoaded('vendors');
@@ -62,6 +65,7 @@ describe('EU-C4: Snap a receipt', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
     await waitFor(() => assert.equal(closed, 1));
     assert.deepEqual(calls.map(([name]) => name), ['saveDocument', 'saveBill', 'linkDocument']);
+    assert.equal(Object.keys(window.localStorage).some(k => k.startsWith('ledgerflow:receipt-pending:')), false, 'a completed receipt clears its checkpoint');
     const documentData = calls[0][1][0] as Record<string, unknown>;
     assert.deepEqual({ ...documentData, createdAt: 'x', fileUrl: String(documentData.fileUrl).slice(0, 15) }, {
       uid: 'test-user', workspaceId: 'component-workspace', name: 'Receipt 2026-11-12.jpg', fileUrl: 'data:image/jpeg',
@@ -211,6 +215,49 @@ describe('EU-C4: Snap a receipt', () => {
     } finally {
       endGuestDatabase();
     }
+  });
+
+  test('a lost response survives dialog reopening and requires explicit reconciliation before recapture', async () => {
+    const writes = stubWrites(calls, { saveBill: 'response lost after commit' });
+    const first = render(<SnapReceiptDialog onClose={() => { closed++; }} writes={writes} />);
+    await fillIn();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
+    await screen.findByRole('button', { name: 'Retry draft save' });
+    const identity = calls[1][1][1] as { id: string };
+    const key = Object.keys(window.localStorage).find(k => k.startsWith('ledgerflow:receipt-pending:'));
+    assert.ok(key);
+    assert.equal(window.localStorage.getItem(key), identity.id, 'only a random draft reference is persisted');
+    first.unmount(); // new component, like reloading; no in-memory identity survives
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls)} />);
+    assert.match((await screen.findByRole('alert')).textContent || '', /previous receipt save needs checking/i);
+    assert.equal((screen.getByTestId('snap-receipt-photo') as HTMLInputElement).disabled, true);
+    const start = screen.getByRole('button', { name: 'Start a new receipt' }) as HTMLButtonElement;
+    assert.equal(start.disabled, true);
+    fireEvent.click(start);
+    assert.equal(calls.length, 2, 'no second document or draft is created without reconciliation');
+    fireEvent.click(screen.getByRole('checkbox', { name: /I checked the previous receipt/i }));
+    fireEvent.click(start);
+    assert.equal(window.localStorage.getItem(key), null);
+    assert.equal((screen.getByTestId('snap-receipt-photo') as HTMLInputElement).disabled, false);
+  });
+
+  test('an attachment-link failure retains the checkpoint for manual recovery', async () => {
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls, { linkDocument: 'link refused' })} />);
+    await fillIn();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
+    await waitFor(() => assert.equal(closed, 1));
+    const key = Object.keys(window.localStorage).find(k => k.startsWith('ledgerflow:receipt-pending:'));
+    assert.ok(key);
+    assert.equal(window.localStorage.getItem(key), (calls[1][1][1] as { id: string }).id);
+  });
+
+  test('a failed checkpoint write refuses the receipt before any document or bill request', async (t) => {
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls)} />);
+    await fillIn();
+    t.mock.method(window.Storage.prototype, 'setItem', () => { throw new Error('storage blocked'); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
+    assert.match((await screen.findByRole('alert')).textContent || '', /No receipt write was started/);
+    assert.deepEqual(calls, []);
   });
 
   test('a duplicate click while a save is pending makes only one draft request', async () => {
