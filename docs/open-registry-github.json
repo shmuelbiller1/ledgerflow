@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T07:15:53.505Z",
+  "generatedAt": "2026-12-15T05:48:51.705Z",
   "issues": [
     {
       "number": 150,
@@ -246,7 +246,7 @@
         {
           "id": "PR-029",
           "checked": true,
-          "text": "[PR-029](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L464) 💱 · Ledger integrity · `src/server/services/ledgerBatchUpdate.ts:29-34` · `journal.batchupdate` (bookkeeper+, or an API key with `write:transactions`) may replace an entry's `metadata`. ✅ fixed in PR #1094",
+          "text": "[PR-029](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L464) 💱 · Ledger integrity · `src/server/services/ledgerBatchUpdate.ts:29-34` · `journal.batchupdate` (bookkeeper+, or an API key with `write:transactions`) may replace an entry's `metadata`. — OPEN-074. Fixed in merged #1355 (`989a1e94`), not #1094: metadata removed from batch allowlist and rechecked at write boundary; real-PG tests preserve lineage and",
           "grade": "P2"
         },
         {
@@ -270,13 +270,13 @@
         {
           "id": "PR-044",
           "checked": true,
-          "text": "[PR-044](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L807) · Approval control · `src/server/services/documentEmailService.ts:99-111` · With the two-person rule on, an accountant's own over-limit invoice stays \"awaiting\", and approving it by a save is refused. ✅ fixed in PR #1094",
+          "text": "[PR-044](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L807) · Approval control · `src/server/services/documentEmailService.ts:99-111` · With the two-person rule on, an accountant's own over-limit invoice stays \"awaiting\", and approving it by a save is refused. — OPEN-319. Follow-up re-audit and fixes merged in #1355 (`989a1e94`): delegate recognition, held scheduled send refusal and original-mark ordering; f",
           "grade": "P2"
         },
         {
           "id": "PR-046",
-          "checked": true,
-          "text": "[PR-046](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L858) · Data entry / currency · `src/modules/integrity/TruthEngine.ts` · The app offers decimal-comma money locales (de-DE, fr-FR, es-ES, it-IT, nl-NL, de-CH) and its main parser reads \"12,50\" as 12.50 (AF-011). ✅ fixed in PR #1094",
+          "checked": false,
+          "text": "[PR-046](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L858) · Data entry / currency · `src/modules/integrity/TruthEngine.ts` · The app offers decimal-comma money locales (de-DE, fr-FR, es-ES, it-IT, nl-NL, de-CH) and its main parser reads \"12,50\" as 12.50 (AF-011). Reopened by AI #4 re-audit: claimed #1094 fix does not touch this owner. Pinned-main reproduction/evidence and PR-029 repair pending independent ",
           "grade": "P2"
         },
         {
@@ -467,8 +467,8 @@
         },
         {
           "id": "PR-017",
-          "checked": true,
-          "text": "[PR-017](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L235) · Billing · `src/server/middleware/planCapacity.ts:66-83` · The \"monthly\" API quota in dollars is enforced as a cap on the count of every ledger entry ever made, counting invoice and payment postings too, while only manual journals are refused. ✅ fixed in PR #1094",
+          "checked": false,
+          "text": "[PR-017](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L235) · Billing · `src/server/middleware/planCapacity.ts:66-83` · The \"monthly\" API quota in dollars is enforced as a cap on the count of every ledger entry ever made, counting invoice and payment postings too, while only manual journals are refused. Reopened by AI #4 re-audit: claimed #1094 fix does not touch this owner. Pinned-main reproduction/evidence",
           "grade": "P3"
         },
         {
@@ -684,7 +684,7 @@
       "number": 1319,
       "title": "[Commercial] Sellable multi-entity product: step-by-step checklist to fill the gap",
       "state": "open",
-      "owner": "AI #3",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": null,
@@ -1056,8 +1056,8 @@
         },
         {
           "id": "BU1",
-          "checked": false,
-          "text": "BU1 · (= #1081 PR-029) `journal.batchupdate` can still strip `metadata` from an invoice's posting, and then move its lines from AR to Cash · guard moved in #785 `8e5192fde` (17 Nov) · _found in the gap pass_"
+          "checked": true,
+          "text": "BU1 · (= #1081 PR-029) `journal.batchupdate` can still strip `metadata` from an invoice's posting, and then move its lines from AR to Cash · guard moved in #785 `8e5192fde` (17 Nov) · _found in the gap pass_ — OPEN-552. Fixed in merged #1355 (`989a1e94`): batch metadata replacement refused at both HTTP doors; persisted lineage and AR regression tests, final CI [49397352642](https://github.com/shmuelbiller1/ledgerflow/actions/runs/49397352642). Same underlying fix as #1081 PR-029 (OPEN-074) and #"
         },
         {
           "id": "DC1",
@@ -1105,8 +1105,8 @@
         },
         {
           "id": "TY1",
-          "checked": false,
-          "text": "TY1 · From 1 Jan 2027 the dashboard goes blank for every workspace, in every country. A data check asks for the 2027 IRS 1099 threshold, the lookup throws, and nothing catches the error until the view's error boundary · `345a85559` (16 Oct, A-196), `905ea8c73` (22 Oct); made fatal by #1062 `77c7ab17e` (28 Nov)",
+          "checked": true,
+          "text": "TY1 · From 1 Jan 2027 the dashboard goes blank for every workspace, in every country. A data check asks for the 2027 IRS 1099 threshold, the lookup throws, and nothing catches the error until the view's error boundary · `345a85559` (16 Oct, A-196), `905ea8c73` (22 Oct); made fatal by #1062 `77c7ab17e` (28 Nov) — OPEN-026. Fixed in merged #1357 (`784b3af0`); final CI [49408451849](https://github.com/shmuelbiller1/ledgerflow/actions/runs/49408451849) passed. Main now has dated 2027 ordinary thresh",
           "grade": "P1"
         },
         {
@@ -1457,8 +1457,8 @@
         },
         {
           "id": "MA4",
-          "checked": false,
-          "text": "MA4 · `journal.batchupdate` un-posts any posted entry, reconciled ones included, by setting `metadata.isGhost` or `isYearEndClose`. The audit row says only \"Updated 1 transaction(s)\" · `metadata` in BATCH_FIELDS since #112; a variant of #1322 BU1 (BU1 strips `invoiceId`, this one sets the ghost/year-end flags)",
+          "checked": true,
+          "text": "MA4 · `journal.batchupdate` un-posts any posted entry, reconciled ones included, by setting `metadata.isGhost` or `isYearEndClose`. The audit row says only \"Updated 1 transaction(s)\" · `metadata` in BATCH_FIELDS since #112; a variant of #1322 BU1 (BU1 strips `invoiceId`, this one sets the ghost/year-end flags) — fixed by #1355 (merged 14 Dec, independently audited by AI #1: PG tests 41/41 USD/JPY/KWD) — OPEN-033. Related lineage finding: #1322 BU1 (OPEN-552) / #1081 PR-029 (OPEN-074).",
           "grade": "P1"
         },
         {
@@ -1696,259 +1696,259 @@
         {
           "id": "P0.1",
           "checked": false,
-          "text": "P0.1 Put Estimates & Quotes in the ordinary Sales workflow with a clearly labeled Estimates tab or equivalent directly visible entry, no Pro mode necessary when module enabled. Reuse existing screen, data and route; preserve bookmarks, deep links, back navigation and module settings.",
+          "text": "P0.1 (OPEN-002) Put Estimates & Quotes in the ordinary Sales workflow with a clearly labeled Estimates tab or equivalent directly visible entry, no Pro mode necessary when module enabled. Reuse existing screen, data and route; preserve bookmarks, deep links, back navigation and module settings.",
           "grade": "P0"
         },
         {
           "id": "P0.2",
           "checked": false,
-          "text": "P0.2 Make New Estimate, edit, send/preview, accept/order and Convert to invoice obvious; use understandable labels rather than only icons or “Convert”. Make the resulting draft invoice easy to open and edit. Existing estimate remains linked; no retyping, no silent posting.",
+          "text": "P0.2 (OPEN-003) Make New Estimate, edit, send/preview, accept/order and Convert to invoice obvious; use understandable labels rather than only icons or “Convert”. Make the resulting draft invoice easy to open and edit. Existing estimate remains linked; no retyping, no silent posting.",
           "grade": "P0"
         },
         {
           "id": "P0.3",
           "checked": false,
-          "text": "P0.3 Add end-to-end fresh-account browser journey starting from ordinary Sales (not direct hash or mounting only the component), create estimate, convert to draft, open invoice, verify customer/lines/quantity/amount/currency/link. Exercise existing order/partial invoicing too. Preserve legitimate permissions.",
+          "text": "P0.3 (OPEN-004) Add end-to-end fresh-account browser journey starting from ordinary Sales (not direct hash or mounting only the component), create estimate, convert to draft, open invoice, verify customer/lines/quantity/amount/currency/link. Exercise existing order/partial invoicing too. Preserve legitimate permissions.",
           "grade": "P0"
         },
         {
           "id": "P0.4",
           "checked": false,
-          "text": "P0.4 Audit existing conversion's separate invoice-create and estimate-status writes, retries/double clicks/concurrency, missing currency fallback, expiry/declined states and permission checks. Do not simply add a new UI wrapper that preserves duplicate-invoice risk. If still present, fix via one atomic, idempotent command and targeted tests; mark STRONG REVIEW, coordinate accounting owner. Separate PR if needed.",
+          "text": "P0.4 (OPEN-005) Audit existing conversion's separate invoice-create and estimate-status writes, retries/double clicks/concurrency, missing currency fallback, expiry/declined states and permission checks. Do not simply add a new UI wrapper that preserves duplicate-invoice risk. If still present, fix via one atomic, idempotent command and targeted tests; mark STRONG REVIEW, coordinate accounting owner. Separate PR if needed.",
           "grade": "P0"
         },
         {
           "id": "P0.5",
           "checked": false,
-          "text": "P0.5 Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic foreground/background pairs instead of ad hoc hardcoded white/black.",
+          "text": "P0.5 (OPEN-006) Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic foreground/background pairs instead of ad hoc hardcoded white/black.",
           "grade": "P0"
         },
         {
           "id": "P0.6",
           "checked": false,
-          "text": "P0.6 Make InlineEdit / RecordInlineField visibly editable without hover (consistent unobtrusive pencil/border/underline or equivalent), including touch; read-only display remains noninteractive. Preserve keyboard, save/retry, validation, focus and layout.",
+          "text": "P0.6 (OPEN-007) Make InlineEdit / RecordInlineField visibly editable without hover (consistent unobtrusive pencil/border/underline or equivalent), including touch; read-only display remains noninteractive. Preserve keyboard, save/retry, validation, focus and layout.",
           "grade": "P0"
         },
         {
           "id": "P0.7",
           "checked": false,
-          "text": "P0.7 Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preserve file limits, ticket/attachment retry and workspace isolation. Test actual visible activation, not only setInputFiles.",
+          "text": "P0.7 (OPEN-008) Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preserve file limits, ticket/attachment retry and workspace isolation. Test actual visible activation, not only setInputFiles.",
           "grade": "P0"
         },
         {
           "id": "P1.1",
           "checked": false,
-          "text": "P1.1 Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc.; extract shared base if necessary).",
+          "text": "P1.1 (OPEN-036) Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc.; extract shared base if necessary).",
           "grade": "P1"
         },
         {
           "id": "P1.2",
           "checked": false,
-          "text": "P1.2 Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules.",
+          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules.",
           "grade": "P1"
         },
         {
           "id": "P1.3",
           "checked": false,
-          "text": "P1.3 Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn every text link into a heavy filled button.",
+          "text": "P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn every text link into a heavy filled button.",
           "grade": "P1"
         },
         {
           "id": "P1.4",
           "checked": false,
-          "text": "P1.4 Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color alone.",
+          "text": "P1.4 (OPEN-039) Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color alone.",
           "grade": "P1"
         },
         {
           "id": "P1.5",
           "checked": false,
-          "text": "P1.5 Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable.",
+          "text": "P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non-text component/focus contrast 3:1; disabled controls have WCAG exceptions but must still be understandable.",
           "grade": "P1"
         },
         {
           "id": "P1.6",
           "checked": false,
-          "text": "P1.6 Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX button tags.",
+          "text": "P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX button tags.",
           "grade": "P1"
         },
         {
           "id": "P1.7",
           "checked": false,
-          "text": "P1.7 Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors, custom state styles, potential plain-text affordance, visibility gates and exception reason. Dynamic styles require rendered verification; scanner findings are candidates not proof.",
+          "text": "P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors, custom state styles, potential plain-text affordance, visibility gates and exception reason. Dynamic styles require rendered verification; scanner findings are candidates not proof.",
           "grade": "P1"
         },
         {
           "id": "P1.8",
           "checked": false,
-          "text": "P1.8 Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances.",
+          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances.",
           "grade": "P1"
         },
         {
           "id": "P1.9",
           "checked": false,
-          "text": "P1.9 Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button.",
+          "text": "P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button.",
           "grade": "P1"
         },
         {
           "id": "P1.10",
           "checked": false,
-          "text": "P1.10 Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with owner/reason. Reduce existing baseline, never silently expand it or suppress real failures.",
+          "text": "P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with owner/reason. Reduce existing baseline, never silently expand it or suppress real failures.",
           "grade": "P1"
         },
         {
           "id": "P1.11",
           "checked": false,
-          "text": "P1.11 Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget increases.",
+          "text": "P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget increases.",
           "grade": "P1"
         },
         {
           "id": "P2.1",
           "checked": false,
-          "text": "P2.1 Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands.",
+          "text": "P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, business types, direct routes/subpages and actions; distinguish implemented, partial, unavailable and internal-only commands.",
           "grade": "P2"
         },
         {
           "id": "P2.2",
           "checked": false,
-          "text": "P2.2 Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata.",
+          "text": "P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, business area, destination/action, availability and permission metadata.",
           "grade": "P2"
         },
         {
           "id": "P2.3",
           "checked": false,
-          "text": "P2.3 Map ordinary features into logical business areas: Sales (invoices, estimates, orders, customers, credits, payments); Purchases (bills, vendors, POs, vendor credits, expenses); Banking (accounts, imports, matching, transfers), plus other appropriate areas. These are examples, not instructions to expose unavailable or unauthorized functions.",
+          "text": "P2.3 (OPEN-164) Map ordinary features into logical business areas: Sales (invoices, estimates, orders, customers, credits, payments); Purchases (bills, vendors, POs, vendor credits, expenses); Banking (accounts, imports, matching, transfers), plus other appropriate areas. These are examples, not instructions to expose unavailable or unauthorized functions.",
           "grade": "P2"
         },
         {
           "id": "P2.4",
           "checked": false,
-          "text": "P2.4 Ensure every enabled everyday feature is reachable from its natural area without Pro mode, exact-name knowledge or a hidden hover. Keep All tools complete for permitted enabled tools and explain disabled modules. Don't overcrowd the main sidebar.",
+          "text": "P2.4 (OPEN-165) Ensure every enabled everyday feature is reachable from its natural area without Pro mode, exact-name knowledge or a hidden hover. Keep All tools complete for permitted enabled tools and explain disabled modules. Don't overcrowd the main sidebar.",
           "grade": "P2"
         },
         {
           "id": "P2.5",
           "checked": false,
-          "text": "P2.5 Preserve existing drag/reorder, saved layouts, bookmarks/pins and per-device preferences; make available tools discoverable before customization. Add clear “add to my shortcuts”/pin from the catalog, suggestions and relevant screens using existing pin mechanisms.",
+          "text": "P2.5 (OPEN-166) Preserve existing drag/reorder, saved layouts, bookmarks/pins and per-device preferences; make available tools discoverable before customization. Add clear “add to my shortcuts”/pin from the catalog, suggestions and relevant screens using existing pin mechanisms.",
           "grade": "P2"
         },
         {
           "id": "P2.6",
           "checked": false,
-          "text": "P2.6 Provide understandable paths/breadcrumbs and clear next actions across related screens, with back/return-to-record behavior and no duplicate implementations. Test mobile and RTL navigation.",
+          "text": "P2.6 (OPEN-167) Provide understandable paths/breadcrumbs and clear next actions across related screens, with back/return-to-record behavior and no duplicate implementations. Test mobile and RTL navigation.",
           "grade": "P2"
         },
         {
           "id": "P2.7",
           "checked": false,
-          "text": "P2.7 Create or extend one shared local feature-search matcher: normalized text, synonyms, token matching, typo tolerance, relevant context, deterministic ranked results, English/Hebrew. Examples estimates/quotes/proposals, bank matching/reconciliation, customer owes me money/receivables. Reuse existing search helpers where appropriate; no external API required.",
+          "text": "P2.7 (OPEN-168) Create or extend one shared local feature-search matcher: normalized text, synonyms, token matching, typo tolerance, relevant context, deterministic ranked results, English/Hebrew. Examples estimates/quotes/proposals, bank matching/reconciliation, customer owes me money/receivables. Reuse existing search helpers where appropriate; no external API required.",
           "grade": "P2"
         },
         {
           "id": "P2.8",
           "checked": false,
-          "text": "P2.8 Reuse matcher in All tools, command palette, support feedback and Flo navigation where appropriate; don't add separate competing search catalogs. Flo uses same vetted destinations and policy.",
+          "text": "P2.8 (OPEN-169) Reuse matcher in All tools, command palette, support feedback and Flo navigation where appropriate; don't add separate competing search catalogs. Flo uses same vetted destinations and policy.",
           "grade": "P2"
         },
         {
           "id": "P2.9",
           "checked": false,
-          "text": "P2.9 Match permissions/modules at query and click time, distinguish unavailable/disabled/permission-limited from missing; explain how authorized users enable a module or request access. Never disclose restricted record data, bypass roles, auto-enable modules or execute mutations.",
+          "text": "P2.9 (OPEN-170) Match permissions/modules at query and click time, distinguish unavailable/disabled/permission-limited from missing; explain how authorized users enable a module or request access. Never disclose restricted record data, bypass roles, auto-enable modules or execute mutations.",
           "grade": "P2"
         },
         {
           "id": "P2.10",
           "checked": false,
-          "text": "P2.10 Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog entries and paths checked against registries.",
+          "text": "P2.10 (OPEN-171) Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog entries and paths checked against registries.",
           "grade": "P2"
         },
         {
           "id": "P3.1",
           "checked": false,
-          "text": "P3.1 Extend existing FeedbackWidget: when a customer types a missing-feature report/question (or strong “cannot find” intent), debounce local matching and show a few relevant “You may be looking for…” suggestions before send.",
+          "text": "P3.1 (OPEN-453) Extend existing FeedbackWidget: when a customer types a missing-feature report/question (or strong “cannot find” intent), debounce local matching and show a few relevant “You may be looking for…” suggestions before send.",
           "grade": "P3"
         },
         {
           "id": "P3.2",
           "checked": false,
-          "text": "P3.2 Each suggestion has a plain-language description, actual destination and explicit Open feature / Add to my shortcuts controls. “Estimate to invoice” should find Estimates, not merely invoice list. Never generate arbitrary URLs or auto-run a command.",
+          "text": "P3.2 (OPEN-454) Each suggestion has a plain-language description, actual destination and explicit Open feature / Add to my shortcuts controls. “Estimate to invoice” should find Estimates, not merely invoice list. Never generate arbitrary URLs or auto-run a command.",
           "grade": "P3"
         },
         {
           "id": "P3.3",
           "checked": false,
-          "text": "P3.3 Handle disabled module, permission restriction, partial feature and no reliable match truthfully; don't claim every keyword match resolves the user's request. Do not block submission or automatically close/dismiss tickets.",
+          "text": "P3.3 (OPEN-455) Handle disabled module, permission restriction, partial feature and no reliable match truthfully; don't claim every keyword match resolves the user's request. Do not block submission or automatically close/dismiss tickets.",
           "grade": "P3"
         },
         {
           "id": "P3.4",
           "checked": false,
-          "text": "P3.4 Preserve unsent text, category, screenshot and existing attachment state if customer follows a suggestion and returns. Respect unsaved-change guard, saved-ticket retry, workspace/user changes and accessible focus. Never carry draft into another user's/workspace's context.",
+          "text": "P3.4 (OPEN-456) Preserve unsent text, category, screenshot and existing attachment state if customer follows a suggestion and returns. Respect unsaved-change guard, saved-ticket retry, workspace/user changes and accessible focus. Never carry draft into another user's/workspace's context.",
           "grade": "P3"
         },
         {
           "id": "P3.5",
           "checked": false,
-          "text": "P3.5 Keep typed feedback local for matching; do not send drafts/screenshots/customer records to external AI or analytics. If optional discovery metrics are added, only privacy-reviewed feature IDs/counts/outcomes with appropriate scope/consent; do not invent tracking infrastructure unnecessarily.",
+          "text": "P3.5 (OPEN-457) Keep typed feedback local for matching; do not send drafts/screenshots/customer records to external AI or analytics. If optional discovery metrics are added, only privacy-reviewed feature IDs/counts/outcomes with appropriate scope/consent; do not invent tracking infrastructure unnecessarily.",
           "grade": "P3"
         },
         {
           "id": "P3.6",
           "checked": false,
-          "text": "P3.6 Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error.",
+          "text": "P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error.",
           "grade": "P3"
         },
         {
           "id": "P3.7",
           "checked": false,
-          "text": "P3.7 Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls.",
+          "text": "P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls.",
           "grade": "P3"
         },
         {
           "id": "P4.1",
           "checked": false,
-          "text": "P4.1 Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance.",
+          "text": "P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance.",
           "grade": "P3"
         },
         {
           "id": "P4.2",
           "checked": false,
-          "text": "P4.2 Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions.",
+          "text": "P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions.",
           "grade": "P3"
         },
         {
           "id": "P4.3",
           "checked": false,
-          "text": "P4.3 Fresh user journeys using visible UI only: estimate to invoice to payment; partial payment/bank reconciliation; vendor bill/upload/payment; correct entry; customer statement; find an old transaction; find an unfamiliar enabled tool; report missing feature. Record blocked steps, confusing labels, clicks and improvements. Do not mark complete from direct-route/unit tests alone.",
+          "text": "P4.3 (OPEN-462) Fresh user journeys using visible UI only: estimate to invoice to payment; partial payment/bank reconciliation; vendor bill/upload/payment; correct entry; customer statement; find an old transaction; find an unfamiliar enabled tool; report missing feature. Record blocked steps, confusing labels, clicks and improvements. Do not mark complete from direct-route/unit tests alone.",
           "grade": "P3"
         },
         {
           "id": "P4.4",
           "checked": false,
-          "text": "P4.4 Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening.",
+          "text": "P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening.",
           "grade": "P3"
         },
         {
           "id": "P4.5",
           "checked": false,
-          "text": "P4.5 Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up.",
+          "text": "P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do not disable tests or weaken gates to speed up.",
           "grade": "P3"
         },
         {
           "id": "P4.6",
           "checked": false,
-          "text": "P4.6 Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green test.",
+          "text": "P4.6 (OPEN-465) Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green test.",
           "grade": "P3"
         },
         {
           "id": "P4.7",
           "checked": false,
-          "text": "P4.7 Independent review of central primitives, navigation permission boundaries, conversion accounting changes and visual/customer experience. Owner/tester acceptance of original estimates, unreadable selection, plain-text actions and feedback upload complaints.",
+          "text": "P4.7 (OPEN-466) Independent review of central primitives, navigation permission boundaries, conversion accounting changes and visual/customer experience. Owner/tester acceptance of original estimates, unreadable selection, plain-text actions and feedback upload complaints.",
           "grade": "P3"
         },
         {
           "id": "P4.8",
           "checked": false,
-          "text": "P4.8 Close only when every checklist item is evidenced or explicitly deferred by owner with a linked issue. A real blocker remains unchecked; do not mark a partially implemented feature done.",
+          "text": "P4.8 (OPEN-467) Close only when every checklist item is evidenced or explicitly deferred by owner with a linked issue. A real blocker remains unchecked; do not mark a partially implemented feature done.",
           "grade": "P3"
         }
       ]
@@ -2006,12 +2006,12 @@
         },
         {
           "id": "B3",
-          "checked": false,
+          "checked": true,
           "text": "B3 Clear actions: grant free/complimentary access, grant tester access, extend/expire/revoke grant, choose scope, inspect before/after, optional credits with explicit amount/cost, distinguish subscription cancellation from entitlement change. Allow approved pre-workspace grant or explain if not supported; no silent success for zero workspaces."
         },
         {
           "id": "B4",
-          "checked": false,
+          "checked": true,
           "text": "B4 Manage platform admin grant/revoke separately from tester/paid/free access, with explicit confirmation, least privilege, fresh authentication/MFA as appropriate, self/last-admin protection. Never make an ordinary tester admin."
         },
         {
@@ -2021,7 +2021,7 @@
         },
         {
           "id": "B6",
-          "checked": false,
+          "checked": true,
           "text": "B6 Retire/redirect redundant UI only once canonical workflows are available. Clearly separate platform operations/telemetry, support, billing, user access and customer workspace settings. Use common UI primitives from #1333, plain-language labels and responsive accessible controls."
         },
         {
@@ -2036,12 +2036,12 @@
         },
         {
           "id": "C2",
-          "checked": false,
+          "checked": true,
           "text": "C2 Resolve claims/profile/admin index drift. Document source of authority and a durable failure/reconciliation protocol across Supabase and DB; external auth is not part of a DB transaction. Verify stale sessions/tokens cannot keep revoked admin rights beyond approved security policy; test failures at every step, retries, concurrent grant/revoke and self/last-admin guards."
         },
         {
           "id": "C3",
-          "checked": false,
+          "checked": true,
           "text": "C3 Make paid subscription events and administrative grants order-independent under retries, duplicate/stale/out-of-order Stripe events, renewal, upgrade, expiry, cancellation and revocation. Never overwrite active paid subscription facts or gift grant accidentally."
         },
         {
@@ -2051,7 +2051,7 @@
         },
         {
           "id": "C5",
-          "checked": false,
+          "checked": true,
           "text": "C5 Ensure no misleading success on failed/partial updates; display exact affected workspaces and pending/failed external reconciliation, preserve audit trail and operation IDs. Audit before/after minimal safe fields, actor/time/reason/scope; no secrets."
         },
         {
@@ -2175,7 +2175,7 @@
       "number": 1337,
       "title": "Admin audit follow-up — atomic quotas, key-rotation reporting and membership audit (W11/W12/QT1/MB1)",
       "state": "open",
-      "owner": "AI #3",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "W11",
@@ -2333,11 +2333,11 @@
     },
     "1340": {
       "type": "pr",
-      "state": "open"
+      "state": "merged"
     },
     "1349": {
       "type": "pr",
-      "state": "open"
+      "state": "merged"
     }
   },
   "stale": []
