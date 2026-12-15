@@ -85,6 +85,9 @@ export function ownerUids(workspace: WorkspaceLike): string[] {
  * legacy bypass tenant pays for no extra read on every save, exactly as before #1335.
  */
 export function legacyBypassDecides(workspace: WorkspaceLike, now: Date): boolean {
+  // A pre-grant unlimited access preserved when a grant was issued (`legacyBypassBilling`) outlives that grant, as
+  // `workspaceGrantState` and `resolveEffectiveEntitlement` already honor it; the commit gate must agree (Codex P1).
+  if (workspace.legacyBypassBilling === true) return true;
   const until = str(workspace.bypassBillingUntil);
   const untilAt = until ? Date.parse(until) : null;
   const mirrorFresh = workspace.bypassBilling === true && (untilAt === null || (Number.isFinite(untilAt) && untilAt > now.getTime()));

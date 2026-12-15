@@ -43,6 +43,8 @@ describe('QT1 × #1335: the commit-boundary gate uses the grant, not the bypass 
     assert.equal(billingBypassedFrom(staleTrue, [grant({ expiresAt: '2026-12-10T00:00:00.000Z' })], DEC), false, 'past expiry');
     assert.equal(billingBypassedFrom(staleTrue, [grant({ expiresAt: 'not-a-date' })], DEC), false, 'malformed expiry is inert');
     assert.equal(billingBypassedFrom(staleTrue, [], DEC), false, 'the grant the mirror names is gone: the grants win');
+    // A preserved legacy bypass outlives the grant that overlaid it, as admission (workspaceGrantState) agrees.
+    assert.equal(billingBypassedFrom({ ...staleTrue, legacyBypassBilling: true }, [grant({ status: 'expired' })], DEC), true, 'preserved legacy bypass');
     // An expired mirror with no grant id behind it is not the legacy flag any more.
     assert.equal(billingBypassedFrom({ bypassBilling: true, bypassBillingUntil: '2026-12-01T00:00:00.000Z' }, [], DEC), false);
     assert.equal(legacyBypassDecides({ bypassBilling: true, bypassBillingUntil: '2026-12-01T00:00:00.000Z' }, DEC), false);
