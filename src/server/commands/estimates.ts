@@ -1,39 +1,33 @@
 import { trimmedText, optionalBool, positiveNumber, recordId, nonnegativeSafeInteger, trimmedLabel120, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
+import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
+import { CommandRefusal } from '../utils/commandExecutor';
 import { getLocalDateISO } from '../../lib/calendarDate';
+import { convertEstimateToInvoice } from '../../lib/estimateConverter';
+import { orderProgress, remainingOrderQuantityProblem } from '../../lib/salesOrders';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
-import type { CommandContext, CommandDefinition } from './types';
+import { invoiceCreateCommand, invoiceCreateInput } from './documents';
+import type { CommandContext, CommandDefinition, CommandPreview } from './types';
+import type { Estimate, Invoice } from '../../types';
 
 const quoteMissing = { code: 'NOT_FOUND', when: 'The quote is not in the selected workspace.', next: 'Reload the quotes and choose one in this workspace.' };
 
 /** The quote a read found, when it belongs to this workspace; otherwise 404 NOT_FOUND (one check for every door here). */
-function ownQuote(ctx: CommandContext, snapshot: { exists: boolean; data(): unknown }): EstimateRow {
+function ownQuote(ctx: Pick<CommandContext, 'workspaceId'>, snapshot: { exists: boolean; data(): unknown }): EstimateRow {
   const existing = snapshot.data() as EstimateRow | undefined;
   if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) throw Object.assign(new HttpError('This quote is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
   return existing;
 }
 
 /**
- * A quote, and the milestones that bill it — the seven writes `EstimatesView` made by hand.
+ * A quote and its milestones, formerly written by hand in `EstimatesView`.
  *
- * The screen created a quote with `addDoc`, put it through four status moves with `updateDoc` (`accepted` when the
- * customer said yes, `declined`, and `converted` twice: once for a whole-order invoice and once for the last part of a
- * part-invoiced order), and `MilestoneSchedule` / `OrderInvoiceDialog` rewrote the milestone list on the row. Every one
- * of them typed `updatedAt` from the tab, none of them left an audit line, and an estimate id from another workspace
- * was an update anyone could send.
+ * `estimate.save` writes a new quote or changes the terms of an open one. `estimate.status` records accepted,
+ * declined, or converted. These replace client-side writes that lacked audit history and workspace checks.
  *
- * Two commands, because there are two things a person does:
- *
- * - `estimate.save` writes the quote itself — a new one (no `id`, with the number the series gave it) or a change to
- *   the terms and lines of one that is still open, and the milestone schedule, which is part of the terms.
- * - `estimate.status` moves a quote through the stages the screen calls: accepted (it becomes an order, with the
- *   customer's reference and who accepted it), declined, or converted (with the invoice it became). Conversion is a
- *   one-way door: a converted estimate cannot go back to a quote, because an invoice already points at it.
- *
- * What it is **not**: an invoice. `estimate.status` with `converted` records which invoice took the quote over; the
- * invoice itself is created by `invoice.create` (the screen calls it first and passes the id here). Nothing here posts,
- * moves a balance or changes a report figure — an estimate is a promise, not a posting.
+ * Conversion is a one-way door. `estimate.status` links the quote to an invoice; `invoice.create` creates it.
+ * This command does not post balances or change reports: an estimate is a promise, not a posting.
  */
 const idSchema = recordId;
 const cents = nonnegativeSafeInteger;
@@ -211,12 +205,24 @@ export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput
       patch.orderedBy = ctx.actor;
       if (input.customerReference) patch.customerReference = input.customerReference;
     }
-    if (input.status === 'converted') patch.convertedInvoiceId = input.convertedInvoiceId;
+    if (input.status === 'converted') {
+      // The link is set only to an invoice that exists here and was made from this quote — the same
+      // scope check the read-back (estimate.convert) runs, so nothing foreign can be stored or learned.
+      const invoiceId = String(input.convertedInvoiceId || '');
+      await convertedInvoiceOf(ctx, { id: input.id }, invoiceId, id => tx.get(ctx.db.collection('invoices').doc(id)));
+      patch.convertedInvoiceId = invoiceId;
+    }
     tx.update(ref, patch);
     return { id: input.id, created: false, status: input.status };
   },
   async preview(ctx: CommandContext, input: StatusInput) {
     const existing = ownQuote(ctx, await ctx.db.collection('estimates').doc(input.id).get());
+    if (input.status === 'converted') {
+      // the preview asks what the handler asks: a conversion names an invoice that exists here and
+      // was made from this quote, so a refusal is answered before anything runs
+      if (!input.convertedInvoiceId) commandError('A converted quote names the invoice that took it over.', 400, 'INVALID_INPUT');
+      await convertedInvoiceOf(ctx, { id: input.id }, String(input.convertedInvoiceId), id => ctx.db.collection('invoices').doc(id).get());
+    }
     return {
       title: `Mark quote ${String(existing?.number || input.id)} ${input.status}`,
       lines: [
@@ -240,8 +246,9 @@ export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput
     example: { id: 'est_1', status: 'accepted', customerReference: 'PO-4471' },
     refusals: [
       { code: 'CONFLICT', when: 'The quote is already converted, or the stage it is in cannot go to the one asked for.', next: 'Write a new quote, or invoice the order instead of re-staging it.' },
-      { code: 'INVALID_INPUT', when: 'A conversion does not name the invoice that took the quote over.', next: 'Create the invoice first, then pass its id.' },
+      { code: 'INVALID_INPUT', when: 'A conversion does not name the invoice that took the quote over, or names an invoice that was not made from this quote.', next: 'Create the invoice from this quote first, then pass its id.' },
       quoteMissing,
+      { code: 'NOT_FOUND', when: 'A conversion names an invoice that is missing or held by another workspace — both are the same refusal, so the id says nothing about invoices this caller may not see.', next: 'Pass the id of the invoice this quote made, in this workspace.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to move it.' },
     ],
     next: [{ command: 'estimate.save', label: 'Change its terms' }],
@@ -251,6 +258,454 @@ export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput
 /** A command refusal: the message the caller sees, the HTTP status and the machine code. */
 const commandError = (message: string, status: number, code: string): never => {
   throw Object.assign(new HttpError(message, status), { code });
+};
+
+// #1333 P0.4: atomically invoice a quote/order and move its stage; re-read progress so retries/races replay.
+export const estimateConvertInput = invoiceCreateInput.extend({
+  // Preserve unknown invoice keys so the conversion allowlist can refuse fields added by new callers/schema versions.
+  invoice: invoiceCreateInput.shape.invoice.passthrough(),
+  id: idSchema,
+  /** Bills part of an accepted order instead of converting the whole quote: the exact cents this invoice stands for. */
+  partCents: cents.optional(),
+}).strict();
+type ConvertInput = z.output<typeof estimateConvertInput>;
+type InvoiceDocumentInput = ConvertInput['invoice'];
+/** The invoice.create payload this command forwards — one definition so resolveDate, prepare,
+ *  handler and both preview paths cannot drift apart. */
+const invoiceCreateArgs = (input: ConvertInput) => ({
+  invoice: input.invoice,
+  postingDay: input.postingDay,
+  ...(input.creditLimitOverride ? { creditLimitOverride: input.creditLimitOverride } : {}),
+});
+/** What prepare hands the handler: the invoice-create plan, or the invoice an earlier conversion already made. */
+type ConvertPrepared =
+  | { convertedInvoiceId: string; invoiceNumber: string }
+  | ReturnType<NonNullable<typeof invoiceCreateCommand.prepare>>;
+export interface EstimateConvertResult {
+  estimateId: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  /** false when the quote was already converted: nothing was written, the existing invoice is returned. */
+  created: boolean;
+  /** true when this call also moved the quote/order through the one-way door to converted */
+  converted?: boolean;
+  /** the invoice-create answer the transport reads for warnings, budget notices and posted transactions */
+  body?: Record<string, unknown>;
+  transactions?: unknown[];
+  cogsPendingReason?: string;
+}
+
+/** The reader a stage reads the linked invoice through: whichever handle that stage holds. */
+type LinkedInvoiceReader = (id: string) => Promise<{ exists: boolean; data(): unknown }>;
+
+async function assertNewConversionInvoiceId(invoice: InvoiceDocumentInput, readInvoice: LinkedInvoiceReader): Promise<void> {
+  const id = String(invoice.id || '');
+  if (!id) commandError('A conversion needs a fresh invoice id.', 400, 'INVALID_INPUT');
+  if ((await readInvoice(id)).exists) commandError('A conversion must create a new invoice; use an unused invoice id.', 409, 'CONFLICT');
+}
+
+/**
+ * The invoice that converts this quote: it exists, it is this workspace's, and it was made from this
+ * quote — the same check wherever the link is set (estimate.status) or read back (estimate.convert),
+ * and the same words for an id that is missing and an id held by another workspace, so the refusal
+ * says nothing about invoices this caller may not see.
+ */
+async function convertedInvoiceOf(
+  ctx: Pick<CommandContext, 'workspaceId'>,
+  est: { id?: string },
+  invoiceId: string,
+  getInvoice: LinkedInvoiceReader,
+): Promise<Record<string, unknown>> {
+  const snapshot = await getInvoice(invoiceId);
+  const invoice = (snapshot.exists ? snapshot.data() : undefined) as Record<string, unknown> | undefined;
+  if (!invoice || String(invoice.workspaceId || '') !== String(ctx.workspaceId)) {
+    return commandError('That invoice is not available in this workspace.', 404, 'NOT_FOUND');
+  }
+  const linked = (invoice.metadata as Record<string, unknown> | undefined)?.convertedFromEstimateId;
+  if (String(linked || '') !== String(est.id || '')) {
+    return commandError('That invoice was not made from this quote.', 400, 'INVALID_INPUT');
+  }
+  return invoice;
+}
+
+/** The number the quote's link resolves to — through the same scope check the link was set with. */
+async function convertedInvoiceNumber(
+  ctx: Pick<CommandContext, 'workspaceId'>,
+  est: { id?: string },
+  invoiceId: string,
+  getInvoice: LinkedInvoiceReader,
+): Promise<string> {
+  const invoice = await convertedInvoiceOf(ctx, est, invoiceId, getInvoice);
+  return String(invoice.number || invoiceId);
+}
+
+/** An already-converted quote: the invoice that took it over, or a conflict when the link is missing. */
+function convertedInvoiceId(est: EstimateRow): string {
+  const invoiceId = String(est.convertedInvoiceId || '');
+  if (!invoiceId) {
+    commandError('This quote is marked converted but does not name its invoice; open the invoice from Sales to Invoices.', 409, 'CONFLICT');
+  }
+  return invoiceId;
+}
+
+/**
+ * The invoice really is this quote's conversion: the shared checks, the quote's total, and the quote's own
+ * lines. Checked before anything is written and re-checked inside the transaction against the quote as it is
+ * then, so a quote edited between prepare and commit cannot be converted by a stale invoice.
+ */
+/** Only fields the converter/screen actually sends are accepted; new InvoiceSchema fields fail closed. */
+const CONVERSION_DOCUMENT_FIELDS = new Set([
+  'id', 'uid', 'workspaceId', 'createdAt', 'approval', 'number', 'customerId', 'customerName', 'date', 'dueDate',
+  'amountCents', 'amountPaidCents', 'status', 'items', 'currency', 'metadata',
+]);
+function conversionDocumentFieldProblem(invoice: InvoiceDocumentInput): string | undefined {
+  const carried = Object.keys(invoice as unknown as Record<string, unknown>)
+    .filter(field => !CONVERSION_DOCUMENT_FIELDS.has(field));
+  return carried.length > 0 ? `it carries fields a quote's conversion does not allow (${carried.join(', ')})` : undefined;
+}
+
+function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): void {
+  if (String(est.status || 'draft') === 'declined') {
+    commandError('A declined quote is not converted into an invoice; write a new quote the customer accepts.', 409, 'CONFLICT');
+  }
+  const problems = quoteInvoiceProblems(ctx, est, invoice);
+  if (Number(invoice.amountCents) !== Number(est.amountCents)) problems.push('its total is not the quote\'s');
+  const fieldProblem = conversionDocumentFieldProblem(invoice);
+  if (fieldProblem) problems.push(fieldProblem);
+  if (Number(invoice.amountPaidCents ?? 0) !== 0) problems.push('it is already paid');
+  const expected = convertEstimateToInvoice(est as unknown as Estimate).items || [];
+  const actual = invoice.items || [];
+  if (expected.length !== actual.length) {
+    problems.push('its lines are not the quote\'s');
+  } else {
+    for (let i = 0; i < expected.length; i++) {
+      const want = expected[i] as Record<string, unknown>;
+      const got = actual[i] as Record<string, unknown>;
+      // exactly the line the converter derives from the quote: the same fields, the same values —
+      // a smuggled tax rate, account, item, cost snapshot or dimension is a line the quote never wrote
+      const sameKeys = Object.keys(want).length === Object.keys(got).length
+        && Object.keys(want).every(key => Object.hasOwn(got, key));
+      const same = sameKeys
+        && Object.keys(want).every(key => typeof want[key] === 'number'
+          ? Number(got[key]) === want[key]
+          : String(got[key] ?? '') === String(want[key] ?? ''));
+      if (!same) { problems.push(`line ${i + 1} is not the quote's own line`); break; }
+    }
+  }
+  if (problems.length > 0) {
+    commandError(`This invoice is not the conversion of the quote: ${problems.join('; ')}.`, 400, 'INVALID_INPUT');
+  }
+}
+
+/** What every bill from a quote must share: a draft, the quote's customer, the quote's currency, and it names the quote. */
+function quoteInvoiceProblems(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): string[] {
+  const problems: string[] = [];
+  if (invoice.workspaceId !== undefined && String(invoice.workspaceId) !== ctx.workspaceId) problems.push('its workspace is not this workspace');
+  if (invoice.uid !== undefined && String(invoice.uid) !== ctx.user.uid) problems.push('its creator is not the caller');
+  if (invoice.createdAt !== undefined && (typeof invoice.createdAt !== 'string' || !Number.isFinite(Date.parse(invoice.createdAt)))) {
+    problems.push('its creation time is invalid');
+  }
+  if (String(invoice.status) !== 'draft') problems.push('it is not a draft');
+  if (String(invoice.customerId || '') !== String(est.customerId || '')) problems.push('its customer is not the quote\'s');
+  // A legacy quote names no currency: its amounts are the books' minor units, so the draft must
+  // carry the books' currency — never a made-up default (currency ratchet: no bare 'USD' here).
+  const quoteCurrency = String(est.currency || ctx.workspace.currency || '');
+  if (quoteCurrency && String(invoice.currency) !== quoteCurrency) problems.push('its currency is not the quote\'s');
+  const linked = (invoice.metadata as Record<string, unknown> | undefined)?.convertedFromEstimateId;
+  if (String(linked || '') !== String(est.id)) problems.push('it does not name this quote');
+  return problems;
+}
+
+/** Reads the invoices made from an order — through the transaction in the handler, through the db in prepare. */
+type InvoiceDocsReader = () => Promise<Array<{ data(): Record<string, unknown> | undefined }>>;
+
+/** The rows of a query (or a transactional query read), as their data. */
+function invoiceDocs(snap: unknown): Array<{ data(): Record<string, unknown> | undefined }> {
+  return (snap as { docs: Array<{ data(): Record<string, unknown> | undefined }> }).docs;
+}
+
+/** What has been billed on an order and what is left — the same sums the screen shows (src/lib/salesOrders.ts). */
+async function orderLeftCents(est: EstimateRow, readInvoices: InvoiceDocsReader): Promise<ReturnType<typeof orderProgress>> {
+  const invoices = (await readInvoices()).map(row => row.data() || {});
+  return orderProgress(est as unknown as Estimate, invoices as unknown as Invoice[]);
+}
+
+/**
+ * One part of an accepted order: the shared checks, the exact cents the part stands for, and no more than
+ * the order has left — re-checked inside the transaction, where a part invoiced in the meantime has already
+ * shrunk what is left.
+ */
+async function assertPartOrderCanBill(
+  ctx: Pick<CommandContext, 'workspaceId'>,
+  est: EstimateRow,
+  readInvoice: (id: string) => Promise<{ exists: boolean; data(): unknown }>,
+): Promise<void> {
+  const status = String(est.status || '');
+  if (!est.orderedAt || !['accepted', 'converted'].includes(status)) {
+    commandError('Only an accepted order bills in parts; convert a quote, or accept the order first.', 409, 'CONFLICT');
+  }
+  if (status === 'accepted') return;
+
+  // A final part marks the order converted, but any authoritative outstanding balance can be billed
+  // without reopening terms. If its link still exists, verify that it belongs to this order/workspace.
+  const invoiceId = String(est.convertedInvoiceId || '');
+  if (!invoiceId) return; // legacy converted orders may have no recorded link
+  const snapshot = await readInvoice(invoiceId);
+  if (!snapshot.exists) return; // deleted final invoice: absent from authoritative progress
+  const invoice = snapshot.data() as Record<string, unknown> | undefined;
+  const metadata = invoice?.metadata as Record<string, unknown> | undefined;
+  if (!invoice || String(invoice.workspaceId || '') !== ctx.workspaceId
+      || String(metadata?.convertedFromEstimateId || '') !== String(est.id || '')) {
+    commandError('The order\'s final invoice is not available for replacement.', 409, 'CONFLICT');
+  }
+}
+
+function assertPartBillable(
+  ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>,
+  est: EstimateRow,
+  invoice: InvoiceDocumentInput,
+  partCents: number,
+  progress: ReturnType<typeof orderProgress>,
+): void {
+  if (!['accepted', 'converted'].includes(String(est.status || '')) || !est.orderedAt) {
+    commandError('Only an accepted order bills in parts; convert a quote, or accept the order first.', 409, 'CONFLICT');
+  }
+  if (!(Number(partCents) > 0)) commandError('A part bills a positive number of cents.', 400, 'INVALID_INPUT');
+  if (Number(partCents) > progress.leftCents) {
+    commandError(`That part is more than the order has left (${progress.leftCents} cents).`, 409, 'CONFLICT');
+  }
+  const quantityProblem = remainingOrderQuantityProblem(est as unknown as Estimate, invoice.items, progress, partCents);
+  if (quantityProblem) commandError(quantityProblem.message, quantityProblem.code === 'CONFLICT' ? 409 : 400, quantityProblem.code);
+  const problems = quoteInvoiceProblems(ctx, est, invoice);
+  const fieldProblem = conversionDocumentFieldProblem(invoice);
+  if (fieldProblem) problems.push(fieldProblem);
+  if (Number(invoice.amountCents) !== Number(partCents)) problems.push('its total is not the part named');
+  // a new draft owes its whole total: no payment exists yet, so nothing may arrive marked paid
+  if (Number(invoice.amountPaidCents ?? 0) !== 0) problems.push('it is already paid');
+  if (problems.length > 0) {
+    commandError(`This invoice is not that part of the order: ${problems.join('; ')}.`, 400, 'INVALID_INPUT');
+  }
+}
+
+/**
+ * The whole of an order bills its total — anything already invoiced means the honest draft is the
+ * part that is left (the screen offers the part dialog; the server refuses the whole). A quote that
+ * is not yet marked converted but already has an invoice naming it is halfway through the legacy
+ * two-write path: hand back that invoice's state, never a second one.
+ */
+function wholeAlreadyBilled(est: EstimateRow, progress: { invoicedCents: number; totalCents: number }): void {
+  if (!(progress.invoicedCents > 0)) return;
+  commandError(est.orderedAt
+    ? `This order already has ${progress.invoicedCents} of ${progress.totalCents} cents invoiced; bill what is left as a part instead of converting the whole thing.`
+    : 'This quote already has an invoice that names it; open that invoice instead of making a second one.',
+  409, 'CONFLICT');
+}
+
+export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInput, EstimateConvertResult, ConvertPrepared> = {
+  name: 'estimate.convert', apiKeyScope: 'write:transactions',
+  input: estimateConvertInput,
+  roles: ROLES,
+  // the same period lock invoice.create runs on, against the same date path
+  dated: 'invoice.date',
+  // Two screens at the same point send the same logical request under one operation id (the tab
+  // derives it from the order and what it has billed so far). Hash only the deciding fields — not
+  // the draft's stamps, which differ per tab or per resend: a freshly allocated number, a posting
+  // day that has rolled over — so the second attempt replays the first result instead of being
+  // refused as "the same id for a different request".
+  idempotencyHash(_ctx, input) {
+    return JSON.stringify({
+      id: input.id,
+      partCents: input.partCents ?? null,
+      creditLimitOverride: input.creditLimitOverride ?? null,
+      invoice: {
+        amountCents: input.invoice.amountCents,
+        currency: input.invoice.currency ?? null,
+        customerId: input.invoice.customerId ?? null,
+        status: input.invoice.status ?? null,
+        metadata: input.invoice.metadata ?? null,
+        items: (input.invoice.items ?? []).map(item => [item.description, item.quantity, item.rateCents, item.amountCents, item.itemId ?? null, item.metadata?.orderLine ?? null]),
+      },
+    });
+  },
+  // Part billing can be repeated after a draft invoice is voided, cancelled, or deleted. Reuse the
+  // original result for real retries, but let a replacement execute and replace the key's result
+  // when that invoice no longer counts toward the order.
+  async idempotencyReplay(ctx, tx, input, result) {
+    if (input.partCents === undefined || !result.created || !result.invoiceId) return true;
+    const snapshot = await tx.get(ctx.db.collection('invoices').doc(result.invoiceId));
+    const invoice = (snapshot.exists ? snapshot.data() : undefined) as Record<string, unknown> | undefined;
+    const metadata = invoice?.metadata as Record<string, unknown> | undefined;
+    return Boolean(invoice
+      && String(invoice.workspaceId || '') === ctx.workspaceId
+      && String(metadata?.convertedFromEstimateId || '') === input.id
+      && !['void', 'cancelled'].includes(String(invoice.status || '')));
+  },
+  idempotencyReplacementKey(scopedKey, input, result) {
+    if (input.partCents === undefined || !result.created || !result.invoiceId) return scopedKey;
+    // A replacement is a new durable operation, derived from the previous invoice identity.
+    // Retries walk this same key; another void/delete advances to a further child key.
+    return `${scopedKey}:replacement:${result.invoiceId}`;
+  },
+  resolveDate(ctx, input) {
+    return invoiceCreateCommand.resolveDate!(ctx, invoiceCreateArgs(input));
+  },
+  async prepare(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: ConvertInput): Promise<ConvertPrepared> {
+    const snapshot = await ctx.db.collection('estimates').doc(input.id).get();
+    const est = ownQuote(ctx, snapshot);
+    const readInvoices = async () => invoiceDocs(await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get());
+    if (input.partCents !== undefined) {
+      await assertPartOrderCanBill(ctx, est, id => ctx.db.collection('invoices').doc(id).get());
+      const progress = await orderLeftCents(est, readInvoices);
+      assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
+    } else {
+      if (String(est.status || 'draft') === 'converted') {
+        const invoiceId = convertedInvoiceId(est);
+        return { convertedInvoiceId: invoiceId, invoiceNumber: await convertedInvoiceNumber(ctx, est, invoiceId, id => ctx.db.collection('invoices').doc(id).get()) };
+      }
+      wholeAlreadyBilled(est, await orderLeftCents(est, readInvoices));
+      assertIsQuoteConversion(ctx, est, input.invoice);
+    }
+    await assertNewConversionInvoiceId(input.invoice, id => ctx.db.collection('invoices').doc(id).get());
+    return invoiceCreateCommand.prepare!(ctx, invoiceCreateArgs(input));
+  },
+  async handler(ctx: CommandContext, tx, input: ConvertInput): Promise<EstimateConvertResult> {
+    const ref = ctx.db.collection('estimates').doc(input.id);
+    // The quote is re-read inside the transaction: two screens converting at once both get here, the
+    // serializable transaction lets one through, and the loser finds the invoice the winner wrote.
+    const snapshot = await tx.get(ref);
+    const est = ownQuote(ctx, snapshot);
+    let finished = false;
+    const readInvoices = async () => invoiceDocs(await tx.get(ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId)));
+    if (input.partCents !== undefined) {
+      await assertPartOrderCanBill(ctx, est, id => tx.get(ctx.db.collection('invoices').doc(id)));
+      const progress = await orderLeftCents(est, readInvoices);
+      assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
+      finished = progress.invoicedCents + Number(input.partCents) >= progress.totalCents;
+    } else {
+      if (String(est.status || 'draft') === 'converted') {
+        const invoiceId = convertedInvoiceId(est);
+        return {
+          estimateId: String(est.id || input.id),
+          invoiceId,
+          invoiceNumber: await convertedInvoiceNumber(ctx, est, invoiceId, id => tx.get(ctx.db.collection('invoices').doc(id))),
+          created: false,
+        };
+      }
+      // re-read inside the transaction: a part billed since prepare has already shrunk what is left
+      wholeAlreadyBilled(est, await orderLeftCents(est, readInvoices));
+      assertIsQuoteConversion(ctx, est, input.invoice);
+    }
+    const prepared = ctx.prepared as ConvertPrepared | undefined;
+    if (!prepared || !('plan' in prepared)) {
+      commandError('The invoice to create was not prepared; send the conversion again.', 409, 'CONFLICT');
+    }
+    await assertNewConversionInvoiceId(input.invoice, id => tx.get(ctx.db.collection('invoices').doc(id)));
+    const created = await invoiceCreateCommand.handler(ctx, tx, invoiceCreateArgs(input)) as { documentId: string; documentNumber: string; body: Record<string, unknown>; transactions: unknown[]; cogsPendingReason?: string };
+    // whole conversion: always the one-way door; a part: only the part that finishes the order
+    if (input.partCents === undefined || finished) {
+      tx.update(ref, { status: 'converted', convertedInvoiceId: created.documentId, updatedAt: new Date().toISOString() });
+    }
+    return {
+      estimateId: String(est.id || input.id),
+      invoiceId: created.documentId,
+      invoiceNumber: created.documentNumber,
+      created: true,
+      ...(input.partCents === undefined || finished ? { converted: true } : {}),
+      body: created.body,
+      transactions: created.transactions,
+      ...(created.cogsPendingReason ? { cogsPendingReason: created.cogsPendingReason } : {}),
+    };
+  },
+  async preview(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: ConvertInput): Promise<CommandPreview> {
+    const snapshot = await ctx.db.collection('estimates').doc(input.id).get();
+    const est = ownQuote(ctx, snapshot);
+    const quote = String(est.number || input.id);
+    const readInvoices = async () => invoiceDocs(await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get());
+    if (input.partCents !== undefined) {
+      await assertPartOrderCanBill(ctx, est, id => ctx.db.collection('invoices').doc(id).get());
+      const progress = await orderLeftCents(est, readInvoices);
+      assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
+      const part = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs(input));
+      return { ...part, title: `Bill ${input.partCents} cents of order ${quote}`, lines: [...part.lines, `${progress.leftCents} cents left on the order`] };
+    }
+    if (String(est.status || 'draft') === 'converted') {
+      const invoiceId = String(est.convertedInvoiceId || '');
+      return {
+        title: `Quote ${quote} is already an invoice`,
+        lines: [invoiceId
+          ? `Invoice ${await convertedInvoiceNumber(ctx, est, invoiceId, id => ctx.db.collection('invoices').doc(id).get())} already took it over; nothing changes.`
+          : 'It is marked converted; nothing changes.'],
+      };
+    }
+    wholeAlreadyBilled(est, await orderLeftCents(est, readInvoices));
+    assertIsQuoteConversion(ctx, est, input.invoice);
+    await assertNewConversionInvoiceId(input.invoice, id => ctx.db.collection('invoices').doc(id).get());
+    const preview = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs(input));
+    return { ...preview, lines: [...preview.lines, `Quote ${quote} is marked converted with it`] };
+  },
+  emits(input: ConvertInput, result: EstimateConvertResult) {
+    if (!result.created) return null;
+    const part = input.partCents !== undefined;
+    return {
+      type: 'invoice.created',
+      entityType: 'invoices',
+      entityId: result.invoiceId,
+      payload: {
+        action: 'INVOICE_CREATED',
+        description: part
+          ? `Billed ${input.partCents} cents of order ${result.estimateId} as invoice ${result.invoiceNumber}`
+          : `Converted quote ${result.estimateId} to draft invoice ${result.invoiceNumber}`,
+        details: {
+          estimateId: result.estimateId,
+          postingDay: input.postingDay ?? null,
+          ...(part ? { partCents: input.partCents } : {}),
+          ...(typeof result.body?.count === 'number' ? { postingCount: result.body.count } : {}),
+        },
+      },
+    };
+  },
+  audit(input: ConvertInput, result: EstimateConvertResult) {
+    // A replay or a second click wrote nothing, so it leaves no line of its own.
+    if (!result.created) return null;
+    const part = input.partCents !== undefined;
+    return {
+      action: result.converted ? 'ESTIMATE_CONVERTED' : 'INVOICE_CREATED',
+      entityType: 'invoices',
+      entityId: result.invoiceId,
+      description: part
+        ? `Billed ${input.partCents} cents of order ${result.estimateId} as invoice ${result.invoiceNumber}`
+        : `Converted quote ${result.estimateId} to draft invoice ${result.invoiceNumber}`,
+      details: {
+        estimateId: result.estimateId,
+        postingDay: input.postingDay ?? null,
+        ...(part ? { partCents: input.partCents } : {}),
+        ...(typeof result.body?.count === 'number' ? { postingCount: result.body.count } : {}),
+      },
+    };
+  },
+  inverse() { return null; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Create the draft invoice a quote becomes — or one part of an accepted order — and move the quote through the one-way door to converted in the same transaction; do not use it to change a quote\'s terms (estimate.save does) or to re-stage a quote (estimate.status does).',
+    example: {
+      id: 'est_1',
+      invoice: {
+        number: 'INV-1001', customerId: 'cust_1', customerName: 'Acme', date: '2026-12-11', dueDate: '2027-01-10',
+        status: 'draft', amountCents: 250000, amountPaidCents: 0, currency: 'USD',
+        items: [{ description: 'Three chairs', quantity: 3, rateCents: 83333, amountCents: 249999 }],
+        metadata: { convertedFromEstimateId: 'est_1', convertedFromEstimateNumber: 'EST-1042' },
+      },
+      postingDay: '2026-12-11',
+    },
+    refusals: [
+      { code: 'CONFLICT', when: 'The quote is already converted — a second click, a retry, or two screens at once — or it is declined; a part is asked for on something that is not an accepted order, or for more cents than the order has left; the whole is asked for on an order (or a quote) that already has an invoice from it.', next: 'Open the invoice the first conversion made; a declined quote becomes a new quote, not an invoice; a part is billed only while the order has something left; an order already invoiced in part is finished with the part dialog.' },
+      { code: 'INVALID_INPUT', when: 'The invoice is not what it claims to be: another customer, currency or lines, a line carrying a tax, account, item, cost or dimension the quote does not have, an unsupported document field (including taxRate or taxAmountCents), a status other than draft, a total that is not the quote\'s or the part named, an amount already paid, or it does not name the quote.', next: 'Build it from the row\'s Convert to invoice or Invoice actions so the server receives only the quote\'s own fields and figures.' },
+      quoteMissing,
+      { code: 'NOT_FOUND', when: 'A converted quote names an invoice that is missing or held by another workspace — both are the same refusal.', next: 'Reload the quote; the invoice a conversion names lives in this workspace.' },
+      { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to convert it.' },
+    ],
+    next: [{ command: 'invoice.update', label: 'Review and send the draft invoice' }],
+  },
 };
 
 export const estimateDropshipInput = z.object({
@@ -307,7 +762,9 @@ export const estimateDropshipCommand: CommandDefinition<typeof estimateDropshipI
     const poRef = ctx.db.collection('purchaseOrders').doc();
     const poId = (poRef as unknown as { id: string }).id;
     const poNumber = nextPoNumber(rows.map(po => ({ poNumber: String(po.poNumber || '') })), issueDate.slice(0, 4));
-    tx.set(poRef, { id: poId, uid: ctx.actor, workspaceId: ctx.workspaceId, poNumber, vendorId: input.vendorId, vendorName: vendor?.name || 'Vendor', issueDate, currency: String(est.currency || ctx.workspace.currency || 'USD'), status: 'draft', items, totalAmountCents: totalCents, metadata: { estimateId: est.id, estimateNumber: est.number || est.id, dropShip: true }, createdAt: now, updatedAt: now });
+    const currency = est.currency || bookCurrencyFrom(ctx.workspace);
+    if (!currency) throw new CommandRefusal(BOOK_CURRENCY_MISSING, 409, 'CONFLICT');
+    tx.set(poRef, { id: poId, uid: ctx.actor, workspaceId: ctx.workspaceId, poNumber, vendorId: input.vendorId, vendorName: vendor?.name || 'Vendor', issueDate, currency, status: 'draft', items, totalAmountCents: totalCents, metadata: { estimateId: est.id, estimateNumber: est.number || est.id, dropShip: true }, createdAt: now, updatedAt: now });
     tx.update(ctx.db.collection('estimates').doc(input.id), { metadata: { ...(est.metadata || {}), dropShipPoId: poId }, updatedAt: now });
     return { id: poId, poNumber, totalAmountCents: totalCents, lines: items.length };
   },

@@ -6,6 +6,8 @@ import { lineLabelShares } from '../../lib/labelShares';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 export const UNASSIGNED = 'Unassigned';
+/** Changes whenever the account/earnings conversion semantics stored in snapshots change. */
+const HOME_ROUNDING_VERSION = 1;
 export type Cents = Record<string, number>;
 export type LabelCents = Record<string, Record<string, Cents>>;
 
@@ -23,6 +25,10 @@ export interface PeriodBalances {
   labelLines?: Record<string, Cents>;
   /** ARCH-6: by-label figures share split lines by weight (lineLabelShares); older snapshots are not used by label */
   labelShares?: boolean;
+  /** CUR-1b: converted home totals are allocated before splitting; older labelled buckets must be rebuilt. */
+  labelHomeShares?: boolean;
+  /** Read-time FX rounds signed half ties symmetrically; absent/other versions cannot seed any balance read. */
+  homeRoundingVersion?: number;
   builtAt: string;
   builtBy: string;
   stale?: boolean;
@@ -104,6 +110,7 @@ export function labelKinds(entries: Transaction[]): Set<string> {
     for (const line of tx.lines || []) {
       if (!line) continue;
       Object.keys(line.dimensions || {}).forEach(k => kinds.add(norm(k)));
+      for (const allocation of line.splitAllocations || []) Object.keys(allocation.dimensions || {}).forEach(k => kinds.add(norm(k)));
       for (const k of ['class', 'location', 'project', 'department'] as const) if (line[k]) kinds.add(k);
       tags.push(...(line.tags || []));
     }
@@ -138,7 +145,7 @@ export function sumEntries(entries: Transaction[], kinds: Iterable<string> = [],
       if (cents < 0) add(credits, line.accountId, -cents);
       for (const kind of kindList) {
         // ARCH-6: the same split as the by-label reports (a split line counts its share under each value)
-        for (const share of lineLabelShares(line, tx, kind)) {
+        for (const share of lineLabelShares(line, tx, kind, homeCurrency)) {
           const value = share.value || UNASSIGNED;
           const values = byLabel.get(kind)!;
           let perValue = values.get(value);
@@ -181,7 +188,7 @@ export function snapshotFromEntries(workspaceId: string, asOf: string, accounts:
     workspaceId, asOf, accounts: prune(sums.accounts), byLabel,
     retainedEarnings: calculateNetIncome(mine, accounts, '1970-01-01', asOf, homeCurrency).netIncome,
     entryCount: sums.count, checksum: checksumOf(mine),
-    debits: sums.debits, credits: sums.credits, lines: sums.lines, labelLines: sums.labelLines, builtAt: new Date().toISOString(), builtBy, stale: false, labelShares: true,
+    debits: sums.debits, credits: sums.credits, lines: sums.lines, labelLines: sums.labelLines, builtAt: new Date().toISOString(), builtBy, stale: false, labelShares: true, labelHomeShares: true, homeRoundingVersion: HOME_ROUNDING_VERSION,
   };
 }
 
@@ -224,7 +231,7 @@ export async function snapshotsOf(db: Firestore, workspaceId: string): Promise<P
 export async function freshSnapshot(db: Firestore, workspaceId: string, date: string): Promise<PeriodBalances | null> {
   if (db.sandboxId) return null;
   const fresh = (await snapshotsOf(db, workspaceId))
-    .filter(s => s.stale !== true && DATE.test(s.asOf) && s.asOf <= date)
+    .filter(s => s.stale !== true && s.homeRoundingVersion === HOME_ROUNDING_VERSION && DATE.test(s.asOf) && s.asOf <= date)
     .sort((a, b) => b.asOf.localeCompare(a.asOf));
   return fresh[0] || null;
 }
@@ -240,8 +247,10 @@ const plus = (base: Cents | undefined, more: Cents): Cents => sumOf(base, more);
 export async function balancesAsOf(db: Firestore, workspaceId: string, date: string, options: { byLabel?: boolean } = {}): Promise<BalancesAsOf> {
   if (!DATE.test(date)) throw new Error(`A balance date is YYYY-MM-DD (got "${date}")`);
   const found = await freshSnapshot(db, workspaceId, date);
-  // ARCH-6: a snapshot built before split lines were shared by label is not used for by-label figures
-  const snapshot = options.byLabel && found && found.labelShares !== true ? null : found;
+  // ARCH-6/CUR-1b: old labelled snapshots predate either split shares or convert-before-split FX.
+  // Account/earnings rounding compatibility is already enforced for every read in freshSnapshot.
+  // Label-specific compatibility is additional: current-rounding account-only snapshots remain usable.
+  const snapshot = options.byLabel && found && (found.labelShares !== true || found.labelHomeShares !== true) ? null : found;
   let query = db.collection('transactions').where('workspaceId', '==', workspaceId).where('date', '<', nextDay(date));
   if (snapshot) query = query.where('date', '>=', nextDay(snapshot.asOf));
   // the post-snapshot entries are converted with the books' currency, like the snapshot itself (CUR-1b, Codex #1086)
@@ -307,14 +316,20 @@ function closedYearEndsFromLogs(lockDate: string, logs: Array<{ data(): unknown 
   return [...ends].sort(byCodeUnit);
 }
 
+/** Rebuild eligibility is shared by command plans and relock/job rebuilds. */
+function snapshotNeedsRebuild(snapshot: PeriodBalances): boolean {
+  return snapshot.stale === true || snapshot.homeRoundingVersion !== HOME_ROUNDING_VERSION
+    || snapshot.labelShares !== true || snapshot.labelHomeShares !== true;
+}
+
 export function snapshotRebuildDates(existing: PeriodBalances[], workspace: Record<string, unknown> | undefined, logs: Array<{ data(): unknown }>): string[] {
   const lockDate = typeof workspace?.lockDate === 'string' ? workspace.lockDate : '';
   const have = new Map(existing.map(snapshot => [snapshot.asOf, snapshot]));
   const wanted = new Set([
     ...closedYearEndsFromLogs(lockDate, logs),
-    ...existing.filter(snapshot => snapshot.stale === true).map(snapshot => snapshot.asOf),
+    ...existing.filter(snapshotNeedsRebuild).map(snapshot => snapshot.asOf),
   ]);
-  return [...wanted].filter(asOf => !have.has(asOf) || have.get(asOf)?.stale === true).sort(byCodeUnit);
+  return [...wanted].filter(asOf => !have.has(asOf) || snapshotNeedsRebuild(have.get(asOf)!)).sort(byCodeUnit);
 }
 
 /** Read-only plan for the dates that the snapshot rebuild command would write. */
@@ -353,29 +368,12 @@ export async function rebuildSnapshotsInTransaction(db: Firestore, tx: DbTransac
   return { built };
 }
 
-async function closedYearEnds(db: Firestore, workspaceId: string): Promise<string[]> {
-  const ws = (await db.collection('workspaces').doc(workspaceId).get()).data() || {};
-  const lockDate = typeof ws.lockDate === 'string' ? ws.lockDate : '';
-  if (!lockDate) return [];
-  const logs = await db.collection('auditLogs').where('workspaceId', '==', workspaceId).where('action', '==', 'FISCAL_YEAR_CLOSE').get();
-  return closedYearEndsFromLogs(lockDate, logs.docs);
-}
-
 /**
- * The rebuild path: the snapshots of years closed before L-123 (none yet), and every stale one. Run by the server
+ * The rebuild path: the snapshots of years closed before L-123 (none yet), and every stale or old-format one. Run by the server
  * only (open question 3): on request of an owner, after a reopened range is closed again, and by a job.
  */
 export async function rebuildSnapshots(db: Firestore, workspaceId: string, builtBy = 'server'): Promise<{ built: string[] }> {
-  if (!(await periodBalancesReady(db))) return { built: [] };
-  const existing = await snapshotsOf(db, workspaceId);
-  const have = new Map(existing.map(s => [s.asOf, s]));
-  const wanted = new Set([...await closedYearEnds(db, workspaceId), ...existing.filter(s => s.stale === true).map(s => s.asOf)]);
-  const built: string[] = [];
-  for (const asOf of [...wanted].sort(byCodeUnit)) {
-    const current = have.get(asOf);
-    if (current && current.stale !== true) continue;
-    await buildSnapshot(db, workspaceId, asOf, builtBy);
-    built.push(asOf);
-  }
+  const built = await snapshotRebuildPlan(db, workspaceId);
+  for (const asOf of built) await buildSnapshot(db, workspaceId, asOf, builtBy);
   return { built };
 }

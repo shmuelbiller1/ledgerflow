@@ -127,6 +127,6 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
       entityId: ledgerTx.id,
       details: { description, totalCents, paymentIds, bankAccountId: input.bankAccountId, date: depositDate },
     }, { db, tx: t });
-    return { transactionId: ledgerTx.id, totalCents, count: payments.length };
+    return { transactionId: ledgerTx.id, totalCents, count: payments.length, currency: baseCurrency };
   });
 }

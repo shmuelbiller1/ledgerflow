@@ -20,6 +20,14 @@ export type OrderPart =
   /** how many of each order line to invoice now, by line (BF-08) */
   | { mode: 'quantities'; quantities: number[] };
 
+/** Stable identity of the user's selection, distinct from the amount it currently resolves to. */
+export function orderPartSelectionKey(part: OrderPart): string {
+  if (part.mode === 'quantities') return `quantities:${part.quantities.map(Number).join(',')}`;
+  if (part.mode === 'percent') return `percent:${part.percent}`;
+  if (part.mode === 'amount') return `amount:${part.cents}`;
+  return 'rest';
+}
+
 /** One order line: what it is for, what is invoiced of it so far, and what is left. */
 export interface OrderLineProgress {
   /** where the line is on the order (0 for the first) */
@@ -146,6 +154,47 @@ export function orderLineProgress(est: Estimate, progress: OrderProgress): Order
       leftCents: Math.max(0, amountCents - invoicedCents),
     };
   });
+}
+
+/** Check a submitted quantity invoice against the order's authoritative, invoice-derived remainder. */
+export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | undefined, progress: OrderProgress, partCents: number): { message: string; code: 'CONFLICT' | 'INVALID_INPUT' } | null {
+  if (!hasItemLines(est)) return null;
+  const lines = orderLineProgress(est, progress);
+  const requested = new Map<number, number>();
+  for (const raw of items || []) {
+    if (!raw || typeof raw !== 'object') return { message: 'A quantity part must name an order line.', code: 'INVALID_INPUT' };
+    const item = raw as Record<string, unknown>;
+    const metadata = item.metadata && typeof item.metadata === 'object' ? item.metadata as Record<string, unknown> : {};
+    const position = metadata.orderLine;
+    const quantity = Number(item.quantity);
+    if (typeof position !== 'number' || !Number.isInteger(position) || !lines[position]
+        || !Number.isFinite(quantity) || quantity <= 0 || Math.round(quantity * 100) / 100 !== quantity) {
+      return { message: 'A quantity part must name an order line and a positive quantity to two decimals.', code: 'INVALID_INPUT' };
+    }
+    requested.set(position, (requested.get(position) || 0) + quantity);
+  }
+  if (requested.size === 0) return { message: 'A quantity part must include at least one order line.', code: 'INVALID_INPUT' };
+  for (const [position, quantity] of requested) {
+    const line = lines[position];
+    if (quantity > line.leftQuantity) {
+      return { message: `That part exceeds the remaining quantity for ${line.description || `line ${position + 1}`} (${line.leftQuantity} left).`, code: 'CONFLICT' };
+    }
+  }
+  const part: OrderPart = { mode: 'quantities', quantities: lines.map(line => requested.get(line.position) || 0) };
+  const expected = orderPartInvoice(est, progress, partCents, partLabel(part, est, progress), part).items || [];
+  const normalize = (value: unknown): string => JSON.stringify(value, (_key, child: unknown) => {
+    if (!child || typeof child !== 'object' || Array.isArray(child)) return child;
+    return Object.fromEntries(Object.entries(child as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)));
+  });
+  const clean = (value: unknown) => {
+    const item = value as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'id'));
+  };
+  const actual = items || [];
+  if (expected.length !== actual.length || expected.some((item, index) => normalize(clean(item)) !== normalize(clean(actual[index])))) {
+    return { message: 'A quantity part must match the order lines, stock items, prices and remaining values.', code: 'CONFLICT' };
+  }
+  return null;
 }
 
 /** An order with stock items invoices "the rest" as every line's quantity that is left. */

@@ -9,6 +9,7 @@ import { assertPostingOpen } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
 import type { Transaction } from '../../types';
 import { cashMovementRefusal } from './reconciliationAudit';
+import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 
 export { cashMovementRefusal } from './reconciliationAudit';
 
@@ -105,6 +106,7 @@ export async function prepareReconcile(
       if (bankLineIds.has(op.id)) throw new ReconcileError(400, `Bank line ${op.id} is changed more than once in this request; send one change per line`);
       bankLineIds.add(op.id);
     } else if (op.type === 'updateTransaction' || op.type === 'createTransaction') {
+      if (txIds.has(op.id)) throw new ReconcileError(400, `Entry ${op.id} is changed more than once in this request; send one change per entry`);
       txIds.add(op.id);
       const lines = op.data?.lines;
       if (Array.isArray(lines)) {
@@ -164,7 +166,7 @@ export async function reconcileInTransaction(
   if (!actor.admin && (!isWorkspaceMemberData(wsNow, actor, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, actor.uid)))) {
     throw new ReconcileError(403, 'Forbidden: requires owner, accountant, or bookkeeper role');
   }
-
+  const home = bookCurrencyFrom(wsNow);
   // STEP 1: every read upfront, so no read follows a write
   const bankLineSnaps = new Map<string, DocumentData & { exists?: boolean; id?: string; data(): DocumentData }>();
   for (const id of prepared.bankLineIds) {
@@ -190,6 +192,37 @@ export async function reconcileInTransaction(
     }
   }
 
+  // Ownership is per cash-account movement. A completed statement marks the whole transaction
+  // reconciled, while a transfer can still have one unmatched cash leg in another account.
+  // Read persisted matched lines now, inside the same transaction, and key their ownership by
+  // transaction plus account so a second line for one movement is refused without blocking the
+  // other side of a transfer.
+  const candidateEntryIds = new Set<string>();
+  for (const op of operations) {
+    if (op.type !== 'updateBankLine') continue;
+    const storedLine = bankLineSnaps.get(op.id)?.data?.() || {};
+    const id = 'matchedTransactionId' in (op.data || {}) ? op.data?.matchedTransactionId : storedLine.matchedTransactionId;
+    if (typeof id === 'string' && id) candidateEntryIds.add(id);
+  }
+  const persistedMovementOwners = new Map<string, Set<string>>();
+  for (const entryId of candidateEntryIds) {
+    const lines = await t.get(db.collection('bankLines')
+      .where('workspaceId', '==', workspaceId)
+      .where('matchedTransactionId', '==', entryId));
+    for (const snap of lines.docs) {
+      const line = snap.data() || {};
+      if (line.status !== 'matched') continue;
+      const accountId = typeof line.accountId === 'string' && line.accountId ? line.accountId : '*';
+      const key = `${entryId}|${accountId}`;
+      const owners = persistedMovementOwners.get(key) || new Set<string>();
+      owners.add(snap.id);
+      persistedMovementOwners.set(key, owners);
+    }
+  }
+  const releasingBankLineIds = new Set(operations
+    .filter(op => op.type === 'updateBankLine' && op.data?.status === 'pending')
+    .map(op => op.id));
+
   // Closed periods (src/lib/periodLock.ts): nothing dated in them is changed or created.
   for (const snap of [...bankLineSnaps.values(), ...txSnaps.values()]) {
     const date = snap.exists ? snap.data()?.date : undefined;
@@ -201,6 +234,8 @@ export async function reconcileInTransaction(
       assertOpen(date, wsNow, actor.uid);
     }
   }
+
+  if (!home) throw new ReconcileError(409, BOOK_CURRENCY_MISSING);
 
   // accounts named by the entries that already exist are added to the ones the batch named
   const accountIds = new Set(prepared.accountIds);
@@ -239,7 +274,7 @@ export async function reconcileInTransaction(
       // a bank line in another currency is not matched as home-currency money: its amount needs a
       // conversion first (AF-001 follow-up, CodeRabbit on #439)
       const lineCurrency = String(lineSnap.data()?.currency || '').toUpperCase();
-      const homeCurrency = String(prepared.workspace?.currency || wsNow.currency || 'USD').toUpperCase();
+      const homeCurrency = home.toUpperCase();
       if (validatedData.status === 'matched' && lineCurrency && lineCurrency !== homeCurrency) {
         throw new ReconcileError(400, `Bank line ${op.id} is in ${lineCurrency}, not ${homeCurrency}; it can't be matched until it is converted`);
       }
@@ -268,7 +303,9 @@ export async function reconcileInTransaction(
         const refusal = cashMovementRefusal(lineSnap.data() || {}, entryLines, accMap, entryData);
         if (refusal) throw new ReconcileError(400, refusal);
         // BR-05: the entry may clear only this one line — not another line in this batch, and not one
-        // that is already matched to it
+        // that is already matched to it. The in-memory check covers conflicts within this request;
+        // the stored-entry check covers conflicts across requests (another reconciliation already
+        // matched a different bank line to this entry and committed it).
         // the ownership is per cash movement — the entry's leg in this line's account — so the two
         // sides of a transfer between two bank accounts each clear their own line, while a second line
         // in the same account against the same entry is still refused
@@ -277,6 +314,13 @@ export async function reconcileInTransaction(
         const previousOwner = matchedEntryOwners.get(movementKey);
         if (previousOwner && previousOwner !== op.id) {
           throw new ReconcileError(400, `Entry ${matchedId} is already matched to bank line ${previousOwner}; one entry clears one bank line`);
+        }
+        // Cross-request BR-05: refuse a second bank line for this same cash account, but permit the
+        // other cash leg of a transfer even when the transaction carries a reconciled marker.
+        for (const ownerId of persistedMovementOwners.get(movementKey) || []) {
+          if (ownerId !== op.id && !releasingBankLineIds.has(ownerId)) {
+            throw new ReconcileError(400, `Entry ${matchedId} is already matched to bank line ${ownerId}; one entry clears one bank line per cash account`);
+          }
         }
         matchedEntryOwners.set(movementKey, op.id);
       }
@@ -323,20 +367,64 @@ export async function reconcileInTransaction(
       if ((existingTxData.status === 'certified' || existingTxData.status === 'void') && !actor.admin) {
         throw new ReconcileError(403, `Forbidden: Transaction ${op.id} status is locked.`);
       }
+
+      // RC1: reconciliation should change only reconciliation fields. Anything else (status, date,
+      // metadata, totalAmountCents, lines) must go through journal.edit, which enforces the document,
+      // posted-status and metadata/status locks. This is the same gate journal.edit applies.
+      // The status lock check (certified/void) is enforced by TransactionValidator.validateAndPrepare,
+      // which is called below via validateForBatch — one authoritative validation, not two competing gates.
       const existingMeta = (existingTxData.metadata || {}) as Record<string, unknown>;
       const existingLines = op.data?.lines;
       if (existingLines !== undefined && (existingMeta.invoiceId || existingMeta.billId || existingMeta.paymentId || existingMeta.creditNoteId || existingMeta.vendorCreditId)) {
         throw new ReconcileError(400, `Transaction ${op.id} belongs to a source document; lines cannot be rewritten during reconciliation.`);
       }
 
-      const safeData: Record<string, unknown> = { ...(op.data || {}) };
+      // Allow reconciliation-relevant fields including status for legitimate completed/reconciled transitions.
+      // status is included so match/unmatch requests that set completed or reconciled are not rejected;
+      // TransactionValidator enforces the status lock (certified/void) and the transition guard below restricts
+      // which status changes are permitted during reconciliation.
+      const RECONCILE_FIELDS = new Set(['isCleared', 'reconciled', 'isReconciled', 'reconciledAt', 'clearedDate', 'reconciliationId', 'status', 'updatedAt']);
+      const safeData: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(op.data || {})) {
+        if (!RECONCILE_FIELDS.has(k)) {
+          throw new ReconcileError(409, `Reconciliation only clears or reconciles an entry; edit ${k} with journal.edit`);
+        }
+        safeData[k] = v;
+      }
       delete safeData.workspaceId;
       delete safeData.uid;
+
+      // Transition guard: only allow specific status changes during reconciliation.
+      // Legitimate transitions: pending -> completed (match), completed -> reconciled (finalize).
+      // Reject other status changes (e.g., void, draft, certified) which must go through journal.edit.
+      if (safeData.status !== undefined) {
+        const newStatus = safeData.status as string;
+        const oldStatus = existingTxData.status;
+        if (newStatus !== oldStatus) {
+          const allowedTransitions: Record<string, string[]> = {
+            'pending': ['completed'],
+            'matched': ['completed'],
+            'completed': ['reconciled'],
+          };
+          const allowed = allowedTransitions[oldStatus] || [];
+          const matchingLine = oldStatus === 'pending' && newStatus === 'reconciled' && operations.some(candidate =>
+            candidate.type === 'updateBankLine' && candidate.data?.status === 'matched' && candidate.data?.matchedTransactionId === op.id);
+          // Undo is legitimate only when this same batch releases a matched line for this entry.
+          const releasesMatch = oldStatus === 'reconciled' && newStatus === 'completed' && operations.some(candidate => {
+            if (candidate.type !== 'updateBankLine' || candidate.data?.status !== 'pending' || candidate.data?.matchedTransactionId !== null) return false;
+            const line = bankLineSnaps.get(candidate.id)?.data();
+            return line?.workspaceId === workspaceId && line.status === 'matched' && line.matchedTransactionId === op.id;
+          });
+          if (!allowed.includes(newStatus) && !matchingLine && !releasesMatch) {
+            throw new ReconcileError(409, `Reconciliation cannot change status from '${oldStatus}' to '${newStatus}'; use journal.edit for other status changes`);
+          }
+        }
+      }
 
       // the stored record's own id, which the document data does not carry: TransactionValidator needs it (it
       // would otherwise ask for a new doc id, a write-side lookup) and the rewritten entry keeps it
       const merged = { ...existingTxData, id: op.id, ...safeData } as Transaction;
-      settleHomeCurrency(merged, String(wsNow.currency || "USD"));
+      settleHomeCurrency(merged, home);
 
       const validatedTx = await validateForBatch(merged, {
         workspaceId,
@@ -359,7 +447,7 @@ export async function reconcileInTransaction(
         uid: actor.uid,
         createdAt: (op.data?.createdAt as string) || new Date().toISOString(),
       } as unknown as Transaction;
-      settleHomeCurrency(payload, String(wsNow.currency || "USD"));
+      settleHomeCurrency(payload, home);
       const validatedTx = await validateForBatch(payload, {
         workspaceId,
         user: { uid: actor.uid, admin: actor.admin },

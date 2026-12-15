@@ -1,5 +1,5 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../../lib/utils';
 import { inlineEditText, parseInlineValue, sameInlineValue, type InlineKind } from '../../lib/inlineEdit';
@@ -141,11 +141,16 @@ export default function InlineEdit({
   return (
     <>
     <span id={`${listId}-edit-label`} hidden>Edit {label}:</span>
+    {/* #1333 P0.6: the resting state must say "editable" without a pointer — a dashed underline
+        plus a pencil (kept at low opacity, full strength on hover/focus) so touch users, who get
+        no hover, see the same cue. Read-only values (canEdit false above) stay plain text. */}
     <button ref={editButton} type="button" onClick={e => { e.stopPropagation(); start(); }} aria-labelledby={`${listId}-edit-label ${listId}-edit-value`} data-inline-edit="" title={`Click to edit ${label.toLowerCase()}`}
       disabled={saving} aria-busy={saving || undefined}
-      className={cn('group text-left max-w-full rounded px-0.5 -mx-0.5 border border-transparent hover:border-dashed hover:border-[var(--line)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brass)] cursor-text', saving && 'opacity-60', className)}>
+      className={cn('group text-left max-w-full rounded px-0.5 -mx-0.5 border-b border-dashed border-[var(--line)] hover:border-[var(--brass-line)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brass)] cursor-text', saving && 'opacity-60', className)}>
       <span id={`${listId}-edit-value`} className="contents">{shown ?? <span className="text-[var(--text)] italic">{placeholder || 'Add'}</span>}</span>
-      {saving && <Loader2 aria-hidden="true" className="inline w-3 h-3 ml-1 animate-spin" />}
+      {saving
+        ? <Loader2 aria-hidden="true" className="inline w-3 h-3 ml-1 animate-spin" />
+        : <Pencil aria-hidden="true" className="inline w-3 h-3 ml-1 text-[var(--faint)] opacity-60 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />}
     </button>
     </>
   );

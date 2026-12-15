@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import type { Bill, ChartAccount, Customer, InventoryItem, Invoice, Transaction, Vendor } from '../../src/types';
-export type StockTables = { bankLines: { id: string; workspaceId: string; date: string; description: string; amountCents: number; status: string }; chartAccounts: ChartAccount; inventory: InventoryItem; vendors: Vendor; customers: Customer; transactions: Transaction; bills: Bill; invoices: Invoice };
+import type { Estimate } from '../../src/model/documents';
+export type StockTables = { bankLines: { id: string; workspaceId: string; date: string; description: string; amountCents: number; status: string }; chartAccounts: ChartAccount; inventory: InventoryItem; vendors: Vendor; customers: Customer; transactions: Transaction; bills: Bill; invoices: Invoice; estimates: Estimate };
 
 export interface CapturedMail { to: string; subject: string; pdfNames: string[] }
 
@@ -73,7 +74,7 @@ async function start() {
   await db.collection('inventory').doc(itemId).set({ workspaceId, uid: JOURNEY_USER.uid, name: 'Chair', sku: 'CH', itemType: 'stock', quantityAtHand: 0, unitCostCents: 0, unitPriceCents: 9000, reorderPoint: 0 });
   for (const [id, name] of [['oak', 'Oak Supply'], ['elm', 'Elm Supply']]) await db.collection('vendors').doc(`${workspaceId}-${id}`).set({ workspaceId, uid: JOURNEY_USER.uid, name, status: 'active' });
   await db.collection('customers').doc(`${workspaceId}-acme`).set({ workspaceId, uid: JOURNEY_USER.uid, name: 'Acme', status: 'active' });
-  const ledger = async () => ({ accounts: await all('chartAccounts'), inventory: await all('inventory'), vendors: await all('vendors'), customers: await all('customers'), transactions: await all('transactions'), bills: await all('bills'), invoices: await all('invoices') });
+  const ledger = async () => ({ accounts: await all('chartAccounts'), inventory: await all('inventory'), vendors: await all('vendors'), customers: await all('customers'), transactions: await all('transactions'), bills: await all('bills'), invoices: await all('invoices'), estimates: await all('estimates') });
   const workspace = async () => ({ ...(await db.collection('workspaces').doc(workspaceId).get()).data() }) as Record<string, unknown>;
   return { base, itemId, all, ledger, mail, workspace, close };
   } catch (error) { await close(); throw error; }

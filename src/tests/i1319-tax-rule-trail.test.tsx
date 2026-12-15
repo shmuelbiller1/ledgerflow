@@ -47,7 +47,7 @@ function evaluate(items: Array<Record<string, unknown>>) {
     startDate: '2026-05-01', endDate: '2026-05-31', dimensionOrder: ['world'],
     profiles: { books: { name: 'Books', place: { country: 'US', state: 'NY' } } } as never,
     customers: [{ id: 'c-eu', taxId: 'DE123456789', country: 'DE' }],
-    invoices: [{ id: 'inv-1', invoiceNumber: 'INV-1', customerId: 'c-eu', date: '2026-05-10', metadata: { taxPlace: { country: 'US', state: 'NY' } }, items }],
+    invoices: [{ id: 'inv-1', status: 'sent', invoiceNumber: 'INV-1', customerId: 'c-eu', date: '2026-05-10', metadata: { taxPlace: { country: 'US', state: 'NY' } }, items }],
     rules: RULES,
   }).find(e => e.id === 'invoice:inv-1')!;
 }
@@ -86,7 +86,7 @@ describe('the trail is structured, not a joined code string', () => {
     const entry = evaluateWorkspaceRuleOutcomes({
       startDate: '2026-05-01', endDate: '2026-05-31', dimensionOrder: ['world'],
       profiles: { books: { name: 'Books', place: { country: 'US', state: 'NY' } } } as never,
-      invoices: [{ id: 'inv-2', date: '2026-05-10', items: [] }],
+      invoices: [{ id: 'inv-2', status: 'sent', date: '2026-05-10', items: [] }],
       rules: RULES,
     });
     assert.equal(entry.find(e => e.id === 'invoice:inv-2')!.lines, undefined);

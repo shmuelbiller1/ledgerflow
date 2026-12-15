@@ -271,7 +271,11 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
       status: settledStatus(document, newPaid),
       updatedAt: now,
     });
-    const result: { creditRemainingCents: number; documentAmountDueCents: number; fxTransactionId?: string } = { creditRemainingCents: newRemaining, documentAmountDueCents: due - amountCents };
+    const result: { creditRemainingCents: number; documentAmountDueCents: number; currency: string; fxTransactionId?: string } = {
+      creditRemainingCents: newRemaining,
+      documentAmountDueCents: due - amountCents,
+      currency: String(creditCurrency).toUpperCase(),
+    };
     if (ledgerReady) {
       const fxTransactionId = stageCreditRow(db, t, input.kind, rowArgs, accounts);
       if (fxTransactionId) result.fxTransactionId = fxTransactionId;
@@ -396,7 +400,19 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
     }
     // one operation per request; two credits to one invoice are two rows (sourceId differs)
     const fxTransactionIds = rowArgs.map(r => stageCreditRow(db, t, input.kind, r, accounts)).filter((x): x is string => Boolean(x));
-    return { applications, totalCents: applications.reduce((sum, a) => sum + a.amountCents, 0), fxTransactionIds };
+    const currencyTotals = new Map<string, number>();
+    for (const application of applications) {
+      const credit = credits.find(row => row.id === application.creditId);
+      const document = documents.find(row => row.id === application.documentId);
+      const currency = String(document?.currency || credit?.currency || bookCurrencyOf(workspace) || '').toUpperCase();
+      if (currency) currencyTotals.set(currency, (currencyTotals.get(currency) || 0) + application.amountCents);
+    }
+    return {
+      applications,
+      totalCents: applications.reduce((sum, a) => sum + a.amountCents, 0),
+      currencyTotals: [...currencyTotals].map(([currency, amountCents]) => ({ currency, amountCents })),
+      fxTransactionIds,
+    };
   });
 }
 
@@ -478,7 +494,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     // refundedCents: statements and balance summaries count a credit less what was paid back (L-160)
     t.update(creditRef, { remainingCents: newRemaining, refundedCents: (credit.refundedCents || 0) + amountCents, status: creditStatus(newRemaining), updatedAt: new Date().toISOString() });
-    return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining };
+    return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining, currency: String(ledgerTx.currency).toUpperCase() };
   });
 }
 

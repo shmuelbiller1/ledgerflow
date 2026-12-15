@@ -9,7 +9,7 @@
  *      - Sequential execution & fault isolation in `runCron('daily')`: a throwing job is recorded as
  *        `failed: <reason>` while subsequent jobs still execute and `jobRuns/daily_latest` is persisted.
  *      - Live PostgreSQL `GET /api/cron/daily` execution & same-day idempotency (`LF_TEST_DATABASE_URL`).
- *   2. All 13 `assistant-read-tool` handlers (`search_records`, `get_record`, `list_records`, `run_report`,
+ *   2. All 15 `assistant-read-tool` handlers (`search_records`, `get_record`, `list_records`, `run_report`,
  *      `ask_books`, `explain_number`, `calculate`, `list_proposals`, `preview_proposal`,
  *      `remembered_choices`, `lookup_us_sales_tax`, `find_command`, `plan_my_day`):
  *      - Cross-workspace zero-leakage across `wsA` (foreign secret records) and `wsB` (active books).
@@ -34,10 +34,12 @@ import { CRON_MOUNT, cronRouter } from '../server/routes/cronRoutes';
 import { draftableCommands, findAssistantCommands } from '../server/services/assistantCatalog';
 import {
   ASSISTANT_READ_TOOL_NAMES,
+  accountMergePreviewInput,
   findCommandInput,
   listProposalsInput,
   lookupUsSalesTaxInput,
   planMyDayInput,
+  reportSchedulePreviewInput,
   previewProposalInput,
   rememberedChoicesInput,
 } from '../server/services/assistantToolDefinitions';
@@ -170,7 +172,7 @@ describe('SEC-13(m) Part 1 — cron-endpoint & all 16 scheduled-job handlers', (
   });
 });
 
-describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & cross-workspace isolation', () => {
+describe('SEC-13(m) Part 2 — All 15 assistant-read-tool schemas, redaction, & cross-workspace isolation', () => {
   const mem = new MemoryDb();
   const db = mem as unknown as Firestore;
 
@@ -278,10 +280,10 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
     });
   });
 
-  test('all 13 assistant-read-tool declarations match inventory and enforce strict Zod schemas & hidden-field blocks', () => {
+  test('all 15 assistant-read-tool declarations match inventory and enforce strict Zod schemas & hidden-field blocks', () => {
     const readSurfaces = ALL_SURFACES.filter((e) => e.kind === 'assistant-read-tool');
-    assert.equal(readSurfaces.length, 13);
-    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 13);
+    assert.equal(readSurfaces.length, 15);
+    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 15);
     assert.deepEqual(readSurfaces.map((s) => s.operation).sort(), [...ASSISTANT_READ_TOOL_NAMES].sort());
 
     // Every schema rejects unknown properties (.strict())
@@ -299,6 +301,8 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
       [lookupUsSalesTaxInput, { customerId: 'cust_b1' }],
       [findCommandInput, { words: 'invoice' }],
       [planMyDayInput, {}],
+      [accountMergePreviewInput, { fromId: 'acc_from', intoId: 'acc_into' }],
+      [reportSchedulePreviewInput, { report: 'profit-and-loss', frequency: 'monthly' }],
     ] as const) {
       assert.ok(schema.safeParse(validSample).success);
       assert.equal(schema.safeParse({ ...validSample, injectedExtraKey: true }).success, false);

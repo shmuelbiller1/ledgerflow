@@ -55,6 +55,12 @@ export function resolveImportRowExternalId(rawRow: Record<string, unknown> | und
   return null;
 }
 
+/** `prepareImport` numbers the first data row as 2; its row number maps to a zero-based source row. */
+export function rawImportRowForPreparedRow<T>(rows: readonly T[], preparedRowNumber: number): T | undefined {
+  const index = preparedRowNumber - 2;
+  return Number.isInteger(index) && index >= 0 ? rows[index] : undefined;
+}
+
 /**
  * Pre-reads canonical `externalEntityLinks` documents inside the READ phase of a transaction `t`
  * so callers can skip already-linked external records before performing any writes.
@@ -145,4 +151,69 @@ export function normalizeImporterProvider(raw?: string): IntegrationProvider {
     return raw;
   }
   return 'csv_import';
+}
+
+export type ExternalLinkAuditScope = Omit<ExternalEntityKey, 'externalId'>;
+
+export interface ExternalLinkAuditEntry {
+  linkId: string;
+  externalId: string;
+  internalId: string;
+  expectedExternalId: string | null;
+  status: 'verified' | 'mismatch' | 'unknown';
+}
+
+export interface ExternalLinkAuditReport {
+  scope: ExternalLinkAuditScope;
+  counts: { total: number; checked: number; verified: number; mismatch: number; unknown: number };
+  entries: ExternalLinkAuditEntry[];
+}
+
+/**
+ * Build a read-only link audit for one exact workspace/provider/connection/entity scope.
+ * A missing source ID is reported as `unknown`, never as a verified match. The callback receives
+ * the full scoped link so source evidence is not looked up by internal ID alone.
+ */
+export async function buildExternalLinkAuditReport(
+  links: readonly ExternalEntityLinkRecord[],
+  scope: ExternalLinkAuditScope,
+  expectedExternalId: (link: Readonly<ExternalEntityLinkRecord>) => string | null | Promise<string | null>,
+): Promise<ExternalLinkAuditReport> {
+  const scoped = links.filter(link =>
+    link.workspaceId === scope.workspaceId &&
+    link.provider === scope.provider &&
+    link.connectionId === scope.connectionId &&
+    link.entityType === scope.entityType,
+  );
+  const entries: ExternalLinkAuditEntry[] = [];
+  for (const link of scoped) {
+    const rawExpected = await expectedExternalId(link);
+    const expected = typeof rawExpected === 'string' && rawExpected.trim() ? rawExpected.trim() : null;
+    const status = expected === null ? 'unknown' : link.externalId.trim() === expected ? 'verified' : 'mismatch';
+    entries.push({ linkId: link.id, externalId: link.externalId, internalId: link.internalId, expectedExternalId: expected, status });
+  }
+  entries.sort((a, b) => a.externalId.localeCompare(b.externalId) || a.linkId.localeCompare(b.linkId));
+  const verified = entries.filter(entry => entry.status === 'verified').length;
+  const mismatch = entries.filter(entry => entry.status === 'mismatch').length;
+  const unknown = entries.filter(entry => entry.status === 'unknown').length;
+  return {
+    scope: { ...scope },
+    counts: { total: entries.length, checked: verified + mismatch, verified, mismatch, unknown },
+    entries,
+  };
+}
+
+/** Query the exact link scope and return its report without changing any link or source record. */
+export async function auditExternalEntityLinks(
+  db: Firestore,
+  scope: ExternalLinkAuditScope,
+  expectedExternalId: (link: Readonly<ExternalEntityLinkRecord>) => string | null | Promise<string | null>,
+): Promise<ExternalLinkAuditReport> {
+  const snap = await db.collection('externalEntityLinks')
+    .where('workspaceId', '==', scope.workspaceId)
+    .where('provider', '==', scope.provider)
+    .where('connectionId', '==', scope.connectionId)
+    .where('entityType', '==', scope.entityType)
+    .get();
+  return buildExternalLinkAuditReport(snap.docs.map(doc => doc.data() as ExternalEntityLinkRecord), scope, expectedExternalId);
 }

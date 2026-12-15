@@ -141,7 +141,18 @@ async function reserveAndLookup(
     return { ok: false, reason: 'daily-limit', message: DAILY_LIMIT_MESSAGE };
   }
 
-  const answer = await lookupUsSalesTax(q, deps);
+  let answer: UsTaxAnswer;
+  try {
+    answer = await lookupUsSalesTax(q, deps);
+  } catch (err) {
+    // lookupUsSalesTax normally converts provider failures into refusals. Infrastructure failures
+    // such as a malformed response can still reject after a billable attempt. Keep the reservation
+    // on an unexpected throw because the paid provider may already have been called. The known
+    // pre-provider paid-budget failure is converted to a free-tier refusal by usTaxService and is
+    // released by the cost-aware branch below.
+    console.error('[usTaxLive] address lookup failed before returning an answer:', err);
+    return { ok: false, reason: 'failed', message: 'The address rate service could not complete the lookup.' };
+  }
   // Give the slot back when the attempt could not have cost the shared paid budget. The rule is what the
   // attempt cost, not whether it produced a rate: a paid refusal keeps its slot.
   if (!attemptUsedPaidBudget(answer)) {

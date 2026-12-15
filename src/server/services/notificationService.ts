@@ -99,8 +99,8 @@ export async function notifyPaymentReceived(db: Firestore, payment: DocumentData
   return notify(db, {
     workspaceId: String(payment.workspaceId),
     kind: 'payment.received',
-    title: `Payment received: ${amount}`,
-    message: `${who || 'A customer'} paid ${amount}${payment.date ? ` on ${String(payment.date).slice(0, 10)}` : ''}.`,
+    title: amount ? `Payment received: ${amount}` : 'Payment received',
+    message: `${who || 'A customer'} paid${amount ? ` ${amount}` : ''}${payment.date ? ` on ${String(payment.date).slice(0, 10)}` : ''}.`,
     eventKey: `payment.received:${payment.id}`,
     recordId: String(payment.id),
     actorUid,

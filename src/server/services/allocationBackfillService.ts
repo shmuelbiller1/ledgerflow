@@ -223,7 +223,11 @@ export async function backfillWorkspacePaymentAllocationsInTx(
     for (let i = 0; i < validAllocs.length; i++) {
       const a = validAllocs[i];
       const dKey = `${a.documentType}:${a.documentId}`;
-      const id = allocationId('payment', p.id, p.id, a.documentId);
+      // W3: a payment can settle the same document more than once (two allocations in one payment).
+      // The old id — `${kind}-${operationId}-${sourceId}-${documentId}` — collided on both dimensions, so
+      // only one row was stored and the document still read "reconciled". Use the allocation index so each
+      // allocation gets its own row while a retry of the same backfill still lands on the same ids.
+      const id = allocationId('payment', p.id, `${p.id}:${i}`, a.documentId);
       const cov = coveredByDoc.get(dKey);
       if (existingIds.has(id) || cov?.has(`payment:${p.id}`) || cov?.has(`advance_application:${p.id}`)) {
         skippedExistingCount += 1;

@@ -223,6 +223,17 @@ test('parseIssueBody reads ids, brackets and section grades', () => {
   ]);
 });
 
+test('parseIssueBody keeps [~] partial and [X] ticked boxes as rows', () => {
+  const body = ['- [~] B4 partly done, gaps named.', '- [X] B5 done with a capital X.', '- [x] B6 done.', '- [ ] B7 open.'].join('\n');
+  const cbs = parseIssueBody(body);
+  assert.deepEqual(cbs.map(c => [c.id, c.checked, Boolean(c.partial)]), [
+    ['B4', false, true],
+    ['B5', true, false],
+    ['B6', true, false],
+    ['B7', false, false],
+  ]);
+});
+
 test('active AI-7 numbered queue entries are rows with their inline status', () => {
   const raw = scanSources();
   const ai7 = raw.filter(i => i.file === 'docs/coordination/AI-7.md' && i.line >= 13 && i.line <= 22);

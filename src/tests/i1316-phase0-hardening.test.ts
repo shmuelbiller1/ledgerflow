@@ -82,6 +82,37 @@ class WebhookDb extends MemoryDb {
 describe('#1316 L2: a validly signed body replayed with a new header id is the same event', () => {
   const now = new Date('2026-12-10T12:00:00.000Z');
 
+  test('Stripe Connect routes by signed account without a URL ID and never falls back on signature failure', async () => {
+    const db = new WebhookDb();
+    seedWorkspace(db);
+    const secret = 'whsec_platform_test';
+    const legacy = 'whsec_connection_test';
+    const conn = await upsertIntegrationConnection(db as unknown as Firestore, {
+      workspaceId, provider: 'stripe', displayName: 'Stripe', status: 'connected', externalAccountId: 'acct_test',
+      credentials: { webhookSecret: legacy }, actorUid: owner.uid,
+    });
+    const previous = process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+    const unregister = registerInboundWebhookProcessor('stripe', async () => {});
+    try {
+      process.env.STRIPE_CONNECT_WEBHOOK_SECRET = secret;
+      const send = (account: string, key: string, connectionId: string) => {
+        const rawBody = Buffer.from(JSON.stringify({ account, id: 'evt_platform', type: 'account.updated' }));
+        const ts = Math.floor(now.getTime() / 1000);
+        return handleInboundProviderWebhook({
+          db: db as unknown as Firestore, provider: 'stripe', connectionId, rawBody, now: () => now,
+          headers: { 'x-webhook-timestamp': String(ts), 'x-webhook-signature': signInboundWebhookPayload(key, rawBody, ts) },
+        });
+      };
+      assert.equal((await send('acct_test', legacy, conn.id)).httpStatus, 401);
+      assert.equal((await send('acct_unknown', secret, conn.id)).httpStatus, 401);
+      assert.equal((await send('acct_test', secret, '')).httpStatus, 200);
+    } finally {
+      unregister();
+      if (previous === undefined) delete process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+      else process.env.STRIPE_CONNECT_WEBHOOK_SECRET = previous;
+    }
+  });
+
   test('generic signed webhook: a fresh x-webhook-id does not run the processor again', async () => {
     const db = new WebhookDb();
     seedWorkspace(db);
