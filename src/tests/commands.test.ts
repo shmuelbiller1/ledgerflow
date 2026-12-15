@@ -440,7 +440,7 @@ test('period.fxrevaluation previews without writes and executes inside the runne
 test('period.balancesrebuild targets missing closed-year, stale and old-format snapshots', () => {
   const snapshot = (asOf: string, stale = false): PeriodBalances => ({
     workspaceId, asOf, accounts: {}, byLabel: {}, retainedEarnings: 0, entryCount: 0, checksum: 'test',
-    builtAt: '2026-11-15T00:00:00.000Z', builtBy: 'test', labelShares: true, labelHomeShares: true, ...(stale ? { stale: true } : {}),
+    builtAt: '2026-11-15T00:00:00.000Z', builtBy: 'test', labelShares: true, labelHomeShares: true, homeRoundingVersion: 1, ...(stale ? { stale: true } : {}),
   });
   const close = (closingDate: string, lockPeriod = true) => ({ data: () => ({ details: { closingDate, lockPeriod } }) });
   const existing = [snapshot('2024-12-31'), snapshot('2025-12-31', true), snapshot('2026-12-31')];
@@ -459,7 +459,9 @@ test('period.balancesrebuild targets missing closed-year, stale and old-format s
     { ...snapshot('2024-06-30'), labelHomeShares: undefined },
     { ...snapshot('2024-07-31'), labelShares: undefined },
     snapshot('2024-08-31'),
-  ], undefined, []), ['2024-06-30', '2024-07-31'],
+    { ...snapshot('2024-09-30'), homeRoundingVersion: undefined },
+    { ...snapshot('2024-10-31'), homeRoundingVersion: 0 },
+  ], undefined, []), ['2024-06-30', '2024-07-31', '2024-09-30', '2024-10-31'],
   'old-format snapshots upgrade even outside closed-year logs; current-format fresh snapshots are not rewritten');
 });
 

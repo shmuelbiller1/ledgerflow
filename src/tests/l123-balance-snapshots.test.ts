@@ -356,6 +356,15 @@ describe('L-123 balance snapshots', { skip: !url && 'LF_TEST_DATABASE_URL not se
       assert.deepEqual(await svc.rebuildSnapshots(db, ws, OWNER), { built: ['2025-12-31'] });
       assert.equal((await snapshotOf(ws, '2025-12-31'))?.labelHomeShares, true);
       assert.deepEqual(await svc.rebuildSnapshots(db, ws, OWNER), { built: [] });
+      // Even a label-compatible snapshot must upgrade if its account-rounding version is old.
+      await db.pool.query(`UPDATE public."periodBalances" SET data = data - 'homeRoundingVersion' WHERE id=$1`, [ref]);
+      assert.deepEqual((await send('POST', '/api/v1/transactions/period-balances/rebuild', { workspaceId: ws })).body.built, ['2025-12-31']);
+      assert.equal((await snapshotOf(ws, '2025-12-31'))?.homeRoundingVersion, 1);
+      assert.deepEqual((await send('POST', '/api/v1/transactions/period-balances/rebuild', { workspaceId: ws })).body.built, []);
+      await db.pool.query(`UPDATE public."periodBalances" SET data = data - 'homeRoundingVersion' WHERE id=$1`, [ref]);
+      assert.deepEqual(await svc.rebuildSnapshots(db, ws, OWNER), { built: ['2025-12-31'] });
+      assert.equal((await snapshotOf(ws, '2025-12-31'))?.homeRoundingVersion, 1);
+      assert.deepEqual(await svc.rebuildSnapshots(db, ws, OWNER), { built: [] });
     });
   });
 

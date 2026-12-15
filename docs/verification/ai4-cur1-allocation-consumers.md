@@ -184,3 +184,38 @@ source-balanced entry at1.1, whose independent converted `[6,6,-11]` still has a
 truly unbalanced/draft/duplicate checks retained. No forensic production rule or
 allowance changed. Forensic/project/FX neighbors15PASS, fulltypes/touchedlint pass;
 new-head CI pending. Prior332-per-currency evidence excludes this added fixture.
+
+## New P1 review4932740373 — rounding cache invalidation (supersedes old unfiltered-cache claim)
+
+Valid new finding after d5297d65: the read-time signed FX rounding correction
+changes **account balances, gross credit/debit buckets and retained earnings**,
+not only label buckets. Earlier statements that all old snapshots remain safe
+for unfiltered reads are withdrawn. A pre-change snapshot must never seed a
+new-semantics delta, regardless of whether labels were requested.
+
+Added optional JSON payload `homeRoundingVersion`, current1, at the single
+`snapshotFromEntries` producer (build, transactional rebuild, year close and stock
+close all use it). `freshSnapshot` now rejects missing/different rounding versions
+for **all** consumers, including the direct balance-route metadata caller. The
+existing label markers remain an additional labelled-read requirement. Old
+rounding snapshots fall back to full recompute until rebuilt; both normal rebuild
+paths select them through the existing shared plan. No timestamp inference,
+posting mutation, new DB column/migration or separate cache builder.
+
+Actual PostgreSQL regressions in USD/JPY/KWD restore a pre-change cache holding
+EUR-.05 at a half-minor tie: expense-5/cash+6/earnings+5 versus correct-6/+6/+6.
+Both read scopes recompute exact account/earnings/gross/label figures. Rebuild
+upgrades once then reports no work; current snapshots read zero historical rows.
+A real reversal delta cancels both accounts/earnings/every label, both with a
+rebuilt cache and after restoring the **wrong old cache** in front of that delta.
+Actual HTTP production rebuild and non-command job each upgrade rounding-only
+old snapshots idempotently, even when both label markers already exist.
+
+Pinned d5297d65 snapshot suite6PASS/3FAIL,0skip; repaired snapshot/command/closing/
+report/Flo matrix **70PASS eachUSD/JPY/KWD Pacific/Auckland**,0fail/0skip.
+Currency/auth inventory gates18PASS; fulltypes3GiB/touchedlint/diff pass.
+Logs `/tmp/ai4-p1-snapshot-before.log`, `/tmp/ai4-p1-matrix-{USD,JPY,KWD}.log`,
+`/tmp/ai4-p1-gates.log`, `/tmp/ai4-p1-types.log`. Fresh Atlas atd5297d65:
+`/tmp/ai4-snapshot-review-atlas.jsonl`, owner/test impacts inspected. No overlapping
+open PR on these4files in the checked35PR snapshot. CI/final-head re-review pending;
+no certification claim or self-merge.

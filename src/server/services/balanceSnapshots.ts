@@ -6,6 +6,8 @@ import { lineLabelShares } from '../../lib/labelShares';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 export const UNASSIGNED = 'Unassigned';
+/** Changes whenever the account/earnings conversion semantics stored in snapshots change. */
+const HOME_ROUNDING_VERSION = 1;
 export type Cents = Record<string, number>;
 export type LabelCents = Record<string, Record<string, Cents>>;
 
@@ -25,6 +27,8 @@ export interface PeriodBalances {
   labelShares?: boolean;
   /** CUR-1b: converted home totals are allocated before splitting; older labelled buckets must be rebuilt. */
   labelHomeShares?: boolean;
+  /** Read-time FX rounds signed half ties symmetrically; absent/other versions cannot seed any balance read. */
+  homeRoundingVersion?: number;
   builtAt: string;
   builtBy: string;
   stale?: boolean;
@@ -184,7 +188,7 @@ export function snapshotFromEntries(workspaceId: string, asOf: string, accounts:
     workspaceId, asOf, accounts: prune(sums.accounts), byLabel,
     retainedEarnings: calculateNetIncome(mine, accounts, '1970-01-01', asOf, homeCurrency).netIncome,
     entryCount: sums.count, checksum: checksumOf(mine),
-    debits: sums.debits, credits: sums.credits, lines: sums.lines, labelLines: sums.labelLines, builtAt: new Date().toISOString(), builtBy, stale: false, labelShares: true, labelHomeShares: true,
+    debits: sums.debits, credits: sums.credits, lines: sums.lines, labelLines: sums.labelLines, builtAt: new Date().toISOString(), builtBy, stale: false, labelShares: true, labelHomeShares: true, homeRoundingVersion: HOME_ROUNDING_VERSION,
   };
 }
 
@@ -227,7 +231,7 @@ export async function snapshotsOf(db: Firestore, workspaceId: string): Promise<P
 export async function freshSnapshot(db: Firestore, workspaceId: string, date: string): Promise<PeriodBalances | null> {
   if (db.sandboxId) return null;
   const fresh = (await snapshotsOf(db, workspaceId))
-    .filter(s => s.stale !== true && DATE.test(s.asOf) && s.asOf <= date)
+    .filter(s => s.stale !== true && s.homeRoundingVersion === HOME_ROUNDING_VERSION && DATE.test(s.asOf) && s.asOf <= date)
     .sort((a, b) => b.asOf.localeCompare(a.asOf));
   return fresh[0] || null;
 }
@@ -244,7 +248,8 @@ export async function balancesAsOf(db: Firestore, workspaceId: string, date: str
   if (!DATE.test(date)) throw new Error(`A balance date is YYYY-MM-DD (got "${date}")`);
   const found = await freshSnapshot(db, workspaceId, date);
   // ARCH-6/CUR-1b: old labelled snapshots predate either split shares or convert-before-split FX.
-  // Unfiltered account balances are unchanged; only labelled reads fall back until rebuilt.
+  // Account/earnings rounding compatibility is already enforced for every read in freshSnapshot.
+  // Label-specific compatibility is additional: current-rounding account-only snapshots remain usable.
   const snapshot = options.byLabel && found && (found.labelShares !== true || found.labelHomeShares !== true) ? null : found;
   let query = db.collection('transactions').where('workspaceId', '==', workspaceId).where('date', '<', nextDay(date));
   if (snapshot) query = query.where('date', '>=', nextDay(snapshot.asOf));
@@ -313,7 +318,8 @@ function closedYearEndsFromLogs(lockDate: string, logs: Array<{ data(): unknown 
 
 /** Rebuild eligibility is shared by command plans and relock/job rebuilds. */
 function snapshotNeedsRebuild(snapshot: PeriodBalances): boolean {
-  return snapshot.stale === true || snapshot.labelShares !== true || snapshot.labelHomeShares !== true;
+  return snapshot.stale === true || snapshot.homeRoundingVersion !== HOME_ROUNDING_VERSION
+    || snapshot.labelShares !== true || snapshot.labelHomeShares !== true;
 }
 
 export function snapshotRebuildDates(existing: PeriodBalances[], workspace: Record<string, unknown> | undefined, logs: Array<{ data(): unknown }>): string[] {
