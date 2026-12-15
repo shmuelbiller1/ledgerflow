@@ -18,7 +18,7 @@ describe('ARCH-3: entity filings per period and across dimensions', () => {
     const [, co] = entityFilings(sources, ['world:co'], 2026);
     const byForm = Object.fromEntries(co.due.map(d => [d.form, d.dates]));
     assert.deepEqual(Object.keys(byForm).sort(), ['Form 1065', 'Form 1120']);
-    assert.deepEqual(byForm['Form 1065'], ['2026-06-30']);
+    assert.deepEqual(byForm['Form 1065'], ['2026-01-01', '2026-06-30']);
     assert.deepEqual(byForm['Form 1120'], ['2026-07-01', '2026-12-31']);
   });
 

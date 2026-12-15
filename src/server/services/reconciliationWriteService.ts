@@ -166,8 +166,6 @@ export async function reconcileInTransaction(
     throw new ReconcileError(403, 'Forbidden: requires owner, accountant, or bookkeeper role');
   }
   const home = bookCurrencyFrom(wsNow);
-  if (!home) throw new ReconcileError(409, BOOK_CURRENCY_MISSING);
-
   // STEP 1: every read upfront, so no read follows a write
   const bankLineSnaps = new Map<string, DocumentData & { exists?: boolean; id?: string; data(): DocumentData }>();
   for (const id of prepared.bankLineIds) {
@@ -204,6 +202,8 @@ export async function reconcileInTransaction(
       assertOpen(date, wsNow, actor.uid);
     }
   }
+
+  if (!home) throw new ReconcileError(409, BOOK_CURRENCY_MISSING);
 
   // accounts named by the entries that already exist are added to the ones the batch named
   const accountIds = new Set(prepared.accountIds);
@@ -331,6 +331,9 @@ export async function reconcileInTransaction(
       const existingTxData = txSnap.data() as unknown as Transaction;
       const revalLock = revaluationEntryLock(existingTxData);
       if (revalLock) throw new ReconcileError(400, revalLock);
+      if ((existingTxData.status === 'certified' || existingTxData.status === 'void') && !actor.admin) {
+        throw new ReconcileError(403, `Forbidden: Transaction ${op.id} status is locked.`);
+      }
 
       // RC1: reconciliation should change only reconciliation fields. Anything else (status, date,
       // metadata, totalAmountCents, lines) must go through journal.edit, which enforces the document,
@@ -371,7 +374,13 @@ export async function reconcileInTransaction(
             'completed': ['reconciled'],
           };
           const allowed = allowedTransitions[oldStatus] || [];
-          if (!allowed.includes(newStatus)) {
+          // Undo is legitimate only when this same batch releases a matched line for this entry.
+          const releasesMatch = oldStatus === 'reconciled' && newStatus === 'completed' && operations.some(candidate => {
+            if (candidate.type !== 'updateBankLine' || candidate.data?.status !== 'pending' || candidate.data?.matchedTransactionId !== null) return false;
+            const line = bankLineSnaps.get(candidate.id)?.data();
+            return line?.workspaceId === workspaceId && line.status === 'matched' && line.matchedTransactionId === op.id;
+          });
+          if (!allowed.includes(newStatus) && !releasesMatch) {
             throw new ReconcileError(409, `Reconciliation cannot change status from '${oldStatus}' to '${newStatus}'; use journal.edit for other status changes`);
           }
         }

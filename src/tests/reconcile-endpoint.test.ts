@@ -269,6 +269,7 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
     const db = new MockTransactionalDb();
     db.data.set('workspaces/ws-1', {
       id: 'ws-1',
+      currency: 'USD',
       roles: { 'user-owner': 'owner' }
     });
     db.data.set('chartAccounts/acc-1', { id: 'acc-1', workspaceId: 'ws-1', name: 'Cash', type: 'asset' });
@@ -299,6 +300,13 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
     });
 
     const answer = recordingResponse();
+
+    const forbiddenUndo = recordingResponse();
+    await handleReconcile({ user: { uid: 'user-owner' }, body: { workspaceId: 'ws-1', operations: [
+      { id: 'tx-matched', type: 'updateTransaction', data: { status: 'completed' } },
+    ] } } as unknown as express.Request, forbiddenUndo.res, db as unknown as Firestore);
+    assert.equal(forbiddenUndo.statusCode, 409, 'cannot un-reconcile an entry without releasing its matched line');
+    assert.equal(db.getDocData('transactions', 'tx-matched').status, 'reconciled');
 
     const req = {
       user: { uid: 'user-owner', email: 'owner@example.com' },

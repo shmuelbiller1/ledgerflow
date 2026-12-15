@@ -6,6 +6,7 @@
  * conflict. Read-only. Pure.
  */
 import { byCodeUnit } from '../codeUnitOrder';
+import { addDaysYMD } from '../calendarDate';
 import { composeFacts, type FactSources } from '../rules/facts';
 import { evaluateRules, type Rule } from '../rules/rules';
 import type { FilingEffect, TaxEffect } from '../rules/packs/shared';
@@ -39,49 +40,6 @@ export function entitySelection(entity: string): { dimensions: Record<string, st
 }
 
 /**
- * Calendar-day arithmetic without any UTC getters (A-231: no getUTC* outside tests).
- * All dates here are ISO midnight strings; dayNumber converts them to an integer count of
- * days since 1970-01-01 and back, so ±1 day is pure integer arithmetic.
- */
-function dateToDayNumber(iso: string): number {
-  const [y, m, d] = iso.split('-').map(Number);
-  let days = 0;
-  // Add days for each full year from 1970 to y-1
-  for (let year = 1970; year < y; year++) {
-    days += 365 + (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 1 : 0);
-  }
-  // Add days for each full month in the current year
-  const monthDays = [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  for (let i = 0; i < m - 1; i++) days += monthDays[i];
-  // Add days for the current month
-  days += d - 1;
-  return days;
-}
-
-function dayNumberToDate(days: number): string {
-  let y = 1970;
-  let accumulated = 0;
-  while (true) {
-    const yDays = 365 + ((y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 1 : 0);
-    if (accumulated + yDays > days) break;
-    accumulated += yDays;
-    y++;
-  }
-  const doy = days - accumulated;
-  if (doy === 0) return `${y}-01-01`;
-  const isLeap = (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0));
-  const monthDays = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  let m = 0, cumulative = 0;
-  while (m < 12 && doy >= cumulative + monthDays[m]) {
-    cumulative += monthDays[m];
-    m++;
-  }
-  return `${y}-${String(m + 1).padStart(2, '0')}-${String(doy - cumulative + 1).padStart(2, '0')}`;
-}
-
-function nextDay(iso: string): string { return dayNumberToDate(dateToDayNumber(iso) + 1); }
-
-/**
  * ARCH-3: the dates on which the facts can differ within the year: the year end, every fact's start date in
  * the year, and the day each fact ends (its last day in force). Evaluating on each of them sees every
  * distinct state of the facts during the year, not just the one on 31 December.
@@ -103,7 +61,7 @@ export function factChangeDates(sources: FactSources, year: number): string[] {
       const vt = f.validTo.slice(0, 10);
       dates.add(vt);
       // the day after the fact ends is the first day of the next state
-      const nextStr = nextDay(vt);
+      const nextStr = addDaysYMD(vt, 1);
       if (nextStr <= last) dates.add(nextStr);
     }
   }
@@ -112,21 +70,21 @@ export function factChangeDates(sources: FactSources, year: number): string[] {
 
 export function entityFilings(sources: FactSources, entities: string[], year: number, rules: Array<Rule<TaxEffect>> = filingPack().rules): EntityFilings[] {
   const yearEnd = `${year}-12-31`;
-  const dates = factChangeDates(sources, year);
+  const dates = new Set(factChangeDates(sources, year));
   const filingRules = rules.filter(r => r.scope === 'entity-period' && r.effect.kind === 'filing');
   // F1: also examine filing rules' own validity dates — a rule active only during a middle
   // period of the year (e.g. validFrom 2026-06-01, validTo 2026-12-31) must be evaluated on
   // those boundary dates, not just on the fact change dates.
   for (const r of filingRules) {
     if (r.validFrom && r.validFrom >= `${year}-01-01` && r.validFrom <= `${year}-12-31`) {
-      dates.push(r.validFrom.slice(0, 10));
+      dates.add(r.validFrom.slice(0, 10));
     }
     if (r.validTo && r.validTo >= `${year}-01-01` && r.validTo <= `${year}-12-31`) {
-      dates.push(r.validTo.slice(0, 10));
+      dates.add(r.validTo.slice(0, 10));
       // the day after the rule ends is the first day of the next state
       const vt = r.validTo.slice(0, 10);
-      const nextStr = nextDay(vt);
-      if (nextStr <= `${year}-12-31`) dates.push(nextStr);
+      const nextStr = addDaysYMD(vt, 1);
+      if (nextStr <= `${year}-12-31`) dates.add(nextStr);
     }
   }
   return ['books', ...entities].map(entity => {
@@ -134,15 +92,13 @@ export function entityFilings(sources: FactSources, entities: string[], year: nu
     const due = new Map<string, EntityFilings['due'][number]>();
     const blocked = new Map<string, EntityFilings['blocked'][number]>();
     const undecided = new Map<string, EntityFilings['undecided'][number]>();
-    const yearStart = `${year}-01-01`;
-    // the year end first, then the fact change dates (but not the year start, which produces false
-    // positives for annual filings), so the order of what is due at the year end is kept
-    for (const date of [yearEnd, ...dates.filter(d => d !== yearStart && d !== yearEnd)]) {
+    // Year end first preserves the ordering of currently due forms. Include the year start and all distinct boundaries.
+    for (const date of [yearEnd, ...[...dates].filter(d => d !== yearEnd).sort(byCodeUnit)]) {
       const facts = composeFacts(sources, dimensions, order, date);
       const o = evaluateRules(filingRules, facts, { date, scope: 'entity-period' });
       for (const { rule, because } of o.applied) {
         const seen = due.get(rule.id);
-        if (seen) { seen.dates.push(date); continue; }
+        if (seen) { seen.dates.add(date); continue; }
         const e = rule.effect as FilingEffect;
         due.set(rule.id, { ruleId: rule.id, form: e.form, frequency: e.frequency, due: e.due, because, source: rule.source.url, status: rule.status, dates: [date] });
       }

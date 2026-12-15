@@ -173,10 +173,10 @@ test('D-36 intl: the dates the facts change within the year, the year end always
     books: [f('2025-12-31'), f('2026-01-01'), f('2026-03-01T00:00:00Z'), f(undefined, '2026-06-30T23:59:59Z'), f(undefined, '2027-01-01')],
     labels: { 'world:tx': [f('2027-01-01', '2026-02-01'), f(undefined, '2025-12-31')] },
   };
-  assert.deepEqual(factChangeDates(sources, 2026), ['2026-01-01', '2026-02-01', '2026-03-01', '2026-06-30', '2026-12-31']);
+  assert.deepEqual(factChangeDates(sources, 2026), ['2026-01-01', '2026-02-01', '2026-02-02', '2026-03-01', '2026-06-30', '2026-07-01', '2026-12-31']);
   // a fact ending on the first day of the year: that day is a change date
-  assert.deepEqual(factChangeDates({ labels: { 'world:tx': [f(undefined, '2026-01-01')] } }, 2026), ['2026-01-01', '2026-12-31']);
-  assert.deepEqual(factChangeDates({}, 2026), ['2026-12-31']);
+  assert.deepEqual(factChangeDates({ labels: { 'world:tx': [f(undefined, '2026-01-01')] } }, 2026), ['2026-01-01', '2026-01-02', '2026-12-31']);
+  assert.deepEqual(factChangeDates({}, 2026), ['2026-01-01', '2026-12-31']);
 });
 
 test('D-36 intl: an entity\'s filings — due with its dates, blocked or undecided once, and never both due and blocked', () => {
