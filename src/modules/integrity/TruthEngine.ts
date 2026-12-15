@@ -1,4 +1,5 @@
 import { currencyDigits } from '../../lib/currencyMinorUnits';
+import { normalizeAmountSeparators } from '../../lib/moneyFormat';
 import { parseLocalDate } from '../../lib/calendarDate';
 // Architecture: Core Integrity Engine
 // Enforces that numbers, facts, and validations are strictly correct. No false info.
@@ -82,7 +83,11 @@ export class TruthEngine {
     // AF-010-F4: Arabic-Indic / Persian digits are the digits they are, with the Arabic decimal and
     // thousands separators as '.' and ','
     s = s.replace(/[\u0660-\u0669\u066B\u066C\u06F0-\u06F9]/g, c => '0123456789%.,'[c.charCodeAt(0) % 16]);
-    // Handle unicode minus, currency symbols, commas, and whitespace
+    // DC1 / PR-046: use AF-011's existing decimal-comma rule for each numeric
+    // literal before removing grouping commas. Do not change the expression grammar
+    // or infer a decimal separator from the currency (EUR can be typed in either style).
+    s = s.replace(/\d[\d,.]*/g, literal => normalizeAmountSeparators(literal));
+    // Handle unicode minus, currency symbols, grouping commas, and whitespace
     s = s.replace(/\u2212/g, '-').replace(/[$€£¥]/g, '').replace(/,/g, '').trim();
 
     // Handle parenthesized negatives: (123.45) -> -123.45 (only if not an arithmetic expression)
