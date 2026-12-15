@@ -1312,3 +1312,35 @@ for House 2, while the bank line itself carries no label. Should the cash flow f
 
 The P&L by label already splits such entries; the question is only about the cash flow.
 **Default used: refuse.** It never shows a figure that was guessed. Say "rcc1 pro-rate" if you want the split instead.
+
+---
+
+## 15 Dec — TRUTH_AUDIT: NEEDS-OWNER questions from code audit
+
+These questions come from the 15 Dec code audit of issues #1067 and #1335 against origin/main. The code is ahead of the issue checkboxes and OPEN.md in several places; the questions below are the genuine commercial/policy decisions that block closing the gap.
+
+### #1335 A7 / C3 — Stripe cancellation vs grant override
+When a platform grant is revoked, the code restores the current Stripe subscription plan (not a pre-grant snapshot). But what should happen when a Stripe subscription is cancelled or past-due independently of a grant? Should the grant's plan override survive a Stripe cancellation, or should the workspace revert to free? This is a commercial policy decision.
+
+### #1335 A4 — Future-owned workspace grants
+Grants currently apply only to workspaces the user owns at the time of the grant. Should a grant also apply to workspaces created after the grant? If so, for how long? This affects the scope model.
+
+### #1335 A6 — Which quota gates are waived by which grant
+Which specific quota gates are waived by tester grants vs complimentary (full) grants? The code has bypassBilling for both, but the exact limits that are waived (seats, API, AI credits, storage) are not documented in one place. The owner needs to confirm the commercial policy.
+
+### #1067 D — UI switch for memory toggle
+The UI settings switch for the memory toggle — is this a required deliverable, or is the backend-only implementation (memory OFF by default, no UI to turn it on) acceptable for now? The code has no UI to enable memory.
+
+### #1067 C — Invoice UI tax breakdown
+The invoice screen receives the full tax component breakdown from the tax service. Does the invoice UI currently save the full breakdown (state, county, city, districts with rates) or collapse it into a single "Tax" line? This affects whether the "preserve full jurisdiction breakdown" requirement is met.
+
+### #1335 B5 — Workspace detail admin screen
+Should there be a workspace detail admin screen? The code has PUT /api/v1/admin/workspaces/:workspaceId but no corresponding UI. Is this in scope for #1335 or a separate task?
+
+### #1335 E11 — Billing operations screen
+Billing operations (show invoices, renewal dates, cancel subscription, issue refunds) — is this in scope for #1335 or a separate billing module? The code has no billing operations UI in the admin.
+
+### #1319 — Multi-entity product gap timeline
+The multi-entity product gap analysis — what is the owner's timeline and budget for filling this gap? This is a commercial product decision.
+
+
