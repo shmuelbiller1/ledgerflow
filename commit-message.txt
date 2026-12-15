@@ -1,6 +1,0 @@
-Update RC1 tests to match reconciliation status transition guard changes
-
-- Add 'status' to RECONCILE_FIELDS in tests
-- Add transition guard logic to test's buildSafeData function
-- Update tests to reflect new status change behavior
-- Add tests for allowed status transitions

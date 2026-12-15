@@ -102,3 +102,11 @@ test('A-153 screen: T-08 nothing changed since filing says so; no filed copy say
     currency="USD" quarterText="2026-Q3" onQuarterChange={() => {}} />);
   assert.ok(withCopy.queryByText(/Nothing has changed since it was filed/) === null, 'no copy: no claim');
 });
+
+test('TY1: the 2028 quarter screen shows the missing-threshold notice alongside the other steps', () => {
+  render(<UsQuarterJourneyPanel journey={journey({ quarter: '2028-Q1', today: '2028-01-01', invoices: [], vendors: [], payments: [] })}
+    currency="USD" quarterText="2028-Q1" onQuarterChange={() => {}} />);
+  assert.ok(screen.getByRole('heading', { name: 'US quarter journey' }));
+  assert.ok(screen.getByText(/2028 IRS 1099 threshold is not recorded/));
+  assert.ok(screen.getByRole('button', { name: 'Open Month-end close' }));
+});

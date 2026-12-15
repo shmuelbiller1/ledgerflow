@@ -108,6 +108,8 @@ async function readVersions(stage: Stage, writes: readonly RecordRef[]): Promise
 
 export const refKey = (ref: RecordRef) => `${ref.collectionId}/${ref.id}`;
 
+const SERVER_BOOKKEEPING = new Set(['auditLogs', 'outboxEvents', 'quotaMeters']);
+
 function validateWrites(writes: readonly RecordRef[], options: StageOptions): void {
   if (writes.some(ref => !options.writable.has(ref.collectionId))) {
     throw Object.assign(new Error('This step needs a write that has not been reviewed for the sandbox'), {
@@ -116,7 +118,9 @@ function validateWrites(writes: readonly RecordRef[], options: StageOptions): vo
   }
   if (!options.expectedLive) return;
   const expected = new Set(options.expectedLive.writes.map(refKey));
-  const actual = new Set(writes.filter(ref => ref.collectionId !== 'auditLogs' && ref.collectionId !== 'outboxEvents').map(refKey));
+  // server bookkeeping written beside the step (the audit trail, the outbox, the monthly quota's meter) is not
+  // part of what the reviewed step itself changes
+  const actual = new Set(writes.filter(ref => !SERVER_BOOKKEEPING.has(ref.collectionId)).map(refKey));
   if (actual.size !== expected.size || [...actual].some(path => !expected.has(path))) {
     throw Object.assign(new Error('The live step would change a different set of records. Review the draft again.'), {
       status: 409, code: 'SANDBOX_WRITE_CHANGED',

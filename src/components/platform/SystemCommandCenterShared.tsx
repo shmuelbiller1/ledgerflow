@@ -5,8 +5,14 @@ import { auth } from '../../firebase';
 import type { User, Workspace } from '../../types';
 
 export type AdminUser = Pick<User, 'uid' | 'email' | 'role'> & {
-  customLimit?: number | null;
-  computeCreditLimit?: number | null;
+  /**
+   * Directory state from GET /api/v1/admin/users (B1). The legacy per-user limit fields
+   * (`customLimit`, `computeCreditLimit`) are deliberately gone: the server never enforced
+   * them (#1335 E15), and the panel no longer displays or edits them.
+   */
+  accountState?: 'active' | 'suspended' | 'unprovisioned' | 'deleted';
+  /** Profile row's last update (B1 "Last Updated"); null when the directory does not know. */
+  updatedAt?: string | null;
 };
 
 export type TenantTelemetry = Required<Pick<Workspace,

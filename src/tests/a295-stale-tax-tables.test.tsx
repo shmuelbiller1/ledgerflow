@@ -1,11 +1,7 @@
 /**
  * A-295: a dated tax table asked for a date past its last row says "these tax tables need updating" on the screen and
- * in the assistant, instead of reusing the last row. By hand, from the tables as they are (3 Dec 2026):
- * - US federal payroll (FICA/FUTA and withholding both end 2026-12-31), the 1099 thresholds (last row ends
- *   2026-12-31), mileage (2026 row ends 2026-12-31): covered through 2026-12-31;
- * - UK VAT (open rows, checked 2026-10-11) and Israel self-employed NI (the 2026 row is open, read 2026-10-20):
- *   an open row counts up to the end of the year it was last checked, 2026-12-31;
- * - so 2026-12-31 is covered and 2027-01-01 is not, for every family.
+ * in the assistant, instead of reusing the last row. The 2027 1099 rows now cover
+ * through 2027-12-31 (IRS Rev. Proc. 2026-35); the other families still end in 2026.
  */
 import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
@@ -27,15 +23,17 @@ test('the family list is complete', () => assert.deepEqual(Object.keys(TAX_TABLE
 afterEach(() => { cleanup(); useUIStore.setState({ language: 'en' }); });
 
 describe('A-295: how far each table reaches', () => {
-  test('each family is covered through 2026-12-31 and not a day after', () => {
+  test('each family is covered through its verified last day and not a day after', () => {
     for (const family of FAMILIES) {
-      assert.equal(taxTableLastDay(family), '2026-12-31', family);
+      const last = family === 'us-1099-thresholds' ? '2027-12-31' : '2026-12-31';
+      const next = family === 'us-1099-thresholds' ? '2028-01-01' : '2027-01-01';
+      assert.equal(taxTableLastDay(family), last, family);
       assert.equal(TAX_TABLES[family], taxTableLastDay(family), `${family}: the list the server reads agrees with the rows`);
-      assert.equal(staleTaxTable(family, '2026-12-31'), null, `${family} covers its last day`);
-      assert.deepEqual(staleTaxTable(family, '2027-01-01')?.lastDay, '2026-12-31', `${family} is past its last row the next day`);
+      assert.equal(staleTaxTable(family, last), null, `${family} covers its last day`);
+      assert.deepEqual(staleTaxTable(family, next)?.lastDay, last, `${family} is past its last row the next day`);
     }
     assert.deepEqual(staleTaxTablesOn('2026-07-01'), []);
-    assert.deepEqual(staleTaxTablesOn('2027-01-10').map(s => s.family), FAMILIES);
+    assert.deepEqual(staleTaxTablesOn('2027-01-10').map(s => s.family), FAMILIES.filter(f => f !== 'us-1099-thresholds'));
     assert.equal(staleTaxTable('us-mileage', 'not a date'), null, 'no date, no warning');
   });
 
@@ -50,7 +48,9 @@ describe('A-295: how far each table reaches', () => {
 describe('A-295: the assistant', () => {
   test('past the tables, the facts for the turn say which need updating; within them, nothing is added', () => {
     const later = assistantFacts({ today: '2027-01-10', currency: 'USD' });
-    for (const family of FAMILIES) assert.match(later, new RegExp(`The ${family} tax table needs updating: its rows end 2026-12-31`));
+    for (const family of FAMILIES.filter(f => f !== 'us-1099-thresholds')) assert.match(later, new RegExp(`The ${family} tax table needs updating: its rows end 2026-12-31`));
+    assert.doesNotMatch(later, /The us-1099-thresholds tax table needs updating/);
+    assert.match(assistantFacts({ today: '2028-01-01', currency: 'USD' }), /The us-1099-thresholds tax table needs updating: its rows end 2027-12-31/);
     assert.match(later, /never use its last row as current/);
     assert.doesNotMatch(assistantFacts({ today: '2026-12-03', currency: 'USD' }), /need updating/);
   });
@@ -84,10 +84,10 @@ describe('A-295: the screens', () => {
   });
 
   test('1099 readiness: a year past the thresholds says the tables need updating (before, the screen threw)', () => {
-    render(<Vendor1099ReadinessPanel report={null} currency="USD" taxYearText="2027" onTaxYearChange={() => undefined} />);
-    assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /the 1099 reporting thresholds have rows up to 2026-12-31, and 2027-01-01 is after that/);
+    render(<Vendor1099ReadinessPanel report={null} currency="USD" taxYearText="2028" onTaxYearChange={() => undefined} />);
+    assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /the 1099 reporting thresholds have rows up to 2027-12-31, and 2028-01-01 is after that/);
     cleanup();
-    render(<Vendor1099ReadinessPanel report={null} currency="USD" taxYearText="2026" onTaxYearChange={() => undefined} />);
+    render(<Vendor1099ReadinessPanel report={null} currency="USD" taxYearText="2027" onTaxYearChange={() => undefined} />);
     assert.equal(screen.queryByTestId('stale-tax-tables'), null);
   });
 });
