@@ -48,10 +48,12 @@ describe('Part 5: about 25 tools by the question’s area, and find_command for 
     for (const q of questions) {
       const tools = assistantToolsFor(owners, q)[0].functionDeclarations;
       assert.ok(tools.length <= 25, `${q}: ${tools.length} tools`);
-      // the always-offered read tools are a fixed prefix; the day plan joins at their end only for questions about the day
+      // the always-offered read tools are a fixed prefix; the day plan and the two previews join at their
+      // end only for questions about their subject, so every other question keeps the same tools and the
+      // same cached prefix
       const reads = readToolsFor(q);
       assert.deepEqual(tools.slice(0, reads.length), reads, 'byte-identical start for the provider prompt cache');
-      assert.deepEqual(reads, geminiReadTools.filter(t => t.name !== 'plan_my_day'), q);
+      assert.deepEqual(reads, geminiReadTools.filter(t => t.name !== 'plan_my_day' && t.name !== 'account_mergepreview' && t.name !== 'reportschedule_preview'), q);
       for (const tool of tools.slice(reads.length)) {
         const command = owners.find(c => proposedToolName(c.name) === tool.name)!;
         assert.ok(tool.description.startsWith(`Propose ${command.name} for review; never apply it to the live books. ${command.describe.sentence}`), tool.name);
@@ -106,10 +108,10 @@ describe('Part 5: about 25 tools by the question’s area, and find_command for 
   test('the same question gets byte-identical tools every time (prompt caching); fewer bytes than the fixed 25', () => {
     const q = 'Create an invoice for Acme Ltd for two hours of consulting.';
     assert.equal(JSON.stringify(assistantToolsFor(owners, q)), JSON.stringify(assistantToolsFor(owners, q)));
-    // The read-tool floor is 15 (FLO-15 added account_mergepreview and reportschedule_preview), so a
-    // simple question's list is ~14 read tools; it must still be a small fraction of the full list
-    // (which adds the area command proposals and the batch tool on top of the same reads).
-    assert.ok(JSON.stringify(assistantToolsFor(owners, 'What is my cash balance?')).length < JSON.stringify(defaultAssistantTools(owners)).length / 4);
+    // The two previews (account_mergepreview, reportschedule_preview) are advertised only for questions
+    // about their subject, so a neutral question's list is the 12 always-on read tools; it must still be a
+    // small fraction of the full list (which adds the area command proposals and the batch tool on top).
+    assert.ok(JSON.stringify(assistantToolsFor(owners, 'What is my cash balance?')).length < JSON.stringify(defaultAssistantTools(owners)).length / 5);
     assert.ok(ASSISTANT_SYSTEM_PROMPT.length > 500 && !/\d{4}-\d{2}-\d{2}/.test(ASSISTANT_SYSTEM_PROMPT), 'the fixed prompt has no date in it');
   });
 });

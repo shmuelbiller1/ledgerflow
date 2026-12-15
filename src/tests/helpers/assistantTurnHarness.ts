@@ -218,6 +218,6 @@ export async function startAssistantFixture(t: AfterHost, options: FixtureOption
 
   return {
     live, server, base, tag, workspaceId, owner, teammate, bankId, arId, salesId, customerId, invoiceId,
-    sandboxId, assistantToken, person, assistantCall, turn, liveTurn, count, fingerprint,
+    sandboxId, assistantToken, person, assistantCall, turn, liveTurn, count, fingerprint, call,
   };
 }
