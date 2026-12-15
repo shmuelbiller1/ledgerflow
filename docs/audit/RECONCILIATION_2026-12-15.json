@@ -87,17 +87,22 @@
    "original_id": "A5",
    "source": "GitHub #1335",
    "original_requirement": "A5 Define tester and complimentary access as durable audited grants with reason, actor, dates/expiry (optional), scope, status, history and revocation. Tester must not imply platform admin, access to other customers' books, or unbounded external AI spend. Show sandbox/sample environment vs ordinary live account clearly.",
-   "github_ticked": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "durable platformGrants with actor, reason, scope, dates, status, revocation history; tester never implies admin",
-   "remaining": "not verified: \"show sandbox/sample environment vs ordinary live account clearly\"",
-   "code_evidence": "src/lib/entitlements.ts; platformGrantService.ts @66e1ed684",
-   "test_evidence": "acc7-platform-grant-lifecycle, acc6-admin-directory, b3-grant-management-panel, b5-workspace-detail-defaults, e15-misleading-limit-controls, qt1-entitlement-contract(+pg), s27-platform-admin-management: 75/75; subscription-lifecycle (PG): 15/15",
+   "github_ticked": true,
+   "verdict": "DONE",
+   "implementation": "durable audited platformGrants (actor, reason, scope, dates, status, revocation history); tester never implies admin; the sample company shows a status bar \"Sample company — sign up to keep your own\"",
+   "remaining": "",
+   "code_evidence": "LedgerBackupReminder.tsx:28-29; entitlements.ts",
+   "test_evidence": "t1335nv: 28/28 (b1-directory-landing, b2-directory-detail, compact-notices, qt1-entitlement-contract, authz-inventory)",
    "owner": "AI #1",
    "correction": "",
    "registry_status": "open",
    "registry_key": "GitHub #1335:A5",
-   "github_partial": false
+   "github_partial": false,
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → DONE",
+    "2026-12-15 second pass: GitHub box set to [x] with evidence note"
+   ],
+   "correction_applied": "tick"
   },
   {
    "canonical_id": "GH1335-6",
@@ -387,16 +392,19 @@
    "source": "GitHub #1335",
    "original_requirement": "C7 Remove or deprecate dormant overlapping write paths only after caller inventory, compatibility tests and independent review. Guard against new unapproved writers or divergent entitlement calculations.",
    "github_ticked": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "E15 removed the dormant per-user limits",
-   "remaining": "no guard test against new unapproved entitlement writers found",
-   "code_evidence": "e15-misleading-limit-controls @66e1ed684",
-   "test_evidence": "e15",
+   "verdict": "PARTIAL",
+   "implementation": "E15 removed the dormant per-user limits; qt1-entitlement-contract pins one entitlement contract (TS = SQL mirror); the authz inventory ratchet flags new routes/commands",
+   "remaining": "the overlapping legacy /api/v1/admin/give-access plan-override path still exists (same gap as B6)",
+   "code_evidence": "qt1-entitlement-contract.test.ts; authz-inventory.test.ts; giveAccessRoutes.ts",
+   "test_evidence": "t1335nv: 28/28 (b1-directory-landing, b2-directory-detail, compact-notices, qt1-entitlement-contract, authz-inventory)",
    "owner": "AI #1",
    "correction": "",
    "registry_status": "open",
    "registry_key": "GitHub #1335:C7",
-   "github_partial": false
+   "github_partial": false,
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → PARTIAL"
+   ]
   },
   {
    "canonical_id": "GH1335-22",
@@ -731,16 +739,19 @@
    "source": "GitHub #1335",
    "original_requirement": "E14 Admin dashboard/reporting: clear actionable summaries and filters, drill-down to canonical user/workspace detail, source timestamps, explicit unknowns, no mock metrics or contradictory duplicates. Export only necessary authorized administrative metadata with redaction and audit if needed.",
    "github_ticked": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "SystemCommandCenter exists",
-   "remaining": "drill-down, source timestamps and absence of mock metrics not verified",
-   "code_evidence": "src/components/platform/SystemCommandCenter.tsx @66e1ed684",
-   "test_evidence": "",
+   "verdict": "PARTIAL",
+   "implementation": "directory with server-side filters, search, truthful counts and orphans (B1); drill-down to detail with effective access, provenance and drift (B2); no mock metrics found",
+   "remaining": "source timestamps and explicit unknowns on the summaries are not shown by any test; no admin export (nothing to redact)",
+   "code_evidence": "SystemCommandCenter.tsx:478; adminDirectoryRoutes.ts",
+   "test_evidence": "t1335nv: 28/28 (b1-directory-landing, b2-directory-detail, compact-notices, qt1-entitlement-contract, authz-inventory)",
    "owner": "AI #1",
    "correction": "",
    "registry_status": "open",
    "registry_key": "GitHub #1335:E14",
-   "github_partial": false
+   "github_partial": false,
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → PARTIAL"
+   ]
   },
   {
    "canonical_id": "GH1335-41",
@@ -3464,11 +3475,14 @@
    "implementation": "—",
    "remaining": "merchantKey takes the first non-noise word; NOISE has no paypal/zelle/venmo/transfer; rule has no sign (file unchanged since 2026-11-12)",
    "code_evidence": "src/lib/ruleFromDecision.ts:9-27 @d92565003",
-   "test_evidence": "code read",
+   "test_evidence": "probe: merchantKey() returns \"paypal\" for both \"PAYPAL *ACME STORE\" and \"PAYPAL *NETFLIX\", \"zelle\" for both Zelle payees, \"venmo\" for both Venmo payees (src/lib/ruleFromDecision.ts:9-12)",
    "owner": "AI #6",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1329:MA15"
+   "registry_key": "GitHub #1329:MA15",
+   "history": [
+    "second pass: OPEN confirmed by probe"
+   ]
   },
   {
    "canonical_id": "GH1329-14",
@@ -3626,11 +3640,14 @@
    "implementation": "—",
    "remaining": "trigger not redefined after 20261202120000; no jsonb_typeof boolean check",
    "code_evidence": "supabase/migrations (lf_enforce_balanced_ledger) @d92565003",
-   "test_evidence": "code read",
+   "test_evidence": "PG probe on embedded Postgres 17 (all migrations): an unbalanced entry (+100000/−1 amountCents) is REFUSED \"Double-entry violation… got 99999\" with isGhost:false, but ACCEPTED with isGhost \"true\", \"yes\", \"1\" — trigger 20261130010000:77 casts ->>'isGhost' with ::boolean",
    "owner": "AI #1",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1329:MA5"
+   "registry_key": "GitHub #1329:MA5",
+   "history": [
+    "second pass: OPEN confirmed by PG probe"
+   ]
   },
   {
    "canonical_id": "GH1329-23",
@@ -4725,17 +4742,22 @@
    "original_id": "box 9",
    "source": "GitHub #1319",
    "original_requirement": "**Make the world axis first-class in the seller's story.** The `world` axis with `isWorld: true` already exists in defaults. Confirm: (a) the UI lets an owner create world values (entities) and tag transactions with them — `JournalEntryModal.tsx:79` already filters `activeDimensions` and shows them; (b) each world value can carry a tax profile and facts — stored on the workspace, composed at resol",
-   "github_ticked": false,
+   "github_ticked": true,
    "github_partial": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "self-balancing label role exists (SetupWizard.tsx:64, LabelBalanceSheetReportView.tsx:120)",
-   "remaining": "no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main",
-   "code_evidence": "SetupWizard.tsx:64 @d92565003",
-   "test_evidence": "—",
+   "verdict": "DONE",
+   "implementation": "(a) labels/world values are created in Settings and shown on entries; (b) TaxProfilesSettings attaches a tax profile per label value; (c) LabelRoles.tsx sets informational/attributed/self-balancing per label (owners/accountants)",
+   "remaining": "",
+   "code_evidence": "src/components/platform/settings/LabelRoles.tsx:1-30; TaxProfilesSettings.tsx",
+   "test_evidence": "tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyring-rotation, rule-graph, resolve-line-tax, custom-fields-settings)",
    "owner": "AI #3",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1319:Make the world axis first-class in the seller's story. The `world` axis with `isWorld: true` already exists in defaults. Confirm: (a) the UI lets an owner create world values (entities) and tag transactions with them — `"
+   "registry_key": "GitHub #1319:Make the world axis first-class in the seller's story. The `world` axis with `isWorld: true` already exists in defaults. Confirm: (a) the UI lets an owner create world values (entities) and tag transactions with them — `",
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → DONE",
+    "2026-12-15 second pass: GitHub box set to [x] with evidence note"
+   ],
+   "correction_applied": "tick"
   },
   {
    "canonical_id": "GH1319-10",
@@ -4743,17 +4765,22 @@
    "original_id": "box 10",
    "source": "GitHub #1319",
    "original_requirement": "**Per-world statements + elimination work end-to-end in UI.** `IntercompanyEliminationEngine.generateConsolidatedSummary` produces per-world revenue/expense/net + eliminated transfer cents. Confirm there is a report view (or add one) that shows each world's statement and the eliminated total — the data is computed; the screen is the gap.",
-   "github_ticked": false,
+   "github_ticked": true,
    "github_partial": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "generateConsolidatedSummary is used by Consolidation.tsx",
-   "remaining": "no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main (per-world statement + eliminated total on screen)",
-   "code_evidence": "src/components/finance/Consolidation.tsx; src/lib/intercompanyElimination.ts @d92565003",
-   "test_evidence": "—",
+   "verdict": "DONE",
+   "implementation": "Consolidation screen (registry 'consolidation') lists each company's statement (summary.worldStatements) and the 'Intercompany Eliminations' total, plus the Due From/Due To matched pairs",
+   "remaining": "no dedicated render test (only action-buttons)",
+   "code_evidence": "src/components/finance/Consolidation.tsx:26,59,91,104-108,145; src/config/registry.tsx:105,727",
+   "test_evidence": "code read",
    "owner": "AI #3",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1319:Per-world statements + elimination work end-to-end in UI. `IntercompanyEliminationEngine.generateConsolidatedSummary` produces per-world revenue/expense/net + eliminated transfer cents. Confirm there is a report view (or"
+   "registry_key": "GitHub #1319:Per-world statements + elimination work end-to-end in UI. `IntercompanyEliminationEngine.generateConsolidatedSummary` produces per-world revenue/expense/net + eliminated transfer cents. Confirm there is a report view (or",
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → DONE",
+    "2026-12-15 second pass: GitHub box set to [x] with evidence note"
+   ],
+   "correction_applied": "tick"
   },
   {
    "canonical_id": "GH1319-11",
@@ -4763,15 +4790,18 @@
    "original_requirement": "**World values can be given tax identities without a separate workspace.** Confirm the flow: create a world value → attach a `TaxProfile` (place + registrations) → tag a transaction with that world → `resolveLineTax` resolves the seller from the label and returns the right tax. This is the selling point: one workspace, 3 entities in 3 states, each with its own sales-tax permit, each returning its ",
    "github_ticked": false,
    "github_partial": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "—",
-   "remaining": "no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main; steps not documented",
-   "code_evidence": "resolveLineTax @d92565003",
-   "test_evidence": "—",
+   "verdict": "PARTIAL",
+   "implementation": "works: a world value's saved profile (place + sales-tax registration) becomes the seller; resolve-line-tax.test resolves a Texas seller from label world:tx",
+   "remaining": "\"document the steps\" not done — only one line in EXTENDING_TAX_BANKS_INTEGRATIONS.md:27",
+   "code_evidence": "src/lib/tax/profile.ts resolveSellerProfile; resolveLineTax.ts",
+   "test_evidence": "tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyring-rotation, rule-graph, resolve-line-tax, custom-fields-settings)",
    "owner": "AI #3",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1319:World values can be given tax identities without a separate workspace. Confirm the flow: create a world value → attach a `TaxProfile` (place + registrations) → tag a transaction with that world → `resolveLineTax` resolve"
+   "registry_key": "GitHub #1319:World values can be given tax identities without a separate workspace. Confirm the flow: create a world value → attach a `TaxProfile` (place + registrations) → tag a transaction with that world → `resolveLineTax` resolve",
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → PARTIAL"
+   ]
   },
   {
    "canonical_id": "GH1319-12",
@@ -4779,17 +4809,22 @@
    "original_id": "box 12",
    "source": "GitHub #1319",
    "original_requirement": "**Facts on world values drive taxability.** Confirm: a world value (or a property/class value) can carry `activity`, `productCategory`, `legalForm`, `taxTreatment` facts; `composeFacts` composes them across all dimensions; rule packs condition on them (e.g. `productTaxabilityPack` conditions on `productCategory`). The customization story: add a fact to a value, add a rule conditioning on it — no c",
-   "github_ticked": false,
+   "github_ticked": true,
    "github_partial": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "—",
-   "remaining": "no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main",
-   "code_evidence": "composeFacts @d92565003",
-   "test_evidence": "—",
+   "verdict": "DONE",
+   "implementation": "composeFacts composes facts from every dimension with inheritance and conflict handling; productTaxabilityPack conditions on productCategory",
+   "remaining": "",
+   "code_evidence": "src/lib/rules/packs/productTaxabilityPack.ts:44; rule-graph.test.ts:44-96",
+   "test_evidence": "tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyring-rotation, rule-graph, resolve-line-tax, custom-fields-settings)",
    "owner": "AI #3",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1319:Facts on world values drive taxability. Confirm: a world value (or a property/class value) can carry `activity`, `productCategory`, `legalForm`, `taxTreatment` facts; `composeFacts` composes them across all dimensions; r"
+   "registry_key": "GitHub #1319:Facts on world values drive taxability. Confirm: a world value (or a property/class value) can carry `activity`, `productCategory`, `legalForm`, `taxTreatment` facts; `composeFacts` composes them across all dimensions; r",
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → DONE",
+    "2026-12-15 second pass: GitHub box set to [x] with evidence note"
+   ],
+   "correction_applied": "tick"
   },
   {
    "canonical_id": "GH1319-13",
@@ -4797,17 +4832,22 @@
    "original_id": "box 13",
    "source": "GitHub #1319",
    "original_requirement": "**Per-registration tax returns for Path B.** `returnsByRegistration.ts` (379 lines, used by `src/server/services/taxReturnService.ts`) builds one return per tax registration in force for the period — Israeli VAT via `israelVatReturnWithBoxes`, US sales tax via `usSalesTaxReturn`/`usSalesTaxReturnBoxes`. Each world value's registration is a separate registration key. Confirm: when a buyer runs 3 en",
-   "github_ticked": false,
+   "github_ticked": true,
    "github_partial": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "—",
-   "remaining": "no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main (3 world values → 3 returns)",
-   "code_evidence": "returnsByRegistration.ts @d92565003",
-   "test_evidence": "—",
+   "verdict": "DONE",
+   "implementation": "buildReturnsByRegistration computes one return per registration in force (IL VAT + US sales tax), keeps line-level seller labels, multi-registration summary",
+   "remaining": "separate-3-world-values fixture not present (2 registrations tested)",
+   "code_evidence": "src/lib/tax/returnsByRegistration.ts",
+   "test_evidence": "tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyring-rotation, rule-graph, resolve-line-tax, custom-fields-settings) (c55: 7 tests)",
    "owner": "AI #3",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1319:Per-registration tax returns for Path B. `returnsByRegistration.ts` (379 lines, used by `src/server/services/taxReturnService.ts`) builds one return per tax registration in force for the period — Israeli VAT via `israelV"
+   "registry_key": "GitHub #1319:Per-registration tax returns for Path B. `returnsByRegistration.ts` (379 lines, used by `src/server/services/taxReturnService.ts`) builds one return per tax registration in force for the period — Israeli VAT via `israelV",
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → DONE",
+    "2026-12-15 second pass: GitHub box set to [x] with evidence note"
+   ],
+   "correction_applied": "tick"
   },
   {
    "canonical_id": "GH1319-14",
@@ -4835,15 +4875,18 @@
    "original_requirement": "**Industry Vertical Blueprints as onboarding presets (Path B's onboarding story).** Instead of just `workspace.create`, define turnkey presets using your existing commands: `dimensionAxesInput` (create the axes), `dimensionNodeInput` (create the world/property/location values), tax profiles + facts attached to each node (stored on the workspace, composed at resolve time), `autoRules` (seed categor",
    "github_ticked": false,
    "github_partial": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "blueprint UI exists (BlueprintSettings.tsx, TemplateSelector.tsx, AICustomBlueprint.tsx)",
-   "remaining": "no evidence a blueprint creates axes + tax profiles + facts + rules (Real Estate example)",
-   "code_evidence": "src/components/platform/settings/BlueprintSettings.tsx @d92565003",
-   "test_evidence": "—",
+   "verdict": "OPEN",
+   "implementation": "—",
+   "remaining": "no blueprint creates axes, label values, tax profiles, facts or rules; only projectTemplates and the AI custom blueprint UI exist",
+   "code_evidence": "src/lib/projectTemplates.ts; src/components/platform/settings/BlueprintSettings.tsx",
+   "test_evidence": "grep: no dimension/tax-profile writes in blueprint code",
    "owner": "AI #3",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1319:Industry Vertical Blueprints as onboarding presets (Path B's onboarding story). Instead of just `workspace.create`, define turnkey presets using your existing commands: `dimensionAxesInput` (create the axes), `dimensionN"
+   "registry_key": "GitHub #1319:Industry Vertical Blueprints as onboarding presets (Path B's onboarding story). Instead of just `workspace.create`, define turnkey presets using your existing commands: `dimensionAxesInput` (create the axes), `dimensionN",
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → OPEN"
+   ]
   },
   {
    "canonical_id": "GH1319-16",
@@ -4851,17 +4894,22 @@
    "original_id": "box 16",
    "source": "GitHub #1319",
    "original_requirement": "**Per-workspace branding.** `brandingRoutes.ts` + `src/lib/brandingService.ts` exist (logo, colors, invoice footer). Make sure the seller can set branding per workspace or per customer — confirmed present, verify it covers invoice PDFs, email templates, and the customer portal.",
-   "github_ticked": false,
+   "github_ticked": true,
    "github_partial": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "branding service exists",
-   "remaining": "no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main (invoice PDF, email templates, portal)",
-   "code_evidence": "brandingRoutes.ts; src/lib/brandingService.ts @d92565003",
-   "test_evidence": "—",
+   "verdict": "DONE",
+   "implementation": "branding per workspace and per label/entity (BrandingProfilesSettings) reaches invoice PDFs (pdfService labelBranding), document emails (documentEmailService:25,166) and the customer portal page",
+   "remaining": "",
+   "code_evidence": "pdfService.ts; documentEmailService.ts:25,166; CustomerPortalPage.tsx; brandingService.ts",
+   "test_evidence": "tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyring-rotation, rule-graph, resolve-line-tax, custom-fields-settings)",
    "owner": "AI #3",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1319:Per-workspace branding. `brandingRoutes.ts` + `src/lib/brandingService.ts` exist (logo, colors, invoice footer). Make sure the seller can set branding per workspace or per customer — confirmed present, verify it covers i"
+   "registry_key": "GitHub #1319:Per-workspace branding. `brandingRoutes.ts` + `src/lib/brandingService.ts` exist (logo, colors, invoice footer). Make sure the seller can set branding per workspace or per customer — confirmed present, verify it covers i",
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → DONE",
+    "2026-12-15 second pass: GitHub box set to [x] with evidence note"
+   ],
+   "correction_applied": "tick"
   },
   {
    "canonical_id": "GH1319-17",
@@ -4961,15 +5009,18 @@
    "original_requirement": "**Custom fields on the right document types.** The extension manifest's `customFields` can add fields to transactions, invoices, etc. Verify the UI renders custom fields on the documents a reseller would want (invoices, bills, journal entries, customers, vendors). The vertical-accounting extension already does `leaseContractRef` on transactions and `performanceObligationCode` on invoices — use it ",
    "github_ticked": false,
    "github_partial": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "—",
-   "remaining": "no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main",
-   "code_evidence": "src/extensions/verticalAccounting @d92565003",
-   "test_evidence": "—",
+   "verdict": "PARTIAL",
+   "implementation": "custom fields can be defined (customFields.ts, CustomFieldsSettings with showOnSales/showOnExpenses)",
+   "remaining": "no invoice, bill, journal, customer or vendor screen renders them: only the settings page imports src/lib/customFields",
+   "code_evidence": "src/lib/customFields.ts; CustomFieldsSettings.tsx",
+   "test_evidence": "tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyring-rotation, rule-graph, resolve-line-tax, custom-fields-settings) (custom-fields-settings, record-notes-and-custom-fields lib)",
    "owner": "AI #3",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1319:Custom fields on the right document types. The extension manifest's `customFields` can add fields to transactions, invoices, etc. Verify the UI renders custom fields on the documents a reseller would want (invoices, bill"
+   "registry_key": "GitHub #1319:Custom fields on the right document types. The extension manifest's `customFields` can add fields to transactions, invoices, etc. Verify the UI renders custom fields on the documents a reseller would want (invoices, bill",
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → PARTIAL"
+   ]
   },
   {
    "canonical_id": "GH1319-23",
@@ -4979,15 +5030,18 @@
    "original_requirement": "**Custom dimensions = custom reporting axes (Path B's main lever).** `src/server/commands/dimensions.ts` lets a workspace define any number of axes (class, location, department, project, property, vehicle, contract, and custom ones) with roles `informational`/`attributed`/`self-balancing`. Self-balancing axes auto-generate clearing entries so every combination nets to zero. This is the primary cus",
    "github_ticked": false,
    "github_partial": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "dimension axes with roles exist",
-   "remaining": "no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main",
-   "code_evidence": "src/server/commands/dimensions.ts @d92565003",
-   "test_evidence": "—",
+   "verdict": "PARTIAL",
+   "implementation": "any number of axes with informational/attributed/self-balancing roles (dimensions.ts, LabelRoles UI, dim3 test)",
+   "remaining": "not documented as the first reseller customization with a worked example (no such doc)",
+   "code_evidence": "src/server/commands/dimensions.ts; LabelRoles.tsx",
+   "test_evidence": "tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyring-rotation, rule-graph, resolve-line-tax, custom-fields-settings)",
    "owner": "AI #3",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1319:Custom dimensions = custom reporting axes (Path B's main lever). `src/server/commands/dimensions.ts` lets a workspace define any number of axes (class, location, department, project, property, vehicle, contract, and cust"
+   "registry_key": "GitHub #1319:Custom dimensions = custom reporting axes (Path B's main lever). `src/server/commands/dimensions.ts` lets a workspace define any number of axes (class, location, department, project, property, vehicle, contract, and cust",
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → PARTIAL"
+   ]
   },
   {
    "canonical_id": "GH1319-24",
@@ -5179,17 +5233,22 @@
    "original_id": "box 34",
    "source": "GitHub #1319",
    "original_requirement": "**Encrypted storage is operational-safe.** Confirm `SecurityService` key rotation works without breaking existing encrypted fields (the L4 defect above). Finance buyers will ask.",
-   "github_ticked": false,
+   "github_ticked": true,
    "github_partial": false,
-   "verdict": "NEEDS VERIFICATION",
-   "implementation": "L4 fixed; docs/runbooks/key-rotation.md exists",
-   "remaining": "no test or run proving rotation keeps existing encrypted fields readable",
-   "code_evidence": "docs/runbooks/key-rotation.md @d92565003",
-   "test_evidence": "—",
+   "verdict": "DONE",
+   "implementation": "versioned keys: adopting FIELD_ENCRYPTION_KEY_V<N> stamps enc:vN: and keeps legacy blobs readable; fieldReencryption service; L4 exact key names (#1328)",
+   "remaining": "",
+   "code_evidence": "src/server/services/fieldReencryption.ts; encryptionKeyring.ts",
+   "test_evidence": "tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyring-rotation, rule-graph, resolve-line-tax, custom-fields-settings) (security-sec0-keyring-rotation)",
    "owner": "AI #1",
    "registry_status": "open",
    "correction": "",
-   "registry_key": "GitHub #1319:Encrypted storage is operational-safe. Confirm `SecurityService` key rotation works without breaking existing encrypted fields (the L4 defect above). Finance buyers will ask."
+   "registry_key": "GitHub #1319:Encrypted storage is operational-safe. Confirm `SecurityService` key rotation works without breaking existing encrypted fields (the L4 defect above). Finance buyers will ask.",
+   "history": [
+    "second pass 2026-12-15: NEEDS VERIFICATION → DONE",
+    "2026-12-15 second pass: GitHub box set to [x] with evidence note"
+   ],
+   "correction_applied": "tick"
   },
   {
    "canonical_id": "GH1319-35",
@@ -6696,7 +6755,7 @@
   },
   "FLO-12": {
    "verdict": "DONE",
-   "evidence": "batch route (#1225, a2fc96c3a) and unmocked browser-to-PG failure journey (a53257c3d #1352) — browser journey not re-run here"
+   "evidence": "batch route (#1225, a2fc96c3a) and unmocked browser-to-PG failure journey e2e/flo12-turn-browser-pg.spec.ts (a53257c3d #1352). Second pass: flo12-* node/PG tests 27/27 (bank-http, bank-match-batch, batch-steps, reminder-http, turn-idempotency). The Playwright journey could not be re-run here (no browser; the Playwright download host is unreachable from this sandbox) and the nightly that runs it is cancelled (#1373), so the browser half rests on #1352's CI"
   },
   "B-5": {
    "verdict": "DONE",
@@ -7263,6 +7322,26 @@
    "item": "GH1329-2 / BU1 / QT1",
    "result": "confirmed",
    "evidence": "security-pr029-batch-lineage-postgres now run with PG: 27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create-marker)"
+  },
+  {
+   "item": "GH1319 NEEDS VERIFICATION (9,10,11,12,13,15,16,22,23,34) and GH1335 A5/C7/E14",
+   "result": "settled: 7 DONE (1319-9,10,12,13,16,34; 1335-A5), 5 PARTIAL (1319-11,22,23; 1335-C7,E14), 1 OPEN (1319-15)",
+   "evidence": "tnv 57/57 and t1335nv 28/28 with PG; code reads cited per row; the 7 DONE boxes ticked on GitHub with evidence notes (re-read, no key changes)"
+  },
+  {
+   "item": "GH1329 MA5 / MA15",
+   "result": "OPEN confirmed by probe",
+   "evidence": "MA5: an unbalanced entry is refused with isGhost:false (\"Double-entry violation… got 99999\") but accepted with isGhost \"true\"/\"yes\"/\"1\" (trigger 20261130010000:77 ::boolean). MA15: merchantKey gives \"paypal\" for both PAYPAL *ACME STORE and PAYPAL *NETFLIX (same for Zelle, Venmo)"
+  },
+  {
+   "item": "#1207 FLO-12",
+   "result": "DONE kept; browser half not re-run",
+   "evidence": "flo12-* 27/27 with PG; Playwright browser unavailable in sandbox"
+  },
+  {
+   "item": "PR #1375 CI",
+   "result": "fixed",
+   "evidence": "\"Test source and CI utilities\" failed on scripts/open-registry.test.mjs: (1) status \"done\" overrides on 12 GitHub boxes not ticked in the stale cache (repo rule: done must come from a tick); (2) duplicateOf without a line number. The overrides now carry owner/evidence only (all 12 boxes are ticked on GitHub, so the next cache refresh marks them done, blocked by #1374), and duplicate targets name the box number. 36/36 and the step 180/180 locally"
   }
  ],
  "disagreements_with_earlier_reports": {
@@ -7290,8 +7369,8 @@
    {
     "id": "GH1335 A5",
     "truth_audit": "PARTIAL",
-    "this_ledger": "NEEDS VERIFICATION",
-    "reason": "see ledger row evidence"
+    "this_ledger": "DONE",
+    "reason": "see ledger row evidence — second pass: the sample company shows a status bar \"Sample company — sign up to keep your own\" (LedgerBackupReminder.tsx:28-29, compact-notices test); platformGrants are durable and audited (acc7, qt1 contract)"
    },
    {
     "id": "GH1335 A6",
@@ -7332,8 +7411,8 @@
    {
     "id": "GH1335 C7",
     "truth_audit": "PARTIAL",
-    "this_ledger": "NEEDS VERIFICATION",
-    "reason": "see ledger row evidence"
+    "this_ledger": "PARTIAL (agrees after second pass)",
+    "reason": "see ledger row evidence — second pass: E15 removed the dormant per-user limits; qt1-entitlement-contract pins one contract and the authz inventory ratchet flags new writers, but the legacy give-access plan-override path still overlaps (same gap as B6)"
    },
    {
     "id": "GH1335 D2",
@@ -7362,8 +7441,8 @@
    {
     "id": "GH1335 E14",
     "truth_audit": "OPEN",
-    "this_ledger": "NEEDS VERIFICATION",
-    "reason": "see ledger row evidence"
+    "this_ledger": "PARTIAL",
+    "reason": "see ledger row evidence — second pass: B1/B2 give filters, truthful counts, drill-down with provenance and drift (tests pass); source timestamps and explicit unknowns on summaries are not shown; no admin export exists"
    },
    {
     "id": "GH1335 E15",
@@ -7385,10 +7464,12 @@
   "Live (read-only): Supabase list_migrations + schema probe on project sbxxbbscuwmlkvcvkbxi",
   "#1366 merged — its 12 test files on 93dc279c7: 134/134; TruthEngine probes; currency:scan unchanged 838",
   "BU1/QT1 — security-pr029-batch-lineage-postgres, qt1-monthly-api-quota(+pg), qt1-journal-create-marker: 27/27 (PG)",
-  "TOTAL: 1,089 tests run, 1,089 pass, 0 fail, 0 skipped (PG tests ran against embedded Postgres 17)"
+  "NEEDS VERIFICATION pass — tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyring-rotation, rule-graph, resolve-line-tax, custom-fields-settings); t1335nv: 28/28 (b1-directory-landing, b2-directory-detail, compact-notices, qt1-entitlement-contract, authz-inventory)",
+  "flo12-*: 27/27 with PG; #1329 MA5 PG probe and MA15 probe (both reproduce); scripts/open-registry.test.mjs 36/36 after the override fix; CI \"Test source and CI utilities\" step 180/180 locally",
+  "TOTAL: 1,201 tests run, 1,201 pass, 0 fail, 0 skipped (PG tests ran against embedded Postgres 17); plus 2 probes and the 180 CI-utility tests"
  ],
  "github_actions": {
-  "checkbox_edits": "26 boxes edited at 2026-12-15T17:00Z on #1335, #1067, #150, #1329, #1325, #1319, #1081: 14 set [x], 12 set [~], each with an evidence note; verified by re-reading the bodies (box counts unchanged, no registry key changed)",
+  "checkbox_edits": "33 boxes edited on 15 Dec (26 at 17:00Z on #1335, #1067, #150, #1329, #1325, #1319, #1081, then 7 in the second pass on #1335 and #1319): 21 set [x], 12 set [~], each with an evidence note; verified by re-reading the bodies (box counts unchanged, no registry key changed)",
   "issues_created": {
    "#1371": "hosted DB missing the 4 turnExecutions migrations (NF-HOSTED-TURNEXEC)",
    "#1372": "#1316 follow-up: 13 untracked findings (NF-1316-CLOSED-OPEN)",
@@ -7398,6 +7479,6 @@
   "comments": {
    "#1316": "item-by-item status, pointer to #1372"
   },
-  "pull_request": "#1375 (registry parser fix, overrides, this ledger)"
+  "pull_request": "#1375 (registry parser fix, overrides, this ledger) Overrides never set status \"done\" on a GitHub box: done comes from the GitHub tick via the cache (repo honesty test). The 12 DONE boxes ticked on GitHub show as done after the next cache refresh (#1374)."
  }
 }

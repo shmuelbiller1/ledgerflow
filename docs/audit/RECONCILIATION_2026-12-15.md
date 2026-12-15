@@ -12,39 +12,38 @@
 
 | Verdict | Boxes |
 |---|---|
-| DONE | 137 |
-| PARTIAL | 37 |
+| DONE | 144 |
+| PARTIAL | 42 |
 | IN PROGRESS | 20 |
-| OPEN | 147 |
-| NEEDS VERIFICATION | 13 |
+| OPEN | 148 |
 | NEEDS OWNER | 5 |
 | DUPLICATE | 2 |
 | OBSOLETE | 2 |
 | **Total** | **363** |
 
-| Issue | Boxes | Ticked on GitHub | DONE | PARTIAL | IN PROGRESS | OPEN | NEEDS VERIFICATION | NEEDS OWNER | DUPLICATE | OBSOLETE |
-|---|---|---|---|---|---|---|---|---|---|---|
-| #1335 | 42 | 14 | 14 | 10 | 1 | 11 | 3 | 3 |  |  |
-| #1333 | 43 | 5 | 5 | 6 |  | 32 |  |  |  |  |
-| #1332 | 10 | 0 |  |  |  | 10 |  |  |  |  |
-| #1329 | 28 | 2 | 2 |  |  | 26 |  |  |  |  |
-| #1325 | 45 | 7 | 7 | 1 |  | 32 |  | 1 | 2 | 2 |
-| #1324 | 11 | 1 | 1 |  |  | 10 |  |  |  |  |
-| #1322 | 21 | 5 | 5 |  | 8 | 8 |  |  |  |  |
-| #1321 | 13 | 2 | 2 |  | 7 | 4 |  |  |  |  |
-| #1319 | 38 | 15 | 15 | 4 |  | 8 | 10 | 1 |  |  |
-| #1317 | 7 | 0 |  |  | 4 | 3 |  |  |  |  |
-| #1081 | 71 | 67 | 67 | 3 |  | 1 |  |  |  |  |
-| #1067 | 26 | 16 | 16 | 10 |  |  |  |  |  |  |
-| #150 | 8 | 3 | 3 | 3 |  | 2 |  |  |  |  |
+| Issue | Boxes | Ticked on GitHub | DONE | PARTIAL | IN PROGRESS | OPEN | NEEDS OWNER | DUPLICATE | OBSOLETE |
+|---|---|---|---|---|---|---|---|---|---|
+| #1335 | 42 | 15 | 15 | 12 | 1 | 11 | 3 |  |  |
+| #1333 | 43 | 5 | 5 | 6 |  | 32 |  |  |  |
+| #1332 | 10 | 0 |  |  |  | 10 |  |  |  |
+| #1329 | 28 | 2 | 2 |  |  | 26 |  |  |  |
+| #1325 | 45 | 7 | 7 | 1 |  | 32 | 1 | 2 | 2 |
+| #1324 | 11 | 1 | 1 |  |  | 10 |  |  |  |
+| #1322 | 21 | 5 | 5 |  | 8 | 8 |  |  |  |
+| #1321 | 13 | 2 | 2 |  | 7 | 4 |  |  |  |
+| #1319 | 38 | 21 | 21 | 7 |  | 9 | 1 |  |  |
+| #1317 | 7 | 0 |  |  | 4 | 3 |  |  |  |
+| #1081 | 71 | 67 | 67 | 3 |  | 1 |  |  |  |
+| #1067 | 26 | 16 | 16 | 10 |  |  |  |  |  |
+| #150 | 8 | 3 | 3 | 3 |  | 2 |  |  |  |
 
 ## Checkbox corrections (applied on GitHub)
 
-26 boxes edited at 2026-12-15T17:00Z on #1335, #1067, #150, #1329, #1325, #1319, #1081: 14 set [x], 12 set [~], each with an evidence note; verified by re-reading the bodies (box counts unchanged, no registry key changed).
+33 boxes edited on 15 Dec (26 at 17:00Z on #1335, #1067, #150, #1329, #1325, #1319, #1081, then 7 in the second pass on #1335 and #1319): 21 set [x], 12 set [~], each with an evidence note; verified by re-reading the bodies (box counts unchanged, no registry key changed).
 
 **[x] → [~] (partial, gaps named) (12):** GH1335-11 (B4), GH1335-13 (B6), GH1335-41 (E15), GH1067-1 (box 1), GH1067-8 (box 8), GH1067-17 (box 17), GH1067-19 (box 19), GH1067-24 (box 24), GH1319-33 (box 33), GH1081-65 (box 65), GH1081-68 (box 68), GH1081-70 (CUR-1)
 
-**[ ] → [x] (14):** GH1335-3 (A3), GH1335-23 (D2), GH1067-23 (box 23), GH150-1 (AF-001), GH1329-13 (box 13), GH1325-4 (box 4), GH1325-7 (box 7), GH1325-24 (box 24), GH1325-26 (box 26), GH1325-30 (box 30), GH1325-34 (box 34), GH1081-14 (box 14), GH150-3 (AF-003), GH150-5 (AF-005)
+**[ ] → [x] (21):** GH1335-3 (A3), GH1335-5 (A5), GH1335-23 (D2), GH1067-23 (box 23), GH150-1 (AF-001), GH1329-13 (box 13), GH1325-4 (box 4), GH1325-7 (box 7), GH1325-24 (box 24), GH1325-26 (box 26), GH1325-30 (box 30), GH1325-34 (box 34), GH1319-9 (box 9), GH1319-10 (box 10), GH1319-12 (box 12), GH1319-13 (box 13), GH1319-16 (box 16), GH1319-34 (box 34), GH1081-14 (box 14), GH150-3 (AF-003), GH150-5 (AF-005)
 
 **Issues filed:** #1371 hosted DB missing the 4 turnExecutions migrations (NF-HOSTED-TURNEXEC); #1372 #1316 follow-up: 13 untracked findings (NF-1316-CLOSED-OPEN); #1373 S-19 backup verification failing + nightly cancelled (NF-S19, NF-NIGHTLY); #1374 OPEN.md refresh workflow failing (NF-OPENMD-REFRESH).
 
@@ -52,7 +51,7 @@
 
 **#1316:** 17 unfixed items. G6→GH1325-5, G1→#1372, G3→#1372, G2→GH1325-40, G4→#1372, G5→#1372, K1→#1372, K2→GH1325-21, K3→#1372, H1→GH1325-1, H2→#1372, M1→#1372, M3→#1372, L1→#1372, L3→#1372, L6→#1372, N1→#1372.
 
-**Registry:** `docs/open-registry-overrides.json` gains 41 entries and corrects 7, covering IN PROGRESS, NEEDS OWNER, NEEDS VERIFICATION, DUPLICATE and OBSOLETE rows plus the stale #1333 P0 overrides. `scripts/open-registry.mjs` now keeps `[~]`/`[X]` boxes. `docs/OPEN.md` is not hand-edited; the refresh workflow regenerates it once #1374 is fixed.
+**Registry:** `docs/open-registry-overrides.json` gains 35 entries and corrects 7, covering IN PROGRESS, NEEDS OWNER, DUPLICATE and OBSOLETE rows, owner/evidence for DONE boxes (status comes from the GitHub tick, never an override), plus the stale #1333 P0 overrides. `scripts/open-registry.mjs` now keeps `[~]`/`[X]` boxes. `docs/OPEN.md` is not hand-edited; the refresh workflow regenerates it once #1374 is fixed.
 
 ## New findings
 
@@ -74,11 +73,11 @@
 
 ## Registry disagreements
 
-51 boxes where the `docs/OPEN.md` status and the verdict disagree (rows the registry merged as `duplicate` are excluded). Most come from the stale GitHub cache (see the OPEN.md refresh finding); the checkbox edits and overrides in this reconciliation fix them at the source.
+58 boxes where the `docs/OPEN.md` status and the verdict disagree (rows the registry merged as `duplicate` are excluded). Most come from the stale GitHub cache (see the OPEN.md refresh finding); the checkbox edits and overrides in this reconciliation fix them at the source.
 
 | Verdict | Registry status | Boxes |
 |---|---|---|
-| DONE | open | 38 |
+| DONE | open | 45 |
 | PARTIAL | done | 8 |
 | DONE | in-progress | 5 |
 
@@ -93,19 +92,19 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 | GH1335 A2 | PARTIAL | DONE | resolver + separate concepts exist on main (#1339); see box evidence |
 | GH1335 A3 | PARTIAL | DONE | plans.ts + resolveEffectiveEntitlement are the single path (#1339) |
 | GH1335 A4 | PARTIAL | NEEDS OWNER | see ledger row evidence |
-| GH1335 A5 | PARTIAL | NEEDS VERIFICATION | see ledger row evidence |
+| GH1335 A5 | PARTIAL | DONE | see ledger row evidence — second pass: the sample company shows a status bar "Sample company — sign up to keep your own" (LedgerBackupReminder.tsx:28-29, compact-notices test); platformGrants are durable and audited (ac… |
 | GH1335 A6 | PARTIAL | NEEDS OWNER | see ledger row evidence |
 | GH1335 A7 | PARTIAL | NEEDS OWNER | see ledger row evidence |
 | GH1335 B4 | DONE | PARTIAL | ticked but customer screens still read raw plan (pass-1 re-check) |
 | GH1335 B5 | OPEN | PARTIAL | see ledger row evidence |
 | GH1335 B6 | DONE | PARTIAL | ticked but gaps remain (pass-1 re-check) |
 | GH1335 B7 | OPEN | IN PROGRESS | PR #1369 opened after TRUTH_AUDIT |
-| GH1335 C7 | PARTIAL | NEEDS VERIFICATION | see ledger row evidence |
+| GH1335 C7 | PARTIAL | PARTIAL (agrees after second pass) | see ledger row evidence — second pass: E15 removed the dormant per-user limits; qt1-entitlement-contract pins one contract and the authz inventory ratchet flags new writers, but the legacy give-access plan-override path… |
 | GH1335 D2 | OPEN | DONE | verification evidence present on main (pass 1) |
 | GH1335 E3 | PARTIAL | DONE | implemented on main (pass 1) |
 | GH1335 E5 | PARTIAL | DONE | implemented on main (pass 1) |
 | GH1335 E12 | OPEN | PARTIAL | see ledger row evidence |
-| GH1335 E14 | OPEN | NEEDS VERIFICATION | see ledger row evidence |
+| GH1335 E14 | OPEN | PARTIAL | see ledger row evidence — second pass: B1/B2 give filters, truthful counts, drill-down with provenance and drift (tests pass); source timestamps and explicit unknowns on summaries are not shown; no admin export exists |
 | GH1335 E15 | DONE | PARTIAL | ticked but gaps remain (pass-1 re-check) |
 
 ## Issues without checklists
@@ -124,7 +123,7 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 |---|---|---|
 | G-17 | **DONE** | vendor portal upload/staging/inbox accept-reject landed (#1281, #1282 7261b1230); defects F4/N1 tracked in #1317 |
 | FLO-11 | **DONE** | customer/vendor/other record links with found/not-found/foreign/cache tests: flo11-answer-record-links, flo11-other-record-links, flo11-read-collection-inventory (85/85 with the privacy tests) |
-| FLO-12 | **DONE** | batch route (#1225, a2fc96c3a) and unmocked browser-to-PG failure journey (a53257c3d #1352) — browser journey not re-run here |
+| FLO-12 | **DONE** | batch route (#1225, a2fc96c3a) and unmocked browser-to-PG failure journey e2e/flo12-turn-browser-pg.spec.ts (a53257c3d #1352). Second pass: flo12-* node/PG tests 27/27 (bank-http, bank-match-batch, batch-steps, reminder-http, turn-idempotency). The Playwright journey could not be re-run here (no br… |
 | B-5 | **DONE** | #1220 server source/importBatchId; BankLineDetails.tsx shows "reported by the import, not verified" and "source not recorded"; b5-bank-line-details-csv + bank-line-details pass |
 | B-6 | **DONE** | receiptBillLinkage.ts (e00d76d83, #1288); b6-receipt-bill-linkage passes; its known money defects are #1321/#1322 boxes, audited there |
 
@@ -138,7 +137,7 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 | 2 A2 | — | [x] | **DONE** | 7 concepts and precedence |  | src/lib/entitlements.ts:1-50; docs/ADMIN_ACCESS_MODEL.md §A2 @66e1ed684 | acc7-platform-grant-lifecycle, acc6-admin-directory, b3-grant-management-panel, b5-workspace-detail-defaults, e15-misle… |  |
 | 3 A3 | OPEN-561 | [x] | **DONE** | plans.ts reused; resolveEffectiveEntitlement is the one resolver behind entitlementGate, planCapacity and the admin directory; precedence, expiry, multiple grants, legacy mirror documented | the customer billing status route does not use it — tracked at B7 | src/lib/entitlements.ts:215; src/server/entitlementGate.ts; src/server/middleware/planCapacity.ts @66e1ed684 | acc7-platform-grant-lifecycle, acc6-admin-directory, b3-grant-management-panel, b5-workspace-detail-defaults, e15-misle… |  |
 | 4 A4 | OPEN-562 | [ ] | **NEEDS OWNER** | scope all_owned_workspaces / selected_workspaces; all_owned also covers workspaces owned later (coversFutureWorkspaces); ownership re-validated in the grant transaction | owner to confirm the future-owned rule (docs/FOR_YOU.md 15 Dec TRUTH_AUDIT, #1335 A4) | platformGrantService.ts:261,390; acc7 "re-validates ownership" @66e1ed684 | acc7-platform-grant-lifecycle, acc6-admin-directory, b3-grant-management-panel, b5-workspace-detail-defaults, e15-misle… | Owner |
-| 5 A5 | OPEN-563 | [ ] | **NEEDS VERIFICATION** | durable platformGrants with actor, reason, scope, dates, status, revocation history; tester never implies admin | not verified: "show sandbox/sample environment vs ordinary live account clearly" | src/lib/entitlements.ts; platformGrantService.ts @66e1ed684 | acc7-platform-grant-lifecycle, acc6-admin-directory, b3-grant-management-panel, b5-workspace-detail-defaults, e15-misle… | AI #1 |
+| 5 A5 | OPEN-563 | [x] | **DONE** | durable audited platformGrants (actor, reason, scope, dates, status, revocation history); tester never implies admin; the sample company shows a status bar "Sample company — sign up to keep your own" |  | LedgerBackupReminder.tsx:28-29; entitlements.ts | t1335nv: 28/28 (b1-directory-landing, b2-directory-detail, compact-notices, qt1-entitlement-contract, authz-inventory) | AI #1 |
 | 6 A6 | OPEN-564 | [ ] | **NEEDS OWNER** | gates inventoried in docs/ADMIN_ACCESS_MODEL.md §4 | which gates each grant waives awaits the owner (docs/FOR_YOU.md 15 Dec, #1335 A6) | docs/ADMIN_ACCESS_MODEL.md:124-133 @66e1ed684 |  | Owner |
 | 7 A7 | OPEN-565 | [ ] | **NEEDS OWNER** | Stripe facts never overwritten by a grant; revocation restores the current Stripe plan | four commercial decisions listed in docs/ADMIN_ACCESS_MODEL.md "Open owner decisions" and docs/FOR_YOU.md (A7/C3) | acc7: "revocation restores the CURRENT Stripe plan" @66e1ed684 | acc7-platform-grant-lifecycle, acc6-admin-directory, b3-grant-management-panel, b5-workspace-detail-defaults, e15-misle… | Owner |
 | 8 B1 | OPEN-566 | [x] | **DONE** | directory and user detail (adminDirectoryService.ts, adminDirectoryRoutes.ts) |  | src/server/services/adminDirectoryService.ts @66e1ed684 | acc7-platform-grant-lifecycle, acc6-admin-directory, b3-grant-management-panel, b5-workspace-detail-defaults, e15-misle… |  |
@@ -154,7 +153,7 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 | 18 C4 | OPEN-576 | [ ] | **PARTIAL** | restore/import strips plan, roles, bypassBilling, credits and grant-provenance fields | no recorded authorization/RLS review of grant, list, support, API-key and Flo access | src/server/services/workspaceRestoreService.ts:150-158 @66e1ed684 | subscription-lifecycle: "a restored backup cannot rewrite the Stripe-sourced plan facts" | AI #1 |
 | 19 C5 | OPEN-577 | [x] | **DONE** | strict audit inside the mutating transaction; operation IDs; partial outcomes reported | B5's audit "before" defect is tracked at B5 | writeAuditLogStrict usages; ADMIN_ACCESS_MODEL §5 @66e1ed684 | acc7-platform-grant-lifecycle, acc6-admin-directory, b3-grant-management-panel, b5-workspace-detail-defaults, e15-misle… |  |
 | 20 C6 | OPEN-578 | [ ] | **OPEN** | resolver reports mirror/grant discrepancies; legacy bypass preserved | no read-only migration discrepancy report or dry-run for legacy bypassBilling, plan aliases and overrides; no rollback plan | entitlements.ts discrepancies; docs/ADMIN_ACCESS_MODEL.md owner decision 3 @66e1ed684 |  | AI #1 |
-| 21 C7 | OPEN-579 | [ ] | **NEEDS VERIFICATION** | E15 removed the dormant per-user limits | no guard test against new unapproved entitlement writers found | e15-misleading-limit-controls @66e1ed684 | e15 | AI #1 |
+| 21 C7 | OPEN-579 | [ ] | **PARTIAL** | E15 removed the dormant per-user limits; qt1-entitlement-contract pins one entitlement contract (TS = SQL mirror); the authz inventory ratchet flags new routes/commands | the overlapping legacy /api/v1/admin/give-access plan-override path still exists (same gap as B6) | qt1-entitlement-contract.test.ts; authz-inventory.test.ts; giveAccessRoutes.ts | t1335nv: 28/28 (b1-directory-landing, b2-directory-detail, compact-notices, qt1-entitlement-contract, authz-inventory) | AI #1 |
 | 22 D1 | OPEN-580 | [ ] | **PARTIAL** | real-DB tests: qt1-entitlement-contract-pg, subscription-lifecycle; grant lifecycle cases in acc7 | no matrix over the HTTP API covering before/after new workspace creation × scope × member/owner × unauthorized/cross-tenant | src/tests/qt1-entitlement-contract-pg.test.ts @66e1ed684 | acc7-platform-grant-lifecycle, acc6-admin-directory, b3-grant-management-panel, b5-workspace-detail-defaults, e15-misle… | AI #1 |
 | 23 D2 | OPEN-581 | [x] | **DONE** | Stripe fixtures; out-of-order cancel; replayed invoice events; revoke with a live subscription restores the current Stripe plan; charge path separate from access |  | subscription-lifecycle.test.ts:74,119,180; acc7:251,654 @66e1ed684 | subscription-lifecycle 15/15 (PG); acc7 |  |
 | 24 D3 | OPEN-582 | [ ] | **OPEN** | — | no browser journey for find tester → grant → verify → revoke (e2e has none) | e2e/ @66e1ed684 | none | AI #1 |
@@ -173,7 +172,7 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 | 37 E11 | OPEN-595 | [ ] | **OPEN** | — | no admin billing operations view (amounts, invoices, renewal from Stripe records) |  |  | AI #1 |
 | 38 E12 | OPEN-596 | [ ] | **PARTIAL** | self-service account archive and deletion exist (FLO-5 b49a6c7c9; accountDeletionService) | no reviewed admin-assisted request flow with identity verification and status history |  |  | AI #1 |
 | 39 E13 | OPEN-597 | [ ] | **OPEN** | — | no support notes/tags |  |  | AI #1 |
-| 40 E14 | OPEN-598 | [ ] | **NEEDS VERIFICATION** | SystemCommandCenter exists | drill-down, source timestamps and absence of mock metrics not verified | src/components/platform/SystemCommandCenter.tsx @66e1ed684 |  | AI #1 |
+| 40 E14 | OPEN-598 | [ ] | **PARTIAL** | directory with server-side filters, search, truthful counts and orphans (B1); drill-down to detail with effective access, provenance and drift (B2); no mock metrics found | source timestamps and explicit unknowns on the summaries are not shown by any test; no admin export (nothing to redact) | SystemCommandCenter.tsx:478; adminDirectoryRoutes.ts | t1335nv: 28/28 (b1-directory-landing, b2-directory-detail, compact-notices, qt1-entitlement-contract, authz-inventory) | AI #1 |
 | 41 E15 | OPEN-599 | [~] | **PARTIAL** | numeric presets replaced by explicit grant/limit/suspension operations; dormant per-user limits traced (E15) | "confirmed before/after effective results" not shown before a grant is applied (same gap as B3) | e15-misleading-limit-controls @66e1ed684 | e15 | AI #1 |
 | 42 E16 | OPEN-600 | [ ] | **OPEN** | — | independent security/privacy review not recorded |  |  | AI #1 |
 
@@ -255,7 +254,7 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 | 9 box 9 | OPEN-147 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | paymentService.ts; paymentVoidService.ts @d92565003 | code unchanged | AI #1 |
 | 10 box 10 | OPEN-148 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix (#1358 RC2 hunk is cross-request matching, not entry status) | reconciliationWriteService.ts; closeChecklist.ts @d92565003 | code unchanged | AI #1 |
 | 11 box 11 | OPEN-149 | [ ] | **OPEN** | — | ledgerBatchUpdate still treats any lines key as touching amounts and refuses lines on document entries; entryActions sends dimensions + full lines | ledgerBatchUpdate.ts:153-166; entryActions.ts @d92565003 | code read | AI #6 |
-| 12 box 12 | OPEN-150 | [ ] | **OPEN** | — | merchantKey takes the first non-noise word; NOISE has no paypal/zelle/venmo/transfer; rule has no sign (file unchanged since 2026-11-12) | src/lib/ruleFromDecision.ts:9-27 @d92565003 | code read | AI #6 |
+| 12 box 12 | OPEN-150 | [ ] | **OPEN** | — | merchantKey takes the first non-noise word; NOISE has no paypal/zelle/venmo/transfer; rule has no sign (file unchanged since 2026-11-12) | src/lib/ruleFromDecision.ts:9-27 @d92565003 | probe: merchantKey() returns "paypal" for both "PAYPAL *ACME STORE" and "PAYPAL *NETFLIX", "zelle" for both Zelle payee… | AI #6 |
 | 13 box 13 | OPEN-151 | [x] | **DONE** | the P&L sheet now writes a Cost of sales section (#1349 63164708a); ProfitAndLossView passes data incl. cogs | no dedicated export test for COGS (agent7 export test covers JPY/KWD only) | src/lib/plExport.ts:66-71; ProfitAndLossView.tsx:403 @d92565003 | code read |  |
 | 14 box 14 | OPEN-152 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | yearEndArchive.ts @d92565003 | code unchanged | AI #4 |
 | 15 box 15 | OPEN-153 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | selfBalancingDimensions.ts @d92565003 | code unchanged | AI #4 |
@@ -265,7 +264,7 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 | 19 box 19 | OPEN-439 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | documentPostService.ts:100-112 @d92565003 | code unchanged | AI #1 |
 | 20 box 20 | OPEN-440 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | documentPostService.ts (assertClaimDecision) @d92565003 | code unchanged | AI #1 |
 | 21 box 21 | OPEN-441 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | taxReturnService.ts:206 @d92565003 | code unchanged | AI #3 |
-| 22 box 22 | OPEN-442 | [ ] | **OPEN** | — | trigger not redefined after 20261202120000; no jsonb_typeof boolean check | supabase/migrations (lf_enforce_balanced_ledger) @d92565003 | code read | AI #1 |
+| 22 box 22 | OPEN-442 | [ ] | **OPEN** | — | trigger not redefined after 20261202120000; no jsonb_typeof boolean check | supabase/migrations (lf_enforce_balanced_ledger) @d92565003 | PG probe on embedded Postgres 17 (all migrations): an unbalanced entry (+100000/−1 amountCents) is REFUSED "Double-entr… | AI #1 |
 | 23 box 23 | OPEN-443 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | PaymentRunDialog.tsx; paymentVolumeFee.ts @d92565003 | code unchanged | AI #4 |
 | 24 box 24 | OPEN-444 | [ ] | **OPEN** | — | cited files unchanged since the repro (git log --since 2026-12-10T18:39 empty) and no open PR touches the fix | practiceService.ts:37-56 @d92565003 | code unchanged | AI #5 |
 | 25 box 25 | OPEN-445 | [ ] | **OPEN** | — | draftKey is prefix:workspaceId:form:documentId — no uid | src/hooks/useFormDraft.tsx:13 @d92565003 | code read | AI #6 |
@@ -395,21 +394,21 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 | 6 box 6 | OPEN-519 | [ ] | **OPEN** | — | consolidation still uses only caller-passed exchangeRates; no freeFxRates fetch/quarantine | docs/MULTI_ENTITY_INTERCOMPANY.md:69-74 @d92565003 | grep | AI #4 |
 | 7 box 7 | OPEN-520 | [x] | **DONE** | documented in docs/MULTI_ENTITY_INTERCOMPANY.md with guard test (#1330) |  | docs/MULTI_ENTITY_INTERCOMPANY.md @d92565003 | journal-intercompany-command (not re-run) | AI #3 |
 | 8 box 8 | OPEN-521 | [ ] | **PARTIAL** | Entity profiles settings page (legal name, tax IDs, address, logo) per books and per label value, registered in registry.tsx:642 | no parent-company / group relation field; 15-entity manageability not shown | src/lib/entityProfiles.ts:43-60; EntityProfileSettings.tsx @d92565003 | code read | AI #3 |
-| 9 box 9 | OPEN-522 | [ ] | **NEEDS VERIFICATION** | self-balancing label role exists (SetupWizard.tsx:64, LabelBalanceSheetReportView.tsx:120) | no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main | SetupWizard.tsx:64 @d92565003 | — | AI #3 |
-| 10 box 10 | OPEN-523 | [ ] | **NEEDS VERIFICATION** | generateConsolidatedSummary is used by Consolidation.tsx | no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main (per-world statement + eliminated total on screen) | src/components/finance/Consolidation.tsx; src/lib/intercompanyElimination.ts @d92565003 | — | AI #3 |
-| 11 box 11 | OPEN-524 | [ ] | **NEEDS VERIFICATION** | — | no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main; steps not documented | resolveLineTax @d92565003 | — | AI #3 |
-| 12 box 12 | OPEN-525 | [ ] | **NEEDS VERIFICATION** | — | no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main | composeFacts @d92565003 | — | AI #3 |
-| 13 box 13 | OPEN-526 | [ ] | **NEEDS VERIFICATION** | — | no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main (3 world values → 3 returns) | returnsByRegistration.ts @d92565003 | — | AI #3 |
+| 9 box 9 | OPEN-522 | [x] | **DONE** | (a) labels/world values are created in Settings and shown on entries; (b) TaxProfilesSettings attaches a tax profile per label value; (c) LabelRoles.tsx sets informational/attributed/self-balancing per label (owners/acc… |  | src/components/platform/settings/LabelRoles.tsx:1-30; TaxProfilesSettings.tsx | tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, brandi… | AI #3 |
+| 10 box 10 | OPEN-523 | [x] | **DONE** | Consolidation screen (registry 'consolidation') lists each company's statement (summary.worldStatements) and the 'Intercompany Eliminations' total, plus the Due From/Due To matched pairs | no dedicated render test (only action-buttons) | src/components/finance/Consolidation.tsx:26,59,91,104-108,145; src/config/registry.tsx:105,727 | code read | AI #3 |
+| 11 box 11 | OPEN-524 | [ ] | **PARTIAL** | works: a world value's saved profile (place + sales-tax registration) becomes the seller; resolve-line-tax.test resolves a Texas seller from label world:tx | "document the steps" not done — only one line in EXTENDING_TAX_BANKS_INTEGRATIONS.md:27 | src/lib/tax/profile.ts resolveSellerProfile; resolveLineTax.ts | tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, brandi… | AI #3 |
+| 12 box 12 | OPEN-525 | [x] | **DONE** | composeFacts composes facts from every dimension with inheritance and conflict handling; productTaxabilityPack conditions on productCategory |  | src/lib/rules/packs/productTaxabilityPack.ts:44; rule-graph.test.ts:44-96 | tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, brandi… | AI #3 |
+| 13 box 13 | OPEN-526 | [x] | **DONE** | buildReturnsByRegistration computes one return per registration in force (IL VAT + US sales tax), keeps line-level seller labels, multi-registration summary | separate-3-world-values fixture not present (2 registrations tested) | src/lib/tax/returnsByRegistration.ts | tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, brandi… | AI #3 |
 | 14 box 14 | OPEN-527 | [ ] | **OPEN** | — | no world-elimination command and no doc explaining why self-balancing closes the gap | grep: none @d92565003 | — | AI #3 |
-| 15 box 15 | OPEN-528 | [ ] | **NEEDS VERIFICATION** | blueprint UI exists (BlueprintSettings.tsx, TemplateSelector.tsx, AICustomBlueprint.tsx) | no evidence a blueprint creates axes + tax profiles + facts + rules (Real Estate example) | src/components/platform/settings/BlueprintSettings.tsx @d92565003 | — | AI #3 |
-| 16 box 16 | OPEN-529 | [ ] | **NEEDS VERIFICATION** | branding service exists | no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main (invoice PDF, email templates, portal) | brandingRoutes.ts; src/lib/brandingService.ts @d92565003 | — | AI #3 |
+| 15 box 15 | OPEN-528 | [ ] | **OPEN** | — | no blueprint creates axes, label values, tax profiles, facts or rules; only projectTemplates and the AI custom blueprint UI exist | src/lib/projectTemplates.ts; src/components/platform/settings/BlueprintSettings.tsx | grep: no dimension/tax-profile writes in blueprint code | AI #3 |
+| 16 box 16 | OPEN-529 | [x] | **DONE** | branding per workspace and per label/entity (BrandingProfilesSettings) reaches invoice PDFs (pdfService labelBranding), document emails (documentEmailService:25,166) and the customer portal page |  | pdfService.ts; documentEmailService.ts:25,166; CustomerPortalPage.tsx; brandingService.ts | tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, brandi… | AI #3 |
 | 17 box 17 | OPEN-530 | [ ] | **OPEN** | — | customerPortalRoutes has no world/dimension filter; a world-A customer is not restricted from world-B invoices by label | src/server/routes/customerPortalRoutes.ts (no world/dimension reference) @d92565003 | grep | AI #1 |
 | 18 box 18 | OPEN-531 | [ ] | **NEEDS OWNER** | — | owner must choose the reseller metering unit before anything is built | billingRoutes.ts (platform billing only) @d92565003 | — | Owner |
 | 19 box 19 | OPEN-532 | [ ] | **OPEN** | — | no server code imports onboardingEmails; tracked by #1223 (OPEN) | src/lib/onboardingEmails.ts @d92565003 | grep src/server: none | AI #5 |
 | 20 box 20 | OPEN-533 | [ ] | **PARTIAL** | workspace.create, workspace.dimensionnode and workspace.dimensionaxes declare apiKeyScope 'write:workspaces' | workspace-tax-profile write by API key not confirmed; no end-to-end provisioning proof | bootstrap.ts:106; dimensions.ts:240,297 @d92565003 | code read | AI #1 |
 | 21 box 21 | OPEN-534 | [ ] | **OPEN** | — | contract not published as a partner/plugin API doc (only ROADMAP mentions it) | src/extensions/contract.ts @d92565003 | grep docs | AI #3 |
-| 22 box 22 | OPEN-535 | [ ] | **NEEDS VERIFICATION** | — | no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main | src/extensions/verticalAccounting @d92565003 | — | AI #3 |
-| 23 box 23 | OPEN-536 | [ ] | **NEEDS VERIFICATION** | dimension axes with roles exist | no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main | src/server/commands/dimensions.ts @d92565003 | — | AI #3 |
+| 22 box 22 | OPEN-535 | [ ] | **PARTIAL** | custom fields can be defined (customFields.ts, CustomFieldsSettings with showOnSales/showOnExpenses) | no invoice, bill, journal, customer or vendor screen renders them: only the settings page imports src/lib/customFields | src/lib/customFields.ts; CustomFieldsSettings.tsx | tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, brandi… | AI #3 |
+| 23 box 23 | OPEN-536 | [ ] | **PARTIAL** | any number of axes with informational/attributed/self-balancing roles (dimensions.ts, LabelRoles UI, dim3 test) | not documented as the first reseller customization with a worked example (no such doc) | src/server/commands/dimensions.ts; LabelRoles.tsx | tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, brandi… | AI #3 |
 | 24 box 24 | OPEN-537 | [ ] | **OPEN** | — | no enforceOnPost flag anywhere in src | grep enforceOnPost: none @d92565003 | — | AI #3 |
 | 25 box 25 | OPEN-538 | [x] | **DONE** | docs/EXTENDING_TAX_BANKS_INTEGRATIONS.md §1 (#1330) |  | docs/EXTENDING_TAX_BANKS_INTEGRATIONS.md @d92565003 | t1319: 60/60 pass (assistant-field-policy, assistant-live-privacy, audit-chain-truthful-status, group-close-status, i13… | AI #3 |
 | 26 box 26 | OPEN-539 | [x] | **DONE** | same guide §2 (#1330) |  | docs/EXTENDING_TAX_BANKS_INTEGRATIONS.md @d92565003 | t1319: 60/60 pass (assistant-field-policy, assistant-live-privacy, audit-chain-truthful-status, group-close-status, i13… | AI #3 |
@@ -420,7 +419,7 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 | 31 box 31 | OPEN-544 | [x] | **DONE** | retry wording + key fixed (#1328, a1f8d7316) |  | runCommand.ts; useCommand.ts @d92565003 | i1316-phase0-hardening pass | AI #3 |
 | 32 box 32 | OPEN-545 | [x] | **DONE** | Reports → Rule outcomes + per-line trail on invoice/bill pages (8fd48b184) |  | 8fd48b184 @d92565003 | t1319: 60/60 pass (assistant-field-policy, assistant-live-privacy, audit-chain-truthful-status, group-close-status, i13… | AI #3 |
 | 33 box 33 | OPEN-546 | [~] | **PARTIAL** | denylist fixed: hidden-field oracle closed, IDs/DOB/withholding hidden, fail-closed field classification test (#1330) | #1029 still open (member-level vendor rows via RLS, free text); per-world scoping not done | #1330; assistant field policy @d92565003 | t1319: 60/60 pass (assistant-field-policy, assistant-live-privacy, audit-chain-truthful-status, group-close-status, i13… | AI #1 |
-| 34 box 34 | OPEN-547 | [ ] | **NEEDS VERIFICATION** | L4 fixed; docs/runbooks/key-rotation.md exists | no test or run proving rotation keeps existing encrypted fields readable | docs/runbooks/key-rotation.md @d92565003 | — | AI #1 |
+| 34 box 34 | OPEN-547 | [x] | **DONE** | versioned keys: adopting FIELD_ENCRYPTION_KEY_V<N> stamps enc:vN: and keeps legacy blobs readable; fieldReencryption service; L4 exact key names (#1328) |  | src/server/services/fieldReencryption.ts; encryptionKeyring.ts | tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, brandi… | AI #1 |
 | 35 box 35 | OPEN-548 | [ ] | **OPEN** | — | no measurement of auto-match/auto-categorize share exists | grep: none @d92565003 | — | AI #3 |
 | 36 box 36 | OPEN-549 | [x] | **DONE** | LIVE: hosted project sbxxbbscuwmlkvcvkbxi history lists dimension_nodes_consignment, workspace_entity_profiles, vendor_portal_links_and_uploads (applied 2026-12-10T18:54) | NEW FINDING: the four assistant_turn_* migrations (#1327, 20261210100000-130000) are NOT on the hosted DB (no turnExecutions table) | Supabase list_migrations + schema probe 2026-12-15 @d92565003 | live read-only query | AI #1 |
 | 37 box 37 | OPEN-550 | [x] | **DONE** | checked 10 Dec; L6 owner confirmation tracked as GH1316-L6 |  | server-bundle-boundary.test.ts @d92565003 | — | AI #3 |
@@ -599,6 +598,10 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 - **#1207 FLO-12** — not re-run here (browser): kept DONE on CI evidence from pass 1; Playwright browser shards are skipped on main CI and ran only on PR CI.
 - **GH1316-H3 / GH1319-31** — confirmed DONE: useCommand.ts:104-141 keeps the unanswered key and re-sends it for the same request; use-command.test.tsx passes
 - **GH1329-2 / BU1 / QT1** — confirmed: security-pr029-batch-lineage-postgres now run with PG: 27/27 pass on 93dc279c7 with PG (security-pr029-batch-lineage-postgres, qt1-monthly-api-quota{,-pg}, qt1-journal-create-marker)
+- **GH1319 NEEDS VERIFICATION (9,10,11,12,13,15,16,22,23,34) and GH1335 A5/C7/E14** — settled: 7 DONE (1319-9,10,12,13,16,34; 1335-A5), 5 PARTIAL (1319-11,22,23; 1335-C7,E14), 1 OPEN (1319-15): tnv 57/57 and t1335nv 28/28 with PG; code reads cited per row; the 7 DONE boxes ticked on GitHub with evidence notes (re-read, no key changes)
+- **GH1329 MA5 / MA15** — OPEN confirmed by probe: MA5: an unbalanced entry is refused with isGhost:false ("Double-entry violation… got 99999") but accepted with isGhost "true"/"yes"/"1" (trigger 20261130010000:77 ::boolean). MA15: merchantKey gives "paypal" for both PAYPAL *ACME STORE and PAYPAL *NETFLIX (same for Zelle, Venmo)
+- **#1207 FLO-12** — DONE kept; browser half not re-run: flo12-* 27/27 with PG; Playwright browser unavailable in sandbox
+- **PR #1375 CI** — fixed: "Test source and CI utilities" failed on scripts/open-registry.test.mjs: (1) status "done" overrides on 12 GitHub boxes not ticked in the stale cache (repo rule: done must come from a tick); (2) duplicateOf without a line number. The overrides now carry owner/evidence only (all 12 boxes are ticked on GitHub, so the next cache refresh marks them done, blocked by #1374), and duplicate targets name the box number. 36/36 and the step 180/180 locally
 
 ## Tests run
 
@@ -613,4 +616,6 @@ Report: docs/audit/TRUTH_AUDIT_2026-12-15.md (basis a4dd37a; last edited 0c5bb5a
 - Live (read-only): Supabase list_migrations + schema probe on project sbxxbbscuwmlkvcvkbxi
 - #1366 merged — its 12 test files on 93dc279c7: 134/134; TruthEngine probes; currency:scan unchanged 838
 - BU1/QT1 — security-pr029-batch-lineage-postgres, qt1-monthly-api-quota(+pg), qt1-journal-create-marker: 27/27 (PG)
-- TOTAL: 1,089 tests run, 1,089 pass, 0 fail, 0 skipped (PG tests ran against embedded Postgres 17)
+- NEEDS VERIFICATION pass — tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyring-rotation, rule-graph, resolve-line-tax, custom-fields-settings); t1335nv: 28/28 (b1-directory-landing, b2-directory-detail, compact-notices, qt1-entitlement-contract, authz-inventory)
+- flo12-*: 27/27 with PG; #1329 MA5 PG probe and MA15 probe (both reproduce); scripts/open-registry.test.mjs 36/36 after the override fix; CI "Test source and CI utilities" step 180/180 locally
+- TOTAL: 1,201 tests run, 1,201 pass, 0 fail, 0 skipped (PG tests ran against embedded Postgres 17); plus 2 probes and the 180 CI-utility tests

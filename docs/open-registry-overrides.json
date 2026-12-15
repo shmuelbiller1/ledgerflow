@@ -7,24 +7,20 @@
       "evidence": "AI #1 code check 14 Dec on main 4221813d: reconciliationWriteService.ts:332-349 still merges op.data (minus workspaceId/uid) into the entry — a bookkeeper can set status void, re-date, or overwrite metadata (unlinking invoiceId) on a non-certified entry; only line rewrites on linked entries and certified/void entries are refused. Still a real P0. Fix in flight in draft PR #1331 (single allowlist), CI red there."
     },
     "GitHub #1333:P0.1": {
-      "status": "done",
       "owner": "",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); Estimates tab in Sales (SalesSubTabs.tsx) and the daily rail (DAILY_TOOL_IDS includes estimates); module/permission gates kept; tests: p0-estimates-discoverability, estimate-convert-command, estimate-conversion, inline-edit, feedback-widget, theme-contrast-pairs, sales-orders, order-items: 130…. Supersedes the 14 Dec 'close when #1338 merges' note."
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); Estimates tab in Sales (SalesSubTabs.tsx) and the daily rail (DAILY_TOOL_IDS includes estimates); module/permission gates kept; tests: p0-estimates-discoverability, estimate-convert-command, estimate-conversion, inline-edit, feedback-widget, theme-contrast-pairs, sales-orders, order-items: 130…. Supersedes the 14 Dec 'close when #1338 merges' note. (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     },
     "GitHub #1333:P0.2": {
-      "status": "done",
       "owner": "",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); labelled New/Convert/order actions; invoice number opens the linked invoice; tests: p0-estimates-discoverability, estimate-convert-command, estimate-conversion, inline-edit, feedback-widget, theme-contrast-pairs, sales-orders, order-items: 130…. Supersedes the 14 Dec 'close when #1338 merges' note."
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); labelled New/Convert/order actions; invoice number opens the linked invoice; tests: p0-estimates-discoverability, estimate-convert-command, estimate-conversion, inline-edit, feedback-widget, theme-contrast-pairs, sales-orders, order-items: 130…. Supersedes the 14 Dec 'close when #1338 merges' note. (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     },
     "GitHub #1333:P0.3": {
-      "status": "done",
       "owner": "",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); e2e/estimate-lifecycle-journey.spec.ts from the daily rail → Sales → estimate → draft invoice → order invoiced in two parts; tests: #1338 CI Browser shard 1-5 SUCCESS. Supersedes the 14 Dec 'close when #1338 merges' note."
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); e2e/estimate-lifecycle-journey.spec.ts from the daily rail → Sales → estimate → draft invoice → order invoiced in two parts; tests: #1338 CI Browser shard 1-5 SUCCESS. Supersedes the 14 Dec 'close when #1338 merges' note. (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     },
     "GitHub #1333:P0.4": {
-      "status": "done",
       "owner": "",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); one atomic idempotent estimate.convert command; declined refused (estimates.ts:366); replay returns the existing invoice; tests: estimate-convert-command (26 incl. concurrency, replay). Supersedes the 14 Dec 'close when #1338 merges' note."
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); one atomic idempotent estimate.convert command; declined refused (estimates.ts:366); replay returns the existing invoice; tests: estimate-convert-command (26 incl. concurrency, replay). Supersedes the 14 Dec 'close when #1338 merges' note. (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     },
     "GitHub #1333:P0.5": {
       "status": "in-progress",
@@ -32,9 +28,8 @@
       "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): PARTIAL after #1338 merged — left: rendered checks of hover/focus/pressed/loading/disabled/selected in both themes"
     },
     "GitHub #1333:P0.6": {
-      "status": "done",
       "owner": "",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); always-visible pencil + dashed underline in InlineEdit (used by RecordInlineField); tests: inline-edit. Supersedes the 14 Dec 'close when #1338 merges' note."
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); always-visible pencil + dashed underline in InlineEdit (used by RecordInlineField); tests: inline-edit. Supersedes the 14 Dec 'close when #1338 merges' note. (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     },
     "GitHub #1333:P0.7": {
       "status": "in-progress",
@@ -97,9 +92,8 @@
       "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): owner to confirm the future-owned rule (docs/FOR_YOU.md 15 Dec TRUTH_AUDIT, #1335 A4)"
     },
     "GitHub #1335:A5": {
-      "status": "needs-verification",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): durable platformGrants with actor, reason, scope, dates, status, revocation history; tester never implies admin — not verified: \"show sandbox/sample environment vs ordinary live account clearly\""
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): durable audited platformGrants (actor, reason, scope, dates, status, revocation history); tester never implies admin; the sample company shows a status bar \"Sample company — sign up to keep your own\"; tests: t1335nv: 28/28 (b1-directory-landing, b2-directory-detail, compact-notices, qt1-entitlement-contract, authz-inventory) (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     },
     "GitHub #1335:A6": {
       "status": "needs-owner",
@@ -115,16 +109,6 @@
       "status": "in-progress",
       "owner": "AI #1",
       "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; fix in PR #1369 (billingRoutes status uses the effective policy; Billing/Team screens; b7-customer-effective-policy test) — open, 31 pass / 1 FAILURE / 5 skipped, not merged. On main: GET /api/billing/status builds the customer view from the raw workspace plan (default \"sandbox\") and returns no grant, source or expiry; it does …"
-    },
-    "GitHub #1335:C7": {
-      "status": "needs-verification",
-      "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): E15 removed the dormant per-user limits — no guard test against new unapproved entitlement writers found"
-    },
-    "GitHub #1335:E14": {
-      "status": "needs-verification",
-      "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): SystemCommandCenter exists — drill-down, source timestamps and absence of mock metrics not verified"
     },
     "GitHub #1322:RC2": {
       "status": "in-progress",
@@ -219,13 +203,13 @@
     "GitHub #1325:#1078 src/server/events/domainEvents.ts:262 — webhook payloads carry amountCents/totalCents/grossCents/netCents (262,274,288,300,363,429) with no currency anywhere in the envelope → a JPY/KWD workspace receiver divides b": {
       "status": "duplicate",
       "owner": "AI #4",
-      "duplicateOf": "GitHub #1321:W7 (OPEN-117)",
+      "duplicateOf": "GitHub #1321:7 (box 7, W7) (OPEN-117)",
       "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): same bug as GH1321 W7; fix only in PR #1358 (draft, 18 failing checks)"
     },
     "GitHub #1325:#1281 src/server/services/vendorUploadService.ts:119 — same-file check returns any earlier upload in 30 days, incl. one staff rejected → vendor re-sends a rejected bill, gets 200 \"received\" with old reference, nothing re": {
       "status": "duplicate",
       "owner": "AI #1",
-      "duplicateOf": "GitHub #1317:F4 (OPEN-113)",
+      "duplicateOf": "GitHub #1317:4 (box 4, F4) (OPEN-113)",
       "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): same bug as GH1317 F4; fix only in PR #1358/#1331 (status !== rejected)"
     },
     "GitHub #1325:#1170 src/lib/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the \"Tax withheld by month\" ch": {
@@ -244,59 +228,33 @@
       "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): obsolete, not a defect — hardening only: the single throw is the closed-session check; a bad saved copy is caught"
     },
     "GitHub #1319:Make the world axis first-class in the seller's story. The `world` axis with `isWorld: true` already exists in defaults. Confirm: (a) the UI lets an owner create world values (entities) and tag transactions with them — `": {
-      "status": "needs-verification",
       "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): self-balancing label role exists (SetupWizard.tsx:64, LabelBalanceSheetReportView.tsx:120) — no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main"
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): (a) labels/world values are created in Settings and shown on entries; (b) TaxProfilesSettings attaches a tax profile per label value; (c) LabelRoles.tsx sets informational/attributed/self-balancing per label (owners/accountants); tests: tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyr (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     },
     "GitHub #1319:Per-world statements + elimination work end-to-end in UI. `IntercompanyEliminationEngine.generateConsolidatedSummary` produces per-world revenue/expense/net + eliminated transfer cents. Confirm there is a report view (or": {
-      "status": "needs-verification",
       "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): generateConsolidatedSummary is used by Consolidation.tsx — no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main (per-world statement + eliminated total on screen)"
-    },
-    "GitHub #1319:World values can be given tax identities without a separate workspace. Confirm the flow: create a world value → attach a `TaxProfile` (place + registrations) → tag a transaction with that world → `resolveLineTax` resolve": {
-      "status": "needs-verification",
-      "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): — — no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main; steps not documented"
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): Consolidation screen (registry 'consolidation') lists each company's statement (summary.worldStatements) and the 'Intercompany Eliminations' total, plus the Due From/Due To matched pairs; tests: code read (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     },
     "GitHub #1319:Facts on world values drive taxability. Confirm: a world value (or a property/class value) can carry `activity`, `productCategory`, `legalForm`, `taxTreatment` facts; `composeFacts` composes them across all dimensions; r": {
-      "status": "needs-verification",
       "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): — — no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main"
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): composeFacts composes facts from every dimension with inheritance and conflict handling; productTaxabilityPack conditions on productCategory; tests: tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyr (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     },
     "GitHub #1319:Per-registration tax returns for Path B. `returnsByRegistration.ts` (379 lines, used by `src/server/services/taxReturnService.ts`) builds one return per tax registration in force for the period — Israeli VAT via `israelV": {
-      "status": "needs-verification",
       "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): — — no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main (3 world values → 3 returns)"
-    },
-    "GitHub #1319:Industry Vertical Blueprints as onboarding presets (Path B's onboarding story). Instead of just `workspace.create`, define turnkey presets using your existing commands: `dimensionAxesInput` (create the axes), `dimensionN": {
-      "status": "needs-verification",
-      "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): blueprint UI exists (BlueprintSettings.tsx, TemplateSelector.tsx, AICustomBlueprint.tsx) — no evidence a blueprint creates axes + tax profiles + facts + rules (Real Estate example)"
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): buildReturnsByRegistration computes one return per registration in force (IL VAT + US sales tax), keeps line-level seller labels, multi-registration summary; tests: tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyr (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     },
     "GitHub #1319:Per-workspace branding. `brandingRoutes.ts` + `src/lib/brandingService.ts` exist (logo, colors, invoice footer). Make sure the seller can set branding per workspace or per customer — confirmed present, verify it covers i": {
-      "status": "needs-verification",
       "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): branding service exists — no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main (invoice PDF, email templates, portal)"
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): branding per workspace and per label/entity (BrandingProfilesSettings) reaches invoice PDFs (pdfService labelBranding), document emails (documentEmailService:25,166) and the customer portal page; tests: tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyr (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     },
     "GitHub #1319:Seller billing / metering (the gap). There is no per-seat or per-workspace usage metering for the *seller* to bill their customers. The platform's own billing (`billingRoutes.ts`) is the platform's subscription, not the ": {
       "status": "needs-owner",
       "owner": "Owner",
       "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): owner must choose the reseller metering unit before anything is built"
     },
-    "GitHub #1319:Custom fields on the right document types. The extension manifest's `customFields` can add fields to transactions, invoices, etc. Verify the UI renders custom fields on the documents a reseller would want (invoices, bill": {
-      "status": "needs-verification",
-      "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): — — no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main"
-    },
-    "GitHub #1319:Custom dimensions = custom reporting axes (Path B's main lever). `src/server/commands/dimensions.ts` lets a workspace define any number of axes (class, location, department, project, property, vehicle, contract, and cust": {
-      "status": "needs-verification",
-      "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): dimension axes with roles exist — no recorded end-to-end confirmation; this is a verify/confirm task and no proof (test, doc or comment) exists on main"
-    },
     "GitHub #1319:Encrypted storage is operational-safe. Confirm `SecurityService` key rotation works without breaking existing encrypted fields (the L4 defect above). Finance buyers will ask.": {
-      "status": "needs-verification",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): L4 fixed; docs/runbooks/key-rotation.md exists — no test or run proving rotation keeps existing encrypted fields readable"
+      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): versioned keys: adopting FIELD_ENCRYPTION_KEY_V<N> stamps enc:vN: and keeps legacy blobs readable; fieldReencryption service; L4 exact key names (#1328); tests: tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyr (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
     }
   },
   "mergeIds": {
