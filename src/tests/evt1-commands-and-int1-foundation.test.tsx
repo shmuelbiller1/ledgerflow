@@ -502,4 +502,42 @@ describe('INT-1 Integration Vault, Canonical Entity Links & Sync Quarantine (#10
     assert.equal(resolved.status, 'resolved');
     assert.equal((await listSyncExceptions(asFirestore, 'ws-sync', { status: 'open' })).length, 0);
   });
+
+  test('automatic exception resolution preserves a newer retry and an operator decision', async () => {
+    const db = new MemoryDb();
+    const asFirestore = db as unknown as Firestore;
+    const key = {
+      workspaceId: 'ws-sync-cas', connectionId: 'conn-sync-cas', provider: 'xero' as const,
+      entityType: 'bill' as const, externalId: 'XERO-BILL-CAS', reasonCode: 'UNMAPPED_ACCOUNT' as const,
+      message: 'Unmapped account', payload: { accountCode: '499' },
+      now: () => new Date('2026-12-15T12:00:00.000Z'),
+    };
+    const first = await quarantineSyncException(asFirestore, key);
+    const refreshed = await quarantineSyncException(asFirestore, key);
+    assert.equal(refreshed.id, first.id);
+    assert.equal(refreshed.occurrences, 2);
+
+    const staleAttempt = await resolveSyncException(asFirestore, {
+      workspaceId: key.workspaceId, exceptionId: refreshed.id, actorUid: owner.uid, status: 'resolved',
+      expected: {
+        connectionId: key.connectionId, provider: key.provider, entityType: key.entityType, externalId: key.externalId,
+        status: 'open', lastSeenAt: first.lastSeenAt, occurrences: first.occurrences,
+      },
+    });
+    assert.equal(staleAttempt.status, 'open', 'a newer retry remains open for review');
+    assert.equal(staleAttempt.occurrences, 2);
+
+    const ref = db.collection('syncExceptions').doc(refreshed.id);
+    await ref.set({ ...refreshed, status: 'ignored', resolvedBy: owner.uid, resolutionNote: 'Operator chose to ignore' });
+    const current = await resolveSyncException(asFirestore, {
+      workspaceId: key.workspaceId, exceptionId: refreshed.id, actorUid: 'importer', status: 'resolved',
+      expected: {
+        connectionId: key.connectionId, provider: key.provider, entityType: key.entityType, externalId: key.externalId,
+        status: 'open', lastSeenAt: refreshed.lastSeenAt, occurrences: refreshed.occurrences,
+      },
+    });
+    assert.equal(current.status, 'ignored');
+    assert.equal(current.resolvedBy, owner.uid);
+    assert.equal(current.resolutionNote, 'Operator chose to ignore');
+  });
 });

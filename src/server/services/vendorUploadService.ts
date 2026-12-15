@@ -59,7 +59,7 @@ const DATA_URL_HEAD = /^data:([a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*)(?:;[a-
  */
 export function safeUploadName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? '';
-  const swapped = Array.from(base, ch => (ch.charCodeAt(0) < 0x20 || ch === '\u007f' || '<>:"|?*'.includes(ch) ? '_' : ch)).join('');
+  const swapped = Array.from(base, ch => (ch.charCodeAt(0) < 0x20 || ch === '\u007f' || '<>:"|?*'.includes(ch) || '\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069'.includes(ch) ? '_' : ch)).join('');
   const clean = swapped.replace(/\s+/g, ' ').trim() || 'upload';
   if (clean.length <= 120) return clean;
   const dot = clean.lastIndexOf('.');
@@ -115,8 +115,8 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
     const uploads = db.collection(VENDOR_UPLOADS);
     const sameFile = await tx.get(uploads.where('workspaceId', '==', link.workspaceId).where('vendorId', '==', link.vendorId).where('sha256', '==', sha256));
     const earlier = sameFile.docs
-      .map(doc => doc.data() as { reference?: string; receivedAt?: string })
-      .find(row => typeof row.reference === 'string' && Date.parse(row.receivedAt ?? '') >= since);
+      .map(doc => doc.data() as { reference?: string; receivedAt?: string; status?: string })
+      .find(row => row.status !== 'rejected' && typeof row.reference === 'string' && Date.parse(row.receivedAt ?? '') >= since);
     if (earlier) return { reference: earlier.reference!, duplicate: true };
 
     const pending = await tx.get(uploads.where('workspaceId', '==', link.workspaceId).where('status', '==', 'pending'));
@@ -157,7 +157,7 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
       status: 'pending',
       reference,
       documentId,
-      fileName: body.fileName.slice(0, 200),
+      fileName: safeUploadName(body.fileName),
       sha256,
       size: bytes.length,
       type,

@@ -34,7 +34,7 @@ import {
   runIntegrationConnectionSync,
   sweepScheduledIntegrationSyncs,
 } from '../server/integrations/syncEngine';
-import { listSyncExceptions } from '../server/integrations/syncQuarantine';
+import { listSyncExceptions, quarantineSyncException } from '../server/integrations/syncQuarantine';
 import { mergeContacts } from '../server/services/contactMergeService';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
@@ -253,27 +253,30 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
       assert.equal(savedCustomer?.name, 'Britannia Design Ltd');
       assert.ok(db.entries('auditLogs').some(a => a.data.entityId === linked!.internalId));
 
-      // Re-ingesting the same externalVersion is skipped idempotently:
-      const replayIngest = await ingestExternalRecordViaCommand({
-        db: db as unknown as Firestore,
-        workspaceId,
-        actorUser: owner,
-        connectionId: conn.id,
-        provider: 'xero',
-        entityType: 'customer',
-        externalId: 'xero_contact_1',
-        externalVersion: 'v1',
-        commandName: 'customer.create',
-        input: { customer: { name: 'Britannia Design Ltd' } },
-        runnerDependencies: { checkCapacity: async () => {} },
-        now: () => now,
+      // A prior successful import can leave its exception open if the separate resolution write failed.
+      // An unchanged replay retries that resolution, but must not touch another connection's same external ID.
+      const stranded = await quarantineSyncException(db as unknown as Firestore, {
+        workspaceId, connectionId: conn.id, provider: 'xero', entityType: 'customer', externalId: 'xero_contact_1',
+        reasonCode: 'VALIDATION_REFUSED', message: 'Resolution write previously failed', payload: { externalId: 'xero_contact_1' }, now: () => now,
       });
-      assert.equal(replayIngest.status, 'skipped_unchanged');
+      const otherConnection = await quarantineSyncException(db as unknown as Firestore, {
+        workspaceId, connectionId: 'other-xero-connection', provider: 'xero', entityType: 'customer', externalId: 'xero_contact_1',
+        reasonCode: 'VALIDATION_REFUSED', message: 'Other connection exception', payload: { externalId: 'xero_contact_1' }, now: () => now,
+      });
+      const unchangedRetry = await ingestExternalRecordViaCommand({
+        db: db as unknown as Firestore, workspaceId, actorUser: owner, connectionId: conn.id,
+        provider: 'xero', entityType: 'customer', externalId: 'xero_contact_1', externalVersion: 'v1',
+        commandName: 'customer.create', input: { customer: { name: 'Britannia Design Ltd' } },
+        runnerDependencies: { checkCapacity: async () => {} }, now: () => now,
+      });
+      assert.equal(unchangedRetry.status, 'skipped_unchanged');
+      assert.equal((await db.collection('syncExceptions').doc(stranded.id).get()).data()?.status, 'resolved');
+      assert.equal((await db.collection('syncExceptions').doc(otherConnection.id).get()).data()?.status, 'open');
 
       // Quarantined record is scrubbed and auto-resolves once corrected & re-ingested:
       const openBefore = await listSyncExceptions(db as unknown as Firestore, workspaceId, { status: 'open' });
-      assert.equal(openBefore.length, 1);
-      assert.equal(openBefore[0].sanitizedPayload.apiKey, '[REDACTED]');
+      assert.equal(openBefore.length, 2);
+      assert.equal(openBefore.find(exception => exception.externalId === 'xero_contact_bad')?.sanitizedPayload.apiKey, '[REDACTED]');
 
       const fixedIngest = await ingestExternalRecordViaCommand({
         db: db as unknown as Firestore,
@@ -291,7 +294,7 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
       });
       assert.equal(fixedIngest.status, 'imported');
       const openAfter = await listSyncExceptions(db as unknown as Firestore, workspaceId, { status: 'open' });
-      assert.equal(openAfter.length, 0, 'quarantine row auto-resolved once command ingestion succeeded');
+      assert.deepEqual(openAfter.map(exception => exception.id), [otherConnection.id], 'only the unrelated connection exception remains open');
 
       // Expired OAuth credentials transition connection to reauth_required:
       const expiredConn = await upsertIntegrationConnection(db as unknown as Firestore, {

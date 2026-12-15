@@ -6,6 +6,7 @@
  * conflict. Read-only. Pure.
  */
 import { byCodeUnit } from '../codeUnitOrder';
+import { addDaysYMD, civilDateParts } from '../calendarDate';
 import { composeFacts, type FactSources } from '../rules/facts';
 import { evaluateRules, type Rule } from '../rules/rules';
 import type { FilingEffect, TaxEffect } from '../rules/packs/shared';
@@ -22,6 +23,17 @@ export interface EntityFilings {
 }
 
 const formOf = (r: Rule<TaxEffect>) => (r.effect.kind === 'filing' ? r.effect.form : r.name);
+
+/** Normalize a date or ISO timestamp before comparing it with date-only year boundaries. */
+function boundaryDateInYear(value: unknown, year: number): string | null {
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.exec(value.trim());
+  if (!match) return null;
+  const date = match[1];
+  const parts = civilDateParts(date);
+  if (parts?.year !== year || (value.trim().length > 10 && !Number.isFinite(Date.parse(value.trim())))) return null;
+  return date;
+}
 
 /** The label selection of an entity key: {} for the books, one or more `dimension:node` joined with '+'. */
 export function entitySelection(entity: string): { dimensions: Record<string, string>; order: string[] } {
@@ -46,26 +58,51 @@ export function entitySelection(entity: string): { dimensions: Record<string, st
 export function factChangeDates(sources: FactSources, year: number): string[] {
   const first = `${year}-01-01`;
   const last = `${year}-12-31`;
-  const dates = new Set<string>([last]);
+  // F1: evaluate on every edge of every distinct state of the facts during the year — not just the
+  // year end and the fact change dates. Without the day after each change, a fact that ends mid-year
+  // hides the state that follows it (e.g. a US C-corp after an IL label ends on 2026-05-31), so
+  // filings owed for Jun–Dec disappear.
+  const dates = new Set<string>([first, last]);
   const all = [...(sources.books || []), ...Object.values(sources.labels || {}).flat()];
   for (const f of all) {
-    if (f.validFrom && f.validFrom >= first && f.validFrom <= last) dates.add(f.validFrom.slice(0, 10));
-    if (f.validTo && f.validTo >= first && f.validTo <= last) dates.add(f.validTo.slice(0, 10));
+    const validFrom = boundaryDateInYear(f.validFrom, year);
+    if (validFrom) dates.add(validFrom);
+    const vt = boundaryDateInYear(f.validTo, year);
+    if (vt) {
+      dates.add(vt);
+      // the day after the fact ends is the first day of the next state
+      const nextStr = addDaysYMD(vt, 1);
+      if (nextStr <= last) dates.add(nextStr);
+    }
   }
   return [...dates].sort(byCodeUnit);
 }
 
 export function entityFilings(sources: FactSources, entities: string[], year: number, rules: Array<Rule<TaxEffect>> = filingPack().rules): EntityFilings[] {
   const yearEnd = `${year}-12-31`;
-  const dates = factChangeDates(sources, year);
+  const dates = new Set(factChangeDates(sources, year));
   const filingRules = rules.filter(r => r.scope === 'entity-period' && r.effect.kind === 'filing');
+  // F1: also examine filing rules' own validity dates — a rule active only during a middle
+  // period of the year (e.g. validFrom 2026-06-01, validTo 2026-12-31) must be evaluated on
+  // those boundary dates, not just on the fact change dates.
+  for (const r of filingRules) {
+    const validFrom = boundaryDateInYear(r.validFrom, year);
+    if (validFrom) dates.add(validFrom);
+    const vt = boundaryDateInYear(r.validTo, year);
+    if (vt) {
+      dates.add(vt);
+      // the day after the rule ends is the first day of the next state
+      const nextStr = addDaysYMD(vt, 1);
+      if (nextStr <= `${year}-12-31`) dates.add(nextStr);
+    }
+  }
   return ['books', ...entities].map(entity => {
     const { dimensions, order } = entitySelection(entity);
     const due = new Map<string, EntityFilings['due'][number]>();
     const blocked = new Map<string, EntityFilings['blocked'][number]>();
     const undecided = new Map<string, EntityFilings['undecided'][number]>();
-    // the year end first, so the order of what is due at the year end is kept
-    for (const date of [yearEnd, ...dates.filter(d => d !== yearEnd)]) {
+    // Year end first preserves the ordering of currently due forms. Include the year start and all distinct boundaries.
+    for (const date of [yearEnd, ...[...dates].filter(d => d !== yearEnd).sort(byCodeUnit)]) {
       const facts = composeFacts(sources, dimensions, order, date);
       const o = evaluateRules(filingRules, facts, { date, scope: 'entity-period' });
       for (const { rule, because } of o.applied) {
