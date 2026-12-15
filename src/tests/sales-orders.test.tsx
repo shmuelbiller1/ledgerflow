@@ -217,6 +217,13 @@ describe('On the estimates screen', () => {
     await act(async () => { useLedgerStore.setState({ invoices: [invoice('inv-committed', 100000, { number: 'INV-LOST' })] }); });
     await waitFor(() => assert.match(document.body.textContent || '', /\$1,500\.00 left to invoice/));
     assert.ok(screen.getByText('Service (40% of order EST-12)'), 'the preview still shows the first attempt');
+
+    // Sales unmounts Estimates when switching sub-tabs; remounting must restore the exact attempt.
+    cleanup();
+    render(<EstimatesView />);
+    fireEvent.click(screen.getByRole('button', { name: 'Invoice order EST-12' }));
+    assert.ok(screen.getByRole('status').textContent?.includes('original selection is locked'));
+    assert.ok(screen.getByText('Service (40% of order EST-12)'), 'the retry payload survives the view unmount');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $1,000.00 invoice' })); });
 
     assert.equal(calls.length, 3);

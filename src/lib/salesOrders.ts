@@ -156,6 +156,33 @@ export function orderLineProgress(est: Estimate, progress: OrderProgress): Order
   });
 }
 
+/** Check a submitted quantity invoice against the order's authoritative, invoice-derived remainder. */
+export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | undefined, progress: OrderProgress): { message: string; code: 'CONFLICT' | 'INVALID_INPUT' } | null {
+  if (!hasItemLines(est)) return null;
+  const lines = orderLineProgress(est, progress);
+  const requested = new Map<number, number>();
+  for (const raw of items || []) {
+    if (!raw || typeof raw !== 'object') return { message: 'A quantity part must name an order line.', code: 'INVALID_INPUT' };
+    const item = raw as Record<string, unknown>;
+    const metadata = item.metadata && typeof item.metadata === 'object' ? item.metadata as Record<string, unknown> : {};
+    const position = metadata.orderLine;
+    const quantity = Number(item.quantity);
+    if (typeof position !== 'number' || !Number.isInteger(position) || !lines[position]
+        || !Number.isFinite(quantity) || quantity <= 0 || Math.round(quantity * 100) / 100 !== quantity) {
+      return { message: 'A quantity part must name an order line and a positive quantity to two decimals.', code: 'INVALID_INPUT' };
+    }
+    requested.set(position, (requested.get(position) || 0) + quantity);
+  }
+  if (requested.size === 0) return { message: 'A quantity part must include at least one order line.', code: 'INVALID_INPUT' };
+  for (const [position, quantity] of requested) {
+    const line = lines[position];
+    if (quantity > line.leftQuantity) {
+      return { message: `That part exceeds the remaining quantity for ${line.description || `line ${position + 1}`} (${line.leftQuantity} left).`, code: 'CONFLICT' };
+    }
+  }
+  return null;
+}
+
 /** An order with stock items invoices "the rest" as every line's quantity that is left. */
 export function resolvePart(part: OrderPart, est: Estimate, progress: OrderProgress): OrderPart {
   if (part.mode !== 'rest' || !hasItemLines(est)) return part;

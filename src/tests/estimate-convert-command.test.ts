@@ -293,6 +293,36 @@ test('part billing refuses a draft that arrives already marked paid (no payment 
   assert.equal(db.entries('invoices').length, 0);
 });
 
+test('part billing rechecks remaining stock quantities inside the transaction', async () => {
+  const db = new SerialDb();
+  seedBooks(db, workspaceId);
+  const order = quote({
+    status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid,
+    amountCents: 250_000,
+    lines: [
+      { itemId: 'item-chair', description: 'Chairs', quantity: 2, unitPriceCents: 50_000, amountCents: 100_000 },
+      { itemId: 'item-table', description: 'Tables', quantity: 3, unitPriceCents: 50_000, amountCents: 150_000 },
+    ],
+  });
+  db.seed('estimates/est_1', order);
+  const staleProgress = orderProgress(order as unknown as Estimate, []);
+  const inputFor = (id: string, number: string, quantities: number[]) => {
+    const selection = { mode: 'quantities' as const, quantities };
+    const cents = quantities[0] * 50_000 + quantities[1] * 50_000;
+    const draft = orderPartInvoice(order as unknown as Estimate, staleProgress, cents, `Part of order ${number}`, selection);
+    return { id: 'est_1', invoice: { ...draft, id, uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number, currency: 'USD' }, postingDay: '2026-12-11', partCents: cents };
+  };
+  const first = await runConvert(db, inputFor('invoice-chair-one', 'INV-CHAIR-1', [1, 0]), owner, undefined, 'chair-one');
+  assert.equal(first.ok, true, JSON.stringify(first));
+  const staleSecond = await runConvert(db, inputFor('invoice-chair-two', 'INV-CHAIR-2', [2, 0]), owner, undefined, 'chair-two');
+  assert.equal(staleSecond.ok, false);
+  if (!staleSecond.ok) {
+    assert.equal(staleSecond.code, 'CONFLICT');
+    assert.match(String(staleSecond.message), /remaining quantity for Chairs/);
+  }
+  assert.equal(db.entries('invoices').length, 1, 'the stale second part cannot over-invoice stock quantities');
+});
+
 test('one operation id bills one part: concurrent tabs and a lost response replay, never a second invoice', async () => {
   // #1333 P1: the tab derives the operation id from the order and what it has billed so far, so two
   // screens at the same point — or a resend after a lost response — are the SAME attempt: the second

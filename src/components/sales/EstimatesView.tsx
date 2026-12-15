@@ -48,6 +48,9 @@ type PendingPartAttempt = {
   progress: ReturnType<typeof orderProgress>;
   preparedAttempt?: { invoice: Record<string, unknown>; postingDay: string };
 };
+
+// Keep uncertain retries outside the view component: Sales unmounts this screen when another tab opens.
+const pendingPartAttempts = new Map<string, PendingPartAttempt>();
 const FILTERS: Array<{ id: 'all' | 'quotes' | 'orders' | 'done'; label: string; stages: OrderStage[] | null }> = [
   { id: 'all', label: 'All', stages: null },
   { id: 'quotes', label: 'Quotes', stages: ['quote'] },
@@ -92,7 +95,28 @@ function EstimatesView() {
   const canWrite = canTakeDeposit;
   const [depositFor, setDepositFor] = useState<import("../../types").Estimate | null>(null);
   const [invoicing, setInvoicing] = useState<EstimateRow | null>(null);
-  const [pendingParts, setPendingParts] = useState<Record<string, PendingPartAttempt>>({});
+  const [pendingParts, setPendingParts] = useState<Record<string, PendingPartAttempt>>(() => Object.fromEntries(pendingPartAttempts));
+  const pendingPartKey = (estimateId: string) => `${currentWorkspaceId || ''}:${user?.uid || ''}:${estimateId}`;
+  const rememberPendingPart = (key: string, attempt: PendingPartAttempt) => {
+    pendingPartAttempts.set(key, attempt);
+    setPendingParts(previous => ({ ...previous, [key]: attempt }));
+  };
+  const updatePendingPart = (key: string, operationId: string, preparedAttempt: PendingPartAttempt['preparedAttempt']) => {
+    const current = pendingPartAttempts.get(key);
+    if (!current || current.operationId !== operationId) return;
+    const updated = { ...current, preparedAttempt };
+    pendingPartAttempts.set(key, updated);
+    setPendingParts(previous => previous[key]?.operationId === operationId ? { ...previous, [key]: updated } : previous);
+  };
+  const forgetPendingPart = (key: string, operationId: string) => {
+    if (pendingPartAttempts.get(key)?.operationId === operationId) pendingPartAttempts.delete(key);
+    setPendingParts(previous => {
+      if (previous[key]?.operationId !== operationId) return previous;
+      const next = { ...previous };
+      delete next[key];
+      return next;
+    });
+  };
   // BF-08 step 2: where stock leaves with deliveries, orders of stock items are delivered apart from invoicing
   const deliveriesShip = useAuthStore(s => goodsLeaveWith(s.getCurrentWorkspace()) === 'delivery');
   const [delivering, setDelivering] = useState<EstimateRow | null>(null);
@@ -259,7 +283,7 @@ function EstimatesView() {
   // Keep the exact attempt and selection while a response is uncertain, including when the dialog
   // closes/reopens or invoice subscriptions refresh. A different selection must not inherit its key.
   const invoiceOrderPart = async (est: EstimateRow, chosen: OrderPart) => {
-    const pendingKey = `${currentWorkspaceId || ''}:${est.id}`;
+    const pendingKey = pendingPartKey(est.id);
     let attempt: PendingPartAttempt | undefined;
     try {
       const selectionKey = orderPartSelectionKey(chosen);
@@ -286,7 +310,7 @@ function EstimatesView() {
             number: invoiceNumber,
             currency: est.currency || workspaceCurrency },
         };
-        setPendingParts(previous => ({ ...previous, [pendingKey]: attempt! }));
+        rememberPendingPart(pendingKey, attempt);
       }
       const { cents, progress } = attempt;
       // #1333 P0.4: the part invoice and the order's final stage (when this part finishes it) travel in
@@ -295,28 +319,14 @@ function EstimatesView() {
         partCents: cents,
         operationId: attempt.operationId,
         preparedAttempt: attempt.preparedAttempt,
-        onPrepared: preparedAttempt => setPendingParts(previous => {
-          const current = previous[pendingKey];
-          if (!current || current.operationId !== attempt!.operationId) return previous;
-          return { ...previous, [pendingKey]: { ...current, preparedAttempt } };
-        }),
+        onPrepared: preparedAttempt => updatePendingPart(pendingKey, attempt!.operationId, preparedAttempt),
       });
-      setPendingParts(previous => {
-        if (previous[pendingKey]?.operationId !== attempt!.operationId) return previous;
-        const next = { ...previous };
-        delete next[pendingKey];
-        return next;
-      });
+      forgetPendingPart(pendingKey, attempt.operationId);
       const finished = progress.invoicedCents + cents >= progress.totalCents;
       toast.success(`Draft invoice ${converted.invoiceNumber} for ${formatCurrency(cents, est.currency)} created${finished ? ': the order is fully invoiced' : `; ${formatCurrency(progress.leftCents - cents, est.currency)} left on the order`}. Review it in Sales, then send it.`);
     } catch (err) {
       if (attempt && isDefinitiveCommandRefusal(err)) {
-        setPendingParts(previous => {
-          if (previous[pendingKey]?.operationId !== attempt!.operationId) return previous;
-          const next = { ...previous };
-          delete next[pendingKey];
-          return next;
-        });
+        forgetPendingPart(pendingKey, attempt.operationId);
       }
       // The dialog closes only on success. Definitive refusals release their attempt so the person can
       // adjust against fresh progress; ambiguous outcomes keep the exact selection and payload locked.
@@ -593,7 +603,7 @@ columns={[
       {delivering && <OrderDeliveryDialog order={delivering} canWrite={canWrite} onClose={() => setDelivering(null)} />}
       {invoicing && (
         <OrderInvoiceDialog estimate={invoicing} progress={orderProgress(invoicing, invoices || [])} currency={invoicing.currency || workspaceCurrency}
-          pendingAttempt={pendingParts[`${currentWorkspaceId || ''}:${invoicing.id}`]} onCreate={part => invoiceOrderPart(invoicing, part)} onClose={() => setInvoicing(null)} canWrite={canWrite} />
+          pendingAttempt={pendingParts[pendingPartKey(invoicing.id)]} onCreate={part => invoiceOrderPart(invoicing, part)} onClose={() => setInvoicing(null)} canWrite={canWrite} />
       )}
       {previewEstimate && (
         <PdfPreviewModal

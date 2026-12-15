@@ -3,7 +3,7 @@ import { trimmedText, optionalBool, positiveNumber, recordId, nonnegativeSafeInt
 import { HttpError } from '../auth/requestUser';
 import { getLocalDateISO } from '../../lib/calendarDate';
 import { convertEstimateToInvoice } from '../../lib/estimateConverter';
-import { orderProgress } from '../../lib/salesOrders';
+import { orderProgress, remainingOrderQuantityProblem } from '../../lib/salesOrders';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
 import { invoiceCreateCommand, invoiceCreateInput } from './documents';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
@@ -423,7 +423,7 @@ function invoiceDocs(snap: unknown): Array<{ data(): Record<string, unknown> | u
 }
 
 /** What has been billed on an order and what is left — the same sums the screen shows (src/lib/salesOrders.ts). */
-async function orderLeftCents(est: EstimateRow, readInvoices: InvoiceDocsReader): Promise<{ totalCents: number; invoicedCents: number; leftCents: number }> {
+async function orderLeftCents(est: EstimateRow, readInvoices: InvoiceDocsReader): Promise<ReturnType<typeof orderProgress>> {
   const invoices = (await readInvoices()).map(row => row.data() || {});
   return orderProgress(est as unknown as Estimate, invoices as unknown as Invoice[]);
 }
@@ -463,7 +463,7 @@ function assertPartBillable(
   est: EstimateRow,
   invoice: InvoiceDocumentInput,
   partCents: number,
-  progress: { leftCents: number },
+  progress: ReturnType<typeof orderProgress>,
 ): void {
   if (!['accepted', 'converted'].includes(String(est.status || '')) || !est.orderedAt) {
     commandError('Only an accepted order bills in parts; convert a quote, or accept the order first.', 409, 'CONFLICT');
@@ -472,6 +472,8 @@ function assertPartBillable(
   if (Number(partCents) > progress.leftCents) {
     commandError(`That part is more than the order has left (${progress.leftCents} cents).`, 409, 'CONFLICT');
   }
+  const quantityProblem = remainingOrderQuantityProblem(est as unknown as Estimate, invoice.items, progress);
+  if (quantityProblem) commandError(quantityProblem.message, quantityProblem.code === 'CONFLICT' ? 409 : 400, quantityProblem.code);
   const problems = quoteInvoiceProblems(ctx, est, invoice);
   const fieldProblem = conversionDocumentFieldProblem(invoice);
   if (fieldProblem) problems.push(fieldProblem);
