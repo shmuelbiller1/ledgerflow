@@ -45,6 +45,7 @@ type PendingPartAttempt = {
   operationId: string;
   invoice: Record<string, unknown>;
   progress: ReturnType<typeof orderProgress>;
+  preparedAttempt?: { invoice: Record<string, unknown>; postingDay: string };
 };
 const FILTERS: Array<{ id: 'all' | 'quotes' | 'orders' | 'done'; label: string; stages: OrderStage[] | null }> = [
   { id: 'all', label: 'All', stages: null },
@@ -288,7 +289,16 @@ function EstimatesView() {
       const { cents, progress } = attempt;
       // #1333 P0.4: the part invoice and the order's final stage (when this part finishes it) travel in
       // one request; the server re-reads what is left on the order, so a repeat cannot bill past it.
-      const converted = await convertEstimate(est, attempt.invoice, { partCents: cents, operationId: attempt.operationId });
+      const converted = await convertEstimate(est, attempt.invoice, {
+        partCents: cents,
+        operationId: attempt.operationId,
+        preparedAttempt: attempt.preparedAttempt,
+        onPrepared: preparedAttempt => setPendingParts(previous => {
+          const current = previous[pendingKey];
+          if (!current || current.operationId !== attempt!.operationId) return previous;
+          return { ...previous, [pendingKey]: { ...current, preparedAttempt } };
+        }),
+      });
       setPendingParts(previous => {
         if (previous[pendingKey]?.operationId !== attempt!.operationId) return previous;
         const next = { ...previous };

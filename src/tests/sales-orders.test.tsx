@@ -180,6 +180,52 @@ describe('On the estimates screen', () => {
     assert.equal(written(calls, 'estimates').some(d => d.status === 'converted'), false, 'not finished yet');
   });
 
+  test('a lost part response retries the identical stamped command after invoice progress refreshes', async () => {
+    setComponentWorkspace('owner', 'USD');
+    const estimate = order({ amountCents: 250000, lines: [{ description: 'Service', quantity: 1, unitPriceCents: 250000, amountCents: 250000 }] });
+    useLedgerStore.setState({ estimates: [estimate], invoices: [], payments: [], customers: [] });
+    const calls: Array<{ url: string; body: unknown; operationId: string | null }> = [];
+    let lostResponses = 2;
+    let numberCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/next-number')) {
+        numberCalls += 1;
+        return new Response(JSON.stringify({ number: 'INV-RETRY' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.endsWith('/api/v1/commands/estimate.convert')) {
+        calls.push({ url, body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+          operationId: new Headers(init?.headers).get('Idempotency-Key') });
+        if (lostResponses > 0) {
+          lostResponses -= 1;
+          throw new TypeError('response lost after the server committed');
+        }
+        return new Response(JSON.stringify({ status: 'success', data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+
+    render(<EstimatesView />);
+    fireEvent.click(screen.getByRole('button', { name: 'Invoice order EST-12' }));
+    fireEvent.click(screen.getByLabelText('A percentage of the order'));
+    fireEvent.change(screen.getByLabelText('Percentage of the order'), { target: { value: '40' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $1,000.00 invoice' })); });
+    await waitFor(() => assert.equal(calls.length, 2), { timeout: 3000 });
+    assert.ok(screen.getByRole('status').textContent?.includes('original selection is locked'));
+
+    // Model the live subscription receiving the invoice even though both command responses were lost.
+    await act(async () => { useLedgerStore.setState({ invoices: [invoice('inv-committed', 100000, { number: 'INV-LOST' })] }); });
+    await waitFor(() => assert.match(document.body.textContent || '', /\$1,500\.00 left to invoice/));
+    assert.ok(screen.getByText('Service (40% of order EST-12)'), 'the preview still shows the first attempt');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $1,000.00 invoice' })); });
+
+    assert.equal(calls.length, 3);
+    assert.equal(numberCalls, 1, 'a retry does not allocate a fresh document number');
+    assert.equal(calls[2].operationId, calls[0].operationId, 'the idempotency key is retained after retrying from the UI');
+    assert.deepEqual(calls[2].body, calls[0].body, 'the stamped invoice, posting day, and conversion input are byte-for-byte equivalent after the UI retry');
+    assert.equal(screen.queryByRole('heading', { name: 'Invoice order EST-12' }), null, 'the replay resolves the pending attempt');
+  });
+
   test('invoicing the rest finishes the order', async () => {
     setComponentWorkspace('owner', 'USD');
     useLedgerStore.setState({ estimates: [order()], invoices: [invoice('inv-1', 40000)], payments: [], customers: [] });
