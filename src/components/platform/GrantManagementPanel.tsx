@@ -453,7 +453,7 @@ export function GrantManagementPanel() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[var(--text)] font-medium">
                       <bdi>{label}</bdi>
-                      <span className={`ml-2 text-[10px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${ended ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>{g.status}</span>
+                      <span className={`ml-2 text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${ended ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>{g.status}</span>
                       <span className="ml-2 text-[var(--muted)]">{g.kind}{g.level ? ` · ${g.level}` : ''} · {g.scope === 'all_owned_workspaces' ? 'all owned' : `${g.workspaceIds?.length ?? 0} selected`}</span>
                     </span>
                     <span className="text-[var(--muted)]">expires {formatWhen(g.expiresAt)}</span>
