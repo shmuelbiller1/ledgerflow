@@ -1,5 +1,5 @@
 /**
- * SEC-13 Slice (k) — Express Mount Inheritance (104 surfaces) & Browser DB Boundary (82 surfaces)
+ * SEC-13 Slice (k) — Express Mount Inheritance (104 surfaces) & Browser DB Boundary (83 surfaces)
  *
  * Covers two distinct inventoried trust boundaries in `docs/security/authz-inventory.json`:
  *   1. `express-mount` (104 surfaces across 15 files): verifies runtime Express mounting order,
@@ -7,7 +7,7 @@
  *      ahead of JSON route handlers, SPA static `/assets` vs `/api` 404 separation, and guard
  *      inheritance (`authenticate` / `apiAuthenticate` / `assistantAuthenticate` / `requireWorkspaceRole`)
  *      across every mounted sub-router.
- *   2. `browser-db-function` (82 surfaces across 9 `src/lib/db/*` modules): verifies that the browser
+ *   2. `browser-db-function` (83 surfaces across 9 `src/lib/db/*` modules): verifies that the browser
  *      client uses publishable credentials only, guest demo writes (`guestDatabase`, `localStore`)
  *      refuse closed/stale sessions, prototype-pollution keys, non-guest workspace IDs, and unknown
  *      RPCs, `liveQuery` enforces workspace filter predicates and safe limit reloads, `firestoreModel`
@@ -113,6 +113,7 @@ import {
 } from '../lib/db/liveQuery';
 import {
   localAdd,
+  localCreateOrReplay,
   localDelete,
   localGet,
   localSet,
@@ -171,7 +172,7 @@ const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/lib/db/firestoreModel.ts': 17,
   'src/lib/db/guestDatabase.ts': 13,
   'src/lib/db/liveQuery.ts': 6,
-  'src/lib/db/localStore.ts': 6,
+  'src/lib/db/localStore.ts': 7,
   'src/lib/db/readCounter.ts': 5,
   'src/lib/db/realtimeRecovery.ts': 1,
 };
@@ -396,15 +397,15 @@ describe('SEC-13(k) Part 1 — All 105 express-mount surfaces & runtime guard in
   });
 });
 
-describe('SEC-13(k) Part 2 — All 82 browser-db-function surfaces & isolation contracts', () => {
+describe('SEC-13(k) Part 2 — All 83 browser-db-function surfaces & isolation contracts', () => {
   after(() => {
     endGuestDatabase();
     resetReadCounts();
   });
 
-  test('all 82 browser-db-function surfaces match pinned per-module inventory counts', () => {
+  test('all 83 browser-db-function surfaces match pinned per-module inventory counts', () => {
     const fns = ALL_SURFACES.filter((entry) => entry.kind === 'browser-db-function');
-    assert.equal(fns.length, 82, `Expected 82 browser-db-function surfaces, got ${fns.length}`);
+    assert.equal(fns.length, 83, `Expected 83 browser-db-function surfaces, got ${fns.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const fn of fns) {
@@ -445,7 +446,7 @@ describe('SEC-13(k) Part 2 — All 82 browser-db-function surfaces & isolation c
     assert.ok(sb && typeof sb.from === 'function' && typeof sb.rpc === 'function');
   });
 
-  test('guestDatabase.ts (13 functions) & localStore.ts (6 functions) enforce session, workspaceId, prototype-pollution, and RPC boundaries', async () => {
+  test('guestDatabase.ts (13 functions) & localStore.ts (7 functions) enforce session, workspaceId, prototype-pollution, and RPC boundaries', async () => {
     endGuestDatabase();
     assert.equal(guestSession(), null);
     assert.equal(guestReady(), false);
@@ -454,6 +455,7 @@ describe('SEC-13(k) Part 2 — All 82 browser-db-function surfaces & isolation c
     // Closed guest session: every localStore write/read and assertGuestSession fails closed
     assert.throws(() => assertGuestSession(null), /sample company has closed/i);
     await assert.rejects(() => localAdd('customers', { workspaceId: SAMPLE_WORKSPACE_ID, name: 'No Session' }), /sample company has closed/i);
+    assert.throws(() => localCreateOrReplay('customers', 'pending', { workspaceId: SAMPLE_WORKSPACE_ID }), /sample company has closed/i);
     await assert.rejects(() => localSet('customers', 'c1', { workspaceId: SAMPLE_WORKSPACE_ID, name: 'No Session' }), /sample company has closed/i);
     await assert.rejects(() => localGet('customers', 'c1'), /sample company has closed/i);
     await assert.rejects(() => localUpdate('customers', 'c1', { name: 'No Session' }), /sample company has closed/i);
@@ -509,6 +511,19 @@ describe('SEC-13(k) Part 2 — All 82 browser-db-function surfaces & isolation c
       5,
     );
     assert.deepEqual(queried.map((r) => r.id), ['cust_2']);
+
+    // The new stable create/replay helper is guest-only, including replay of an existing ID.
+    const stable = { workspaceId: SAMPLE_WORKSPACE_ID, name: 'Stable receipt' };
+    localCreateOrReplay('documents', 'doc_stable', stable);
+    await localUpdate('documents', 'doc_stable', { linkedId: 'bill_1' });
+    localCreateOrReplay('documents', 'doc_stable', stable);
+    assert.deepEqual(guestRows('documents').map(row => [row.id, row.data.linkedId]), [['doc_stable', 'bill_1']]);
+    assert.throws(() => localCreateOrReplay('documents', 'doc_stable', { ...stable, name: 'Other' }), /different record/);
+    assert.throws(() => localCreateOrReplay('documents', 'doc_stable', { ...stable, workspaceId: 'ws_real_tenant' }), /Only the sample company/);
+    assert.throws(() => localCreateOrReplay('documents', 'doc_foreign', { ...stable, workspaceId: 'ws_real_tenant' }), /Only the sample company/);
+    assert.throws(() => localCreateOrReplay('__proto__', 'doc_stable', stable), /Invalid sample record/);
+    assert.throws(() => localCreateOrReplay('documents', 'constructor', stable), /Invalid sample record/);
+    assert.equal(guestRows('documents').length, 1);
 
     // Exercise localStore + firestore guest adapter end-to-end (zero network)
     const addedId = await localAdd('vendors', { workspaceId: SAMPLE_WORKSPACE_ID, name: 'Demo Vendor' });
