@@ -6,6 +6,7 @@ import { aiCreditBalance, RESERVED_TURN_CREDITS, type AiCreditBalance } from '..
 import { resolveEffectiveEntitlement, type PlatformGrantRecord } from '../../lib/entitlements';
 import { getDb, requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
+import { monthlyEntriesUsed, monthlyEntryLimit } from '../quotaMeter';
 import { workspaceBillingBypassed, workspaceGrantState } from '../services/platformGrantService';
 
 export type MeteredResource =
@@ -22,19 +23,6 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = Object.fromEntries([
   ...PLANS.map(p => [p.id, { ...p.limits }] as const),
   ['sandbox', { ...planFor('sandbox').limits }] as const,
 ]);
-
-async function countCollectionDocs(queryObj: unknown): Promise<number> {
-  const q = queryObj as {
-    count?: () => { get: () => Promise<{ data: (() => { count?: number } | undefined) | { count?: number } }> };
-    get: () => Promise<{ size?: number; docs?: unknown[] }>;
-  };
-  if (typeof q.count === 'function') {
-    const snap = await q.count().get();
-    return typeof snap.data === 'function' ? (snap.data()?.count ?? 0) : (snap.data?.count ?? 0);
-  }
-  const snap = await q.get();
-  return snap.size ?? (Array.isArray(snap.docs) ? snap.docs.length : 0);
-}
 
 export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unknown) {
   return async (req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -81,8 +69,13 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
         if (!wsData.apiQuotaMonthlyLimitCents) {
           return next();
         }
-        const txCap = Math.floor(Number(wsData.apiQuotaMonthlyLimitCents) / 100);
-        const txCount = await countCollectionDocs(db.collection('transactions').where('workspaceId', '==', workspaceId));
+        const txCap = monthlyEntryLimit(wsData)!;
+        // QT1: the quota meters the journal entries the gated paths save this UTC month, from an immutable
+        // per-workspace counter — not the all-time count of every ledger entry (which counted invoice and
+        // payment postings while only refusing manual journals). This is the friendly early refusal; the slot
+        // itself is taken inside the save's own transaction (commandExecutor), which is what holds under
+        // concurrency and cannot be undone by editing or deleting an entry afterwards.
+        const txCount = await monthlyEntriesUsed(db, workspaceId);
         const adding = Array.isArray(req.body?.transactions) ? Math.max(1, req.body.transactions.length) : 1;
         if (txCount + adding > txCap) {
           return res.status(402).json({
@@ -183,7 +176,11 @@ export interface WorkspaceUsage {
   plan: string;
   /** billing is not enforced for this workspace (no limits apply) */
   unlimited: boolean;
-  /** Ledger entries recorded (limit is null when uncapped, so automation is never penalized). */
+  /**
+   * This month's manual journal entries saved through the API, the figure the API quota enforces
+   * (QT1; limit is null when uncapped, so automation is never penalized). Document postings and the
+   * other automated entries are not counted.
+   */
   entries: { used: number; limit: number | null };
   entities: { used: number; limit: number };
   firmClients: { used: number; limit: number };
@@ -333,7 +330,14 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   const currentMonth = new Date().toISOString().slice(0, 7);
 
   const [txRes, groupRes, clientRes, unitRes, payRes] = await Promise.all([
-    db.pool.query(`select count(*)::int as n from ${db.tableSource('transactions')} where workspace_id = $1`, [workspaceId]),
+    // QT1: the same immutable counter the quota takes from, so the screen cannot show a workspace "over" a
+    // limit while its next journal is accepted (or the other way round)
+    db.pool.query(
+      `select coalesce(max((data->>'count')::int), 0) as n
+         from ${db.tableSource('quotaMeters')}
+        where workspace_id = $1 and data->>'month' = $2`,
+      [workspaceId, currentMonth],
+    ),
     ownerUid
       ? db.pool.query(
           `select coalesce(max(jsonb_array_length(coalesce(data->'workspaceIds', '[]'::jsonb))), 1)::int as n
@@ -377,7 +381,7 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
     unlimited: grantState.bypassed,
     entries: {
       used: txRes.rows[0]?.n || 0,
-      limit: ws.apiQuotaMonthlyLimitCents ? Math.floor(Number(ws.apiQuotaMonthlyLimitCents) / 100) : null,
+      limit: monthlyEntryLimit(ws),
     },
     entities: {
       used: Math.max(1, Number(groupRes.rows[0]?.n || 1)),

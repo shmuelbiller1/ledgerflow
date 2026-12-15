@@ -84,6 +84,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'extensionRecords', // EXT-1 capability-scoped vertical extension state: server-only
   'vendorPortalLinks', // G-17 vendor bill-upload links (token hash only): server-only
   'vendorUploads', // G-17 vendor bill-upload inbox: server-only, never posted on its own
+  'quotaMeters', // QT1 monthly API-quota counters: server-written, goes with the workspace it meters
 ] as const;
 
 /** Everything a workspace purge deletes, in order (the job resumes by position in this list). */
@@ -99,9 +100,8 @@ export const KEPT_AFTER_WORKSPACE_PURGE: Record<string, string> = {
   loginAudits: 'per-person sign-in security log',
   recoveryCodes: 'a person\'s own two-step login recovery codes, not workspace data; deleted with the account',
   workspaceGroups: 'a person\'s own groups of workspaces (DA-01), not workspace data; a purged workspace drops out of sight because nobody can open it, and the groups go with the account',
+  platformGrants: 'a person\'s own complimentary/tester access records (#1335), not workspace data; a purged workspace drops out of their scope because the grant covers workspaces the person owns',
   stripeProcessedEvents: 'payment webhook de-duplication across all workspaces',
   external_api_cache: 'shared cache of public data (exchange rates)',
-  platformGrants:
-    'platform access grants belong to a person, not a workspace (#1335 A5); a purged workspace simply drops out of the grant scope and its mirror fields go with the workspace row',
 };
 
