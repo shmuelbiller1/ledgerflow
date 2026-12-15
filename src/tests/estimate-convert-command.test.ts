@@ -323,6 +323,55 @@ test('part billing rechecks remaining stock quantities inside the transaction', 
   assert.equal(db.entries('invoices').length, 1, 'the stale second part cannot over-invoice stock quantities');
 });
 
+test('part invoice lines cannot change order-line identity, unit price, or amount', async () => {
+  const db = new SerialDb();
+  seedBooks(db, workspaceId);
+  const order = quote({
+    status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid,
+    lines: [{ itemId: 'item-chair', description: 'Five chairs', quantity: 5, unitPriceCents: 50_000, amountCents: 250_000 }],
+  });
+  db.seed('estimates/est_1', order);
+  const progress = orderProgress(order as unknown as Estimate, []);
+  const selection = { mode: 'quantities' as const, quantities: [2] };
+  const draft = orderPartInvoice(order as unknown as Estimate, progress, 250_000, 'part of order EST-1042', selection);
+  const mutatedItems = (draft.items || []).map(item => ({ ...item, itemId: 'item-red-chair', rateCents: 125_000, amountCents: 250_000 }));
+  const refused = await runConvert(db, {
+    id: 'est_1',
+    invoice: { ...draft, id: 'invoice-mutated-part', uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number: 'INV-MUTATED', currency: 'USD', amountCents: 250_000, items: mutatedItems },
+    postingDay: '2026-12-11', partCents: 250_000,
+  });
+  assert.equal(refused.ok, false);
+  if (!refused.ok) assert.equal(refused.code, 'CONFLICT');
+  assert.equal(db.entries('invoices').length, 0);
+});
+
+test('idempotency distinguishes identical-priced stock lines by source position and item', async () => {
+  const db = new SerialDb();
+  seedBooks(db, workspaceId);
+  const order = quote({
+    status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid,
+    amountCents: 100_000,
+    lines: [
+      { itemId: 'item-blue', description: 'Chair', quantity: 1, unitPriceCents: 50_000, amountCents: 50_000 },
+      { itemId: 'item-red', description: 'Chair', quantity: 1, unitPriceCents: 50_000, amountCents: 50_000 },
+    ],
+  });
+  db.seed('estimates/est_1', order);
+  const staleProgress = orderProgress(order as unknown as Estimate, []);
+  const inputFor = (id: string, number: string, quantities: number[]) => {
+    const selection = { mode: 'quantities' as const, quantities };
+    const draft = orderPartInvoice(order as unknown as Estimate, staleProgress, 50_000, 'part of order EST-1042', selection);
+    return { id: 'est_1', invoice: { ...draft, id, uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number, currency: 'USD' }, postingDay: '2026-12-11', partCents: 50_000 };
+  };
+  const blue = await runConvert(db, inputFor('invoice-blue', 'INV-BLUE', [1, 0]), owner, undefined, 'same-part-operation');
+  assert.equal(blue.ok, true, JSON.stringify(blue));
+  const red = await runConvert(db, inputFor('invoice-red', 'INV-RED', [0, 1]), owner, undefined, 'same-part-operation');
+  assert.equal(red.ok, false);
+  if (!red.ok) assert.equal(red.code, 'CONFLICT');
+  assert.equal(db.entries('invoices').length, 1);
+  assert.equal((db.read('invoices/invoice-blue')!.items as Array<Record<string, unknown>>)[0].itemId, 'item-blue');
+});
+
 test('one operation id bills one part: concurrent tabs and a lost response replay, never a second invoice', async () => {
   // #1333 P1: the tab derives the operation id from the order and what it has billed so far, so two
   // screens at the same point — or a resend after a lost response — are the SAME attempt: the second

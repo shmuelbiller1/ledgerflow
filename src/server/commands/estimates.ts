@@ -472,7 +472,7 @@ function assertPartBillable(
   if (Number(partCents) > progress.leftCents) {
     commandError(`That part is more than the order has left (${progress.leftCents} cents).`, 409, 'CONFLICT');
   }
-  const quantityProblem = remainingOrderQuantityProblem(est as unknown as Estimate, invoice.items, progress);
+  const quantityProblem = remainingOrderQuantityProblem(est as unknown as Estimate, invoice.items, progress, partCents);
   if (quantityProblem) commandError(quantityProblem.message, quantityProblem.code === 'CONFLICT' ? 409 : 400, quantityProblem.code);
   const problems = quoteInvoiceProblems(ctx, est, invoice);
   const fieldProblem = conversionDocumentFieldProblem(invoice);
@@ -521,7 +521,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
         customerId: input.invoice.customerId ?? null,
         status: input.invoice.status ?? null,
         metadata: input.invoice.metadata ?? null,
-        items: (input.invoice.items ?? []).map(item => [item.description, item.quantity, item.rateCents, item.amountCents]),
+        items: (input.invoice.items ?? []).map(item => [item.description, item.quantity, item.rateCents, item.amountCents, item.itemId ?? null, item.metadata?.orderLine ?? null]),
       },
     });
   },

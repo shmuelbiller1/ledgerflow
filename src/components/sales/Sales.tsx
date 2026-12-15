@@ -58,12 +58,11 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { inBackground } from '../../lib/inBackground';
 import { buildCustomerColumns, buildInvoiceColumns } from './salesColumns';
-import SalesSubTabs from './SalesSubTabs';
+import SalesSubTabs, { type SalesSubTab } from './SalesSubTabs';
 import { runCommand } from '../../lib/runCommand';
+import { confirmUnsavedLeave } from '../../hooks/useDialog';
 
-// #1333 P0.1: Estimates live in the ordinary Sales workflow. The screen is the existing
-// EstimatesView (same data, same route `estimates` still works for bookmarks and deep links),
-// lazy-loaded so the Sales chunk does not grow.
+// #1333 P0.1: Keep the existing EstimatesView in Sales; lazy-load it to preserve the Sales chunk.
 const EstimatesTab = React.lazy(() => import('./EstimatesView'));
 
 /** EU-I3: the maker's "Bill to" becomes an existing customer of that name, or a new one the form creates on save. */
@@ -105,14 +104,16 @@ export default function Sales() {
   const detailOpenerId = useDetailReturnFocus(selectedCustomerId);
 
   const [activeSubTab, setActiveSubTab] = useState<'invoices' | 'customers' | 'estimates'>('invoices');
-  // #1333 CodeRabbit: the Estimates sub-tab obeys the BB-07 switch like every other estimates screen
-  // (the daily rail and page search already hide via isTabVisible); a workspace that turns the module
-  // off mid-session must not keep an unreachable sub-tab selected.
+  // Keep Estimates behind its module switch; read through to Invoices if disabled mid-session.
   const workspaceModules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
   const estimatesModuleOn = isModuleOn(workspaceModules, 'estimates');
   // Module turned off mid-session: read through to invoices rather than keeping a sub-tab
   // that no longer exists (no effect, no cascading render — eslint's setState rule).
   const subTab = activeSubTab === 'estimates' && !estimatesModuleOn ? 'invoices' : activeSubTab;
+  const selectSubTab = (next: SalesSubTab) => {
+    if (next === activeSubTab || !confirmUnsavedLeave()) return;
+    setActiveSubTab(next);
+  };
   // EU-I3: a draft from the free maker opens in the sample company or in the signed-in workspace that stashed it
   const sampleSession = useAuthStore(st => st.isGuest && !st.user);
   const signedInUid = useAuthStore(st => st.user?.uid);
@@ -514,7 +515,7 @@ export default function Sales() {
             estimates: salesText('tab.estimates', 'Estimates'),
             customers: salesText('tab.customers', 'Customers'),
           }}
-          onSelect={setActiveSubTab}
+          onSelect={selectSubTab}
         />
         {subTab === 'invoices' && canEditContacts && (
           <button

@@ -59,6 +59,32 @@ test('Sales offers an Estimates tab that mounts the existing estimates screen', 
   assert.equal(screen.queryByRole('button', { name: 'Add Invoice' }), null);
 });
 
+test('Sales sub-tab changes confirm before discarding an unsaved estimate draft', async () => {
+  markComponentCollectionsLoaded('creditNotes', 'customers', 'invoices', 'payments', 'estimates');
+  render(<Sales />);
+  fireEvent.click(screen.getByRole('button', { name: 'Estimates' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'New Estimate' }, { timeout: 5000 }));
+  fireEvent.change(screen.getByLabelText('Description / Project Scope'), { target: { value: 'Draft proposal' } });
+
+  const originalConfirm = window.confirm;
+  const prompts: string[] = [];
+  let allowLeave = false;
+  window.confirm = ((message?: string) => { prompts.push(String(message)); return allowLeave; }) as typeof window.confirm;
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Invoices' }));
+    assert.equal(prompts.length, 1, 'switching away asks about the dirty form');
+    assert.equal(screen.getByRole('button', { name: 'Estimates' }).getAttribute('aria-pressed'), 'true', 'declining keeps the estimate screen mounted');
+    assert.equal((screen.getByLabelText('Description / Project Scope') as HTMLInputElement).value, 'Draft proposal');
+
+    allowLeave = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Invoices' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Estimates' }));
+    assert.equal(screen.queryByLabelText('Description / Project Scope'), null, 'after confirming discard, reopening does not restore the unsaved form');
+  } finally {
+    window.confirm = originalConfirm;
+  }
+});
+
 test('a quote offers a labelled Convert to invoice action, not a bare Convert', () => {
   stubFetchWithBodies(200, []);
   markComponentCollectionsLoaded('customers', 'estimates');

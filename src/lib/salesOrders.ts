@@ -157,7 +157,7 @@ export function orderLineProgress(est: Estimate, progress: OrderProgress): Order
 }
 
 /** Check a submitted quantity invoice against the order's authoritative, invoice-derived remainder. */
-export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | undefined, progress: OrderProgress): { message: string; code: 'CONFLICT' | 'INVALID_INPUT' } | null {
+export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | undefined, progress: OrderProgress, partCents: number): { message: string; code: 'CONFLICT' | 'INVALID_INPUT' } | null {
   if (!hasItemLines(est)) return null;
   const lines = orderLineProgress(est, progress);
   const requested = new Map<number, number>();
@@ -179,6 +179,20 @@ export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | 
     if (quantity > line.leftQuantity) {
       return { message: `That part exceeds the remaining quantity for ${line.description || `line ${position + 1}`} (${line.leftQuantity} left).`, code: 'CONFLICT' };
     }
+  }
+  const part: OrderPart = { mode: 'quantities', quantities: lines.map(line => requested.get(line.position) || 0) };
+  const expected = orderPartInvoice(est, progress, partCents, partLabel(part, est, progress), part).items || [];
+  const normalize = (value: unknown): string => JSON.stringify(value, (_key, child: unknown) => {
+    if (!child || typeof child !== 'object' || Array.isArray(child)) return child;
+    return Object.fromEntries(Object.entries(child as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)));
+  });
+  const clean = (value: unknown) => {
+    const item = value as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'id'));
+  };
+  const actual = items || [];
+  if (expected.length !== actual.length || expected.some((item, index) => normalize(clean(item)) !== normalize(clean(actual[index])))) {
+    return { message: 'A quantity part must match the order lines, stock items, prices and remaining values.', code: 'CONFLICT' };
   }
   return null;
 }
