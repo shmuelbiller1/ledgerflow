@@ -1774,7 +1774,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "cf28f83ad1044bb55fb436644a7b40588ae43ce1",
+  "sourceRevision": "32f1f2e688e8bd1c2e21eb7a1a7137cf35557acf",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -4160,7 +4160,7 @@
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
         "recentSignInSec": null,
-        "authorizeInput": false,
+        "authorizeInput": true,
         "dated": null,
         "capacity": null
       },
@@ -20326,7 +20326,7 @@
       "operation": "chartaccount.create",
       "source": "src/server/commands/chartAccounts.ts",
       "line": 1,
-      "fingerprint": "8c0a93b8e2494136aca383d9ee068f285a0ae0ab03e5282006f6bf59c94ff822",
+      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20363,7 +20363,7 @@
       "operation": "chartaccount.delete",
       "source": "src/server/commands/chartAccounts.ts",
       "line": 1,
-      "fingerprint": "8c0a93b8e2494136aca383d9ee068f285a0ae0ab03e5282006f6bf59c94ff822",
+      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20401,7 +20401,7 @@
       "operation": "chartaccount.register",
       "source": "src/server/commands/chartAccounts.ts",
       "line": 1,
-      "fingerprint": "8c0a93b8e2494136aca383d9ee068f285a0ae0ab03e5282006f6bf59c94ff822",
+      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20436,7 +20436,7 @@
       "operation": "chartaccount.update",
       "source": "src/server/commands/chartAccounts.ts",
       "line": 1,
-      "fingerprint": "8c0a93b8e2494136aca383d9ee068f285a0ae0ab03e5282006f6bf59c94ff822",
+      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22929,7 +22929,7 @@
       "operation": "employee.create",
       "source": "src/server/commands/employees.ts",
       "line": 1,
-      "fingerprint": "5cf3f7403f5be94d71b7840fdcdf138e94ce41228dde03125e34f680d9ca8458",
+      "fingerprint": "547ae36e0691fa98682931ffcdd9b1ca5ac3878a2d3bfcda7e6fda7f8bb3c8d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22961,7 +22961,7 @@
       "operation": "employee.update",
       "source": "src/server/commands/employees.ts",
       "line": 1,
-      "fingerprint": "5cf3f7403f5be94d71b7840fdcdf138e94ce41228dde03125e34f680d9ca8458",
+      "fingerprint": "547ae36e0691fa98682931ffcdd9b1ca5ac3878a2d3bfcda7e6fda7f8bb3c8d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22977,7 +22977,7 @@
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
         "recentSignInSec": null,
-        "authorizeInput": false,
+        "authorizeInput": true,
         "dated": null,
         "capacity": null
       },
@@ -23090,7 +23090,7 @@
       "operation": "estimate.convert",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
+      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23127,7 +23127,7 @@
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
+      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23163,7 +23163,7 @@
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
+      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23200,7 +23200,7 @@
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
+      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24567,6 +24567,7 @@
         "src/tests/journal-edit-commands.test.ts",
         "src/tests/qt1-journal-create-marker.test.ts",
         "src/tests/qt1-monthly-api-quota-pg.test.ts",
+        "src/tests/reconcile-update-transaction-guard.test.ts",
         "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec2e-sec10-completion.test.ts"
       ],
@@ -24685,6 +24686,7 @@
         "src/tests/qt1-journal-create-marker.test.ts",
         "src/tests/qt1-monthly-api-quota-pg.test.ts",
         "src/tests/qt1-monthly-api-quota.test.ts",
+        "src/tests/reconcile-update-transaction-guard.test.ts",
         "src/tests/report-date-display-guard.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
