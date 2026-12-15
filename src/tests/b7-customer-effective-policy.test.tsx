@@ -87,8 +87,9 @@ describe('B7: the billing status endpoint reports the effective policy', { skip:
     assert.equal(body.effectiveBillingBypassed, true);
     assert.equal(typeof body.effectiveSeatLimit, 'number');
     assert.ok(Number(body.effectiveSeatLimit) >= 1);
-    // the raw fields stay: the plan tiers table and the past-due notice still read them
-    assert.equal(body.plan, 'free');
+    // the raw fields stay: the plan tiers table and the past-due notice still read them; the grant
+    // mirrors its plan onto the workspace document, so the raw plan now agrees with the grant
+    assert.equal(body.plan, 'enterprise');
     assert.equal(body.hasSubscription, false);
   });
 });
