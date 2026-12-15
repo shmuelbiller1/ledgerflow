@@ -31,9 +31,17 @@ function quotedValue(attribute) {
   if (!init || (!ts.isStringLiteral(init) && !ts.isJsxExpression(init))) return '';
   return ts.isStringLiteral(init) ? init.text : init.expression?.getText() ?? '';
 }
+function expressionMayNameControl(expression) {
+  if (ts.isStringLiteral(expression) || ts.isNoSubstitutionTemplateLiteral(expression)) return expression.text.length > 0;
+  if (ts.isJsxElement(expression)) return expression.children.some(hasVisibleText);
+  if (ts.isConditionalExpression(expression)) return expressionMayNameControl(expression.whenTrue) || expressionMayNameControl(expression.whenFalse);
+  if (ts.isBinaryExpression(expression) && (expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken || expression.operatorToken.kind === ts.SyntaxKind.BarBarToken || expression.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken)) return expressionMayNameControl(expression.right);
+  if (ts.isIdentifier(expression)) return /(?:label|title|name|text|caption|children|description|value)/i.test(expression.text);
+  return true; // calls/arbitrary expressions are unknown and must be reviewed in a rendered tree
+}
 function hasVisibleText(node) {
   if (ts.isJsxText(node)) return node.text.trim().length > 0;
-  if (ts.isJsxExpression(node)) return Boolean(node.expression); // dynamic children may provide a name; review at runtime
+  if (ts.isJsxExpression(node)) return Boolean(node.expression && expressionMayNameControl(node.expression));
   if (ts.isJsxElement(node)) return node.children.some(hasVisibleText);
   return false;
 }

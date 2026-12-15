@@ -6,10 +6,10 @@
     "customClickable": 116,
     "nativeFileInputs": 26,
     "hardcodedColorNodes": 460,
-    "accessibleNameCandidates": 0,
+    "accessibleNameCandidates": 15,
     "missingStateSemanticsCandidates": 0,
     "plainTextLinkCandidates": 0,
-    "selectedWithoutSharedState": 60
+    "selectedWithoutSharedState": 51
   },
   "baselineCorrection": "The initial 19 native-file-input estimate came from a same-line scan and missed multiline JSX attributes. The AST scanner now inspects parsed input type attributes and inventories 26 distinct native file inputs in source; 26 is the corrected starting ceiling, not a permission for new file inputs.",
   "updatePolicy": "Do not raise limits just to make CI pass. Review every new candidate, classify it with a narrow documented exception or migrate it to a semantic/shared control, then update only with explicit reviewer approval. Dynamic/rendered behavior is not established by this static ratchet."
