@@ -1,40 +1,18 @@
 {
-  "$comment": "Manual corrections for docs/OPEN.md (never hand-edit OPEN.md itself). Key: '<file>:<sourceId>' or '<sourceId>', or — for findings with no source ID — '<file>:<line>' (their exact location; GitHub checkbox rows use '<file>:<title prefix>'). Values: severity P0-P3 or unrated, owner, status (open|in-progress|needs-owner|needs-verification|parked|decided|duplicate|done), evidence, and duplicateOf. For status 'duplicate', set duplicateOf to '<file>:<line>' of the canonical row (manual merges are never targetless). Severity/status changes here must be evidence-based (checked), never a wording guess. Top-level 'mergeIds' maps a source ID to the exact files that share its identity: rows with the same ID in different files merge only when both files are named here (an ID alone is not an identity — independently numbered queues reuse IDs for unrelated tasks). To let a new file join an existing identity, add its path to that ID's list. Re-run: node scripts/open-registry.mjs",
+  "$comment": "Manual corrections for docs/OPEN.md (never hand-edit OPEN.md itself). Key: '<file>:<sourceId>' or '<sourceId>', or — for findings with no source ID — '<file>:<line>' (their exact location; GitHub checkbox rows use '<file>:<title prefix>'). Values: severity P0-P3 or unrated, owner, status (open|in-progress|needs-owner|needs-verification|parked|decided|duplicate|done), evidence, and duplicateOf. For status 'duplicate', set duplicateOf to '<file>:<line>' of the canonical row (manual merges are never targetless). A GitHub checkbox has no file line, so a duplicate of one is written 'manual merge — same defect as GitHub #<issue> <box ID> (OPEN-nnn)'. Severity/status changes here must be evidence-based (checked), never a wording guess. Top-level 'mergeIds' maps a source ID to the exact files that share its identity: rows with the same ID in different files merge only when both files are named here (an ID alone is not an identity — independently numbered queues reuse IDs for unrelated tasks). To let a new file join an existing identity, add its path to that ID's list. Re-run: node scripts/open-registry.mjs",
   "overrides": {
     "GitHub #1322:RC1": {
       "status": "in-progress",
       "owner": "PR #1331 author",
       "evidence": "AI #1 code check 14 Dec on main 4221813d: reconciliationWriteService.ts:332-349 still merges op.data (minus workspaceId/uid) into the entry — a bookkeeper can set status void, re-date, or overwrite metadata (unlinking invoiceId) on a non-certified entry; only line rewrites on linked entries and certified/void entries are refused. Still a real P0. Fix in flight in draft PR #1331 (single allowlist), CI red there."
     },
-    "GitHub #1333:P0.1": {
-      "owner": "",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); Estimates tab in Sales (SalesSubTabs.tsx) and the daily rail (DAILY_TOOL_IDS includes estimates); module/permission gates kept; tests: p0-estimates-discoverability, estimate-convert-command, estimate-conversion, inline-edit, feedback-widget, theme-contrast-pairs, sales-orders, order-items: 130…. Supersedes the 14 Dec 'close when #1338 merges' note. (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
-    },
-    "GitHub #1333:P0.2": {
-      "owner": "",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); labelled New/Convert/order actions; invoice number opens the linked invoice; tests: p0-estimates-discoverability, estimate-convert-command, estimate-conversion, inline-edit, feedback-widget, theme-contrast-pairs, sales-orders, order-items: 130…. Supersedes the 14 Dec 'close when #1338 merges' note. (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
-    },
-    "GitHub #1333:P0.3": {
-      "owner": "",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); e2e/estimate-lifecycle-journey.spec.ts from the daily rail → Sales → estimate → draft invoice → order invoiced in two parts; tests: #1338 CI Browser shard 1-5 SUCCESS. Supersedes the 14 Dec 'close when #1338 merges' note. (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
-    },
-    "GitHub #1333:P0.4": {
-      "owner": "",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); one atomic idempotent estimate.convert command; declined refused (estimates.ts:366); replay returns the existing invoice; tests: estimate-convert-command (26 incl. concurrency, replay). Supersedes the 14 Dec 'close when #1338 merges' note. (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
-    },
     "GitHub #1333:P0.5": {
       "status": "in-progress",
-      "owner": "AI #6",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): PARTIAL after #1338 merged — left: rendered checks of hover/focus/pressed/loading/disabled/selected in both themes"
-    },
-    "GitHub #1333:P0.6": {
-      "owner": "",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): #1338 merged (66e1ed684); always-visible pencil + dashed underline in InlineEdit (used by RecordInlineField); tests: inline-edit. Supersedes the 14 Dec 'close when #1338 merges' note. (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
+      "evidence": "Checked 15 Dec on main 576aae2c4: #1338 merged and covers part of this; the GitHub box is [~]. Still open: rendered checks of hover/focus/pressed/loading/disabled/selected states in both themes."
     },
     "GitHub #1333:P0.7": {
       "status": "in-progress",
-      "owner": "AI #6",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): PARTIAL after #1338 merged — left: browser test of visible picker activation; progress display"
+      "evidence": "Checked 15 Dec on main 576aae2c4: #1338 merged and covers part of this; the GitHub box is [~]. Still open: a browser test of the visible picker activation (not only setInputFiles) and the progress display."
     },
     "GitHub #1324:TY1": {
       "evidence": "Merged #1357 (784b3af0), final CI 49408451849 green; main us1099Thresholds.ts has dated 2027 ordinary rows; dataChecks.ts handles absent thresholds and isolates failed checks; real-PG and USD/JPY/KWD evidence in docs/verification/ai4-ty1-data-check-rollover.md. GitHub #1324 TY1 OPEN-026.",
@@ -57,10 +35,6 @@
     },
     "GitHub #1081:PR-057": {
       "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234."
-    },
-    "GitHub #1325:#1171 src/server/routes/giveAccessRoutes.ts:144 — Removing platform admin only clears the DB row and the app_metadata claim. `requireAdmin` trusts the JWT claim (supabaseAuth.ts:238), and the target's sessions are not re": {
-      "status": "open",
-      "evidence": "AI #1 code check 14 Dec on main 4221813d: still open. serverKit.ts:341 (authenticate) sets admin=true from the token claim alone and reads users.role only when the claim is absent; requireAdmin (serverKit.ts:388) trusts that flag. A removed admin keeps admin rights until the token expires. PR #1339 head 5ff27e79c leaves this code unchanged."
     },
     "GitHub #1329:MA4": {
       "evidence": "Merged #1355 (989a1e945), final CI 49397352642 green; main ledgerBatchUpdate.ts BATCH_FIELDS excludes metadata and batchWrites rechecks; real-PG tests preserve posting lineage and AR, reject forged metadata. #1322 BU1 OPEN-552, #1329 MA4 OPEN-033, #1081 PR-029 source alias OPEN-095; canonical OPEN-074."
@@ -86,175 +60,137 @@
       "status": "in-progress",
       "evidence": "Merged #1352 candidate review: 8 denied, 2 read-tool conversions, 11 preparation candidates; no new admissions. OPEN-1523 remains partial; per-command independent review/admission work is outstanding."
     },
-    "GitHub #1335:A4": {
-      "status": "needs-owner",
-      "owner": "Owner",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): owner to confirm the future-owned rule (docs/FOR_YOU.md 15 Dec TRUTH_AUDIT, #1335 A4)"
-    },
-    "GitHub #1335:A5": {
-      "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): durable audited platformGrants (actor, reason, scope, dates, status, revocation history); tester never implies admin; the sample company shows a status bar \"Sample company — sign up to keep your own\"; tests: t1335nv: 28/28 (b1-directory-landing, b2-directory-detail, compact-notices, qt1-entitlement-contract, authz-inventory) (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
-    },
-    "GitHub #1335:A6": {
-      "status": "needs-owner",
-      "owner": "Owner",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): which gates each grant waives awaits the owner (docs/FOR_YOU.md 15 Dec, #1335 A6)"
-    },
-    "GitHub #1335:A7": {
-      "status": "needs-owner",
-      "owner": "Owner",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): four commercial decisions listed in docs/ADMIN_ACCESS_MODEL.md \"Open owner decisions\" and docs/FOR_YOU.md (A7/C3)"
-    },
-    "GitHub #1335:B7": {
-      "status": "in-progress",
-      "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; fix in PR #1369 (billingRoutes status uses the effective policy; Billing/Team screens; b7-customer-effective-policy test) — open, 31 pass / 1 FAILURE / 5 skipped, not merged. On main: GET /api/billing/status builds the customer view from the raw workspace plan (default \"sandbox\") and returns no grant, source or expiry; it does …"
-    },
     "GitHub #1322:RC2": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: BR-05 check is in-request only"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (BR-05 check is in-request only). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1322:IT1": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: itemType change allowed with stock on hand"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (itemType change allowed with stock on hand). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1322:EM1": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: employee.update lets bookkeepers/API keys change bank and pay fields; no validation"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (employee.update lets bookkeepers/API keys change bank and pay fields; no validation). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1322:CA1": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: chartaccount.register open to bookkeepers and skips create checks"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (chartaccount.register open to bookkeepers and skips create checks). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1322:PR1": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: unitCostMicroCents not locked"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (unitCostMicroCents not locked). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1322:DS1": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: drop-ship PO currency || 'USD'"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (drop-ship PO currency || 'USD'). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1322:RC3": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: reconciliationWriteService.ts:242 || 'USD'"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (reconciliationWriteService.ts:242 || 'USD'). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1321:W1": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: Stripe connections verified with the per-connection secret named in the URL (inboundWebhookGateway.ts)"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (Stripe connections verified with the per-connection secret named in the URL (inboundWebhookGateway.ts)). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1321:W2": {
       "status": "in-progress",
       "owner": "AI #5",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: recordImportService.ts:186 input.rows[r.row - 1] (off by one)"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (recordImportService.ts:186 input.rows[r.row - 1] (off by one)). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1321:W3": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: allocationId('payment', p.id, p.id, a.documentId) has no allocation index (allocationBackfillService.ts:226)"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (allocationId('payment', p.id, p.id, a.documentId) has no allocation index (allocationBackfillService.ts:226)). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1321:W5": {
       "status": "in-progress",
       "owner": "AI #5",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: commandIngestion.ts unchanged since repro"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (commandIngestion.ts unchanged since repro). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1321:W7": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: envelope has no currency (domainEvents.ts unchanged since repro)"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (envelope has no currency (domainEvents.ts unchanged since repro)). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1321:W8": {
       "status": "in-progress",
       "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: outcomeViewer evaluates every invoice/bill status (no status filter at :445/:556)"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (outcomeViewer evaluates every invoice/bill status (no status filter at :445/:556)). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1321:W9": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main still has the defect: receiptBillLinkage.ts:174 skips every 'document' row, deposits included"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (receiptBillLinkage.ts:174 skips every 'document' row, deposits included). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1317:F1": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main: factChangeDates still starts with {31 Dec} only"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (factChangeDates still starts with {31 Dec} only). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1317:F4": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main: duplicate match ignores status"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (duplicate match ignores status). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1317:N1": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main: fileName = raw body.fileName; inbox downloads it"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (fileName = raw body.fileName; inbox downloads it). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
     "GitHub #1317:N2": {
       "status": "in-progress",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): defect still on main; main: notificationService.ts:97 passes \"\"; alerts.ts:44 passes \"\" → formatMoney \"USD\" (moneyFormat.ts:79); the PR does not touch the alert path"
+      "evidence": "Checked 15 Dec on main 576aae2c4 (file unchanged on b1df2e99): the defect is still on main (notificationService.ts:97 passes \"\"; alerts.ts:44 passes \"\" → formatMoney \"USD\" (moneyFormat.ts:79); the PR does not touch the alert path). The fix is in open PR #1358 (head c283d0017, not merged). In progress, not done, until it merges."
     },
-    "GitHub #1325:#1078 src/server/events/domainEvents.ts:262 — webhook payloads carry amountCents/totalCents/grossCents/netCents (262,274,288,300,363,429) with no currency anywhere in the envelope → a JPY/KWD workspace receiver divides b": {
-      "status": "duplicate",
-      "owner": "AI #4",
-      "duplicateOf": "GitHub #1321:7 (box 7, W7) (OPEN-117)",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): same bug as GH1321 W7; fix only in PR #1358 (draft, 18 failing checks)"
-    },
-    "GitHub #1325:#1281 src/server/services/vendorUploadService.ts:119 — same-file check returns any earlier upload in 30 days, incl. one staff rejected → vendor re-sends a rejected bill, gets 200 \"received\" with old reference, nothing re": {
-      "status": "duplicate",
-      "owner": "AI #1",
-      "duplicateOf": "GitHub #1317:4 (box 4, F4) (OPEN-113)",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): same bug as GH1317 F4; fix only in PR #1358/#1331 (status !== rejected)"
-    },
-    "GitHub #1325:#1170 src/lib/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the \"Tax withheld by month\" ch": {
-      "status": "decided",
-      "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): obsolete, not a defect — not a bug: foreign-currency withholding becomes a problem → incomplete=true"
-    },
-    "GitHub #1325:#1314 docs/security/authz-reviewed-coverage.json:~8990 — SEC-13(k) pin for initializeGuestDatabase says \"Independent review of this change requested\"; AI #1's post-merge audit (this issue) is that review → cite it in the": {
+    "GitHub #1335:A4": {
       "status": "needs-owner",
       "owner": "Owner",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): pin still reads \"Independent review of this change requested\"; no independent review recorded"
+      "evidence": "Checked 15 Dec on main 576aae2c4: scope all_owned_workspaces also covers workspaces the person owns later (platformGrantService.ts:261, coversFutureWorkspaces), and ownership is re-checked in the grant transaction (:390). Whether future-owned workspaces should be covered is the owner's call (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions)."
     },
-    "GitHub #1325:#1314 src/lib/guestDatabase.ts:55 — if initializeGuestDatabase throws before notifyGuestReady, views show \"Loading the sample company…\" forever → set an error state.": {
-      "status": "decided",
-      "owner": "AI #6",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): obsolete, not a defect — hardening only: the single throw is the closed-session check; a bad saved copy is caught"
+    "GitHub #1335:A6": {
+      "status": "needs-owner",
+      "owner": "Owner",
+      "evidence": "Checked 15 Dec on main 576aae2c4: which gates each grant kind waives is a commercial choice the owner has not made yet (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions)."
     },
-    "GitHub #1319:Make the world axis first-class in the seller's story. The `world` axis with `isWorld: true` already exists in defaults. Confirm: (a) the UI lets an owner create world values (entities) and tag transactions with them — `": {
-      "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): (a) labels/world values are created in Settings and shown on entries; (b) TaxProfilesSettings attaches a tax profile per label value; (c) LabelRoles.tsx sets informational/attributed/self-balancing per label (owners/accountants); tests: tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyr (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
-    },
-    "GitHub #1319:Per-world statements + elimination work end-to-end in UI. `IntercompanyEliminationEngine.generateConsolidatedSummary` produces per-world revenue/expense/net + eliminated transfer cents. Confirm there is a report view (or": {
-      "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): Consolidation screen (registry 'consolidation') lists each company's statement (summary.worldStatements) and the 'Intercompany Eliminations' total, plus the Due From/Due To matched pairs; tests: code read (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
-    },
-    "GitHub #1319:Facts on world values drive taxability. Confirm: a world value (or a property/class value) can carry `activity`, `productCategory`, `legalForm`, `taxTreatment` facts; `composeFacts` composes them across all dimensions; r": {
-      "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): composeFacts composes facts from every dimension with inheritance and conflict handling; productTaxabilityPack conditions on productCategory; tests: tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyr (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
-    },
-    "GitHub #1319:Per-registration tax returns for Path B. `returnsByRegistration.ts` (379 lines, used by `src/server/services/taxReturnService.ts`) builds one return per tax registration in force for the period — Israeli VAT via `israelV": {
-      "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): buildReturnsByRegistration computes one return per registration in force (IL VAT + US sales tax), keeps line-level seller labels, multi-registration summary; tests: tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyr (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
-    },
-    "GitHub #1319:Per-workspace branding. `brandingRoutes.ts` + `src/lib/brandingService.ts` exist (logo, colors, invoice footer). Make sure the seller can set branding per workspace or per customer — confirmed present, verify it covers i": {
-      "owner": "AI #3",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): branding per workspace and per label/entity (BrandingProfilesSettings) reaches invoice PDFs (pdfService labelBranding), document emails (documentEmailService:25,166) and the customer portal page; tests: tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyr (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
+    "GitHub #1335:A7": {
+      "status": "needs-owner",
+      "owner": "Owner",
+      "evidence": "Checked 15 Dec on main 576aae2c4: the four commercial decisions listed under \"Open owner decisions\" in docs/ADMIN_ACCESS_MODEL.md are still open (also docs/FOR_YOU.md)."
     },
     "GitHub #1319:Seller billing / metering (the gap). There is no per-seat or per-workspace usage metering for the *seller* to bill their customers. The platform's own billing (`billingRoutes.ts`) is the platform's subscription, not the ": {
       "status": "needs-owner",
       "owner": "Owner",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (docs/audit/RECONCILIATION_2026-12-15.json): owner must choose the reseller metering unit before anything is built"
+      "evidence": "Checked 15 Dec on main 576aae2c4: there is no per-seat or per-workspace usage metering for resellers; the owner must choose the metering unit before it can be built."
     },
-    "GitHub #1319:Encrypted storage is operational-safe. Confirm `SecurityService` key rotation works without breaking existing encrypted fields (the L4 defect above). Finance buyers will ask.": {
+    "GitHub #1325:#1078 src/server/events/domainEvents.ts:262 — webhook payloads carry amountCents/totalCents/grossCents/netCents (262,274,288,300,363,429) with no currency anywhere in the envelope → a JPY/KWD workspace receiver divides b": {
+      "status": "duplicate",
       "owner": "AI #1",
-      "evidence": "Reconciliation 15 Dec on main 93dc279c7 (second pass): versioned keys: adopting FIELD_ENCRYPTION_KEY_V<N> stamps enc:vN: and keeps legacy blobs readable; fieldReencryption service; L4 exact key names (#1328); tests: tnv: 57/57 (dim3-label-roles, c55-c44-c59-tax-returns-by-registration, aup01-branding-profiles, entity-branding, branding-settings, security-sec0-keyr (box ticked on GitHub 15 Dec; done comes from the tick once the cache refreshes — #1374)"
+      "duplicateOf": "manual merge — same defect as GitHub #1321 W7 (OPEN-117)",
+      "evidence": "Checked 15 Dec on main 576aae2c4: the same bug as #1321 W7 — domainEvents.ts builds the webhook envelope with amountCents and no currency. Tracked there; fix in open PR #1358."
+    },
+    "GitHub #1325:#1281 src/server/services/vendorUploadService.ts:119 — same-file check returns any earlier upload in 30 days, incl. one staff rejected → vendor re-sends a rejected bill, gets 200 \"received\" with old reference, nothing re": {
+      "status": "duplicate",
+      "owner": "AI #1",
+      "duplicateOf": "manual merge — same defect as GitHub #1317 F4 (OPEN-113)",
+      "evidence": "Checked 15 Dec on main 576aae2c4: the same bug as #1317 F4 — vendorUploadService.ts:119 matches an earlier upload of the same file whatever its status. Tracked there; fix in open PR #1358."
+    },
+    "GitHub #1325:#1170 src/lib/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the \"Tax withheld by month\" ch": {
+      "status": "decided",
+      "owner": "AI #3",
+      "evidence": "Checked 15 Dec on main 576aae2c4: not a defect. Foreign-currency withholding is reported as a problem and the chart is marked incomplete=true, so no figure is silently dropped."
+    },
+    "GitHub #1325:#1314 src/lib/guestDatabase.ts:55 — if initializeGuestDatabase throws before notifyGuestReady, views show \"Loading the sample company…\" forever → set an error state.": {
+      "status": "decided",
+      "owner": "AI #6",
+      "evidence": "Checked 15 Dec on main 576aae2c4: not a defect, hardening only. The only throw before notifyGuest is the closed-session check, and a bad saved copy is caught."
     }
   },
   "mergeIds": {
