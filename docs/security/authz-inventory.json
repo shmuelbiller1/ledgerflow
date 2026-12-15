@@ -19751,7 +19751,7 @@
       "operation": "document.remove",
       "source": "src/server/commands/attachments.ts",
       "line": 1,
-      "fingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
+      "fingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19780,6 +19780,7 @@
         "src/tests/b6-receipt-follow-up-ui.test.tsx",
         "src/tests/commands.test.ts",
         "src/tests/document-link-912.test.ts",
+        "src/tests/dr1-document-remove-files-only.test.ts",
         "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
@@ -19796,7 +19797,7 @@
       "operation": "document.save",
       "source": "src/server/commands/attachments.ts",
       "line": 1,
-      "fingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
+      "fingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19824,6 +19825,7 @@
         "src/tests/attachments.test.ts",
         "src/tests/b6-receipt-follow-up-ui.test.tsx",
         "src/tests/document-link-912.test.ts",
+        "src/tests/dr1-document-remove-files-only.test.ts",
         "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx",

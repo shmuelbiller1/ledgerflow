@@ -10129,7 +10129,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.remove#1",
-      "fingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
+      "fingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10151,16 +10151,17 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec2-cross-workspace.test.ts"
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/dr1-document-remove-files-only.test.ts"
       ],
-      "assertions": "A owner deleting B document via legacy route, command and API key is refused; viewer deleting another member file is 403; owner deleting own file succeeds; B row intact by independent read.",
-      "reviewedAtRevision": "5b349a2efce0680211fa6af3812356b8737bdfdb",
-      "reviewedFingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
+      "assertions": "A owner deleting B document via legacy route, command and API key is refused; viewer deleting another member file is 403; owner deleting own file succeeds; B row intact by independent read. DR1: a kind-marked documents row (time entry, rate table, journal template, stage) is refused NOT_A_FILE by handler and preview with nothing deleted; a plain file is still removed.",
+      "reviewedAtRevision": "7f38c8feddd2387424bfb60c3f48b05bfa6ff6d6",
+      "reviewedFingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.save#1",
-      "fingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
+      "fingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10186,8 +10187,8 @@
         "src/tests/security-sec2e-sec10-completion.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "5b349a2efce0680211fa6af3812356b8737bdfdb",
-      "reviewedFingerprint": "5b3756a1211760b71ffa1f56e6952f58508c2a2d18e1669e14578274ee1e8e17",
+      "reviewedAtRevision": "7f38c8feddd2387424bfb60c3f48b05bfa6ff6d6",
+      "reviewedFingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
       "reviewedPolicy": "command-workspace"
     },
     {

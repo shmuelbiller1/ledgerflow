@@ -3615,7 +3615,7 @@
     },
     {
       "name": "propose_document_remove",
-      "description": "Propose document.remove for review; never apply it to the live books. Remove a file from the workspace or its linked record; this does not delete the invoice, bill or other record itself.\nExample input: {\"id\":\"attachment_1\"}\nNOT_FOUND: The file is not in the current workspace, or was already removed. Reload the workspace’s files.\nNOT_UPLOADER: A viewer tries to remove someone else’s file. Ask the uploader or a workspace writer to remove it.",
+      "description": "Propose document.remove for review; never apply it to the live books. Remove a file from the workspace or its linked record; this does not delete the invoice, bill or other record itself.\nExample input: {\"id\":\"attachment_1\"}\nNOT_FOUND: The file is not in the current workspace, or was already removed. Reload the workspace’s files.\nNOT_A_FILE: The id names a time entry, rate table, template, stage, task or other non-file row. Remove it from its own screen.\nNOT_UPLOADER: A viewer tries to remove someone else’s file. Ask the uploader or a workspace writer to remove it.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
