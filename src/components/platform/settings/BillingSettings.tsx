@@ -14,7 +14,7 @@ export default function BillingSettings() {
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspaces = useAuthStore(state => state.workspaces);
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
-  const [billingStatus, setBillingStatus] = useState<{ plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string } | null>(null);
+  const [billingStatus, setBillingStatus] = useState<{ plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null } | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
@@ -122,6 +122,9 @@ export default function BillingSettings() {
             : planSource === 'grant_baseline' ? 'grant baseline'
               : 'default free plan'
     : null;
+  // #1335 B7: when the plan comes from a platform grant, show when that grant ends — the same
+  // detail the admin grant directory shows, so the customer screen is not left without it
+  const grantExpiry = billingStatus?.effectiveGrantExpiresAt;
 
   // the one plan table (src/lib/plans.ts), shared with the public pricing page and the checkout
   const plans = PLANS.map(p => ({
@@ -179,6 +182,7 @@ export default function BillingSettings() {
             {planSourceLabel && (
               <span className="text-xs text-[var(--muted)] font-medium" title="Where this workspace's plan comes from">
                 · {planSourceLabel}
+                {grantExpiry && <> until <bdi>{grantExpiry.slice(0, 10)}</bdi></>}
               </span>
             )}
             {billingStatus?.hasSubscription && (

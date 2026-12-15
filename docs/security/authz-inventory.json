@@ -39258,7 +39258,8 @@
       "source": "src/server/routes/billingRoutes.ts",
       "line": 196,
       "operation": "billingRouter.get \"/status\"",
-      "fingerprint": "7f6c80d484d6fd2b108437018672961b21e7c0a3bc22217de3aa6639cb446dc6",
+      "fingerprint": "227b6a036dcb3917085372fbf90eb06e49f69d3749a81ac88cad1e76d5d4fa02",
+      "policy": "route-unreviewed",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -39340,7 +39341,7 @@
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/record-compute\"#1",
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
-      "line": 264,
+      "line": 267,
       "operation": "billingRouter.post \"/record-compute\"",
       "fingerprint": "679f6424049398070fd6f43c09d5becd46a0a5c2868f123b4c33de15f558ce8e",
       "policy": "route-unreviewed",

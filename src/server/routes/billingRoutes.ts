@@ -252,6 +252,9 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
       // bypassBilling flag the resolver's own field does not report
       effectiveBillingBypassed: grantState.bypassed,
       effectiveTester: effective.tester,
+      // #1335 B7: the grant that decided the effective plan, with its expiry, so the customer
+      // screens can show when that policy ends — the same detail the admin directory shows
+      effectiveGrantExpiresAt: effective.grant?.expiresAt ?? null,
     };
 
     res.json(statusData);

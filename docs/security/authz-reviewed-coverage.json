@@ -21581,7 +21581,7 @@
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.get \"/status\"#1",
-      "fingerprint": "7f6c80d484d6fd2b108437018672961b21e7c0a3bc22217de3aa6639cb446dc6",
+      "fingerprint": "227b6a036dcb3917085372fbf90eb06e49f69d3749a81ac88cad1e76d5d4fa02",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21599,8 +21599,8 @@
         "src/tests/aud09-outside-routers.test.ts"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "940d0181270b37892b3d0327587301788ef32bcd",
-      "reviewedFingerprint": "7f6c80d484d6fd2b108437018672961b21e7c0a3bc22217de3aa6639cb446dc6",
+      "reviewedAtRevision": "cdeef170213ece6f05c8efcd4c9645a9022a9656",
+      "reviewedFingerprint": "227b6a036dcb3917085372fbf90eb06e49f69d3749a81ac88cad1e76d5d4fa02",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -21671,8 +21671,7 @@
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "679f6424049398070fd6f43c09d5becd46a0a5c2868f123b4c33de15f558ce8e",
-      "reviewedPolicy": "route-unreviewed"
+      "reviewedFingerprint": "679f6424049398070fd6f43c09d5becd46a0a5c2868f123b4c33de15f558ce8e", "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/verify-session\"#1",

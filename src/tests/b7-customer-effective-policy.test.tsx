@@ -245,6 +245,30 @@ describe('B7: the Billing screen names where the effective plan comes from', () 
     });
   });
 
+  it('shows the grant expiry next to the plan source', async () => {
+    asAdmin();
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/v1/billing/status')) {
+        return json({
+          plan: 'free', effectivePlan: 'enterprise', planSource: 'platform_grant',
+          hasSubscription: false, paymentStatus: null, planEndsAt: null,
+          effectiveGrantExpiresAt: '2027-06-30T00:00:00.000Z',
+        });
+      }
+      return json({ status: 'success' });
+    }) as typeof fetch;
+
+    render(<BillingSettings />);
+    await waitFor(() => {
+      const badge = screen.getAllByText(/ENTERPRISE/i).find(el => el.className.includes('brass-soft'));
+      assert.ok(badge, 'the badge shows the effective plan');
+      assert.ok(screen.getByText(/platform grant/i), 'the source of the effective plan is named');
+      // the grant expiry is shown next to the source, the same detail the admin directory shows
+      assert.ok(screen.getAllByText((content: string, el: Element | null) => (el?.textContent || content).includes('until 2027-06-30')).length >= 1, 'the grant expiry is shown');
+    });
+  });
+
   it('shows the paid subscription source when the plan is paid', async () => {
     asAdmin();
     globalThis.fetch = (async (input: RequestInfo | URL) => {
