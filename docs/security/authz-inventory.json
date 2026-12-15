@@ -28372,7 +28372,7 @@
       "operation": "workspace.applytemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
+      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28404,7 +28404,7 @@
       "operation": "workspace.importrecords",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
+      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28438,7 +28438,7 @@
       "operation": "workspace.invite",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
+      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28470,7 +28470,7 @@
       "operation": "workspace.savetemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
+      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28502,7 +28502,7 @@
       "operation": "workspace.scheduledeletion",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
+      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28536,7 +28536,7 @@
       "operation": "workspace.undoimport",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
+      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28570,7 +28570,7 @@
       "operation": "workspace.updaterole",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "0e73e4b354bb1f93cd0de6ad45c066c122355b6dabc92a444a1f3bb42efa8720",
+      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "policy": "command-workspace",
       "details": {
         "roles": [
