@@ -78,8 +78,8 @@ describe('B7: the billing status endpoint reports the effective policy', { skip:
       reason: 'B7 effective policy check',
     });
     const res = await fetch(`${base}/api/v1/billing/status?workspaceId=${ws}`, { headers: { Authorization: `Bearer ${token}` } });
-    assert.equal(res.status, 200, JSON.stringify(await res.json().catch(() => ({}))));
-    const body = await res.json();
+    const body: Record<string, unknown> = await res.json();
+    assert.equal(res.status, 200, JSON.stringify(body));
     // the grant decides the effective policy — the same resolution planCapacity applies on write
     // paths — and the seat limit follows the effective plan, not the raw stored fields
     assert.equal(body.effectivePlan, 'enterprise');
