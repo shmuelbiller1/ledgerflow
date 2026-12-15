@@ -3111,5 +3111,6 @@
   "docs/coordination/AI-4.md:#1322 challenged ticks (#1081 PR-017/029/046) — adjudication recorded on both issues. PR-029/BU1 + MA4 repaired and independently reviewed in merged #1355, including generated-rule notes migration. PR-046/DC1 decimal-com": "OPEN-3110",
   "ai-queue:docs/coordination/AI-4.md:CUR-1b": "OPEN-3111",
   "ai-queue:docs/coordination/AI-4.md:CUR-1c": "OPEN-3112",
-  "ai-queue:docs/coordination/AI-4.md:CUR-1d": "OPEN-3113"
+  "ai-queue:docs/coordination/AI-4.md:CUR-1d": "OPEN-3113",
+  "docs/coordination/AI-6.md:#1298-1 `LinkedRecordPage.tsx:28-29`: drop \"Recorded remaining\" for credit notes and vendor credits, or reword the notice at line 69 that says derived balances are not shown. Code complete and on main (#1314 `e69a2480` r": "OPEN-3114"
 }
