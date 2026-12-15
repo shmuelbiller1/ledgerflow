@@ -16,6 +16,7 @@ import UsagePanel from '../components/platform/settings/UsagePanel';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetchWithBodies } from './helpers/dom';
 import { getSupabase } from '../lib/db/client';
+import { quotaMeterId } from '../server/quotaMeter';
 
 import { BRAND_NAME } from '../config/brand';
 describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
@@ -42,7 +43,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
 
   after(async () => {
     server?.close();
-    for (const table of ['transactions', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    for (const table of ['transactions', 'quotaMeters', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     await db.terminate();
   });
 
@@ -54,7 +55,9 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.deepEqual(body.usage, {
       plan: 'growth',
       unlimited: false,
-      entries: { used: 3, limit: null },
+      // QT1: only the month's manually written entries count (none of the three seeded rows is one; the
+      // quota middleware counts the same way, so the screen and the refusal agree)
+      entries: { used: 0, limit: null },
       entities: { used: 1, limit: 1 },
       firmClients: { used: 1, limit: 5 },
       rentalUnits: { used: 0, limit: 15 },
@@ -66,6 +69,26 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
         credits: aiCreditBalance({ plan: 'growth' }, 0) },
     });
     assert.equal((await get('stranger')).status, 403);
+  });
+
+  // QT1: the screen reads the counter the quota gate refuses from — not a count of ledger rows. A workspace with
+  // a quota sees this month's metered entries; seeding ledger rows changes nothing, so the two cannot disagree.
+  test('entries is this month\'s counter, with the cap the gate would refuse at, and ledger rows do not move it', async () => {
+    // the counter's own id, as the gate writes it, so the screen and the refusal read the same row
+    const month = new Date().toISOString().slice(0, 7);
+    const meterId = quotaMeterId(ws, month);
+    await db.collection('workspaces').doc(ws).update({ apiQuotaMonthlyLimitCents: 25_000 });
+    await db.collection('quotaMeters').doc(meterId).set({ workspaceId: ws, month, count: 7, cutoverFrom: month });
+    const read = async () => ((await (await fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': 'view-1' } })).json()) as { usage: { entries: { used: number; limit: number | null } } }).usage.entries;
+    assert.deepEqual(await read(), { used: 7, limit: 250 }, '7 of 250: one entry per dollar of the 25,000-cent quota');
+    // more ledger rows than the quota allows: the screen still shows the counter, because that is what gates
+    for (let i = 0; i < 3; i++) await db.collection('transactions').doc(`${ws}_qt1_${i}`).set({ workspaceId: ws, date: '2026-02-01', status: 'completed', metadata: { entryClass: 'manual' }, createdAt: new Date().toISOString(),
+      lines: [{ accountId: 'usage-debit', amountCents: 1 }, { accountId: 'usage-credit', amountCents: -1 }] });
+    assert.deepEqual(await read(), { used: 7, limit: 250 }, 'rows written outside the gate do not move the meter');
+    await db.collection('quotaMeters').doc(meterId).set({ workspaceId: ws, month, count: 250, cutoverFrom: month });
+    assert.deepEqual(await read(), { used: 250, limit: 250 }, 'at the cap the screen says so, as the gate refuses');
+    await db.collection('workspaces').doc(ws).update({ apiQuotaMonthlyLimitCents: 0 });
+    assert.deepEqual(await read(), { used: 250, limit: null }, 'no quota configured: unlimited entries, the counter still shown');
   });
 });
 
@@ -91,7 +114,7 @@ describe('Settings → Billing: usage', () => {
     render(<UsagePanel />);
     await waitFor(() => assert.ok(screen.getByText('Usage on the Free plan')));
     assert.equal(calls[0].url, '/api/v1/workspaces/component-workspace/usage');
-    assert.ok(screen.getByText(/420 entries recorded · Unlimited entries/));
+    assert.ok(screen.getByText(/420 journal entries this month · Unlimited entries/));
     assert.equal(screen.getAllByRole('alert').length, 3, 'entities, rental units and seats reached');
     assert.match(screen.getAllByRole('alert')[0].textContent || '', /new companies are refused/);
     assert.ok(screen.getByText('Near the limit.'), 'storage at 82%');

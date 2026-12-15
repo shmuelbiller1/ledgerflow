@@ -23,6 +23,7 @@ import { enforceDoubleEntrySafety, ifMatchVersion } from './helpers';
 import { FieldsError, parseFields, pickFields } from '../../http/sparseFields';
 import { refusedLabels, refusedLabelsMessage } from '../../../lib/requiredLabels';
 import { documentPostedByServer } from '../../services/serverPostedDocuments';
+import { asManualJournal } from '../../journalEntryClass';
 
 function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>): { status: number; body: unknown } {
   const error = outcome.error as { currentTransaction?: unknown; missingLabels?: unknown } | undefined;
@@ -193,11 +194,12 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         throw new HttpError('Duplicate request processing: Transaction ID already exists', 409);
       }
 
-      ledgerCreate(t, txRef, { 
-        ...validatedTx, 
-        createdAt: FieldValue.serverTimestamp(), 
-        updatedAt: FieldValue.serverTimestamp() 
-      });
+      // QT1: a gated journal create stamps the entry, so the API quota counts what it saved
+      ledgerCreate(t, txRef, asManualJournal({
+        ...validatedTx,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      }));
       await writeServerAuditLog({
         workspaceId: validatedTx.workspaceId,
         uid: user.uid,
@@ -215,7 +217,8 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       return validatedTx;
     }, () => (budgetWarnings.length > 0 ? { budgetWarnings } : {}),
       // ID-01 (audit PR #1002): a headerless retry of the same journal must replay, not post twice
-      { implicitIdempotency: true });
+      // QT1: the quota's slot is taken in the same transaction as the save (the middleware is the early refusal)
+      { implicitIdempotency: true, capacity: 'transactions' });
   });
 
   /**
@@ -257,7 +260,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         if ((await t.get(db.collection('transactions').doc(id))).exists) throw new HttpError(`Entry ${index}: an entry with the id ${id} already exists`, 409);
       }
       for (const tx of prepared) {
-        ledgerCreate(t, db.collection('transactions').doc(tx.id), { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+        ledgerCreate(t, db.collection('transactions').doc(tx.id), asManualJournal({ ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));
       }
       await writeServerAuditLog({
         workspaceId,
@@ -272,7 +275,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         },
       }, { db, tx: t });
       return { created: prepared.length, ids: prepared.map(tx => tx.id) };
-    });
+    }, undefined, { capacity: 'transactions' });
   });
 
   transactionRouter.put('/:id', requireOpenPeriod('transactions'), enforceDoubleEntrySafety, async (req, res) => {
