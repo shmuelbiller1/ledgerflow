@@ -341,6 +341,22 @@ describe('L-123 balance snapshots', { skip: !url && 'LF_TEST_DATABASE_URL not se
       const other = await realFetch(`${base}/api/v1/transactions/period-balances/rebuild`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': 'someone-else' }, body: JSON.stringify({ workspaceId: ws }) });
       assert.equal(other.status, 403);
     });
+
+    test('CUR-1b review: the production rebuild command upgrades fresh unversioned snapshots exactly once', async () => {
+      const ref = `${ws}_2025-12-31`;
+      await db.pool.query(`UPDATE public."periodBalances" SET data = data - 'labelHomeShares' WHERE id=$1`, [ref]);
+      const rebuilt = await send('POST', '/api/v1/transactions/period-balances/rebuild', { workspaceId: ws });
+      assert.equal(rebuilt.status, 200, JSON.stringify(rebuilt.body));
+      assert.deepEqual(rebuilt.body.built, ['2025-12-31']);
+      assert.equal((await snapshotOf(ws, '2025-12-31'))?.labelHomeShares, true);
+      assert.equal((await snapshotOf(ws, '2025-12-31'))?.retainedEarnings, 347_000);
+      assert.deepEqual((await send('POST', '/api/v1/transactions/period-balances/rebuild', { workspaceId: ws })).body.built, []);
+      // The non-command relock/job path must make the same upgrade, not only the direct builder.
+      await db.pool.query(`UPDATE public."periodBalances" SET data = data - 'labelHomeShares' WHERE id=$1`, [ref]);
+      assert.deepEqual(await svc.rebuildSnapshots(db, ws, OWNER), { built: ['2025-12-31'] });
+      assert.equal((await snapshotOf(ws, '2025-12-31'))?.labelHomeShares, true);
+      assert.deepEqual(await svc.rebuildSnapshots(db, ws, OWNER), { built: [] });
+    });
   });
 
   describe('FX gold ledger (fx-gold.test.ts)', () => {

@@ -110,3 +110,30 @@ Commands use Node24 `node_modules/tsx/dist/cli.mjs --test`, `NODE_ENV=test`,
 No new browser geometry/E2E, live customer-data or broad accounting certification.
 Independent audit must check the versioned snapshot fallback, FX/rounding, all
 actual screen consumers and unchanged authorization/posting/closed-period rules.
+
+## Independent review correction — rebuild eligibility (4925314292)
+
+Valid P2: the initial new-marker fallback rejected old labelled snapshots, but
+both existing rebuild paths still selected only stale/missing ones. Direct
+`buildSnapshot` regression did not establish that normal rebuild could upgrade
+fresh old payloads. This would preserve correctness through full recompute but
+never recover the snapshot's performance through normal rebuild.
+
+`snapshotNeedsRebuild` now covers stale **or missing either split/version marker**
+in the shared date plan, including existing dates outside close-year logs.
+The relock/job `rebuildSnapshots` now consumes `snapshotRebuildPlan`, the same
+eligibility owner the production command uses, rather than duplicating it.
+
+Added real-PG production `POST /transactions/period-balances/rebuild` regression:
+fresh unversioned closed-year snapshot → command returns its date → new marker
+and exact retained earnings saved → second command returns no work. Remove marker
+again → relock/job rebuild upgrades it → second job returns no work. Original
+owner12PASS/1FAIL; repaired snapshot+CUR-PG neighbors16PASS, no skips.
+Logs `/tmp/ai4-cur-review-{before,after}.log`. Existing wrong-user refusal remains.
+Independent final-head confirmation/CI still required; no author certification.
+
+Command/Flo neighbors:34PASS, zero skips, after updating the synthetic "fresh"
+snapshot fixture to carry current-format markers and explicitly asserting that
+missing either marker schedules upgrade even without closed-year logs, while a
+current-format fresh snapshot is not rewritten. The prior expected dates for
+current-format fresh/stale/missing snapshots are retained.
