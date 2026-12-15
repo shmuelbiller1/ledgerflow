@@ -22,13 +22,14 @@ test('admin reads use authenticated routes; unsafe workspace actions stay disabl
     return new Response('unexpected', { status: 500 });
   });
   render(<SystemCommandCenter />);
-  await waitFor(() => assert.ok(screen.getByText('Example')));
+  await waitFor(() => assert.ok(screen.getAllByText('Example').length >= 1));
   assert.ok(calls.some(call => call.url === '/api/v1/admin/users'));
   const telemetryCall = calls.find(call => call.url === '/api/v1/admin/telemetry');
   assert.equal((telemetryCall?.options?.headers as Record<string, string>).Authorization, 'Bearer test-token');
   assert.equal((screen.getByRole('button', { name: 'Sync to All Workspaces' }) as HTMLButtonElement).disabled, true);
   assert.equal((screen.getByRole('button', { name: 'Save baseline pricing' }) as HTMLButtonElement).disabled, true);
-  fireEvent.click(screen.getByText('Example'));
+  // the telemetry tenant row (first match) opens the policy dialog; the B5 detail panel lists the same tenant
+  fireEvent.click(screen.getAllByText('Example')[0]);
   fireEvent.submit(screen.getByRole('button', { name: 'Save baseline pricing' }).closest('form')!);
   assert.equal(calls.filter(call => call.options?.method === 'PUT').length, 0);
   assert.ok(screen.getByText(/at most 100 workspaces/));

@@ -15,7 +15,7 @@ import { calculateAmountDue } from '../lib/documentMath';
 import { withSamplePosting } from '../lib/guestPosting';
 import { learnedPatternId } from '../lib/learnedPatterns';
 import { mergeMetadataPatch } from '../lib/metadataPatch';
-import { savePlainRecord } from '../lib/recordWrites';
+import { savePlainRecord, setEstimateStatus } from '../lib/recordWrites';
 import {
   GuestCommandTransport,
   resolveCommandTransport,
@@ -190,6 +190,34 @@ export const guestCommandTransport = new GuestCommandTransport({
   'invoice.create': invoiceHandlers.create,
   'invoice.update': invoiceHandlers.update,
   'invoice.delete': invoiceHandlers.delete,
+  // #1333 P0.4: the sample company has no server transaction, so the two halves land in its own store in
+  // order — the invoice first, then the quote's stage — which is all the atomicity one tab needs.
+  async 'estimate.convert'(input, ctx) {
+    const finalData = (ctx.localRecord || (isRecord(input.invoice) ? input.invoice : {})) as Record<string, unknown>;
+    const invoiceId = String(finalData.id || '');
+    const estimateId = String(input.id || '');
+    const created = await invoiceHandlers.create(input, ctx);
+    // a whole conversion always walks the one-way door; a part only when it finishes the order —
+    // the invoice is already in the store, so the sum is what the order has billed after this call
+    let markConverted = input.partCents === undefined;
+    if (!markConverted) {
+      const quote = await getDoc(doc(db, 'estimates', estimateId));
+      const rows = (await getDocs(query(collection(db, 'invoices'), where('workspaceId', '==', ctx.workspaceId)))).docs
+        .map(snapshot => snapshot.data() as { metadata?: { convertedFromEstimateId?: string }; amountCents?: number; status?: string });
+      const total = Number((quote.data() as { amountCents?: number } | undefined)?.amountCents || 0);
+      const invoiced = rows.filter(row => row.metadata?.convertedFromEstimateId === estimateId && !['void', 'cancelled'].includes(String(row.status || '')))
+        .reduce((sum, row) => sum + Number(row.amountCents || 0), 0);
+      markConverted = invoiced >= total;
+    }
+    if (markConverted) await setEstimateStatus(ctx.workspaceId, estimateId, 'converted', { convertedInvoiceId: invoiceId });
+    return {
+      estimateId,
+      invoiceId,
+      invoiceNumber: String(finalData.number || invoiceId),
+      created: true,
+      ...(isRecord(created) && typeof created.cogsPendingReason === 'string' ? { cogsPendingReason: created.cogsPendingReason } : {}),
+    };
+  },
   'bill.create': billHandlers.create,
   'bill.update': billHandlers.update,
   'bill.delete': billHandlers.delete,

@@ -3112,5 +3112,6 @@
   "ai-queue:docs/coordination/AI-4.md:CUR-1b": "OPEN-3111",
   "ai-queue:docs/coordination/AI-4.md:CUR-1c": "OPEN-3112",
   "ai-queue:docs/coordination/AI-4.md:CUR-1d": "OPEN-3113",
-  "docs/coordination/AI-6.md:#1298-1 `LinkedRecordPage.tsx:28-29`: drop \"Recorded remaining\" for credit notes and vendor credits, or reword the notice at line 69 that says derived balances are not shown. Code complete and on main (#1314 `e69a2480` r": "OPEN-3114"
+  "docs/coordination/AI-6.md:#1298-1 `LinkedRecordPage.tsx:28-29`: drop \"Recorded remaining\" for credit notes and vendor credits, or reword the notice at line 69 that says derived balances are not shown. Code complete and on main (#1314 `e69a2480` r": "OPEN-3114",
+  "docs/FOR_YOU.md:15 Dec — TRUTH_AUDIT: NEEDS-OWNER questions from code audit": "OPEN-3115"
 }

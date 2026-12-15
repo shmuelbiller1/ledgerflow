@@ -14,7 +14,7 @@ import { workspaceSettingsCommand } from '../server/commands/workspaceSettingsPa
 import { budgetDeleteCommand, budgetSaveCommand } from '../server/commands/budgets';
 import { chartAccountUpdateCommand } from '../server/commands/chartAccounts';
 import { employeeCreateCommand, employeeUpdateCommand } from '../server/commands/employees';
-import { estimateSaveCommand, estimateStatusCommand } from '../server/commands/estimates';
+import { estimateConvertCommand, estimateSaveCommand, estimateStatusCommand } from '../server/commands/estimates';
 import { inventoryItemDeleteCommand, inventoryItemFieldCommand, inventoryItemSaveCommand } from '../server/commands/inventoryItems';
 import { createDefaultCommandRegistry } from '../server/commands/defaultRegistry';
 import { alertSettingsUpdateCommand } from '../server/commands/alerts';
@@ -84,6 +84,7 @@ test('the default registry is sorted and unique across the registered command do
   assert.equal(registry.get('employee.update'), employeeUpdateCommand);
   assert.equal(registry.get('estimate.save'), estimateSaveCommand);
   assert.equal(registry.get('estimate.status'), estimateStatusCommand);
+  assert.equal(registry.get('estimate.convert'), estimateConvertCommand);
   assert.equal(registry.get('inventoryitem.save'), inventoryItemSaveCommand);
   assert.equal(registry.get('inventoryitem.field'), inventoryItemFieldCommand);
   assert.equal(registry.get('inventoryitem.delete'), inventoryItemDeleteCommand);

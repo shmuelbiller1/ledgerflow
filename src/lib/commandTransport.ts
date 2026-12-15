@@ -19,6 +19,16 @@ export function isStaleDocumentCommandContext(error: unknown): boolean {
   return error instanceof StaleDocumentCommandContextError;
 }
 
+/** A structured 4xx refusal cannot have committed; 408 is excluded because its outcome is uncertain. */
+export function isDefinitiveCommandRefusal(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 6 && current && typeof current === 'object'; depth++) {
+    if (current instanceof ServerCommandError) return current.status >= 400 && current.status < 500 && current.status !== 408;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
 export interface CommandTransportContext {
   workspaceId: string;
   actorUid: string;

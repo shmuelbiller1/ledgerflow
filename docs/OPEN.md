@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-15 · Rows scanned: 2685 · Open: 954 (source-stated P0–P2: 289, unrated: 549, backlog P3: 116) · Decided: 23 · Done: 253 · Duplicates merged: 362
+Generated: 2026-12-15 · Rows scanned: 2686 · Open: 955 (source-stated P0–P2: 289, unrated: 550, backlog P3: 116) · Decided: 23 · Done: 253 · Duplicates merged: 362
 
 ## How to read this
 
@@ -35,18 +35,18 @@ Generated: 2026-12-15 · Rows scanned: 2685 · Open: 954 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 599 | listed and unticked in the source file |
+| Still open in its source | 596 | listed and unticked in the source file |
 | In progress | 72 | started, not finished ([~]) |
-| Waiting for an owner | 166 | questions/decisions that need the owner first |
-| Needs re-verification | 79 | evidence may be stale — includes code-fingerprint drift |
+| Waiting for an owner | 167 | questions/decisions that need the owner first |
+| Needs re-verification | 82 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **954** | sum of the rows above |
+| **Total open** | **955** | sum of the rows above |
 
-Severity coverage of those 954: **549 carry no severity** (no source states a grade — the check pass assigns it), 289 are source-graded P0–P2, 116 are P3 backlog.
+Severity coverage of those 955: **550 carry no severity** (no source states a grade — the check pass assigns it), 289 are source-graded P0–P2, 116 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 211 of 211 open rows that cite code have been read (on 2026-12-14): 161 still open in the code, 40 fixed in code (close candidates), 10 unclear; 0 cited rows not yet read. The other 743 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 211 of 211 open rows that cite code have been read (on 2026-12-14): 158 still open in the code, 40 fixed in code (close candidates), 13 unclear; 0 cited rows not yet read. The other 744 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
-How bad the 161 code-verified-still-open rows are, judged from the code: 51 none · 7 P2 · 103 P3.
+How bad the 158 code-verified-still-open rows are, judged from the code: 50 none · 7 P2 · 101 P3.
 
 Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the files that share these IDs, so they stay separate instead of merging by guess. Add the files to mergeIds in docs/open-registry-overrides.json once the identity is confirmed.
 
@@ -56,13 +56,13 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 55 |
 | P2 | 226 |
 | P3 | 116 |
-| unrated | 549 |
+| unrated | 550 |
 
 | Owner | Open |
 |---|---|
 | unassigned | 276 |
 | AI #4 | 237 |
-| Owner | 168 |
+| Owner | 169 |
 | AI #1 | 157 |
 | AI #3 | 73 |
 | AI #7 | 10 |
@@ -75,12 +75,12 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | Status | Open |
 |---|---|
 | in-progress | 72 |
-| needs-owner | 166 |
-| needs-verification | 79 |
-| open | 599 |
+| needs-owner | 167 |
+| needs-verification | 82 |
+| open | 596 |
 | parked | 38 |
 
-## Code check — 211 open rows read against the code (161 still open · 40 fixed · 10 unclear)
+## Code check — 211 open rows read against the code (158 still open · 40 fixed · 13 unclear)
 
 Each row was read at the cited location in the current code. **assessed** is how bad the bug looks from the code itself (judgement from this review, separate from the source-stated Sev column). **fixed in code** = the cited condition is gone — source file still lists it, so it is a close candidate, not silently closed here.
 
@@ -166,8 +166,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-282 | still-open | P3 | P2 | src/components/projects/Projects.tsx:125 | src/components/projects/Projects.tsx handleAddProject: catch body -> toast.error('Failed to initialize project'); } finally { setSaving(false); } }; const handleUpdateProject = async () => { if (!edi — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss). |
 | OPEN-283 | still-open | P3 | P2 | src/components/projects/Projects.tsx:148 | src/components/projects/Projects.tsx handleUpdateProject: catch body -> toast.error('Failed to initialize project'); } finally { setSaving(false); } }; const handleUpdateProject = async () => { if (!edi — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss). |
 | OPEN-284 | still-open | P3 | P2 | src/components/projects/Projects.tsx:162 | src/components/projects/Projects.tsx handleDeleteProject: catch body -> toast.error('Failed to initialize project'); } finally { setSaving(false); } }; const handleUpdateProject = async () => { if (!edi — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss). |
-| OPEN-285 | still-open | P3 | P2 | src/components/sales/EstimatesView.tsx:101 | src/components/sales/EstimatesView.tsx handleCreateEstimate: catch body -> toast.error('Not saved: no estimate number', { description: e instanceof Error ? e.message : String(e) }); return; — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss). |
-| OPEN-286 | still-open | P3 | P2 | src/components/sales/EstimatesView.tsx:176 | src/components/sales/EstimatesView.tsx handleConvertToInvoice: catch body -> console.error('Failed to fetch next invoice number', e); } toast.error('Could not get the next invoice number. Please try again.'); return un — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss). |
 | OPEN-287 | still-open | P3 | P2 | src/components/sales/OrderDeliveryDialog.tsx:79 | src/components/sales/OrderDeliveryDialog.tsx recordReturn: catch body -> toast.error(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); } }; const deliver = async () => { if ( — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss). |
 | OPEN-288 | still-open | P3 | P2 | src/components/sales/PublicInvoicePage.tsx:46 | src/components/sales/PublicInvoicePage.tsx handlePay: catch body -> console.error(err); toast.error('Payment error'); setIsPaying(false); } }; if (loading) { return <div className="min-h-screen fl — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss). |
 | OPEN-289 | still-open | P3 | P2 | src/components/sales/ReceivePaymentModal.tsx:198 | src/components/sales/ReceivePaymentModal.tsx handleSubmit: catch body -> console.error('Failed to post payment:', err); // #939: a 2xx whose answer was cut off is a recorded payment. Saying "not recorded" invites a secon — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss). |
@@ -221,7 +219,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-184 | still-open | none | P2 | src/components/ledger/TransactionGridShared.tsx:56 | TransactionGridShared:56 parse-failure catch falls through to onSave(input) at line60 (/* Fallback to saving raw input */) — the save still happens. |
 | OPEN-186 | still-open | none | P2 | src/components/platform/ToolsCatalog.tsx:139 | ToolsCatalog:139 speed-dial localStorage persist logs console.error(e); preference only. |
 | OPEN-189 | still-open | none | P2 | src/components/purchases/ExpenseClaims.tsx:29 | ExpenseClaims:30 saveRates localStorage catch /* private window: nothing remembered */ — rate convenience only. |
-| OPEN-190 | still-open | none | P2 | src/components/sales/EstimatesView.tsx:169 | EstimatesView nextInvoiceNumber: catch logs then toast.error("Could not get the next invoice number...") and returns undefined; handleConvertToInvoice aborts when undefined — failure is reported and no invoice is written. |
 | OPEN-192 | still-open | none | P2 | src/hooks/transactionActions/postingHelpers.ts:121 | postingHelpers:121 recordRulePattern catch console.warn("Rule learning deferred") — optional rule learning, the posting itself already succeeded. |
 | OPEN-193 | still-open | none | P2 | src/hooks/useCollaborators.ts:79 | useCollaborators:79 presence catch console.warn("Presence update deferred") — presence display only. |
 | OPEN-195 | still-open | none | P2 | src/hooks/useEntityOperations.ts:161 | useEntityOperations:161 recordLearnedPattern catch console.warn("Soft learning deferred") — optional autorule learning. |
@@ -256,7 +253,10 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-216 | unclear | P3 | P2 | src/components/platform/SystemCommandCenter.tsx:336 | SystemCommandCenter fetchGlobalConfig: setGlobalConfig after await with no seq/abort — stale admin config display possible until the next fetch; display-only. — VERDICT STALE: code check FAILED: src/components/platform/SystemCommandCenter.tsx:336 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-220 | unclear | P3 | P2 | src/hooks/transactionActions/entryActions.ts:607 | entryActions:611 awaits recordAudit after the committed update with no result check; recordAudit catches internally into handleFirestoreError (shared.ts:94-96), so a failed audit append cannot change the save outcome — the trail can miss the UPDATE_TRANSACTION line (reported only generically). — VERDICT STALE: code check FAILED: src/hooks/transactionActions/entryActions.ts:607 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-221 | unclear | P3 | P2 | src/hooks/transactionActions/entryActions.ts:694 | entryActions:698 awaits recordAudit(TRANSACTION_REVERSED) after the store write with no result check — same internal swallow: the reversal commits while its audit line can be silently missing (generic error at best). — VERDICT STALE: code check FAILED: src/hooks/transactionActions/entryActions.ts:694 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-285 | unclear | P3 | P2 | src/components/sales/EstimatesView.tsx:101 | src/components/sales/EstimatesView.tsx handleCreateEstimate: catch body -> toast.error('Not saved: no estimate number', { description: e instanceof Error ? e.message : String(e) }); return; — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss). — VERDICT STALE: code check FAILED: src/components/sales/EstimatesView.tsx:101 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-286 | unclear | P3 | P2 | src/components/sales/EstimatesView.tsx:176 | src/components/sales/EstimatesView.tsx handleConvertToInvoice: catch body -> console.error('Failed to fetch next invoice number', e); } toast.error('Could not get the next invoice number. Please try again.'); return un — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss). — VERDICT STALE: code check FAILED: src/components/sales/EstimatesView.tsx:176 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-313 | unclear | P3 | P2 | src/components/platform/SystemCommandCenter.tsx:159 | SystemCommandCenter bulk apply: fetchWithAuth is a plain fetch wrapper that does not throw on !res.ok, and the loop never checks res.ok — a failed per-workspace PUT still advances progress and ends in setShowBulkSuccess(true); partial bulk sync reports success (outer catch only sees network errors). — VERDICT STALE: code check FAILED: src/components/platform/SystemCommandCenter.tsx:159 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-190 | unclear | none | P2 | src/components/sales/EstimatesView.tsx:169 | EstimatesView nextInvoiceNumber: catch logs then toast.error("Could not get the next invoice number...") and returns undefined; handleConvertToInvoice aborts when undefined — failure is reported and no invoice is written. — VERDICT STALE: code check FAILED: src/components/sales/EstimatesView.tsx:169 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-009 | fixed | none | P1 | paymentRoutes.ts:255-345 | paymentRoutes.ts now calls createPaymentIdempotent (line 340) BEFORE sendTransfer (line 363, ref = await sendTransfer after created) — validation no longer follows the money; the replay branch only re-sends for already-booked payments. |
 | OPEN-010 | fixed | none | P1 | workspaceApiRoutes.ts:105 | workspaceApiRoutes.ts:150-157: the non-CSV export now requires roleInWorkspace in LEDGER_WRITER_ROLES, else 403 FORBIDDEN (the comment cites PR-035); a viewer can no longer pull payroll/employee bank data. |
 | OPEN-011 | fixed | none | P1 | src/lib/paymentRun.ts:77-89 | paymentRun.ts bankFileRows uses csvMoneyForCurrency(options.currency) (csvExport.ts:27, per-currency digits) — comment: whole yen, three-decimal dinars rather than the fixed two-decimal csvMoney. |
@@ -464,7 +464,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-187 | P2 | AI #4 | open | silent-catch src/components/platform/useApiHubModel.ts:94 — loadBillingStatus | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:33 · src/components/platform/useApiHubModel.ts:94 |
 | OPEN-188 | P2 | AI #4 | open | silent-catch src/components/purchases/BillModal.tsx:110 — fetchNextNumber | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:34 · src/components/purchases/BillModal.tsx:110 |
 | OPEN-189 | P2 | AI #4 | open | silent-catch src/components/purchases/ExpenseClaims.tsx:29 — saveRates | docs/BUG_PATTERNS.md | **still open** (assessed none) | docs/BUG_PATTERNS.md:35 · src/components/purchases/ExpenseClaims.tsx:29 |
-| OPEN-190 | P2 | AI #4 | open | silent-catch src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber | docs/BUG_PATTERNS.md | **still open** (assessed none) | docs/BUG_PATTERNS.md:36 · src/components/sales/EstimatesView.tsx:169 |
+| OPEN-190 | P2 | AI #4 | needs-verification | silent-catch src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber | docs/BUG_PATTERNS.md | unclear — needs a human | docs/BUG_PATTERNS.md:36 · src/components/sales/EstimatesView.tsx:169 · code check FAILED: src/components/sales/EstimatesView.tsx:169 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-191 | P2 | AI #4 | open | silent-catch src/components/sales/InvoiceModal.tsx:156 — fetchNextNumber | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:37 · src/components/sales/InvoiceModal.tsx:156 |
 | OPEN-192 | P2 | AI #4 | open | silent-catch src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern | docs/BUG_PATTERNS.md | **still open** (assessed none) | docs/BUG_PATTERNS.md:38 · src/hooks/transactionActions/postingHelpers.ts:121 |
 | OPEN-193 | P2 | AI #4 | open | silent-catch src/hooks/useCollaborators.ts:79 — updatePresence | docs/BUG_PATTERNS.md | **still open** (assessed none) | docs/BUG_PATTERNS.md:39 · src/hooks/useCollaborators.ts:79 |
@@ -555,8 +555,8 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-282 | P2 | AI #4 | open | swallowing-action src/components/projects/Projects.tsx:125 — handleAddProject | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:128 · src/components/projects/Projects.tsx:125 |
 | OPEN-283 | P2 | AI #4 | open | swallowing-action src/components/projects/Projects.tsx:148 — handleUpdateProject | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:129 · src/components/projects/Projects.tsx:148 |
 | OPEN-284 | P2 | AI #4 | open | swallowing-action src/components/projects/Projects.tsx:162 — handleDeleteProject | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:130 · src/components/projects/Projects.tsx:162 |
-| OPEN-285 | P2 | AI #4 | open | swallowing-action src/components/sales/EstimatesView.tsx:101 — handleCreateEstimate | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:131 · src/components/sales/EstimatesView.tsx:101 |
-| OPEN-286 | P2 | AI #4 | open | swallowing-action src/components/sales/EstimatesView.tsx:176 — handleConvertToInvoice | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:132 · src/components/sales/EstimatesView.tsx:176 |
+| OPEN-285 | P2 | AI #4 | needs-verification | swallowing-action src/components/sales/EstimatesView.tsx:101 — handleCreateEstimate | docs/BUG_PATTERNS.md | unclear — needs a human | docs/BUG_PATTERNS.md:131 · src/components/sales/EstimatesView.tsx:101 · code check FAILED: src/components/sales/EstimatesView.tsx:101 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-286 | P2 | AI #4 | needs-verification | swallowing-action src/components/sales/EstimatesView.tsx:176 — handleConvertToInvoice | docs/BUG_PATTERNS.md | unclear — needs a human | docs/BUG_PATTERNS.md:132 · src/components/sales/EstimatesView.tsx:176 · code check FAILED: src/components/sales/EstimatesView.tsx:176 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-287 | P2 | AI #4 | open | swallowing-action src/components/sales/OrderDeliveryDialog.tsx:79 — recordReturn | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:133 · src/components/sales/OrderDeliveryDialog.tsx:79 |
 | OPEN-288 | P2 | AI #4 | open | swallowing-action src/components/sales/PublicInvoicePage.tsx:46 — handlePay | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:134 · src/components/sales/PublicInvoicePage.tsx:46 |
 | OPEN-289 | P2 | AI #4 | open | swallowing-action src/components/sales/ReceivePaymentModal.tsx:198 — handleSubmit | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:135 · src/components/sales/ReceivePaymentModal.tsx:198 |
@@ -592,7 +592,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (549): the source states no severity — assign it in the check pass
+## Open — unrated (550): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -865,6 +865,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1063 | unrated | Owner | needs-owner | Create a free app in the Shopify Dev Dashboard, with read-only order access (`read_orders`; `read_all_orders` if | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1296 |
 | OPEN-1064 | unrated | Owner | needs-owner | Set its redirect URL to `https://backend.composio.dev/api/v1/auth-apps/add`. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1298 |
 | OPEN-1065 | unrated | Owner | needs-owner | Put its Client ID and Secret into a Composio auth config for Shopify (in the Composio dashboard, not in chat). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1299 |
+| OPEN-3115 | unrated | Owner | needs-owner | 15 Dec — TRUTH_AUDIT: NEEDS-OWNER questions from code audit | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1318 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1072 | unrated | AI #3 | open | P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready". | docs/TODO_2.md (P2-6) | no code cited | docs/TODO_2.md:22 · source ID P2-6 |
 | OPEN-1073 | unrated | AI #3 | open | P2-7 Accountant journey: invite an accountant → they see a queue of what needs them (questions, approvals, adjustments) → they sign off a period. | docs/TODO_2.md (P2-7) | no code cited | docs/TODO_2.md:23 · source ID P2-7 |
@@ -3319,7 +3320,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/FOR_YOU.md | 168 |
+| docs/FOR_YOU.md | 169 |
 | docs/BUG_PATTERNS.md | 162 |
 | docs/TRACKER.md | 156 |
 | FINDINGS.md | 60 |

@@ -31,7 +31,7 @@ export async function stockJourneyServer(workspaceId: string) {
     child.send({ id, command, table }, error => { if (error) waiting.get(id)?.reject(error); });
   });
   const all = async <K extends keyof StockTables>(table: K) => await request('all', table) as StockTables[K][];
-  const ledger = async () => await request('ledger') as { accounts: StockTables['chartAccounts'][]; inventory: StockTables['inventory'][]; vendors: StockTables['vendors'][]; customers: StockTables['customers'][]; transactions: StockTables['transactions'][]; bills: StockTables['bills'][]; invoices: StockTables['invoices'][] };
+  const ledger = async () => await request('ledger') as { accounts: StockTables['chartAccounts'][]; inventory: StockTables['inventory'][]; vendors: StockTables['vendors'][]; customers: StockTables['customers'][]; transactions: StockTables['transactions'][]; bills: StockTables['bills'][]; invoices: StockTables['invoices'][]; estimates: StockTables['estimates'][] };
   return { ...ready, all, ledger, mail: async () => await request('mail') as CapturedMail[],
     workspace: async () => await request('workspace') as Record<string, unknown>,
     refresh: async (page: Page) => { for (const [field, rows] of Object.entries(await ledger())) await setLedgerField(page, field, rows); },
