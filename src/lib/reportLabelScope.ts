@@ -13,14 +13,14 @@ import { documentEntityLabels } from './tax/ilVatReturn';
 
 export interface ReportLabelFilterValue { dimensionId: string; value: string }
 
-export function scopeTransactionsToLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = []): T[] {
+export function scopeTransactionsToLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [], homeCurrency?: string): T[] {
   if (!filter) return [...transactions];
   const scoped: T[] = [];
   const key = (v: string) => stableLabelValue(v, filter.dimensionId, nodes).normalize('NFC').toLowerCase();
   const wanted = key(filter.value);
   for (const t of transactions) {
     // ARCH-6: a line split across values keeps only its share for this value (lineLabelShares)
-    const lines = (t.lines || []).flatMap(l => lineLabelShares(l, t, filter.dimensionId).filter(share => key(share.value) === wanted).map(share => share.line));
+    const lines = (t.lines || []).flatMap(l => lineLabelShares(l, t, filter.dimensionId, homeCurrency).filter(share => key(share.value) === wanted).map(share => share.line));
     if (lines.length) scoped.push({ ...t, lines });
   }
   return scoped;
@@ -55,12 +55,12 @@ export function sharedLabelRefusal(transactions: readonly Transaction[], filter:
   }
 }
 
-export function scopeEntriesContainingLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = []): T[] {
+export function scopeEntriesContainingLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [], homeCurrency?: string): T[] {
   if (!filter) return [...transactions];
   const scoped: T[] = [];
   for (const t of transactions) {
     // ARCH-6: a line split across values is first shared out (lineLabelShares); each share carries its value
-    const lines = (t.lines || []).flatMap(l => lineLabelShares(l, t, filter.dimensionId).map(share => share.line));
+    const lines = (t.lines || []).flatMap(l => lineLabelShares(l, t, filter.dimensionId, homeCurrency).map(share => share.line));
     const matches = (l: typeof lines[number]) => lineHasLabel(l, t, filter, nodes);
     // a value on this axis from the line itself, else the entry's own (getLineDimension's AU-2 rule);
     // that helper answers 'Unassigned' when there is none — which carries nothing
