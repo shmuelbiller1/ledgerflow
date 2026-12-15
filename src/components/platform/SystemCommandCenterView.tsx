@@ -11,7 +11,7 @@ import { BookA } from 'lucide-react';
 import { Labelled } from '../ui/Labelled';
 
 import { SystemUsersPanel } from './SystemUsersPanel';
-import { GiveAccessPanel } from './GiveAccessPanel';
+import { GrantManagementPanel } from './GrantManagementPanel';
 import { SystemTelemetryPanel } from './SystemTelemetryPanel';
 import { WorkspacePolicyDialog } from './WorkspacePolicyDialog';
 import { StressTestPanel } from './StressTestPanel';
@@ -125,7 +125,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
             </div>
           ) : activeMainTab === 'users' ? (
             <>
-              <GiveAccessPanel />
+              <GrantManagementPanel />
               <SystemUsersPanel model={model} />
             </>
           ) : loading && !telemetry ? (
