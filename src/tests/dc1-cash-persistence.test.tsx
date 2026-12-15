@@ -45,7 +45,7 @@ describe('DC1: typed decimal comma → production transaction route → PostgreS
     await flushScheduledOutboxDrains();
     if (server) await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     if (db) {
-      for (const ws of workspaces) for (const table of ['outboxEvents', 'auditLogs', 'idempotencyKeys', 'transactions', 'chartAccounts', 'workspaces']) {
+      for (const ws of workspaces) for (const table of ['outboxEvents', 'auditLogs', 'idempotencyKeys', 'quotaMeters', 'transactions', 'chartAccounts', 'workspaces']) {
         await db.pool.query(`DELETE FROM public."${table}" WHERE workspace_id=$1 OR id=$1`, [ws]);
       }
       await db.terminate();
@@ -56,7 +56,9 @@ describe('DC1: typed decimal comma → production transaction route → PostgreS
     { currency: 'EUR', typed: '12,50', minor: 1250 },
     { currency: 'JPY', typed: '1.234,00', minor: 1234 },
     { currency: 'KWD', typed: '12,50', minor: 12500 },
-  ]) for (const direction of ['in', 'out'] as const) test(`${c.currency} money ${direction} persists the exact balanced minor units`, async () => {
+    { currency: 'KWD', typed: '0.001 * 1', minor: 1 },
+    { currency: 'JPY', typed: '1.499 + 0', minor: 1 },
+  ]) for (const direction of ['in', 'out'] as const) test(`${c.currency} ${c.typed} money ${direction} persists the exact balanced minor units`, async () => {
     const ws = `dc1_${randomUUID()}`;
     workspaces.push(ws);
     const workspace = { ...setComponentWorkspace('owner', c.currency), id: ws };

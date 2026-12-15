@@ -111,9 +111,8 @@ export class TruthEngine {
       // If the string contains arithmetic operators (+, -, *, /, or parenthesis), route through evaluateAmountExpression
       const digits = currencyDigits(currency);
       if (/[+\-*/(]/.test(s) && !/^-?[0-9.]+$/.test(s)) {
-        // the expression is worked out in cents; another currency's units are scaled from them
-        const cents = evaluateAmountExpression(s);
-        val = digits === 2 ? cents : Math.round(cents * 10 ** (digits - 2));
+        // DC2: the exact evaluator rounds once at this currency's minor unit.
+        val = evaluateAmountExpression(s, currency);
       } else {
         val = new Decimal(s).mul(10 ** digits).round().toNumber();
       }
