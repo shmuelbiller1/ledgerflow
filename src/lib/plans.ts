@@ -162,5 +162,15 @@ export function planFor(id: string | undefined | null): Plan {
   return PLANS.find(p => p.id === (alias[key] || key)) || PLANS[0];
 }
 
+/**
+ * The one seat-limit rule (#1335 B7): an explicit `maxSeats` on the workspace wins, else the plan's
+ * seats with a floor of 5. Both the invitation command (`workspaceAdmin.ts`) and the customer
+ * billing status endpoint resolve through this, so the screen reports exactly the limit the server
+ * would hold an invitation to — never a different number from a different rule.
+ */
+export function seatLimitFor(plan: string | undefined | null, maxSeats?: unknown): number {
+  return Number(maxSeats) || Math.max(5, planFor(plan).limits.seats);
+}
+
 /** Yearly billing: 20% off, shown per month. */
 export const YEARLY_DISCOUNT = 0.2;

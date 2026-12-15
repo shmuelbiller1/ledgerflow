@@ -17,7 +17,7 @@ import { nonempty, unknownDict, optionalBool, optionalIsoDayShape, optionalId200
 
 import { alertOwnerAdded } from '../services/securityAlertService';
 import { generateInviteToken } from '../../lib/inviteManager';
-import { planFor } from '../../lib/plans';
+import { seatLimitFor } from '../../lib/plans';
 import { retentionFor, scheduledPurgeAt } from '../../lib/retention';
 import { notify } from '../services/notificationService';
 import { prepareAccountTemplate, applyTemplateInTransaction } from '../services/templateService';
@@ -326,8 +326,8 @@ export const workspaceInviteCommand: CommandDefinition<typeof workspaceInviteInp
     const data = (await ctx.db.collection('workspaces').doc(ctx.workspaceId).get()).data();
     if (!data) throw new WorkspaceAdminError(404, 'Workspace not found', 'WORKSPACE_NOT_FOUND');
     const members: string[] = Array.isArray(data.members) ? data.members : [];
-    // plan's seats, at least 5; bypass billing has no cap
-    const maxSeats = Number(data.maxSeats) || Math.max(5, planFor(String(data.plan || 'free')).limits.seats);
+    // plan's seats, at least 5; bypass billing has no cap — the one seat-limit rule (#1335 B7)
+    const maxSeats = seatLimitFor(String(data.plan || 'free'), data.maxSeats);
     // unique people: the creator is counted once (ACC-1b); a pending invitation holds a seat too (#840)
     const usedSeats = new Set([...members, String(data.uid || 'owner')]).size
       + await pendingInvites(ctx.db, ctx.workspaceId, query => query.get());

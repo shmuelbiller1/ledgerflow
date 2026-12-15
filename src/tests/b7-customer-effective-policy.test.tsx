@@ -17,6 +17,8 @@ import BillingSettings from '../components/platform/settings/BillingSettings';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { closeServer, restoreEnv, useLiveApiEnv } from './helpers/liveApiServer';
+import { seatLimitFor, planFor } from '../lib/plans';
+import { inlineEditName } from './helpers/inlineEditName';
 
 afterEach(cleanup);
 
@@ -136,6 +138,38 @@ describe('B7: the Team screen reports the effective seat policy', () => {
       // free plan seats = 1, at least 5 by the ACC-1 display rule: raw fallback keeps the old behaviour
       assert.ok(screen.getByText('2 / 5 Used'), 'the raw seat limit is shown when no effective policy arrives');
     });
+  });
+
+  it('still renders the members when the billing status call rejects', async () => {
+    setComponentWorkspace('owner');
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/v1/billing/status')) {
+        return new Response('gateway error', { status: 500 });
+      }
+      if (url.endsWith('/members')) return json({ status: 'success', members: ['member-1'], ownerUid: 'test-user' });
+      if (url.endsWith('/roles')) return json({ status: 'success', roles: { 'member-1': 'viewer' } });
+      return json({ status: 'success', invites: [] });
+    }) as typeof fetch;
+
+    render(<TeamSettings />);
+    await waitFor(() => {
+      // the team data loads even though the billing call failed; the seat badge falls back to raw
+      assert.ok(screen.getByRole('button', { name: inlineEditName('Edit Role of member-1') }), 'the members render despite the billing failure');
+      assert.ok(screen.getByText('2 / 5 Used'), 'the seat badge falls back to the raw limit');
+    });
+  });
+});
+
+describe('B7: the seat-limit rule is the one the invitation command enforces', () => {
+  // The invite command and the billing status endpoint must resolve the same limit (review P1):
+  // the same helper computes both, so a new Free workspace reports 5 seats, not 1.
+  it('seatLimitFor is the invite-command rule for every plan', () => {
+    assert.equal(seatLimitFor('free', undefined), Math.max(5, planFor('free').limits.seats), 'free floors to 5');
+    assert.equal(seatLimitFor('free', 2), 2, 'an explicit maxSeats wins');
+    assert.equal(seatLimitFor('pro', undefined), planFor('pro').limits.seats, 'pro keeps its plan seats');
+    assert.equal(seatLimitFor('growth', undefined), planFor('growth').limits.seats, 'growth keeps its plan seats');
+    assert.equal(seatLimitFor('enterprise', undefined), planFor('enterprise').limits.seats, 'enterprise keeps its plan seats');
   });
 });
 

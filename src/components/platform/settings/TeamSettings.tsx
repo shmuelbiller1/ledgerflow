@@ -59,13 +59,15 @@ function ScopedTeamSettings() {
   const fetchTeamData = useCallback(async () => {
     try {
       setLoading(true);
-      // #1335 B7: the billing endpoint reports the effective policy (grants, bypass, plan) the same
-      // way enforcement resolves it; it answers a flat object, so it goes through runCommand directly.
-      const billingData = await runCommand<Record<string, unknown>>({ path: `/api/v1/billing/status?workspaceId=${encodeURIComponent(workspaceId)}` });
-      const [membersData, rolesData, invitesData] = await Promise.all([
+      const [membersData, rolesData, invitesData, billingResult] = await Promise.all([
         request(`/api/v1/workspaces/${workspaceId}/members`),
         request(`/api/v1/workspaces/${workspaceId}/roles`),
         canManage || role === 'accountant' ? request(`/api/v1/workspaces/${workspaceId}/invites`) : Promise.resolve({ invites: [] }),
+        // #1335 B7: the billing endpoint reports the effective policy (grants, bypass, plan) the
+        // same way enforcement resolves it; it answers a flat object, so it goes through runCommand.
+        // A failure here must not take the team data down: the effective policy falls back to null.
+        runCommand<Record<string, unknown>>({ path: `/api/v1/billing/status?workspaceId=${encodeURIComponent(workspaceId)}` })
+          .catch(() => null),
       ]);
       if (membersData.status === 'success') {
         setMembers(membersData.members || []);
@@ -76,11 +78,11 @@ function ScopedTeamSettings() {
         setRoles(rolesData.roles);
       }
 
-      if (billingData && typeof billingData.effectiveSeatLimit === 'number') {
+      if (billingResult && typeof billingResult.effectiveSeatLimit === 'number') {
         setEffectivePolicy({
-          seatLimit: billingData.effectiveSeatLimit,
-          bypassed: billingData.effectiveBillingBypassed === true,
-          plan: typeof billingData.effectivePlan === 'string' ? billingData.effectivePlan : undefined,
+          seatLimit: billingResult.effectiveSeatLimit,
+          bypassed: billingResult.effectiveBillingBypassed === true,
+          plan: typeof billingResult.effectivePlan === 'string' ? billingResult.effectivePlan : undefined,
         });
       } else {
         setEffectivePolicy(null);

@@ -1,7 +1,7 @@
 import { errorMessage, requestUser, type RequestUser } from '../auth/requestUser';
-import { planFor } from '../../lib/plans';
+import { planFor, seatLimitFor } from '../../lib/plans';
 import { resolveEffectiveEntitlement } from '../../lib/entitlements';
-import { workspaceGrantState } from '../services/platformGrantService';
+import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 import express from "express";
 import { getDb, validateWorkspaceMember, FieldValue } from "../db/firestore.ts";
 import { checkoutIdempotencyKey, checkoutSessionClaimId, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight } from "../services/stripeService.ts";
@@ -212,12 +212,17 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
     // raw stored fields. Same resolution as planCapacity/workspaceUsage, so a grant that expired
     // before the sweep cannot keep overstating the plan or the seats on the customer screen.
     const grantState = await workspaceGrantState(db, wsData, workspaceId);
+    // ownerUids: the grant state already resolved covering grants through the full owner set
+    // (creator + co-owners); pass the same set so the resolver does not fall back to uid-only and
+    // drop a co-owner's grant from the effective policy (review P2).
     const effective = resolveEffectiveEntitlement(
-      { ...wsData, id: workspaceId, plan: String(wsData.plan ?? 'free').toLowerCase() },
+      { ...wsData, id: workspaceId, ownerUids: workspaceOwnerUids(wsData), plan: String(wsData.plan ?? 'free').toLowerCase() },
       grantState.covering,
       new Date(),
     );
-    const effectiveSeatLimit = Number(wsData.concurrentUserLimit || wsData.maxSeats) || planFor(effective.effectivePlan).limits.seats;
+    // the one seat-limit rule, shared with the invitation command, so the screen reports the
+    // limit the server would actually hold an invitation to (#1335 B7, review P1)
+    const effectiveSeatLimit = seatLimitFor(effective.effectivePlan, wsData.maxSeats);
 
     // Populate secure default development limits if missing to maintain continuous operations
     const statusData = {
@@ -243,7 +248,9 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
       effectivePlan: effective.effectivePlan,
       planSource: effective.planSource,
       effectiveSeatLimit,
-      effectiveBillingBypassed: effective.billingBypassed,
+      // the enforcement answer (grantState.bypassed), which also covers a preserved legacy
+      // bypassBilling flag the resolver's own field does not report
+      effectiveBillingBypassed: grantState.bypassed,
       effectiveTester: effective.tester,
     };
 
