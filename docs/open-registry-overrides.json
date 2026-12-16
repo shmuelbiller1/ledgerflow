@@ -1,49 +1,20 @@
 {
-  "$comment": "Manual corrections for docs/OPEN.md (never hand-edit OPEN.md itself). Key: '<file>:<sourceId>' or '<sourceId>', or — for findings with no source ID — '<file>:<line>' (their exact location; GitHub checkbox rows use '<file>:<title prefix>'). Values: severity P0-P3 or unrated, owner, status (open|in-progress|needs-owner|needs-verification|parked|decided|duplicate|done), evidence, and duplicateOf. For status 'duplicate', set duplicateOf to '<file>:<line>' of the canonical row (manual merges are never targetless). Severity/status changes here must be evidence-based (checked), never a wording guess. Top-level 'mergeIds' maps a source ID to the exact files that share its identity: rows with the same ID in different files merge only when both files are named here (an ID alone is not an identity — independently numbered queues reuse IDs for unrelated tasks). To let a new file join an existing identity, add its path to that ID's list. Re-run: node scripts/open-registry.mjs",
+  "$comment": "Manual corrections for docs/OPEN.md (never hand-edit OPEN.md itself). Key: '<file>:<sourceId>' or '<sourceId>', or — for findings with no source ID — '<file>:<line>' (their exact location; GitHub checkbox rows use '<file>:<title prefix>'). Values: severity P0-P3 or unrated, owner, status (open|in-progress|needs-owner|needs-verification|parked|decided|duplicate|done), evidence, and duplicateOf. For status 'duplicate', set duplicateOf to '<file>:<line>' of the canonical row (manual merges are never targetless). A GitHub checkbox has no file line, so a duplicate of one is written 'manual merge — same defect as GitHub #<issue> <box ID> (OPEN-nnn)'. Severity/status changes here must be evidence-based (checked), never a wording guess. Top-level 'mergeIds' maps a source ID to the exact files that share its identity: rows with the same ID in different files merge only when both files are named here (an ID alone is not an identity — independently numbered queues reuse IDs for unrelated tasks). To let a new file join an existing identity, add its path to that ID's list. Re-run: node scripts/open-registry.mjs",
   "overrides": {
     "GitHub #1322:RC1": {
-      "status": "in-progress",
-      "owner": "PR #1331 author",
-      "evidence": "AI #1 code check 14 Dec on main 4221813d: reconciliationWriteService.ts:332-349 still merges op.data (minus workspaceId/uid) into the entry — a bookkeeper can set status void, re-date, or overwrite metadata (unlinking invoiceId) on a non-certified entry; only line rewrites on linked entries and certified/void entries are refused. Still a real P0. Fix in flight in draft PR #1331 (single allowlist), CI red there."
-    },
-    "GitHub #1333:P0.1": {
-      "status": "in-progress",
-      "owner": "PR #1338 author",
-      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
-    },
-    "GitHub #1333:P0.2": {
-      "status": "in-progress",
-      "owner": "PR #1338 author",
-      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
-    },
-    "GitHub #1333:P0.3": {
-      "status": "in-progress",
-      "owner": "PR #1338 author",
-      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
-    },
-    "GitHub #1333:P0.4": {
-      "status": "in-progress",
-      "owner": "PR #1338 author",
-      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+      "owner": "AI #1 (reviewed #1358)",
+      "evidence": "Fixed in #1358 (merged 10c6fe6): reconciliationWriteService.ts refuses any updateTransaction field outside the reconcile allowlist (409) and only allows pending/matched→completed, completed→reconciled, and undo with a released line; reconcile-endpoint tests fail on the old code. Source box ticked on #1322."
     },
     "GitHub #1333:P0.5": {
       "status": "in-progress",
-      "owner": "PR #1338 author",
-      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
-    },
-    "GitHub #1333:P0.6": {
-      "status": "in-progress",
-      "owner": "PR #1338 author",
-      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+      "evidence": "Checked 15 Dec on main 576aae2c4: #1338 merged and covers part of this; the GitHub box is [~]. Still open: rendered checks of hover/focus/pressed/loading/disabled/selected states in both themes."
     },
     "GitHub #1333:P0.7": {
       "status": "in-progress",
-      "owner": "PR #1338 author",
-      "evidence": "AI #1 check 14 Dec: covered by PR #1338 (estimates in Sales, conversion guards, AsyncButton/theme, InlineEdit affordance, feedback picker); 78/78 estimate tests pass in USD/JPY/KWD on 637918ce8; waiting only on a merge conflict. Close when #1338 merges."
+      "evidence": "Checked 15 Dec on main 576aae2c4: #1338 merged and covers part of this; the GitHub box is [~]. Still open: a browser test of the visible picker activation (not only setInputFiles) and the progress display."
     },
     "GitHub #1324:TY1": {
-      "status": "open",
-      "evidence": "AI #1 code check 14 Dec on main 4221813d: reproduced. runDataChecks with the filing-party-details check and today=2027-01-01 throws \"No IRS 1099 threshold is recorded for 2027 yet\" (dataChecks.ts:434 takes the year from today; dataQualityChecks.ts:211 calls threshold1099Cents; us1099Thresholds.ts:89 throws; runDataChecks at dataChecks.ts:613 has no try/catch). 2026-12-31 runs fine. Breaks on 1 Jan 2027 — 18 days away.",
+      "evidence": "Merged #1357 (784b3af0), final CI 49408451849 green; main us1099Thresholds.ts has dated 2027 ordinary rows; dataChecks.ts handles absent thresholds and isolates failed checks; real-PG and USD/JPY/KWD evidence in docs/verification/ai4-ty1-data-check-rollover.md. GitHub #1324 TY1 OPEN-026.",
       "owner": "AI #4"
     },
     "FINDINGS.md:PR-034": {
@@ -64,13 +35,421 @@
     "GitHub #1081:PR-057": {
       "evidence": "AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234."
     },
-    "GitHub #1325:#1171 src/server/routes/giveAccessRoutes.ts:144 — Removing platform admin only clears the DB row and the app_metadata claim. `requireAdmin` trusts the JWT claim (supabaseAuth.ts:238), and the target's sessions are not re": {
-      "status": "open",
-      "evidence": "AI #1 code check 14 Dec on main 4221813d: still open. serverKit.ts:341 (authenticate) sets admin=true from the token claim alone and reads users.role only when the claim is absent; requireAdmin (serverKit.ts:388) trusts that flag. A removed admin keeps admin rights until the token expires. PR #1339 head 5ff27e79c leaves this code unchanged."
-    },
     "GitHub #1329:MA4": {
+      "evidence": "Merged #1355 (989a1e945), final CI 49397352642 green; main ledgerBatchUpdate.ts BATCH_FIELDS excludes metadata and batchWrites rechecks; real-PG tests preserve posting lineage and AR, reject forged metadata. #1322 BU1 OPEN-552, #1329 MA4 OPEN-033, #1081 PR-029 source alias OPEN-095; canonical OPEN-074."
+    },
+    "GitHub #1322:BU1": {
+      "owner": "AI #4",
+      "evidence": "Merged #1355 (989a1e945), final CI 49397352642 green; main ledgerBatchUpdate.ts BATCH_FIELDS excludes metadata and batchWrites rechecks; real-PG tests preserve posting lineage and AR, reject forged metadata. #1322 BU1 OPEN-552, #1329 MA4 OPEN-033, #1081 PR-029 source alias OPEN-095; canonical OPEN-074."
+    },
+    "FINDINGS.md:PR-029": {
+      "evidence": "Merged #1355 (989a1e945), final CI 49397352642 green; main ledgerBatchUpdate.ts BATCH_FIELDS excludes metadata and batchWrites rechecks; real-PG tests preserve posting lineage and AR, reject forged metadata. #1322 BU1 OPEN-552, #1329 MA4 OPEN-033, #1081 PR-029 source alias OPEN-095; canonical OPEN-074."
+    },
+    "docs/coordination/AI-4.md:PR-044": {
+      "evidence": "Merged #1355 (989a1e945), final CI 49397352642 green; independent lead review and persisted tests recorded in docs/security/approval-lineage-reaudit.md. Original preparer bypass already refused; delegate recognition, scheduled held-send refusal and original-mark ordering repaired. Canonical OPEN-319; FINDINGS OPEN-078, #1081 OPEN-099. Broader SEC-1/SEC-2 not closed."
+    },
+    "docs/coordination/AI-6.md:FLO-11": {
+      "evidence": "Merged #1352; active AI-6 queue records the completed scoped navigation contract for 23 supported types, phone/desktop and isolation/identity tests. OPEN-1521. Intentionally excluded bankLine and distinct record contracts remain outside this completion."
+    },
+    "docs/coordination/AI-6.md:FLO-12": {
       "status": "in-progress",
-      "evidence": "Fixed by #1355 (merged 14 Dec, 989a1e945): metadata removed from BATCH_FIELDS and batchWrites re-checks the allowlist; PG tests prove forged metadata → 400, nothing written. Close by ticking MA4 on GitHub #1329."
+      "evidence": "Merged #1352 (a53257c3), CI 49398793615 green: unmocked browser-to-PostgreSQL uncertain-turn recovery delivered. OPEN-1522 remains partial: live provider compatibility and independent SEC-1 review/repin not established."
+    },
+    "docs/coordination/AI-6.md:FLO-15": {
+      "status": "in-progress",
+      "evidence": "Merged #1352 candidate review: 8 denied, 2 read-tool conversions, 11 preparation candidates; no new admissions. OPEN-1523 remains partial; per-command independent review/admission work is outstanding."
+    },
+    "GitHub #1322:RV1": {
+      "severity": "P1",
+      "status": "open",
+      "evidence": "AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:96 refuses only certified/void, never draft, and :162 posts the reversal as completed — a draft (never counted) gets a live opposite entry, a one-sided GL change."
+    },
+    "GitHub #1322:RV2": {
+      "severity": "P1",
+      "status": "open",
+      "evidence": "AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:187-204 builds the replacement from ...replacement and ...(replacement.metadata), so a caller-sent reversalEventId and document-link metadata are kept on the new entry."
+    },
+    "GitHub #1322:IC1": {
+      "severity": "P1",
+      "status": "open",
+      "evidence": "AI #1 code check 15 Dec on main 4da5744: journalIntercompany.ts:73-74 takes the first account whose role is intercompany or whose name contains \"intercompany\", not one per counterparty; with three companies A→C can post to \"Due From B\"."
+    },
+    "GitHub #1335:A4": {
+      "status": "needs-owner",
+      "owner": "Owner",
+      "evidence": "Checked 15 Dec on main 576aae2c4: scope all_owned_workspaces also covers workspaces the person owns later (platformGrantService.ts:261, coversFutureWorkspaces), and ownership is re-checked in the grant transaction (:390). Whether future-owned workspaces should be covered is the owner's call (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions)."
+    },
+    "GitHub #1335:A6": {
+      "status": "needs-owner",
+      "owner": "Owner",
+      "evidence": "Checked 15 Dec on main 576aae2c4: which gates each grant kind waives is a commercial choice the owner has not made yet (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions)."
+    },
+    "GitHub #1335:A7": {
+      "status": "needs-owner",
+      "owner": "Owner",
+      "evidence": "Checked 15 Dec on main 576aae2c4: the four commercial decisions listed under \"Open owner decisions\" in docs/ADMIN_ACCESS_MODEL.md are still open (also docs/FOR_YOU.md)."
+    },
+    "GitHub #1319:Seller billing / metering (the gap). There is no per-seat or per-workspace usage metering for the *seller* to bill their customers. The platform's own billing (`billingRoutes.ts`) is the platform's subscription, not the ": {
+      "status": "needs-owner",
+      "owner": "Owner",
+      "evidence": "Checked 15 Dec on main 576aae2c4: there is no per-seat or per-workspace usage metering for resellers; the owner must choose the metering unit before it can be built."
+    },
+    "GitHub #1325:#1170 src/lib/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the \"Tax withheld by month\" ch": {
+      "status": "decided",
+      "owner": "AI #3",
+      "evidence": "Checked 15 Dec on main 576aae2c4: not a defect. Foreign-currency withholding is reported as a problem and the chart is marked incomplete=true, so no figure is silently dropped."
+    },
+    "GitHub #1325:#1314 src/lib/guestDatabase.ts:55 — if initializeGuestDatabase throws before notifyGuestReady, views show \"Loading the sample company…\" forever → set an error state.": {
+      "status": "decided",
+      "owner": "AI #6",
+      "evidence": "Checked 15 Dec on main 576aae2c4: not a defect, hardening only. The only throw before notifyGuest is the closed-session check, and a bad saved copy is caught."
+    },
+    "GitHub #1372:H2": {
+      "severity": "P1",
+      "status": "open",
+      "evidence": "AI #1 code check 16 Dec on main 70721399: stripeConnectService.ts:339-363 books each Stripe balance transaction in btxn.currency with no exchangeRate or baseAmountCents, so for a currency other than the books' own, lineAmount (txFilters.ts:91-94) reads it at rate 1, i.e. 1:1 in the home currency. :405 and :585 also fall back to 'USD' when a payout has no currency."
+    },
+    "GitHub #1372:M1": {
+      "severity": "P2",
+      "status": "open",
+      "evidence": "AI #1 code check 16 Dec on main 70721399: stripeConnectService.ts:337 skips every balance transaction except charge/payment, so refunds, disputes and adjustments are never imported and the Stripe clearing balance cannot match the payouts."
+    },
+    "GitHub #1081:CUR-1": {
+      "severity": "P2",
+      "evidence": "AI #1 code check 16 Dec on main 70721399: txFilters.ts:104-110 toHomeMinor still uses DOCUMENT_HOME_CURRENCY when no home currency is passed; lineAmount (:91) takes homeCurrency as optional, so callers that omit it convert JPY/KWD-home books with USD minor units."
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/assets/MaintenanceLog.tsx:60 — save": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. flagged catch only parses the message; the real error shows \"Not saved\", MaintenanceLog.tsx:56-61"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/collaboration/TimeTimer.tsx:30 — start": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional localStorage best-effort catch, TimeTimer.tsx:30"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/collaboration/TimeTimer.tsx:36 — stop": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional localStorage best-effort catch, TimeTimer.tsx:36"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage removeItem only, DashboardWidgets.tsx:111"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/finance/CreditNotesView.tsx:95 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. comment says save already reported the error; form stays open, CreditNotesView.tsx:97"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/finance/PettyCashView.tsx:69 — writePreference": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage preference only, PettyCashView.tsx:69"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/hr/DirectDepositDialog.tsx:18 — readCompany": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage JSON read with default, DirectDepositDialog.tsx:18"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/hr/DirectDepositDialog.tsx:63 — download": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage write only; the file still downloads, DirectDepositDialog.tsx:63"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional fallback to deterministic matching, AICustomBlueprint.tsx:60"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. False alarm: parent handler Ledger.tsx:131-157 shows an error toast and rethrows"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/StatementImporter.tsx:335 — saveColumnLayout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. convenience save; the import already succeeded, StatementImporter.tsx:335"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/platform/ToolsCatalog.tsx:139 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, ToolsCatalog.tsx:139"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/purchases/ExpenseClaims.tsx:29 — saveRates": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, ExpenseClaims.tsx:29"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. now shows a toast error and stops, EstimatesView.tsx:213-219"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. best-effort learning, warns, postingHelpers.ts:121"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/useCollaborators.ts:79 — updatePresence": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. best-effort presence, useCollaborators.ts:79"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/useEntityOperations.ts:161 — recordLearnedPattern": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. best-effort learning, useEntityOperations.ts:161"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/useLedgerData.ts:426 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. error shown in the data status bar with \"Try again\", useLedgerData.ts:426"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/useTransactionColumnLayout.ts:18 — persistLayout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:18"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:35"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/services/strategicEngine.ts:634 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. safe fallback for an advisory figure, strategicEngine.ts:634"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useRecentRecordsStore.ts:29 — remember": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useRecentRecordsStore.ts:29"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:166 — loadViewsFromStorage": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage read falls back to defaults, useSavedViewsStore.ts:166"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:213 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useSavedViewsStore.ts:213"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:236 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, same as :213, useSavedViewsStore.ts:236"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:248 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:248"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:262 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:262"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:274 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:274"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage removeItem only, useSavedViewsStore.ts:295"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useUIStore.ts:460 — setDeveloperMode": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. UI preference only, useUIStore.ts:460"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/assets/ConstructionActions.tsx:34 — addCost": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, ConstructionActions.tsx:70-71"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/auth/AcceptInviteView.tsx:63 — handleAcceptInvite": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows toast errors, AcceptInviteView.tsx:93-97"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/AccountRegisterView.tsx:157 — handleToggleCleared": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, AccountRegisterView.tsx:170-171"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/IntercompanyManager.tsx:55 — handlePostIntercompany": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, IntercompanyManager.tsx:121-122"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:188 — saveLoan": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. sets a refusal message, LoansView.tsx:223-224"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:229 — recordMoneyArriving": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, LoansView.tsx:240-241"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:246 — recordPayment": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, LoansView.tsx:264-265"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:177 — recordSpend": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a refusal message, PettyCashView.tsx:192-193"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:199 — recordTopUp": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a refusal message, PettyCashView.tsx:214-215"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:221 — recordCount": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. same refuse/notice pattern, PettyCashView.tsx:221-240"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:107 — handleFileUpload": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, Vault.tsx:161-162"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:199 — handleScanReceipt": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. handled; dismisses only when books were switched, Vault.tsx:228-229"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:240 — handleInjectTransaction": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: covered by another row. outer toast at Vault.tsx:328-329; see OPEN-178"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:337 — handleDelete": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, Vault.tsx:348-349"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/hr/DirectDepositDialog.tsx:47 — saveBank": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, DirectDepositDialog.tsx:47-55"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/hr/PayrollView.tsx:167 — handleSaveEmployee": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. sets an error message, PayrollView.tsx:284"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/intelligence/AICustomBlueprint.tsx:44 — handleGenerate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional deterministic fallback, AICustomBlueprint.tsx:44-66"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:129 — handleUpdate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Inventory.tsx catch shows toast.error('Failed to update item'), so the user sees the failure"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:166 — recordOpeningStock": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Inventory.tsx shows a toast.warning saying \"added with no stock\" with the reason"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:182 — handleAdd": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Inventory.tsx handleAdd catch shows an error toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/AskLoop.tsx:49 — handleResolve": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). AskLoop.tsx catch shows \"Failed to update transaction\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:72 — handleUpload": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BankFeedImport.tsx catch calls reportError (user is told); Plaid is paid-only anyway"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:122 — handleAutoMap": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BankFeedImport.tsx:~276 calls reportError(…'bank_auto_map')"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:134 — saveTemplate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). JournalEntryModal.tsx catch shows toast.error with the message"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:149 — removeTemplate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). JournalEntryModal.tsx catch shows toast.error"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:253 — handleSubmit": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). JournalEntryModal.tsx:256+ checks lock, balance and FX first; failures shown as toasts and field errors"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/Ledger.tsx:185 — handleAddAccount": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Ledger.tsx handleAddAccount shows \"Parent account refused\" or \"Opening balance entry refused\" errors"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/ReconciliationWizard.tsx:171 — handleFinalize": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: covered by another row. Same as OPEN-182. The parent's onCompleteReconciliation (Ledger.tsx:131-157) toasts the error and rethrows, so the user does see it"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:158 — handleFileUpload": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). StatementImporter.tsx catch with toast.error tied to the loader"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:320 — saveColumnLayout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). StatementImporter.tsx:~338 is a best-effort preference; no money effect"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:340 — handleParse": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). StatementImporter.tsx shows \"The statement could not be read\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:247 — handleAutoReconcile": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useReconciliationModel.ts shows \"Could not finish automatic matching\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:262 — handleUndoAlignment": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useReconciliationModel.ts shows \"Could not undo the match\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/migration/QBOMigrationWizard.tsx:426 — handleNext": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). QBOMigrationWizard.tsx handleNext shows preflight and failure toasts"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/planning/BudgetManager.tsx:78 — handleAddBudget": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BudgetManager.tsx catch shows a \"Could not save budget\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/AppearanceSettings.tsx:60 — handleTimezoneChange": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). AppearanceSettings.tsx shows \"time zone could not be saved\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/AppearanceSettings.tsx:82 — handleFiscalStartChange": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). AppearanceSettings.tsx shows \"fiscal year start could not be saved\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BackupExportSettings.tsx:206 — handleFileSelect": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BackupExportSettings.tsx:~217 calls setRestoreError with the reason"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BillingSettings.tsx:71 — handleCheckout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BillingSettings.tsx shows \"Checkout Error\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BillingSettings.tsx:91 — handleOpenPortal": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BillingSettings.tsx shows \"Portal Error\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BlueprintSettings.tsx:87 — handleSaveMappings": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BlueprintSettings.tsx shows \"Saving Failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BlueprintSettings.tsx:140 — handleSaveCurrency": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BlueprintSettings.tsx shows \"Currency not changed\" and returns before changing anything locally"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:281 — handleSaveChanges": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). DimensionsSettings.tsx shows \"Save failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:315 — handleRunMigration": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). DimensionsSettings.tsx shows \"Migration failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:384 — handleRunBackfillOnly": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). DimensionsSettings.tsx shows \"Backfill failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/RulesSettings.tsx:91 — handleToggleGroup": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). RulesSettings.tsx calls setGroupError with the message"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/RulesSettings.tsx:286 — handleGenerateAiRule": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). RulesSettings.tsx:~401 calls setAiError"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/SecuritySettings.tsx:233 — handleSystemPurge": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). SecuritySettings.tsx and workspaceActions both show the described error"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:110 — handleRemoveMember": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). TeamSettings.tsx:~141 calls setRemoveError(message); the user sees it"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:122 — handleRevokeInvite": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). TeamSettings.tsx shows \"Error revoking invite\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:137 — handleOpenMemberActivity": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). TeamSettings.tsx shows \"Failed to load member activity history\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/useApiHubModel.ts:99 — handleCheckout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useApiHubModel.ts shows \"Checkout Error\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:125 — handleAddProject": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Projects.tsx shows \"Failed to initialize project\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:148 — handleUpdateProject": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Projects.tsx shows \"Failed to update project\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:162 — handleDeleteProject": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Projects.tsx shows \"Deletion failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/EstimatesView.tsx:101 — handleCreateEstimate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). EstimatesView.tsx shows \"Not saved: no estimate number\" or \"Failed to create estimate\""
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/EstimatesView.tsx:176 — handleConvertToInvoice": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). EstimatesView.tsx converts in one server request (#1333) and has a catch with toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/OrderDeliveryDialog.tsx:79 — recordReturn": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). OrderDeliveryDialog.tsx shows toast.error with the message"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/PublicInvoicePage.tsx:46 — handlePay": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). PublicInvoicePage.tsx shows \"Payment error\" toast; this is a Stripe flow"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/ReceivePaymentModal.tsx:198 — handleSubmit": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). ReceivePaymentModal.tsx handles refused, uncertain and dropped answers with clear toasts"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/WriteOffModal.tsx:39 — handleWriteOff": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). WriteOffModal.tsx shows a \"Not written off: …\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/support/SupportView.tsx:119 — handleCreateTicket": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). SupportView.tsx shows alert('Failed to create ticket')"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/support/SupportView.tsx:159 — handleSendMessage": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). SupportView.tsx shows alert('Failed to send message')"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/importActions.ts:196 — handleParseReceipt": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). importActions.ts shows \"Extraction failed\" or \"not saved\" toasts"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/integrityActions.ts:18 — handleBulkRepair": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). integrityActions.ts shows \"Sync failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/postingHelpers.ts:18 — recordRulePattern": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). postingHelpers.ts is a best-effort background write"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:30 — handleReconcileMatch": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). reconcileActions.ts shows \"Could not save the match\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:45 — handleReconcileIgnore": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). reconcileActions.ts shows \"Action failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:62 — handleReconcileCreate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). reconcileActions.ts shows \"Could not create the entry\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:127 — handleReconcileUndo": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). reconcileActions.ts shows \"Failed to undo match\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:149 — handleAutoReconcile": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). reconcileActions.ts:~263 shows an error toast. Separately, :157 has a `|| 'USD'` fallback (money rule)"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:24 — handleAddRule": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). ruleActions.ts shows \"Failed to save rule\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:51 — handleDeleteRule": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). ruleActions.ts shows \"Failed to delete rule\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:65 — handleUpdateRule": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). ruleActions.ts shows \"Failed to update rule\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:86 — handleApplyRules": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). ruleActions.ts:~233 shows \"Rule execution aborted\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/workspaceActions.ts:39 — handleResetWorkspace": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). workspaceActions.ts:39-56 shows the described error toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/workspaceActions.ts:108 — handleDeleteAccount": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). workspaceActions.ts shows \"Decommissioning sequence failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useAIActions.ts:23 — handleAnalyzeTrends": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useAIActions.ts calls reportError"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useCollaborators.ts:69 — updatePresence": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useCollaborators.ts logs console.warn; cosmetic presence only"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useEntityOperations.ts:149 — recordLearnedPattern": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useEntityOperations.ts logs 'Soft learning deferred'"
+    },
+    "docs/BUG_PATTERNS.md:write-in-loop src/components/migration/QBOMigrationWizard.tsx:501 — addEntity": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. QBOMigrationWizard.tsx:~503 PREV-0 guard stops the import before any entry if an account fails"
     }
   },
   "mergeIds": {

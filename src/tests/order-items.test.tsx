@@ -7,7 +7,7 @@
  * order of stock items never moved stock or cost.
  */
 import './helpers/dom';
-import { inputMoney, moneyPattern } from './helpers/currencyExpectations';
+import { expectedMoney, inputMoney, moneyPattern } from './helpers/currencyExpectations';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -143,6 +143,13 @@ describe('On the estimates screen', () => {
       const input = (body.input || {}) as Row;
       return table === 'estimates' ? [input] : [];
     }
+    // P0.4: quote-to-invoice is ONE command; its input carries the invoice it makes, never a status
+    if (c.url.endsWith('/api/v1/commands/estimate.convert')) {
+      const input = (body.input || {}) as Row;
+      if (table === 'invoices' && input.invoice) return [input.invoice as Row];
+      if (table === 'estimates') return [input];
+      return [];
+    }
     const commandName = c.url.endsWith('/api/v1/commands/invoice.create') ? 'invoice' : c.url.endsWith('/api/v1/commands/bill.create') ? 'bill' : null;
     if (commandName && `${commandName}s` === table) {
       const document = commandName === 'invoice' ? body.input?.invoice : body.input?.bill;
@@ -190,12 +197,37 @@ describe('On the estimates screen', () => {
     assert.match(document.body.textContent || '', /invoiced by quantity/);
     fireEvent.change(screen.getByLabelText('How many of Oak chair to invoice now'), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText('How many of Delivery and assembly to invoice now'), { target: { value: '0' } });
-    assert.match(document.body.textContent || '', /Oak chair × 2\$240\.00/);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create $240.00 invoice' })); });
+    assert.match(document.body.textContent || '', new RegExp(`Oak chair × 2${moneyPattern(24000)}`));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: `Create ${expectedMoney(24000)} invoice` })); });
     await waitFor(() => assert.ok(written(calls, 'invoices').length > 0));
     const inv = written(calls, 'invoices')[0];
     assert.equal(inv.amountCents, 24000);
     assert.deepEqual((inv.items as Row[]).map(i => [i.itemId, i.quantity, i.amountCents]), [['item-chair', 2, 24000]]);
     assert.equal(written(calls, 'estimates').some(d => d.status === 'converted'), false, 'three chairs and the delivery are still to invoice');
+  });
+
+  test('a refused invoice leaves the dialog open with the part chosen — no milestone, no close', async () => {
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({ estimates: [order()], invoices: [], payments: [], customers: [] });
+    const calls = stubServer('INV-40');
+    // the server refuses the invoice: a 500 the transport does not retry
+    const stubbed = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/api/v1/commands/estimate.convert')) {
+        calls.push({ url: String(input), body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined });
+        return new Response(JSON.stringify({ message: 'The server said no.', code: 'UNAVAILABLE' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+      }
+      return (stubbed as typeof fetch)(input, init);
+    }) as typeof fetch;
+    render(<EstimatesView />);
+    fireEvent.click(screen.getByRole('button', { name: 'Invoice order EST-20' }));
+    fireEvent.change(screen.getByLabelText('How many of Oak chair to invoice now'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('How many of Delivery and assembly to invoice now'), { target: { value: '0' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: `Create ${expectedMoney(24000)} invoice` })); });
+    // the button leaves "Creating…" only once the request has settled — and the dialog is still there
+    await waitFor(() => assert.ok(screen.queryByRole('button', { name: `Create ${expectedMoney(24000)} invoice` }),
+      'the dialog stayed open after the server refused the invoice'));
+    assert.ok(screen.queryByRole('heading', { name: 'Invoice order EST-20' }), 'the dialog is still mounted with the part chosen');
+    assert.equal(calls.filter(call => call.url.endsWith('/api/v1/commands/estimate.convert')).length, 1, 'exactly one attempt, no retry loop');
   });
 });

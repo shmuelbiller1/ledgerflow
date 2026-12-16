@@ -8,8 +8,10 @@ import { dueMilestones } from '../../lib/milestones';
 import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { isDefinitiveCommandRefusal } from '../../lib/commandTransport';
 import { Plus, ArrowRight, FileText, Eye, Download, Paperclip } from 'lucide-react';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import { toast } from 'sonner';
@@ -32,11 +34,23 @@ import OrderDeliveryDialog from './OrderDeliveryDialog';
 import { goodsLeaveWith } from '../../lib/deliveries';
 import { EstimateLinesEditor } from './EstimateLinesEditor';
 import { blankEstimateLine, estimateLinesProblem, type EstimateLineDraft, toEstimateLines } from '../../lib/estimateLines';
-import { type OrderPart, type OrderStage, hasItemLines, isOrder, orderPartInvoice, orderProgress, orderStage, partCents, partLabel, resolvePart } from '../../lib/salesOrders';
+import { type OrderPart, type OrderStage, hasItemLines, isOrder, orderPartInvoice, orderProgress, orderStage, partCents, partLabel, resolvePart, orderPartSelectionKey } from '../../lib/salesOrders';
 import type { Estimate } from '../../types';
 import { saveEstimate, setEstimateStatus } from '../../lib/recordWrites';
 
 type EstimateRow = Estimate & { currency?: string; description?: string };
+type PendingPartAttempt = {
+  selection: OrderPart;
+  selectionKey: string;
+  cents: number;
+  operationId: string;
+  invoice: Record<string, unknown>;
+  progress: ReturnType<typeof orderProgress>;
+  preparedAttempt?: { invoice: Record<string, unknown>; postingDay: string };
+};
+
+// Keep uncertain retries outside the view component: Sales unmounts this screen when another tab opens.
+const pendingPartAttempts = new Map<string, PendingPartAttempt>();
 const FILTERS: Array<{ id: 'all' | 'quotes' | 'orders' | 'done'; label: string; stages: OrderStage[] | null }> = [
   { id: 'all', label: 'All', stages: null },
   { id: 'quotes', label: 'Quotes', stages: ['quote'] },
@@ -54,6 +68,9 @@ const STAGE_STYLE: Record<OrderStage, string> = {
 function EstimatesView() {
   const user = useAuthStore(workspaceActor);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
+  // #1333 P0.2: "Open invoice" and the invoiced numbers on an order open the draft the conversion
+  // made, through the same record link every other screen uses (hash #sales/invoice/<id>).
+  const openRecord = useUIStore(s => s.openRecord);
   const [filesFor, setFilesFor] = useState<{ workspaceId: string; key: string } | null>(null);
   const filesWorkspaceId = currentWorkspaceId || '';
   const filesOpen = (key: string) => filesFor?.workspaceId === filesWorkspaceId && filesFor.key === key;
@@ -62,7 +79,7 @@ function EstimatesView() {
   );
   // quotes are in the workspace's currency (they were all saved as USD)
   const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
-  const { addEntity } = useEntityOperations();
+  const { convertEstimate } = useEntityOperations();
 
   const estimates = useLedgerStore(s => s.estimates);
   const customers = useLedgerStore(s => s.customers);
@@ -78,6 +95,28 @@ function EstimatesView() {
   const canWrite = canTakeDeposit;
   const [depositFor, setDepositFor] = useState<import("../../types").Estimate | null>(null);
   const [invoicing, setInvoicing] = useState<EstimateRow | null>(null);
+  const [pendingParts, setPendingParts] = useState<Record<string, PendingPartAttempt>>(() => Object.fromEntries(pendingPartAttempts));
+  const pendingPartKey = (estimateId: string) => `${currentWorkspaceId || ''}:${user?.uid || ''}:${estimateId}`;
+  const rememberPendingPart = (key: string, attempt: PendingPartAttempt) => {
+    pendingPartAttempts.set(key, attempt);
+    setPendingParts(previous => ({ ...previous, [key]: attempt }));
+  };
+  const updatePendingPart = (key: string, operationId: string, preparedAttempt: PendingPartAttempt['preparedAttempt']) => {
+    const current = pendingPartAttempts.get(key);
+    if (!current || current.operationId !== operationId) return;
+    const updated = { ...current, preparedAttempt };
+    pendingPartAttempts.set(key, updated);
+    setPendingParts(previous => previous[key]?.operationId === operationId ? { ...previous, [key]: updated } : previous);
+  };
+  const forgetPendingPart = (key: string, operationId: string) => {
+    if (pendingPartAttempts.get(key)?.operationId === operationId) pendingPartAttempts.delete(key);
+    setPendingParts(previous => {
+      if (previous[key]?.operationId !== operationId) return previous;
+      const next = { ...previous };
+      delete next[key];
+      return next;
+    });
+  };
   // BF-08 step 2: where stock leaves with deliveries, orders of stock items are delivered apart from invoicing
   const deliveriesShip = useAuthStore(s => goodsLeaveWith(s.getCurrentWorkspace()) === 'delivery');
   const [delivering, setDelivering] = useState<EstimateRow | null>(null);
@@ -181,30 +220,40 @@ function EstimatesView() {
     return undefined;
   };
 
+  // #1333 P0.2/P0.4: one conversion at a time in this tab — a second click while the first is
+  // still writing cannot start a second invoice. The server-side idempotency (estimate already
+  // converted → same invoice back) is the authority; this is the visible half.
+  const [convertingId, setConvertingId] = useState<string | null>(null);
   const handleConvertToInvoice = async (est: EstimateRow) => {
-    if (!currentWorkspaceId || !user || est.status === 'converted') return;
+    if (!currentWorkspaceId || !user || est.status === 'converted' || convertingId) return;
+    setConvertingId(est.id);
 
     try {
       const invoiceNumber = await nextInvoiceNumber();
       if (!invoiceNumber) return;
 
-      // the draft invoice (src/lib/estimateConverter.ts, tested); addEntity sets id, uid and workspace
+      // the draft invoice (src/lib/estimateConverter.ts, tested); convertEstimate stamps id, uid and workspace
       const { id: _id, uid: _uid, workspaceId: _workspaceId, ...draft } = convertEstimateToInvoice(est);
-      const invData = {
+      // #1333 P0.4: ONE request — the server creates the invoice and marks the quote converted in one
+      // transaction, and a repeat finds the invoice that exists instead of making a second one.
+      const converted = await convertEstimate(est, {
         ...draft,
         number: invoiceNumber,
-        currency: est.currency || 'USD',
-        metadata: { convertedFromEstimateId: est.id, convertedFromEstimateNumber: est.number || est.id } };
-
-      const invRef = await addEntity('invoices', invData);
-      if (!invRef) return; // addEntity already showed what went wrong
-
-      await setEstimateStatus(currentWorkspaceId || '', est.id, 'converted', { convertedInvoiceId: invRef.id });
+        // the estimate's own currency, else the books' currency this screen already read once
+        // (workspaceCurrency: USD only for an old workspace with none set) — never a bare 'USD'
+        currency: est.currency || workspaceCurrency,
+        metadata: { convertedFromEstimateId: est.id, convertedFromEstimateNumber: est.number || est.id } });
+      if (!converted.created) {
+        toast.info(`This quote was already converted to invoice ${converted.invoiceNumber}.`);
+        return;
+      }
 
       const deposit = estimateDeposits(payments || [], est.id);
-      toast.success(`Estimate converted to draft invoice ${invoiceNumber}. Review it in Sales, then send it.${deposit.unappliedCents > 0 ? ` Its deposit of ${formatCurrency(deposit.unappliedCents)} is applied with "Apply deposit" once it is sent.` : ''}`);
+      toast.success(`Estimate converted to draft invoice ${invoiceNumber}. Open it from this row ("Open invoice") or from Sales → Invoices, then review and send it.${deposit.unappliedCents > 0 ? ` Its deposit of ${formatCurrency(deposit.unappliedCents, est.currency)} is applied with "Apply deposit" once it is sent.` : ''}`);
     } catch (err) {
       toast.error((err as Error).message || 'Failed to convert estimate');
+    } finally {
+      setConvertingId(null);
     }
   };
 
@@ -231,22 +280,59 @@ function EstimatesView() {
     }
   };
 
+  // Keep the exact attempt and selection while a response is uncertain, including when the dialog
+  // closes/reopens or invoice subscriptions refresh. A different selection must not inherit its key.
   const invoiceOrderPart = async (est: EstimateRow, chosen: OrderPart) => {
-    const progress = orderProgress(est, invoices || []);
-    const part = resolvePart(chosen, est, progress);
-    const cents = partCents(part, progress, est);
-    const invoiceNumber = await nextInvoiceNumber();
-    if (!invoiceNumber) return;
-    const invRef = await addEntity('invoices', {
-      ...orderPartInvoice(est, progress, cents, partLabel(part, est, progress), part),
-      number: invoiceNumber,
-      currency: est.currency || 'USD' });
-    if (!invRef) return;
-    const finished = progress.invoicedCents + cents >= progress.totalCents;
-    if (finished) {
-      await setEstimateStatus(currentWorkspaceId || '', est.id, 'converted', { convertedInvoiceId: invRef.id });
+    const pendingKey = pendingPartKey(est.id);
+    let attempt: PendingPartAttempt | undefined;
+    try {
+      const selectionKey = orderPartSelectionKey(chosen);
+      const retained = pendingParts[pendingKey];
+      if (retained && retained.selectionKey !== selectionKey) {
+        throw new Error('A previous invoice request may have succeeded. Retry its original selection before starting a different part.');
+      }
+      attempt = retained;
+      if (!attempt) {
+        const fresh = orderProgress(est, invoices || []);
+        const freshPart = resolvePart(chosen, est, fresh);
+        const freshCents = partCents(freshPart, fresh, est);
+        const invoiceNumber = await nextInvoiceNumber();
+        if (!invoiceNumber) return;
+        attempt = {
+          selection: chosen,
+          selectionKey,
+          cents: freshCents,
+          progress: fresh,
+          // stable across tabs at this same point; retries in this dialog keep the exact key and payload
+          operationId: `estconv_${est.id}_p${freshCents}_i${fresh.invoicedCents}`,
+          invoice: {
+            ...orderPartInvoice(est, fresh, freshCents, partLabel(freshPart, est, fresh), freshPart),
+            number: invoiceNumber,
+            currency: est.currency || workspaceCurrency },
+        };
+        rememberPendingPart(pendingKey, attempt);
+      }
+      const { cents, progress } = attempt;
+      // #1333 P0.4: the part invoice and the order's final stage (when this part finishes it) travel in
+      // one request; the server re-reads what is left on the order, so a repeat cannot bill past it.
+      const converted = await convertEstimate(est, attempt.invoice, {
+        partCents: cents,
+        operationId: attempt.operationId,
+        preparedAttempt: attempt.preparedAttempt,
+        onPrepared: preparedAttempt => updatePendingPart(pendingKey, attempt!.operationId, preparedAttempt),
+      });
+      forgetPendingPart(pendingKey, attempt.operationId);
+      const finished = progress.invoicedCents + cents >= progress.totalCents;
+      toast.success(`Draft invoice ${converted.invoiceNumber} for ${formatCurrency(cents, est.currency)} created${finished ? ': the order is fully invoiced' : `; ${formatCurrency(progress.leftCents - cents, est.currency)} left on the order`}. Review it in Sales, then send it.`);
+    } catch (err) {
+      if (attempt && isDefinitiveCommandRefusal(err)) {
+        forgetPendingPart(pendingKey, attempt.operationId);
+      }
+      // The dialog closes only on success. Definitive refusals release their attempt so the person can
+      // adjust against fresh progress; ambiguous outcomes keep the exact selection and payload locked.
+      toast.error((err as Error).message || 'The part invoice could not be created');
+      throw err;
     }
-    toast.success(`Draft invoice ${invoiceNumber} for ${formatCurrency(cents)} created${finished ? ': the order is fully invoiced' : `; ${formatCurrency(progress.leftCents - cents)} left on the order`}. Review it in Sales, then send it.`);
   };
 
   return (
@@ -366,7 +452,7 @@ function EstimatesView() {
             const count = f.stages ? rows.filter(r => f.stages!.includes(r.stage)).length : rows.length;
             return (
               <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}
-                className={`px-3 py-1 text-xs font-semibold rounded-full border ${filter === f.id ? 'bg-[var(--text)] text-[var(--surface)] border-transparent' : 'border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]'}`}>
+                className={`option-state min-h-11 px-3 py-1 text-xs font-semibold rounded-full border ${filter === f.id ? '' : 'border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]'}`}>
                 {f.label} ({count})
               </button>
             );
@@ -408,16 +494,20 @@ columns={[
                     {isOrder(est) && (
                       <div className="mt-1 text-xs text-[var(--muted)]">
                         {est.customerReference && <div>Customer ref {est.customerReference}</div>}
-                        {progress.invoices.length > 0 && <div>Invoiced {formatCurrency(progress.invoicedCents)} ({progress.invoices.map(inv => inv.number || inv.id).join(', ')})</div>}
-                        {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{formatCurrency(progress.leftCents)} left to invoice</div>}
+                        {progress.invoices.length > 0 && <div>Invoiced {formatCurrency(progress.invoicedCents, est.currency)} ({progress.invoices.map((inv, i) => (
+                          <React.Fragment key={inv.id}>{i > 0 && ', '}<button type="button" onClick={() => openRecord({ type: 'invoice', id: inv.id })}
+                            className="underline decoration-dotted underline-offset-2 hover:text-[var(--brass)]"
+                            title={`Open invoice ${inv.number || inv.id}`}>{inv.number || inv.id}</button></React.Fragment>
+                        ))})</div>}
+                        {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{formatCurrency(progress.leftCents, est.currency)} left to invoice</div>}
                       </div>
                     )}</>) },
-{ id: 'amount', header: "Amount", accessorFn: ({ est }) => est.amountCents, cell: ({ row: { original: { est } } }) => (<div className="text-end tabular-nums">{<>{formatCurrency(est.amountCents)}
+{ id: 'amount', header: "Amount", accessorFn: ({ est }) => est.amountCents, cell: ({ row: { original: { est } } }) => (<div className="text-end tabular-nums">{<>{formatCurrency(est.amountCents, est.currency)}
                     {(() => {
                       const deposit = estimateDeposits(payments || [], est.id);
                       return deposit.receivedCents > 0 ? (
                         <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                          Deposit received {formatCurrency(deposit.receivedCents)}{deposit.unappliedCents > 0 && est.status === 'converted' ? ' · apply it on the invoice' : ''}
+                          Deposit received {formatCurrency(deposit.receivedCents, est.currency)}{deposit.unappliedCents > 0 && est.status === 'converted' ? ' · apply it on the invoice' : ''}
                         </div>
                       ) : null;
                     })()}</>}</div>) },
@@ -427,8 +517,11 @@ columns={[
                         <Paperclip className="w-4 h-4" aria-hidden="true" />
                       </button>
                       <button type="button" onClick={() => setPreviewEstimate(est)} aria-label={`Preview PDF for estimate ${est.number || est.id}`}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Preview PDF">
+                        className="inline-flex min-h-11 items-center justify-center gap-1 px-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Preview PDF">
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                        {/* WCAG AA: slate-500 on the dark row's panel is 3.36:1; slate-300 reaches
+                            ~10:1 and keeps the label readable in both themes. */}
+                        <span className="text-xs font-semibold dark:text-slate-300">Preview</span>
                       </button>
                       <button type="button" onClick={() => downloadDocumentPdf('estimate', est.id, currentWorkspaceId || 'default', `estimate_${est.number || est.id}.pdf`)} aria-label={`Download PDF for estimate ${est.number || est.id}`}
                         className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Download PDF">
@@ -472,10 +565,20 @@ columns={[
                         </button>
                       )}
                       {est.status !== 'converted' && !isOrder(est) && stage !== 'declined' && (
-                        <button type="button" onClick={() => handleConvertToInvoice(est)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors ms-1">
-                          <span>Convert</span>
+                        <button type="button" onClick={() => void handleConvertToInvoice(est)} disabled={convertingId !== null}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors ms-1 disabled:opacity-60 disabled:cursor-not-allowed"
+                          title="Create a draft invoice from this estimate — nothing is sent or posted until you review it">
+                          <span>{convertingId === est.id ? 'Converting…' : 'Convert to invoice'}</span>
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
+                        </button>
+                      )}
+                      {est.status === 'converted' && est.convertedInvoiceId && (
+                        <button type="button" onClick={() => openRecord({ type: 'invoice', id: est.convertedInvoiceId! })}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border border-emerald-600/40 text-emerald-700 dark:text-emerald-300 rounded-md hover:bg-emerald-500/10 ms-1"
+                          aria-label={`Open the draft invoice for estimate ${est.number || est.id}`}
+                          title="The draft invoice this estimate became: open it to review, edit and send">
+                          <FileText className="w-3 h-3" aria-hidden="true" />
+                          <span>Open invoice</span>
                         </button>
                       )}
                     </div>
@@ -499,8 +602,8 @@ columns={[
       {depositFor && <EstimateDepositDialog estimate={depositFor} onClose={() => setDepositFor(null)} />}
       {delivering && <OrderDeliveryDialog order={delivering} canWrite={canWrite} onClose={() => setDelivering(null)} />}
       {invoicing && (
-        <OrderInvoiceDialog estimate={invoicing} progress={orderProgress(invoicing, invoices || [])} currency={invoicing.currency || 'USD'}
-          onCreate={part => invoiceOrderPart(invoicing, part)} onClose={() => setInvoicing(null)} canWrite={canWrite} />
+        <OrderInvoiceDialog estimate={invoicing} progress={orderProgress(invoicing, invoices || [])} currency={invoicing.currency || workspaceCurrency}
+          pendingAttempt={pendingParts[pendingPartKey(invoicing.id)]} onCreate={part => invoiceOrderPart(invoicing, part)} onClose={() => setInvoicing(null)} canWrite={canWrite} />
       )}
       {previewEstimate && (
         <PdfPreviewModal

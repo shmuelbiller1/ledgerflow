@@ -30,8 +30,8 @@ import { documentClearing, documentLabelWeights, payeeLabels, paymentFxAccount, 
 
 export { PaymentApplyError } from './paymentOffsetLines';
 
-function applyResult(paymentId: string, appliedCents: number, unappliedCents: number, transactionId: string | null) {
-  return { paymentId, appliedCents, unappliedCents, transactionId };
+function applyResult(paymentId: string, appliedCents: number, unappliedCents: number, transactionId: string | null, currency: string) {
+  return { paymentId, appliedCents, unappliedCents, transactionId, currency };
 }
 
 /**
@@ -204,7 +204,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       updatedAt: new Date().toISOString(),
     });
     if (ledgerTx) ledgerCreate(tx, db.collection('transactions').doc(String(ledgerTx.id)), { ...ledgerTx, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-    const result = applyResult(paymentId, total, unapplied - total, (ledgerTx?.id as string) || null);
+    const result = applyResult(paymentId, total, unapplied - total, (ledgerTx?.id as string) || null, paymentCurrency);
     if (ledgerReady) {
       // EG-2: one advance_application row per allocation, dated the application date, at the advance's rate
       const side: AllocationSide = received ? 'receivable' : 'payable';

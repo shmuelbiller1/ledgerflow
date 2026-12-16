@@ -210,7 +210,7 @@ export const updateBankLineCommand: CommandDefinition<typeof updateBankLineComma
     return prepareUpdateBankLine(ctx.db, { workspaceId: ctx.workspaceId, id: input.id, uid: ctx.actor, admin: ctx.user.admin });
   },
   async handler(ctx, tx, input) {
-    return updateBankLineInTransaction(ctx.db, tx, { workspaceId: ctx.workspaceId, id: input.id, data: input.data });
+    return updateBankLineInTransaction(ctx.db, tx, { workspaceId: ctx.workspaceId, id: input.id, data: input.data, uid: ctx.actor });
   },
   async preview(ctx, input) {
     await prepareUpdateBankLine(ctx.db, { workspaceId: ctx.workspaceId, id: input.id, uid: ctx.actor, admin: ctx.user.admin });

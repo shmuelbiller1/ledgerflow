@@ -63,6 +63,7 @@ export function buildLeaseAmortizationSchedule(
   periodsPerYear = 12,
 ): LeaseScheduleLine[] {
   if (paymentsCents.length === 0) return [];
+  // Both schedule and present value take an annual fractional rate (0.055 for 5.5%).
   const periodicRate = annualDiscountRate / periodsPerYear;
   let liability = computeLeaseRightOfUsePresentValue(paymentsCents, annualDiscountRate, periodsPerYear);
   const lines: LeaseScheduleLine[] = [];

@@ -15,6 +15,7 @@ import {
   parseDateInTimezone,
   parseLocalDate,
   workspaceYearMonth,
+  workspaceToday,
 } from './calendarDate';
 
 export { roundCents, calculateFXCents } from './cents';
@@ -42,6 +43,7 @@ export {
   parseDateInTimezone,
   parseLocalDate,
   workspaceYearMonth,
+  workspaceToday,
 };
 export { sanitizeCsvCell } from './csv';
 

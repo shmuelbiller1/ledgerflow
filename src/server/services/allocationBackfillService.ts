@@ -223,7 +223,11 @@ export async function backfillWorkspacePaymentAllocationsInTx(
     for (let i = 0; i < validAllocs.length; i++) {
       const a = validAllocs[i];
       const dKey = `${a.documentType}:${a.documentId}`;
-      const id = allocationId('payment', p.id, p.id, a.documentId);
+      // W3: a payment can settle the same document more than once (two allocations in one payment).
+      // The old id — `${kind}-${operationId}-${sourceId}-${documentId}` — collided on both dimensions, so
+      // only one row was stored and the document still read "reconciled". Use the allocation index so each
+      // allocation gets its own row while a retry of the same backfill still lands on the same ids.
+      const id = allocationId('payment', p.id, `${p.id}:${i}`, a.documentId);
       const cov = coveredByDoc.get(dKey);
       if (existingIds.has(id) || cov?.has(`payment:${p.id}`) || cov?.has(`advance_application:${p.id}`)) {
         skippedExistingCount += 1;
@@ -264,8 +268,11 @@ export async function backfillWorkspacePaymentAllocationsInTx(
     const docDate = String(doc.date || nowIso).slice(0, 10);
     const pushDocRow = (kind: AllocationKind, sourceType: 'writeOff' | 'document', amountCents: number, date: string, dateSource: DateSource, transactionId: string | null) => {
       if (amountCents <= 0) return;
-      const id = allocationId(kind, doc.id, doc.id, doc.id);
-      if (existingIds.has(id) || coveredByDoc.get(dKey)?.has(`${kind}:${doc.id}`)) {
+      // Live write-offs (badDebtService.ts) key sourceId/operationId by ledgerTx.id rather than doc.id.
+      const sourceId = kind === 'write_off' && transactionId ? transactionId : doc.id;
+      const id = allocationId(kind, sourceId, sourceId, doc.id);
+      const covered = coveredByDoc.get(dKey);
+      if (existingIds.has(id) || covered?.has(`${kind}:${sourceId}`) || covered?.has(`${kind}:${doc.id}`)) {
         skippedExistingCount += 1;
         return;
       }
@@ -278,7 +285,7 @@ export async function backfillWorkspacePaymentAllocationsInTx(
           documentId: doc.id,
           kind,
           sourceType,
-          sourceId: doc.id,
+          sourceId,
           date: String(date || docDate).slice(0, 10),
           amountCents,
           currency: ccy,

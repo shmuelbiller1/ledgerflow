@@ -89,7 +89,7 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
   });
 
   test('#891: a bank line is cleared only by a cash movement in its own account and direction', async () => {
-    const db = new MockTransactionalDb();
+    const db = new MockTransactionalDb({ serialize: true });
     db.data.set('workspaces/ws-1', { id: 'ws-1', currency: 'USD', roles: { 'user-owner': 'owner' } });
     db.data.set('chartAccounts/bank', { id: 'bank', workspaceId: 'ws-1', name: 'Checking', type: 'asset', subtype: 'bank' });
     db.data.set('chartAccounts/bank2', { id: 'bank2', workspaceId: 'ws-1', name: 'Savings', type: 'asset', subtype: 'bank' });
@@ -106,6 +106,23 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
     entry('deposit', [{ accountId: 'bank', amountCents: 141_600 }, { accountId: 'ap', amountCents: -141_600 }]);
     // the real payment from this account
     entry('payment', [{ accountId: 'ap', amountCents: 141_600 }, { accountId: 'bank', amountCents: -141_600 }]);
+    const original = { ...db.getDocData('transactions', 'accrual'), metadata: { billId: 'bill-1' } };
+    db.data.set('transactions/linked', { ...original, id: 'linked' });
+    const protectedUpdates: Array<{ data: Record<string, unknown>; status: number }> = [
+      { data: { status: 'void' }, status: 409 },
+      { data: { metadata: {} }, status: 409 },
+      { data: { totalAmountCents: 1 }, status: 409 },
+      { data: { date: '2026-10-20' }, status: 409 },
+      { data: { lines: [{ accountId: 'exp', amountCents: 1 }, { accountId: 'ap', amountCents: -1 }] }, status: 400 },
+    ];
+    for (const { data, status } of protectedUpdates) {
+      const result = recordingResponse();
+      await handleReconcile({ user: { uid: 'user-owner' }, body: { workspaceId: 'ws-1', operations: [
+        { id: 'linked', type: 'updateTransaction', data },
+      ] } } as unknown as express.Request, result.res, db as unknown as Firestore);
+      assert.equal(result.statusCode, status, JSON.stringify(data));
+      assert.deepEqual(db.getDocData('transactions', 'linked'), { ...original, id: 'linked' });
+    }
     const match = async (txId: string) => {
       const answer = recordingResponse();
       const req = { user: { uid: 'user-owner' }, body: { workspaceId: 'ws-1', operations: [
@@ -183,6 +200,41 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
     assert.equal(unscoped.statusCode, 200, String(unscoped.body?.error || ''));
     assert.equal((await match('payment')).statusCode, 200, 'the payment from this account clears it');
     assert.equal(db.getDocData('bankLines', 'w').status, 'matched');
+  });
+
+  test('a transfer can match one bank line per cash account after its first match', async () => {
+    const db = new MockTransactionalDb();
+    db.data.set('workspaces/ws-1', { id: 'ws-1', currency: 'USD', roles: { 'user-owner': 'owner' } });
+    db.data.set('chartAccounts/bank-a', { id: 'bank-a', workspaceId: 'ws-1', name: 'Checking', type: 'asset', subtype: 'bank' });
+    db.data.set('chartAccounts/bank-b', { id: 'bank-b', workspaceId: 'ws-1', name: 'Savings', type: 'asset', subtype: 'bank' });
+    db.data.set('transactions/transfer', {
+      id: 'transfer', workspaceId: 'ws-1', uid: 'user-owner', date: '2026-10-17', description: 'Transfer',
+      currency: 'USD', type: 'actual', status: 'pending',
+      lines: [{ accountId: 'bank-a', amountCents: -5000 }, { accountId: 'bank-b', amountCents: 5000 }],
+    });
+    db.data.set('bankLines/first', { id: 'first', workspaceId: 'ws-1', accountId: 'bank-a', date: '2026-10-17', status: 'pending', amountCents: -5000, currency: 'USD' });
+    db.data.set('bankLines/second', { id: 'second', workspaceId: 'ws-1', accountId: 'bank-b', date: '2026-10-17', status: 'pending', amountCents: 5000, currency: 'USD' });
+    db.data.set('bankLines/duplicate', { id: 'duplicate', workspaceId: 'ws-1', accountId: 'bank-a', date: '2026-10-17', status: 'pending', amountCents: -5000, currency: 'USD' });
+
+    const run = async (lineId: string, includeTransactionStatus = false) => {
+      const operations: Array<Record<string, unknown>> = [
+        { id: lineId, type: 'updateBankLine', data: { status: 'matched', matchedTransactionId: 'transfer' } },
+      ];
+      if (includeTransactionStatus) operations.push({ id: 'transfer', type: 'updateTransaction', data: { status: 'reconciled' } });
+      const answer = recordingResponse();
+      await handleReconcile({ user: { uid: 'user-owner' }, body: { workspaceId: 'ws-1', operations } } as unknown as express.Request,
+        answer.res, db as unknown as Firestore);
+      return { statusCode: answer.statusCode, error: String(answer.body?.error || '') };
+    };
+
+    assert.equal((await run('first', true)).statusCode, 200, 'the first transfer side reconciles the entry');
+    assert.equal(db.getDocData('transactions', 'transfer').status, 'reconciled');
+    assert.equal((await run('second')).statusCode, 200, 'the other bank account clears its own transfer movement');
+    assert.equal(db.getDocData('bankLines', 'second').status, 'matched');
+    const duplicate = await run('duplicate');
+    assert.equal(duplicate.statusCode, 400, duplicate.error);
+    assert.match(duplicate.error, /already matched to bank line/);
+    assert.equal(db.getDocData('bankLines', 'duplicate').status, 'pending', 'a second line for one account remains untouched');
   });
 
   test('AF-001: undoing a match applies what the bank changed since (CodeRabbit on #439)', async () => {
@@ -269,6 +321,7 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
     const db = new MockTransactionalDb();
     db.data.set('workspaces/ws-1', {
       id: 'ws-1',
+      currency: 'USD',
       roles: { 'user-owner': 'owner' }
     });
     db.data.set('chartAccounts/acc-1', { id: 'acc-1', workspaceId: 'ws-1', name: 'Cash', type: 'asset' });
@@ -299,6 +352,13 @@ describe('Reconcile Endpoint Test Suite (Part 2d)', () => {
     });
 
     const answer = recordingResponse();
+
+    const forbiddenUndo = recordingResponse();
+    await handleReconcile({ user: { uid: 'user-owner' }, body: { workspaceId: 'ws-1', operations: [
+      { id: 'tx-matched', type: 'updateTransaction', data: { status: 'completed' } },
+    ] } } as unknown as express.Request, forbiddenUndo.res, db as unknown as Firestore);
+    assert.equal(forbiddenUndo.statusCode, 409, 'cannot un-reconcile an entry without releasing its matched line');
+    assert.equal(db.getDocData('transactions', 'tx-matched').status, 'reconciled');
 
     const req = {
       user: { uid: 'user-owner', email: 'owner@example.com' },

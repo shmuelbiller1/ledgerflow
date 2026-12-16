@@ -194,7 +194,7 @@ const Sidebar = React.memo(({
              return <button type="button" key={tab.id} aria-label={label} title={label} data-testid={`nav-${tab.id}`} aria-current={isActive ? 'page' : undefined}
                {...dailyReorder.itemProps(tab.id)}
                onClick={() => setActiveTab(tab.id)}
-               className={cn("w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-lg text-[0.8125rem] font-medium border", isActive ? CURRENT_PAGE : "text-[var(--muted)] border-transparent hover:bg-[var(--elevated)]")}>
+               className={cn("option-state w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-lg text-[0.8125rem] font-medium border", isActive ? CURRENT_PAGE : "text-[var(--muted)] border-transparent hover:bg-[var(--elevated)]")}>
                <Icon aria-hidden="true" size={16} className="shrink-0" />
                {uiStore.isSidebarOpen && <span>{label}</span>}
              </button>;
@@ -208,7 +208,7 @@ const Sidebar = React.memo(({
              {recommendations.map(tab => {
                const isActive = activeTab === tab.id;
                return <button key={tab.id} type="button" {...recommendedReorder.itemProps(tab.id)}
-                 className={cn("w-full min-h-11 rounded-lg border px-3 text-start text-sm", isActive ? cn(CURRENT_PAGE, "font-semibold") : "border-transparent hover:bg-[var(--elevated)]")}
+                 className={cn("option-state w-full min-h-11 rounded-lg border px-3 text-start text-sm", isActive ? cn(CURRENT_PAGE, "font-semibold") : "border-transparent hover:bg-[var(--elevated)]")}
                  onClick={() => setActiveTab(tab.id)} aria-current={isActive ? 'page' : undefined}>{toolLabel(tab.id)}</button>;
              })}
            </nav>}

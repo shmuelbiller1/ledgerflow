@@ -65,6 +65,36 @@ test('a new workspace is owned by the caller, and carries only the fields the bo
   assert.equal(row.data.id, undefined, 'the id is the document id, not a field inside it');
 });
 
+test('a covering grant follows the creator into the new workspace (review P2)', async () => {
+  const db = new MemoryDb();
+  // an all-owned-workspaces grant issued before any workspace exists: live enforcement honours it,
+  // and the stored mirror is what the seat gate reads — the create must write that mirror too
+  db.seed('platformGrants/grant_r3', {
+    id: 'grant_r3', uid: owner.uid, kind: 'tester', scope: 'all_owned_workspaces',
+    reason: 'pre-workspace coverage', grantedAt: '2026-12-01T00:00:00.000Z',
+    expiresAt: null, status: 'active', grantedBy: { uid: 'admin', email: 'admin@example.test' },
+  });
+
+  const input = workspaceCreateInput.parse({ name: 'Covered Workspace', currency: 'usd' });
+  const outcome = await executeCommand(fakeRequest(owner, { input }), captureResponse().response,
+    { definition: workspaceCreateCommand, workspaceId: '', input }, runnerDependencies(db));
+  assert.equal(outcome.ok, true);
+
+  const [row] = [...db.entries('workspaces')];
+  assert.equal(row.data.bypassBilling, true, 'the new workspace starts bypassed for the covering grant');
+  assert.equal(row.data.bypassBillingGrantId, 'grant_r3', 'the deciding grant is recorded');
+});
+
+test('a workspace without a covering grant starts unbypassed (review P2)', async () => {
+  const db = new MemoryDb();
+  const input = workspaceCreateInput.parse({ name: 'Plain Workspace', currency: 'usd' });
+  const outcome = await executeCommand(fakeRequest(owner, { input }), captureResponse().response,
+    { definition: workspaceCreateCommand, workspaceId: '', input }, runnerDependencies(db));
+  assert.equal(outcome.ok, true);
+  const [row] = [...db.entries('workspaces')];
+  assert.equal(row.data.bypassBilling, undefined, 'no grant, no mirror — nothing is invented');
+});
+
 test('the currency must be three letters, and an unknown field is refused', async () => {
   assert.equal(workspaceCreateInput.safeParse({ currency: 'US' }).success, false);
   assert.equal(workspaceCreateInput.safeParse({ currency: 'USDX' }).success, false);

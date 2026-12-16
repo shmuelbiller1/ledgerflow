@@ -91,6 +91,20 @@ export async function recordAssistantTurn(db: Firestore, workspaceId: string, ui
   }
 }
 
+/**
+ * A provider error made safe to log: emails, bearer tokens, URL query strings and any long
+ * key-like run of letters and digits are masked, and the text is cut to 300 characters.
+ */
+export function redactProviderError(err: unknown): string {
+  const raw = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  return raw
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]')
+    .replace(/Bearer\s+\S+/gi, 'Bearer [masked]')
+    .replace(/\?[^\s"']*/g, '?[query]')
+    .replace(/[A-Za-z0-9_-]{24,}/g, '[masked]')
+    .slice(0, 300);
+}
+
 interface GenerateResponse {
   text?: string;
   functionCalls?: FunctionCall[];
@@ -198,8 +212,10 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
       answered = now();
       ok = answer.trim().length > 0;
     }
-  } catch {
+  } catch (err) {
     ok = false;
+    // the provider's reason (status code or SDK message; never the key) so a failed turn can be diagnosed
+    console.error('[assistant model call failed]', { model: input.model, reason: redactProviderError(err) });
   }
   const ended = now();
   return {

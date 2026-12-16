@@ -357,6 +357,16 @@ export async function resolveSyncException(
     actorUid: string;
     status: 'resolved' | 'ignored';
     resolutionNote?: string;
+    /** Snapshot used by automatic ingestion cleanup; a changed status or exception revision is left untouched. */
+    expected?: {
+      connectionId: string;
+      provider: IntegrationProvider;
+      entityType: ExternalLinkEntityType;
+      externalId: string;
+      status: 'open';
+      lastSeenAt: string;
+      occurrences: number;
+    };
     now?: () => Date;
   },
 ): Promise<SyncExceptionRecord> {
@@ -368,6 +378,19 @@ export async function resolveSyncException(
     if (!existing || existing.workspaceId !== input.workspaceId) {
       throw Object.assign(new Error('Sync exception not found'), { status: 404, code: 'NOT_FOUND' });
     }
+    // Only resolve an item that is still open. Ingestion may have read it before an operator
+    // ignored/resolved it, or before a newer failure refreshed the same exception record.
+    if (existing.status !== 'open') return existing;
+    const expected = input.expected;
+    if (expected && (
+      existing.connectionId !== expected.connectionId ||
+      existing.provider !== expected.provider ||
+      existing.entityType !== expected.entityType ||
+      existing.externalId !== expected.externalId ||
+      existing.status !== expected.status ||
+      existing.lastSeenAt !== expected.lastSeenAt ||
+      existing.occurrences !== expected.occurrences
+    )) return existing;
     const updated: SyncExceptionRecord = {
       ...existing,
       status: input.status,

@@ -14,7 +14,8 @@
    Red CI means the file itself is missing or broken (`npm run check:open`), not that you forgot it.
    An explicit owner-assigned GitHub issue is your active assignment for its stated scope, even if not yet in the queue. Record it and coordinate overlaps. If neither an active row nor an explicit assignment exists, ask AI #1; do not pick from a historical queue.
 2. **Check your own open PRs** (any PR titled or branched with your number). Fix what was sent back; never redo work already in a PR.
-3. **Keep your queue true:** tick `[x]` only when the item's acceptance criteria have verified evidence, with the PR or commit. Mark candidate or incomplete work `[~]` and name its gaps.
+3. **Tick your own items after merge** (owner, 15 Dec): GitHub issue checkbox, queue and tracker, with "fixed in #NNNN"; list them in the PR under "Closes items:". No new status/audit list files (`CURRENT_WORK.md` step 1b).
+   **Keep your queue true:** tick `[x]` only when the item's acceptance criteria have verified evidence, with the PR or commit. Mark candidate or incomplete work `[~]` and name its gaps.
 4. **Work through your queue, top to bottom, on one branch and one PR for the session** (one commit per task;
    money, database and security changes in their own PR), from the latest `main`, into `shmuelbiller1/ledgerflow`
    `main`. Before pushing, run the fast checks only (type check, ESLint and tests for what you changed); GitHub CI

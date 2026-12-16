@@ -92,9 +92,16 @@ function declaration(command: AnyCommandDefinition) {
   return tool;
 }
 
-/** The day plan is offered only for questions about the day; the other read tools always (Flo agent-first, #1067). */
+/** The day plan is offered only for questions about the day; the account-merge and report-schedule previews only for questions about their subject; the other read tools always (Flo agent-first, #1067). */
 const DAY_QUESTION = /\b(?:today|todays?|this morning|my day|plan|to-?do|where (?:do|should) i start|what should i do|overdue|due this week)\b/i;
-export const readToolsFor = (question = '') => geminiReadTools.filter(tool => tool.name !== 'plan_my_day' || DAY_QUESTION.test(question));
+const MERGE_QUESTION = /\b(?:merg\w*|consolidat\w*|combin\w*)\b/i;
+const SCHEDULE_QUESTION = /\b(?:schedul\w*|recurring|report pack|report-pack)\b/i;
+export const readToolsFor = (question = '') => geminiReadTools.filter(tool => {
+  if (tool.name === 'plan_my_day') return DAY_QUESTION.test(question);
+  if (tool.name === 'account_mergepreview') return MERGE_QUESTION.test(question);
+  if (tool.name === 'reportschedule_preview') return SCHEDULE_QUESTION.test(question);
+  return true;
+});
 
 export function defaultAssistantTools(commands: readonly AnyCommandDefinition[]) {
   const byName = new Map(commands.map(command => [String(command.name), command]));

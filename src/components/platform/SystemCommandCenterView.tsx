@@ -11,10 +11,12 @@ import { BookA } from 'lucide-react';
 import { Labelled } from '../ui/Labelled';
 
 import { SystemUsersPanel } from './SystemUsersPanel';
-import { GiveAccessPanel } from './GiveAccessPanel';
+import { GrantManagementPanel } from './GrantManagementPanel';
 import { SystemTelemetryPanel } from './SystemTelemetryPanel';
 import { WorkspacePolicyDialog } from './WorkspacePolicyDialog';
 import { StressTestPanel } from './StressTestPanel';
+import { WorkspaceDetailPanel } from './WorkspaceDetailPanel';
+import { GlobalDefaultsPanel } from './GlobalDefaultsPanel';
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 export function SystemCommandCenterView(model: SystemCommandCenterModel) {
  const { overlay2DialogProps, overlay2TitleId, telemetry, loading, telemetryError, lexiconOverrides, setLexiconOverride, showBulkSuccess, setShowBulkSuccess, activeMainTab, setActiveMainTab } = model;
@@ -125,7 +127,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
             </div>
           ) : activeMainTab === 'users' ? (
             <>
-              <GiveAccessPanel />
+              <GrantManagementPanel />
               <SystemUsersPanel model={model} />
             </>
           ) : loading && !telemetry ? (
@@ -142,6 +144,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
           </div>
         </div>
           ) : (
+        <>
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
           {/* Main Left Side (Stats & Usage Table) */}
           <SystemTelemetryPanel model={{ ...model, telemetry }} />
@@ -152,6 +155,13 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
           {/* Right Column - Incident Stream */}
           <StressTestPanel model={model} />
         </div>
+
+        {/* #1335 B5: workspace detail and global defaults in the same navigation */}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+          <WorkspaceDetailPanel tenants={telemetry?.tenants ?? []} />
+          <GlobalDefaultsPanel />
+        </div>
+        </>
         )}
       </div>
 

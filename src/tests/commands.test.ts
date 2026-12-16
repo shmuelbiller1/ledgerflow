@@ -14,7 +14,7 @@ import { workspaceSettingsCommand } from '../server/commands/workspaceSettingsPa
 import { budgetDeleteCommand, budgetSaveCommand } from '../server/commands/budgets';
 import { chartAccountUpdateCommand } from '../server/commands/chartAccounts';
 import { employeeCreateCommand, employeeUpdateCommand } from '../server/commands/employees';
-import { estimateSaveCommand, estimateStatusCommand } from '../server/commands/estimates';
+import { estimateConvertCommand, estimateSaveCommand, estimateStatusCommand } from '../server/commands/estimates';
 import { inventoryItemDeleteCommand, inventoryItemFieldCommand, inventoryItemSaveCommand } from '../server/commands/inventoryItems';
 import { createDefaultCommandRegistry } from '../server/commands/defaultRegistry';
 import { alertSettingsUpdateCommand } from '../server/commands/alerts';
@@ -84,6 +84,7 @@ test('the default registry is sorted and unique across the registered command do
   assert.equal(registry.get('employee.update'), employeeUpdateCommand);
   assert.equal(registry.get('estimate.save'), estimateSaveCommand);
   assert.equal(registry.get('estimate.status'), estimateStatusCommand);
+  assert.equal(registry.get('estimate.convert'), estimateConvertCommand);
   assert.equal(registry.get('inventoryitem.save'), inventoryItemSaveCommand);
   assert.equal(registry.get('inventoryitem.field'), inventoryItemFieldCommand);
   assert.equal(registry.get('inventoryitem.delete'), inventoryItemDeleteCommand);
@@ -437,10 +438,10 @@ test('period.fxrevaluation previews without writes and executes inside the runne
   assert.equal(db.directWriteCount, 0);
 });
 
-test('period.balancesrebuild targets only missing closed-year snapshots and stale snapshots', () => {
+test('period.balancesrebuild targets missing closed-year, stale and old-format snapshots', () => {
   const snapshot = (asOf: string, stale = false): PeriodBalances => ({
     workspaceId, asOf, accounts: {}, byLabel: {}, retainedEarnings: 0, entryCount: 0, checksum: 'test',
-    builtAt: '2026-11-15T00:00:00.000Z', builtBy: 'test', ...(stale ? { stale: true } : {}),
+    builtAt: '2026-11-15T00:00:00.000Z', builtBy: 'test', labelShares: true, labelHomeShares: true, homeRoundingVersion: 1, ...(stale ? { stale: true } : {}),
   });
   const close = (closingDate: string, lockPeriod = true) => ({ data: () => ({ details: { closingDate, lockPeriod } }) });
   const existing = [snapshot('2024-12-31'), snapshot('2025-12-31', true), snapshot('2026-12-31')];
@@ -455,6 +456,14 @@ test('period.balancesrebuild targets only missing closed-year snapshots and stal
   assert.deepEqual(snapshotRebuildDates(existing, { lockDate: '2025-12-31' }, logs), ['2023-12-31', '2025-12-31']);
   assert.deepEqual(snapshotRebuildDates([snapshot('2025-06-30', true)], undefined, []), ['2025-06-30'],
     'a stale snapshot is rebuilt even if no year-end close remains locked');
+  assert.deepEqual(snapshotRebuildDates([
+    { ...snapshot('2024-06-30'), labelHomeShares: undefined },
+    { ...snapshot('2024-07-31'), labelShares: undefined },
+    snapshot('2024-08-31'),
+    { ...snapshot('2024-09-30'), homeRoundingVersion: undefined },
+    { ...snapshot('2024-10-31'), homeRoundingVersion: 0 },
+  ], undefined, []), ['2024-06-30', '2024-07-31', '2024-09-30', '2024-10-31'],
+  'old-format snapshots upgrade even outside closed-year logs; current-format fresh snapshots are not rewritten');
 });
 
 test('period.balancesrebuild writes stale snapshots in the command transaction and replays safely', async () => {

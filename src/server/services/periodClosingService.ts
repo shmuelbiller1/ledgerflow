@@ -90,11 +90,11 @@ const lines = (group: Record<string, { name: string; code?: string; balance: num
 /** The document's figures, from the entries the close read (pure: the version and who closed it are given). */
 export function buildClosing(input: {
   workspaceId: string; yearStart: string; yearEnd: string; version: number; accounts: ChartAccount[]; entries: Transaction[];
-  snapshot: PeriodBalances; uid: string; email?: string; at: string;
+  snapshot: PeriodBalances; uid: string; email?: string; at: string; homeCurrency?: string;
 }): PeriodClosing {
-  const { workspaceId, yearStart, yearEnd, accounts, entries } = input;
-  const pl = computeProfitAndLoss(accounts, entries, yearStart, yearEnd);
-  const bs = computeBalanceSheet(accounts, entries, yearEnd);
+  const { workspaceId, yearStart, yearEnd, accounts, entries, homeCurrency } = input;
+  const pl = computeProfitAndLoss(accounts, entries, yearStart, yearEnd, homeCurrency);
+  const bs = computeBalanceSheet(accounts, entries, yearEnd, undefined, homeCurrency);
   const month = yearEnd.slice(0, 7);
   return {
     workspaceId, yearStart, yearEnd, version: input.version, status: 'current',

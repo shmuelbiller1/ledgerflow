@@ -103,8 +103,17 @@ export function reachableFiles(rootDir) {
   return visited;
 }
 
-/** Config and declaration files that are read by the tools rather than imported by the app. */
-export const ORPHAN_IGNORED_FILES = ['src/vite-env.d.ts', 'vite.config.ts'];
+/**
+ * Files the orphan check must never flag: config/declaration files read by the tools rather than
+ * imported by the app, and intentionally retained sources that the app no longer mounts but that a
+ * test still exercises (GiveAccessPanel was retired from the command center by the B3/B4/B6 grant
+ * panel and is kept green under s27-platform-admin-management.test.tsx).
+ */
+export const ORPHAN_IGNORED_FILES = [
+  'src/vite-env.d.ts',
+  'vite.config.ts',
+  'src/components/platform/GiveAccessPanel.tsx',
+];
 
 /**
  * The source files nothing reaches from an entry point, as paths relative to the repository root.

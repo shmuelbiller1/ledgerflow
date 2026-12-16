@@ -14,7 +14,7 @@ export default function BillingSettings() {
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspaces = useAuthStore(state => state.workspaces);
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
-  const [billingStatus, setBillingStatus] = useState<{ plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; planEndsAt?: string | null } | null>(null);
+  const [billingStatus, setBillingStatus] = useState<{ plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null } | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
@@ -108,8 +108,23 @@ export default function BillingSettings() {
     }
   };
 
-  const activePlan = planFor(billingStatus?.plan || currentWorkspace?.plan).id;
+  const activePlan = planFor(billingStatus?.effectivePlan || billingStatus?.plan || currentWorkspace?.plan).id;
   const isPastDue = billingStatus?.paymentStatus === 'past_due' || (currentWorkspace as typeof currentWorkspace & { paymentStatus?: string })?.paymentStatus === 'past_due';
+
+  // #1335 B7: the plan shown is the EFFECTIVE one enforcement applies. The source says where it
+  // comes from, so a platform grant or preserved legacy bypass is never mistaken for a paid plan.
+  const planSource = billingStatus?.planSource;
+  const planSourceLabel = planSource
+    ? planSource === 'paid_subscription' ? 'paid subscription'
+      : planSource === 'platform_grant' ? 'platform grant'
+        : planSource === 'plan_override' ? 'plan override'
+          : planSource === 'legacy_bypass' ? 'legacy billing bypass'
+            : planSource === 'grant_baseline' ? 'grant baseline'
+              : 'default free plan'
+    : null;
+  // #1335 B7: when the plan comes from a platform grant, show when that grant ends — the same
+  // detail the admin grant directory shows, so the customer screen is not left without it
+  const grantExpiry = billingStatus?.effectiveGrantExpiresAt;
 
   // the one plan table (src/lib/plans.ts), shared with the public pricing page and the checkout
   const plans = PLANS.map(p => ({
@@ -164,6 +179,12 @@ export default function BillingSettings() {
             <span className="px-3 py-1 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--text)] text-xs font-bold rounded-full uppercase tracking-wider">
               {planFor(activePlan).name}
             </span>
+            {planSourceLabel && (
+              <span className="text-xs text-[var(--muted)] font-medium" title="Where this workspace's plan comes from">
+                · {planSourceLabel}
+                {grantExpiry && <> until <bdi>{grantExpiry.slice(0, 10)}</bdi></>}
+              </span>
+            )}
             {billingStatus?.hasSubscription && (
               <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can manage billing">
                 <button

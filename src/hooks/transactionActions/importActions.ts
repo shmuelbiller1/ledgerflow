@@ -30,12 +30,18 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
     const existingTransactions = useLedgerStore.getState().transactions;
     // Fast deduplication via hash and date
     const existingIds = new Set<string | undefined>(existingTransactions.map(t => t.bankTransactionId || t.id));
-    
+    const alreadyInBook = (tx: ImportedTransaction) => existingIds.has(tx.bankTransactionId) || existingIds.has(tx.id);
+    // PREV-6 (OPEN-1017): rows dated on or before the lock date are left out of the import (the confirmed
+    // default), and rows already in the book are never re-sent — the success message counts both as left
+    // out instead of claiming every row of the file was imported
+    const duplicateRows = newTransactions.filter(alreadyInBook).length;
+    const lockedRows = newTransactions.filter(tx => !alreadyInBook(tx) && isPeriodLocked(tx.date)).length;
+
     setIsSyncing(true);
     const loader = toast.loading(`Synchronizing ${newTransactions.length} transactions...`);
 
     try {
-      const txsToMatch = newTransactions.filter(tx => !existingIds.has(tx.bankTransactionId) && !existingIds.has(tx.id) && !isPeriodLocked(tx.date));
+      const txsToMatch = newTransactions.filter(tx => !alreadyInBook(tx) && !isPeriodLocked(tx.date));
 
       const accountsByName = new Map<string, ChartAccount>();
       const accountsById = new Map<string, ChartAccount>();
@@ -173,13 +179,17 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       toLearn.forEach(args => { void recordRulePattern(...args); });
       // PREV-5: another workspace was opened while the import was on its way: its entries stay out
       // of that workspace's list, and the message says where they went
+      const imported = newTransactions.length - duplicateRows - lockedRows - skipped;
       if (workspaceChangedSince(currentWorkspaceId)) {
-        toast.info(savedInOtherWorkspace(`The import of ${newTransactions.length} transactions`, currentWorkspaceId), { id: loader });
+        toast.info(savedInOtherWorkspace(`The import of ${imported} transactions`, currentWorkspaceId), { id: loader });
         return true;
       }
       const current = useLedgerStore.getState().transactions;
       setTransactions([...storedTxs, ...current]);
-      toast.success(`Imported ${newTransactions.length - skipped} transactions${skipped ? ` (${skipped} already imported, skipped)` : ''}.`, { id: loader });
+      const leftOut: string[] = [];
+      if (duplicateRows + skipped > 0) leftOut.push(`${duplicateRows + skipped} already imported`);
+      if (lockedRows > 0) leftOut.push(`${lockedRows} in a locked month, left out`);
+      toast.success(`Imported ${imported} transactions${leftOut.length ? ` (${leftOut.join(', ')})` : ''}.`, { id: loader });
       return true;
     } catch (error) {
       // PREV-5: handleFirestoreError rethrows, so this message never showed and the import rejected

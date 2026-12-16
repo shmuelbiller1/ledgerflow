@@ -165,8 +165,10 @@ function localeWritesDecimalComma(localeOverride?: string): boolean {
 /**
  * AF-011: many locales write the decimal with a comma ('12,50', '1.234,56', '1 234,56 €'). The comma is the
  * decimal point only when it is the last separator and exactly two digits follow it.
+ * Normalization only, not validation. TruthEngine reuses this rule on numeric literals
+ * rather than maintaining a different separator heuristic (DC1 / PR-046).
  */
-function decimalCommaAsPoint(text: string, opts: { complete?: boolean; locale?: string } = {}): string {
+export function normalizeAmountSeparators(text: string, opts: { complete?: boolean; locale?: string } = {}): string {
   const m = text.match(/^([^\d,.]*)(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:[ ']\d{3})+|\d+),(\d{2})([^\d,.]*)$/);
   if (!m) return text;
   if (opts.complete && /^\d{1,3}$/.test(m[2]) && !localeWritesDecimalComma(opts.locale)) return text;
@@ -174,7 +176,7 @@ function decimalCommaAsPoint(text: string, opts: { complete?: boolean; locale?: 
 }
 
 export function isAmountText(val: string, opts: { complete?: boolean; locale?: string } = {}): boolean {
-  const text = decimalCommaAsPoint(plainAmountText(val), opts);
+  const text = normalizeAmountSeparators(plainAmountText(val), opts);
   const inner = text.replace(/^\(/, '').replace(/\)$/, '').trim();
   if (!/\d/.test(inner)) return false;
   // No real amount is this long; the patterns below would only slow down on such text.
@@ -200,7 +202,7 @@ export function parseAmountToCents(val: string | number | undefined | null, opts
     if (!Number.isFinite(val)) return 0;
     return new Decimal(val).mul(divisor).round().toNumber();
   }
-  const text = decimalCommaAsPoint(plainAmountText(val), { locale: opts.locale });
+  const text = normalizeAmountSeparators(plainAmountText(val), { locale: opts.locale });
   if (!/\d/.test(text)) return 0;
   if (/\d[\s\p{L}\p{Sc}]*[+*/×÷=][\s\p{L}\p{Sc}(]*\d/u.test(text)) throw new Error(`"${text}" is not an amount`);
   const cleanStr = text.replace(/[^0-9.-]/g, '');

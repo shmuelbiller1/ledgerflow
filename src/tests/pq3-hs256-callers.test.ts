@@ -84,14 +84,20 @@ const PINNED_AUDIT_HS256_CALLERS = [
  * from `liveApiServer.ts` / `secHarness.ts` (automatically migrated once those 2 helpers switch to JWKS).
  */
 const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
+  'src/tests/acc6-admin-directory.test.ts',
   'src/tests/ai4-review-concurrency.test.ts',
   'src/tests/aup01-branding-profiles.test.ts',
   'src/tests/aup10-14-api-reads.test.ts',
   'src/tests/aup19-audit-log-ids.test.ts',
   'src/tests/auth-sessions-945.test.ts',
   'src/tests/b6-receipt-follow-up.test.ts',
+  'src/tests/b7-customer-effective-policy.test.tsx',
   'src/tests/helpers/sec13RouteMatrix.ts',
   'src/tests/member-sign-in-facts-945.test.ts',
+  // QT1 × #1335 (#1340): boots the live route harness for a revoke/expiry between the middleware read and the save
+  'src/tests/qt1-entitlement-contract-pg.test.ts',
+  // QT1 (#1337): the same harness, for the monthly quota's concurrency/batch/route cases
+  'src/tests/qt1-monthly-api-quota-pg.test.ts',
   'src/tests/refusal-status-914.test.ts',
   'src/tests/s5-1133-headerless-retry.test.ts',
   'src/tests/s5-942-payout-run-idempotency.test.ts',

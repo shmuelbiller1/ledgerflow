@@ -452,10 +452,7 @@ function InventoryForSession() {
                 type="button"
                 aria-pressed={taxCategoryFilter === id}
                 onClick={() => setTaxCategoryFilter(id)}
-                className={cn(
-                  'px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors',
-                  taxCategoryFilter === id ? 'bg-[var(--text)] text-[var(--surface)] border-[var(--text)]' : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)]',
-                )}
+                className="option-state min-h-11 px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] transition-colors"
               >
                 {id ? taxCategoryLabel(id) : 'All tax categories'}
               </button>
@@ -470,10 +467,7 @@ function InventoryForSession() {
                   type="button"
                   aria-pressed={categoryFilter === c}
                   onClick={() => setCategoryFilter(c)}
-                  className={cn(
-                    'px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors',
-                    categoryFilter === c ? 'bg-[var(--text)] text-[var(--surface)] border-[var(--text)]' : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)]',
-                  )}
+                  className="option-state min-h-11 px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] transition-colors"
                 >
                   {c || 'All categories'}
                 </button>

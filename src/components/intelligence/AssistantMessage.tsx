@@ -25,7 +25,7 @@ const hasTable = (text: string) => text.split(/\r?\n/).some(line => {
 const answerUrl = (url: string) => /^https?:\/\//i.test(url.trim()) ? url : '';
 const answerParts: Components = {
   a: ({ href, children }) => href
-    ? <a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>
+    ? <a className="link-affordance" href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>
     : <span>{children}</span>,
   img: ({ alt }) => <span>{alt}</span>,
 };
@@ -75,7 +75,7 @@ export function AssistantMessage({ message }: { message: ChatMessage }) {
       <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
       <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)] [&_table]:my-2 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto" data-testid="answer-body"
         {...(message.text.length > LONG_ANSWER || hasTable(message.text) ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
-        {message.page && <a href={`${window.location.pathname}#${message.page}`} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}
+        {message.page && <a className="link-affordance" href={`${window.location.pathname}#${message.page}`} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}
         {message.links?.map(l => <a key={`${l.type}:${l.id}`} href={`${window.location.pathname}${answerLinkHash(l)}`} target="_blank" rel="noopener noreferrer" className="block">{(() => { const [before, after] = t('Open {record} in a new tab').split('{record}'); return <>{before}<bdi>{l.label}</bdi>{after}</>; })()}</a>)}</div>
       <div className="flex flex-wrap items-end justify-between gap-2">
         {message.source && <AnswerBadge source={message.source} />}

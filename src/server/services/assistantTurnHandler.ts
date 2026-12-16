@@ -106,7 +106,7 @@ const blockedClient: ModelClient = { models: { generateContent: async () => { th
 /** The route's own cache layer is the turn's (so hits show in the metric); the tool runner does not cache again. */
 const passThrough: ToolCache = { read: async (_tool, _args, run) => ({ value: (await run()).value, hit: false }) };
 
-const LIVE_READ_TOOLS = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day']);
+const LIVE_READ_TOOLS = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview']);
 // Member-readable collections only; this must be reviewed when adding a new collection.
 const LIVE_COLLECTIONS = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
 const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents'];
@@ -401,7 +401,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     catch (error) {
       // A live-read turn has no draft to inspect, so its TURN_UNCERTAIN recovery is scope-aware: the
       // answer could not be confirmed, ask a new question. A sandbox turn may have drafted changes.
-      if (execution) return res.status(503).json({ status: 'error', code: 'TURN_UNCERTAIN', message: execution.scope === 'live'
+      if (execution) return res.status(503).json({ status: 'error', code: 'TURN_UNCERTAIN', scope: execution.scope, message: execution.scope === 'live'
         ? 'The answer could not be confirmed. Start a new question to get a fresh answer.'
         : 'The turn may have drafted changes. Review the draft before starting another turn.' });
       throw error;

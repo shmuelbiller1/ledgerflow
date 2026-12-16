@@ -170,8 +170,9 @@ export function settlementsFor(billId: string, allocations: readonly AllocationR
     if (!amountCents) continue;
     const sourceType = row.sourceType === undefined ? 'payment' : String(row.sourceType);
     // a `document` row is the backfill of the cash the bill itself posted ("mark as paid"); that cash is read
-    // from the bill (`cashPostedWithDocumentCents`), so counting the row too would settle it twice
-    if (sourceType === 'document') continue;
+    // from the bill (`cashPostedWithDocumentCents`), so counting the row too would settle it twice.
+    // Deposits are not document backfills and must still be counted.
+    if (sourceType === 'document' && row.kind !== 'deposit') continue;
     rows.push({
       kind: String(row.kind ?? 'payment'),
       sourceType,

@@ -650,8 +650,8 @@ function StatementImporterContent({
                             aria-pressed={tx.selected}
                             onClick={(e) => { e.stopPropagation(); toggleSelect(idx); }}
                             className={cn(
-                              "w-6 h-6 rounded-lg border flex items-center justify-center transition-all cursor-pointer",
-                              tx.selected ? "bg-[var(--brass)] border-[var(--brass-line)] text-black" : "bg-[var(--surface)] border-[var(--line)]"
+                              "option-state min-h-11 min-w-11 rounded-lg border flex items-center justify-center transition-all cursor-pointer",
+                              tx.selected ? "" : "bg-[var(--surface)] border-[var(--line)]"
                             )}
                           >
                             {tx.selected && <Check aria-hidden="true" size={14} />}

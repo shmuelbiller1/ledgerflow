@@ -1,5 +1,7 @@
 import { errorMessage, requestUser, type RequestUser } from '../auth/requestUser';
-import { planFor } from '../../lib/plans';
+import { planFor, seatLimitFor } from '../../lib/plans';
+import { resolveEffectiveEntitlement } from '../../lib/entitlements';
+import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 import express from "express";
 import { getDb, validateWorkspaceMember, FieldValue } from "../db/firestore.ts";
 import { checkoutIdempotencyKey, checkoutSessionClaimId, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight } from "../services/stripeService.ts";
@@ -205,6 +207,23 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
     const shardedQueries = await getShardedCounterValue(db, workspaceId, 'totalQueriesThisMonth', baselineQueries);
     const shardedCredit = await getShardedCounterValue(db, workspaceId, 'computeCreditBalance', baselineCredit);
 
+    // #1335 B7: the customer screens must report the SAME effective policy enforcement applies —
+    // the effective plan (grants/bypass/plan override) and the effective seat limit, not just the
+    // raw stored fields. Same resolution as planCapacity/workspaceUsage, so a grant that expired
+    // before the sweep cannot keep overstating the plan or the seats on the customer screen.
+    const grantState = await workspaceGrantState(db, wsData, workspaceId);
+    // ownerUids: the grant state already resolved covering grants through the full owner set
+    // (creator + co-owners); pass the same set so the resolver does not fall back to uid-only and
+    // drop a co-owner's grant from the effective policy (review P2).
+    const effective = resolveEffectiveEntitlement(
+      { ...wsData, id: workspaceId, ownerUids: workspaceOwnerUids(wsData), plan: String(wsData.plan ?? 'free').toLowerCase() },
+      grantState.covering,
+      new Date(),
+    );
+    // the one seat-limit rule, shared with the invitation command, so the screen reports the
+    // limit the server would actually hold an invitation to (#1335 B7, review P1)
+    const effectiveSeatLimit = seatLimitFor(effective.effectivePlan, wsData.maxSeats);
+
     // Populate secure default development limits if missing to maintain continuous operations
     const statusData = {
       workspaceId,
@@ -225,6 +244,17 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
       paymentStatus: typeof wsData.paymentStatus === 'string' ? wsData.paymentStatus : null,
       // a cancel booked for the end of the paid month: the plan stays until this date
       planEndsAt: typeof wsData.planEndsAt === 'string' ? wsData.planEndsAt : null,
+      // #1335 B7: the effective policy, resolved exactly as enforcement resolves it
+      effectivePlan: effective.effectivePlan,
+      planSource: effective.planSource,
+      effectiveSeatLimit,
+      // the enforcement answer (grantState.bypassed), which also covers a preserved legacy
+      // bypassBilling flag the resolver's own field does not report
+      effectiveBillingBypassed: grantState.bypassed,
+      effectiveTester: effective.tester,
+      // #1335 B7: the grant that decided the effective plan, with its expiry, so the customer
+      // screens can show when that policy ends — the same detail the admin directory shows
+      effectiveGrantExpiresAt: effective.grant?.expiresAt ?? null,
     };
 
     res.json(statusData);

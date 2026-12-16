@@ -2,14 +2,14 @@
  * SEC-13 Slice (m) — Per-Job `scheduled-job` / `cron-endpoint` Execution & Per-Tool `assistant-read-tool` Isolation
  *
  * Deepens behavioral verification across:
- *   1. `cron-endpoint` (`GET /api/cron/daily`) + all 15 `scheduled-job` handlers in `BACKGROUND_JOBS`:
+ *   1. `cron-endpoint` (`GET /api/cron/daily`) + all 16 `scheduled-job` handlers in `BACKGROUND_JOBS`:
  *      - Constant-time `CRON_SECRET` Bearer gate (refuses missing header, query-string secret, wrong-length
  *        token, same-length wrong token, and unset `CRON_SECRET` fail-closed).
  *      - Exact 1-to-1 parity across `authz-inventory.json`, `BACKGROUND_JOBS`, and `DAILY_JOBS` (`jobSchedule.ts`).
  *      - Sequential execution & fault isolation in `runCron('daily')`: a throwing job is recorded as
  *        `failed: <reason>` while subsequent jobs still execute and `jobRuns/daily_latest` is persisted.
  *      - Live PostgreSQL `GET /api/cron/daily` execution & same-day idempotency (`LF_TEST_DATABASE_URL`).
- *   2. All 13 `assistant-read-tool` handlers (`search_records`, `get_record`, `list_records`, `run_report`,
+ *   2. All 15 `assistant-read-tool` handlers (`search_records`, `get_record`, `list_records`, `run_report`,
  *      `ask_books`, `explain_number`, `calculate`, `list_proposals`, `preview_proposal`,
  *      `remembered_choices`, `lookup_us_sales_tax`, `find_command`, `plan_my_day`):
  *      - Cross-workspace zero-leakage across `wsA` (foreign secret records) and `wsB` (active books).
@@ -34,10 +34,12 @@ import { CRON_MOUNT, cronRouter } from '../server/routes/cronRoutes';
 import { draftableCommands, findAssistantCommands } from '../server/services/assistantCatalog';
 import {
   ASSISTANT_READ_TOOL_NAMES,
+  accountMergePreviewInput,
   findCommandInput,
   listProposalsInput,
   lookupUsSalesTaxInput,
   planMyDayInput,
+  reportSchedulePreviewInput,
   previewProposalInput,
   rememberedChoicesInput,
 } from '../server/services/assistantToolDefinitions';
@@ -66,7 +68,7 @@ import { bootSec13LiveContext, type Sec13LiveContext } from './helpers/sec13Rout
 
 const ALL_SURFACES = collectAuthzInventory();
 
-describe('SEC-13(m) Part 1 — cron-endpoint & all 15 scheduled-job handlers', () => {
+describe('SEC-13(m) Part 1 — cron-endpoint & all 16 scheduled-job handlers', () => {
   let server: Server | undefined;
   let baseUrl = '';
   const prevSecret = process.env.CRON_SECRET;
@@ -92,16 +94,16 @@ describe('SEC-13(m) Part 1 — cron-endpoint & all 15 scheduled-job handlers', (
     if (server) await new Promise<void>((resolve) => server!.close(() => resolve()));
   });
 
-  test('all 15 scheduled-job surfaces and 1 cron-endpoint match BACKGROUND_JOBS and DAILY_JOBS in exact order', () => {
+  test('all 16 scheduled-job surfaces and 1 cron-endpoint match BACKGROUND_JOBS and DAILY_JOBS in exact order', () => {
     const cronSurfaces = ALL_SURFACES.filter((e) => e.kind === 'cron-endpoint');
     const jobSurfaces = ALL_SURFACES.filter((e) => e.kind === 'scheduled-job');
     assert.equal(cronSurfaces.length, 1);
     assert.equal(CRON_SCHEDULES.length, 1);
     assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
 
-    assert.equal(jobSurfaces.length, 15);
-    assert.equal(BACKGROUND_JOBS.length, 15);
-    assert.equal(DAILY_JOBS.length, 15);
+    assert.equal(jobSurfaces.length, 16);
+    assert.equal(BACKGROUND_JOBS.length, 16);
+    assert.equal(DAILY_JOBS.length, 16);
 
     const regIds = BACKGROUND_JOBS.map((j) => j.id);
     const uiIds = DAILY_JOBS.map((j) => j.id);
@@ -144,7 +146,7 @@ describe('SEC-13(m) Part 1 — cron-endpoint & all 15 scheduled-job handlers', (
     }
   });
 
-  test('runCron("daily") executes all 15 job slots in order, isolates a throwing job, and records jobRuns/daily_latest', async () => {
+  test('runCron("daily") executes all 16 job slots in order, isolates a throwing job, and records jobRuns/daily_latest', async () => {
     const memDb = new MemoryDb() as unknown as Firestore;
     const executedOrder: string[] = [];
 
@@ -170,7 +172,7 @@ describe('SEC-13(m) Part 1 — cron-endpoint & all 15 scheduled-job handlers', (
   });
 });
 
-describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & cross-workspace isolation', () => {
+describe('SEC-13(m) Part 2 — All 15 assistant-read-tool schemas, redaction, & cross-workspace isolation', () => {
   const mem = new MemoryDb();
   const db = mem as unknown as Firestore;
 
@@ -278,10 +280,10 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
     });
   });
 
-  test('all 13 assistant-read-tool declarations match inventory and enforce strict Zod schemas & hidden-field blocks', () => {
+  test('all 15 assistant-read-tool declarations match inventory and enforce strict Zod schemas & hidden-field blocks', () => {
     const readSurfaces = ALL_SURFACES.filter((e) => e.kind === 'assistant-read-tool');
-    assert.equal(readSurfaces.length, 13);
-    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 13);
+    assert.equal(readSurfaces.length, 15);
+    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 15);
     assert.deepEqual(readSurfaces.map((s) => s.operation).sort(), [...ASSISTANT_READ_TOOL_NAMES].sort());
 
     // Every schema rejects unknown properties (.strict())
@@ -299,6 +301,8 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
       [lookupUsSalesTaxInput, { customerId: 'cust_b1' }],
       [findCommandInput, { words: 'invoice' }],
       [planMyDayInput, {}],
+      [accountMergePreviewInput, { fromId: 'acc_from', intoId: 'acc_into' }],
+      [reportSchedulePreviewInput, { report: 'profit-and-loss', frequency: 'monthly' }],
     ] as const) {
       assert.ok(schema.safeParse(validSample).success);
       assert.equal(schema.safeParse({ ...validSample, injectedExtraKey: true }).success, false);
@@ -446,7 +450,7 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
         }
       });
 
-      test('live GET /api/cron/daily rejects bad secret with 401, returns 200 with all 15 jobs ok, and enforces durable recurring-invoice replay idempotency', async () => {
+      test('live GET /api/cron/daily rejects bad secret with 401, returns 200 with all 16 jobs ok, and enforces durable recurring-invoice replay idempotency', async () => {
         const cronSecret = process.env.CRON_SECRET!;
         const rBad = await fetch(`${ctx.base}/api/cron/daily`, {
           headers: { Authorization: 'Bearer wrong-cron-secret-for-live-suite!!' },
@@ -489,7 +493,7 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
           const body1 = (await r1.json()) as { status?: string; results?: Record<string, string> };
           assert.equal(r1.status, 200, `Expected 200 from first /api/cron/daily call, got ${r1.status}: ${JSON.stringify(body1)}`);
           assert.equal(body1.status, 'ok');
-          assert.equal(Object.keys(body1.results ?? {}).length, 15, 'All 15 scheduled jobs must report in results');
+          assert.equal(Object.keys(body1.results ?? {}).length, 16, 'All 16 scheduled jobs must report in results');
           for (const [jobId, jobStatus] of Object.entries(body1.results ?? {})) {
             assert.equal(jobStatus, 'ok', `Expected scheduled job ${jobId} to report 'ok', got ${jobStatus}`);
           }
@@ -529,7 +533,7 @@ describe('SEC-13(m) Part 2 — All 13 assistant-read-tool schemas, redaction, & 
           const body2 = (await r2.json()) as { status?: string; results?: Record<string, string> };
           assert.equal(r2.status, 200, `Expected 200 from second /api/cron/daily call, got ${r2.status}: ${JSON.stringify(body2)}`);
           assert.equal(body2.status, 'ok');
-          assert.equal(Object.keys(body2.results ?? {}).length, 15);
+          assert.equal(Object.keys(body2.results ?? {}).length, 16);
           for (const [jobId, jobStatus] of Object.entries(body2.results ?? {})) {
             assert.equal(jobStatus, 'ok', `Expected scheduled job ${jobId} on replay to report 'ok', got ${jobStatus}`);
           }

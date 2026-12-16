@@ -25,9 +25,9 @@ function DocumentTrendsView({ kind, endDate = '', compareEndDate = '' }: Props &
   const hasDocuments = useLedgerStore(s => (kind === 'sales' ? s.invoices : s.bills).length > 0);
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const failed = useDataNeedsStore(s => s.failed);
-  const { loading } = useLedgerCollections('customers', 'vendors', 'invoices', 'bills', 'inventory', 'transactions', 'accounts');
+  const { loading } = useLedgerCollections('customers', 'vendors', 'invoices', 'creditNotes', 'bills', 'inventory', 'transactions', 'accounts');
   const selling = kind === 'sales';
-  const keys = selling ? (['customers', 'invoices', 'inventory', 'transactions', 'accounts'] as const) : (['vendors', 'bills'] as const);
+  const keys = selling ? (['customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts'] as const) : (['vendors', 'bills'] as const);
   // A list that failed to load is settled: the server can answer then.
   const settled = useDataNeedsStore(s => keys.every(key => s.loaded[key] || Boolean(s.failed[key])));
   const waiting = loading && !settled;

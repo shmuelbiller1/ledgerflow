@@ -456,7 +456,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                       aria-pressed={newProject.type === type.id}
                       onClick={() => setNewProject({ ...newProject, type: type.id as unknown as "book" | "event" | "campaign" | "general" | undefined })}
                       className={cn(
-                        "flex items-center gap-3 p-4 rounded-[32px] border transition-all text-left",
+                        "option-state min-h-11 flex items-center gap-3 p-4 rounded-[32px] border transition-all text-left",
                         newProject.type === type.id
                           ? "bg-indigo-600 border-indigo-600 text-white shadow-lg"
                           : "bg-[var(--surface)] border-[var(--line)] text-[var(--text)] hover:border-indigo-600/50"
@@ -576,7 +576,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                         aria-pressed={editingProject.type === type.id}
                         onClick={() => setEditingProject({ ...editingProject, type: type.id as unknown as "book" | "event" | "campaign" | "general" })}
                         className={cn(
-                          "flex items-center gap-3 p-4 rounded-[32px] border transition-all text-left",
+                          "option-state min-h-11 flex items-center gap-3 p-4 rounded-[32px] border transition-all text-left",
                           editingProject.type === type.id
                             ? "bg-indigo-600 border-indigo-600 text-white shadow-lg"
                             : "bg-[var(--surface)] border-[var(--line)] text-[var(--text)] hover:border-indigo-600/50"

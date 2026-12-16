@@ -39,7 +39,7 @@ export default function IsraeliBankCodesReportView() {
     <h2>{reportText('r.israeli-bank-and-branch-codes', 'Israeli bank and branch codes')}</h2>
     <p className="text-sm text-[var(--muted)]">
       {reportText('r.every-israeli-payment-names-its-bank-by-the-bank', 'Every Israeli payment names its bank by the Bank of Israel\'s identification code — the two digits at the front of an IBAN\'s numbers and on every cheque and Masav file — followed by a three-digit branch code. Look a bank or payment provider up below, or check account details you were given: institutions in this curated table are named from the Bank of Israel\'s published lists, while newly allocated codes not yet in this table are reported plainly rather than guessed. A clean check means the details are well formed, not that the account exists — each bank\'s own account check digit can only be verified by that bank, and branch names and addresses are on the')}{' '}
-      <a href={BOI_BRANCH_LIST_URL} target="_blank" rel="noopener noreferrer">{reportText('r.bank-of-israels-live-branch-list', 'Bank of Israel\'s live branch list')}</a>{reportText('r.not-copied-here-nothing-on-this-screen-saves-or', ', not copied here. Nothing on this screen saves or pays anything.')}
+      <a className="link-affordance" href={BOI_BRANCH_LIST_URL} target="_blank" rel="noopener noreferrer">{reportText('r.bank-of-israels-live-branch-list', 'Bank of Israel\'s live branch list')}</a>{reportText('r.not-copied-here-nothing-on-this-screen-saves-or', ', not copied here. Nothing on this screen saves or pays anything.')}
     </p>
 
     <div className="grid gap-4 md:grid-cols-2" data-print-hide>

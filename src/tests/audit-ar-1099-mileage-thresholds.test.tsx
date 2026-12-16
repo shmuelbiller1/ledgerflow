@@ -7,8 +7,9 @@ import './helpers/dom';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import Us1099PreviewReportView from '../components/reporting/Us1099PreviewReportView';
+import Vendor1099ReadinessReportView from '../components/reporting/Vendor1099ReadinessReportView';
 import { build1099Preview, threshold1099Cents } from '../lib/tax/us1099Preview';
 import { mileageRateOn } from '../lib/tax/usMileageRates';
 import { contractorsToReport, necThresholdCents } from '../lib/payRunPosting';
@@ -32,14 +33,15 @@ test('AR-01: 2026 business mileage is 72.5¢ (Notice 2026-10) and 2027 is not gu
   assert.equal(mileageRateOn('2027-01-02'), undefined);
 });
 
-test('AR-05: the ordinary 1099 floor is $600 for 2025, $2,000 for 2026, and unknown afterwards', () => {
+test('AR-05: the ordinary 1099 floor is $600 for 2025, $2,000 for 2026, and $2,100 for 2027; later years remain unknown', () => {
   assert.equal(threshold1099Cents(2025, '1099-NEC', '1a'), 60_000);
   assert.equal(threshold1099Cents(2026, '1099-NEC', '1a'), 200_000);
   assert.equal(threshold1099Cents(2026, '1099-MISC', '2'), 1_000);
-  assert.throws(() => threshold1099Cents(2027, '1099-NEC', '1a'), /No IRS 1099 threshold is recorded for 2027/);
-  assert.throws(() => build1099Preview([{ vendorId: 'v', vendorName: 'V', form: '1099-NEC', box: '1a', paidCents: 300_000 }], 2027), /2027/);
-  // only the boxes present need a threshold: a royalty-only 2027 preview still works
-  const royalties = build1099Preview([{ vendorId: 'v', vendorName: 'V', form: '1099-MISC', box: '2', paidCents: 5_000 }], 2027);
+  assert.equal(threshold1099Cents(2027, '1099-NEC', '1a'), 210_000);
+  assert.throws(() => threshold1099Cents(2028, '1099-NEC', '1a'), /No IRS 1099 threshold is recorded for 2028/);
+  assert.throws(() => build1099Preview([{ vendorId: 'v', vendorName: 'V', form: '1099-NEC', box: '1a', paidCents: 300_000 }], 2028), /2028/);
+  // only the boxes present need a threshold: a royalty-only 2028 preview still works
+  const royalties = build1099Preview([{ vendorId: 'v', vendorName: 'V', form: '1099-MISC', box: '2', paidCents: 5_000 }], 2028);
   assert.equal(royalties.forms.length, 1);
   assert.equal(royalties.forms[0].thresholdCents, 1_000);
   assert.throws(() => build1099Preview([], 2019), /Unsupported 1099 tax year/);
@@ -62,8 +64,9 @@ test('PY-03: the payroll 1099-NEC list uses the dated threshold ($2,000 in 2026)
   assert.equal(necThresholdCents('2026'), 200_000);
   const list = contractorsToReport([{ date: '2026-03-31', status: 'processed', employees: [c('dev', 150_000), c('kim', 200_000)] }], '2026');
   assert.deepEqual(list.map(r => r.employeeId), ['kim'], '$1,500 is under the 2026 floor; $2,000 is at it');
-  assert.equal(necThresholdCents('2027'), undefined);
-  assert.deepEqual(contractorsToReport([{ date: '2027-03-31', status: 'processed', employees: [c('dev', 150_000)] }], '2027').map(r => r.employeeId), ['dev'],
+  assert.equal(necThresholdCents('2027'), 210_000);
+  assert.equal(necThresholdCents('2028'), undefined);
+  assert.deepEqual(contractorsToReport([{ date: '2028-03-31', status: 'processed', employees: [c('dev', 150_000)] }], '2028').map(r => r.employeeId), ['dev'],
     'a year with no published floor lists every contractor paid, for review');
 });
 
@@ -89,4 +92,29 @@ test('AR-04: a non-USD book is flagged and none of its payments are compared wit
   render(<Us1099PreviewReportView/>);
   assert.match(screen.getByRole('alert').textContent || '', /kept in EUR.*US-dollar amounts/);
   assert.match(document.body.textContent || '', /0 form\(s\) at or above/);
+});
+
+test('TY1: sourced 2027 threshold flows into preview and payroll, while 2028 stays unavailable', () => {
+  const preview = build1099Preview([
+    { vendorId: 'below', vendorName: 'Below', form: '1099-NEC', box: '1a', paidCents: 209_999 },
+    { vendorId: 'at', vendorName: 'At', form: '1099-NEC', box: '1a', paidCents: 210_000 },
+    { vendorId: 'rent', vendorName: 'Rent', form: '1099-MISC', box: '1', paidCents: 210_000 },
+    { vendorId: 'royalty', vendorName: 'Royalty', form: '1099-MISC', box: '2', paidCents: 1_000 },
+    { vendorId: 'attorney', vendorName: 'Gross proceeds', form: '1099-MISC', box: '10', paidCents: 60_000 },
+  ], 2027);
+  assert.deepEqual(preview.forms.map(row => row.vendorId).sort(), ['at', 'attorney', 'rent', 'royalty']);
+  const c = (employeeId: string, grossCents: number) => ({ employeeId, name: employeeId, contractor: true, grossCents, deductionsCents: 0, withheldCents: 0, employerTaxCents: 0, netCents: grossCents });
+  assert.deepEqual(contractorsToReport([{ date: '2027-12-31', status: 'processed', employees: [c('below', 209_999), c('at', 210_000)] }], '2027').map(row => row.employeeId), ['at']);
+  assert.throws(() => build1099Preview([{ vendorId: 'at', vendorName: 'At', form: '1099-NEC', box: '1a', paidCents: 210_000 }], 2028), /No IRS 1099 threshold is recorded for 2028/);
+});
+
+test('TY1: the production readiness screen accepts sourced 2027 and pauses 2028', () => {
+  useLedgerStore.setState({ vendors: [vendor], payments: [pay({ date: '2027-03-04', amountCents: 210_000 })], truncatedCollections: {} as never } as never);
+  render(<Vendor1099ReadinessReportView />);
+  fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2027' } });
+  assert.equal(screen.queryByTestId('stale-tax-tables'), null);
+  assert.match(document.body.textContent || '', /Threshold for 2027:.*2,100/);
+  fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2028' } });
+  assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /2027-12-31.*2028-01-01/);
+  assert.doesNotMatch(document.body.textContent || '', /Threshold for 2028:/);
 });

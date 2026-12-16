@@ -8,6 +8,7 @@ import { chargeUsageAndTrace } from "../services/usageBilling";
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
 import { getShardedCounterValue } from "../services/shardedCounterService";
+import { workspaceBillingBypassed } from "../services/platformGrantService";
 import express from "express";
 import { nonempty, z } from '../../lib/validation';
 import { GoogleGenAI } from "@google/genai";
@@ -37,7 +38,7 @@ export function registerBrainRoutes(app: express.Express, _ctx: ServerContext): 
       const wsData = wsDoc.data() || {};
       const baseline = wsData.computeCreditBalance !== undefined ? wsData.computeCreditBalance : 100000;
       const creditBalance = await getShardedCounterValue(db, workspaceId, 'computeCreditBalance', baseline);
-      if (creditBalance <= 0 && wsData.bypassBilling !== true) {
+      if (creditBalance <= 0 && !(await workspaceBillingBypassed(db, wsData, workspaceId))) {
         return sendError(res, "This workspace has exhausted its Monthly AI Compute Token Budget/Credit Balance. Please upgrade your plan or top up credits.", 402);
       }
 

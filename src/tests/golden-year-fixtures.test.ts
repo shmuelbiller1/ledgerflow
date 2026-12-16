@@ -119,13 +119,13 @@ test('A-199: each quarter reconciles gross = taxable + exempt, and the year tota
 
 test('A-106: the threshold table is sound and covers every published year without a gap', () => {
   assert.deepEqual(us1099ThresholdProblems(), []);
-  for (let year = 2020; year <= 2026; year++) {
+  for (let year = 2020; year <= 2027; year++) {
     assert.ok(threshold1099Row('1099-NEC', year), `1099-NEC ${year}`);
     assert.ok(threshold1099Row('1099-MISC-ordinary', year), `1099-MISC ${year}`);
   }
   // AR-05 (audit #1002): the $2,000 floor is inflation-indexed after 2026 — no year past it is guessed
-  assert.equal(threshold1099Row('1099-NEC', 2027), undefined);
-  assert.throws(() => threshold1099CentsFor('1099-MISC-ordinary', 2027), /No IRS 1099 threshold is recorded for 2027/);
+  assert.equal(threshold1099Row('1099-NEC', 2028), undefined);
+  assert.throws(() => threshold1099CentsFor('1099-MISC-ordinary', 2028), /No IRS 1099 threshold is recorded for 2028/);
 });
 
 test('A-106: the 2026 change — $600 through 2025, $2,000 from 2026', () => {
@@ -147,8 +147,8 @@ test('A-106: the exceptions did not change with the 2026 increase', () => {
 
 test('A-106: one answer with E-10 — the review helper and the table agree for every year', () => {
   // a year past the published table is refused by both, the same way
-  assert.throws(() => threshold1099Cents(2027, '1099-NEC', '1a'), /No IRS 1099 threshold is recorded for 2027/);
-  for (let year = 2020; year <= 2026; year++) {
+  assert.throws(() => threshold1099Cents(2028, '1099-NEC', '1a'), /No IRS 1099 threshold is recorded for 2028/);
+  for (let year = 2020; year <= 2027; year++) {
     assert.equal(threshold1099Cents(year, '1099-NEC', '1a'), threshold1099CentsFor('1099-NEC', year), `NEC ${year}`);
     assert.equal(threshold1099Cents(year, '1099-MISC', '1'), threshold1099CentsFor('1099-MISC-ordinary', year), `MISC 1 ${year}`);
     assert.equal(threshold1099Cents(year, '1099-MISC', '3'), threshold1099CentsFor('1099-MISC-ordinary', year), `MISC 3 ${year}`);
@@ -164,4 +164,21 @@ test('A-106: every row names an https source and a retrieval date', () => {
     assert.ok(row.form.length > 5);
   }
   assert.equal(new Set(US_1099_THRESHOLDS.map(r => `${r.kind}|${r.validFrom}`)).size, US_1099_THRESHOLDS.length);
+});
+
+// IRS Rev. Proc. 2026-35 §3.52; 26 USC 6041A(a)(2) follows §6041(a).
+test('TY1 published update: 2027 ordinary 1099 floor is $2,100, not the 2026 $2,000', () => {
+  for (const kind of ['1099-NEC', '1099-MISC-ordinary'] as const) {
+    assert.equal(threshold1099CentsFor(kind, 2027), 210_000);
+    assert.equal(is1099Reportable(kind, 2027, 209_999), false);
+    assert.equal(is1099Reportable(kind, 2027, 210_000), true);
+    assert.equal(threshold1099Row(kind, 2027)?.validTo, '2027-12-31');
+    assert.equal(threshold1099Row(kind, 2027)?.source.url, 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf');
+  }
+  assert.equal(threshold1099CentsFor('1099-MISC-royalties', 2027), 1_000);
+  assert.equal(threshold1099CentsFor('1099-MISC-attorney', 2027), 60_000);
+  for (const year of [2028, 2030, 2099]) {
+    assert.equal(threshold1099Row('1099-NEC', year), undefined);
+    assert.throws(() => threshold1099CentsFor('1099-NEC', year), new RegExp(`No IRS 1099 threshold is recorded for ${year}`));
+  }
 });

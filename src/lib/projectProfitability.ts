@@ -161,8 +161,8 @@ export function computeProjectProfitability(input: ProjectProfitabilityInput): P
       const role = resolveAccountRole(accountById.get(line.accountId));
       if (role !== 'expense' && role !== 'cogs') continue;
       // ARCH-6: a cost line split across projects counts its share in each (lineLabelShares)
-      for (const share of lineLabelShares(line, tx, 'project')) {
-        rowFor(share.value || UNASSIGNED_PROJECT).expenseCents += lineAmount(share.line, tx);
+      for (const share of lineLabelShares(line, tx, 'project', baseCurrency)) {
+        rowFor(share.value || UNASSIGNED_PROJECT).expenseCents += lineAmount(share.line, tx, baseCurrency);
       }
     }
   }

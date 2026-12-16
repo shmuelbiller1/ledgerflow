@@ -24,6 +24,25 @@ jobs:
     name: Flaky test detector (3 runs)
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # The browser suite (including specs that assert against real PostgreSQL) runs three times here, so
+    # provision the same isolated test database the main browser jobs use — otherwise a spec whose
+    # `if (process.env.CI) expect(databaseUrl)` assertion runs before its skip fails in every nightly run.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres # NOSONAR: S2068 — ephemeral CI test database password, not a production credential
+          POSTGRES_DB: lf_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      LF_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lf_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lf_test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -35,6 +54,7 @@ jobs:
       # --ignore-scripts: a dependency cannot run install hooks in CI.
       - run: npm ci --ignore-scripts
       - run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources && node_modules/.bin/playwright install --with-deps chromium
+      - run: npm run db:test-setup
       - name: Compare three browser runs
         run: node_modules/.bin/tsx scripts/flaky-tests.ts --runs 3 || true
         continue-on-error: true
