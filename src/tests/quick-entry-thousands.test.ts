@@ -19,6 +19,17 @@ const cases: Array<[string, string, number, string]> = [
   ['spent 1.234 rent', 'KWD', 1_234, 'rent'],
   ['paid $45.678 lunch', 'USD', 4_567, 'lunch'],
   ['paid 50, coffee', 'USD', 5_000, 'coffee'],
+  // independent audit on #1386: decimal comma with one digit, dot grouping, three-decimal books
+  ['paid 0,5 coffee', 'EUR', 50, 'coffee'],
+  ['paid 1.234.567 rent', 'EUR', 123_456_700, 'rent'],
+  ['spent 12.000,5 rent', 'KWD', 12_000_500, 'rent'],
+  // badly grouped or date-like text keeps its leading number, as before, and never throws
+  ['paid 1,2,3 rent', 'USD', 100, 'rent'],
+  ['paid 1,234,56 rent', 'USD', 100, 'rent'],
+  ['paid 12.10.2026 rent', 'USD', 1_210, 'rent'],
+  ['paid 1.2.3 rent', 'EUR', 120, 'rent'],
+  // only the amount leaves the description
+  ['paid 5 kids 1,200', 'USD', 500, 'kids 1,200'],
 ];
 
 for (const [text, currency, minor, description] of cases) {

@@ -33,6 +33,17 @@ function projectNameFromCommand(text: string): string | null {
   return name && !/[\r\n\u2028\u2029]/.test(name) ? name.trim() : null;
 }
 
+/** OPEN-157: a typed number with only well-formed separators, as "digits[.digits]"; anything else (a date
+ * "12.10.2026", "1,2,3") is returned unchanged so the caller reads only its leading number, as before.
+ * "12,000" / "1,234.56" → thousands commas; "1.234.567" / "1.234,56" → thousands dots with a decimal
+ * comma; "12,50" / "0,5" → a decimal comma (one or two digits). A single "1.234" stays a plain decimal. */
+function normalizeGroupedAmount(token: string): string {
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(token)) return token.replace(/,/g, '');
+  if (/^\d{1,3}(?:(?:\.\d{3}){2,}|(?:\.\d{3})+,\d{1,3})$/.test(token)) return token.replace(/\./g, '').replace(',', '.');
+  if (/^\d+,\d{1,2}$/.test(token)) return token.replace(',', '.');
+  return token;
+}
+
 // Deterministic PEG-lite parsing for natural language entries and commands. MU-01: the amount is in `currency`'s
 // minor units when given ("spent 5000" in yen books is ¥5,000, not 500,000 yen); cents when not.
 export function parseNaturalLanguageEntry(text: string, currency?: string): ParsedCommandIntent {
@@ -80,16 +91,18 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
     }
 
     // Amount extraction
+    let amountToken = '';
     const amtMatch = firstAmountText(lower);
     if (amtMatch !== undefined) {
       // OPEN-157: the whole first number, thousands separators included ("$12,000" is 12,000, not 12.00;
-      // "1,234,567" is not 1). parseAmountToCents reads the grouping and a decimal comma ("12,50") in the
-      // books' currency. review on #1070: a three-decimal currency keeps all of its own decimals (KWD
-      // "1.234" is 1234 fils, not 1230). The first amount starts at the text's first digit.
+      // "1,234,567" is not 1); normalizeGroupedAmount accepts only well-formed grouping and a decimal comma,
+      // and anything else keeps its leading number, so the parse never throws while typing.
+      // review on #1070: a three-decimal currency keeps all of its own decimals (KWD "1.234" is 1234 fils,
+      // not 1230). The first amount starts at the text's first digit.
       const places = Math.max(2, currencyDigits(currency));
-      const token = /^\d(?:[\d,.]*\d)?/.exec(lower.slice(lower.indexOf(amtMatch)))?.[0] ?? amtMatch;
-      const plain = /^(\d+)(?:\.(\d+))?$/.exec(token);
-      const full = plain ? plain[1] + (plain[2] ? '.' + plain[2].slice(0, places) : '') : token;
+      amountToken = /^\d(?:[\d,.]*\d)?/.exec(lower.slice(lower.indexOf(amtMatch)))?.[0] ?? amtMatch;
+      const plain = /^(\d+)(?:\.(\d+))?/.exec(normalizeGroupedAmount(amountToken)) ?? /^(\d+)/.exec(amtMatch);
+      const full = plain ? plain[1] + (plain[2] ? '.' + plain[2].slice(0, places) : '') : amtMatch;
       amountCents = parseAmountToCents(full, { currency });
     }
 
@@ -111,7 +124,7 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
 
     // Description extraction
     const stopWords = ['paid', 'spent', 'bought', 'earned', 'received', 'got', 'sold', 'cash', 'card', 'chase', 'credit', 'check', 'yesterday', 'today', 'for', 'on', 'to', 'from', payee.toLowerCase()].filter(Boolean);
-    const words = trimmed.split(/\s+/).filter(w => !stopWords.includes(w.toLowerCase()) && !w.startsWith('$') && !/^\d[\d,.]*$/.test(w));
+    const words = trimmed.split(/\s+/).filter(w => !stopWords.includes(w.toLowerCase()) && !w.startsWith('$') && !/^\d+(?:\.\d+)?$/.test(w) && (amountToken === '' || w.replace(/[,.;:]$/, '') !== amountToken));
     const description = words.join(' ') || (action === 'revenue' ? 'Income Event' : 'Expense Event');
 
     const formattedAmount = formatCurrency(amountCents, currency);
