@@ -20817,7 +20817,7 @@
       "operation": "customer.create",
       "source": "src/server/commands/customers.ts",
       "line": 1,
-      "fingerprint": "f2378147131f0661df19230dc6eef1d6ea22c558711c5d147d8734f331b6c3b4",
+      "fingerprint": "29ecdf45a060235e92e2d03e6a411388a6f07d2ee8328806f0d0b9b76aaf29b2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20874,7 +20874,7 @@
       "operation": "customer.update",
       "source": "src/server/commands/customers.ts",
       "line": 1,
-      "fingerprint": "f2378147131f0661df19230dc6eef1d6ea22c558711c5d147d8734f331b6c3b4",
+      "fingerprint": "29ecdf45a060235e92e2d03e6a411388a6f07d2ee8328806f0d0b9b76aaf29b2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20921,7 +20921,7 @@
       "operation": "warranty.update",
       "source": "src/server/commands/customers.ts",
       "line": 1,
-      "fingerprint": "f2378147131f0661df19230dc6eef1d6ea22c558711c5d147d8734f331b6c3b4",
+      "fingerprint": "29ecdf45a060235e92e2d03e6a411388a6f07d2ee8328806f0d0b9b76aaf29b2",
       "policy": "command-workspace",
       "details": {
         "roles": [

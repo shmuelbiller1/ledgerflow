@@ -22,6 +22,13 @@ function currentFilingYear(todayIso: string): number {
   return Number.isInteger(year) && year >= 2020 && year <= 2099 ? year : 2026;
 }
 
+function decodeEntityValue(value: string): string {
+  return value.replace(/(?:%[0-9a-f]{2})+/gi, encoded => {
+    const bytes = encoded.split('%').slice(1).map(hex => Number.parseInt(hex, 16));
+    return new TextDecoder().decode(new Uint8Array(bytes));
+  });
+}
+
 /**
  * C-115: Entity filings calendar — what each entity owes for a year, and why.
  * Uses composeFacts + filingPack entity-period rules on Dec 31 of the year and on each date a fact starts or ends
@@ -58,8 +65,7 @@ export default function EntityFilingsCalendarView() {
       if (at <= 0) continue;
       const label = key.slice(0, at);
       const encodedValue = key.slice(at + 1);
-      let value = encodedValue;
-      try { value = decodeURIComponent(encodedValue); } catch { /* legacy malformed key stays literal */ }
+      const value = decodeEntityValue(encodedValue);
       const node = dimensionNodes.find(n => n.dimensionId === label && n.id === value);
       const list = byLabel.get(label) || [];
       list.push({ value, text: node?.description ? `${value} — ${node.description}` : value });
@@ -85,8 +91,7 @@ export default function EntityFilingsCalendarView() {
         const candidateAt = candidate.indexOf(':');
         if (candidateAt <= 0) return false;
         const candidateValue = candidate.slice(candidateAt + 1);
-        let decodedValue = candidateValue;
-        try { decodedValue = decodeURIComponent(candidateValue); } catch { /* preserve legacy malformed key */ }
+        const decodedValue = decodeEntityValue(candidateValue);
         return `${candidate.slice(0, candidateAt)}:${encodeURIComponent(decodedValue)}` === part;
       });
   })), [combinations, single]);
