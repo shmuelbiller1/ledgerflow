@@ -38,6 +38,20 @@ describe('L-123 step 4j: customer gross profit (no database)', () => {
   const ws = 'component-workspace';
   afterEach(() => { cleanup(); useLedgerStore.setState({ truncatedCollections: {} }); });
 
+  test('browser path waits while creditNotes is still loading instead of publishing inflated sales', () => {
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({
+      customers: [{ id: `${ws}_acme`, workspaceId: ws, uid: 'u', name: 'Acme', category: '' }],
+      invoices: [{ id: 'inv-1', workspaceId: ws, uid: 'u', customerId: `${ws}_acme`, date: from, status: 'sent', amountCents: 1000, totalCents: 1000, items: [{ id: 'l1', description: 'Svc', quantity: 1, rateCents: 1000, amountCents: 1000 }] }],
+      creditNotes: [],
+      inventory: [], transactions: [], accounts: [], projects: [], dimensionNodes: [], truncatedCollections: {},
+    } as never);
+    markComponentCollectionsLoaded('customers', 'invoices', 'inventory', 'transactions', 'accounts');
+    const { result } = renderHook(() => useServerCustomerGrossProfit(from, to, true));
+    assert.equal(result.current.source, 'loaded-incomplete');
+    assert.deepEqual(result.current.rows, []);
+  });
+
   test('browser loaded path subtracts credit notes without needing a capped collection', () => {
     setComponentWorkspace('owner');
     useLedgerStore.setState({
@@ -68,7 +82,7 @@ describe('L-123 step 4j: customer gross profit (no database)', () => {
     const own = input(ws, true);
     useLedgerStore.setState({ customers: own.customers, invoices: own.invoices, inventory: own.items, transactions: own.transactions,
       accounts: own.accounts, truncatedCollections: { invoices: true } } as never);
-    markComponentCollectionsLoaded('customers', 'invoices', 'inventory', 'transactions', 'accounts');
+    markComponentCollectionsLoaded('customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts');
     const asked: string[] = [];
     globalThis.fetch = (async (u: RequestInfo | URL) => {
       asked.push(String(u));

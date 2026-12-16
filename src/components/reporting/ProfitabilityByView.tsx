@@ -30,7 +30,7 @@ export const ProfitabilityByView: React.FC<{ selectedYear?: number }> = ({ selec
   const moneyCell = csvMoneyForBook(bookCurrency);
   // R-11 / #926: the same currency on screen — a JPY book must not print $ on its rows
   const money = (cents: number) => formatCurrency(cents, bookCurrency);
-  const { loading } = useLedgerCollections('customers', 'invoices', 'inventory', 'transactions', 'accounts', 'projects');
+  const { loading } = useLedgerCollections('customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts', 'projects');
   const [by, setBy] = useState<By>('customer');
   const initial = yearRange(selectedYear ?? new Date().getFullYear());
   const [startDate, setStartDate] = useState(initial.startDate || '');

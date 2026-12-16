@@ -20,6 +20,7 @@ import { useServerRangeReport, type RangeReportRead, type RangeReportSource } fr
  */
 function useInvoiceReportInputs(from: string | undefined) {
   useLedgerCollections('customers', 'inventory', 'invoices', 'creditNotes');
+  const guest = useAuthStore(s => s.isGuest && !s.user);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const baseCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const customers = useLedgerStore(s => s.customers);
@@ -34,6 +35,7 @@ function useInvoiceReportInputs(from: string | undefined) {
   // that failed to load is as incomplete as a capped one: either way the report is asked of the server.
   const truncatedInput = useLedgerStore(s => anyCollectionCapped(s.truncatedCollections, ['invoices', 'creditNotes', 'inventory', 'accounts', 'customers', 'projects', 'transactions']) || Boolean(s.truncatedCollections?.['dimensionNodes']));
   const failedInput = useDataNeedsStore(s => Boolean((['invoices', 'creditNotes', 'inventory', 'accounts', 'customers', 'projects', 'transactions'] as const).some(k => s.failed[k])));
+  const creditNotesPending = useDataNeedsStore(s => !guest && !s.loaded.creditNotes && !s.failed.creditNotes);
   const listsCapped = truncatedInput || failedInput;
   const input = useMemo(() => {
     const own = <T extends { workspaceId?: string }>(rows: T[] | undefined) => (rows || []).filter(r => !workspaceId || !r.workspaceId || r.workspaceId === workspaceId);
@@ -51,7 +53,7 @@ function useInvoiceReportInputs(from: string | undefined) {
   }, [workspaceId, baseCurrency, customers, invoices, creditNotes, items, transactions, accounts, projects, dimensionNodes]);
   const extraKey = useMemo(() => JSON.stringify([rangeRevision(input.transactions, ''), input.invoices.filter(i => !from || (i.date || '') >= from), input.creditNotes.filter(c => !from || (c.date || '') >= from), input.items, input.accounts, input.customers, input.projects, input.dimensionNodes]),
     [input, from]);
-  return { input: input as Omit<ProfitabilityInput, 'startDate' | 'endDate'>, listsCapped, extraKey };
+  return { input: input as Omit<ProfitabilityInput, 'startDate' | 'endDate'>, listsCapped, creditNotesPending, extraKey };
 }
 
 const parseLines = (body: Record<string, unknown>) => (Array.isArray(body.lines) ? body.lines as ProfitabilityLine[] : null);
@@ -64,10 +66,11 @@ const parseLines = (body: Record<string, unknown>) => (Array.isArray(body.lines)
  * the loaded lists, as the server reads at most three years.
  */
 export function useServerProfitability(by: ProfitabilityBy, from: string | undefined, to: string | undefined): { lines: ProfitabilityLine[]; source: RangeReportSource } {
-  const { input, listsCapped, extraKey } = useInvoiceReportInputs(from);
-  const loaded = useMemo(() => profitabilityLines(by, { ...input, startDate: from, endDate: to }), [by, input, from, to]);
+  const { input, listsCapped, creditNotesPending, extraKey } = useInvoiceReportInputs(from);
+  const loaded = useMemo(() => (creditNotesPending ? [] : profitabilityLines(by, { ...input, startDate: from, endDate: to })), [by, input, from, to, creditNotesPending]);
   const query = useMemo(() => ({ by }), [by]);
   const { report, source } = useServerRangeReport({ path: 'profitability', from, to, query, extraKey, alsoIncomplete: listsCapped, parse: parseLines, loaded });
+  if (source !== 'server' && creditNotesPending) return { lines: [], source: 'loaded-incomplete' };
   return { lines: report, source };
 }
 
@@ -80,11 +83,12 @@ const parseRows = (body: Record<string, unknown>) => (Array.isArray(body.rows) ?
  * as profitability. `enabled` false (an invalid period, loading) keeps the loaded rows and asks nothing.
  */
 export function useServerCustomerGrossProfit(from: string, to: string, enabled: boolean): { rows: CustomerGrossProfitRow[]; source: RangeReportSource } {
-  const { input, listsCapped, extraKey } = useInvoiceReportInputs(from);
-  const loaded = useMemo(() => (enabled ? customerGrossProfit({ ...input, startDate: from, endDate: to }) : []), [enabled, input, from, to]);
+  const { input, listsCapped, creditNotesPending, extraKey } = useInvoiceReportInputs(from);
+  const loaded = useMemo(() => (enabled && !creditNotesPending ? customerGrossProfit({ ...input, startDate: from, endDate: to }) : []), [enabled, creditNotesPending, input, from, to]);
   const { report, source } = useServerRangeReport({
     path: 'customer-gross-profit', from: enabled ? from : undefined, to: enabled ? to : undefined, extraKey, alsoIncomplete: listsCapped, parse: parseRows, loaded,
   });
+  if (enabled && source !== 'server' && creditNotesPending) return { rows: [], source: 'loaded-incomplete' };
   return { rows: report, source };
 }
 
@@ -96,13 +100,20 @@ export type ItemGroupMargin = ReturnType<typeof grossMarginByItemGroup>;
  */
 export function useServerItemGroupMargin(year: number): { report: ItemGroupMargin } & RangeReportRead {
   const from = `${year}-01-01`, to = `${year}-12-31`;
-  const { input, listsCapped, extraKey } = useInvoiceReportInputs(from);
+  const { input, listsCapped, creditNotesPending, extraKey } = useInvoiceReportInputs(from);
   const partial = usePartialReportInputs(['invoices', 'creditNotes', 'inventory', 'transactions', 'accounts']);
   const months = useMemo(() => monthsBetween(`${year}-01`, `${year}-12`), [year]);
   const workspace = useAuthStore(s => s.currentWorkspaceId) || '';
-  const loaded = useMemo(() => grossMarginByItemGroup({ ...input, months }), [input, months]);
+  const emptyReport = useMemo<ItemGroupMargin>(() => ({
+    months,
+    rows: [],
+    totals: months.map(month => ({ month, salesCents: 0, costCents: 0, marginCents: 0, marginPct: null, costIsEstimate: false })),
+  }), [months]);
+  const loaded = useMemo(() => (creditNotesPending ? emptyReport : grossMarginByItemGroup({ ...input, months })), [creditNotesPending, emptyReport, input, months]);
   const parseGroups = useCallback((body: Record<string, unknown>) => itemGroupMarginResponse(body, workspace, months), [workspace, months]);
-  return useServerRangeReport({ path: 'item-group-margin', from, to, extraKey, alsoIncomplete: listsCapped || partial, parse: parseGroups, loaded });
+  const read = useServerRangeReport({ path: 'item-group-margin', from, to, extraKey, alsoIncomplete: listsCapped || partial, parse: parseGroups, loaded });
+  if (read.source !== 'server' && creditNotesPending) return { report: emptyReport, source: 'loaded-incomplete', pending: true, retry: read.retry };
+  return read;
 }
 
 const parseTrends = (body: Record<string, unknown>) => (Array.isArray(body.rows) ? body.rows as TrendRow[] : null);
@@ -114,11 +125,12 @@ const parseTrends = (body: Record<string, unknown>) => (Array.isArray(body.rows)
  */
 export function useServerSalesTrends(asOf: string, group: 'customer' | 'item', enabled: boolean): { rows: TrendRow[]; source: RangeReportSource } {
   const from = enabled ? trendWindowStart(asOf) : undefined;
-  const { input, listsCapped, extraKey } = useInvoiceReportInputs(from);
-  const loaded = useMemo(() => (enabled ? salesTrends(input, asOf, group) : []), [enabled, input, asOf, group]);
+  const { input, listsCapped, creditNotesPending, extraKey } = useInvoiceReportInputs(from);
+  const loaded = useMemo(() => (enabled && !creditNotesPending ? salesTrends(input, asOf, group) : []), [enabled, creditNotesPending, input, asOf, group]);
   const query = useMemo(() => ({ group }), [group]);
   const { report, source } = useServerRangeReport({
     path: 'sales-trends', from, to: enabled ? asOf : undefined, query, extraKey, alsoIncomplete: listsCapped, parse: parseTrends, loaded,
   });
+  if (enabled && source !== 'server' && creditNotesPending) return { rows: [], source: 'loaded-incomplete' };
   return { rows: report, source };
 }

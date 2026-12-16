@@ -123,11 +123,18 @@ describe('OPEN-126 & OPEN-025: landed cost micro-cent precision and bill mutatio
       prepareDocumentPost(db as never, owner, { workspaceId: ws, collection: 'bills', action: 'delete', docId: `${ws}_rcpt1`, data: {} }),
       (err: unknown) => (err as { status?: number }).status === 409,
     );
-    // Repricing charge bill is refused with 409
+    // Repricing charge bill is refused with 409 (both update and create-over-existing)
     await assert.rejects(
       prepareDocumentPost(db as never, owner, {
         workspaceId: ws, collection: 'bills', action: 'update', docId: `${ws}_chg1`,
         data: { amountCents: 99, splits: [{ accountId: `${ws}_freight`, amountCents: 99 }] },
+      }),
+      (err: unknown) => (err as { status?: number }).status === 409,
+    );
+    await assert.rejects(
+      prepareDocumentPost(db as never, owner, {
+        workspaceId: ws, collection: 'bills', action: 'create', docId: `${ws}_chg1`,
+        data: { vendorId: `${ws}_v`, status: 'open', date: today, currency: 'USD', amountCents: 99, totalCents: 99, splits: [{ accountId: `${ws}_freight`, amountCents: 99 }] },
       }),
       (err: unknown) => (err as { status?: number }).status === 409,
     );

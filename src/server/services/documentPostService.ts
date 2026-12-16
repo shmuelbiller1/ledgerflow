@@ -362,7 +362,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     if (collection === 'bills' && guardAction !== 'create') {
       const nextStatus = action === 'delete' ? 'deleted' : String(sanitizedData.status ?? currentExisting?.status ?? '');
       const unposting = action === 'delete' || UNPOSTED_DOCUMENT_STATUSES.has(nextStatus);
-      const changed = action === 'update' && currentExisting
+      const changed = guardAction === 'update' && currentExisting
         ? changedJournalInputs({ ...currentExisting, ...sanitizedData }, currentExisting, (a, b) => postingFieldValue(a) === postingFieldValue(b))
         : [];
       if (unposting || changed.length > 0) {

@@ -22,13 +22,14 @@ describe('Gross margin by item group screen', () => {
   beforeEach(() => {
     stubFetch(404);
     setComponentWorkspace('owner', 'USD');
-    markComponentCollectionsLoaded('invoices', 'inventory', 'transactions', 'accounts');
+    markComponentCollectionsLoaded('invoices', 'creditNotes', 'inventory', 'transactions', 'accounts');
     useDataNeedsStore.setState({ failed: {} as never });
     useLedgerStore.setState({
       invoices: [{
         id: 'i1', customerId: 'c1', status: 'sent', date: `${year}-01-10`, currency: 'USD', workspaceId: 'component-workspace',
         items: [{ id: 'l1', itemId: 'a', description: 'Widget A', quantity: 10, amountCents: 10_000 }],
       }],
+      creditNotes: [],
       inventory: [{ id: 'a', name: 'Widget A', sku: 'WA', unitCostCents: 400, category: 'Widgets', workspaceId: 'component-workspace' }],
       transactions: [], accounts: [], truncatedCollections: {},
     } as never);
@@ -50,9 +51,10 @@ describe('Gross margin by item group screen', () => {
 for (const { currency, money } of currencyBookCases) {
   test(`${currency} gross margin keeps the stored sales and cost minor units`, () => {
     stubFetch(404); setComponentWorkspace('owner', currency);
-    markComponentCollectionsLoaded('invoices', 'inventory', 'transactions', 'accounts');
+    markComponentCollectionsLoaded('invoices', 'creditNotes', 'inventory', 'transactions', 'accounts');
     useLedgerStore.setState({ invoices: [{ id: 'matrix', customerId: 'c1', status: 'sent', date: `${year}-01-10`, currency,
       workspaceId: 'component-workspace', items: [{ id: 'l', itemId: 'a', quantity: 1, amountCents: 12345 }] }],
+      creditNotes: [],
       inventory: [{ id: 'a', name: 'Matrix item', unitCostCents: 2469, category: 'Matrix group', workspaceId: 'component-workspace' }],
       transactions: [], accounts: [], truncatedCollections: {} } as never);
     try {
