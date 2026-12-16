@@ -34,6 +34,8 @@ test('frontend control inventory emits stable source-candidate data and readable
     assert.ok(result.summary.plainTextLinkCandidates <= baseline.limits.plainTextLinkCandidates,
       'text-link affordance candidates need a visible resting-state cue');
     assert.ok(result.controls.some((row) => row.file === 'src/components/ui/AsyncButton.tsx' && row.type === 'button' && row.line > 0));
+    assert.equal(result.controls.some((row) => row.file.startsWith('src/tests/')), false,
+      'test-only JSX fixtures must not contribute to production candidate counts');
     assert.match(readFileSync(join(dir, 'inventory.md'), 'utf8'), /Static source candidates only/);
   } finally {
     rmSync(dir, { recursive: true, force: true });

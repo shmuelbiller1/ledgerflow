@@ -10,8 +10,10 @@ const ignored = new Set(['node_modules', 'dist', 'build', 'coverage', '.git']);
 const files = [];
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (ignored.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
+    const relative = path.relative(sourceRoot, full);
+    // Test fixtures are not shipped UI. Keep their JSX from affecting production ratchets.
+    if (ignored.has(entry.name) || (entry.isDirectory() && relative === 'tests')) continue;
     if (entry.isDirectory()) walk(full);
     else if (/\.[jt]sx?$/.test(entry.name) && !/\.d\.[jt]s$/.test(entry.name)) files.push(full);
   }
