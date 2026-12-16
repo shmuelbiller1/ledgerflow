@@ -1774,7 +1774,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
+  "sourceRevision": "48bd936cbd6487136323ce7f73a9d69f1c4ac423",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -12311,6 +12311,7 @@
         "src/tests/pl-label-filter-ui.test.tsx",
         "src/tests/plaid-link-lifecycle.test.tsx",
         "src/tests/practice-view.test.tsx",
+        "src/tests/prev6-import-locked-message.test.tsx",
         "src/tests/price-list-import-view.test.tsx",
         "src/tests/price-lists.test.tsx",
         "src/tests/project-undo.test.ts",
@@ -29746,7 +29747,7 @@
       "operation": "workspace.settings",
       "source": "src/server/commands/workspaceSettingsPanel.ts",
       "line": 1,
-      "fingerprint": "4bf2b8c3423a6322c7620cbbbc5350700c3890fa9ae3addca8b57f6185191320",
+      "fingerprint": "c2cd62ac454124d4fdbf5a94d7987b2979917a92edbf0793ccc43914c9f5a59b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -38198,7 +38199,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.delete \"/api/v1/keys/revoke/:keyId\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 53,
+      "line": 82,
       "operation": "app.delete \"/api/v1/keys/revoke/:keyId\"",
       "fingerprint": "69b0e9d91f9bb04f0ecc365d8322880c4aa759b3072c41d226071c4e6014f66d",
       "policy": "route-unreviewed",
@@ -38216,6 +38217,7 @@
       },
       "relatedTests": [
         "src/tests/aud09-app-routes.test.ts",
+        "src/tests/k1-api-key-rename-lookup.test.ts",
         "src/tests/openapi.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts"
       ],
@@ -38225,7 +38227,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.delete \"/api/v1/user/ai-key\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 123,
+      "line": 152,
       "operation": "app.delete \"/api/v1/user/ai-key\"",
       "fingerprint": "af09ae2d75c2b02e8d42c861537c945a4cec65b19bfaeedcd9e6e4310b852b32",
       "policy": "route-unreviewed",
@@ -38243,6 +38245,7 @@
       },
       "relatedTests": [
         "src/tests/aud09-app-routes.test.ts",
+        "src/tests/k1-api-key-rename-lookup.test.ts",
         "src/tests/openapi.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts"
       ],
@@ -38252,7 +38255,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/integrations\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 186,
+      "line": 215,
       "operation": "app.get \"/api/v1/integrations\"",
       "fingerprint": "86e9f0b2bd10130ecba1ccea3a468c51f103e73a680b3558b3aef78fb22668ee",
       "policy": "route-unreviewed",
@@ -38271,6 +38274,7 @@
       },
       "relatedTests": [
         "src/tests/aud09-app-routes.test.ts",
+        "src/tests/k1-api-key-rename-lookup.test.ts",
         "src/tests/openapi.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts"
       ],
@@ -38280,7 +38284,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/openapi.json\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 18,
+      "line": 47,
       "operation": "app.get \"/api/v1/openapi.json\"",
       "fingerprint": "fc15ea3cce1307c627bea5fbad4d3c5e662d86e3ebfe080bfd907381d6584355",
       "policy": "route-unreviewed",
@@ -38294,6 +38298,7 @@
       },
       "relatedTests": [
         "src/tests/aud09-app-routes.test.ts",
+        "src/tests/k1-api-key-rename-lookup.test.ts",
         "src/tests/openapi.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts"
       ],
@@ -38303,7 +38308,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/user/ai-key-status\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 134,
+      "line": 163,
       "operation": "app.get \"/api/v1/user/ai-key-status\"",
       "fingerprint": "42db50ef63662b4af8fc5a0b3a74e4707f896c50c7bfb2bd359c51333eab0e14",
       "policy": "route-unreviewed",
@@ -38321,6 +38326,7 @@
       },
       "relatedTests": [
         "src/tests/aud09-app-routes.test.ts",
+        "src/tests/k1-api-key-rename-lookup.test.ts",
         "src/tests/openapi.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts"
       ],
@@ -38330,7 +38336,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/webhooks\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 154,
+      "line": 183,
       "operation": "app.get \"/api/v1/webhooks\"",
       "fingerprint": "7c7151d9d57b5c850ae473abd4fab2e1e7a6017abdc2e36904a02321db8e4360",
       "policy": "route-unreviewed",
@@ -38349,6 +38355,7 @@
       },
       "relatedTests": [
         "src/tests/aud09-app-routes.test.ts",
+        "src/tests/k1-api-key-rename-lookup.test.ts",
         "src/tests/openapi.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts"
       ],
@@ -38358,9 +38365,9 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.patch \"/api/v1/keys/:keyId\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 78,
+      "line": 107,
       "operation": "app.patch \"/api/v1/keys/:keyId\"",
-      "fingerprint": "7aff8cb38cdeb22c5251841da983469681582d6bffa7af756dc6caa62b3f16cf",
+      "fingerprint": "f5ea0f546f555a14e08dbf488ea14723c4f0d85ffb0bbaaadda28cb0780fc01f",
       "policy": "route-unreviewed",
       "details": {
         "method": "PATCH",
@@ -38376,6 +38383,7 @@
       },
       "relatedTests": [
         "src/tests/aud09-app-routes.test.ts",
+        "src/tests/k1-api-key-rename-lookup.test.ts",
         "src/tests/openapi.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts"
       ],
@@ -38385,7 +38393,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.post \"/api/v1/keys/provision\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 26,
+      "line": 55,
       "operation": "app.post \"/api/v1/keys/provision\"",
       "fingerprint": "ea4de1d6027b5df673cc643af008d684c73249834a9be861293143ce082c810f",
       "policy": "route-unreviewed",
@@ -38405,6 +38413,7 @@
       },
       "relatedTests": [
         "src/tests/aud09-app-routes.test.ts",
+        "src/tests/k1-api-key-rename-lookup.test.ts",
         "src/tests/openapi.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts"
       ],
@@ -38414,7 +38423,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.post \"/api/v1/user/ai-key\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 99,
+      "line": 128,
       "operation": "app.post \"/api/v1/user/ai-key\"",
       "fingerprint": "7d948ac1622d68e65e17bb18f0b748b4692706a71281c56717d2a88caa6de548",
       "policy": "route-unreviewed",
@@ -38432,6 +38441,7 @@
       },
       "relatedTests": [
         "src/tests/aud09-app-routes.test.ts",
+        "src/tests/k1-api-key-rename-lookup.test.ts",
         "src/tests/openapi.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts"
       ],
@@ -39259,7 +39269,6 @@
       "line": 196,
       "operation": "billingRouter.get \"/status\"",
       "fingerprint": "227b6a036dcb3917085372fbf90eb06e49f69d3749a81ac88cad1e76d5d4fa02",
-      "policy": "route-unreviewed",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -50600,6 +50609,7 @@
         "src/tests/pl-label-filter-ui.test.tsx",
         "src/tests/plaid-link-lifecycle.test.tsx",
         "src/tests/practice-view.test.tsx",
+        "src/tests/prev6-import-locked-message.test.tsx",
         "src/tests/price-list-import-view.test.tsx",
         "src/tests/price-lists.test.tsx",
         "src/tests/project-undo.test.ts",
