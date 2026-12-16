@@ -19,3 +19,9 @@ for (const [currency, minor] of [['JPY', 1000], ['KWD', 1250], ['USD', 1234]] as
     assert.deepEqual(rows.map(r => [r.month, r.name, r.cents]), [['2026-03', 'Supplier', minor]]);
   });
 }
+
+test('a bill stamped with a time on the last day of a month stays in that month', () => {
+  const stamped = { ...bill('JPY', 1000), date: '2026-02-28T09:00:00Z' } as Bill;
+  const rows = purchaseTrendsByVendor([vendor], [stamped], '2026-03-31', 'JPY');
+  assert.deepEqual(rows.map(r => [r.month, r.cents]), [['2026-02', 1000]]);
+});

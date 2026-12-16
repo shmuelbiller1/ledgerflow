@@ -28,7 +28,7 @@ export function purchaseTrendsByVendor(vendors:Vendor[],bills:Bill[],asOfDate:st
  const names=new Map(vendors.map(vendor=>[vendor.id,vendor]));
  for(const bill of bills)if(!names.has(bill.vendorId))names.set(bill.vendorId,{id:bill.vendorId,uid:bill.uid,workspaceId:bill.workspaceId,name:bill.vendorName||`Unknown vendor (${bill.vendorId})`,category:''});
  return trendMonths(asOfDate).flatMap(period=>{
-  const docs=bills.filter(bill=>!isOpeningBalanceDocument(bill)&&Boolean(bill.date)&&bill.date!>=period.startDate&&bill.date!.slice(0,10)<=period.endDate);
+  const docs=bills.filter(bill=>!isOpeningBalanceDocument(bill)&&Boolean(bill.date)&&bill.date!>=period.startDate&&bill.date!.slice(0,10)<=period.endDate).map(bill=>({...bill,date:bill.date!.slice(0,10)}));
   return computeVendorBalanceSummary([...names.values()],docs,[],[],baseCurrency,period.endDate).filter(row=>row.totalBilledCents!==0).map(row=>({id:`${period.month}:${row.vendorId}`,month:period.month,partyId:row.vendorId,name:row.name,cents:row.totalBilledCents}));
  });
 }
