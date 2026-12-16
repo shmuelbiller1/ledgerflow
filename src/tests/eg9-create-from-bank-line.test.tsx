@@ -3,7 +3,10 @@
  * on the line (account, contact, labels), and the person can change it before anything is posted.
  * Figures: line s1 "OFFICE DEPOT #12" −250.00, suggested account Office (6100), vendor v1 "Office Depot",
  * labels [supplies], dept=ops, rule R1 → the entry's first line is Office, −250.00 as the bank shows it,
- * tags [supplies], dept ops, metadata {contactId v1, contactKind vendor, suggestedByRules [R1]}.
+ * tags [supplies], dept ops, metadata {contactId v1, contactKind vendor, suggestedByRules [R1],
+ * suggestedAccountId office}; the line is stamped acceptedUnchanged (MA12 trust flags) — change the
+ * account to Rent and it becomes {suggestedByRules [R1], suggestedAccountId office, editedByHuman true}
+ * with the line stamped humanEdited instead.
  * Without a suggestion the first expense account (Rent) is pre-filled, as before.
  */
 import { stubFetchWithBodies } from './helpers/dom';
@@ -30,8 +33,9 @@ const bankLines = [
   line({ id: 's1', description: 'OFFICE DEPOT #12', amountCents: -25000, suggestion: { accountId: 'office', accountName: 'Office', contactId: 'v1', contactKind: 'vendor', tags: ['supplies'], dimensions: { dept: 'ops' }, ruleIds: ['R1'] } }),
   line({ id: 's2', description: 'UNKNOWN 99', amountCents: -1000 }),
 ];
-type Op = { type: string; data: { lines: Array<{ accountId: string; amountCents: number; tags?: string[]; dimensions?: Record<string, string> }>; tags?: string[]; payee?: string; metadata?: Record<string, unknown> } };
+type Op = { type: string; id?: string; data: { lines: Array<{ accountId: string; amountCents: number; tags?: string[]; dimensions?: Record<string, string> }>; tags?: string[]; payee?: string; metadata?: Record<string, unknown>; status?: string; matchedTransactionId?: string; acceptedUnchanged?: boolean; humanEdited?: boolean } };
 const createOp = (body: unknown) => (body as { operations: Op[] }).operations.find(op => op.type === 'createTransaction')!;
+const lineOp = (body: unknown) => (body as { operations: Op[] }).operations.find(op => op.type === 'updateBankLine')!;
 const click = (el: Element) => act(async () => { fireEvent.click(el); });
 
 describe('EG-9 create an entry from a bank line, pre-filled from the bank rules', () => {
@@ -58,7 +62,9 @@ describe('EG-9 create an entry from a bank line, pre-filled from the bank rules'
     assert.deepEqual(op.data.lines[0].tags, ['supplies']);
     assert.deepEqual(op.data.lines[0].dimensions, { dept: 'ops' });
     assert.equal(op.data.payee, 'Office Depot');
-    assert.deepEqual(op.data.metadata, { contactId: 'v1', contactKind: 'vendor', suggestedByRules: ['R1'] });
+    // MA12: posting from the suggestion stamps what was suggested — accepted unchanged here
+    assert.deepEqual(op.data.metadata, { contactId: 'v1', contactKind: 'vendor', suggestedByRules: ['R1'], suggestedAccountId: 'office' });
+    assert.deepEqual(lineOp(calls[0].body).data, { status: 'matched', matchedTransactionId: op.id, acceptedUnchanged: true }, 'MA12: the line records the suggestion was taken as given');
   });
 
   test('the person can change the suggestion before creating', async () => {
@@ -76,7 +82,9 @@ describe('EG-9 create an entry from a bank line, pre-filled from the bank rules'
     assert.equal(op.data.lines[0].accountId, 'rent');
     assert.deepEqual(op.data.lines[0].tags, ['checked', 'q4']);
     assert.equal(op.data.payee, undefined);
-    assert.deepEqual(op.data.metadata, { suggestedByRules: ['R1'] });
+    // MA12: the suggestion is still recorded, and the change away from it is marked
+    assert.deepEqual(op.data.metadata, { suggestedByRules: ['R1'], suggestedAccountId: 'office', editedByHuman: true });
+    assert.deepEqual(lineOp(calls[0].body).data, { status: 'matched', matchedTransactionId: op.id, humanEdited: true }, 'MA12: the line records the suggestion was changed');
   });
 
   // review 4368816639 / 4368816643: the contact's details open in the drawer; the form keeps its line and fields; 44px targets
