@@ -104,7 +104,7 @@ describe('audit PM-01–04: payment allocations', { skip: !url && 'needs LF_TEST
       // PM-01: Alice's receipt must not settle Bob's invoice
       const wrong = await post(base, '/api/v1/payments', { ...common, amountCents: 10000, allocations: [{ documentId: id('invoice_bob'), documentType: 'invoice', amountCents: 10000 }] });
       assert.equal(wrong.status, 400, JSON.stringify(wrong.body));
-      assert.equal((await db.collection('invoices').doc(id('invoice_bob')).get()).data()?.amountPaidCents, 0, "Bob's invoice stays untouched");
+      assert.equal((await db.collection('invoices').doc(id('invoice_bob')).get()).data()?.amountPaidCents ?? 0, 0, "Bob's invoice stays untouched");
 
       // PM-02: one payment cannot settle an invoice and a bill
       const mixed = await post(base, '/api/v1/payments', { ...common, amountCents: 20000, allocations: [
@@ -112,14 +112,14 @@ describe('audit PM-01–04: payment allocations', { skip: !url && 'needs LF_TEST
         { documentId: id('bill_david'), documentType: 'bill', amountCents: 10000 },
       ] });
       assert.equal(mixed.status, 400, JSON.stringify(mixed.body));
-      assert.equal((await db.collection('invoices').doc(id('invoice_carol')).get()).data()?.amountPaidCents, 0);
-      assert.equal((await db.collection('bills').doc(id('bill_david')).get()).data()?.amountPaidCents, 0);
+      assert.equal((await db.collection('invoices').doc(id('invoice_carol')).get()).data()?.amountPaidCents ?? 0, 0);
+      assert.equal((await db.collection('bills').doc(id('bill_david')).get()).data()?.amountPaidCents ?? 0, 0);
 
       // PM-03: a cancelled invoice has no accrual to settle
       const cancelled = await post(base, '/api/v1/payments', { ...common, amountCents: 10000, allocations: [{ documentId: id('invoice_cancelled'), documentType: 'invoice', amountCents: 10000 }] });
       assert.equal(cancelled.status, 400, JSON.stringify(cancelled.body));
       const cancelledDoc = (await db.collection('invoices').doc(id('invoice_cancelled')).get()).data()!;
-      assert.equal(cancelledDoc.amountPaidCents, 0, 'the cancelled invoice is not converted into a paid one');
+      assert.equal(cancelledDoc.amountPaidCents ?? 0, 0, 'the cancelled invoice is not converted into a paid one');
       assert.equal(cancelledDoc.status, 'cancelled');
       assert.equal((await db.collection('transactions').where('workspaceId', '==', ws).get()).docs.length, 3, 'only the three document accruals were posted');
     });

@@ -139,15 +139,15 @@ describe('workspace steps use a real sandbox transaction', { skip: !url && 'LF_T
   });
 
   test('safe settings show old and new values, merge notes and remain draft-only until accepted', async t => {
-    const f = await sandboxFixture(live, t, { prefix: 'flo15-safe-settings', workspace: { name: 'Old name', paymentTermDays: 30, reportNotes: { pl: 'Old note', balance: 'Keep this' }, invoiceApproval: { enabled: true } } });
-    const input = { name: 'New name', paymentTermDays: 45, reportNotes: { pl: 'New note' } };
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-safe-settings', workspace: { name: 'Old name', paymentTermDays: [30], reportNotes: { pl: 'Old note', balance: 'Keep this' }, invoiceApproval: { enabled: true } } });
+    const input = { name: 'New name', paymentTermDays: [45], reportNotes: { pl: 'New note' } };
     const draft = await f.add('workspace.settings', input);
-    assert.deepEqual(draft.steps[0].preview.lines, ['Workspace name: Old name → New name', 'Default payment term: 30 → 45 days (future defaults)', 'Report note pl: Old note → New note']);
+    assert.deepEqual(draft.steps[0].preview.lines, ['Workspace name: Old name → New name', 'Custom payment terms (days): [30] → [45] (future invoices)', 'Report note pl: Old note → New note']);
     assert.equal((await f.data(`workspaces/${f.workspaceId}`))?.name, 'Old name');
     assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
     const committed = await f.data(`workspaces/${f.workspaceId}`);
     assert.equal(committed?.name, 'New name');
-    assert.equal(committed?.paymentTermDays, 45);
+    assert.deepEqual(committed?.paymentTermDays, [45]);
     assert.deepEqual(committed?.reportNotes, { pl: 'New note', balance: 'Keep this' });
     assert.deepEqual(committed?.invoiceApproval, { enabled: true });
   });

@@ -11,6 +11,14 @@ const ASSET_SERVER_KEYS = [
   'accumulatedDepreciationCents', 'depreciatedThrough', 'lastDepreciationTransactionId', 'disposedOn',
   'disposalProceedsCents', 'disposalGainLossCents', 'disposalTransactionId', 'partialDisposals', 'transfers', 'placedInService',
 ] as const;
+// An active asset is in service (and an in-progress asset may already have accounting history).
+// These are the cost basis and depreciation policy/accounting inputs used by depreciation,
+// transfer and disposal postings. Edits then have to go through an explicit accounting command,
+// never the generic record door; an unposted in-progress registration remains editable before service.
+const ASSET_POSTING_INPUTS = [
+  'purchaseDate', 'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'depreciationMethod',
+  'assetAccountId', 'expenseAccountId', 'accumulatedAccountId', 'costAdditions',
+] as const;
 const LOCKED_ESTIMATE = new Set(['accepted', 'converted', 'invoiced']);
 // PR-028: amountCents is what the order-limit check reads (ledgerBulkCommit) and milestones carry the
 // agreed payment schedule; both are part of the deal an accepted estimate must not change.
@@ -39,6 +47,13 @@ export const assetHasAccounting = (r: Row) =>
 /** Throws when the merged row changes something only a ledger command may change. */
 export function guardPlainRecordSave(collection: string, existing: Row | undefined, merged: Row): void {
   if (collection === 'assets') {
+    if (existing && (existing.status === 'active' || assetHasAccounting(existing))) {
+      for (const k of ASSET_POSTING_INPUTS) {
+        if (!same(existing[k], merged[k])) {
+          throw refused(`The in-service asset field "${k}" changes only through an asset accounting command.`, k);
+        }
+      }
+    }
     for (const k of ASSET_SERVER_KEYS) {
       if (existing ? !same(existing[k], merged[k]) : !empty(merged[k])) {
         throw refused(`The asset field "${k}" changes only through depreciation, disposal or transfer.`, k);

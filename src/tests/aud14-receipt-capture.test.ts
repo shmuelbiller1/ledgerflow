@@ -15,8 +15,8 @@ const CAFE = ['CORNER CAFE', '12 HIGH ST', '2026-10-03 09:12', 'LATTE        4.5
 const OFFICE = ['Thank you for shopping', 'OFFICE WORLD #42', '15/09/2026', 'PAPER A4     12.00', 'TONER        86.50', 'TOTAL       98.50', 'USD'];
 
 test('two receipts give their own merchant, date, total and currency', () => {
-  assert.deepEqual(parseReceiptOCR(CAFE, []), { merchant: 'CORNER CAFE', dateStr: '2026-10-03', totalCents: 930, currency: 'GBP', warnings: [] });
-  assert.deepEqual(parseReceiptOCR(OFFICE, ['Office World']), { merchant: 'Office World', dateStr: '15/09/2026', totalCents: 9_850, currency: 'USD', warnings: [] });
+  assert.deepEqual(parseReceiptOCR(CAFE, []), { merchant: 'CORNER CAFE', dateStr: '2026-10-03', totalCents: 930, totalText: '9.30', currency: 'GBP', warnings: [] });
+  assert.deepEqual(parseReceiptOCR(OFFICE, ['Office World']), { merchant: 'Office World', dateStr: '15/09/2026', totalCents: 9_850, totalText: '98.50', currency: 'USD', warnings: [] });
 });
 
 test('what the rules cannot be sure of is a warning, not a confident answer', () => {
@@ -34,6 +34,13 @@ test('what the rules cannot be sure of is a warning, not a confident answer', ()
   const empty = parseReceiptOCR([], []);
   assert.equal(empty.totalCents, 0);
   assert.ok(empty.warnings.includes('The receipt has no text.') && empty.warnings.includes('No amount was found.'));
+});
+
+test('an unstated receipt currency is never inferred from the JPY book currency', () => {
+  const ctx = buildAlgorithmContext([], [], '2026-10-22', { start: '2026-10-01', end: '2026-10-31' }, 'JPY');
+  const result = RECEIPT_CAPTURE_ALGO.compute(ctx, { receiptText: 'SHOP\n2026-10-05\nTOTAL 12.50' });
+  assert.equal(result.metrics.find(m => m.label === 'Total')?.value, '12.50 (currency not stated)');
+  assert.ok(result.insights.some(message => /receipt states no currency/i.test(message)));
 });
 
 test('nothing pasted: the sample is read and labelled; pasted text is read instead; no accuracy is claimed', () => {

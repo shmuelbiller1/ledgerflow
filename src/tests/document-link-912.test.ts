@@ -14,6 +14,7 @@ const book: RequestUser = { uid: 'book-1', email: 'book@example.test', aal: 'aal
 function seeded() {
   const db = new MemoryDb();
   db.seed(`workspaces/${ws}`, { uid: owner.uid, members: [owner.uid, book.uid], roles: { [book.uid]: 'bookkeeper' }, currency: 'USD' });
+  for (const id of ['bill-1', 'bill-2', 'bill-3']) db.seed(`bills/${id}`, { id, workspaceId: ws, status: 'draft' });
   db.seed('transactions/tx-ours', { workspaceId: ws, description: 'Fuel' });
   db.seed('transactions/tx-theirs', { workspaceId: 'ws-other', description: 'Elsewhere' });
   db.seed('documents/receipt-owner', { workspaceId: ws, uid: owner.uid, name: 'fuel.jpg', linkedTransactionId: 'tx-ours' });

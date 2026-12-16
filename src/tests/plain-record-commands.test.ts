@@ -5,6 +5,7 @@ import { executeCommand } from '../server/utils/commandExecutor';
 import { recordDeleteCommand, recordDeleteInput, recordSaveCommand, recordSaveInput } from '../server/commands/plainRecords';
 import { createDefaultCommandRegistry } from '../server/commands/defaultRegistry';
 import { PLAIN_RECORD_COLLECTIONS } from '../lib/plainRecords';
+import { runDepreciation } from '../server/services/depreciationService';
 import {
   captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, type TestCounters, workspaceId,
 } from './helpers/commandTestUtils';
@@ -210,10 +211,38 @@ test('a field path cannot walk into the prototype chain', async () => {
   assert.equal(({} as Record<string, unknown>).polluted, undefined, 'nothing leaked onto every object in the process');
 });
 
+test('record.save cannot change an asset purchase date after a real depreciation posting', async () => {
+  const db = seeded();
+  db.seed('chartAccounts/depexp', { id: 'depexp', workspaceId, name: 'Depreciation Expense', type: 'expense', category: 'Operating Expenses' });
+  db.seed('chartAccounts/accdep', { id: 'accdep', workspaceId, name: 'Accumulated Depreciation', type: 'asset', category: 'Fixed Assets' });
+  db.seed('assets/van', {
+    id: 'van', workspaceId, name: 'Delivery van', purchaseDate: '2025-01-01', purchasePriceCents: 1_200_000,
+    salvageValueCents: 0, usefulLifeYears: 5, depreciationMethod: 'straight-line', accumulatedDepreciationCents: 0,
+    status: 'active', expenseAccountId: 'depexp', accumulatedAccountId: 'accdep',
+  });
+
+  const posting = await runDepreciation(db as never, { workspaceId, uid: owner.uid, month: '2026-01' });
+  assert.equal(posting.assets, 1, 'the real depreciation service posted for the asset');
+  assert.ok(posting.transactionId, 'the service created a ledger transaction');
+  assert.ok((db.read('assets/van')?.accumulatedDepreciationCents as number) > 0, 'posted depreciation is persisted on the asset');
+
+  const outcome = await save(db, { collection: 'assets', id: 'van', data: { purchaseDate: '2026-01-01' } });
+  assert.equal(outcome.ok, false, 'generic record.save refuses to rewrite the purchase date');
+  if (!outcome.ok) assert.equal(outcome.code, 'CONFLICT');
+  assert.equal(db.read('assets/van')?.purchaseDate, '2025-01-01', 'the accounting basis remains unchanged');
+});
+
 test('money fields stay with the commands that post them (#822)', async () => {
   const db = seeded();
   db.seed('assets/a-1', { id: 'a-1', workspaceId, name: 'Van', status: 'active', accumulatedDepreciationCents: 1_000, depreciatedThrough: '2026-09-30' });
   db.seed('assets/a-2', { id: 'a-2', workspaceId, name: 'Desk', status: 'active' });
+  db.seed('assets/a-3', {
+    id: 'a-3', workspaceId, name: 'Lathe', status: 'active', purchasePriceCents: 125_000,
+    salvageValueCents: 5_000, usefulLifeYears: 5, depreciationMethod: 'straight-line',
+    assetAccountId: 'asset-account-old', expenseAccountId: 'depreciation-expense-old',
+    accumulatedAccountId: 'accumulated-depreciation-old',
+    placedInService: { date: '2026-01-01', transactionId: 'tx-place', cipAccountId: 'cip', startedOn: '2025-09-01' },
+  });
   db.seed('inventory/i-1', { id: 'i-1', workspaceId, name: 'Bolt', quantityAtHand: 5, unitCostCents: 100 });
   db.seed('inventory/i-2', { id: 'i-2', workspaceId, name: 'Nut', quantityAtHand: 0, unitCostCents: 50 });
   db.seed('estimates/e-1', { id: 'e-1', workspaceId, status: 'accepted', totalCents: 9_000 });
@@ -224,7 +253,13 @@ test('money fields stay with the commands that post them (#822)', async () => {
     const r = await p; assert.equal(r.ok, false); if (!r.ok) assert.equal(r.code, 'CONFLICT');
   };
   await conflict(save(db, { collection: 'assets', id: 'a-1', data: { accumulatedDepreciationCents: 0 } }));
+  for (const data of [
+    { purchasePriceCents: 1 }, { salvageValueCents: 0 }, { usefulLifeYears: 20 },
+    { depreciationMethod: 'declining-balance' }, { assetAccountId: 'asset-account-new' },
+    { expenseAccountId: 'expense-account-new' }, { accumulatedAccountId: 'accumulated-account-new' },
+  ]) await conflict(save(db, { collection: 'assets', id: 'a-3', data }));
   await conflict(save(db, { collection: 'assets', id: 'a-2', data: { status: 'disposed' } }));
+  await conflict(save(db, { collection: 'assets', id: 'a-2', data: { purchasePriceCents: 42_000 } }));
   await conflict(save(db, { collection: 'assets', create: true, data: { name: 'X', disposalTransactionId: 't' } }));
   await conflict(save(db, { collection: 'inventory', id: 'i-1', data: { unitCostCents: 1 } }));
   await conflict(save(db, { collection: 'inventory', id: 'i-1', data: { quantityAtHand: 50 } }));
