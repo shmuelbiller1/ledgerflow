@@ -137,7 +137,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         {/* Help & Guide Button */}
         <button
           onClick={() => setActiveTab('help' as unknown as string)}
-          className="hidden sm:inline-flex p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
+          className="p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
           title="Open Help & Operational Guide"
           aria-label="Open Help & Operational Guide"
         >
@@ -178,7 +178,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
-          className="p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
+          className="hidden sm:inline-flex p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
           title="Toggle light/dark map view"
          aria-label="Toggle light/dark map view">
           {isDark ? <Sun aria-hidden="true" size={17} /> : <Moon aria-hidden="true" size={17} />}
