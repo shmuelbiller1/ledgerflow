@@ -8,7 +8,7 @@
  *   estimateDraftsDue, ESTIMATE_FREQUENCIES).
  */
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -37,6 +37,7 @@ import {
 } from '../../lib/recurringEstimates';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { runCommand } from '../../lib/runCommand';
+import { workspaceActionScope } from '../../lib/workspaceActionScope';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { EstimateSignLink } from '../sales/EstimateSignLink';
 import type { Customer, Estimate, RecurringTransaction } from '../../types';
@@ -171,6 +172,16 @@ function CustomerQuotesContent() {
   const canRepeat = canUseSignLink;
   const [repeating, setRepeating] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
+  const csvExportAlive = useRef(false);
+  const csvExportScope = useRef<ReturnType<typeof workspaceActionScope> | null>(null);
+  useLayoutEffect(() => {
+    csvExportAlive.current = true;
+    return () => {
+      csvExportAlive.current = false;
+      csvExportScope.current?.dispose();
+      csvExportScope.current = null;
+    };
+  }, []);
   // CC-04: saves the schedule; the daily job makes a draft estimate (next number) on each date
   // one schedule per estimate: an estimate already repeating is not set up again
   const alreadyRepeating = Boolean(selectedEstimate && (recurring || []).some(r => r.sourceEstimateId === selectedEstimate.id && r.isActive !== false && r.status !== 'completed'));
@@ -190,6 +201,9 @@ function CustomerQuotesContent() {
 
   const exportCsv = async () => {
     if (loading || partial || exportingCsv) return;
+    const actionScope = workspaceActionScope();
+    csvExportScope.current = actionScope;
+    const stillCurrent = () => csvExportAlive.current && actionScope.isCurrent();
     setExportingCsv(true);
     try {
       const tokens = new Map<string, string>();
@@ -198,15 +212,28 @@ function CustomerQuotesContent() {
         // Exporting the accept-link column is an explicit request to generate/return those links.
         for (const row of quoteRows) {
           if (!row.canAccept) continue;
-          const body = await runCommand<{ token?: string }>({
-            path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/estimates/${encodeURIComponent(row.estimateId)}/sign-link`,
-            method: 'POST',
-          });
-          if (typeof body?.token !== 'string' || !body.token) throw new Error(`No signing link was returned for ${row.number}.`);
-          tokens.set(row.estimateId, body.token);
+          if (!stillCurrent()) return;
+          try {
+            const body = await runCommand<{ token?: string }>({
+              path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/estimates/${encodeURIComponent(row.estimateId)}/sign-link`,
+              method: 'POST',
+              signal: actionScope.signal,
+              timeoutMs: 30_000,
+            });
+            // An answer that belongs to an earlier user, session, workspace, or component is never
+            // retained or downloaded, even if the request ignored its abort signal.
+            if (!stillCurrent()) return;
+            if (typeof body?.token === 'string' && body.token.trim()) tokens.set(row.estimateId, body.token);
+          } catch {
+            if (!stillCurrent()) return;
+            // The report may assess an estimate as open on a historical date even though the live
+            // signing endpoint now rejects it. Preserve that historical CSV row with an empty link.
+          }
         }
       }
-      if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
+      // Revalidate synchronously at the download boundary; quoteRows and bearer links are scoped to
+      // the identity and component that initiated this export, not merely the workspace ID.
+      if (!stillCurrent()) return;
       downloadCsv(
         `customer-quotes-${today}.csv`,
         ['Quote #', 'Kind', 'Title', 'Customer', 'Date', 'Expiry Date', 'Amount', 'Currency', 'State', 'Portal Accept Link'],
@@ -224,9 +251,11 @@ function CustomerQuotesContent() {
         ]),
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'The customer-quotes CSV could not be exported.');
+      if (stillCurrent()) toast.error(err instanceof Error ? err.message : 'The customer-quotes CSV could not be exported.');
     } finally {
-      setExportingCsv(false);
+      actionScope.dispose();
+      if (csvExportScope.current === actionScope) csvExportScope.current = null;
+      if (csvExportAlive.current) setExportingCsv(false);
     }
   };
 

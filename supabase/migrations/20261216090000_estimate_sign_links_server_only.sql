@@ -1,6 +1,6 @@
 -- PR-020 / OPEN-333: keep estimate-signing bearer credentials out of member-readable estimates.
--- The only copy of the live token is in a server-only row. A writer may ask the command API for the
--- link; a workspace member cannot read it through PostgREST or an estimate export.
+-- Fresh tokens live only in this server-only table. Previously exposed legacy tokens are deliberately
+-- invalidated, not grandfathered; the workspace owners below are told how to issue fresh links.
 
 create table if not exists public."estimateSignLinks" (
   id text primary key
@@ -45,24 +45,55 @@ begin
   end if;
 end $$;
 
--- Move any existing bearer tokens into the private collection before removing them from the public row.
--- The length-prefixed workspace portion makes the deterministic id unambiguous even when ids contain ':'.
-insert into public."estimateSignLinks" (id, data)
-select encode(sha256(convert_to(
-         octet_length(convert_to(e.data->>'workspaceId', 'UTF8'))::text || ':' || (e.data->>'workspaceId') || e.id,
-         'UTF8')),
-       'hex'),
+-- These links were previously stored on member-readable estimate rows, so copying the same bearer
+-- credentials into a private table would keep already-disclosed links alive. Notify each workspace
+-- owner first, then discard the old token fields. Owners/accountants/bookkeepers can issue fresh links
+-- through the authenticated command; the original bearer URLs intentionally stop working.
+with affected_workspaces as (
+  select distinct e.data->>'workspaceId' as workspace_id
+    from public.estimates e
+   where nullif(e.data->>'workspaceId', '') is not null
+     and nullif(e.data->>'signToken', '') is not null
+), owners as (
+  select w.id as workspace_id, nullif(btrim(w.data->>'uid'), '') as uid
+    from public.workspaces w
+  union
+  select w.id, role_entry.key
+    from public.workspaces w
+    cross join lateral jsonb_each_text(
+      case when jsonb_typeof(w.data->'roles') = 'object' then w.data->'roles' else '{}'::jsonb end
+    ) as role_entry(key, value)
+   where role_entry.value = 'owner'
+  union
+  select w.id, admin_entry.key
+    from public.workspaces w
+    cross join lateral jsonb_each(
+      case when jsonb_typeof(w.data->'admins') = 'object' then w.data->'admins' else '{}'::jsonb end
+    ) as admin_entry(key, value)
+   where admin_entry.value = 'true'::jsonb
+), owner_notices as (
+  select distinct a.workspace_id, o.uid,
+         'estimate-signing-links-invalidated:20261216090000'::text as event_key
+    from affected_workspaces a
+    join owners o on o.workspace_id = a.workspace_id
+   where o.uid is not null
+)
+insert into public.notifications (id, data)
+select 'n_' || substr(encode(sha256(convert_to(
+         n.workspace_id || '|' || n.uid || '|' || n.event_key, 'UTF8')),
+       'hex'), 1, 40),
        jsonb_build_object(
-         'workspaceId', e.data->>'workspaceId',
-         'estimateId', e.id,
-         'token', e.data->>'signToken',
-         'tokenHash', encode(sha256(convert_to(e.data->>'signToken', 'UTF8')), 'hex'),
-         'createdBy', coalesce(nullif(e.data->>'signTokenBy', ''), nullif(e.data->>'uid', ''), ''),
-         'createdAt', coalesce(e.data->>'signTokenAt', e.data->>'createdAt', now()::text)
+         'workspaceId', n.workspace_id,
+         'uid', n.uid,
+         'kind', 'estimate.signing_links_reset',
+         'title', 'Estimate signing links reset for security',
+         'message', 'Previously shared estimate signing links no longer work because their tokens were visible to workspace members. Ask an owner, accountant or bookkeeper to create a fresh link before sharing the estimate again. Estimates and signatures are unchanged.',
+         'linkTab', 'estimates',
+         'eventKey', n.event_key,
+         'read', false,
+         'createdAt', now()::text
        )
-  from public.estimates e
- where coalesce(e.data->>'workspaceId', '') <> ''
-   and coalesce(e.data->>'signToken', '') ~ '^es_[a-f0-9]{48}$'
+  from owner_notices n
 on conflict (id) do nothing;
 
 update public.estimates

@@ -15,6 +15,8 @@ import CustomerPortalPage from '../components/sales/CustomerPortalPage';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
+import { useAuthStore } from '../stores/useAuthStore';
+import { parseCsv } from '../lib/csv';
 import type { Customer, Estimate } from '../types';
 
 const customer: Customer = {
@@ -41,6 +43,51 @@ const openEst: Estimate = {
     { description: 'Extended training', quantity: 1, unitPriceCents: 50000, amountCents: 50000 },
   ],
 };
+
+function captureCsvDownloads() {
+  let blob: Blob | undefined;
+  let clickCount = 0;
+  const createObjectURL = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+  const revokeObjectURL = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+  const anchorClick = Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'click');
+  Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: (value: Blob) => { blob = value; return 'blob:customer-quotes'; } });
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => {} });
+  Object.defineProperty(HTMLAnchorElement.prototype, 'click', { configurable: true, value: () => { clickCount++; } });
+  return {
+    get blob() { return blob; },
+    get clickCount() { return clickCount; },
+    restore() {
+      if (createObjectURL) Object.defineProperty(URL, 'createObjectURL', createObjectURL);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (revokeObjectURL) Object.defineProperty(URL, 'revokeObjectURL', revokeObjectURL);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+      if (anchorClick) Object.defineProperty(HTMLAnchorElement.prototype, 'click', anchorClick);
+      else Reflect.deleteProperty(HTMLAnchorElement.prototype, 'click');
+    },
+  };
+}
+
+function deferFetch(rejectOnAbort = false) {
+  let started = false;
+  let signal: AbortSignal | undefined;
+  let resolveResponse: (response: Response) => void = () => {};
+  globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) => {
+    started = true;
+    signal = init?.signal || undefined;
+    return new Promise<Response>((resolve, reject) => {
+      resolveResponse = resolve;
+      if (rejectOnAbort) {
+        if (signal?.aborted) reject(new DOMException('The request was aborted', 'AbortError'));
+        else signal?.addEventListener('abort', () => reject(new DOMException('The request was aborted', 'AbortError')), { once: true });
+      }
+    });
+  }) as typeof fetch;
+  return {
+    get started() { return started; },
+    get signal() { return signal; },
+    resolve: (response: Response) => resolveResponse(response),
+  };
+}
 
 describe('Customer quotes, proposals and recurring estimates screen (A-49 / A-175 + A-35 + A-18)', () => {
   const realFetch = globalThis.fetch;
@@ -131,6 +178,79 @@ describe('Customer quotes, proposals and recurring estimates screen (A-49 / A-17
     // no draft for the months already gone by (CC-04)
     assert.match(document.body.textContent || '', /2026-11-01/);
     assert.match(document.body.textContent || '', /Draft quotes due now:\s*0/);
+  });
+
+  test('historical CSV exports even when today’s live signing endpoint rejects the expired estimate', async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls++;
+      return new Response(JSON.stringify({ message: 'This estimate has expired. Ask for a new one.' }), {
+        status: 409,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as typeof fetch;
+    const capture = captureCsvDownloads();
+    try {
+      render(<CustomerQuotesReportView />);
+      fireEvent.change(screen.getByLabelText('Assessment date'), { target: { value: '2026-10-15' } });
+      fireEvent.click(screen.getByRole('button', { name: /download csv/i }));
+      await waitFor(() => assert.ok(capture.blob, 'historical quote details still download'));
+      assert.equal(calls, 1, 'the report still attempts the live signing link once');
+      const rows = parseCsv(await capture.blob!.text());
+      assert.equal(rows[1][0], 'EST-101');
+      assert.equal(rows[1][8], 'open', 'the quote state is evaluated on the selected historical date');
+      assert.equal(rows[1][9], '', 'an unavailable live link is blank rather than aborting the CSV');
+      assert.equal(capture.clickCount, 1);
+    } finally {
+      capture.restore();
+    }
+  });
+
+  test('a refreshed auth session cannot download a pending CSV response from the previous session', async () => {
+    const pending = deferFetch(); // deliberately ignores abort; the response must still be scope-checked
+    const capture = captureCsvDownloads();
+    try {
+      render(<CustomerQuotesReportView />);
+      fireEvent.change(screen.getByLabelText('Assessment date'), { target: { value: '2026-10-15' } });
+      fireEvent.click(screen.getByRole('button', { name: /download csv/i }));
+      await waitFor(() => assert.equal(pending.started, true));
+      const buttonBeforeRefresh = screen.getByRole('button', { name: /preparing csv/i });
+      const initiatingUser = useAuthStore.getState().user!;
+      await act(async () => { useAuthStore.getState().setUser(initiatingUser); });
+      assert.equal(buttonBeforeRefresh.isConnected, true, 'the same user and workspace keep the report mounted');
+      assert.equal(pending.signal?.aborted, true, 'a new auth session cancels the pending request');
+      await act(async () => {
+        pending.resolve(new Response(JSON.stringify({ token: `es_${'f'.repeat(48)}` }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }));
+      });
+      await waitFor(() => assert.equal((screen.getByRole('button', { name: /download csv/i }) as HTMLButtonElement).disabled, false));
+      assert.equal(capture.clickCount, 0, 'a bearer link from the old session is never put in a downloaded file');
+      assert.equal(capture.blob, undefined);
+    } finally {
+      capture.restore();
+    }
+  });
+
+  test('a different user selecting the same workspace aborts a pending CSV when its component unmounts', async () => {
+    const pending = deferFetch(true);
+    const capture = captureCsvDownloads();
+    try {
+      render(<CustomerQuotesReportView />);
+      fireEvent.change(screen.getByLabelText('Assessment date'), { target: { value: '2026-10-15' } });
+      fireEvent.click(screen.getByRole('button', { name: /download csv/i }));
+      await waitFor(() => assert.equal(pending.started, true));
+      const initiatingUser = useAuthStore.getState().user!;
+      await act(async () => {
+        useAuthStore.setState({ user: { ...initiatingUser, uid: 'another-user' } });
+      });
+      assert.equal(useAuthStore.getState().currentWorkspaceId, 'component-workspace', 'the other user is in the same workspace');
+      assert.equal(pending.signal?.aborted, true, 'unmounting the initiating report aborts its request');
+      assert.equal(capture.clickCount, 0, 'no file is downloaded into the other user’s session');
+    } finally {
+      capture.restore();
+    }
   });
 
   test('customer portal page renders open quotes with their /e/<signToken> accept link', async () => {
