@@ -19,6 +19,12 @@ const RECEIVED_PO = new Set(['partially_received', 'received', 'billed', 'closed
 /** the order a received purchase order may still move in: more receipts, then the bill, then closing */
 const PO_STEP: Record<string, number> = { partially_received: 1, received: 2, billed: 3, closed: 4 };
 const PO_TERMS_KEYS = ['vendorId', 'currency', 'subtotalCents', 'taxCents', 'totalCents'] as const;
+// LN1: a loan's schedule is priced by these, and every entry it posts carries the account ids, currency and
+// reference; once an instalment has been recorded, changing them would re-price history the ledger already holds.
+const LOAN_TERMS_KEYS = [
+  'principalCents', 'annualRate', 'termMonths', 'startDate', 'firstPaymentDate',
+  'liabilityAccountId', 'interestAccountId', 'bankAccountId', 'currency', 'reference',
+] as const;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const empty = (v: unknown) => v == null || v === '' || v === 0 || (Array.isArray(v) && v.length === 0);
@@ -71,6 +77,20 @@ export function guardPlainRecordSave(collection: string, existing: Row | undefin
     const rate = merged.rate;
     if (rate !== undefined && (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0 || rate > 100)) {
       throw Object.assign(new HttpError('A tax rate must be a number from 0 to 100.', 400), { code: 'INVALID_INPUT', field: 'rate' });
+    }
+  } else if (collection === 'loans') {
+    // LN1: the instalment list belongs to `loan.payment`, which appends one entry per instalment and refuses a
+    // duplicate; a generic save must never rewrite, drop or pre-fill it.
+    const before = Array.isArray(existing?.payments) ? existing.payments : [];
+    const after = Array.isArray(merged.payments) ? merged.payments : [];
+    if (!same(before, after)) {
+      throw refused('A loan\'s payments change only through recording a payment.', 'payments');
+    }
+    // once an instalment exists the schedule is history: re-pricing it would disagree with what was posted
+    if (existing && before.length > 0) {
+      for (const k of LOAN_TERMS_KEYS) {
+        if (!same(existing[k], merged[k])) throw refused(`The loan's "${k}" cannot change once a payment has been recorded.`, k);
+      }
     }
   }
 }
