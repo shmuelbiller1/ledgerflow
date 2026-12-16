@@ -118,6 +118,16 @@ test('#841: the currency is a real ISO code and the tax rounding one of the thre
   assert.equal(workspaceSettingsInput.safeParse({ taxRounding: 'banker' }).success, false);
 });
 
+/** A row in the given path keeps the home currency: the JPY change is refused and the book stays USD. */
+async function homeCurrencyKept(path: string, fields: Record<string, unknown>): Promise<void> {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { currency: 'USD' });
+  db.seed(path, { id: path.split('/')[1], workspaceId, ...fields });
+  const refused = await run(workspaceSettingsInput.parse({ currency: 'JPY' }), db);
+  assert.equal((refused as unknown as { code?: string }).code, 'CONFLICT', path);
+  assert.equal(db.read(`workspaces/${workspaceId}`)?.currency, 'USD', path);
+}
+
 test('#841: a credit note, a payment, an asset, stock, a bank line, a recurring rule, a budget or an opening balance keeps the home currency', async () => {
   const cases: Array<[string, Record<string, unknown>]> = [
     ['creditNotes/c1', { amountCents: 100 }], ['payments/p1', { amountCents: 100 }], ['assets/a1', { costCents: 100_000 }],
@@ -126,14 +136,7 @@ test('#841: a credit note, a payment, an asset, stock, a bank line, a recurring 
     ['recurring/r1', { amountCents: 100_000, frequency: 'monthly' }], ['budgets/bu1', { amountCents: 50_000 }],
     ['stockMoves/sm1', { valueCents: 100 }],
   ];
-  for (const [path, fields] of cases) {
-    const db = new MemoryDb();
-    seedWorkspace(db, workspaceId, { currency: 'USD' });
-    db.seed(path, { id: path.split('/')[1], workspaceId, ...fields });
-    const refused = await run(workspaceSettingsInput.parse({ currency: 'JPY' }), db);
-    assert.equal((refused as unknown as { code?: string }).code, 'CONFLICT', path);
-    assert.equal(db.read(`workspaces/${workspaceId}`)?.currency, 'USD', path);
-  }
+  for (const [path, fields] of cases) await homeCurrencyKept(path, fields);
   // a chart of accounts with no opening balance is a new workspace: the wizard may still choose the currency
   const fresh = new MemoryDb();
   seedWorkspace(fresh, workspaceId, { currency: 'USD' });
@@ -148,14 +151,7 @@ test('FX2: an old asset table, an employee rate, a project budget or a document 
     ['projects/p1', { budgetLimitCents: 50_000 }],
     ['documents/d1', { amountCents: 100 }],
   ];
-  for (const [path, fields] of cases) {
-    const db = new MemoryDb();
-    seedWorkspace(db, workspaceId, { currency: 'USD' });
-    db.seed(path, { id: path.split('/')[1], workspaceId, ...fields });
-    const refused = await run(workspaceSettingsInput.parse({ currency: 'JPY' }), db);
-    assert.equal((refused as unknown as { code?: string }).code, 'CONFLICT', path);
-    assert.equal(db.read(`workspaces/${workspaceId}`)?.currency, 'USD', path);
-  }
+  for (const [path, fields] of cases) await homeCurrencyKept(path, fields);
 });
 
 test('#841: only the owner changes invoice approval; an accountant still changes the rest', async () => {

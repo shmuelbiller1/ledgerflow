@@ -15,6 +15,7 @@ import { setComponentWorkspace } from './helpers/componentFixtures';
 import { captureToasts, serverScenarios, stubServer } from './helpers/failureHarness';
 import { getSupabase } from '../lib/db/client';
 import type { ImportedTransaction } from '../hooks/transactionActions/shared';
+import type { Transaction } from '../types';
 
 afterEach(async () => { cleanup(); await getSupabase().auth.dispose(); });
 
@@ -29,12 +30,21 @@ function closedWorkspace(lockDate: string) {
   useAuthStore.setState({ workspaces: [{ ...ws, lockDate }] });
 }
 
-test('PREV-6: a row in a locked month is left out of the import and the success message says so', async () => {
-  closedWorkspace('2026-09-30');
-  useLedgerStore.setState({ accounts: [], transactions: [] });
+/** A closed workspace ready to import: the hook mounted, toasts captured, the server stubbed. */
+function startImport(
+  lockDate: string,
+  opts: { transactions?: Transaction[]; scenario?: Parameters<typeof stubServer>[0] } = {},
+) {
+  closedWorkspace(lockDate);
+  useLedgerStore.setState({ accounts: [], transactions: opts.transactions ?? [] });
   const toasts = captureToasts();
-  const server = stubServer(serverScenarios.ok(), bulkOnly);
+  const server = stubServer(opts.scenario ?? serverScenarios.ok(), bulkOnly);
   const { result } = renderHook(() => useTransactionActions());
+  return { toasts, server, result };
+}
+
+test('PREV-6: a row in a locked month is left out of the import and the success message says so', async () => {
+  const { toasts, server, result } = startImport('2026-09-30');
 
   let ok = false;
   await act(async () => { ok = await result.current.handleImportTransactions([
@@ -49,14 +59,9 @@ test('PREV-6: a row in a locked month is left out of the import and the success 
 });
 
 test('PREV-6: every row already in the book is counted once as already imported, not as imported', async () => {
-  closedWorkspace('2026-09-30');
-  useLedgerStore.setState({
-    accounts: [],
-    transactions: [{ id: 't-existing', bankTransactionId: 'TX-77', date: '2026-10-05', description: 'Rent', amountCents: -1000 } as never],
+  const { toasts, server, result } = startImport('2026-09-30', {
+    transactions: [{ id: 't-existing', bankTransactionId: 'TX-77', date: '2026-10-05', description: 'Rent', amountCents: -1000 } as unknown as Transaction],
   });
-  const toasts = captureToasts();
-  const server = stubServer(serverScenarios.ok(), bulkOnly);
-  const { result } = renderHook(() => useTransactionActions());
 
   await act(async () => { await result.current.handleImportTransactions([
     row('2026-10-05', 'Rent', { bankTransactionId: 'TX-77' }),
@@ -68,11 +73,9 @@ test('PREV-6: every row already in the book is counted once as already imported,
 });
 
 test('PREV-6: a row the server recognises as already imported is not counted as imported either', async () => {
-  closedWorkspace('2026-09-30');
-  useLedgerStore.setState({ accounts: [], transactions: [] });
-  const toasts = captureToasts();
-  stubServer(serverScenarios.ok({ status: 'success', skippedDuplicates: 1, transactions: [{ id: 'written' }] }), bulkOnly);
-  const { result } = renderHook(() => useTransactionActions());
+  const { toasts, result } = startImport('2026-09-30', {
+    scenario: serverScenarios.ok({ status: 'success', skippedDuplicates: 1, transactions: [{ id: 'written' }] }),
+  });
 
   await act(async () => { await result.current.handleImportTransactions([
     row('2026-10-05', 'Rent', { importIdentity: 'fp-rent-oct' }),
@@ -82,11 +85,7 @@ test('PREV-6: a row the server recognises as already imported is not counted as 
 });
 
 test('PREV-6: a file entirely inside the locked month imports nothing and says exactly that', async () => {
-  closedWorkspace('2026-10-31');
-  useLedgerStore.setState({ accounts: [], transactions: [] });
-  const toasts = captureToasts();
-  const server = stubServer(serverScenarios.ok(), bulkOnly);
-  const { result } = renderHook(() => useTransactionActions());
+  const { toasts, server, result } = startImport('2026-10-31');
 
   let ok = false;
   await act(async () => { ok = await result.current.handleImportTransactions([

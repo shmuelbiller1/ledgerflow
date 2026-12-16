@@ -177,42 +177,43 @@ describe('F-9 batch 4: unsaved-changes guards on inline & standalone modals', ()
     assert.equal(closed, 1);
   });
 
-  test('ApiHubKeys hosts Escape/close guard for dirty API key credential drafts', () => {
-    function Harness() {
-      const [showCreateModal, setShowCreateModal] = useState(false);
-      const [newKeyName, setNewKeyName] = useState('');
-      const [selectedScopes, setSelectedScopes] = useState<string[]>(['ledger:read']);
-      const [expiration, setExpiration] = useState<'never' | '1h' | '24h' | '30d' | '90d'>('never');
-      const [perMinute, setPerMinute] = useState(120);
-      const model = {
-        formId: 'api-test',
-        currentWorkspace: useAuthStore.getState().workspaces[0],
-        nowMs: Date.now(),
-        apiKey: null,
-        isRegenerating: false,
-        isCopied: false,
-        publicKeys: [],
-        newKeyName,
-        setNewKeyName,
-        selectedScopes,
-        setSelectedScopes,
-        expiration,
-        setExpiration,
-        perMinute,
-        setPerMinute,
-        showCreateModal,
-        setShowCreateModal,
-        generateNewKey: async () => {},
-        revokeKey: async () => {},
-        renameKey: async () => {},
-        copyKey: () => {},
-        keysError: null,
-        loadWorkspaceKeys: async () => {},
-      };
-      return <ApiHubKeys model={model as never} />;
-    }
+  /** The API-key credential form driven by a controllable model — both dialog tests share it. */
+  function ApiHubKeysHarness() {
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [newKeyName, setNewKeyName] = useState('');
+    const [selectedScopes, setSelectedScopes] = useState<string[]>(['ledger:read']);
+    const [expiration, setExpiration] = useState<'never' | '1h' | '24h' | '30d' | '90d'>('never');
+    const [perMinute, setPerMinute] = useState(120);
+    const model = {
+      formId: 'api-test',
+      currentWorkspace: useAuthStore.getState().workspaces[0],
+      nowMs: Date.now(),
+      apiKey: null,
+      isRegenerating: false,
+      isCopied: false,
+      publicKeys: [],
+      newKeyName,
+      setNewKeyName,
+      selectedScopes,
+      setSelectedScopes,
+      expiration,
+      setExpiration,
+      perMinute,
+      setPerMinute,
+      showCreateModal,
+      setShowCreateModal,
+      generateNewKey: async () => {},
+      revokeKey: async () => {},
+      renameKey: async () => {},
+      copyKey: () => {},
+      keysError: null,
+      loadWorkspaceKeys: async () => {},
+    };
+    return <ApiHubKeys model={model as never} />;
+  }
 
-    render(<Harness />);
+  test('ApiHubKeys hosts Escape/close guard for dirty API key credential drafts', () => {
+    render(<ApiHubKeysHarness />);
     fireEvent.click(screen.getByRole('button', { name: /generate new key/i }));
     const nameInput = screen.getByPlaceholderText(/acme production integration/i);
     fireEvent.change(nameInput, { target: { value: 'Warehouse ERP Token' } });
@@ -228,41 +229,7 @@ describe('F-9 batch 4: unsaved-changes guards on inline & standalone modals', ()
   });
 
   test('AI-2 #2 (OPEN-1357): a discarded credential form starts over — name, scopes, expiry and rate limit reset', () => {
-    function Harness() {
-      const [showCreateModal, setShowCreateModal] = useState(false);
-      const [newKeyName, setNewKeyName] = useState('');
-      const [selectedScopes, setSelectedScopes] = useState<string[]>(['ledger:read']);
-      const [expiration, setExpiration] = useState<'never' | '1h' | '24h' | '30d' | '90d'>('never');
-      const [perMinute, setPerMinute] = useState(120);
-      const model = {
-        formId: 'api-test',
-        currentWorkspace: useAuthStore.getState().workspaces[0],
-        nowMs: Date.now(),
-        apiKey: null,
-        isRegenerating: false,
-        isCopied: false,
-        publicKeys: [],
-        newKeyName,
-        setNewKeyName,
-        selectedScopes,
-        setSelectedScopes,
-        expiration,
-        setExpiration,
-        perMinute,
-        setPerMinute,
-        showCreateModal,
-        setShowCreateModal,
-        generateNewKey: async () => {},
-        revokeKey: async () => {},
-        renameKey: async () => {},
-        copyKey: () => {},
-        keysError: null,
-        loadWorkspaceKeys: async () => {},
-      };
-      return <ApiHubKeys model={model as never} />;
-    }
-
-    render(<Harness />);
+    render(<ApiHubKeysHarness />);
     const open = () => fireEvent.click(screen.getByRole('button', { name: /generate new key/i }));
     const nameInput = () => screen.getByPlaceholderText(/acme production integration/i) as HTMLInputElement;
     const checkedScopes = () => screen.getAllByRole('checkbox').filter(c => (c as HTMLInputElement).checked).length;
