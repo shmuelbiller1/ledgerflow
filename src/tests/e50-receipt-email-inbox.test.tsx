@@ -135,7 +135,7 @@ describe('E-50: parseReceiptEmail & buildEmailStagedDraftBill (EN/HE, USD, ILS, 
       email: 'billing@cloudhost.example',
     } as Vendor];
 
-    const parsed = parseReceiptEmail(rawEml, { vendors, defaultCurrency: 'USD' });
+    const parsed = parseReceiptEmail(rawEml, { vendors, defaultCurrency: 'USD', timezone: 'UTC' });
     assert.equal(parsed.fromName, 'CloudHost Inc');
     assert.equal(parsed.fromEmail, 'billing@cloudhost.example');
     assert.equal(parsed.sentDate, '2026-11-12');
@@ -570,6 +570,6 @@ it('E-50 email header date is interpreted on the workspace calendar, not host UT
     'Subject: Receipt',
     'Content-Type: text/plain; charset=utf-8', '', 'Thank you',
   ].join('\r\n');
-  assert.equal(parseReceiptEmail(eml, { defaultCurrency: 'USD' }).sentDate, '2026-11-17');
+  assert.equal(parseReceiptEmail(eml, { defaultCurrency: 'USD', timezone: 'UTC' }).sentDate, '2026-11-17');
   assert.equal(parseReceiptEmail(eml, { defaultCurrency: 'USD', timezone: 'America/Los_Angeles' }).sentDate, '2026-11-16');
 });

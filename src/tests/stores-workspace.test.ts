@@ -19,14 +19,14 @@ const bank = makeChartAccount({ id: 'bank', type: 'asset', category: 'Bank' });
 const sales = makeChartAccount({ id: 'sales', type: 'income', category: 'Revenue', code: '4000' });
 const rent = makeChartAccount({ id: 'rent', type: 'expense', category: 'Rent', code: '6000' });
 const entries = [
-  makeTransaction({ id: 's', projectId: 'p1', lines: [{ accountId: 'bank', amountCents: 50000 }, { accountId: 'sales', amountCents: -50000, category: 'Consulting' }] }),
+  makeTransaction({ id: 's', currency: 'USD', projectId: 'p1', lines: [{ accountId: 'bank', amountCents: 50000 }, { accountId: 'sales', amountCents: -50000, category: 'Consulting' }] }),
   makeTransaction({ id: 'r', currency: 'EUR', exchangeRate: 1.2, lines: [{ accountId: 'rent', amountCents: 10000 }, { accountId: 'bank', amountCents: -10000 }] }),
-  makeTransaction({ id: 'd', status: 'draft', lines: [{ accountId: 'bank', amountCents: 99900 }, { accountId: 'sales', amountCents: -99900 }] }),
+  makeTransaction({ id: 'd', currency: 'USD', status: 'draft', lines: [{ accountId: 'bank', amountCents: 99900 }, { accountId: 'sales', amountCents: -99900 }] }),
 ];
 
 describe('ledger totals (summarizeLedger)', () => {
   test('income, expenses, per project and per category, posted entries only, in the base currency', () => {
-    const summary = summarizeLedger(entries, [bank, sales, rent]);
+    const summary = summarizeLedger(entries, [bank, sales, rent], 'USD');
     assert.equal(summary.totalIncome, 50000);
     assert.equal(summary.totalExpense, 12000); // €100 at 1.2
     assert.equal(summary.totalBalance, 38000);
@@ -36,6 +36,7 @@ describe('ledger totals (summarizeLedger)', () => {
 
   test('entries loaded before the accounts get their totals once the accounts arrive', () => {
     useLedgerStore.getState().resetStore();
+    useLedgerStore.getState().setBaseCurrency('USD');
     useLedgerStore.getState().setTransactions(entries);
     assert.equal(useLedgerStore.getState().runningBalances.totalIncome, 0); // nothing is income yet
     useLedgerStore.getState().setAccounts([bank, sales, rent]);
