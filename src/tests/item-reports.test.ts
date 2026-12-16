@@ -188,3 +188,132 @@ describe('Inventory Valuation (J-09)', () => {
     assert.equal(report.negativeStockItems, 1);
   });
 });
+
+describe('OPEN-071: computeSalesByItem subtracts issued credit notes and returned COGS (USD & JPY)', () => {
+  test('subtracts returned goods, proportional price credits, tax-inclusive credits, and standalone credits; ignores drafts/voids', () => {
+    const usdInvoices: Invoice[] = [
+      makeInvoice({
+        id: 'inv-1', date: '2026-03-01', status: 'sent', currency: 'USD',
+        items: [
+          line({ id: 'l1', itemId: 'item-w', quantity: 2, rateCents: 1000, amountCents: 2000 }),
+          line({ id: 'l2', itemId: 'item-g', quantity: 1, rateCents: 1000, amountCents: 1000 }),
+        ],
+      }),
+    ];
+    const txs: Transaction[] = [
+      makeTransaction({
+        id: 'cogs-1', date: '2026-03-01',
+        metadata: { type: 'invoice-cogs-auto', cogsForInvoiceId: 'inv-1', cogsForLineId: 'l1' },
+        lines: [{ accountId: 'cogs', amountCents: 800 }, { accountId: 'inv', amountCents: -800 }],
+      }),
+      makeTransaction({
+        id: 'cogs-2', date: '2026-03-01',
+        metadata: { type: 'invoice-cogs-auto', cogsForInvoiceId: 'inv-1', cogsForLineId: 'l2' },
+        lines: [{ accountId: 'cogs', amountCents: 500 }, { accountId: 'inv', amountCents: -500 }],
+      }),
+      // Returned goods COGS reversal for cn-ret / l1 (DR Inventory 400, CR COGS 400)
+      makeTransaction({
+        id: 'ret-1', date: '2026-03-10',
+        metadata: { type: 'credit-return-auto', creditNoteId: 'cn-ret', invoiceId: 'inv-1', returnForLineId: 'l1' },
+        lines: [{ accountId: 'inv', amountCents: 400 }, { accountId: 'cogs', amountCents: -400 }],
+      }),
+    ];
+    const creditNotes = [
+      // Returned 1 Widget: net 1000 (taxVersion 2, 1000 + 100 tax = 1100 gross)
+      { id: 'cn-ret', uid: 'u', workspaceId: 'w', customerId: 'c1', invoiceId: 'inv-1', amountCents: 1100, taxAmountCents: 100, taxVersion: 2, remainingCents: 1100, date: '2026-03-10', status: 'open' as const, currency: 'USD', createdAt: '2026-03-10', returnedGoods: [{ invoiceLineId: 'l1', itemId: 'item-w', quantity: 1 }] },
+      // Price concession on inv-1: 300 net split 2:1 -> -200 Widget, -100 Gadget
+      { id: 'cn-price', uid: 'u', workspaceId: 'w', customerId: 'c1', invoiceId: 'inv-1', amountCents: 300, taxVersion: 2, taxAmountCents: 0, remainingCents: 0, date: '2026-03-12', status: 'applied' as const, currency: 'USD', createdAt: '2026-03-12' },
+      // Standalone credit note: -500 under NO_ITEM_KEY
+      { id: 'cn-free', uid: 'u', workspaceId: 'w', customerId: 'c1', amountCents: 500, remainingCents: 500, date: '2026-03-15', status: 'partially_applied' as const, currency: 'USD', createdAt: '2026-03-15' },
+      // Ignored: draft & void
+      { id: 'cn-draft', uid: 'u', workspaceId: 'w', customerId: 'c1', amountCents: 9999, remainingCents: 9999, date: '2026-03-15', status: 'draft' as const, currency: 'USD', createdAt: '2026-03-15' },
+      { id: 'cn-void', uid: 'u', workspaceId: 'w', customerId: 'c1', amountCents: 9999, remainingCents: 0, date: '2026-03-15', status: 'void' as const, currency: 'USD', createdAt: '2026-03-15' },
+    ];
+    const report = computeSalesByItem({ invoices: usdInvoices, creditNotes, items, transactions: txs, accounts, baseCurrency: 'USD', startDate: '2026-03-01', endDate: '2026-03-31' });
+    const byKey = new Map(report.rows.map(r => [r.key, r]));
+    assert.deepEqual([byKey.get('item-g')!.quantity, byKey.get('item-g')!.salesCents, byKey.get('item-g')!.costCents, byKey.get('item-g')!.marginCents], [1, 900, 500, 400]);
+    assert.deepEqual([byKey.get('item-w')!.quantity, byKey.get('item-w')!.salesCents, byKey.get('item-w')!.costCents, byKey.get('item-w')!.marginCents], [1, 800, 400, 400]);
+    assert.deepEqual([byKey.get(NO_ITEM_KEY)!.quantity, byKey.get(NO_ITEM_KEY)!.salesCents], [0, -500]);
+    assert.deepEqual([report.totals.quantity, report.totals.salesCents, report.totals.costCents, report.totals.marginCents], [2, 1200, 900, 300]);
+  });
+
+  test('converts foreign JPY credit note (0 decimals) to USD books accurately', () => {
+    const report = computeSalesByItem({
+      invoices: [makeInvoice({ id: 'inv-usd', date: '2026-03-01', status: 'sent', currency: 'USD', items: [line({ id: 'l1', itemId: 'item-w', quantity: 1, rateCents: 2000, amountCents: 2000 })] })],
+      creditNotes: [{ id: 'cn-jpy', uid: 'u', workspaceId: 'w', customerId: 'c1', invoiceId: 'inv-usd', amountCents: 1100, taxAmountCents: 100, taxVersion: 2, remainingCents: 1100, date: '2026-03-05', status: 'open', currency: 'JPY', exchangeRate: 0.007, createdAt: '2026-03-05' }],
+      items, transactions: [], accounts, baseCurrency: 'USD', startDate: '2026-03-01', endDate: '2026-03-31',
+    });
+    // Net 1000 JPY * 0.007 USD/JPY = $7.00 = 700 cents; 2000 - 700 = 1300 cents
+    assert.equal(report.totals.salesCents, 1300);
+  });
+
+  test('subtracts aggregated returned COGS only once when a credit note repeats the same invoice line', () => {
+    const inv = makeInvoice({
+      id: 'inv-dup', date: '2026-03-01', status: 'sent', currency: 'USD',
+      items: [line({ id: 'l1', itemId: 'item-w', quantity: 2, rateCents: 1000, amountCents: 2000 })],
+    });
+    const txs: Transaction[] = [
+      makeTransaction({
+        id: 'cogs-dup', date: '2026-03-01',
+        metadata: { type: 'invoice-cogs-auto', cogsForInvoiceId: 'inv-dup', cogsForLineId: 'l1' },
+        lines: [{ accountId: 'cogs', amountCents: 800 }, { accountId: 'inv', amountCents: -800 }],
+      }),
+      makeTransaction({
+        id: 'ret-dup-1', date: '2026-03-10',
+        metadata: { type: 'credit-return-auto', creditNoteId: 'cn-dup', invoiceId: 'inv-dup', returnForLineId: 'l1' },
+        lines: [{ accountId: 'inv', amountCents: 400 }, { accountId: 'cogs', amountCents: -400 }],
+      }),
+      makeTransaction({
+        id: 'ret-dup-2', date: '2026-03-10',
+        metadata: { type: 'credit-return-auto', creditNoteId: 'cn-dup', invoiceId: 'inv-dup', returnForLineId: 'l1' },
+        lines: [{ accountId: 'inv', amountCents: 400 }, { accountId: 'cogs', amountCents: -400 }],
+      }),
+    ];
+    const cn = {
+      id: 'cn-dup', uid: 'u', workspaceId: 'w', customerId: 'c1', invoiceId: 'inv-dup',
+      amountCents: 2000, taxAmountCents: 0, taxVersion: 2, remainingCents: 2000,
+      date: '2026-03-10', status: 'open' as const, currency: 'USD', createdAt: '2026-03-10',
+      returnedGoods: [
+        { invoiceLineId: 'l1', itemId: 'item-w', quantity: 1 },
+        { invoiceLineId: 'l1', itemId: 'item-w', quantity: 1 },
+      ],
+    };
+    const report = computeSalesByItem({ invoices: [inv], creditNotes: [cn], items, transactions: txs, accounts, baseCurrency: 'USD', startDate: '2026-03-01', endDate: '2026-03-31' });
+    const widget = report.rows.find(r => r.key === 'item-w')!;
+    assert.deepEqual([widget.quantity, widget.salesCents, widget.costCents, widget.marginCents], [0, 0, 0, 0]);
+  });
+
+  test('includes live repost-cogs-adjust corrections for returned COGS and ignores reversed ones', () => {
+    const txs: Transaction[] = [
+      makeTransaction({
+        id: 'ret-orig', date: '2026-03-10',
+        metadata: { type: 'credit-return-auto', creditNoteId: 'cn-ret-corr', invoiceId: 'inv-feb', returnForLineId: 'l1' },
+        lines: [{ accountId: 'inv', amountCents: 400 }, { accountId: 'cogs', amountCents: -400 }],
+      }),
+      makeTransaction({
+        id: 'repost-live', date: '2026-03-12',
+        metadata: { type: 'repost-cogs-adjust', correctsTxId: 'ret-orig', correctsKind: 'return', creditNoteId: 'cn-ret-corr' },
+        lines: [{ accountId: 'inv', amountCents: 100 }, { accountId: 'cogs', amountCents: -100 }],
+      }),
+      makeTransaction({
+        id: 'repost-rev-target', date: '2026-03-13',
+        metadata: { type: 'repost-cogs-adjust', correctsTxId: 'ret-orig', correctsKind: 'return', creditNoteId: 'cn-ret-corr' },
+        lines: [{ accountId: 'inv', amountCents: 250 }, { accountId: 'cogs', amountCents: -250 }],
+      }),
+      makeTransaction({
+        id: 'repost-rev', date: '2026-03-14',
+        metadata: { reversesTxId: 'repost-rev-target' },
+        lines: [{ accountId: 'inv', amountCents: -250 }, { accountId: 'cogs', amountCents: 250 }],
+      }),
+    ];
+    const cn = {
+      id: 'cn-ret-corr', uid: 'u', workspaceId: 'w', customerId: 'c1', invoiceId: 'inv-feb',
+      amountCents: 1000, taxAmountCents: 0, taxVersion: 2, remainingCents: 1000,
+      date: '2026-03-10', status: 'open' as const, currency: 'USD', createdAt: '2026-03-10',
+      returnedGoods: [{ invoiceLineId: 'l1', itemId: 'item-w', quantity: 1 }],
+    };
+    const report = computeSalesByItem({ invoices: [], creditNotes: [cn], items, transactions: txs, accounts, baseCurrency: 'USD', startDate: '2026-03-01', endDate: '2026-03-31' });
+    const widget = report.rows.find(r => r.key === 'item-w')!;
+    assert.deepEqual([widget.quantity, widget.salesCents, widget.costCents, widget.marginCents], [-1, -1000, -500, -500]);
+  });
+});

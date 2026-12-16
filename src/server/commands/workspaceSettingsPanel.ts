@@ -77,10 +77,14 @@ const NESTED_MAPS = new Set(['reportNotes']);
  * The collections that make a currency change a migration rather than a setting: every one of them stores
  * amounts in the home currency's minor units (#841: credit notes, payments, assets, stock, pay runs, loans and
  * bank lines were missing, so a USD book with only those could still become JPY and read $1,000.00 as ¥100,000).
+ * FX2: `fixedAssets` (the legacy asset table alongside `assets`), `employees` (salary and hourly rates),
+ * `projects` (budget limits) and the shared `documents` rows (amounts, time rates and other stored figures)
+ * were missing too, so a book with only those could still change currency and misread every amount.
  */
 const BOOKS = [
   'transactions', 'invoices', 'bills', 'journalEntries', 'creditNotes', 'vendorCredits', 'payments', 'estimates',
-  'purchaseOrders', 'assets', 'inventory', 'stockMoves', 'payRuns', 'loans', 'bankLines',
+  'purchaseOrders', 'assets', 'fixedAssets', 'inventory', 'stockMoves', 'payRuns', 'employees', 'loans', 'bankLines',
+  'projects', 'documents',
   // a recurring rule posts its stored amount on its next run, and a budget is read in the home currency (Gitar, #862)
   'recurring', 'budgets',
 ] as const;

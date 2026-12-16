@@ -46,7 +46,18 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
    perMinute !== openedSnapshot.perMinute ||
    serializeScopes(selectedScopes) !== openedSnapshot.scopesKey
  );
- const closeCreateModal = useGuardedClose(createKeyDirty, 'API key', () => setShowCreateModal(false), showCreateModal);
+ // AI-2 #2: every start of the dialog begins from these defaults, so a discarded (or just created) key's
+ // name, scopes, expiry and rate limit are never kept for the next one.
+ const resetCreateFields = () => {
+   setNewKeyName(`Integration Key (${getLocalDateISO()})`);
+   setSelectedScopes(AVAILABLE_SCOPES.map(s => s.id));
+   setExpiration('never');
+   setPerMinute(120);
+ };
+ const closeCreateModal = useGuardedClose(createKeyDirty, 'API key', () => {
+   setShowCreateModal(false);
+   resetCreateFields();
+ }, showCreateModal);
  const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(closeCreateModal, showCreateModal);
  // I-23: the names already given to keys, for a new name in the same style
  const keyNames = suggestionsFrom(publicKeys, k => k.name);
@@ -66,9 +77,7 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
               </div>
               <button
                  onClick={() => {
-                   setNewKeyName(`Integration Key (${getLocalDateISO()})`);
-                   setSelectedScopes(AVAILABLE_SCOPES.map(s => s.id));
-                   setExpiration('never');
+                   resetCreateFields();
                    setShowCreateModal(true);
                  }}
                  className="px-5 py-2.5 bg-slate-950 text-white font-bold rounded-xl text-sm hover:bg-slate-800 transition-all flex items-center gap-2 self-start sm:self-auto shrink-0 shadow-sm hover:scale-[1.01]"

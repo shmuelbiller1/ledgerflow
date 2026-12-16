@@ -5,7 +5,7 @@ import { monthsBetween } from '../../lib/spreadWaterfall';
 import express from 'express';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import { getDb, type Firestore } from '../db/firestore';
-import { reportReadScope } from '../reports/readScope';
+import { isWorkspaceNotFoundError, reportReadScope } from '../reports/readScope';
 import { activityOver, balancesAsOf, freshSnapshot, customerGrossProfitOver, itemGroupMarginOver, purchaseTrendsOver, registrationThresholdOver, spreadWaterfallOver, chartExplorationOver, customerLifetimeValueOver, ALL_HISTORY_FROM, generalLedgerOver, entryQueryOver, entryYearsOf, referencesOver, salesTrendsOver, expenseByCategoryOver, incomeBySourceOver, monthlyAveragesOver, profitabilityOver, tagReportOver, salesByItemOver, topLinesOver } from '../services/balanceService';
 import { ENTRY_QUERY_TEXT_MAX } from '../../lib/entryQuery';
 import { assetRegisterAsOf, depreciationLedgerOver } from '../services/assetRegisterService';
@@ -40,7 +40,7 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
       await authorize(workspaceId, requestUser(req));
       return true;
     } catch (err) {
-      if (/not found/i.test(errorMessage(err))) res.status(404).json({ status: 'error', message: 'Workspace not found' });
+      if (isWorkspaceNotFoundError(errorMessage(err))) res.status(404).json({ status: 'error', message: 'Workspace not found' });
       else res.status(403).json({ status: 'error', message: 'Forbidden' });
       return false;
     }

@@ -116,7 +116,7 @@ export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Re
     return {
       title: `Merge the ${input.side} ${String(dup?.name || input.mergeId)} into ${String(keep?.name || input.keepId)}`,
       lines: [
-        ...(different ? [`Warning: these share no name, email or tax number, so they look like two different companies.${input.confirmSameBusiness ? ' The person confirmed they are the same business.' : ' The merge will be refused unless the person confirms they are the same business.'}`] : []),
+        ...(different ? [`Warning: these share no name, email or tax number, so they look like two different companies.${input.confirmSameBusiness ? ' confirmSameBusiness is set — verify they are the same business before accepting.' : ' The merge will be refused unless the person confirms they are the same business.'}`] : []),
         'Invoices, bills, payments and the balance move to the one that is kept', 'The other is removed; this cannot be undone',
       ],
     };

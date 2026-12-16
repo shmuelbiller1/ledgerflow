@@ -48,7 +48,7 @@ describe('L-123 step 4k: gross margin by item group (no database)', () => {
     const own = input(ws, true);
     useLedgerStore.setState({ customers: clients(ws), invoices: own.invoices, inventory: own.items, transactions: own.transactions,
       accounts: own.accounts, truncatedCollections: { invoices: true } } as never);
-    markComponentCollectionsLoaded('customers', 'invoices', 'inventory', 'transactions', 'accounts');
+    markComponentCollectionsLoaded('customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts');
     const asked: string[] = [];
     globalThis.fetch = (async (u: RequestInfo | URL) => {
       asked.push(String(u));
@@ -70,7 +70,7 @@ describe('L-123 step 4k: gross margin by item group (no database)', () => {
       setComponentWorkspace('owner');
       const own = input(ws, true);
       useLedgerStore.setState({ customers: clients(ws), invoices: own.invoices, inventory: own.items, transactions: own.transactions, accounts: own.accounts } as never);
-      markComponentCollectionsLoaded('customers', 'invoices', 'inventory', 'transactions', 'accounts');
+      markComponentCollectionsLoaded('customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts');
       setUp();
       let asked = 0;
       globalThis.fetch = (async () => { asked += 1; return Response.json({ status: 'success', ...grossMarginByItemGroup(input(ws)) }); }) as typeof fetch;

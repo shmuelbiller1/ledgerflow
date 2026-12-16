@@ -154,7 +154,8 @@ export default function InboxView() {
     const label = labelOverride[t.id] ? resolveLabel(labelOverride[t.id]) : undefined;
     inBackground((async () => {
       try {
-        const saved = await fileEach([{ id: t.id, accountId, ...(label ? { label } : {}) }], 'Accepted');
+        // MA12: the guess is the suggestion — fileEach stamps it (and any change from it)
+        const saved = await fileEach([{ id: t.id, accountId, ...(label ? { label } : {}), suggestedAccountId: t.reason.accountId }], 'Accepted');
         if (saved && alwaysFor.has(t.id)) await makeRuleFor(t, accountId, label);
       } finally { accepting.current.delete(t.id); }
     })());
@@ -162,12 +163,15 @@ export default function InboxView() {
   const lowConfidence = pendingTransactions.filter(t => t.reason.kind === 'none');
 
   /** EU-C1: file each entry to its own suggested account (a rule's, history's or the guess on the line). */
-  const fileEach = async (items: Array<{ id: string; accountId?: string; label?: { axis: string; value: string } }>, what: string): Promise<boolean> => {
+  const fileEach = async (items: Array<{ id: string; accountId?: string; label?: { axis: string; value: string }; suggestedAccountId?: string }>, what: string): Promise<boolean> => {
     if (!currentWorkspaceId) return false;
     const workspaceAtSend = currentWorkspaceId;
     // AUP-21: each update names the version it was made from, so the server refuses (409) instead of
     // overwriting an entry somebody changed since this list was loaded
-    const updates: Array<{ id: string; expectedUpdatedAt?: unknown; data: { lines: Transaction['lines']; status: 'completed'; isReviewed: boolean } }> = [];
+    const updates: Array<{ id: string; expectedUpdatedAt?: unknown; data: Record<string, unknown> }> = [];
+    // MA12: the local mirror of each save — nested metadata as the server stores it, so calibration
+    // sees the stamps right after filing without a reload
+    const patches = new Map<string, Partial<Transaction>>();
     for (const item of items) {
       const tx = transactions.find(t => t.id === item.id);
       const account = accounts.find(a => a.id === item.accountId && !a.isArchived);
@@ -182,7 +186,26 @@ export default function InboxView() {
         ? filed.map(l => ({ ...l, ...buildTransactionLineDimensionPatch(l, item.label!.axis, labelValue, dimensionNodes, workspaceProjects) }))
         : filed;
       const version = (tx as Transaction & { updatedAt?: unknown }).updatedAt;
-      if (lines) updates.push({ id: tx.id, ...(version ? { expectedUpdatedAt: version } : {}), data: { lines, status: 'completed', isReviewed: true } });
+      if (lines) {
+        const data: Partial<Transaction> & { isReviewed: boolean } = { lines, status: 'completed', isReviewed: true };
+        // MA12: the trust stamps — what was suggested when this entry is filed from a suggestion,
+        // and whether the person changed the account away from it (the practice metrics read these).
+        // The wire carries only those two dotted keys: `batchProblem` allows exactly them, so an
+        // existing key like `metadata.entryClass` must never travel as `metadata.entryClass` (P1).
+        const wire: Record<string, unknown> = { lines, status: 'completed', isReviewed: true };
+        if (item.suggestedAccountId) {
+          const editedByHuman = item.accountId !== item.suggestedAccountId;
+          data.metadata = {
+            ...(tx.metadata || {}),
+            suggestedAccountId: item.suggestedAccountId,
+            ...(editedByHuman ? { editedByHuman: true } : {}),
+          };
+          wire['metadata.suggestedAccountId'] = item.suggestedAccountId;
+          if (editedByHuman) wire['metadata.editedByHuman'] = true;
+        }
+        updates.push({ id: tx.id, ...(version ? { expectedUpdatedAt: version } : {}), data: wire });
+        patches.set(tx.id, data);
+      }
     }
     if (!updates.length) { toast.error('Nothing to accept: the suggested accounts are missing or archived.'); return false; }
     try {
@@ -204,9 +227,8 @@ export default function InboxView() {
     }
     // the answer belongs to the books it was sent for: after a workspace switch it patches nothing here
     if (useAuthStore.getState().currentWorkspaceId !== workspaceAtSend) return true;
-    const patchMap = new Map(updates.map(u => [u.id, u.data]));
     useLedgerStore.getState().setTransactions(
-      useLedgerStore.getState().transactions.map(t => (patchMap.has(t.id) ? { ...t, ...patchMap.get(t.id)! } : t)),
+      useLedgerStore.getState().transactions.map(t => (patches.has(t.id) ? { ...t, ...patches.get(t.id)! } : t)),
     );
     toast.success(`${what}: ${updates.length} ${updates.length === 1 ? 'entry' : 'entries'}`);
     return true;
@@ -225,16 +247,16 @@ export default function InboxView() {
 
   const handleCalibratedAutoPost = async () => {
     if (calibratedReady.length === 0) return;
-    await fileEach(calibratedReady.map(item => ({ id: item.id, accountId: item.calibration.suggestedAccountId || undefined })), 'Auto-posted calibrated');
+    await fileEach(calibratedReady.map(item => ({ id: item.id, accountId: item.calibration.suggestedAccountId || undefined, suggestedAccountId: item.calibration.suggestedAccountId || undefined })), 'Auto-posted calibrated');
   };
 
   const handleAutoFile = () => {
-    inBackground(fileEach(highConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}) })), 'Accepted with a rule or history'));
+    inBackground(fileEach(highConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}), suggestedAccountId: t.reason.accountId })), 'Accepted with a rule or history'));
   };
 
   const handleBatchConfirm = () => {
     // EU-C1: each guess keeps its own account (this used to file the whole group to a "Software / SaaS" account)
-    inBackground(fileEach(mediumConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}) })), 'Guesses accepted'));
+    inBackground(fileEach(mediumConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}), suggestedAccountId: t.reason.accountId })), 'Guesses accepted'));
   };
 
   const handleResolveLow = (id: string, category: string) => {
