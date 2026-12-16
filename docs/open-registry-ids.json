@@ -3138,5 +3138,6 @@
   "ai-queue:docs/coordination/AI-4.md:SEC-2i": "OPEN-3137",
   "docs/coordination/AI-4.md:DC2 expression precision author repair: existing exact evaluator scales before its only currency-digit round; fixes lost KWD fils/JPY double rounding, defaults preserve cents-only callers. Numeric+actualPG cash pinned9FA": "OPEN-3138",
   "ai-queue:docs/coordination/AI-4.md:CUR-1b#2": "OPEN-3139",
-  "docs/coordination/AI-6.md:#1298-1 `LinkedRecordPage.tsx:28-29`: drop \"Recorded remaining\" for credit notes and vendor credits, or reword the notice at line 69 that says derived balances are not shown. Code complete and on main (#1314 `e69a2480` r": "OPEN-3140"
+  "docs/coordination/AI-6.md:#1298-1 `LinkedRecordPage.tsx:28-29`: drop \"Recorded remaining\" for credit notes and vendor credits, or reword the notice at line 69 that says derived balances are not shown. Code complete and on main (#1314 `e69a2480` r": "OPEN-3140",
+  "GitHub #1067:Preserve the full jurisdiction breakdown/source on approved invoice/ledger lines; fix the current custom-rate path that collapses provider components into a generic \"Tax\" component and avoid matching a tax code to the wr": "OPEN-3141"
 }
