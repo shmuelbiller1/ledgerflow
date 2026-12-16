@@ -689,6 +689,25 @@ describe('Review Regression Guards — Accounting, Currency & Cutoff Edge Cases'
     assert.equal(pack.summary.openReceivablesCents, 10000, 'both settlements happened after the October cutoff');
   });
 
+  test('historical aging retains dated reversals and does not count deposit allocations twice', () => {
+    const invoice = { id: 'rev-inv', uid: 'u', workspaceId: 'ws', customerId: 'c1', number: 'INV-R', date: '2026-10-10', amountCents: 10000, amountPaidCents: 0, status: 'sent' } as Invoice;
+    const reversalAllocations = [
+      { documentId: 'rev-inv', documentType: 'invoice' as const, date: '2026-10-20', amountCents: 4000, kind: 'credit', sourceType: 'creditNote', sourceId: 'cn-1', reversedBy: 'reversal-1' },
+      { documentId: 'rev-inv', documentType: 'invoice' as const, date: '2026-11-05', amountCents: -4000, kind: 'reversal', sourceType: 'creditNote', sourceId: 'cn-1' },
+    ];
+    const base = { workspace: { id: 'ws', name: 'Test Co', currency: 'USD' }, generatedAt: '2026-11-11T12:00:00', accounts: [], transactions: [], bills: [], auditLogs: [], invoices: [invoice], settlementAllocations: reversalAllocations };
+    const october = buildLenderReadyPackage({ ...base, period: { from: '2026-10-01', to: '2026-10-31' } });
+    const november = buildLenderReadyPackage({ ...base, period: { from: '2026-11-01', to: '2026-11-30' } });
+    assert.equal(october.summary.openReceivablesCents, 6000, 'the original settlement is effective until its November reversal');
+    assert.equal(november.summary.openReceivablesCents, 10000, 'the reversal restores the full receivable');
+
+    const deposit = { ...invoice, id: 'deposit-inv', amountCents: 10000, depositCents: 2000 } as Invoice;
+    const depositPack = buildLenderReadyPackage({ ...base, period: { from: '2026-10-01', to: '2026-10-31' }, invoices: [deposit], settlementAllocations: [
+      { documentId: 'deposit-inv', documentType: 'invoice', date: '2026-10-10', amountCents: 2000, kind: 'deposit', sourceType: 'document', sourceId: 'deposit-inv' },
+    ] });
+    assert.equal(depositPack.summary.openReceivablesCents, 8000, 'deposit is already deducted from the invoice obligation');
+  });
+
   test('buildLenderReadyPackage writes book-currency figures in the workspace minor units and converts open AR to home', () => {
     const accounts = [
       { id: 'ar', uid: 'u', workspaceId: 'ws', code: '1100', name: 'Accounts Receivable', type: 'asset', balanceCents: 0 },

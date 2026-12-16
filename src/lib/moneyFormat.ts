@@ -170,13 +170,20 @@ function localeWritesDecimalComma(localeOverride?: string): boolean {
  */
 export function normalizeAmountSeparators(text: string, opts: { complete?: boolean; locale?: string; currency?: string } = {}): string {
   const digits = currencyDigits(opts.currency);
+  // A zero-decimal currency cannot have a decimal-comma fraction.
+  if (digits === 0) return text;
   const m = text.match(new RegExp(`^([^\\d,.]*)(\\d{1,3}(?:\\.\\d{3})+|\\d{1,3}(?:[ ']\\d{3})+|\\d+),(\\d{1,${digits}})([^\\d,.]*)$`));
   if (!m) return text;
+  const commaDecimal = localeWritesDecimalComma(opts.locale);
+  // Three trailing digits after a comma are grouping in decimal-point locales, even for pasted text.
+  if (m[3].length === 3 && !commaDecimal) return text;
+  // Completed localized input must carry the currency's full minor-unit precision.
+  if (opts.complete && commaDecimal && m[3].length !== digits) return text;
   if (opts.complete && /^\d{1,3}$/.test(m[2]) && !localeWritesDecimalComma(opts.locale)) return text;
   return `${m[1]}${m[2].replace(/\./g, '')}.${m[3]}${m[4]}`;
 }
 
-export function isAmountText(val: string, opts: { complete?: boolean; locale?: string } = {}): boolean {
+export function isAmountText(val: string, opts: { complete?: boolean; locale?: string; currency?: string } = {}): boolean {
   const text = normalizeAmountSeparators(plainAmountText(val), opts);
   const inner = text.replace(/^\(/, '').replace(/\)$/, '').trim();
   if (!/\d/.test(inner)) return false;
@@ -219,7 +226,7 @@ export function parseAmountToCents(val: string | number | undefined | null, opts
  */
 export function readAmountCents(val: string | null | undefined, opts: { locale?: string; currency?: string } = {}): number | null {
   const text = val == null ? '' : String(val);
-  if (!text.trim() || !isAmountText(text, { complete: true, locale: opts.locale })) return null;
+  if (!text.trim() || !isAmountText(text, { complete: true, locale: opts.locale, currency: opts.currency })) return null;
   const letters = plainAmountText(text).replace(/[A-Za-z]{1,3}(?=\s*\p{Sc})/gu, '').match(/[A-Za-z]+/g) || [];
   if (letters.some(w => w.length !== 3)) return null;
   try {

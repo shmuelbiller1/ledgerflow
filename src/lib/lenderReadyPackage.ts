@@ -159,7 +159,9 @@ function reconstructDocumentOpenCentsAsOf(
   let settledAllTime = 0;
   const coveredPayments = new Map<string, number>();
   for (const row of allocations || []) {
-    if (row.documentId !== doc.id || row.documentType !== side || !row.date || row.reversedBy) continue;
+    if (row.documentId !== doc.id || row.documentType !== side || !row.date) continue;
+    // Deposit applications already reduce netObligationCents above; other allocation events are additive.
+    if (row.kind === 'deposit') continue;
     const cents = Math.trunc(Number(row.amountCents) || 0);
     if (!cents) continue;
     if (row.sourceType === 'payment' && row.sourceId && ['payment', 'advance_application'].includes(String(row.kind || ''))) {

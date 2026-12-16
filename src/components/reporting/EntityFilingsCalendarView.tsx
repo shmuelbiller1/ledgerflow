@@ -72,7 +72,13 @@ export default function EntityFilingsCalendarView() {
     setPicked({});
   };
   // a combination whose label value was removed since is dropped, never evaluated on what is left of it
-  const live = useMemo(() => combinations.filter(c => !single.includes(c) && c.split('+').every(part => single.includes(part))), [combinations, single]);
+  const live = useMemo(() => combinations.filter(c => !single.includes(c) && c.split('+').every(part => {
+    const at = part.indexOf(':');
+    if (at <= 0) return false;
+    let value = part.slice(at + 1);
+    try { value = decodeURIComponent(value); } catch { /* malformed values are not live */ }
+    return single.includes(`${part.slice(0, at)}:${value}`);
+  })), [combinations, single]);
   const entities = useMemo(() => [...single, ...live], [single, live]);
 
   // We call entityFilings with entities list (without 'books' — it adds it).

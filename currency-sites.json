@@ -455,7 +455,6 @@
  "usd-fallback|src/lib/lenderReadyPackage.ts|buildLenderReadyPackage": 1,
  "usd-fallback|src/lib/moneyFormat.ts|formatMoney": 1,
  "usd-fallback|src/lib/needsAttention.ts|needsAttention": 1,
- "usd-fallback|src/lib/ofx-exporter.ts|generateOFX": 1,
  "usd-fallback|src/lib/partyLink.ts|partyNetPosition": 1,
  "usd-fallback|src/lib/postingCheck.ts|findPostingMismatches": 1,
  "usd-fallback|src/lib/projectProfitability.ts|computeProjectProfitability": 1,

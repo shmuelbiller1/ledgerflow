@@ -245,9 +245,15 @@ function runPayRunTx<R>(db: Firestore, tx: Tx | undefined, work: (t: Tx) => Prom
   return tx ? work(tx) : db.runTransaction(work);
 }
 
+/** Read adapter for the service's transaction-shaped read helpers; deliberately opens no transaction/connection. */
+function readOnlyTx(): Tx {
+  return { get: (ref: { get(): Promise<unknown> }) => ref.get() } as unknown as Tx;
+}
+
 /** Exact expense lines for a pay run, read-only, so a budget preflight can happen before the writer transaction. */
 export async function payRunBudgetPreview(db: Firestore, input: PostPayRunInput): Promise<LedgerEntry | null> {
-  return db.runTransaction(async t => {
+  {
+    const t = readOnlyTx();
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) return null;
     const role = workspaceRole(workspace, input.uid);
@@ -268,7 +274,7 @@ export async function payRunBudgetPreview(db: Firestore, input: PostPayRunInput)
     return { id: `payrun-budget-${input.workspaceId}-${input.date}`, workspaceId: input.workspaceId, uid: input.uid, date: input.date,
       description: 'Payroll budget preflight', totalAmountCents: totals.costCents, currency: PAY_RUN_CURRENCY, status: 'completed', type: 'journal',
       lines: lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents })) } as unknown as LedgerEntry;
-  }, { readOnly: true });
+  }
 }
 
 export async function postPayRun(db: Firestore, input: PostPayRunInput, options?: PayRunTxOptions) {
@@ -355,7 +361,7 @@ async function waitingRun(t: Tx, db: Firestore, input: Actor & { payRunId: strin
 export async function payRunApprovalBudgetPreview(db: Firestore, input: Actor & { payRunId: string }): Promise<LedgerEntry | null> {
   const run = (await db.collection('payRuns').doc(input.payRunId).get()).data() as StoredRun | undefined;
   if (!run || run.workspaceId !== input.workspaceId || !Array.isArray(run.employees) || !run.employees.length || !run.accountIds) return null;
-  const chosen = await db.runTransaction(t => chooseAccounts(t, db, input.workspaceId, run.accountIds!));
+  const chosen = await chooseAccounts(readOnlyTx(), db, input.workspaceId, run.accountIds);
   const totals = totalsOfLines(run.employees);
   const lines = payRunLines(totals, chosen);
   return { id: `payrun-approval-budget-${input.payRunId}`, workspaceId: input.workspaceId, uid: input.uid, date: run.date,

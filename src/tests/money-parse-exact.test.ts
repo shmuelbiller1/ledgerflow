@@ -9,6 +9,8 @@ import { parseAmountToCents } from '../lib/moneyFormat';
 test('decimal text that a float gets wrong becomes the right cents', () => {
   assert.equal(Math.round(parseFloat('1.005') * 100), 100, 'the float way loses a cent');
   assert.equal(parseAmountToCents('1.005'), 101);
+  assert.equal(parseAmountToCents('100', { locale: 'en-US', currency: 'JPY' }), 100, 'zero-decimal currency input does not build a decimal-comma regex');
+  assert.equal(parseAmountToCents('12,500', { locale: 'en-US', currency: 'KWD' }), 12500000, 'English grouping commas retain the full thousand-unit magnitude');
   assert.equal(parseAmountToCents('12,500', { locale: 'de-DE', currency: 'KWD' }), 12500, '12.500 dinars = 12,500 fils');
   assert.equal(parseAmountToCents('12,5', { locale: 'de-DE', currency: 'TND' }), 12500, 'one fractional decimal remains one decimal, scaled to fils');
   assert.equal(parseApprovalLimit('1.005'), 101);
