@@ -26394,6 +26394,7 @@
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
+        "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
         "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
@@ -26582,6 +26583,7 @@
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
+        "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
         "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
@@ -26621,6 +26623,7 @@
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
+        "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
         "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
