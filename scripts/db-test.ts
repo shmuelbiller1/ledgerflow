@@ -14,7 +14,7 @@ const root = process.cwd();
 const url = process.env.LF_TEST_DATABASE_URL;
 const SIGN_LINK_MIGRATION = '20261216090000_estimate_sign_links_server_only.sql';
 
-type LegacySignLinkFixture = { workspaceId: string; estimateId: string; ownerUid: string; token: string };
+type LegacySignLinkFixture = { workspaceId: string; estimateId: string; ownerUid: string; accountantUid: string; viewerUid: string; token: string };
 
 async function seedLegacySignLinkFixture(client: pg.Client): Promise<LegacySignLinkFixture> {
   const suffix = randomBytes(6).toString('hex');
@@ -22,12 +22,17 @@ async function seedLegacySignLinkFixture(client: pg.Client): Promise<LegacySignL
     workspaceId: `migration_sign_${suffix}`,
     estimateId: `migration_sign_${suffix}_estimate`,
     ownerUid: `migration_sign_${suffix}_owner`,
+    accountantUid: `migration_sign_${suffix}_accountant`,
+    viewerUid: `migration_sign_${suffix}_viewer`,
     token: `es_${randomBytes(24).toString('hex')}`,
   };
   await client.query(
     `insert into public.workspaces (id, data)
-     values ($1, jsonb_build_object('id', $1, 'uid', $2, 'name', 'Migration sign link test', 'roles', '{}'::jsonb))`,
-    [fixture.workspaceId, fixture.ownerUid],
+     values ($1, jsonb_build_object(
+       'id', $1, 'uid', $2, 'name', 'Migration sign link test',
+       'roles', jsonb_build_object($3, 'accountant', $4, 'viewer')
+     ))`,
+    [fixture.workspaceId, fixture.ownerUid, fixture.accountantUid, fixture.viewerUid],
   );
   await client.query(
     `insert into public.estimates (id, data)
@@ -59,10 +64,11 @@ async function verifyLegacySignLinkInvalidation(client: pg.Client, fixture: Lega
 
   const notices = await client.query(
     `select data from public.notifications
-      where workspace_id = $1 and data->>'uid' = $2 and data->>'kind' = 'estimate.signing_links_reset'`,
-    [fixture.workspaceId, fixture.ownerUid],
+      where workspace_id = $1 and data->>'kind' = 'estimate.signing_links_reset'`,
+    [fixture.workspaceId],
   );
-  assert.equal(notices.rowCount, 1, 'the affected workspace owner is told that old links were invalidated');
+  assert.equal(notices.rowCount, 1, 'only the affected workspace owner is told that old links were invalidated');
+  assert.equal(notices.rows[0]?.data?.uid, fixture.ownerUid);
   assert.equal(notices.rows[0]?.data?.read, false);
   assert.equal(notices.rows[0]?.data?.linkTab, 'estimates');
   assert.match(String(notices.rows[0]?.data?.message), /no longer work.*fresh link/i);
