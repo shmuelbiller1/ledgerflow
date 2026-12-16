@@ -129,12 +129,11 @@ for (const width of [1280, 390]) for (const theme of ['light', 'dark'] as const)
       // for the page's own finite animations to finish first, with motion reduced as the rest of the
       // suite does.
       await waitForFiniteAnimations(page);
-      // Selected-state affordances intentionally restyle controls across these legacy captures.
-      // Keep phone screenshots strict; allow the measured desktop-only migration delta (max 21,773
-      // pixels on the 1280px dashboard) while still failing larger visual regressions.
+      // Snapshot baselines must be regenerated for intentional UI changes; keep the regression
+      // allowance tight so unrelated changes remain visible.
       await expect(page).toHaveScreenshot(`${screen}-${width}-${theme}.png`, {
         fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css',
-        threshold: 0.1, maxDiffPixels: width === 1280 ? 22_000 : 100,
+        threshold: 0.1, maxDiffPixels: 100,
       });
     });
   }
