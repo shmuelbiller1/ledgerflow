@@ -141,6 +141,23 @@ test('#841: a credit note, a payment, an asset, stock, a bank line, a recurring 
   assert.equal((await run(workspaceSettingsInput.parse({ currency: 'JPY' }), fresh)).ok, true);
 });
 
+test('FX2: an old asset table, an employee rate, a project budget or a document amount keeps the home currency', async () => {
+  const cases: Array<[string, Record<string, unknown>]> = [
+    ['fixedAssets/fa1', { costCents: 100_000 }],
+    ['employees/e1', { salaryCents: 1_200_000 }],
+    ['projects/p1', { budgetLimitCents: 50_000 }],
+    ['documents/d1', { amountCents: 100 }],
+  ];
+  for (const [path, fields] of cases) {
+    const db = new MemoryDb();
+    seedWorkspace(db, workspaceId, { currency: 'USD' });
+    db.seed(path, { id: path.split('/')[1], workspaceId, ...fields });
+    const refused = await run(workspaceSettingsInput.parse({ currency: 'JPY' }), db);
+    assert.equal((refused as unknown as { code?: string }).code, 'CONFLICT', path);
+    assert.equal(db.read(`workspaces/${workspaceId}`)?.currency, 'USD', path);
+  }
+});
+
 test('#841: only the owner changes invoice approval; an accountant still changes the rest', async () => {
   const db = new MemoryDb();
   seedWorkspace(db, workspaceId, { uid: 'someone-else', roles: { [owner.uid]: 'accountant' }, invoiceApproval: { enabled: true, thresholdCents: 100_000 } });
