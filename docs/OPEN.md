@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-16 · Rows scanned: 2712 · Open: 904 (source-stated P0–P2: 269, unrated: 534, backlog P3: 101) · Decided: 25 · Done: 327 · Duplicates merged: 363
+Generated: 2026-12-16 · Rows scanned: 2712 · Open: 904 (source-stated P0–P2: 272, unrated: 531, backlog P3: 101) · Decided: 25 · Done: 327 · Duplicates merged: 363
 
 ## How to read this
 
@@ -42,7 +42,7 @@ Generated: 2026-12-16 · Rows scanned: 2712 · Open: 904 (source-stated P0–P2:
 | Stopped / deferred | 38 | parked on purpose ([P]) |
 | **Total open** | **904** | sum of the rows above |
 
-Severity coverage of those 904: **534 carry no severity** (no source states a grade — the check pass assigns it), 269 are source-graded P0–P2, 101 are P3 backlog.
+Severity coverage of those 904: **531 carry no severity** (no source states a grade — the check pass assigns it), 272 are source-graded P0–P2, 101 are P3 backlog.
 
 **Code check — read against the actual code, not just the citation:** 211 of 211 open rows that cite code have been read (on 2026-12-14): 156 still open in the code, 39 fixed in code (close candidates), 16 unclear; 0 cited rows not yet read. The other 693 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
@@ -53,10 +53,10 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | Severity | Open |
 |---|---|
 | P0 | 2 |
-| P1 | 53 |
-| P2 | 214 |
+| P1 | 54 |
+| P2 | 216 |
 | P3 | 101 |
-| unrated | 534 |
+| unrated | 531 |
 
 | Owner | Open |
 |---|---|
@@ -296,7 +296,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-354 | fixed | none | P3 | src/components/sales/salesColumns.tsx:141 | salesColumns:141 and billColumns:158 now call formatCurrency(amountCents, row.original.currency) — foreign invoices/bills show their own currency. |
 | OPEN-356 | fixed | none | P3 | src/components/reporting/CashForecast13WeekView.tsx:21-27 | CashForecast13WeekView centsFromText now reads readAmountCents(value, { currency }) (MU-01 comment: the typed amount is read in the currency own minor units, not a fixed x100). |
 
-## Open — source-stated P0–P2 (269) — work these first
+## Open — source-stated P0–P2 (272) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -333,6 +333,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-044 | P1 | unassigned | open | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 |
 | OPEN-045 | P1 | unassigned | open | P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with  | GitHub #1333 (P1.10) | no code cited | GitHub #1333:0 · source ID P1.10 |
 | OPEN-046 | P1 | unassigned | open | P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget incr | GitHub #1333 (P1.11) | no code cited | GitHub #1333:0 · source ID P1.11 |
+| OPEN-3123 | P1 | unassigned | open | H2 · Stripe charges and payouts in a foreign currency are booked 1:1 in the home currency · #1096 | GitHub #1372 (H2) | no code cited | AI #1 code check 16 Dec on main 70721399: stripeConnectService.ts:339-363 books each Stripe balance transaction in btxn.currency with no exchangeRate or baseAmountCents, so for a currency other than the books' own, lineAmount (txFilters.ts:91-94) reads it at rate 1, i.e. 1:1 in the home currency. :405 and :585 also fall back to 'USD' when a payout has no currency. |
 | OPEN-047 | P1 | AI #4 | open | server-partial-batch-commit src/server/services/maintenanceService.ts:25 — batch.commit | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:168 · src/server/services/maintenanceService.ts:25 |
 | OPEN-048 | P1 | AI #4 | open | server-partial-batch-commit src/server/services/notificationService.ts:164 — batch.commit | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:169 · src/server/services/notificationService.ts:164 |
 | OPEN-049 | P1 | AI #4 | open | server-partial-batch-commit src/server/services/retentionService.ts:94 — batch.commit | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:170 · src/server/services/retentionService.ts:94 |
@@ -375,6 +376,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-087 | P2 | AI #4 | needs-verification | PR-058: the Consolidation screen counts drafts and forecasts and "eliminates" cash transfers from profit (Medium) | FINDINGS.md (PR-058) | **still open** (assessed P2) | FINDINGS.md:1168 · source ID PR-058 · components/finance/Consolidation.tsx:19-27 · also GitHub #1081:0 · CONFLICT: FINDINGS.md says open; GitHub #1081 says done — verify by hand before closing |
 | OPEN-088 | P2 | AI #4 | needs-verification | PR-060: the Xero documents import inflates yen amounts 100 times (Medium) | FINDINGS.md (PR-060) | **fixed in code** — close candidate | FINDINGS.md:1214 · source ID PR-060 · src/lib/xeroDocumentsImport.ts:128-143 · also GitHub #1081:0 · CONFLICT: FINDINGS.md says open; GitHub #1081 says done — verify by hand before closing |
 | OPEN-089 | P2 | AI #4 | needs-verification | PR-061: quick entry posts yen 100 times too large and dinars 10 times too small (Medium) | FINDINGS.md (PR-061) | **fixed in code** — close candidate | FINDINGS.md:1235 · source ID PR-061 · layout/CommandPortal.tsx:91 · also GitHub #1081:0 · CONFLICT: FINDINGS.md says open; GitHub #1081 says done — verify by hand before closing |
+| OPEN-510 | P2 | unassigned | in-progress | CUR-1 💱 `src/lib/txFilters.ts:103-106`: `toHomeMinor` defaults the home currency to `'USD'`. `lineAmount()` (`:94`, 166 callers) and `calculateFilteredTotals()` (`:481,486`) never pass it, so a foreign line with no `bas | GitHub #1081 (CUR-1) | no code cited | AI #1 code check 16 Dec on main 70721399: txFilters.ts:104-110 toHomeMinor still uses DOCUMENT_HOME_CURRENCY when no home currency is passed; lineAmount (:91) takes homeCurrency as optional, so callers that omit it convert JPY/KWD-home books with USD minor units. |
 | OPEN-111 | P2 | unassigned | open | F2 · A registration-threshold row says "below" when the sales it set aside as "undecided" put the entity over the threshold · #1307 (ARCH-3 step 3) | GitHub #1317 (F2) | no code cited | GitHub #1317:0 · source ID F2 · #1307 |
 | OPEN-112 | P2 | unassigned | open | F3 · A label value containing "+" is read as a different entity (or none) by the filings calendar · #1260 (key format), #1306 (combinations) | GitHub #1317 (F3) | no code cited | GitHub #1317:0 · source ID F3 · #1260, #1306 |
 | OPEN-114 | P2 | unassigned | open | F5 · Every report route now answers "Workspace not found" (404) for any error whose message contains "not found" · #1287 | GitHub #1317 (F5) | no code cited | GitHub #1317:0 · source ID F5 · #1287 |
@@ -424,6 +426,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-169 | P2 | unassigned | open | P2.8 (OPEN-169) Reuse matcher in All tools, command palette, support feedback and Flo navigation where appropriate; don't add separate competing search catalogs. Flo uses same vetted destinations and policy. | GitHub #1333 (P2.8) | no code cited | GitHub #1333:0 · source ID P2.8 |
 | OPEN-170 | P2 | unassigned | open | P2.9 (OPEN-170) Match permissions/modules at query and click time, distinguish unavailable/disabled/permission-limited from missing; explain how authorized users enable a module or request access. Never disclose restrict | GitHub #1333 (P2.9) | no code cited | GitHub #1333:0 · source ID P2.9 |
 | OPEN-171 | P2 | unassigned | open | P2.10 (OPEN-171) Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog en | GitHub #1333 (P2.10) | no code cited | GitHub #1333:0 · source ID P2.10 |
+| OPEN-3124 | P2 | unassigned | open | M1 · The Stripe sync imports only `charge`/`payment` rows, so the clearing account can never match the payouts · #1096 | GitHub #1372 (M1) | no code cited | AI #1 code check 16 Dec on main 70721399: stripeConnectService.ts:337 skips every balance transaction except charge/payment, so refunds, disputes and adjustments are never imported and the Stripe clearing balance cannot match the payouts. |
 | OPEN-172 | P2 | AI #4 | open | silent-catch src/components/assets/MaintenanceLog.tsx:60 — save | docs/BUG_PATTERNS.md | **still open** (assessed none) | docs/BUG_PATTERNS.md:18 · src/components/assets/MaintenanceLog.tsx:60 |
 | OPEN-173 | P2 | AI #4 | open | silent-catch src/components/collaboration/TimeTimer.tsx:30 — start | docs/BUG_PATTERNS.md | **still open** (assessed none) | docs/BUG_PATTERNS.md:19 · src/components/collaboration/TimeTimer.tsx:30 |
 | OPEN-174 | P2 | AI #4 | open | silent-catch src/components/collaboration/TimeTimer.tsx:36 — stop | docs/BUG_PATTERNS.md | **still open** (assessed none) | docs/BUG_PATTERNS.md:20 · src/components/collaboration/TimeTimer.tsx:36 |
@@ -570,7 +573,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (534): the source states no severity — assign it in the check pass
+## Open — unrated (531): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -588,7 +591,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-504 | unrated | unassigned | in-progress | Update docs and state exactly what works, what's unverified, and what still requires tax/accounting professional review. Keep ordinary screens and existing support ticket/reporting workflows available (agent-first, not a | GitHub #1067 | no code cited | GitHub #1067:0 |
 | OPEN-508 | unrated | unassigned | in-progress | Fix screen by screen, lowering the baseline in each PR, until every count is 0. — in progress, and the | GitHub #1081 | no code cited | GitHub #1081:0 |
 | OPEN-509 | unrated | unassigned | open | Make `currency` required in the money helper signatures last, once the counts are near zero. | GitHub #1081 | no code cited | GitHub #1081:0 |
-| OPEN-510 | unrated | unassigned | in-progress | CUR-1 💱 `src/lib/txFilters.ts:103-106`: `toHomeMinor` defaults the home currency to `'USD'`. `lineAmount()` (`:94`, 166 callers) and `calculateFilteredTotals()` (`:481,486`) never pass it, so a foreign line with no `bas | GitHub #1081 (CUR-1) | no code cited | GitHub #1081:0 · source ID CUR-1 · #1083, #1086 |
 | OPEN-512 | unrated | unassigned | open | AI #6 handoff: G-17, FLO-11/12 and B-5/6 require reviewed server/data contracts | GitHub #1207 | no code cited | GitHub #1207:0 |
 | OPEN-513 | unrated | unassigned | open | [AI #6] G-8: onboarding email delivery and opt-in contract | GitHub #1223 | no code cited | GitHub #1223:0 |
 | OPEN-518 | unrated | unassigned | open | Post elimination entries, not just verify them. `consolidation.verify` (`src/server/commands/consolidation.ts`) checks and audits but does not post. `buildSelfProvingEliminations` already computes `eliminationLines` with | GitHub #1319 | no code cited | GitHub #1319:0 |
@@ -646,8 +648,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3120 | unrated | unassigned | open | G5 · Saving the dunning schedule rewrites all of `reminderSettings` from the screen's cached copy (lost update; a missing copy writes `enabled:false`) · #1237 · _read only_ | GitHub #1372 (G5) | no code cited | GitHub #1372:0 · source ID G5 · #1237 |
 | OPEN-3121 | unrated | unassigned | open | K1 · `PATCH /api/v1/keys/:keyId` reads the key before the role check, so it answers 404 vs 403 for keys of other workspaces · #1180 · _read only_ | GitHub #1372 (K1) | no code cited | GitHub #1372:0 · source ID K1 · #1180 |
 | OPEN-3122 | unrated | unassigned | open | K3 · `withResponseRequestId` was inserted between `executeLegacyCommand` and its JSDoc, and duplicates `responseRequestId` in `serverKit.ts` · #1290 | GitHub #1372 (K3) | no code cited | GitHub #1372:0 · source ID K3 · #1290 |
-| OPEN-3123 | unrated | unassigned | open | H2 · Stripe charges and payouts in a foreign currency are booked 1:1 in the home currency · #1096 | GitHub #1372 (H2) | no code cited | GitHub #1372:0 · source ID H2 · #1096 |
-| OPEN-3124 | unrated | unassigned | open | M1 · The Stripe sync imports only `charge`/`payment` rows, so the clearing account can never match the payouts · #1096 | GitHub #1372 (M1) | no code cited | GitHub #1372:0 · source ID M1 · #1096 |
 | OPEN-3125 | unrated | unassigned | open | M3 · The per-account cap on password sign-in is in memory per server instance · #1131 (S-22) | GitHub #1372 (M3) | no code cited | GitHub #1372:0 · source ID M3 · #1131 |
 | OPEN-3126 | unrated | unassigned | open | L1 · `document.save` reads any table named by `linkedCollection` and accepts links to records that do not exist · #1237 (SEC-2e) | GitHub #1372 (L1) | no code cited | GitHub #1372:0 · source ID L1 · #1237 |
 | OPEN-3127 | unrated | unassigned | open | L3 · An OFX export with a real balance of 0 uses the period sum · #1094 (PR-052) | GitHub #1372 (L3) | no code cited | GitHub #1372:0 · source ID L3 · #1094 |
