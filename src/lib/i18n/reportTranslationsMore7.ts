@@ -24,6 +24,7 @@ export const REPORT_STRINGS_7: ScreenStringEntry[] = [
   { key: 'r.esl-unclassified-help', en: 'Some lines have no item, so goods or services is not known: choose an item on those invoice lines (a service item for services).', he: 'בחלק מהשורות אין פריט, ולכן לא ידוע אם מדובר בסחורות או בשירותים: בחרו פריט בשורות החשבונית האלה (פריט שירות לשירותים).' },
   { key: 'r.esl-missing-vat', en: 'Left off the list: the customer has no usable VAT number', he: 'לא נכללו בדוח: ללקוח אין מספר מע״מ שמיש' },
   { key: 'r.eu-missing-rate', en: 'Left off the list: foreign-currency documents with no exchange rate', he: 'לא נכללו בדוח: מסמכים במטבע חוץ ללא שער חליפין' },
+  { key: 'r.eu-export-disabled-missing-rate', en: 'CSV export is disabled until every foreign-currency document listed below has an exchange rate.', he: 'ייצוא CSV מושבת עד שלכל מסמך במטבע חוץ הרשום מטה יהיה שער חליפין.' },
   { key: 'r.problem', en: 'Problem', he: 'בעיה' },
   { key: 'r.esl-no-vat-number', en: 'No VAT number', he: 'אין מספר מע״מ' },
   { key: 'r.esl-vat-number-format', en: 'The VAT number does not match the country’s format', he: 'מספר המע״מ אינו תואם את המבנה של המדינה' },
