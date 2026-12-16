@@ -292,3 +292,53 @@ test('money fields stay with the commands that post them (#822)', async () => {
   assert.equal((await remove(db, { collection: 'assets', id: 'a-2' })).ok, true);
   assert.equal((await remove(db, { collection: 'inventory', id: 'i-2' })).ok, true);
 });
+
+test('LN1: a generic save cannot rewrite a loan\'s instalment list or re-price it once money moved', async () => {
+  const db = seeded();
+  const payment = { installment: 1, date: '2026-11-01', principalCents: 80_000, interestCents: 5_000, totalCents: 85_000 };
+  db.seed('loans/l-1', {
+    id: 'l-1', workspaceId, lender: 'Bank', principalCents: 1_000_000, annualRate: 0.065, termMonths: 12,
+    startDate: '2026-10-01', firstPaymentDate: '2026-11-01', currency: 'USD', reference: 'LOAN-L-1',
+    payments: [payment],
+  });
+  db.seed('loans/l-2', {
+    id: 'l-2', workspaceId, lender: 'Bank', principalCents: 1_000_000, annualRate: 0.065, termMonths: 12,
+    startDate: '2026-10-01', firstPaymentDate: '2026-11-01', currency: 'USD', reference: 'LOAN-L-2',
+    payments: [],
+  });
+
+  const conflict = async (p: Promise<{ ok: boolean; code?: string }>) => {
+    const r = await p; assert.equal(r.ok, false); if (!r.ok) assert.equal(r.code, 'CONFLICT');
+  };
+  // the instalment list belongs to loan.payment: rewriting, dropping or emptying it is refused
+  await conflict(save(db, { collection: 'loans', id: 'l-1', data: { payments: [] } }));
+  await conflict(save(db, { collection: 'loans', id: 'l-1', data: { payments: [payment, { ...payment, installment: 2 }] } }));
+  await conflict(save(db, { collection: 'loans', id: 'l-1', data: {}, unset: ['payments'] }));
+  // once an instalment exists the priced schedule cannot be changed under the recorded payments
+  await conflict(save(db, { collection: 'loans', id: 'l-1', data: { principalCents: 2_000_000 } }));
+  await conflict(save(db, { collection: 'loans', id: 'l-1', data: { annualRate: 0.01 } }));
+  await conflict(save(db, { collection: 'loans', id: 'l-1', data: { termMonths: 24 } }));
+  await conflict(save(db, { collection: 'loans', id: 'l-1', data: { currency: 'EUR' } }));
+  // a create cannot pre-fill the instalment list either
+  await conflict(save(db, { collection: 'loans', create: true, data: { lender: 'X', principalCents: 1, payments: [payment] } }));
+  // a malformed value is refused outright (P2): it used to compare [] to [] on a loan without payments
+  // and be stored as the "list". These go through record.save itself — schema parse, command, guard.
+  const invalid = async (p: Promise<{ ok: boolean; code?: string }>) => {
+    const r = await p; assert.equal(r.ok, false); if (!r.ok) assert.equal(r.code, 'INVALID_INPUT');
+  };
+  await invalid(save(db, { collection: 'loans', id: 'l-2', data: { payments: 'bad' } }));
+  await invalid(save(db, { collection: 'loans', id: 'l-2', data: { payments: { installment: 1 } } }));
+  await invalid(save(db, { collection: 'loans', id: 'l-1', data: { payments: 'bad' } }));
+  await invalid(save(db, { collection: 'loans', create: true, data: { lender: 'X', principalCents: 1, payments: null } }));
+  assert.deepEqual(db.read('loans/l-2')?.payments, [], 'nothing malformed reaches the stored row');
+  assert.deepEqual(db.read('loans/l-1')?.payments, [payment]);
+
+  // ordinary edits still go through, on a loan with payments and on one without
+  assert.equal((await save(db, { collection: 'loans', id: 'l-1', data: { note: 'Call the bank' } })).ok, true);
+  assert.equal((await save(db, { collection: 'loans', id: 'l-2', data: { principalCents: 2_000_000, annualRate: 0.05 } })).ok, true);
+  assert.equal((await save(db, { collection: 'loans', id: 'l-2', data: { payments: [] } })).ok, true, 'an empty list is not a rewrite');
+  assert.equal((await save(db, { collection: 'loans', create: true, data: { lender: 'X', principalCents: 1, payments: [] } })).ok, true);
+  assert.equal((await save(db, { collection: 'loans', id: 'l-1', data: { payments: [payment] } })).ok, true, 'sending the same list back is not a rewrite');
+  assert.deepEqual(db.read('loans/l-1')?.payments, [payment]);
+  assert.equal(db.read('loans/l-1')?.principalCents, 1_000_000);
+});

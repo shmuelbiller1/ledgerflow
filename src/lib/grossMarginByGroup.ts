@@ -8,7 +8,7 @@
  * unavailable and is shown the same way. Nothing is converted beyond what Sales by Item already
  * does, and nothing posts.
  */
-import type { ChartAccount, InventoryItem, Invoice, Transaction } from '../types';
+import type { ChartAccount, CreditNote, InventoryItem, Invoice, Transaction } from '../types';
 import { computeSalesByItem, NO_ITEM_KEY } from '../server/reports/itemReports';
 
 export const NO_GROUP_NAME = 'No group recorded';
@@ -62,6 +62,7 @@ const pct = (salesCents: number, marginCents: number): number | null =>
 
 export function grossMarginByItemGroup(input: {
   invoices: Invoice[];
+  creditNotes?: CreditNote[];
   items: InventoryItem[];
   transactions: Transaction[];
   accounts: ChartAccount[];
@@ -69,7 +70,7 @@ export function grossMarginByItemGroup(input: {
   /** YYYY-MM months to show, in order (kept to at most 36) */
   months: string[];
 }): { months: string[]; rows: GroupMarginRow[]; totals: GroupMonth[] } {
-  const { invoices, items, transactions, accounts, baseCurrency } = input;
+  const { invoices, creditNotes, items, transactions, accounts, baseCurrency } = input;
   const months = input.months.filter(m => /^\d{4}-\d{2}$/.test(m)).slice(0, 36);
   const groupOf = new Map(items.map(item => [item.id, (item.category || '').trim()]));
 
@@ -88,7 +89,7 @@ export function grossMarginByItemGroup(input: {
 
   months.forEach((month, index) => {
     const { startDate, endDate } = monthRange(month);
-    const { rows } = computeSalesByItem({ invoices, items, transactions, accounts, baseCurrency, startDate, endDate });
+    const { rows } = computeSalesByItem({ invoices, creditNotes, items, transactions, accounts, baseCurrency, startDate, endDate });
     for (const itemRow of rows) {
       const group = itemRow.key === NO_ITEM_KEY || !itemRow.itemId
         ? NO_ITEM_NAME

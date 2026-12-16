@@ -15,43 +15,43 @@
 | silent-catch | 37 |
 | effect-before-write | 0 |
 
-- [ ] `silent-catch` src/components/assets/MaintenanceLog.tsx:60 — save
-- [ ] `silent-catch` src/components/collaboration/TimeTimer.tsx:30 — start
-- [ ] `silent-catch` src/components/collaboration/TimeTimer.tsx:36 — stop
-- [ ] `silent-catch` src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout
-- [ ] `silent-catch` src/components/finance/CreditNotesView.tsx:95 — (anonymous)
-- [ ] `silent-catch` src/components/finance/PettyCashView.tsx:69 — writePreference
+- [x] `silent-catch` src/components/assets/MaintenanceLog.tsx:60 — save
+- [x] `silent-catch` src/components/collaboration/TimeTimer.tsx:30 — start
+- [x] `silent-catch` src/components/collaboration/TimeTimer.tsx:36 — stop
+- [x] `silent-catch` src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout
+- [x] `silent-catch` src/components/finance/CreditNotesView.tsx:95 — (anonymous)
+- [x] `silent-catch` src/components/finance/PettyCashView.tsx:69 — writePreference
 - [ ] `silent-catch` src/components/forensics/Vault.tsx:324 — handleInjectTransaction
-- [ ] `silent-catch` src/components/hr/DirectDepositDialog.tsx:18 — readCompany
-- [ ] `silent-catch` src/components/hr/DirectDepositDialog.tsx:63 — download
-- [ ] `silent-catch` src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate
-- [ ] `silent-catch` src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize
-- [ ] `silent-catch` src/components/ledger/StatementImporter.tsx:335 — saveColumnLayout
+- [x] `silent-catch` src/components/hr/DirectDepositDialog.tsx:18 — readCompany
+- [x] `silent-catch` src/components/hr/DirectDepositDialog.tsx:63 — download
+- [x] `silent-catch` src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate
+- [x] `silent-catch` src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize
+- [x] `silent-catch` src/components/ledger/StatementImporter.tsx:335 — saveColumnLayout
 - [ ] `silent-catch` src/components/ledger/TransactionGridShared.tsx:56 — handleEvaluateAndSave
 - [ ] `silent-catch` src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus
-- [ ] `silent-catch` src/components/platform/ToolsCatalog.tsx:139 — (anonymous)
+- [x] `silent-catch` src/components/platform/ToolsCatalog.tsx:139 — (anonymous)
 - [ ] `silent-catch` src/components/platform/useApiHubModel.ts:94 — loadBillingStatus
 - [ ] `silent-catch` src/components/purchases/BillModal.tsx:110 — fetchNextNumber
-- [ ] `silent-catch` src/components/purchases/ExpenseClaims.tsx:29 — saveRates
-- [ ] `silent-catch` src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber
+- [x] `silent-catch` src/components/purchases/ExpenseClaims.tsx:29 — saveRates
+- [x] `silent-catch` src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber
 - [ ] `silent-catch` src/components/sales/InvoiceModal.tsx:156 — fetchNextNumber
-- [ ] `silent-catch` src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern
-- [ ] `silent-catch` src/hooks/useCollaborators.ts:79 — updatePresence
+- [x] `silent-catch` src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern
+- [x] `silent-catch` src/hooks/useCollaborators.ts:79 — updatePresence
 - [ ] `silent-catch` src/hooks/useEntityOperations.ts:144 — syncEntityBalance
-- [ ] `silent-catch` src/hooks/useEntityOperations.ts:161 — recordLearnedPattern
-- [ ] `silent-catch` src/hooks/useLedgerData.ts:426 — (anonymous)
-- [ ] `silent-catch` src/hooks/useTransactionColumnLayout.ts:18 — persistLayout
-- [ ] `silent-catch` src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility
-- [ ] `silent-catch` src/services/strategicEngine.ts:634 — (anonymous)
-- [ ] `silent-catch` src/stores/useRecentRecordsStore.ts:29 — remember
-- [ ] `silent-catch` src/stores/useSavedViewsStore.ts:166 — loadViewsFromStorage
-- [ ] `silent-catch` src/stores/useSavedViewsStore.ts:213 — (anonymous)
-- [ ] `silent-catch` src/stores/useSavedViewsStore.ts:236 — (anonymous)
-- [ ] `silent-catch` src/stores/useSavedViewsStore.ts:248 — (anonymous)
-- [ ] `silent-catch` src/stores/useSavedViewsStore.ts:262 — (anonymous)
-- [ ] `silent-catch` src/stores/useSavedViewsStore.ts:274 — (anonymous)
-- [ ] `silent-catch` src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews
-- [ ] `silent-catch` src/stores/useUIStore.ts:460 — setDeveloperMode
+- [x] `silent-catch` src/hooks/useEntityOperations.ts:161 — recordLearnedPattern
+- [x] `silent-catch` src/hooks/useLedgerData.ts:426 — (anonymous)
+- [x] `silent-catch` src/hooks/useTransactionColumnLayout.ts:18 — persistLayout
+- [x] `silent-catch` src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility
+- [x] `silent-catch` src/services/strategicEngine.ts:634 — (anonymous)
+- [x] `silent-catch` src/stores/useRecentRecordsStore.ts:29 — remember
+- [x] `silent-catch` src/stores/useSavedViewsStore.ts:166 — loadViewsFromStorage
+- [x] `silent-catch` src/stores/useSavedViewsStore.ts:213 — (anonymous)
+- [x] `silent-catch` src/stores/useSavedViewsStore.ts:236 — (anonymous)
+- [x] `silent-catch` src/stores/useSavedViewsStore.ts:248 — (anonymous)
+- [x] `silent-catch` src/stores/useSavedViewsStore.ts:262 — (anonymous)
+- [x] `silent-catch` src/stores/useSavedViewsStore.ts:274 — (anonymous)
+- [x] `silent-catch` src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews
+- [x] `silent-catch` src/stores/useUIStore.ts:460 — setDeveloperMode
 - [ ] `stale-async` src/components/assets/ConstructionActions.tsx:64 — placeInService
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:132 — handleBulkApplyBaseline
@@ -66,99 +66,99 @@
 - [ ] `success-after-call` src/hooks/transactionActions/entryActions.ts:607 — recordAudit
 - [ ] `success-after-call` src/hooks/transactionActions/entryActions.ts:694 — recordAudit
 - [ ] `success-after-call` src/hooks/transactionActions/integrityActions.ts:51 — handleBulkRepair
-- [ ] `swallowing-action` src/components/assets/ConstructionActions.tsx:34 — addCost
-- [ ] `swallowing-action` src/components/auth/AcceptInviteView.tsx:63 — handleAcceptInvite
+- [x] `swallowing-action` src/components/assets/ConstructionActions.tsx:34 — addCost
+- [x] `swallowing-action` src/components/auth/AcceptInviteView.tsx:63 — handleAcceptInvite
 - [ ] `swallowing-action` src/components/banking/Banking.tsx:71 — handleSyncNow
-- [ ] `swallowing-action` src/components/finance/AccountRegisterView.tsx:157 — handleToggleCleared
-- [ ] `swallowing-action` src/components/finance/IntercompanyManager.tsx:55 — handlePostIntercompany
-- [ ] `swallowing-action` src/components/finance/LoansView.tsx:188 — saveLoan
-- [ ] `swallowing-action` src/components/finance/LoansView.tsx:229 — recordMoneyArriving
-- [ ] `swallowing-action` src/components/finance/LoansView.tsx:246 — recordPayment
-- [ ] `swallowing-action` src/components/finance/PettyCashView.tsx:177 — recordSpend
-- [ ] `swallowing-action` src/components/finance/PettyCashView.tsx:199 — recordTopUp
-- [ ] `swallowing-action` src/components/finance/PettyCashView.tsx:221 — recordCount
-- [ ] `swallowing-action` src/components/forensics/Vault.tsx:107 — handleFileUpload
-- [ ] `swallowing-action` src/components/forensics/Vault.tsx:199 — handleScanReceipt
-- [ ] `swallowing-action` src/components/forensics/Vault.tsx:240 — handleInjectTransaction
-- [ ] `swallowing-action` src/components/forensics/Vault.tsx:337 — handleDelete
-- [ ] `swallowing-action` src/components/hr/DirectDepositDialog.tsx:47 — saveBank
-- [ ] `swallowing-action` src/components/hr/PayrollView.tsx:167 — handleSaveEmployee
+- [x] `swallowing-action` src/components/finance/AccountRegisterView.tsx:157 — handleToggleCleared
+- [x] `swallowing-action` src/components/finance/IntercompanyManager.tsx:55 — handlePostIntercompany
+- [x] `swallowing-action` src/components/finance/LoansView.tsx:188 — saveLoan
+- [x] `swallowing-action` src/components/finance/LoansView.tsx:229 — recordMoneyArriving
+- [x] `swallowing-action` src/components/finance/LoansView.tsx:246 — recordPayment
+- [x] `swallowing-action` src/components/finance/PettyCashView.tsx:177 — recordSpend
+- [x] `swallowing-action` src/components/finance/PettyCashView.tsx:199 — recordTopUp
+- [x] `swallowing-action` src/components/finance/PettyCashView.tsx:221 — recordCount
+- [x] `swallowing-action` src/components/forensics/Vault.tsx:107 — handleFileUpload
+- [x] `swallowing-action` src/components/forensics/Vault.tsx:199 — handleScanReceipt
+- [x] `swallowing-action` src/components/forensics/Vault.tsx:240 — handleInjectTransaction
+- [x] `swallowing-action` src/components/forensics/Vault.tsx:337 — handleDelete
+- [x] `swallowing-action` src/components/hr/DirectDepositDialog.tsx:47 — saveBank
+- [x] `swallowing-action` src/components/hr/PayrollView.tsx:167 — handleSaveEmployee
 - [ ] `swallowing-action` src/components/hr/PayrollView.tsx:213 — handlePostPayRunToLedger
-- [ ] `swallowing-action` src/components/intelligence/AICustomBlueprint.tsx:44 — handleGenerate
+- [x] `swallowing-action` src/components/intelligence/AICustomBlueprint.tsx:44 — handleGenerate
 - [ ] `swallowing-action` src/components/intelligence/DiagnosticConsole.tsx:54 — handleCommand
-- [ ] `swallowing-action` src/components/inventory/Inventory.tsx:129 — handleUpdate
-- [ ] `swallowing-action` src/components/inventory/Inventory.tsx:166 — recordOpeningStock
-- [ ] `swallowing-action` src/components/inventory/Inventory.tsx:182 — handleAdd
-- [ ] `swallowing-action` src/components/ledger/AskLoop.tsx:49 — handleResolve
-- [ ] `swallowing-action` src/components/ledger/BankFeedImport.tsx:72 — handleUpload
-- [ ] `swallowing-action` src/components/ledger/BankFeedImport.tsx:122 — handleAutoMap
-- [ ] `swallowing-action` src/components/ledger/JournalEntryModal.tsx:134 — saveTemplate
-- [ ] `swallowing-action` src/components/ledger/JournalEntryModal.tsx:149 — removeTemplate
-- [ ] `swallowing-action` src/components/ledger/JournalEntryModal.tsx:253 — handleSubmit
-- [ ] `swallowing-action` src/components/ledger/Ledger.tsx:185 — handleAddAccount
-- [ ] `swallowing-action` src/components/ledger/ReconciliationWizard.tsx:171 — handleFinalize
-- [ ] `swallowing-action` src/components/ledger/StatementImporter.tsx:158 — handleFileUpload
-- [ ] `swallowing-action` src/components/ledger/StatementImporter.tsx:320 — saveColumnLayout
-- [ ] `swallowing-action` src/components/ledger/StatementImporter.tsx:340 — handleParse
-- [ ] `swallowing-action` src/components/ledger/useReconciliationModel.ts:247 — handleAutoReconcile
-- [ ] `swallowing-action` src/components/ledger/useReconciliationModel.ts:262 — handleUndoAlignment
-- [ ] `swallowing-action` src/components/migration/QBOMigrationWizard.tsx:426 — handleNext
-- [ ] `swallowing-action` src/components/planning/BudgetManager.tsx:78 — handleAddBudget
-- [ ] `swallowing-action` src/components/platform/settings/AppearanceSettings.tsx:60 — handleTimezoneChange
-- [ ] `swallowing-action` src/components/platform/settings/AppearanceSettings.tsx:82 — handleFiscalStartChange
-- [ ] `swallowing-action` src/components/platform/settings/BackupExportSettings.tsx:206 — handleFileSelect
-- [ ] `swallowing-action` src/components/platform/settings/BillingSettings.tsx:71 — handleCheckout
-- [ ] `swallowing-action` src/components/platform/settings/BillingSettings.tsx:91 — handleOpenPortal
-- [ ] `swallowing-action` src/components/platform/settings/BlueprintSettings.tsx:87 — handleSaveMappings
-- [ ] `swallowing-action` src/components/platform/settings/BlueprintSettings.tsx:140 — handleSaveCurrency
-- [ ] `swallowing-action` src/components/platform/settings/DimensionsSettings.tsx:281 — handleSaveChanges
-- [ ] `swallowing-action` src/components/platform/settings/DimensionsSettings.tsx:315 — handleRunMigration
-- [ ] `swallowing-action` src/components/platform/settings/DimensionsSettings.tsx:384 — handleRunBackfillOnly
-- [ ] `swallowing-action` src/components/platform/settings/RulesSettings.tsx:91 — handleToggleGroup
-- [ ] `swallowing-action` src/components/platform/settings/RulesSettings.tsx:286 — handleGenerateAiRule
-- [ ] `swallowing-action` src/components/platform/settings/SecuritySettings.tsx:233 — handleSystemPurge
-- [ ] `swallowing-action` src/components/platform/settings/TeamSettings.tsx:110 — handleRemoveMember
-- [ ] `swallowing-action` src/components/platform/settings/TeamSettings.tsx:122 — handleRevokeInvite
-- [ ] `swallowing-action` src/components/platform/settings/TeamSettings.tsx:137 — handleOpenMemberActivity
+- [x] `swallowing-action` src/components/inventory/Inventory.tsx:129 — handleUpdate
+- [x] `swallowing-action` src/components/inventory/Inventory.tsx:166 — recordOpeningStock
+- [x] `swallowing-action` src/components/inventory/Inventory.tsx:182 — handleAdd
+- [x] `swallowing-action` src/components/ledger/AskLoop.tsx:49 — handleResolve
+- [x] `swallowing-action` src/components/ledger/BankFeedImport.tsx:72 — handleUpload
+- [x] `swallowing-action` src/components/ledger/BankFeedImport.tsx:122 — handleAutoMap
+- [x] `swallowing-action` src/components/ledger/JournalEntryModal.tsx:134 — saveTemplate
+- [x] `swallowing-action` src/components/ledger/JournalEntryModal.tsx:149 — removeTemplate
+- [x] `swallowing-action` src/components/ledger/JournalEntryModal.tsx:253 — handleSubmit
+- [x] `swallowing-action` src/components/ledger/Ledger.tsx:185 — handleAddAccount
+- [x] `swallowing-action` src/components/ledger/ReconciliationWizard.tsx:171 — handleFinalize
+- [x] `swallowing-action` src/components/ledger/StatementImporter.tsx:158 — handleFileUpload
+- [x] `swallowing-action` src/components/ledger/StatementImporter.tsx:320 — saveColumnLayout
+- [x] `swallowing-action` src/components/ledger/StatementImporter.tsx:340 — handleParse
+- [x] `swallowing-action` src/components/ledger/useReconciliationModel.ts:247 — handleAutoReconcile
+- [x] `swallowing-action` src/components/ledger/useReconciliationModel.ts:262 — handleUndoAlignment
+- [x] `swallowing-action` src/components/migration/QBOMigrationWizard.tsx:426 — handleNext
+- [x] `swallowing-action` src/components/planning/BudgetManager.tsx:78 — handleAddBudget
+- [x] `swallowing-action` src/components/platform/settings/AppearanceSettings.tsx:60 — handleTimezoneChange
+- [x] `swallowing-action` src/components/platform/settings/AppearanceSettings.tsx:82 — handleFiscalStartChange
+- [x] `swallowing-action` src/components/platform/settings/BackupExportSettings.tsx:206 — handleFileSelect
+- [x] `swallowing-action` src/components/platform/settings/BillingSettings.tsx:71 — handleCheckout
+- [x] `swallowing-action` src/components/platform/settings/BillingSettings.tsx:91 — handleOpenPortal
+- [x] `swallowing-action` src/components/platform/settings/BlueprintSettings.tsx:87 — handleSaveMappings
+- [x] `swallowing-action` src/components/platform/settings/BlueprintSettings.tsx:140 — handleSaveCurrency
+- [x] `swallowing-action` src/components/platform/settings/DimensionsSettings.tsx:281 — handleSaveChanges
+- [x] `swallowing-action` src/components/platform/settings/DimensionsSettings.tsx:315 — handleRunMigration
+- [x] `swallowing-action` src/components/platform/settings/DimensionsSettings.tsx:384 — handleRunBackfillOnly
+- [x] `swallowing-action` src/components/platform/settings/RulesSettings.tsx:91 — handleToggleGroup
+- [x] `swallowing-action` src/components/platform/settings/RulesSettings.tsx:286 — handleGenerateAiRule
+- [x] `swallowing-action` src/components/platform/settings/SecuritySettings.tsx:233 — handleSystemPurge
+- [x] `swallowing-action` src/components/platform/settings/TeamSettings.tsx:110 — handleRemoveMember
+- [x] `swallowing-action` src/components/platform/settings/TeamSettings.tsx:122 — handleRevokeInvite
+- [x] `swallowing-action` src/components/platform/settings/TeamSettings.tsx:137 — handleOpenMemberActivity
 - [ ] `swallowing-action` src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits
 - [ ] `swallowing-action` src/components/platform/SystemCommandCenter.tsx:132 — handleBulkApplyBaseline
 - [ ] `swallowing-action` src/components/platform/SystemCommandCenter.tsx:234 — handleSaveUser
 - [ ] `swallowing-action` src/components/platform/SystemCommandCenter.tsx:268 — handleSaveGlobalConfig
-- [ ] `swallowing-action` src/components/platform/useApiHubModel.ts:99 — handleCheckout
-- [ ] `swallowing-action` src/components/projects/Projects.tsx:125 — handleAddProject
-- [ ] `swallowing-action` src/components/projects/Projects.tsx:148 — handleUpdateProject
-- [ ] `swallowing-action` src/components/projects/Projects.tsx:162 — handleDeleteProject
-- [ ] `swallowing-action` src/components/sales/EstimatesView.tsx:101 — handleCreateEstimate
-- [ ] `swallowing-action` src/components/sales/EstimatesView.tsx:176 — handleConvertToInvoice
-- [ ] `swallowing-action` src/components/sales/OrderDeliveryDialog.tsx:79 — recordReturn
-- [ ] `swallowing-action` src/components/sales/PublicInvoicePage.tsx:46 — handlePay
-- [ ] `swallowing-action` src/components/sales/ReceivePaymentModal.tsx:198 — handleSubmit
-- [ ] `swallowing-action` src/components/sales/WriteOffModal.tsx:39 — handleWriteOff
-- [ ] `swallowing-action` src/components/support/SupportView.tsx:119 — handleCreateTicket
-- [ ] `swallowing-action` src/components/support/SupportView.tsx:159 — handleSendMessage
+- [x] `swallowing-action` src/components/platform/useApiHubModel.ts:99 — handleCheckout
+- [x] `swallowing-action` src/components/projects/Projects.tsx:125 — handleAddProject
+- [x] `swallowing-action` src/components/projects/Projects.tsx:148 — handleUpdateProject
+- [x] `swallowing-action` src/components/projects/Projects.tsx:162 — handleDeleteProject
+- [x] `swallowing-action` src/components/sales/EstimatesView.tsx:101 — handleCreateEstimate
+- [x] `swallowing-action` src/components/sales/EstimatesView.tsx:176 — handleConvertToInvoice
+- [x] `swallowing-action` src/components/sales/OrderDeliveryDialog.tsx:79 — recordReturn
+- [x] `swallowing-action` src/components/sales/PublicInvoicePage.tsx:46 — handlePay
+- [x] `swallowing-action` src/components/sales/ReceivePaymentModal.tsx:198 — handleSubmit
+- [x] `swallowing-action` src/components/sales/WriteOffModal.tsx:39 — handleWriteOff
+- [x] `swallowing-action` src/components/support/SupportView.tsx:119 — handleCreateTicket
+- [x] `swallowing-action` src/components/support/SupportView.tsx:159 — handleSendMessage
 - [ ] `swallowing-action` src/components/support/SupportView.tsx:183 — updateStatus
-- [ ] `swallowing-action` src/hooks/transactionActions/importActions.ts:196 — handleParseReceipt
-- [ ] `swallowing-action` src/hooks/transactionActions/integrityActions.ts:18 — handleBulkRepair
-- [ ] `swallowing-action` src/hooks/transactionActions/postingHelpers.ts:18 — recordRulePattern
-- [ ] `swallowing-action` src/hooks/transactionActions/reconcileActions.ts:30 — handleReconcileMatch
-- [ ] `swallowing-action` src/hooks/transactionActions/reconcileActions.ts:45 — handleReconcileIgnore
-- [ ] `swallowing-action` src/hooks/transactionActions/reconcileActions.ts:62 — handleReconcileCreate
-- [ ] `swallowing-action` src/hooks/transactionActions/reconcileActions.ts:127 — handleReconcileUndo
-- [ ] `swallowing-action` src/hooks/transactionActions/reconcileActions.ts:149 — handleAutoReconcile
-- [ ] `swallowing-action` src/hooks/transactionActions/ruleActions.ts:24 — handleAddRule
-- [ ] `swallowing-action` src/hooks/transactionActions/ruleActions.ts:51 — handleDeleteRule
-- [ ] `swallowing-action` src/hooks/transactionActions/ruleActions.ts:65 — handleUpdateRule
-- [ ] `swallowing-action` src/hooks/transactionActions/ruleActions.ts:86 — handleApplyRules
+- [x] `swallowing-action` src/hooks/transactionActions/importActions.ts:196 — handleParseReceipt
+- [x] `swallowing-action` src/hooks/transactionActions/integrityActions.ts:18 — handleBulkRepair
+- [x] `swallowing-action` src/hooks/transactionActions/postingHelpers.ts:18 — recordRulePattern
+- [x] `swallowing-action` src/hooks/transactionActions/reconcileActions.ts:30 — handleReconcileMatch
+- [x] `swallowing-action` src/hooks/transactionActions/reconcileActions.ts:45 — handleReconcileIgnore
+- [x] `swallowing-action` src/hooks/transactionActions/reconcileActions.ts:62 — handleReconcileCreate
+- [x] `swallowing-action` src/hooks/transactionActions/reconcileActions.ts:127 — handleReconcileUndo
+- [x] `swallowing-action` src/hooks/transactionActions/reconcileActions.ts:149 — handleAutoReconcile
+- [x] `swallowing-action` src/hooks/transactionActions/ruleActions.ts:24 — handleAddRule
+- [x] `swallowing-action` src/hooks/transactionActions/ruleActions.ts:51 — handleDeleteRule
+- [x] `swallowing-action` src/hooks/transactionActions/ruleActions.ts:65 — handleUpdateRule
+- [x] `swallowing-action` src/hooks/transactionActions/ruleActions.ts:86 — handleApplyRules
 - [ ] `swallowing-action` src/hooks/transactionActions/shared.ts:75 — recordAudit
-- [ ] `swallowing-action` src/hooks/transactionActions/workspaceActions.ts:39 — handleResetWorkspace
-- [ ] `swallowing-action` src/hooks/transactionActions/workspaceActions.ts:108 — handleDeleteAccount
+- [x] `swallowing-action` src/hooks/transactionActions/workspaceActions.ts:39 — handleResetWorkspace
+- [x] `swallowing-action` src/hooks/transactionActions/workspaceActions.ts:108 — handleDeleteAccount
 - [ ] `swallowing-action` src/hooks/transactionActions/workspaceActions.ts:157 — handleCloseMonth
-- [ ] `swallowing-action` src/hooks/useAIActions.ts:23 — handleAnalyzeTrends
-- [ ] `swallowing-action` src/hooks/useCollaborators.ts:69 — updatePresence
-- [ ] `swallowing-action` src/hooks/useEntityOperations.ts:149 — recordLearnedPattern
+- [x] `swallowing-action` src/hooks/useAIActions.ts:23 — handleAnalyzeTrends
+- [x] `swallowing-action` src/hooks/useCollaborators.ts:69 — updatePresence
+- [x] `swallowing-action` src/hooks/useEntityOperations.ts:149 — recordLearnedPattern
 - [ ] `unchecked-write` src/components/platform/SystemCommandCenter.tsx:159 — fetchWithAuth
 - [ ] `write-in-loop` src/components/ledger/MonthEndCloseView.tsx:230 — updateEntity
-- [ ] `write-in-loop` src/components/migration/QBOMigrationWizard.tsx:501 — addEntity
+- [x] `write-in-loop` src/components/migration/QBOMigrationWizard.tsx:501 — addEntity
 - [ ] `write-in-loop` src/components/platform/SystemCommandCenter.tsx:159 — fetchWithAuth
 - [ ] `write-in-loop` src/services/bulkDocumentActions.ts:33 — post
 - [ ] `write-in-loop` src/services/bulkDocumentActions.ts:63 — post

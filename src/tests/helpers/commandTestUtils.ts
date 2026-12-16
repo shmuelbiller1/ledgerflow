@@ -175,8 +175,8 @@ class MemoryQuery {
         row,
       );
     };
-    const matches = (row: Record<string, unknown>, filter: { field: string; op: string; value: unknown }) => {
-      const current = readField(row, filter.field);
+    const matches = (row: { id: string; data: Record<string, unknown> }, filter: { field: string; op: string; value: unknown }) => {
+      const current = filter.field === '__name__' ? row.id : readField(row.data, filter.field);
       if (filter.op === 'array-contains') return Array.isArray(current) && current.includes(filter.value);
       if (filter.op === 'in') return Array.isArray(filter.value) && filter.value.includes(current);
       if (filter.op === '!=') return current !== filter.value;
@@ -186,7 +186,7 @@ class MemoryQuery {
       if (filter.op === '>') return current !== undefined && current !== null && compareValues(current, filter.value) > 0;
       return current === filter.value;
     };
-    const filtered = this.db.entries(this.collectionName).filter(row => this.filters.every(filter => matches(row.data, filter)));
+    const filtered = this.db.entries(this.collectionName).filter(row => this.filters.every(filter => matches(row, filter)));
     if (this.orders.length > 0) {
       filtered.sort((a, b) => {
         for (const order of this.orders) {

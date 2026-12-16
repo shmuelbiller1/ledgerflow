@@ -45,7 +45,7 @@ describe('L-123 step 4i: profitability (no database)', () => {
     const own = input(ws, true);
     useLedgerStore.setState({ customers: own.customers, invoices: own.invoices, inventory: own.items, transactions: own.transactions,
       accounts: own.accounts, projects: [], truncatedCollections: { invoices: true } } as never);
-    markComponentCollectionsLoaded('customers', 'invoices', 'inventory', 'transactions', 'accounts', 'projects');
+    markComponentCollectionsLoaded('customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts', 'projects');
     const asked: string[] = [];
     globalThis.fetch = (async (url: RequestInfo | URL) => {
       asked.push(String(url));
