@@ -3146,5 +3146,8 @@
   "docs/FOR_YOU.md:Done 16 Dec 2026 (owner's check): ~~Try sign-up on the live site.~~ The live site has 3 accounts and": "OPEN-3145",
   "docs/FOR_YOU.md:Done 16 Dec 2026 (owner): ~~Deployment protection (Vercel).~~ Turned off: no password, no Vercel": "OPEN-3146",
   "docs/FOR_YOU.md:Default taken 16 Dec 2026 (owner): Email sender (Supabase) stays on the built-in sender until the": "OPEN-3147",
-  "GitHub #1329:BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec)": "OPEN-3148"
+  "GitHub #1329:BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec)": "OPEN-3148",
+  "docs/coordination/AI-6.md:#1327-a [P1] `src/components/intelligence/assistantText.ts:233`: live and sandbox `TURN_UNCERTAIN` both map to · fixed in #1388 (6582c8d6d)": "OPEN-3149",
+  "GitHub #1325:#1314 src/server/routes/sandboxRoutes.ts:~245 — `typeof workspace.currency === 'string' ? workspace.currency : 'USD'` (same as || 'USD') → refuse when no currency. · fixed in #1389 (7d5f13090)": "OPEN-3150",
+  "docs/coordination/AI-2.md:`ApiHubKeys.tsx:49` discard keeps name/scopes/expiry/perMinute → reset them. · fixed in #1391 (ef97c02e6)": "OPEN-3151"
 }
