@@ -675,6 +675,20 @@ describe('Review Regression Guards — Accounting, Currency & Cutoff Edge Cases'
     assert.equal(pkg.summary.openReceivablesCents, 10_000);
   });
 
+  test('historical lender aging uses dated credit-note and write-off settlement allocations', () => {
+    const pack = buildLenderReadyPackage({
+      workspace: { id: 'ws', name: 'Test Co', currency: 'USD' },
+      period: { from: '2026-10-01', to: '2026-10-31' }, generatedAt: '2026-11-11T12:00:00',
+      accounts: [], transactions: [], bills: [], auditLogs: [],
+      invoices: [{ id: 'settled-later', uid: 'u', workspaceId: 'ws', customerId: 'c1', number: 'INV-1', date: '2026-10-10', amountCents: 10000, amountPaidCents: 10000, status: 'paid' } as Invoice],
+      settlementAllocations: [
+        { documentId: 'settled-later', documentType: 'invoice', date: '2026-11-02', amountCents: 4000, kind: 'credit', sourceType: 'creditNote', sourceId: 'cn-1' },
+        { documentId: 'settled-later', documentType: 'invoice', date: '2026-11-05', amountCents: 6000, kind: 'write_off', sourceType: 'writeOff', sourceId: 'wo-1' },
+      ],
+    });
+    assert.equal(pack.summary.openReceivablesCents, 10000, 'both settlements happened after the October cutoff');
+  });
+
   test('buildLenderReadyPackage writes book-currency figures in the workspace minor units and converts open AR to home', () => {
     const accounts = [
       { id: 'ar', uid: 'u', workspaceId: 'ws', code: '1100', name: 'Accounts Receivable', type: 'asset', balanceCents: 0 },

@@ -11,7 +11,9 @@ import { periodBalancesReady, readSnapshotInputs, rebuildSnapshots, rebuildSnaps
 import { periodClosingsReady, readClosings, writeClosing } from '../services/periodClosingService';
 import { revaluateForeignBalances, undoRevaluation } from '../services/fxRevaluationService';
 import type { Transaction } from '../../types';
-import { DepreciationError, runDepreciation } from '../services/depreciationService';
+import { DepreciationError, defaultDepreciationAccounts, runDepreciation } from '../services/depreciationService';
+import { depreciationThrough } from '../../lib/depreciationEngine';
+import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from '../services/budgetGuard';
 import {
   closePeriod,
   partialUnlock,
@@ -567,11 +569,38 @@ export const periodDepreciationInput = z.object({ month: monthInput }).strict();
 type PeriodDepreciationInput = z.output<typeof periodDepreciationInput>;
 type PeriodDepreciationResult = Awaited<ReturnType<typeof runDepreciation>>;
 
-export const periodDepreciationCommand: CommandDefinition<typeof periodDepreciationInput, PeriodDepreciationResult> = {
+export const periodDepreciationCommand: CommandDefinition<typeof periodDepreciationInput, PeriodDepreciationResult, BudgetWarning[]> = {
   name: 'period.depreciation', apiKeyScope: 'write:workspaces',
   input: periodDepreciationInput,
   roles: WRITERS,
+  async prepare(ctx, input: PeriodDepreciationInput) {
+    const [assetsSnap, accountsSnap] = await Promise.all([
+      ctx.db.collection('assets').where('workspaceId', '==', ctx.workspaceId).get(),
+      ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get(),
+    ]);
+    const accounts = accountsSnap.docs.map(d => ({ ...d.data(), id: d.id })) as import('../../types').ChartAccount[];
+    const defaults = defaultDepreciationAccounts(accounts);
+    const totals = new Map<string, number>();
+    for (const row of assetsSnap.docs) {
+      const asset = { ...row.data(), id: row.id } as import('../../types').FixedAsset;
+      if (asset.status === 'disposed') continue;
+      const amount = depreciationThrough(asset, input.month) - (asset.accumulatedDepreciationCents || 0);
+      if (amount <= 0) continue;
+      const expenseId = asset.expenseAccountId || defaults.expense?.id;
+      if (expenseId) totals.set(expenseId, (totals.get(expenseId) || 0) + amount);
+    }
+    if (!totals.size) return [];
+    const lines = [...totals].map(([accountId, amountCents]) => ({ accountId, amountCents }));
+    const total = lines.reduce((sum, line) => sum + line.amountCents, 0);
+    return budgetWarningsFor(ctx.db, ctx.workspaceId, ctx.workspace, [{
+      id: `depreciation-budget-${input.month}`, workspaceId: ctx.workspaceId, uid: ctx.actor,
+      date: monthEnd(input.month), status: 'completed', type: 'actual', currency: String(ctx.workspace.currency || ''),
+      totalAmountCents: total, lines,
+    } as unknown as Transaction]);
+  },
   async handler(ctx, tx, input: PeriodDepreciationInput) {
+    const ws = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
+    enforceBudgetControl(ws, (ctx.prepared as BudgetWarning[] | undefined) || []);
     return runDepreciation(ctx.db, { ...actor(ctx), ...input }, tx);
   },
   async preview(ctx, input) {

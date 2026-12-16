@@ -412,6 +412,13 @@ export async function postLandedCost(db: Firestore, input: LandedCostInput): Pro
   return db.runTransaction(t => landInTransaction(db, t, input));
 }
 
+
+/** Read-only plan used by policy preflights; actual posting recalculates and validates its plan hash. */
+export async function previewLandedCostPlan(db: Firestore, input: LandedCostInput): Promise<LandedCostResult> {
+  await prepareLandedCost(db, input);
+  return db.runTransaction(t => landInTransaction(db, t, { ...input, dryRun: true }));
+}
+
 /** The input and stock-history checks ahead of the write (read-only). */
 export async function prepareLandedCost(db: Firestore, input: LandedCostInput): Promise<void> {
   if (!['value', 'quantity', 'weight'].includes(input.basis)) throw new LandedCostError(400, 'Spread the costs by value, by quantity or by weight');

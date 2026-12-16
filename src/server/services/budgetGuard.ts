@@ -37,6 +37,8 @@ export interface BudgetWarning {
 }
 
 export class BudgetBlocked extends Error {
+  readonly status = 409;
+  readonly code = 'BUDGET_BLOCKED';
   constructor(readonly warnings: BudgetWarning[]) {
     super(warnings[0].message);
     this.name = 'BudgetBlocked';

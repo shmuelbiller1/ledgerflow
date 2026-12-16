@@ -64,7 +64,7 @@ export default function EntityFilingsCalendarView() {
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [combinations, setCombinations] = useState<string[]>([]);
   // only values still offered count: a value removed since it was picked is not part of the combination
-  const pickedKey = labelValues.filter(([label, values]) => values.some(v => v.value === picked[label])).map(([label]) => `${label}:${picked[label]}`).join('+');
+  const pickedKey = labelValues.filter(([label, values]) => values.some(v => v.value === picked[label])).map(([label]) => `${label}:${encodeURIComponent(picked[label])}`).join('+');
   const pickedParts = pickedKey ? pickedKey.split('+').length : 0;
   const addCombination = () => {
     if (pickedParts < 2 || combinations.includes(pickedKey)) return;

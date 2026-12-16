@@ -23,6 +23,7 @@ import { ledgerWrite } from './ledgerDoor';
 import { allocateInTransaction } from './numberingService';
 import { notify } from './notificationService';
 import { logger } from '../utils/logger';
+import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
 
 export interface ProcessRecurringResult {
   processedCount: number;
@@ -269,12 +270,23 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
     throw new Error(`The period of ${date} is closed`);
   }
   const txRef = db.collection('transactions').doc();
+  const plannedEntry = {
+    ...generated, id: txRef.id, workspaceId: rule.workspaceId, uid: rule.uid,
+    currency: rule.template?.currency || bookCurrencyOf(workspace),
+    exchangeRate: rule.template?.exchangeRate ?? 1,
+    lines: rule.template?.lines?.map(l => ({ ...l })),
+  } as Transaction;
+  const plannedBudgetWarnings: BudgetWarning[] = await budgetWarningsFor(db, rule.workspaceId, workspace, [plannedEntry]);
   await db.runTransaction(async (tx) => {
     const wsNow = (await tx.get(db.collection('workspaces').doc(rule.workspaceId))).data() || {};
     if (!isWorkspaceMemberData(wsNow, { uid: rule.uid }, rule.workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, rule.uid))) {
       throw new Error(`Schedule owner ${rule.uid} no longer holds writer permissions in workspace ${rule.workspaceId}`);
     }
     assertPostingOpen(date, wsNow, rule.uid);
+    try { enforceBudgetControl(wsNow, plannedBudgetWarnings); } catch (err) {
+      if (err instanceof BudgetBlocked) throw new Error(err.message, { cause: err });
+      throw err;
+    }
     const ruleSnap = await tx.get(db.collection('recurring').doc(rule.id));
     const existing = await tx.get(db.collection('transactions').where('workspaceId', '==', rule.workspaceId).where('recurrenceOccurrenceKey', '==', key).limit(1));
     if (!ruleSnap.exists || !ruleSnap.data()?.isActive) throw new RecurringSkip(`Schedule ${rule.id} is paused`);

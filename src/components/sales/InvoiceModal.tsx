@@ -163,6 +163,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           setInvoice(prev => ({ ...prev, number }));
         } catch (e) {
           console.error('Failed to fetch next invoice number', e);
+          toast.error('Could not fetch the next invoice number. Please enter one or retry.');
         }
       };
       void fetchNextNumber();

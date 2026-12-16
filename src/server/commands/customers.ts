@@ -112,6 +112,9 @@ export const customerCreateCommand: CommandDefinition<typeof customerCreateInput
   roles: WRITERS,
   async handler(ctx, tx, input: CustomerCreateInput) {
     const customer = input.customer;
+    if (customer.metadata && Object.prototype.hasOwnProperty.call(customer.metadata, 'creditLimitCents') && !['owner', 'accountant'].includes(ctx.role)) {
+      throw Object.assign(new HttpError('Only an owner or accountant can set a customer credit limit.', 403), { code: 'ROLE_REQUIRED' });
+    }
     assertCustomerWorkspace(ctx.workspaceId, customer.workspaceId);
     const id = customer.id || ctx.db.collection('customers').doc().id;
     const ref = ctx.db.collection('customers').doc(id);
@@ -162,6 +165,9 @@ export const customerUpdateCommand: CommandDefinition<typeof customerUpdateInput
     const snapshot = await tx.get(ref);
     const current = snapshot.data();
     if (!snapshot.exists || current?.workspaceId !== ctx.workspaceId) throw Object.assign(new HttpError('Customer not found in this workspace', 404), { code: 'NOT_FOUND' });
+    if (input.data.metadata && Object.prototype.hasOwnProperty.call(input.data.metadata, 'creditLimitCents') && !['owner', 'accountant'].includes(ctx.role)) {
+      throw Object.assign(new HttpError('Only an owner or accountant can change a customer credit limit.', 403), { code: 'ROLE_REQUIRED' });
+    }
     if (input.data.linkedVendorId !== undefined) await assertLinkedVendorAvailable(ctx, tx, input.data.linkedVendorId, input.id);
     if (input.data.name) await assertNameAvailable(ctx, tx, 'customers', input.data.name, input.id);
     const patch = {

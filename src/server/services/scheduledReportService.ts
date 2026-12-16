@@ -159,6 +159,18 @@ export async function finishDelivery(db: Firestore, input: { workspaceId: string
   });
 }
 
+function periodFromKey(key: string): ReportPeriod | undefined {
+  if (/^M:\d{4}-\d{2}$/.test(key)) {
+    const month = key.slice(2); const startDate = `${month}-01`; const endDate = addToDateISO(addToDateISO(startDate, { months: 1 }), { days: -1 });
+    return { key, startDate, endDate, label: month };
+  }
+  if (/^W:\d{4}-\d{2}-\d{2}$/.test(key)) {
+    const startDate = key.slice(2); const endDate = addToDateISO(startDate, { days: 6 });
+    return { key, startDate, endDate, label: `${startDate} – ${endDate}` };
+  }
+  return undefined;
+}
+
 const today = (ws: Record<string, unknown>, now: Date) => formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
 
 /** "Send now" (owners and accountants): the last finished period, without changing what the schedule has sent. */
@@ -210,8 +222,16 @@ export async function runWorkspaceSchedules(db: Firestore, workspaceId: string, 
   for (const schedule of schedules) {
     if (!schedule?.id || scheduleProblem(schedule)) continue;
     const day = today(ws, now);
-    if (!isSendDue(schedule, day)) continue; // C-86: not yet this week's or month's day
-    const period = lastFinishedPeriod(schedule.frequency, day);
+    const currentPeriod = lastFinishedPeriod(schedule.frequency, day);
+    // Retry a failed or abandoned delivery even after its send window and reporting period have
+    // passed. The immutable period key on the delivery record is authoritative for its contents.
+    const pendingRows = await db.collection('jobRuns').where('workspaceId', '==', workspaceId).where('scheduleId', '==', schedule.id).get();
+    const pending = pendingRows.docs.map(d => d.data() as DeliveryRecord).filter(r =>
+      r.kind === 'scheduled-report' && r.periodKey && (r.status === 'failed' || r.status === 'sending') && r.attempts < MAX_ATTEMPTS,
+    ).sort((a, b) => a.periodKey.localeCompare(b.periodKey))[0];
+    const period = pending ? periodFromKey(pending.periodKey) : currentPeriod;
+    if (!period) continue;
+    if (!pending && !isSendDue(schedule, day)) continue;
     if (ws.scheduledReportsSent?.[schedule.id] === period.key) continue;
     const claim = await claimDelivery(db, workspaceId, schedule.id, period.key, now);
     if (!claim) continue;

@@ -24,6 +24,8 @@ import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE, deliveredByLine, deliveredUni
 import type { Estimate, InventoryItem, Invoice, Transaction } from '../../types';
 import { prepareStockMoves } from './cogsStockService';
 import { validStandardCost } from '../../lib/standardCostSettings';
+import { resolveLocationNode } from '../../lib/consignmentStock';
+import { isConsignorLocationNode } from '../../lib/consignmentSettlement';
 
 /** M-21 step 2: the standard to relieve stock at on a delivery, or null to use the item's actual cost. */
 function ctx_workspace_standard(workspace: Record<string, unknown> | undefined, item: Record<string, unknown> | undefined): number | null {
@@ -140,6 +142,14 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
     if (!workspace) throw new DeliveryError(404, 'Workspace not found');
     if (!DELIVERY_ROLES.includes(workspaceRole(workspace, input.uid))) throw new DeliveryError(403, 'Only owners, accountants and bookkeepers deliver goods');
     if (goodsLeaveWith(workspace) !== 'delivery') throw new DeliveryError(409, 'In this workspace the invoice ships the goods. An owner can choose deliveries on Inventory.');
+    if (input.locationId) {
+      const locationRows = await t.get(db.collection('dimensionNodes').where('workspaceId', '==', input.workspaceId).where('dimensionId', '==', 'location'));
+      const locationNodes = locationRows.docs.map(row => ({ ...row.data(), id: row.id })) as import('../../types').DimensionNode[];
+      const resolved = resolveLocationNode(input.locationId, locationNodes);
+      if (resolved && isConsignorLocationNode(resolved)) {
+        throw new DeliveryError(400, 'Supplier-owned consignment stock cannot be delivered as business inventory.');
+      }
+    }
     const orderSnap = await t.get(db.collection('estimates').doc(input.orderId));
     const order = orderSnap.exists ? ({ ...orderSnap.data(), id: orderSnap.id } as Estimate) : null;
     if (!order || order.workspaceId !== input.workspaceId) throw new DeliveryError(404, 'Order not found');

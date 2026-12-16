@@ -11,6 +11,7 @@ import { BRAND } from '../../../config/brand';
 
 export default function DeveloperSettings() {
   const transactions = useLedgerStore(state => state.transactions);
+  const baseCurrency = useLedgerStore(state => state.baseCurrency);
   const rawAccounts = useLedgerStore(state => state.accounts);
   const computedAccounts = useLedgerStore(state => state.computedAccounts);
   const accounts = computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
@@ -36,7 +37,9 @@ export default function DeveloperSettings() {
       return;
     }
     const defaultAcc = accounts[0];
-    const ofx = generateOFX(transactions.filter(t => t.lines.some(l => l.accountId === defaultAcc.id)), defaultAcc);
+    const exportAccount = { ...defaultAcc, currency: defaultAcc.currency || baseCurrency };
+    if (!exportAccount.currency) { toast.error('Set the books currency before exporting OFX.'); return; }
+    const ofx = generateOFX(transactions.filter(t => t.lines.some(l => l.accountId === defaultAcc.id)), exportAccount);
     const blob = new Blob([ofx], { type: 'application/x-ofx' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

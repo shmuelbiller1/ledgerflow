@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseApprovalLimit } from '../lib/invoiceApproval';
-import { parseAmountToCents } from '../lib/utils';
+import { parseAmountToCents } from '../lib/moneyFormat';
 
 // AU-5: amounts read from text become cents exactly, never through parseFloat(x) * 100.
 test('decimal text that a float gets wrong becomes the right cents', () => {
   assert.equal(Math.round(parseFloat('1.005') * 100), 100, 'the float way loses a cent');
   assert.equal(parseAmountToCents('1.005'), 101);
+  assert.equal(parseAmountToCents('12,500', { locale: 'de-DE', currency: 'KWD' }), 12500, '12.500 dinars = 12,500 fils');
+  assert.equal(parseAmountToCents('12,5', { locale: 'de-DE', currency: 'TND' }), 12500, 'one fractional decimal remains one decimal, scaled to fils');
   assert.equal(parseApprovalLimit('1.005'), 101);
   assert.equal(parseApprovalLimit('1,500'), 150000);
   assert.equal(parseApprovalLimit('-3'), 0);

@@ -168,8 +168,9 @@ function localeWritesDecimalComma(localeOverride?: string): boolean {
  * Normalization only, not validation. TruthEngine reuses this rule on numeric literals
  * rather than maintaining a different separator heuristic (DC1 / PR-046).
  */
-export function normalizeAmountSeparators(text: string, opts: { complete?: boolean; locale?: string } = {}): string {
-  const m = text.match(/^([^\d,.]*)(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:[ ']\d{3})+|\d+),(\d{2})([^\d,.]*)$/);
+export function normalizeAmountSeparators(text: string, opts: { complete?: boolean; locale?: string; currency?: string } = {}): string {
+  const digits = currencyDigits(opts.currency);
+  const m = text.match(new RegExp(`^([^\\d,.]*)(\\d{1,3}(?:\\.\\d{3})+|\\d{1,3}(?:[ ']\\d{3})+|\\d+),(\\d{1,${digits}})([^\\d,.]*)$`));
   if (!m) return text;
   if (opts.complete && /^\d{1,3}$/.test(m[2]) && !localeWritesDecimalComma(opts.locale)) return text;
   return `${m[1]}${m[2].replace(/\./g, '')}.${m[3]}${m[4]}`;
@@ -202,7 +203,7 @@ export function parseAmountToCents(val: string | number | undefined | null, opts
     if (!Number.isFinite(val)) return 0;
     return new Decimal(val).mul(divisor).round().toNumber();
   }
-  const text = normalizeAmountSeparators(plainAmountText(val), { locale: opts.locale });
+  const text = normalizeAmountSeparators(plainAmountText(val), { locale: opts.locale, currency: opts.currency });
   if (!/\d/.test(text)) return 0;
   if (/\d[\s\p{L}\p{Sc}]*[+*/×÷=][\s\p{L}\p{Sc}(]*\d/u.test(text)) throw new Error(`"${text}" is not an amount`);
   const cleanStr = text.replace(/[^0-9.-]/g, '');

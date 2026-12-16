@@ -110,6 +110,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
           setBill(prev => ({ ...prev, number }));
         } catch (e) {
           console.error('Failed to fetch next bill number', e);
+          toast.error('Could not fetch the next bill number. Please enter one or retry.');
         }
       };
       void fetchNextNumber();
