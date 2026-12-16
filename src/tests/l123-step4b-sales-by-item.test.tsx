@@ -46,8 +46,8 @@ describe('L-123 step 4b: sales by item (no database)', () => {
 
   test('screen: no request when not capped; the server\'s report when capped; the loaded report with a note when it fails', async () => {
     useDataNeedsStore.getState().resetLoaded(setComponentWorkspace('owner').id);
-    markComponentCollectionsLoaded('transactions', 'accounts', 'invoices', 'inventory');
-    useLedgerStore.setState({ accounts, inventory: items, invoices: loadedInvoices, transactions: loadedTxs, truncatedCollections: {} } as never);
+    markComponentCollectionsLoaded('transactions', 'accounts', 'invoices', 'creditNotes', 'inventory');
+    useLedgerStore.setState({ accounts, inventory: items, invoices: loadedInvoices, creditNotes: [], transactions: loadedTxs, truncatedCollections: {} } as never);
     const urls: string[] = [];
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       urls.push(String(input));
