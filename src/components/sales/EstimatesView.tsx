@@ -452,7 +452,7 @@ function EstimatesView() {
             const count = f.stages ? rows.filter(r => f.stages!.includes(r.stage)).length : rows.length;
             return (
               <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}
-                className={`px-3 py-1 text-xs font-semibold rounded-full border ${filter === f.id ? 'bg-[var(--text)] text-[var(--surface)] border-transparent' : 'border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]'}`}>
+                className={`option-state min-h-11 px-3 py-1 text-xs font-semibold rounded-full border ${filter === f.id ? '' : 'border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]'}`}>
                 {f.label} ({count})
               </button>
             );

@@ -44,7 +44,7 @@ test('Flo day plan (#1067): overdue invoices, bills due this week, drafts and un
       { id: 'l1', workspaceId: 'w', description: 'CARD 1234', date: '2026-11-27', amountCents: -4500 },
       { id: 'l2', workspaceId: 'w', description: 'DEPOSIT', date: '2026-11-26', amountCents: 20000, status: 'matched' },
     ],
-  }), 'w', '2026-11-29');
+  }), 'w', '2026-11-29', 'USD');
 
   assert.equal(plan.today, '2026-11-29');
   assert.deepEqual(plan.overdueInvoices.oldest.map(i => [i.number, i.amountCents]), [['INV-2', 20000], ['INV-1', 40000]]);
@@ -56,6 +56,10 @@ test('Flo day plan (#1067): overdue invoices, bills due this week, drafts and un
   assert.deepEqual(recordLinksFromTool('plan_my_day', plan).map(link => link.id), ['i2', 'i1', 'i5', 'b1']);
   assert.ok(!recordLinksFromTool('plan_my_day', plan).some(link => link.id === 'l1'));
 
+});
+
+test('day plan refuses an absent home currency rather than attributing amounts to USD', async () => {
+  await assert.rejects(planMyDay(books({}), 'w', '2026-11-29', ''), /workspace currency/i);
 });
 
 test('day plan totals stay per currency and each item carries its currency (Codex #1075)', async () => {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T16:46:04.294Z",
+  "generatedAt": "2026-12-16T23:22:57.295Z",
   "issues": [
     {
       "number": 150,
@@ -691,8 +691,8 @@
         },
         {
           "id": "F5",
-          "checked": false,
-          "text": "F5 · Every report route now answers \"Workspace not found\" (404) for any error whose message contains \"not found\" · #1287",
+          "checked": true,
+          "text": "F5 · Every report route now answers \"Workspace not found\" (404) for any error whose message contains \"not found\" · #1287 · fixed in #1388 (6582c8d6d)",
           "grade": "P2"
         },
         {
@@ -703,8 +703,8 @@
         },
         {
           "id": "N2",
-          "checked": false,
-          "text": "N2 · Two server paths still format with an empty currency, which `formatMoney` turns into USD · #1287 — still open after #1358 (rechecked on main 2efca72c2): `notificationService.ts:97` still passes `String(payment.currency || '')`, and `commands/alerts.ts:44` passes `bookCurrencyFrom(ctx.workspace) ?? ''` into `bookAlertService.ts:48`. `formatMoney` maps '' to USD (`moneyFormat.ts:79`); running it: `formatMoney(123400, '')` = \"$1,234.00\". #1358 only changed the notification wording.",
+          "checked": true,
+          "text": "N2 · Two server paths still format with an empty currency, which `formatMoney` turns into USD · #1287 — still open after #1358 (rechecked on main 2efca72c2): `notificationService.ts:97` still passes `String(payment.currency || '')`, and `commands/alerts.ts:44` passes `bookCurrencyFrom(ctx.workspace) ?? ''` into `bookAlertService.ts:48`. `formatMoney` maps '' to USD (`moneyFormat.ts:79`); running it: `formatMoney(123400, '')` = \"$1,234.00\". #1358 only changed the notification wording. · fixed in ",
           "grade": "P3"
         }
       ]
@@ -941,8 +941,8 @@
         },
         {
           "id": "W4",
-          "checked": false,
-          "text": "W4 · EC Sales List and Intrastat count a foreign-currency invoice with no rate at 1:1, in the books' minor units · #1135 (T-10/T-11)",
+          "checked": true,
+          "text": "W4 · EC Sales List and Intrastat count a foreign-currency invoice with no rate at 1:1, in the books' minor units · #1135 (T-10/T-11) · fixed in #1388 (6582c8d6d)",
           "grade": "P1"
         },
         {
@@ -953,8 +953,8 @@
         },
         {
           "id": "W6",
-          "checked": false,
-          "text": "W6 · Retrying a failed \"save and send\" saves the invoice but never e-mails it · #1169 (save retry)",
+          "checked": true,
+          "text": "W6 · Retrying a failed \"save and send\" saves the invoice but never e-mails it · #1169 (save retry) · fixed in #1388 (6582c8d6d)",
           "grade": "P2"
         },
         {
@@ -995,8 +995,8 @@
         },
         {
           "id": "W13",
-          "checked": false,
-          "text": "W13 · Lease schedule: the setting is a percent (5.5), the calculator takes a fraction (0.055) · #1089 (EXT-1) · _Read, latent_",
+          "checked": true,
+          "text": "W13 · Lease schedule: the setting is a percent (5.5), the calculator takes a fraction (0.055) · #1089 (EXT-1) · _Read, latent_ · fixed in #1389 (7d5f13090)",
           "grade": "P3"
         }
       ]
@@ -1039,8 +1039,8 @@
         },
         {
           "id": "AS1",
-          "checked": false,
-          "text": "AS1 · `record.save` can rewrite an in-service asset's cost basis, salvage value, useful life and GL accounts, so disposal credits the asset account with an amount that was never capitalised · #822 `e2091e485` / #794 (18 Nov) · _found in the gap pass_",
+          "checked": true,
+          "text": "AS1 · `record.save` can rewrite an in-service asset's cost basis, salvage value, useful life and GL accounts, so disposal credits the asset account with an amount that was never capitalised · #822 `e2091e485` / #794 (18 Nov) · _found in the gap pass_ · fixed in #1387 (5bb5ff77d)",
           "grade": "P1"
         },
         {
@@ -1108,8 +1108,8 @@
         },
         {
           "id": "RV1",
-          "checked": false,
-          "text": "RV1 · `journal.reverse` reverses a *draft*: it posts a live `completed` reversal of an entry that never counted, which is a one-sided change to the GL · logic from `98afade4e` (10 Sep), moved by `a1cfc260d` (18 Nov)"
+          "checked": true,
+          "text": "RV1 · `journal.reverse` reverses a *draft*: it posts a live `completed` reversal of an entry that never counted, which is a one-sided change to the GL · logic from `98afade4e` (10 Sep), moved by `a1cfc260d` (18 Nov) · fixed in #1387 (5bb5ff77d)"
         },
         {
           "id": "RV2",
@@ -1136,8 +1136,8 @@
       "checkboxes": [
         {
           "id": "LC2",
-          "checked": false,
-          "text": "LC2 · After a landed cost, its charge bill and its receipt bills can still be voided or edited. Inventory keeps the landed amount while the bill's own entry goes away, so the charge account is double-credited and A/P is released · #367 (24 Oct, EG-6)",
+          "checked": true,
+          "text": "LC2 · After a landed cost, its charge bill and its receipt bills can still be voided or edited. Inventory keeps the landed amount while the bill's own entry goes away, so the charge account is double-credited and A/P is released · #367 (24 Oct, EG-6) · fixed in #1388 (6582c8d6d)",
           "grade": "P1"
         },
         {
@@ -1160,14 +1160,14 @@
         },
         {
           "id": "PC1",
-          "checked": false,
-          "text": "PC1 · The EG-3 year-end closing record is built without the book's currency, while the snapshot written in the same transaction uses it. In a JPY or KWD book they disagree, by 100× in the JPY case · #361 (23 Oct, EG-3)",
+          "checked": true,
+          "text": "PC1 · The EG-3 year-end closing record is built without the book's currency, while the snapshot written in the same transaction uses it. In a JPY or KWD book they disagree, by 100× in the JPY case · #361 (23 Oct, EG-3) · fixed in #1388 (6582c8d6d)",
           "grade": "P2"
         },
         {
           "id": "LC1",
-          "checked": false,
-          "text": "LC1 · A landed cost throws away the INV-02 micro-cent average. It recomputes cost in whole cents and overwrites `unitCostMicroCents`, so stock value and the Inventory account drift apart · #367 (24 Oct, EG-6)",
+          "checked": true,
+          "text": "LC1 · A landed cost throws away the INV-02 micro-cent average. It recomputes cost in whole cents and overwrites `unitCostMicroCents`, so stock value and the Inventory account drift apart · #367 (24 Oct, EG-6) · fixed in #1388 (6582c8d6d)",
           "grade": "P2"
         },
         {
@@ -1190,8 +1190,8 @@
         },
         {
           "id": "US1",
-          "checked": false,
-          "text": "US1 · Two more `|| 'USD'` book-currency guesses added in the window · #378 (25 Oct), #261 (20 Oct)",
+          "checked": true,
+          "text": "US1 · Two more `|| 'USD'` book-currency guesses added in the window · #378 (25 Oct), #261 (20 Oct) · fixed in #1389 (7d5f13090)",
           "grade": "P3"
         },
         {
@@ -1222,8 +1222,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1097 src/server/services/allocationBackfillService.ts:267 — write-off dedupe only by allocationId('write_off', doc.id) or write_off:${doc.id}; live write-offs (badDebtService.ts:126) use sourceId=ledgerTx.id → backfill on an invoice written off after go-live adds a second write_off row, committed before the reconcile check (300); as-of AR aging counts it twice → treat any live write_off row on the document as covered.",
+          "checked": true,
+          "text": "#1097 src/server/services/allocationBackfillService.ts:267 — write-off dedupe only by allocationId('write_off', doc.id) or write_off:${doc.id}; live write-offs (badDebtService.ts:126) use sourceId=ledgerTx.id → backfill on an invoice written off after go-live adds a second write_off row, committed before the reconcile check (300); as-of AR aging counts it twice → treat any live write_off row on the document as covered. · fixed in #1388 (6582c8d6d)",
           "grade": "P1"
         },
         {
@@ -1240,7 +1240,7 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1054 src/server/commands/workspaceHousekeeping.ts:119 — The merge preview says \"The person confirmed they are the same business\" whenever `confirmSameBusiness` is true in the input. The assistant's `contact.merge` tool accepts that flag, so the model can set it itself. → Flo drafts a merge of two unrelated companies with `confirmSameBusiness: true`. The reviewer is told they already confirmed, and the server's refusal is skipped. → Only accept the flag from the person's own dialog (drop it from",
           "grade": "P2"
         },
@@ -1258,7 +1258,7 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1086 src/server/services/balanceService.ts:410 — generalLedgerOver (the /general-ledger range route) still calls computeGeneralLedger without the books' currency. Its opening line now comes from balancesAsOf, which #1086 changed to convert in the books' currency, so the opening uses the books' currency and the period rows use USD → on yen books, an older EUR entry with no stored baseAmountCents shows 100x too large in the period rows and does not tie to the opening (KWD: 1/10) → read the worksp",
           "grade": "P2"
         },
@@ -1276,8 +1276,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1135 src/lib/tax/euTradeReports.ts:222 — A reverse-charge or zero-rated invoice is dropped without any notice when the customer has no `taxPlace.country`, even if it has an EU VAT number. It goes neither in rows nor in `missingVatNumber` → a supply to a German B2B customer whose tax place was never filled in is left off the EC Sales List and nobody is told → list such sales (no-VAT treatment, partner country unknown) in a \"cannot be placed\" bucket.",
+          "checked": true,
+          "text": "#1135 src/lib/tax/euTradeReports.ts:222 — A reverse-charge or zero-rated invoice is dropped without any notice when the customer has no `taxPlace.country`, even if it has an EU VAT number. It goes neither in rows nor in `missingVatNumber` → a supply to a German B2B customer whose tax place was never filled in is left off the EC Sales List and nobody is told → list such sales (no-VAT treatment, partner country unknown) in a \"cannot be placed\" bucket. · fixed in #1388 (6582c8d6d)",
           "grade": "P2"
         },
         {
@@ -1288,7 +1288,7 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1237 src/server/services/numberingService.ts:95 — a new scoped series (`entityId` and/or `language`) starts at 1 under its default prefix, and nothing checks the numbers already used with that prefix. `{language:'en'}` gets \"INV-2026-\", the same as the unscoped series, and entity slugs are cut to 8 characters (line 64) → calling `workspace.nextnumber` with `language:'en'`, or with entities \"warehouse-north\" and \"warehouse-south\", issues INV-2026-0001 (or INV-warehous-2026-0001) a second time → ",
           "grade": "P2"
         },
@@ -1306,7 +1306,7 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1253 src/components/ledger/TransactionGridShared.tsx:261 — Editing a project in the grid sets only `{...l, project: v}`. The line's `dimensions.project` keeps the old value, which #1251 now stores on every line created through the ledger door. The save goes through journalEdit to `ledgerRewrite` (ledgerDoor.ts:83), which does not run `canonicalEntryDimensions`. → After the edit, `lineLabel` reads the map first, so TransactionRow, Project profitability, rules and reports still show the old proje",
           "grade": "P2"
         },
@@ -1330,19 +1330,19 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1044 src/server/routes/labelingRoutes.ts:41 — The anomaly scan calls `baseAbsoluteTotal(t)` without the workspace currency, so entries with no stored `baseAmountCents` are converted as if the books were in USD. Line 38 also adds a `|| \"USD\"` fallback. → In JPY or KWD books, a foreign-currency entry with no stored base amount is scaled 100x (or 10x) wrong, producing false outliers or missing real ones, and the amounts are shown in the book currency. → Pass `currency` to `baseAbsoluteTotal`, and ",
           "grade": "P3"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1054 src/lib/contactLikeness.ts:36 — Any shared name word counts as \"look alike\". Common words such as \"services\", \"consulting\", \"solutions\" or \"trading\" are not excluded. → Merging \"Acme Consulting\" into \"Beta Consulting\" shows no warning and needs no same-business confirmation. → Add generic business words to the ignored list, or require a distinctive word (not just any word longer than 1 letter).",
+          "checked": true,
+          "text": "#1054 src/lib/contactLikeness.ts:36 — Any shared name word counts as \"look alike\". Common words such as \"services\", \"consulting\", \"solutions\" or \"trading\" are not excluded. → Merging \"Acme Consulting\" into \"Beta Consulting\" shows no warning and needs no same-business confirmation. → Add generic business words to the ignored list, or require a distinctive word (not just any word longer than 1 letter). · fixed in #1389 (7d5f13090)",
           "grade": "P3"
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1062 src/components/finance/CreditActionDialog.tsx:59 — The ×100 fix (MU-01) replaced fixed scaling with `target.currency || 'USD'`. The same pattern was added in Inventory, StockAdjust/Revalue, ReconciliationWizard, BudgetManager, ProjectsView and others. This breaks the repo rule against `|| 'USD'` fallbacks. → A record or workspace with no currency loaded (yen or dinar books) parses typed amounts with 2 decimals, so values are scaled 100x or 10x wrong. → Require the currency and block input ",
           "grade": "P3"
         },
@@ -1354,8 +1354,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1070 src/lib/TransactionQueryEngine.ts:359 — Saved-view min/max bounds compare against `baseAbsoluteTotal(t as Transaction)` without the books' `currency`, even though `currency` is now available in options. `useLedgerComputation` also falls back to `|| 'USD'`. → In yen books, a USD entry with no `baseAmountCents` is sized as if the books were in dollars, so a view's \"min ¥5,000\" filter includes or drops it wrongly. → Call `baseAbsoluteTotal(t, currency)` and drop the USD fallback.",
+          "checked": true,
+          "text": "#1070 src/lib/TransactionQueryEngine.ts:359 — Saved-view min/max bounds compare against `baseAbsoluteTotal(t as Transaction)` without the books' `currency`, even though `currency` is now available in options. `useLedgerComputation` also falls back to `|| 'USD'`. → In yen books, a USD entry with no `baseAmountCents` is sized as if the books were in dollars, so a view's \"min ¥5,000\" filter includes or drops it wrongly. → Call `baseAbsoluteTotal(t, currency)` and drop the USD fallback. · fixed in #",
           "grade": "P3"
         },
         {
@@ -1366,21 +1366,21 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1075 src/components/intelligence/Copilot.tsx:72 — `currency || 'USD'` fallback (also FloDraftSteps.tsx:34 default 'USD' used for posting lines at :117, sandboxRoutes.ts:248, floDayPlan.ts:41) → before the workspace loads, Flo posting lines and day-plan amounts show in dollars → pass the real currency; show nothing until known.",
+          "checked": true,
+          "text": "#1075 src/components/intelligence/Copilot.tsx:72 — `currency || 'USD'` fallback (also FloDraftSteps.tsx:34 default 'USD' used for posting lines at :117, sandboxRoutes.ts:248, floDayPlan.ts:41) → before the workspace loads, Flo posting lines and day-plan amounts show in dollars → pass the real currency; show nothing until known. · fixed in #1389 (7d5f13090)",
           "grade": "P3"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1085 src/server/events/internalSubscribers.ts:250 — the approval subscriber listens only for invoice.created/updated/posted. journal.bulk with an invoice change carries approvalNotice but is emitted as journal.posted → if the immediate post-commit notify throws, or the process dies before it runs, the outbox retry/sweep never sends the approval request or decision notice → subscribe on '*' and act only when extractApprovalNotice(envelope) is non-null.",
+          "checked": true,
+          "text": "#1085 src/server/events/internalSubscribers.ts:250 — the approval subscriber listens only for invoice.created/updated/posted. journal.bulk with an invoice change carries approvalNotice but is emitted as journal.posted → if the immediate post-commit notify throws, or the process dies before it runs, the outbox retry/sweep never sends the approval request or decision notice → subscribe on '*' and act only when extractApprovalNotice(envelope) is non-null. · fixed in #1389 (7d5f13090)",
           "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "#1094 src/services/ledgerPost/paymentPosting.ts:81 — reversal `|| 'USD'` and rate `|| 1`; chequePdf.ts:65 `payment.currency || 'USD'` → legacy payment reversed as USD at 1; ¥10,000 cheque prints $100.00 → use workspace currency or refuse. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: chequePdf.ts:65 still payment.currency || 'USD'",
+          "text": "#1094 src/services/ledgerPost/paymentPosting.ts:81 — reversal `|| 'USD'` and rate `|| 1`; chequePdf.ts:65 `payment.currency || 'USD'` → legacy payment reversed as USD at 1; ¥10,000 cheque prints $100.00 → use workspace currency or refuse. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: chequePdf.ts:65 still payment.currency || 'USD' · fixed in #1389 (7d5f13090)",
           "grade": "P3"
         },
         {
@@ -1397,7 +1397,7 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1122 src/server/utils/retryWithBackoff.ts:90 (used by src/server/services/aiGateway.ts:86) — `budgetMs` only stops a retry from *starting* late; it does not limit how long the retried call runs, and each AI try may run up to 90 s (`EXTERNAL_TIMEOUT_MS.ai`). This contradicts the helper's own comment that a 60-second function is never overrun → Gemini answers 503 after ~28 s, a retry starts at ~28.5 s and runs past Vercel's 60 s limit, so the person gets a platform 504/crash instead of a clean \"A",
           "grade": "P3"
         },
@@ -1469,8 +1469,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1314 src/server/routes/sandboxRoutes.ts:~245 — `typeof workspace.currency === 'string' ? workspace.currency : 'USD'` (same as || 'USD') → refuse when no currency.",
+          "checked": true,
+          "text": "#1314 src/server/routes/sandboxRoutes.ts:~245 — `typeof workspace.currency === 'string' ? workspace.currency : 'USD'` (same as || 'USD') → refuse when no currency. · fixed in #1389 (7d5f13090)",
           "grade": "P3"
         },
         {
@@ -1489,8 +1489,8 @@
       "checkboxes": [
         {
           "id": "MA1",
-          "checked": false,
-          "text": "MA1 · `workspace.removemember` on the workspace creator answers \"removed\", but the creator keeps full owner access · 80916f559 (18 Nov)",
+          "checked": true,
+          "text": "MA1 · `workspace.removemember` on the workspace creator answers \"removed\", but the creator keeps full owner access · 80916f559 (18 Nov) · fixed in #1387 (5bb5ff77d)",
           "grade": "P1"
         },
         {
@@ -1501,14 +1501,14 @@
         },
         {
           "id": "MA11",
-          "checked": false,
-          "text": "MA11 · The lender package files every FX gain or loss as an asset. The default 8999 account drops out of the income statement and inflates total assets, and the certificate still says VERIFIED · #640 7ca902de7",
+          "checked": true,
+          "text": "MA11 · The lender package files every FX gain or loss as an asset. The default 8999 account drops out of the income statement and inflates total assets, and the certificate still says VERIFIED · #640 7ca902de7 · fixed in #1388 (6582c8d6d)",
           "grade": "P1"
         },
         {
           "id": "MA20",
-          "checked": false,
-          "text": "MA20 · `invoice.update` / `bill.update` (and `*.create`) accept a caller-sent `amountPaidCents`. A bookkeeper or a `write:transactions` key can mark an invoice paid with no payment, and the customer's real payment is then refused as an overpayment · #746 647229e6e (A8-005 guard only refuses *lowering* it)",
+          "checked": true,
+          "text": "MA20 · `invoice.update` / `bill.update` (and `*.create`) accept a caller-sent `amountPaidCents`. A bookkeeper or a `write:transactions` key can mark an invoice paid with no payment, and the customer's real payment is then refused as an overpayment · #746 647229e6e (A8-005 guard only refuses *lowering* it) · fixed in #1387 (5bb5ff77d)",
           "grade": "P2"
         },
         {
@@ -1543,8 +1543,14 @@
         },
         {
           "id": "BL1",
+          "checked": true,
+          "text": "BL1 · A bank line can be matched to a void, draft, soft-deleted or ghost entry, on both the single-line and the batch path. The close checklist then counts it as matched while the money never reached the books · #891 51f0d3735 (21 Nov) added `cashMovementRefusal` with no postable test · fixed in #1395 (9ae99b92a)",
+          "grade": "P2"
+        },
+        {
+          "id": null,
           "checked": false,
-          "text": "BL1 · A bank line can be matched to a void, draft, soft-deleted or ghost entry, on both the single-line and the batch path. The close checklist then counts it as matched while the money never reached the books · #891 51f0d3735 (21 Nov) added `cashMovementRefusal` with no postable test",
+          "text": "BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec)",
           "grade": "P2"
         },
         {
@@ -1597,13 +1603,13 @@
         },
         {
           "id": "MA19",
-          "checked": false,
+          "checked": true,
           "text": "MA19 · `creditnote.update` / `vendorcredit.update` accept a lower `remainingCents` with no application behind it · #746, #775 · _⚪ · Read_. [`documentPostService.ts:100-112`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/documentPostService.ts#L100-L112) doesn't list it, and [`documentPostService.ts:235-249`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/documentPostSer",
           "grade": "P3"
         },
         {
           "id": "CL1",
-          "checked": false,
+          "checked": true,
           "text": "CL1 · An expense claim's `state`/`decidedBy` are client-written except while `submitted`, so a bookkeeper can create a claim already \"approved by\" the owner · #857 4674d294d · _⚪ · Repro (PG)_. `assertClaimDecision` ([`documentPostService.ts:141-172`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/documentPostService.ts#L141-L172)) returns unless the stored claim is `submitted`. Fix: on create, accept only draft/submitted and stamp `",
           "grade": "P3"
         },
@@ -1615,8 +1621,8 @@
         },
         {
           "id": "MA5",
-          "checked": false,
-          "text": "MA5 · The DB balance trigger skips `metadata.isGhost` = `\"true\"`/`\"yes\"`/`\"1\"` (a string), but the projection does not · trigger 20261111120000 · _⚪ · Repro (PG)_. An insert with `isGhost:\"true\"` and lines +100000/−1 was accepted. Fix: use `jsonb_typeof(...) = 'boolean'` in `lf_enforce_balanced_ledger`.",
+          "checked": true,
+          "text": "MA5 · The DB balance trigger skips `metadata.isGhost` = `\"true\"`/`\"yes\"`/`\"1\"` (a string), but the projection does not · trigger 20261111120000 · _⚪ · Repro (PG)_. An insert with `isGhost:\"true\"` and lines +100000/−1 was accepted. Fix: use `jsonb_typeof(...) = 'boolean'` in `lf_enforce_balanced_ledger`. · fixed in #1389 (7d5f13090)",
           "grade": "P3"
         },
         {
@@ -1627,14 +1633,14 @@
         },
         {
           "id": "MA12",
-          "checked": false,
-          "text": "MA12 · The automation trust metrics read flags nothing writes (`editedByHuman`, `acceptedUnchanged`, `suggestedAccountId`: 0 writers) · #640 · _⚪_. The no-touch rate in [`practiceService.ts:37-56`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/practiceService.ts#L37-L56) ignores the posted-versus-suggested account. Fix: stamp the flags when posting from a suggestion.",
+          "checked": true,
+          "text": "MA12 · The automation trust metrics read flags nothing writes (`editedByHuman`, `acceptedUnchanged`, `suggestedAccountId`: 0 writers) · #640 · _⚪_. The no-touch rate in [`practiceService.ts:37-56`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/practiceService.ts#L37-L56) ignores the posted-versus-suggested account. Fix: stamp the flags when posting from a suggestion. · fixed in #1391 (ef97c02e6)",
           "grade": "P3"
         },
         {
           "id": "MA16",
-          "checked": false,
-          "text": "MA16 · Unsaved-form drafts are keyed per browser and workspace, not per person · #675 · _⚪_. [`useFormDraft.tsx:13`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/hooks/useFormDraft.tsx#L13). Fix: add the uid to the key and clear drafts on any sign-out.",
+          "checked": true,
+          "text": "MA16 · Unsaved-form drafts are keyed per browser and workspace, not per person · #675 · _⚪_. [`useFormDraft.tsx:13`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/hooks/useFormDraft.tsx#L13). Fix: add the uid to the key and clear drafts on any sign-out. · fixed in #1391 (ef97c02e6)",
           "grade": "P3"
         },
         {
@@ -1645,13 +1651,13 @@
         },
         {
           "id": "FX2",
-          "checked": false,
-          "text": "FX2 · The \"books are empty\" check for a currency change misses `fixedAssets`, `employees`, `projects` and the shared `documents` rows · #841/#862 · _⚪_. [`workspaceSettingsPanel.ts:81-86`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/commands/workspaceSettingsPanel.ts#L81-L86).",
+          "checked": true,
+          "text": "FX2 · The \"books are empty\" check for a currency change misses `fixedAssets`, `employees`, `projects` and the shared `documents` rows · #841/#862 · _⚪_. [`workspaceSettingsPanel.ts:81-86`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/commands/workspaceSettingsPanel.ts#L81-L86). · fixed in #1391 (ef97c02e6)",
           "grade": "P3"
         },
         {
           "id": "LN1",
-          "checked": false,
+          "checked": true,
           "text": "LN1 · `record.save` on `loans` has no guard, so the instalment list `loan.payment` keeps unique can be rewritten · _⚪ · Read_. [`plainRecordGuards.ts:34-72`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/commands/plainRecordGuards.ts#L34-L72) vs [`loansCommands.ts:37-51`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/extensions/loans/loansCommands.ts#L37-L51). Fix: add a `loans` branch that loc",
           "grade": "P3"
         }
@@ -1665,8 +1671,8 @@
       "checkboxes": [
         {
           "id": "PT1",
-          "checked": false,
-          "text": "PT1 · Settings → Payment terms can never be saved by a signed-in user: the screen sends a list, but the server schema only accepts one number · screen #489 cca1a77bc (2 Nov), schema #767 173c8c111 (17 Nov)",
+          "checked": true,
+          "text": "PT1 · Settings → Payment terms can never be saved by a signed-in user: the screen sends a list, but the server schema only accepts one number · screen #489 cca1a77bc (2 Nov), schema #767 173c8c111 (17 Nov) · fixed in #1387 (5bb5ff77d)",
           "grade": "P1"
         },
         {
@@ -1701,7 +1707,7 @@
         },
         {
           "id": "MN1",
-          "checked": false,
+          "checked": true,
           "text": "MN1 · The payee-name cleanup deletes brand words that contain a digit: \"3M COMPANY\" → \"Company\", \"24 HOUR FITNESS\" → \"Hour Fitness\", \"A1 AUTO PARTS\" → \"Auto Parts\" · a3c227bf2 (6 Oct, before this window); W5's Sonar rewrite 432cae334 (9 Nov) rewrote line 41 as an equivalent lookahead · _⚪ · Repro (`tsx`, `cleanMerchantName`)_. The \"codes with digits\" pattern ([`merchantNames.ts:41`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/lib/merchantNames.ts",
           "grade": "P3"
         },
@@ -1728,7 +1734,7 @@
     {
       "number": 1333,
       "title": "Frontend unification, readable controls & feature discoverability — master customer-experience checklist",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -2322,8 +2328,8 @@
         },
         {
           "id": "K1",
-          "checked": false,
-          "text": "K1 · `PATCH /api/v1/keys/:keyId` reads the key before the role check, so it answers 404 vs 403 for keys of other workspaces · #1180 · _read only_"
+          "checked": true,
+          "text": "K1 · `PATCH /api/v1/keys/:keyId` reads the key before the role check, so it answers 404 vs 403 for keys of other workspaces · #1180 · _read only_ · fixed in #1391 (ef97c02e6)"
         },
         {
           "id": "K3",
@@ -2347,8 +2353,8 @@
         },
         {
           "id": "L1",
-          "checked": false,
-          "text": "L1 · `document.save` reads any table named by `linkedCollection` and accepts links to records that do not exist · #1237 (SEC-2e)"
+          "checked": true,
+          "text": "L1 · `document.save` reads any table named by `linkedCollection` and accepts links to records that do not exist · #1237 (SEC-2e) · fixed in #1387 (5bb5ff77d)"
         },
         {
           "id": "L3",

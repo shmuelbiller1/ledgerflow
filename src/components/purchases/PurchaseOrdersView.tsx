@@ -278,7 +278,7 @@ export const PurchaseOrdersView: React.FC = () => {
       <div className="flex gap-1 p-1 rounded-lg w-fit max-w-full overflow-x-auto bg-[var(--panel)] border border-[var(--line)]" role="tablist" aria-label="Purchase orders">
         {tabs.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)}
-            className={`px-4 py-1.5 text-xs font-semibold rounded-md ${activeTab === id ? 'bg-[var(--surface)] text-[var(--text)]' : 'text-[var(--muted)]'}`}>
+            className={`option-state min-h-11 px-4 py-1.5 text-xs font-semibold rounded-md ${activeTab === id ? '' : 'text-[var(--muted)]'}`}>
             {id === 'match' && <ShieldCheck className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />}{label}
           </button>
         ))}

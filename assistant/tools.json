@@ -3729,7 +3729,23 @@
           },
           "linkedCollection": {
             "type": "string",
-            "maxLength": 60
+            "enum": [
+              "invoices",
+              "bills",
+              "customers",
+              "vendors",
+              "creditNotes",
+              "vendorCredits",
+              "estimates",
+              "purchaseOrders",
+              "supportTickets",
+              "chartAccounts",
+              "assets",
+              "inventory",
+              "transactions",
+              "journalEntries",
+              "payments"
+            ]
           },
           "linkedId": {
             "type": "string",
@@ -12614,7 +12630,7 @@
     },
     {
       "name": "propose_workspace_removemember",
-      "description": "Propose workspace.removemember for review; never apply it to the live books. Remove a member and their workspace role; do not use it to remove the last owner.\nExample input: {\"memberUid\":\"user_123\"}\nROLE_REQUIRED: The caller is not an owner. Ask a workspace owner.\nCONFLICT: The member is the last owner. Add another owner first.",
+      "description": "Propose workspace.removemember for review; never apply it to the live books. Remove a member and their workspace role; removing the creator transfers workspace ownership to an existing co-owner, and the last owner cannot be removed.\nExample input: {\"memberUid\":\"user_123\"}\nROLE_REQUIRED: The caller is not an owner. Ask a workspace owner.\nCONFLICT: The member is the last owner. Add another owner first.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12811,7 +12827,7 @@
     },
     {
       "name": "propose_workspace_settings",
-      "description": "Propose workspace.settings for review; never apply it to the live books. Change the settings a person manages in Settings — time zone, fiscal year, money display, templates, reminders, schedules, report notes, custom fields, default accounts, AI matching, and (while the books are empty) the home currency; do not use it to change the label axes, which have their own command.\nExample input: {\"timezone\":\"America/New_York\",\"fiscalYearStartMonth\":1,\"paymentTermDays\":30}\nINVALID_INPUT: A field is not one of the settings above, or a value is out of range (a fiscal month must be 1–12, a matching threshold 0–1). Send only the settings named in the command definition, with values in range.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask a workspace owner or accountant to change these settings.\nCONFLICT: The home currency is being changed in a workspace that already holds transactions, invoices, bills or journal entries. Choose the currency while the books are empty; changing it later is a migration of every stored amount.\nNOT_FOUND: The workspace no longer exists. Choose an existing workspace.",
+      "description": "Propose workspace.settings for review; never apply it to the live books. Change the settings a person manages in Settings — time zone, fiscal year, money display, payment-term day list, templates, reminders, schedules, report notes, custom fields, default accounts, AI matching, and (while the books are empty) the home currency; do not use it to change the label axes, which have their own command.\nExample input: {\"timezone\":\"America/New_York\",\"fiscalYearStartMonth\":1,\"paymentTermDays\":[45,90]}\nINVALID_INPUT: A field is not one of the settings above, or a value is out of range (a fiscal month must be 1–12, a matching threshold 0–1, and paymentTermDays is a list of day counts from 1–365). Send only the settings named in the command definition, with values in range.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask a workspace owner or accountant to change these settings.\nCONFLICT: The home currency is being changed in a workspace that already holds transactions, invoices, bills or journal entries. Choose the currency while the books are empty; changing it later is a migration of every stored amount.\nNOT_FOUND: The workspace no longer exists. Choose an existing workspace.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12858,9 +12874,13 @@
             "additionalProperties": {}
           },
           "paymentTermDays": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 365
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            }
           },
           "customFields": {
             "maxItems": 200,

@@ -389,9 +389,9 @@ const Reports = React.memo(() => {
                   aria-pressed={timeframe === t}
                   onClick={() => { setCustomPeriod(undefined); setTimeframe(t); }}
                   className={cn(
-                    "px-3 py-1 rounded-md text-sm font-medium transition-all cursor-pointer",
-                    timeframe === t 
-                      ? "bg-[var(--brass)] text-[var(--ink)] shadow-xs font-bold" 
+                    "option-state min-h-11 px-3 py-1 rounded-md text-sm font-medium transition-all cursor-pointer",
+                    timeframe === t
+                      ? "shadow-xs font-bold"
                       : "text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >

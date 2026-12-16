@@ -40,7 +40,7 @@ export default function InventoryWorkflowTabs<T extends string>({
     {tabs.map((tab, index) => <button key={tab.id} ref={button => { buttons.current[index] = button; }}
       type="button" role="tab" id={`${idPrefix}-tab-${tab.id}`} aria-controls={tab.panelId}
       aria-selected={value === tab.id} tabIndex={value === tab.id ? 0 : -1}
-      className={`min-h-11 px-3 border-b-2 ${value === tab.id ? 'border-[var(--brass)] font-semibold' : 'border-transparent text-[var(--muted)]'}`}
+      className={`option-state min-h-11 px-3 border-b-2 ${value === tab.id ? 'border-[var(--brass)] font-semibold' : 'border-transparent text-[var(--muted)]'}`}
       onKeyDown={event => onKeyDown(event, index)} onClick={() => onChange(tab.id)}>{tab.label}</button>)}
   </div>;
 }

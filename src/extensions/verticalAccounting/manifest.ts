@@ -16,9 +16,11 @@ export type VerticalAccountingSettings = z.infer<typeof verticalAccountingSettin
 
 export function summarizeLeaseSchedule(
   paymentsCents: readonly number[],
-  annualDiscountRate: number,
+  annualDiscountRatePercent: number,
 ): { pvAmountCents: number; totalInterestCents: number; schedule: LeaseScheduleLine[] } {
-  const schedule = buildLeaseAmortizationSchedule(paymentsCents, annualDiscountRate);
+  // The manifest setting and public input are percentages (5.5 means 5.5%); the calculator
+  // accepts a fractional rate (0.055). Convert at this boundary exactly once.
+  const schedule = buildLeaseAmortizationSchedule(paymentsCents, annualDiscountRatePercent / 100);
   const pvAmountCents = schedule[0]?.openingLiabilityCents ?? 0;
   const totalInterestCents = schedule.reduce((sum, row) => sum + row.interestCents, 0);
   return { pvAmountCents, totalInterestCents, schedule };

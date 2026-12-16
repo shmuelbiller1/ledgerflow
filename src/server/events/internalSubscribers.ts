@@ -248,7 +248,7 @@ export function registerInternalDomainSubscribers(bus: DomainEventBus): void {
   });
 
   bus.subscribe(
-    ['invoice.created', 'invoice.updated', 'invoice.posted'],
+    ['invoice.created', 'invoice.updated', 'invoice.posted', 'journal.posted'],
     INTERNAL_APPROVAL_SUBSCRIBER_ID,
     async (envelope, ctx) => {
       await handleApprovalNotificationEvent(ctx.db, envelope);

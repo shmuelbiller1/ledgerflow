@@ -243,11 +243,11 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       )}
 
                       <div className="flex flex-col gap-1 overflow-hidden min-w-0">
-                      <button type="button" aria-pressed={isSelected} className="text-start flex flex-col gap-1 overflow-hidden ps-1 focus-ring-inset">
-                        <span className={cn("text-xs font-bold uppercase tracking-wider font-mono", isSelected ? "text-[var(--brass)]" : "text-[var(--muted)]")}>
+                      <button type="button" aria-pressed={isSelected} className="option-state min-h-11 text-start flex flex-col gap-1 overflow-hidden ps-1 focus-ring-inset">
+                        <span className={cn("text-xs font-bold uppercase tracking-wider font-mono", isSelected ? "text-[var(--text)]" : "text-[var(--muted)]")}>
                           {formatDate(btx.date)}
                         </span>
-                        <BankLineName text={btx.description} className="text-sm font-bold tracking-tight max-w-[220px] md:max-w-xs" />
+                        <BankLineName text={btx.description} className="text-sm font-bold tracking-tight max-w-[220px] md:max-w-xs" secondaryClassName={isSelected ? "!text-[var(--text)]" : undefined} />
                         {matchedLedgerId && !isSelected && (
                           <div className="flex items-center gap-1.5 mt-2 text-xs font-bold uppercase tracking-wider text-[var(--pos)] bg-[var(--pos)]/10 px-2 py-1 rounded border border-[var(--pos)]/20 w-fit">
                             <Zap aria-hidden="true" size={9} fill="currentColor" />
@@ -328,9 +328,9 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       layout
                       onClick={() => setSelectedLedgerId(ltx.id)}
                       className={cn(
-                        "w-full text-start p-5 rounded-xl transition-all cursor-pointer border flex items-center justify-between group relative overflow-hidden",
+                        "option-state w-full min-h-11 text-start p-5 rounded-xl transition-all cursor-pointer border flex items-center justify-between group relative overflow-hidden",
                         isSelected
-                          ? "bg-emerald-800 text-white border-emerald-800 shadow-lg ring-1 ring-white/10"
+                          ? "shadow-lg"
                           : isPossibleMatch
                             ? "bg-emerald-50/70 border-emerald-200 ring-2 ring-emerald-500/10 hover:bg-emerald-50 dark:bg-[var(--panel)] dark:border-emerald-600 dark:hover:bg-[var(--panel)]"
                             : "bg-[var(--ink)] border-[var(--line)] hover:border-slate-350 hover:bg-slate-100/50"
@@ -342,16 +342,16 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
 
                       <div className="text-start flex flex-col gap-1 overflow-hidden ps-1">
                         <div className="flex items-center gap-2">
-                          <span className={cn("text-xs font-semibold uppercase tracking-wider font-mono", isSelected ? "text-emerald-200" : "text-[var(--muted)]")}>
+                          <span className={cn("text-xs font-semibold uppercase tracking-wider font-mono", isSelected ? "text-[var(--text)]" : "text-[var(--muted)]")}>
                             {civilMonthDay(ltx.date)} • {resolveAccountName(accounts, ltx.lines?.[0]?.accountId, ltx.lines?.[0]?.accountName)}
                           </span>
                           {isPossibleMatch && !isSelected && <Zap aria-hidden="true" size={10} className="text-emerald-500 animate-pulse" />}
                         </div>
-                        <span className={cn("text-sm font-extrabold tracking-tight break-words min-w-0", isSelected ? "text-white" : "text-[var(--text)]")}>
+                        <span className="text-sm font-extrabold tracking-tight break-words min-w-0 text-[var(--text)]">
                           {ltx.description}
                         </span>
                       </div>
-                      <span className={cn("text-md font-mono font-black tabular-nums tracking-tighter shrink-0 ms-4", isSelected ? "text-white" : "text-[var(--text)]")}>
+                      <span className="text-md font-mono font-black tabular-nums tracking-tighter shrink-0 ms-4 text-[var(--text)]">
                         <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(ltx.totalAmountCents)}</bdi>
                       </span>
                     </motion.button>
@@ -718,8 +718,8 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                              key={btx.id}
                              onClick={() => setSelectedBatchIds(prev => ({ ...prev, [btx.id]: !prev[btx.id] }))}
                              className={cn(
-                               "w-full text-start flex items-center gap-4 p-4 rounded-xl border transition-all cursor-pointer",
-                               isChecked ? "border-emerald-200 bg-emerald-50/20 dark:border-emerald-700 dark:bg-[var(--surface)]" : "border-[var(--line)] bg-[var(--surface)] hover:border-slate-300"
+                               "option-state w-full min-h-11 text-start flex items-center gap-4 p-4 rounded-xl border transition-all cursor-pointer",
+                               isChecked ? "" : "border-[var(--line)] bg-[var(--surface)] hover:border-slate-300"
                              )}
                            >
                               {/* Stateful Row Checkbox wrapper */}

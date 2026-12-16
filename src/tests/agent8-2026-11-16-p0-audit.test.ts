@@ -292,20 +292,25 @@ describe('Agent #8 (2026-11-16) — Live PostgreSQL P0/P1 Security & Accounting 
   test('A8-005 / A8-007 / A8-008: strips forged settledByRecordsCents, blocks locked re-dating, blocks deleting settled docs', async () => {
     const user = { uid: owner, email: 'owner@test.local' };
 
-    // A8-005: Forging settledByRecordsCents on create must be stripped so cash entry IS posted
+    // A8-005 / OPEN-142: a forged paid status and amount cannot cause the posting builder to
+    // manufacture a cash receipt. The status refusal happens before any document or ledger write.
     const inv1 = id('inv_forged');
-    const prep1 = await prepareDocumentPost(db, user, {
-      collection: 'invoices', docId: inv1, workspaceId: ws, action: 'create',
-      data: {
-        number: 'INV-A8-1', customerId: 'c1', customerName: 'Acme', date: '2026-06-10',
-        status: 'paid', currency: 'USD', exchangeRate: 1, amountCents: 50_000,
-        amountPaidCents: 50_000, settledByRecordsCents: 50_000,
-      },
-    });
-    const res1 = await commitPreparedDocumentPost(db, user, prep1);
-    assert.ok(res1.transactions.some(t => t.metadata?.type === 'invoice-payment'), 'Cash entry MUST be posted because forged settledByRecordsCents was stripped');
-    const savedInv1 = (await db.collection('invoices').doc(inv1).get()).data();
-    assert.equal(savedInv1?.settledByRecordsCents, undefined, 'Forged settledByRecordsCents was not stored');
+    const entriesBeforeForgedPayment = (await db.collection('transactions').where('workspaceId', '==', ws).get()).docs.length;
+    await assert.rejects(
+      prepareDocumentPost(db, user, {
+        collection: 'invoices', docId: inv1, workspaceId: ws, action: 'create',
+        data: {
+          number: 'INV-A8-1', customerId: 'c1', customerName: 'Acme', date: '2026-06-10',
+          status: 'paid', currency: 'USD', exchangeRate: 1, amountCents: 50_000,
+          amountPaidCents: 50_000, settledByRecordsCents: 50_000,
+        },
+      }),
+      (e: unknown) => e instanceof BulkRefusal && e.status === 409,
+      'A paid invoice must be backed by a payment operation, not a document save',
+    );
+    assert.equal((await db.collection('invoices').doc(inv1).get()).exists, false, 'the forged invoice was not saved');
+    assert.equal((await db.collection('transactions').where('workspaceId', '==', ws).get()).docs.length, entriesBeforeForgedPayment,
+      'the forged payment posted no cash entry');
 
     // A8-008: Settled invoice (settledByRecordsCents > 0) cannot be deleted or reverted to draft
     const inv2 = id('inv_settled');

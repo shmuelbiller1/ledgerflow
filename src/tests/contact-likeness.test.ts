@@ -30,3 +30,10 @@ test('regional public-mail domains are not shared ownership either (Codex review
   assert.equal(contactsLookAlike({ name: 'Alpha', email: 'a@alpha.co.uk' }, { name: 'Alpha Trading', email: 'b@alpha.co.uk' }), true, 'a company domain still counts');
   assert.equal(contactsLookAlike({ name: 'One', email: 'a@acme.co.uk' }, { name: 'Two', email: 'b@acme.co.uk' }), true);
 });
+
+test('generic industry and service words are not contact identity evidence', () => {
+  for (const word of ['Consulting', 'Services', 'Solutions', 'Trading', 'Global', 'Technology']) {
+    assert.equal(contactsLookAlike({ name: `Acme ${word}` }, { name: `Beta ${word}` }), false, word);
+  }
+  assert.equal(contactsLookAlike({ name: 'Acme Consulting' }, { name: 'Acme Solutions' }), true, 'a distinctive shared name still counts');
+});

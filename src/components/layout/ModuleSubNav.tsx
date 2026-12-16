@@ -68,13 +68,13 @@ export default function ModuleSubNav({ activeTab, onTabChange }: ModuleSubNavPro
               onClick={() => onTabChange(tab.id)}
               className={cn(
                 // D-78/D-95: whole labels (never shrunk into each other), 44px targets, visible focus
-                "flex shrink-0 min-h-11 min-w-11 items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--brass)]",
-                isActive 
-                  ? "bg-gradient-to-r from-[var(--brass)] via-[#e5be6b] to-[var(--brass)] text-black font-bold border-[var(--brass-line)] shadow-xs" 
+                "option-state flex shrink-0 min-h-11 min-w-11 items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--brass)]",
+                isActive
+                  ? "font-bold border-[var(--brass-line)]"
                   : "bg-[var(--panel)]/80 text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)] hover:border-[var(--brass-line)]/50 hover:bg-[var(--elevated)]"
               )}
             >
-              {Icon && <Icon size={14} aria-hidden="true" className={isActive ? "text-black" : "text-[var(--brass)]"} />}
+              {Icon && <Icon size={14} aria-hidden="true" className="text-[var(--brass)]" />}
               <span>{tab.label.en}</span>
             </button>
           );

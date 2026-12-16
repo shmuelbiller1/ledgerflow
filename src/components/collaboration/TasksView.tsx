@@ -138,7 +138,7 @@ export default function TasksView() {
         <div role="group" aria-label="Show tasks" className="flex flex-wrap gap-2">
           {(['mine', 'open', 'done'] as Show[]).map(s => (
             <button key={s} type="button" aria-pressed={show === s} onClick={() => setShow(s)}
-              className={`px-3 py-1.5 rounded-lg border text-sm ${show === s ? 'border-indigo-500 bg-indigo-500/10 text-[var(--text)]' : 'border-[var(--line)] text-[var(--muted)]'}`}>{LABELS[s]} ({count(s)})</button>
+              className={`option-state min-h-11 px-3 py-1.5 rounded-lg border text-sm ${show === s ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}>{LABELS[s]} ({count(s)})</button>
           ))}
         </div>
         {failed && <p role="alert" className="text-sm text-rose-600">{failed}</p>}

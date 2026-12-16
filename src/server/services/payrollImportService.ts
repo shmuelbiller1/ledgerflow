@@ -9,6 +9,7 @@ import {
   type PayrollAccounts, type PayrollLabelChoice, type PayrollPayDate, type PayrollProvider, type PayrollTotals,
 } from '../../lib/payrollProviderImport';
 import type { ChartAccount } from '../../types';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 
 /**
  * PAY-1: posts a payroll provider's CSV (src/lib/payrollProviderImport.ts) as one balanced entry per pay date, in one
@@ -112,7 +113,8 @@ export async function preparePayrollJournals(
 ) {
   const { payDates, byId, labels } = plan;
   const set = PAYROLL_COLUMN_SETS[input.provider];
-  const currency = String(workspace.currency || 'USD');
+  const currency = bookCurrencyFrom(workspace);
+  if (!currency) throw new PayrollImportError(409, 'Set the workspace currency before importing payroll', [], 'BOOK_CURRENCY_MISSING');
   // every pay date's period open, every pay date new, before anything is written
   const planned: Array<{ payDate: PayrollPayDate; key: string; ref: DocumentReference }> = [];
   for (const payDate of payDates) {
