@@ -99,7 +99,8 @@
     "20261211030000_admin_authority_boundary.sql",
     "20261211040000_rls_gate_once.sql",
     "20261211120000_quota_meters.sql",
-    "20261211130000_platform_grants_store.sql"
+    "20261211130000_platform_grants_store.sql",
+    "20261216100000_strict_transaction_ghost_metadata.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -200,6 +201,7 @@
     "20261211030000_admin_authority_boundary.sql": "c3221d2332f2bb600f0c47da53a86215bc61bac4f6367affbf91e3be2734f23f",
     "20261211040000_rls_gate_once.sql": "bdc929837bdb6607bc4f2733e14d0848dc9fdbb0f19835615d933b056c52e967",
     "20261211120000_quota_meters.sql": "66cd19342b32a93334a02862c9a7ee623078767667a26cc3aa13dfdf38835757",
-    "20261211130000_platform_grants_store.sql": "22986f450b1a3164648d220b5c073487cfe6fe7431ff98e666c18b6e50cf84d3"
+    "20261211130000_platform_grants_store.sql": "22986f450b1a3164648d220b5c073487cfe6fe7431ff98e666c18b6e50cf84d3",
+    "20261216100000_strict_transaction_ghost_metadata.sql": "a4c5ec063b33e226a9e5e40dee7ad2f525b208b9b15dd0219ec7761aff81bd40"
   }
 }
