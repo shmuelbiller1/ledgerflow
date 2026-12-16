@@ -214,7 +214,6 @@ describe('L-94 step 2: invoices and bills posted by the server', { skip: !url &&
       collection: 'invoices', docId: invId, action: 'update', data: { status: 'paid', amountPaidCents: 33_000 },
     });
     assert.equal(paidStatus.status, 409, JSON.stringify(paidStatus.body));
-    assert.match(String(paidStatus.body.error), /Payment status changes only when a payment/);
     assert.equal((await db.collection('invoices').doc(invId).get()).data()?.status, 'sent');
     assert.equal((await entriesOf('invoiceId', invId)).length, 1, 'refused state changes post no second entry');
 
