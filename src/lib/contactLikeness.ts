@@ -12,7 +12,7 @@ export interface ContactIdentity { name?: unknown; email?: unknown; taxId?: unkn
 
 // Hebrew legal forms too: בע"מ (Ltd, with any quote mark), חברה (company), ושות' (& Co), שותפות (partnership), עמותה (non-profit)
 const HEBREW_LTD = /בע ?["״'׳]? ?מ/g;
-const LEGAL_FORMS = new Set(['בעמ', 'בע', 'חברה', 'חברת', 'ושות', 'ושותפים', 'שותפות', 'עמותה', 'ltd', 'limited', 'llc', 'inc', 'incorporated', 'corp', 'corporation', 'co', 'company', 'plc', 'gmbh', 'ag', 'sa', 'srl', 'bv', 'nv', 'pty', 'llp', 'lp', 'the', 'and', 'of', 'group', 'holdings']);
+const LEGAL_FORMS = new Set(['בעמ', 'בע', 'חברה', 'חברת', 'ושות', 'ושותפים', 'שותפות', 'עמותה', 'ltd', 'limited', 'llc', 'inc', 'incorporated', 'corp', 'corporation', 'co', 'company', 'plc', 'gmbh', 'ag', 'sa', 'srl', 'bv', 'nv', 'pty', 'llp', 'lp', 'the', 'and', 'of', 'group', 'holdings', 'service', 'services', 'consulting', 'consultancy', 'solutions', 'solution', 'trading', 'trade', 'international', 'business', 'enterprises', 'enterprise', 'technology', 'technologies', 'systems', 'system', 'management', 'partners', 'partner', 'global', 'professional', 'professionals']);
 // public mail providers, matched by the provider's name so every country's domain counts (yahoo.co.uk, hotmail.fr,
 // gmail.com, walla.co.il …): two people on the same provider are not one company
 const PUBLIC_MAIL_PROVIDERS = new Set(['gmail', 'googlemail', 'outlook', 'hotmail', 'live', 'msn', 'yahoo', 'ymail', 'rocketmail', 'icloud', 'me', 'mac',

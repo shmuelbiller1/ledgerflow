@@ -57,12 +57,13 @@ const money = (cents: number, currency: string) => {
 const clean = (value: unknown, max = 120) => [...String(value ?? '')].map(ch => { const code = ch.charCodeAt(0); return code < 32 || code === 127 ? ' ' : ch; }).join('').trim().slice(0, max);
 
 /** What the cheque says. Bills are looked up by id for their numbers (missing ones show their id). */
-export function layoutCheque(payment: ChequePayment, workspace: { name?: string; companyName?: string }, billNumbers: Record<string, string> = {}): ChequeLayout {
+export function layoutCheque(payment: ChequePayment, workspace: { name?: string; companyName?: string; currency?: string }, billNumbers: Record<string, string> = {}): ChequeLayout {
   if (payment.direction !== 'made') throw new ChequeError('A cheque is printed for a payment made to a vendor');
   if (payment.status === 'void') throw new ChequeError('This payment was voided: there is nothing to print');
   const cents = Math.round(Number(payment.amountCents) || 0);
   if (cents <= 0) throw new ChequeError('The payment has no amount');
-  const currency = clean(payment.currency || 'USD', 3).toUpperCase();
+  const currency = clean(payment.currency || workspace.currency || '', 3).toUpperCase();
+  if (!currency) throw new ChequeError('Set the payment or workspace currency before printing this cheque');
   const stub = (payment.allocations || []).filter(a => a.amountCents > 0).map(a => ({ label: `Bill ${clean(billNumbers[a.documentId] || a.documentId, 60)}`, amount: money(a.amountCents, currency) }));
   if ((payment.unappliedCents || 0) > 0) stub.push({ label: 'Paid in advance (not yet billed)', amount: money(payment.unappliedCents || 0, currency) });
   return {

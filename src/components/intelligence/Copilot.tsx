@@ -73,7 +73,7 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
   // owner, 13 Dec: Flo's settings are one button on the Flo page, not something to search for
   const [settingsOpen, setSettingsOpen] = useState(false);
   const openAiSettings = () => { useUIStore.getState().setActiveSettingsTab('rule'); navigate('settings'); };
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   useEffect(() => useUIStore.subscribe((state, previous) => {
     if (state.activeTab !== previous.activeTab) setPageText(null);
   }), []);
@@ -174,6 +174,7 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
   /** FLO-10: read an attached receipt or bill into the question box; the person checks it, then sends. Nothing is saved here. */
   const attach = async (file: File | undefined) => {
     if (!file || (session.getSnapshot().busy || session.getSnapshot().draftBusy) || !session.active) return;
+    if (!currency) { setError('Set the workspace currency before reading a money document.'); return; }
     if (file.size > RECEIPT_READ_MAX_BYTES) { setError(t('That file is too large. Attach a photo or PDF under 10 MB.')); return; }
     if (!session.begin()) return;
     setError('');

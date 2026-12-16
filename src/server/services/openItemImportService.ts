@@ -10,6 +10,7 @@ import { postDocument } from './documentPostService';
 import { BulkRefusal } from './ledgerBulkCommit';
 import { writeServerAuditLog } from './auditLogService';
 import { claimExternalEntityLink, findExternalEntityLink } from '../integrations/externalLinks';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 
 /**
  * EG-14: opening open items, from a CSV (src/lib/openItemImport.ts). `preview` reads the file on the server against
@@ -57,6 +58,8 @@ export async function importOpenItems(db: Firestore, user: RequestUser, input: O
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
   if (!workspace) throw new OpenItemImportError(404, 'Workspace not found');
   if (!ROLES.includes(workspaceRole(workspace as never, user.uid))) throw new OpenItemImportError(403, 'Only owners and accountants import opening invoices and bills');
+  const currency = bookCurrencyFrom(workspace);
+  if (!currency) throw new OpenItemImportError(409, 'Set the workspace currency before importing opening invoices or bills');
   const cutOverDate = String(workspace.openingBalanceDate || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(cutOverDate)) throw new OpenItemImportError(400, 'Record the opening balances first: their date is the cut-over date');
 
@@ -75,7 +78,7 @@ export async function importOpenItems(db: Firestore, user: RequestUser, input: O
     .map(d => d.data()).filter(d => d.status !== 'void' && d.status !== 'voided')
     .map(d => ({ number: String(d.number || ''), contactId: String(d[contactKey] || ''), contactName: String(d[nameKey] || '') }));
 
-  const read = readOpenItemsCsv(input.csv, { cutOverDate, currency: String(workspace.currency || 'USD'), contacts, existing });
+  const read = readOpenItemsCsv(input.csv, { cutOverDate, currency, contacts, existing });
   if (read.fileProblem) throw new OpenItemImportError(400, read.fileProblem);
   // a document this import saved and someone voided since: its id (and idempotency key) would replay the first save
   const linkEntityType = side === 'customer' ? 'invoice' : 'bill';

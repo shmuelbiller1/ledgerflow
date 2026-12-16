@@ -26,11 +26,14 @@ const CLOSED = new Set(['draft', 'void', 'cancelled', 'rejected', 'paid']);
 /** Apply a credit to an open invoice/bill, or refund it; the server does both in one database transaction. */
 export default function CreditActionDialog({ target, onClose }: { target: CreditActionTarget; onClose: () => void }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const currency = target.currency || workspaceCurrency || undefined;
+  const showMoney = (cents: number) => currency ? formatCurrency(cents, currency) : 'Currency unavailable';
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
   const accounts = useLedgerStore(s => s.accounts);
   useLedgerCollections('bills', 'invoices');
-  const initialAmount = formatDecimal(target.remainingCents, target.currency || 'USD');
+  const initialAmount = currency ? formatDecimal(target.remainingCents, currency) : '';
   const [initialDate] = useState(getLocalDateISO);
   const [documentId, setDocumentId] = useState('');
   const [cashAccountId, setCashAccountId] = useState('');
@@ -47,18 +50,19 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
         ? (invoices || []).map(i => ({ ...i, party: i.customerId }))
         : (bills || []).map(b => ({ ...b, party: b.vendorId }));
     return docs
-      .filter(d => d.party === target.partyId && !CLOSED.has(d.status) && (d.currency || 'USD') === (target.currency || 'USD'))
+      .filter(d => d.party === target.partyId && !CLOSED.has(d.status) && (d.currency || workspaceCurrency) === currency && Boolean(currency))
       .map(d => ({ id: d.id, label: d.number || d.id, dueCents: calculateAmountDue(d) }))
       .filter(d => d.dueCents > 0);
-  }, [invoices, bills, target]);
+  }, [invoices, bills, target, workspaceCurrency, currency]);
   const cashAccounts = useMemo(() => (accounts || []).filter(a => resolveAccountRole(a) === 'cash'), [accounts]);
   const documentLabel = target.kind === 'customer' ? 'invoice' : 'bill';
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amountCents = TruthEngine.parseAmountToCents(amount || '0', target.currency || 'USD'); // MU-01: the credit's minor units
+    if (!currency) return toast.error('Set the workspace currency before applying or refunding this credit');
+    const amountCents = TruthEngine.parseAmountToCents(amount || '0', currency); // the credit's own currency or the books' currency for a legacy credit
     if (!amountCents || amountCents <= 0) return toast.error('Enter an amount');
-    if (amountCents > target.remainingCents) return toast.error(`Only ${formatCurrency(target.remainingCents, target.currency)} is left on this credit`);
+    if (amountCents > target.remainingCents) return toast.error(`Only ${showMoney(target.remainingCents)} is left on this credit`);
     if (target.mode === 'apply' && !documentId) return toast.error(`Choose the ${documentLabel}`);
     if (target.mode === 'refund' && !cashAccountId) return toast.error('Choose the bank or cash account');
     setBusy(true);
@@ -71,7 +75,7 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
         method: 'POST',
         body,
       });
-      toast.success(target.mode === 'apply' ? `Applied ${formatCurrency(amountCents, target.currency)} to the ${documentLabel}` : `Refund of ${formatCurrency(amountCents, target.currency)} recorded`);
+      toast.success(target.mode === 'apply' ? `Applied ${showMoney(amountCents)} to the ${documentLabel}` : `Refund of ${showMoney(amountCents)} recorded`);
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -86,14 +90,14 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
       <form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
         <div>
           <h2 id={titleId} className="text-lg font-bold">{title}</h2>
-          <p className="text-xs text-[var(--muted)]">{target.partyName} · {formatCurrency(target.remainingCents, target.currency)} left</p>
+          <p className="text-xs text-[var(--muted)]">{target.partyName} · {showMoney(target.remainingCents)} left</p>
         </div>
         {target.mode === 'apply' ? (
           <div className="space-y-1">
             <label htmlFor="credit-document" className="text-xs font-bold">Open {documentLabel}</label>
             <select id="credit-document" value={documentId} onChange={e => setDocumentId(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
               <option value="">Choose…</option>
-              {openDocuments.map(d => <option key={d.id} value={d.id}>{d.label} · {formatCurrency(d.dueCents, target.currency)} due</option>)}
+              {openDocuments.map(d => <option key={d.id} value={d.id}>{d.label} · {showMoney(d.dueCents)} due</option>)}
             </select>
             {openDocuments.length === 0 && <p className="text-xs text-[var(--muted)]">No open {documentLabel}s for {target.partyName || 'this contact'} in this currency.</p>}
           </div>
@@ -112,13 +116,14 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
             </div>
           </>
         )}
+        {!currency && <p role="alert" className="text-sm text-rose-700">Set the workspace currency before applying or refunding this credit.</p>}
         <div className="space-y-1">
           <label htmlFor="credit-amount" className="text-xs font-bold">Amount</label>
-          <input id="credit-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-sm" />
+          <input id="credit-amount" inputMode="decimal" disabled={!currency} value={amount} onChange={e => setAmount(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-sm" />
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">Cancel</button>
-          <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? 'Saving…' : title}</button>
+          <button type="submit" disabled={busy || !currency} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? 'Saving…' : title}</button>
         </div>
       </form>
     </div>

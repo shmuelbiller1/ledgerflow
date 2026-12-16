@@ -21,6 +21,8 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { openItemMinorUnits, readOpenItemsCsv } from '../lib/openItemImport';
 import type { Transaction } from '../types';
+import { MemoryDb } from './helpers/commandTestUtils';
+import { importOpenItems } from '../server/services/openItemImportService';
 
 const HEAD = 'Number,Contact,Date,Due Date,Currency,Amount,Amount Still Open';
 const INVOICES = [HEAD,
@@ -33,6 +35,16 @@ const BILLS = [HEAD, 'B-77,Paper Co,2026-08-20,2026-09-19,USD,310.00,210.00'].jo
 describe('Reading the file', () => {
   const contacts = [{ id: 'c1', name: 'Acme Ltd' }, { id: 'c2', name: 'Beta Co' }];
   const opts = { cutOverDate: '2026-09-30', currency: 'USD', contacts };
+
+  test('a workspace without a currency refuses opening-item imports instead of parsing amounts as USD', async () => {
+    const db = new MemoryDb();
+    await db.collection('workspaces').doc('ws-no-currency').set({
+      uid: 'owner', members: ['owner'], roles: { owner: 'owner' }, openingBalanceDate: '2026-09-30',
+    });
+    await assert.rejects(importOpenItems(db as never, { uid: 'owner' } as never, {
+      workspaceId: 'ws-no-currency', side: 'customer', csv: INVOICES, mode: 'preview',
+    }), (error: unknown) => error instanceof Error && (error as { status?: number }).status === 409 && /workspace currency/.test(error.message));
+  });
 
   test('columns by name, the open amount carried, the due date optional', () => {
     const read = readOpenItemsCsv(INVOICES, opts);
