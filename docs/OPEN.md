@@ -36,9 +36,9 @@ Generated: 2026-12-16 · Rows scanned: 2713 · Open: 717 (source-stated P0–P2:
 | Open bucket | Rows | What it means |
 |---|---|---|
 | Still open in its source | 324 | listed and unticked in the source file |
-| In progress | 107 | started, not finished ([~]) |
+| In progress | 108 | started, not finished ([~]) |
 | Waiting for an owner | 168 | questions/decisions that need the owner first |
-| Needs re-verification | 80 | evidence may be stale — includes code-fingerprint drift |
+| Needs re-verification | 79 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
 | **Total open** | **717** | sum of the rows above |
 
@@ -72,9 +72,9 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 
 | Status | Open |
 |---|---|
-| in-progress | 107 |
+| in-progress | 108 |
 | needs-owner | 168 |
-| needs-verification | 80 |
+| needs-verification | 79 |
 | open | 324 |
 | parked | 38 |
 
@@ -832,7 +832,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1541 | unrated | AI #7 | in-progress | B-6 — receipts without a matched bank line. #1225 already supplies the authoritative receipt → bill → payment → bank-line read model/contract. Build the reachable receipt-inbox UI for receipts older than 14 days without  | docs/coordination/AI-7.md (B-6) | no code cited | docs/coordination/AI-7.md:13 · source ID B-6 · #1225 · also docs/coordination/AI-15.md:15, docs/TRACKER.md:45, docs/COORDINATION.md:908 |
 | OPEN-1542 | unrated | AI #7 | in-progress | G-18/G-25 — mobile receipt capture to draft. Start with existing SnapReceiptDialog and #894 evidence; verify real saved draft and attachment, correct expense/vendor-bill versus reimbursement scope, no ledger posting, ret | docs/coordination/AI-7.md (G-18) | no code cited | docs/coordination/AI-7.md:14 · source ID G-18 · #894 · also docs/coordination/AI-8.md:21, docs/COORDINATION.md:764 |
 | OPEN-1543 | unrated | AI #7 | in-progress | G-19/H-15 — approvals on phones. Extend existing 390px mocked approval and Settings fixtures to actual authorized bill/claim decisions, roles, failure/retry, stale session, RTL, dark mode and narrow-screen behavior. Reco | docs/coordination/AI-7.md (G-19) | no code cited | docs/coordination/AI-7.md:15 · source ID G-19 · also docs/coordination/AI-8.md:22, docs/COORDINATION.md:765 |
-| OPEN-1544 | unrated | AI #7 | needs-verification | B-3 — unmatched-bank waiting age. ✅ fixed in #1391 (ef97c02e6): import/arrival time when recorded, statement date as the fallback for older rows. Existing age view uses statement date, not import/arrival time. Use truthf | docs/coordination/AI-7.md (B-3) | no code cited | docs/coordination/AI-7.md:16 · source ID B-3 · #1391 · also docs/coordination/AI-15.md:13, docs/COORDINATION.md:906 · CONFLICT: docs/coordination/AI-7.md says done; docs/coordination/AI-15.md says partial — verify by hand before closing |
+| OPEN-1544 | unrated | AI #7 | in-progress | B-3 — unmatched-bank waiting age. Code fixed in #1391 (ef97c02e6): import/arrival time when recorded, statement date as the fallback for older rows. (The `[~]` stays until scripts/open-registry.test.mjs accepts a ticked  | docs/coordination/AI-7.md (B-3) | no code cited | docs/coordination/AI-7.md:16 · source ID B-3 · #1391 · also docs/coordination/AI-15.md:13, docs/COORDINATION.md:906 |
 | OPEN-1545 | unrated | AI #7 | in-progress | B-5 — accepted matching-rule provenance. Source/batch landed #1220; file/row and other bank formats/export landed #1241. Do not redo parsers. Record the actual accepted rule at match time and show source, matched entry a | docs/coordination/AI-7.md (B-5) | no code cited | docs/coordination/AI-7.md:17 · source ID B-5 · #1220, #1241 · also docs/coordination/AI-15.md:14, docs/TRACKER.md:42, docs/COORDINATION.md:907 |
 | OPEN-1546 | unrated | AI #7 | in-progress | B-7/H-14 — mobile banking and dark-mode reconciliation. Extend existing mocked 390px and contrast coverage to remaining states and real integrated workflows; preserve keyboard/focus and truthful financial data. Physical- | docs/coordination/AI-7.md (B-7) | no code cited | docs/coordination/AI-7.md:18 · source ID B-7 · also docs/coordination/AI-15.md:16, docs/COORDINATION.md:909 |
 | OPEN-1547 | unrated | AI #7 | in-progress | R-8 — report readiness/completeness. Use #926 as the remaining work list, inspect current shared readiness contracts and already-fixed report families first. Finish missing empty/capped/provenance states, block misleadin | docs/coordination/AI-7.md (R-8) | no code cited | docs/coordination/AI-7.md:19 · source ID R-8 · #926 · also docs/coordination/AI-13.md:14, docs/COORDINATION.md:894 |
