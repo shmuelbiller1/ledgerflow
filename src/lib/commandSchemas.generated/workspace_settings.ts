@@ -28,9 +28,13 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "moneyDisplay": COMMAND_SCHEMA_PARTS.part169,
     "paymentTermDays": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 365
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 365
+      }
     },
     "customFields": {
       "maxItems": 200,

@@ -17,7 +17,7 @@ import { FieldValue, isWorkspaceMemberData, type DocumentData } from '../db/fire
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 import type { Transaction } from '../../types';
-import { getAbsoluteTotal } from '../../lib/txFilters';
+import { getAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import { LedgerPostingError, prepareStockMoves } from '../services/cogsStockService';
 import { lockMessage, postingLock } from '../../lib/periodLock';
 import { HttpError } from '../auth/requestUser';
@@ -73,6 +73,9 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     const wsData = wsDoc.data();
     if (!isWorkspaceMemberData(wsData, user, targetWsId)) {
       throw new HttpError('Not a member', 403);
+    }
+    if (!isPostable(origData)) {
+      throw new HttpError(`Transaction ${id} is not a live posted entry and cannot be reversed.`, 409);
     }
 
     // Check if already reversed — reversing twice must be impossible

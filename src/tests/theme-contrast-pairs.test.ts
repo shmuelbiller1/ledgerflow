@@ -100,6 +100,12 @@ describe('theme background/foreground pairs (A-260)', () => {
       const alpha = themeName === 'dark' ? 0.14 : 0.1;
       const chip = composite(theme.brass, theme.panel, alpha);
       assert.ok(contrastRatio(theme.brass, chip) >= AA_NORMAL_TEXT - 0.005);
+      assert.ok(contrastRatio(theme.text, chip) >= AA_NORMAL_TEXT - 0.005, `${themeName}: selected text on brass-soft misses AA`);
+      for (const surface of [theme.ink, theme.surface, theme.panel, theme.elevated]) {
+        const selectedSurface = composite(theme.brass, surface, alpha);
+        assert.ok(contrastRatio(theme.text, selectedSurface) >= AA_NORMAL_TEXT - 0.005, `${themeName}: selected text on tinted surface misses AA`);
+        assert.ok(contrastRatio(theme.brass, selectedSurface) >= 3, `${themeName}: selected border/focus cue misses non-text contrast`);
+      }
     });
   }
 
@@ -129,6 +135,34 @@ describe('theme background/foreground pairs (A-260)', () => {
     test('.btn-primary paints its label with --on-brass', () => {
       assert.match(css, /\.btn-primary \{[^}]*text-\[var\(--on-brass\)\]/s);
     });
+  });
+
+  test('#1333 P1 selected-state cue is non-color and follows ARIA state', () => {
+    assert.match(css, /\.option-state:where\(\[aria-pressed="true"\], \[aria-selected="true"\], \[aria-checked="true"\], \[aria-current\]:not\(\[aria-current="false"\]\)\)/);
+    assert.match(css, /\.option-state:where\([^}]*\):not\(\[data-reorder-drop\]\)::before\s*\{[^}]*border-inline-start:\s*3px double var\(--brass\)/s);
+    assert.match(css, /\.option-state:where\([^}]*\)\s*\{[^}]*position:\s*relative/s);
+    assert.match(css, /\.option-state:[^{]*\{[^}]*text-decoration-line:\s*underline/);
+    assert.match(css, /\.option-state:[^{]*\{[^}]*font-weight:\s*700/);
+    assert.match(css, /\[data-reorder-item\]\[data-reorder-drop\]::before/,
+      'the shared selected rail must not reuse the drag-drop pseudo-element');
+  });
+
+  test('#1333 P1 text links have a resting cue without a filled-button treatment', () => {
+    assert.match(css, /\.link-affordance\s*\{[^}]*color:\s*var\(--brass\)[^}]*text-decoration-line:\s*underline/s);
+    assert.match(css, /\.link-affordance:hover\s*\{[^}]*var\(--brass-hover\)/);
+    assert.ok(!/\.link-affordance\s*\{[^}]*background-color/s.test(css));
+    for (const themeName of ['dark', 'light'] as const) {
+      const theme = themes[themeName];
+      for (const surface of ['ink', 'surface', 'panel', 'elevated']) {
+        assert.ok(contrastRatio(theme.brass, theme[surface]) >= AA_NORMAL_TEXT, `${themeName} link on ${surface} misses AA`);
+        assert.ok(contrastRatio(theme['brass-hover'], theme[surface]) >= AA_NORMAL_TEXT, `${themeName} hovered link on ${surface} misses AA`);
+      }
+    }
+  });
+
+  test('#1333 P1 focus remains visible and reduced motion is respected globally', () => {
+    assert.match(css, /:where\(a, button, input, select, textarea, summary, \[tabindex\], \[role="button"\], \[role="switch"\]\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--brass\)/s);
+    assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)/);
   });
 
   test('every pair used as text meets AA or is one of the two documented offenders', () => {

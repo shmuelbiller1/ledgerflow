@@ -74,7 +74,8 @@
     "release:notes": "tsx scripts/release-notes.ts",
     "test:flaky": "tsx scripts/flaky-tests.ts",
     "brand:emails": "tsx scripts/build-email-templates.ts",
-    "report:coverage": "NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic tsx scripts/report-coverage.ts"
+    "report:coverage": "NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic tsx scripts/report-coverage.ts",
+    "ui:inventory": "node scripts/frontend-control-inventory.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.51.0",

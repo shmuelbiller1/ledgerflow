@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T21:30:39.943Z",
+  "generatedAt": "2026-12-16T22:36:24.866Z",
   "issues": [
     {
       "number": 150,
@@ -1543,8 +1543,8 @@
         },
         {
           "id": "BL1",
-          "checked": false,
-          "text": "BL1 · A bank line can be matched to a void, draft, soft-deleted or ghost entry, on both the single-line and the batch path. The close checklist then counts it as matched while the money never reached the books · #891 51f0d3735 (21 Nov) added `cashMovementRefusal` with no postable test",
+          "checked": true,
+          "text": "BL1 · A bank line can be matched to a void, draft, soft-deleted or ghost entry, on both the single-line and the batch path. The close checklist then counts it as matched while the money never reached the books · #891 51f0d3735 (21 Nov) added `cashMovementRefusal` with no postable test · fixed in #1395 (9ae99b92a)",
           "grade": "P2"
         },
         {
@@ -1734,7 +1734,7 @@
     {
       "number": 1333,
       "title": "Frontend unification, readable controls & feature discoverability — master customer-experience checklist",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {

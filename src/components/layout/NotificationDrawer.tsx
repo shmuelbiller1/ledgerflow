@@ -206,7 +206,7 @@ export default function NotificationDrawer() {
                 <div className="flex items-center gap-2">
                   {(['all', 'unread'] as const).map(f => (
                     <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
-                      className={`px-3 py-1 min-h-11 text-xs font-bold rounded-lg ${filter === f ? 'bg-[var(--elevated)] text-[var(--text)]' : 'text-[var(--muted)]'}`}>
+                      className={`option-state px-3 py-1 min-h-11 text-xs font-bold rounded-lg ${filter === f ? '' : 'text-[var(--muted)]'}`}>
                       {f === 'all' ? `All (${notifications.length})` : `Unread (${unread})`}
                     </button>
                   ))}
@@ -215,7 +215,7 @@ export default function NotificationDrawer() {
                   type="button"
                   aria-pressed={groupedView}
                   onClick={() => setGroupedView(prev => !prev)}
-                  className={`px-3 py-1 min-h-11 text-xs font-bold rounded-lg ${groupedView ? 'bg-[var(--elevated)] text-[var(--text)]' : 'text-[var(--muted)]'}`}
+                  className={`option-state px-3 py-1 min-h-11 text-xs font-bold rounded-lg ${groupedView ? '' : 'text-[var(--muted)]'}`}
                 >
                   Group by type
                 </button>

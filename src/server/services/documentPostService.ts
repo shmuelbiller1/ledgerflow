@@ -99,6 +99,7 @@ function assertWorkspaceScope(user: RequestUser, workspaceId: string): void {
 }
 
 const SERVER_MANAGED_DOCUMENT_FIELDS = [
+  'amountPaidCents',
   'settledByRecordsCents',
   'writtenOffCents',
   'writeOffTransactionId',
@@ -113,6 +114,23 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
 ] as const;
 
 const UNPOSTED_DOCUMENT_STATUSES = new Set(['draft', 'void', 'cancelled', 'rejected']);
+const PAYMENT_MANAGED_STATUSES = new Set(['paid', 'partially_paid']);
+
+/** Payment records, not document saves, own both the paid total and payment-derived status. */
+function assertPaymentStateMutationAllowed(
+  collection: PostedDocumentType,
+  action: DocumentPostInput['action'],
+  existing: Record<string, unknown> | undefined,
+  incoming: Record<string, unknown>,
+): void {
+  if (action === 'delete' || (collection !== 'invoices' && collection !== 'bills')) return;
+  const nextStatus = typeof incoming.status === 'string' ? incoming.status : undefined;
+  const previousStatus = typeof existing?.status === 'string' ? existing.status : undefined;
+  if ((nextStatus && PAYMENT_MANAGED_STATUSES.has(nextStatus) && nextStatus !== previousStatus) ||
+      (previousStatus && PAYMENT_MANAGED_STATUSES.has(previousStatus) && nextStatus !== undefined && nextStatus !== previousStatus)) {
+    throw new BulkRefusal(409, { error: 'Payment status changes only when a payment, credit, write-off or its reversal is recorded.' });
+  }
+}
 
 /** A posting field compared by value: key order, and null against absent, are not changes. */
 function postingFieldValue(value: unknown): string {
@@ -341,6 +359,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // A8-005 / A8-008: strip server-managed settlement/schedule fields from client payloads and block
   // destructive edits or deletions of settled, written-off, refunded, or scheduled documents.
   const sanitizedData = action === 'delete' ? {} : stripServerManagedFields(input.data);
+  assertPaymentStateMutationAllowed(collection, guardAction, existing, sanitizedData);
   assertDocumentMutationAllowed(collection, guardAction, existing, sanitizedData);
   assertClaimDecision(collection, guardAction, existing, sanitizedData, workspace, user.uid);
 
@@ -498,6 +517,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // EG-5 + A8-005/A8-007/A8-008: re-verify settlement guards, lock dates, and credit limit against fresh
   // in-transaction workspace and entity snapshots so concurrent payments/closes cannot race.
   const beforeWrite: BeforeWrite = async (t, state) => {
+    assertPaymentStateMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
     await checkConsignmentSettlement(t, state.existingEntity);

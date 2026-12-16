@@ -80,14 +80,16 @@ export function InvoiceMoreOptionsSection({
           <label htmlFor="inv-status" className="micro-label">Status</label>
           <select id="inv-status" aria-invalid={Boolean(fieldErrors['inv-status'])} aria-describedby={fieldErrors['inv-status'] ? 'inv-status-error' : undefined}
             value={invoice.status}
+            disabled={invoice.status === 'paid'}
             onChange={(e) => setInvoice({ ...invoice, status: e.target.value as Invoice['status'] })}
             className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
           >
             <option value="pending">Pending</option>
             <option value="sent">Sent</option>
-            <option value="paid">Paid</option>
+            {invoice.status === 'paid' && <option value="paid" disabled>Paid (recorded payment)</option>}
             <option value="overdue">Overdue</option>
           </select>{fieldError('inv-status')}
+          {invoice.status !== 'paid' && <p className="text-xs text-[var(--muted)]">Record a payment to mark this invoice paid.</p>}
         </div>
       </div>
 

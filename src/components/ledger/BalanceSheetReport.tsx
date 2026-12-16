@@ -158,8 +158,8 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                 aria-pressed={sortBy === field}
                 onClick={() => toggleSort(field)}
                 className={cn(
-                  "min-h-11 min-w-11 flex-1 justify-center px-2 py-1 text-xs font-bold tracking-normal rounded transition-colors flex items-center gap-1 cursor-pointer",
-                  sortBy === field ? "bg-slate-900 text-white shadow-xs" : "text-[var(--text)] hover:text-[var(--text)]"
+                  "option-state min-h-11 min-w-11 flex-1 justify-center px-2 py-1 text-xs font-bold tracking-normal rounded transition-colors flex items-center gap-1 cursor-pointer",
+                  sortBy === field ? "shadow-xs" : "text-[var(--text)] hover:text-[var(--text)]"
                 )}
               >
                 <span>{field}</span>
