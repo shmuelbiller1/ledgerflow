@@ -31,6 +31,24 @@ describe('Readable names', () => {
     assert.deepEqual(['AMZN Mktp US*2K4L91TQ0', 'UBER EATS PENDING', 'GOOGLE *GSUITE_ACME', 'FACEBK *ADS 4X2'].map(cleanMerchantName), ['Amazon', 'Uber Eats', 'Google', 'Meta']);
   });
 
+  test('MN1: brand words containing digits stay; reference codes still go', () => {
+    const cases: Array<[string, string]> = [
+      ['3M COMPANY', '3M Company'],
+      ['24 HOUR FITNESS', '24 Hour Fitness'],
+      ['A1 AUTO PARTS', 'A1 Auto Parts'],
+      ['7-ELEVEN', '7-ELEVEN'],
+      ['7UP', '7UP'],
+      ['B2B SUPPLY', 'B2B Supply'],
+      ['U2 TICKETS', 'U2 Tickets'],
+      // reference codes and store numbers still removed
+      ['SQ *JOES COFFEE 4421 SEATTLE WA', 'Joes Coffee'],
+      ['Wix.com Ltd 800-123', 'Wix.com Ltd'],
+      ['DEBIT CARD PURCHASE XXXX1234 BEST BUY 00012345', 'Best Buy'],
+      ['ACME 2K4L91TQ0 SUPPLY', 'Acme Supply'],
+    ];
+    assert.deepEqual(cases.map(([raw]) => cleanMerchantName(raw)), cases.map(([, name]) => name));
+  });
+
   test('Hebrew and other non-Latin text is kept, only the trailing number goes; empty stays empty', () => {
     assert.equal(cleanMerchantName('רמי לוי שיווק השקמה 1234'), 'רמי לוי שיווק השקמה');
     assert.equal(cleanMerchantName(''), '');
