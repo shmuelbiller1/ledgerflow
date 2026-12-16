@@ -8,7 +8,7 @@ import { BankLineUpdateSchema } from '../../schemas';
 import { assertPostingOpen } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
 import type { Transaction } from '../../types';
-import { cashMovementRefusal } from './reconciliationAudit';
+import { cashMovementRefusal, unpostedEntryRefusal } from './reconciliationAudit';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 
 export { cashMovementRefusal } from './reconciliationAudit';
@@ -300,6 +300,12 @@ export async function reconcileInTransaction(
         if (!sent.length && (!stored || !stored.exists || stored.data()?.workspaceId !== workspaceId)) {
           throw new ReconcileError(404, `Entry ${matchedId} not found in workspace`);
         }
+        // OPEN-148: only a posted entry clears a line. A stored entry must already be posted (this request
+        // cannot revive a void or draft one by sending a status), and the entry as this request leaves it
+        // must be posted too (a new entry, or one voided in the same request).
+        const unposted = (stored?.exists ? unpostedEntryRefusal(storedEntry) : null)
+          ?? unpostedEntryRefusal({ ...storedEntry, ...(entryOps[0]?.data || {}) });
+        if (unposted) throw new ReconcileError(409, unposted);
         const refusal = cashMovementRefusal(lineSnap.data() || {}, entryLines, accMap, entryData);
         if (refusal) throw new ReconcileError(400, refusal);
         // BR-05: the entry may clear only this one line — not another line in this batch, and not one
