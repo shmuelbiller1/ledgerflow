@@ -302,9 +302,11 @@ export async function reconcileInTransaction(
         }
         // OPEN-148: only a posted entry clears a line. A stored entry must already be posted (this request
         // cannot revive a void or draft one by sending a status), and the entry as this request leaves it
-        // must be posted too (a new entry, or one voided in the same request).
-        const unposted = (stored?.exists ? unpostedEntryRefusal(storedEntry) : null)
-          ?? unpostedEntryRefusal({ ...storedEntry, ...(entryOps[0]?.data || {}) });
+        // must be posted too (a new entry, or one voided in the same request). Another workspace's row is
+        // never read here, so the refusal cannot reveal its status (audit on #1395).
+        const ownStored = stored?.exists && storedEntry.workspaceId === workspaceId ? storedEntry : null;
+        const unposted = (ownStored ? unpostedEntryRefusal(ownStored) : null)
+          ?? unpostedEntryRefusal({ ...(ownStored || {}), ...(entryOps[0]?.data || {}) });
         if (unposted) throw new ReconcileError(409, unposted);
         const refusal = cashMovementRefusal(lineSnap.data() || {}, entryLines, accMap, entryData);
         if (refusal) throw new ReconcileError(400, refusal);

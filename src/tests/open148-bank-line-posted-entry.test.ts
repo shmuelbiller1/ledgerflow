@@ -137,3 +137,23 @@ test("a client cannot set a bank line's status to reconciled", () => {
     assert.equal(BankLineUpdateSchema.safeParse({ status }).success, true, status);
   }
 });
+
+test("the refusal never reveals another workspace's entry (audit on #1395)", async () => {
+  const db = new MemoryDb();
+  seed(db);
+  const OTHER = 'ws-open148-other';
+  db.seed(`workspaces/${OTHER}`, { uid: 'someone-else', name: 'Other', currency: 'USD', members: ['someone-else'] });
+  db.seed(`transactions/${OTHER}_entry`, {
+    workspaceId: OTHER, uid: 'someone-else', date: '2026-10-18', description: 'theirs', currency: 'USD', type: 'actual', status: 'void',
+    lines: [{ accountId: 'x', amountCents: 5000 }, { accountId: 'y', amountCents: -5000 }],
+  });
+  // the bank line first: its check runs before the create is refused as already existing
+  const r = await invoke(db, reconcileCommand, { workspaceId: WS, operations: [
+    { id: LINE, type: 'updateBankLine', data: { status: 'matched', matchedTransactionId: `${OTHER}_entry` } },
+    { id: `${OTHER}_entry`, type: 'createTransaction', data: { date: '2026-10-18', description: 'mine', currency: 'USD', lines: [{ accountId: SUPPLIES, amountCents: 5000 }, { accountId: BANK, amountCents: WITHDRAWAL }] } },
+  ] });
+  assert.notEqual(r.status, 200, JSON.stringify(r.body));
+  assert.doesNotMatch(String(r.body.error), /void|draft|posted entry/i, 'the answer does not depend on the other workspace\'s entry status');
+  assert.equal(db.read(`transactions/${OTHER}_entry`)?.description, 'theirs', 'their entry untouched');
+  assert.equal(db.read(`bankLines/${LINE}`)?.status, 'pending');
+});
