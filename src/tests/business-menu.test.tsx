@@ -12,6 +12,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
 import AllToolsMenu from '../components/layout/AllToolsMenu';
 import ModuleSubNav from '../components/layout/ModuleSubNav';
+import ChartKindPicker from '../components/charts/ChartKindPicker';
 
 const base = { isOwner: true, isProMode: false, developerMode: true };
 beforeEach(() => { setComponentWorkspace('owner'); useAuthStore.setState({ isAdmin: true }); useUIStore.setState({ isProMode: false, developerMode: true, language: 'en' }); });
@@ -44,6 +45,25 @@ test('tool search opens advanced tools without Pro mode and can recover from no 
   assert.equal(opened, 'ledger');
   fireEvent.change(screen.getByLabelText('Find a tool'), { target: { value: 'unfindable123' } });
   assert.match(screen.getByRole('status').textContent || '', /No tools matched/);
+});
+
+test('selected navigation and chart controls share the selected-state affordance', () => {
+  const { unmount } = render(<AllToolsMenu onSelect={() => {}} activeTab="ledger" />);
+  const activeTool = screen.getByRole('button', { name: 'Ledger & Journal' });
+  assert.equal(activeTool.getAttribute('aria-current'), 'page');
+  assert.match(activeTool.className, /option-state/);
+  unmount();
+
+  render(<ModuleSubNav activeTab="inventory" onTabChange={() => {}} />);
+  const activeModule = screen.getByRole('button', { name: 'Inventory' });
+  assert.equal(activeModule.getAttribute('aria-current'), 'page');
+  assert.match(activeModule.className, /option-state/);
+  cleanup();
+
+  render(<ChartKindPicker title="Revenue" kind="bar" onChange={() => {}} />);
+  const selectedChart = screen.getByRole('button', { name: 'Bar' });
+  assert.equal(selectedChart.getAttribute('aria-pressed'), 'true');
+  assert.match(selectedChart.className, /option-state/);
 });
 
 test('Pro mode reveals only business-relevant module pages and module-off still wins', () => {

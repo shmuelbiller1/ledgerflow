@@ -27,7 +27,7 @@ export function PinPageButton() {
     <button type="button" onClick={onClick} aria-pressed={isPinned}
       aria-label={isPinned ? 'Unpin this page' : 'Pin this page'}
       title={`${isPinned ? 'Unpin' : 'Pin'} this page (${shortcutLabel('alt+p', mac)})`}
-      className={cn('p-2 rounded-lg transition-colors hover:bg-[var(--elevated)]', isPinned ? 'text-[var(--brass)]' : 'text-[var(--muted)] hover:text-[var(--text)]')}>
+      className={cn('option-state min-h-11 min-w-11 rounded-lg transition-colors hover:bg-[var(--elevated)]', isPinned ? 'text-[var(--brass)]' : 'text-[var(--muted)] hover:text-[var(--text)]')}>
       {isPinned ? <PinOff aria-hidden="true" size={17} /> : <Pin aria-hidden="true" size={17} />}
     </button>
   );
@@ -55,7 +55,7 @@ export default function PinnedPagesBar() {
           <span key={pageKey(page)} className={cn('group inline-flex items-center rounded-md border text-xs shrink-0',
             active ? 'border-[var(--brass-line)] bg-[var(--brass-soft)] text-[var(--text)]' : 'border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]')}>
             <button type="button" onClick={() => goToPage(page)} aria-current={active ? 'page' : undefined}
-              title={`${label} (${shortcutLabel(`alt+${i + 1}`, mac)})`} className="px-2 py-1 flex items-center gap-1.5">
+              title={`${label} (${shortcutLabel(`alt+${i + 1}`, mac)})`} className="option-state min-h-11 px-2 py-1 flex items-center gap-1.5">
               <kbd className="font-mono text-xs text-[var(--faint)]">{i + 1}</kbd>
               <span className="whitespace-nowrap">{label}</span>
             </button>
