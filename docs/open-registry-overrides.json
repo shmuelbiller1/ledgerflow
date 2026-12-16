@@ -103,6 +103,20 @@
       "status": "decided",
       "owner": "AI #6",
       "evidence": "Checked 15 Dec on main 576aae2c4: not a defect, hardening only. The only throw before notifyGuest is the closed-session check, and a bad saved copy is caught."
+    },
+    "GitHub #1372:H2": {
+      "severity": "P1",
+      "status": "open",
+      "evidence": "AI #1 code check 16 Dec on main 70721399: stripeConnectService.ts:339-363 books each Stripe balance transaction in btxn.currency with no exchangeRate or baseAmountCents, so for a currency other than the books' own, lineAmount (txFilters.ts:91-94) reads it at rate 1, i.e. 1:1 in the home currency. :405 and :585 also fall back to 'USD' when a payout has no currency."
+    },
+    "GitHub #1372:M1": {
+      "severity": "P2",
+      "status": "open",
+      "evidence": "AI #1 code check 16 Dec on main 70721399: stripeConnectService.ts:337 skips every balance transaction except charge/payment, so refunds, disputes and adjustments are never imported and the Stripe clearing balance cannot match the payouts."
+    },
+    "GitHub #1081:CUR-1": {
+      "severity": "P2",
+      "evidence": "AI #1 code check 16 Dec on main 70721399: txFilters.ts:104-110 toHomeMinor still uses DOCUMENT_HOME_CURRENCY when no home currency is passed; lineAmount (:91) takes homeCurrency as optional, so callers that omit it convert JPY/KWD-home books with USD minor units."
     }
   },
   "mergeIds": {
