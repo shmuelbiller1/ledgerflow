@@ -268,8 +268,11 @@ export async function backfillWorkspacePaymentAllocationsInTx(
     const docDate = String(doc.date || nowIso).slice(0, 10);
     const pushDocRow = (kind: AllocationKind, sourceType: 'writeOff' | 'document', amountCents: number, date: string, dateSource: DateSource, transactionId: string | null) => {
       if (amountCents <= 0) return;
-      const id = allocationId(kind, doc.id, doc.id, doc.id);
-      if (existingIds.has(id) || coveredByDoc.get(dKey)?.has(`${kind}:${doc.id}`)) {
+      // Live write-offs (badDebtService.ts) key sourceId/operationId by ledgerTx.id rather than doc.id.
+      const sourceId = kind === 'write_off' && transactionId ? transactionId : doc.id;
+      const id = allocationId(kind, sourceId, sourceId, doc.id);
+      const covered = coveredByDoc.get(dKey);
+      if (existingIds.has(id) || covered?.has(`${kind}:${sourceId}`) || covered?.has(`${kind}:${doc.id}`)) {
         skippedExistingCount += 1;
         return;
       }
@@ -282,7 +285,7 @@ export async function backfillWorkspacePaymentAllocationsInTx(
           documentId: doc.id,
           kind,
           sourceType,
-          sourceId: doc.id,
+          sourceId,
           date: String(date || docDate).slice(0, 10),
           amountCents,
           currency: ccy,

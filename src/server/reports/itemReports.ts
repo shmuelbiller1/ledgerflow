@@ -1,10 +1,13 @@
-import type { ChartAccount, InventoryItem, Invoice, Transaction } from '../../types';
+import type { ChartAccount, CreditNote, InventoryItem, Invoice, Transaction } from '../../types';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { INVOICE_IS_ISSUED } from './computeReports';
 import { toBaseCents } from './partyReports';
 import { isOpeningBalanceDocument } from '../../lib/partyOpeningBalance';
 import { validStandardCost } from '../../lib/standardCostSettings';
+import { calculateDocumentNet } from '../../lib/documentMath';
+import { splitMinorUnits } from '../../lib/tax/euTradeReports';
+import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
 
 /** Invoice lines that have no inventory item are grouped under this key. */
 export const NO_ITEM_KEY = '__no_item__';
@@ -31,6 +34,7 @@ export interface SalesByItemReport {
 
 export interface SalesByItemInput {
   invoices: Invoice[];
+  creditNotes?: CreditNote[];
   items: Pick<InventoryItem, 'id' | 'name' | 'sku' | 'unitCostCents'>[];
   transactions: Transaction[];
   accounts: ChartAccount[];
@@ -39,6 +43,8 @@ export interface SalesByItemInput {
   /** workspace currency for converting each document's own minor units */
   baseCurrency?: string;
 }
+
+const CREDIT_NOTE_IS_ISSUED = new Set<string>(['open', 'applied', 'partially_applied']);
 
 function marginPct(salesCents: number, marginCents: number): number | null {
   return salesCents > 0 ? (marginCents / salesCents) * 100 : null;
@@ -93,10 +99,27 @@ export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: C
  * estimated as quantity × unit cost and the row is marked `costIsEstimate`.
  */
 export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
-  const { invoices, items, transactions, accounts, startDate, endDate, baseCurrency = 'USD' } = input;
+  const { invoices, creditNotes = [], items, transactions, accounts, startDate, endDate, baseCurrency = 'USD' } = input;
   const itemById = new Map(items.map(i => [i.id, i]));
   const posted = postedCogsByInvoiceLine(transactions, accounts, baseCurrency);
   const rows = new Map<string, SalesByItemRow>();
+  const ensureRow = (itemId: string | undefined, fallbackDescription?: string): SalesByItemRow => {
+    const key = itemId || NO_ITEM_KEY;
+    let row = rows.get(key);
+    if (!row) {
+      const item = itemId ? itemById.get(itemId) : undefined;
+      row = {
+        key,
+        itemId,
+        name: itemId ? (item?.name || fallbackDescription || 'Deleted item') : 'No item',
+        sku: item?.sku || '',
+        quantity: 0, salesCents: 0, costCents: 0, marginCents: 0, marginPct: null, costIsEstimate: false,
+      };
+      rows.set(key, row);
+    }
+    return row;
+  };
+  const invoiceById = new Map(invoices.map(inv => [inv.id, inv]));
 
   for (const inv of invoices) {
     if (!INVOICE_IS_ISSUED.has(inv.status)) continue;
@@ -118,18 +141,7 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
 
     for (const line of invItems) {
       const item = line.itemId ? itemById.get(line.itemId) : undefined;
-      const key = line.itemId || NO_ITEM_KEY;
-      let row = rows.get(key);
-      if (!row) {
-        row = {
-          key,
-          itemId: line.itemId,
-          name: line.itemId ? (item?.name || line.description || 'Deleted item') : 'No item',
-          sku: item?.sku || '',
-          quantity: 0, salesCents: 0, costCents: 0, marginCents: 0, marginPct: null, costIsEstimate: false,
-        };
-        rows.set(key, row);
-      }
+      const row = ensureRow(line.itemId, line.description);
       const quantity = Number.isFinite(line.quantity) ? line.quantity : 0;
       row.quantity += quantity;
       row.salesCents += toBaseCents(Math.round((line.amountCents || 0) * netFactor), inv.exchangeRate, inv.currency, baseCurrency);
@@ -142,6 +154,82 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
         const unitCost = line.unitCostCents ?? item?.unitCostCents ?? 0;
         row.costCents += Math.round(quantity * unitCost);
         if (quantity !== 0 && unitCost !== 0) row.costIsEstimate = true;
+      }
+    }
+  }
+
+  // OPEN-071: subtract issued credit notes (net of tax, in base currency) and any posted sales-return COGS.
+  if (creditNotes.length > 0) {
+    const accountById = new Map(accounts.map(a => [a.id, a]));
+    const reversedTxIds = new Set<string>();
+    for (const tx of transactions) {
+      const target = tx.metadata?.reversesTxId;
+      if (typeof target === 'string' && isPostable(tx)) reversedTxIds.add(target);
+    }
+    const returnedCostByCreditLine = new Map<string, number>();
+    for (const tx of transactions) {
+      if (!isPostable(tx) || reversedTxIds.has(tx.id) || tx.metadata?.reversesTxId) continue;
+      if (tx.metadata?.type !== SALES_RETURN_TYPE) continue;
+      const cnId = tx.metadata?.creditNoteId;
+      const lineId = tx.metadata?.returnForLineId;
+      if (typeof cnId !== 'string' || typeof lineId !== 'string') continue;
+      // Sales-return entries credit COGS (negative lineAmount), so negate to get positive cost restored to stock.
+      const restored = (tx.lines || [])
+        .filter(l => resolveAccountRole(accountById.get(l.accountId)) === 'cogs')
+        .reduce((sum, l) => sum - lineAmount(l, tx, baseCurrency), 0);
+      const key = `${cnId}/${lineId}`;
+      returnedCostByCreditLine.set(key, (returnedCostByCreditLine.get(key) || 0) + restored);
+    }
+
+    for (const cn of creditNotes) {
+      if (!CREDIT_NOTE_IS_ISSUED.has(cn.status)) continue;
+      if (!inDocumentRange(cn.date, startDate, endDate)) continue;
+      if (isOpeningBalanceDocument(cn)) continue;
+
+      const netDoc = calculateDocumentNet({
+        amountCents: cn.amountCents,
+        taxAmountCents: cn.taxAmountCents,
+        taxInclusive: cn.taxInclusive,
+        taxVersion: cn.taxVersion,
+      });
+      const netBase = toBaseCents(netDoc, cn.exchangeRate, cn.currency, baseCurrency);
+      const invoice = cn.invoiceId ? invoiceById.get(cn.invoiceId) : undefined;
+      const invItems = invoice?.items || [];
+      const returned = cn.returnedGoods || [];
+
+      if (returned.length > 0) {
+        const lineById = new Map(invItems.map(l => [l.id, l]));
+        const weights = returned.map(g => {
+          const matched = lineById.get(g.invoiceLineId);
+          const rate = Number(matched?.rateCents) || 0;
+          const qty = Number(g.quantity) || 0;
+          return rate > 0 && qty > 0 ? rate * qty : (qty > 0 ? qty : 0);
+        });
+        const allocated = weights.some(w => w > 0) ? splitMinorUnits(netBase, weights) : [];
+        returned.forEach((g, idx) => {
+          const matched = lineById.get(g.invoiceLineId);
+          const row = ensureRow(g.itemId || matched?.itemId, matched?.description);
+          const qty = Number.isFinite(g.quantity) ? g.quantity : 0;
+          row.quantity -= qty;
+          if (allocated.length > 0) row.salesCents -= allocated[idx];
+          const restoredCost = returnedCostByCreditLine.get(`${cn.id}/${g.invoiceLineId}`);
+          if (restoredCost !== undefined) row.costCents -= restoredCost;
+        });
+        if (allocated.length === 0 && netBase !== 0) {
+          ensureRow(undefined).salesCents -= netBase;
+        }
+      } else if (invoice && invItems.length > 0) {
+        const weights = invItems.map(l => Math.max(0, Number(l.amountCents) || 0));
+        if (weights.some(w => w > 0)) {
+          const allocated = splitMinorUnits(netBase, weights);
+          invItems.forEach((line, idx) => {
+            ensureRow(line.itemId, line.description).salesCents -= allocated[idx];
+          });
+        } else if (netBase !== 0) {
+          ensureRow(undefined).salesCents -= netBase;
+        }
+      } else if (netBase !== 0) {
+        ensureRow(undefined).salesCents -= netBase;
       }
     }
   }

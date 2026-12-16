@@ -149,20 +149,25 @@ export async function topLinesOver(db: Firestore, workspaceId: string, from: str
  */
 async function invoiceSalesInputs(db: Firestore, workspaceId: string, from: string, to: string) {
   if (!DATE.test(from) || !DATE.test(to) || from > to) throw new Error(`A sales range is two YYYY-MM-DD dates, from ≤ to (got "${from}", "${to}")`);
-  const [accountsSnap, itemsSnap, invoicesSnap, workspaceSnap] = await Promise.all([
+  const [accountsSnap, itemsSnap, invoicesSnap, creditNotesSnap, workspaceSnap] = await Promise.all([
     db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get(),
     db.collection('inventory').where('workspaceId', '==', workspaceId).get(),
     db.collection('invoices').where('workspaceId', '==', workspaceId).where('date', '>=', from).where('date', '<', nextDay(to)).get(),
+    db.collection('creditNotes').where('workspaceId', '==', workspaceId).where('date', '>=', from).where('date', '<', nextDay(to)).get(),
     db.collection('workspaces').doc(workspaceId).get(),
   ]);
   const accounts = accountsSnap.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
   const items = itemsSnap.docs.map(d => ({ ...d.data(), id: d.id }) as InventoryItem);
   const invoices = invoicesSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Invoice);
+  const creditNotes = creditNotesSnap.docs.map(d => ({ ...d.data(), id: d.id }) as CreditNote);
   const chunks = <T>(list: T[], size = 100) => { const out: T[][] = []; for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size)); return out; };
   const tx = () => db.collection('transactions').where('workspaceId', '==', workspaceId);
   const cogs: Transaction[] = [];
   for (const ids of chunks(invoices.map(i => i.id))) {
     cogs.push(...(await tx().where('metadata.cogsForInvoiceId', 'in', ids).get()).docs.map(entryOf));
+  }
+  for (const ids of chunks(creditNotes.map(c => c.id))) {
+    cogs.push(...(await tx().where('metadata.creditNoteId', 'in', ids).get()).docs.map(entryOf));
   }
   const reversals: Transaction[] = [];
   for (const ids of chunks(cogs.map(t => t.id))) {
@@ -170,12 +175,12 @@ async function invoiceSalesInputs(db: Firestore, workspaceId: string, from: stri
   }
   // CUR-1b: the amounts are the books' own; without a currency there is nothing to name them in
   const baseCurrency = bookCurrency(workspaceSnap.data() as { currency?: unknown } | undefined);
-  return { accounts, items, invoices, transactions: [...cogs, ...reversals], baseCurrency };
+  return { accounts, items, invoices, creditNotes, transactions: [...cogs, ...reversals], baseCurrency };
 }
 
 export async function salesByItemOver(db: Firestore, workspaceId: string, from: string, to: string): Promise<SalesByItemReport & { invoicesRead: number }> {
-  const { accounts, items, invoices, transactions, baseCurrency } = await invoiceSalesInputs(db, workspaceId, from, to);
-  return { ...computeSalesByItem({ invoices, items, transactions, accounts, baseCurrency, startDate: from, endDate: to }), invoicesRead: invoices.length };
+  const { accounts, items, invoices, creditNotes, transactions, baseCurrency } = await invoiceSalesInputs(db, workspaceId, from, to);
+  return { ...computeSalesByItem({ invoices, creditNotes, items, transactions, accounts, baseCurrency, startDate: from, endDate: to }), invoicesRead: invoices.length };
 }
 
 /**
@@ -418,10 +423,14 @@ export async function referencesOver(db: Firestore, workspaceId: string, from: s
  * there is one). What `computeGeneralLedger` gives over the full history, without reading the years before `from`.
  */
 export async function generalLedgerOver(db: Firestore, workspaceId: string, from: string, to: string): Promise<{ ledger: ReturnType<typeof computeGeneralLedger>; entriesRead: number }> {
-  const { accounts, entries } = await accountsAndEntriesFrom(db, workspaceId, from, to, true);
   const before = new Date(Date.parse(`${from}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-  const opening = await balancesAsOf(db, workspaceId, before);
-  return { ledger: computeGeneralLedger(accounts, entries as Transaction[], from, to, undefined, opening.accounts), entriesRead: entries.length + opening.entriesRead };
+  const [{ accounts, entries }, opening, workspaceSnap] = await Promise.all([
+    accountsAndEntriesFrom(db, workspaceId, from, to, true),
+    balancesAsOf(db, workspaceId, before),
+    db.collection('workspaces').doc(workspaceId).get(),
+  ]);
+  const homeCurrency = bookCurrency(workspaceSnap.data() as { currency?: unknown } | undefined);
+  return { ledger: computeGeneralLedger(accounts, entries as Transaction[], from, to, undefined, opening.accounts, homeCurrency), entriesRead: entries.length + opening.entriesRead };
 }
 
 /**

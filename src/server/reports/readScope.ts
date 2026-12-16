@@ -26,4 +26,12 @@ export function reportReadScope(live: Firestore, db: Firestore) {
   };
 }
 
+/**
+ * True only when workspace lookup explicitly reported a missing workspace, not an unrelated "not found" error
+ * (such as an item, account, relation, or function lookup failing during report computation).
+ */
+export function isWorkspaceNotFoundError(msg: string): boolean {
+  return /(?:^|[\s:])NOT_FOUND(?:$|[\s:])/.test(msg) || /^workspace not found\.?$/i.test(msg.trim());
+}
+
 export type ReportReadScope = ReturnType<typeof reportReadScope>;

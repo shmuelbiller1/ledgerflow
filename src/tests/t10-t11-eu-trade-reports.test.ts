@@ -104,6 +104,63 @@ describe('T-10 EC Sales List', () => {
     assert.deepEqual(buildEcSalesList({ ...base, booksCountry: 'US' }), { status: 'refused', problem: 'books-not-in-eu' });
     assert.deepEqual(buildEcSalesList({ ...base, booksCountry: '' }), { status: 'refused', problem: 'no-books-country' });
   });
+
+  test('OPEN-019: foreign-currency invoice and credit note without a valid exchange rate are listed, never counted at 1:1', () => {
+    // EUR books + USD invoice with no rate (and JPY books + EUR credit with rate 0)
+    const eurRes = buildEcSalesList({
+      ...Q, booksCountry: 'DE', booksCurrency: 'EUR', customers, items,
+      invoices: [
+        inv('ok', 'fr', { amountCents: 10000, currency: 'EUR', items: [{ itemId: 'laptop', quantity: 1, amountCents: 10000 }] }),
+        inv('no-rate', 'fr', { amountCents: 50000, currency: 'USD', exchangeRate: undefined, items: [{ itemId: 'laptop', quantity: 1, amountCents: 50000 }] }),
+        inv('zero-rate', 'fr', { amountCents: 20000, currency: 'USD', exchangeRate: 0, items: [{ itemId: 'laptop', quantity: 1, amountCents: 20000 }] }),
+      ],
+      creditNotes: [
+        { id: 'cn-no-rate', customerId: 'fr', status: 'open', date: '2026-08-05', currency: 'USD', amountCents: 5000, taxTreatment: 'reverse_charge' },
+      ],
+    });
+    assert.equal(eurRes.status, 'ok');
+    if (eurRes.status === 'ok') {
+      assert.equal(eurRes.totals.totalCents, 10000);
+      assert.deepEqual(eurRes.missingExchangeRate.map(m => [m.documentType, m.documentId, m.currency, m.amountCents]), [
+        ['invoice', 'no-rate', 'USD', 50000],
+        ['invoice', 'zero-rate', 'USD', 20000],
+        ['creditNote', 'cn-no-rate', 'USD', 5000],
+      ]);
+    }
+    const jpyRes = buildEcSalesList({
+      ...Q, booksCountry: 'DE', booksCurrency: 'JPY', customers, items,
+      invoices: [
+        inv('jpy-ok', 'fr', { amountCents: 1000, currency: 'JPY', items: [{ itemId: 'laptop', quantity: 1, amountCents: 1000 }] }),
+        inv('jpy-eur-norate', 'fr', { amountCents: 10000, currency: 'EUR', exchangeRate: -1, items: [{ itemId: 'laptop', quantity: 1, amountCents: 10000 }] }),
+      ],
+    });
+    assert.equal(jpyRes.status, 'ok');
+    if (jpyRes.status === 'ok') {
+      assert.equal(jpyRes.totals.totalCents, 1000);
+      assert.deepEqual(jpyRes.missingExchangeRate.map(m => m.documentId), ['jpy-eur-norate']);
+    }
+  });
+
+  test('OPEN-133: customer without taxPlace.country uses EU VAT number prefix; explicit non-EU taxPlace stays excluded', () => {
+    const extraCustomers: EuReportParty[] = [
+      { id: 'fr-novatplace', name: 'Paris Sans Place', metadata: { vatNumber: 'FR 40 303265045' } },
+      { id: 'be-bad', name: 'Brussels Bad VAT', metadata: { vatNumber: 'BE123' } },
+      { id: 'us-explicit', name: 'US Co With EU VAT', metadata: { taxPlace: { country: 'US' }, vatNumber: 'FR40303265045' } },
+    ];
+    const r = buildEcSalesList({
+      ...Q, booksCountry: 'DE', booksCurrency: 'EUR', items, customers: extraCustomers,
+      invoices: [
+        inv('i-fr', 'fr-novatplace', { amountCents: 12000, items: [{ itemId: 'laptop', quantity: 1, amountCents: 12000 }] }),
+        inv('i-be', 'be-bad', { amountCents: 5000, items: [{ itemId: 'laptop', quantity: 1, amountCents: 5000 }] }),
+        inv('i-us', 'us-explicit', { amountCents: 9000, items: [{ itemId: 'laptop', quantity: 1, amountCents: 9000 }] }),
+      ],
+    });
+    assert.equal(r.status, 'ok');
+    if (r.status === 'ok') {
+      assert.deepEqual(r.rows.map(row => [row.country, row.vatNumber, row.goodsCents]), [['FR', 'FR40303265045', 12000]]);
+      assert.deepEqual(r.missingVatNumber.map(m => [m.customerId, m.country, m.problem, m.totalCents]), [['be-bad', 'BE', 'format', 5000]]);
+    }
+  });
 });
 
 describe('T-11 Intrastat', () => {

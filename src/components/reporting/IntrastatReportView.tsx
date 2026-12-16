@@ -101,6 +101,18 @@ export default function IntrastatReportView() {
           { header: reportText('r.value', 'Value'), align: 'right', cell: row => money(row.valueCents) },
         ]}
       /></ReportTableScroll>}
+      {report.missingExchangeRate.length > 0 && <ReportTableScroll><RowTable
+        rowClassName="border-t border-[var(--line)] align-top"
+        caption={reportText('r.eu-missing-rate', 'Left off the list: foreign-currency documents with no exchange rate')}
+        rows={report.missingExchangeRate}
+        rowKey={row => `${row.documentType}|${row.documentId}`}
+        tableClassName="w-full text-sm"
+        columns={[
+          { header: reportText('r.document', 'Document'), cell: row => <bdi>{row.documentNumber}</bdi> },
+          { header: reportText('r.currency', 'Currency'), cell: row => row.currency },
+          { header: reportText('r.value', 'Value'), align: 'right', cell: row => formatCurrency(row.amountCents, row.currency) },
+        ]}
+      /></ReportTableScroll>}
     </>}
   </section>;
 }

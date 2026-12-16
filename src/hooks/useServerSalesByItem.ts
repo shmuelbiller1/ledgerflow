@@ -15,12 +15,13 @@ const inputs = ['invoices', 'inventory', 'transactions', 'accounts'] as const;
 /** Read the full period for a cap, otherwise wait for all four local inputs in this book.
  * No local result means no totals, not zero. An authoritative period read stands on its own. */
 export function useServerSalesByItem(from: string | undefined, to: string | undefined) {
-  useLedgerCollections('inventory', 'invoices');
+  useLedgerCollections('inventory', 'invoices', 'creditNotes');
   const invoices = useLedgerStore(s => s.invoices);
+  const creditNotes = useLedgerStore(s => s.creditNotes);
   const items = useLedgerStore(s => s.inventory);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
-  const capped = useLedgerStore(s => anyCollectionCapped(s.truncatedCollections, inputs));
+  const capped = useLedgerStore(s => anyCollectionCapped(s.truncatedCollections, [...inputs, 'creditNotes']));
   const health = useScreenDataHealth(inputs);
   const loadedBook = useDataNeedsStore(s => s.loadedWorkspaceId);
   const uid = useAuthStore(s => s.user?.uid);
@@ -29,10 +30,10 @@ export function useServerSalesByItem(from: string | undefined, to: string | unde
   const baseCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const currentBook = !!workspaceId && workspaceId === loadedBook;
   const needed = !guest && currentBook && capped && !!from && !!to && from <= to;
-  // an edit to any loaded entry (a range invoice's cost of goods sold may be posted or reversed before the range), to a range invoice, or to any item or account (names, SKUs, unit costs, account
+  // an edit to any loaded entry (a range invoice's cost of goods sold may be posted or reversed before the range), to a range invoice or credit note, or to any item or account (names, SKUs, unit costs, account
   // classes: all report inputs; small, fully loaded lists, so whole), changes the server's report too
-  const revision = useMemo(() => (needed ? `${rangeRevision(transactions || [], '')}.${JSON.stringify((invoices || []).filter(i => (i.date || '') >= from!))}.${JSON.stringify(items || [])}.${JSON.stringify(accounts || [])}` : ''),
-    [needed, transactions, invoices, items, accounts, from]);
+  const revision = useMemo(() => (needed ? `${rangeRevision(transactions || [], '')}.${JSON.stringify((invoices || []).filter(i => (i.date || '') >= from!))}.${JSON.stringify((creditNotes || []).filter(c => (c.date || '') >= from!))}.${JSON.stringify(items || [])}.${JSON.stringify(accounts || [])}` : ''),
+    [needed, transactions, invoices, creditNotes, items, accounts, from]);
   const [attempt, setAttempt] = useState(0);
   // A -> B -> A, including a change of reader or period, must wait for a fresh answer for A.
   const period = useMemo(() => needed ? { workspaceId, from, to, uid, baseCurrency } : null,
@@ -58,8 +59,8 @@ export function useServerSalesByItem(from: string | undefined, to: string | unde
   const refreshing = pending && ready && answer?.request.period === period && !!answer.report?.rows.length;
   const server = current?.report ?? (refreshing ? answer?.report : null);
   const report = useMemo(() => server ?? (ready && !pending
-    ? computeSalesByItem({ invoices, items, transactions, accounts, baseCurrency, startDate: from, endDate: to }) : null),
-  [server, ready, pending, invoices, items, transactions, accounts, baseCurrency, from, to]);
+    ? computeSalesByItem({ invoices, creditNotes, items, transactions, accounts, baseCurrency, startDate: from, endDate: to }) : null),
+  [server, ready, pending, invoices, creditNotes, items, transactions, accounts, baseCurrency, from, to]);
   const source = refreshing ? 'refreshing' : server ? 'server' : capped ? 'loaded-incomplete' : 'loaded';
   return { report, source, failed: currentBook && !server && !pending && health.failedKeys.length ? health : null,
     retryFull: current?.report === null ? () => setAttempt(n => n + 1) : undefined };

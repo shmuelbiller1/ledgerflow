@@ -26,6 +26,7 @@ import { enforceCreditLimit } from './creditLimitGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { canonicalJson } from '../../lib/auditHashChain';
+import { liveLandedCostsForBill } from './landedCostService';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -355,9 +356,27 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   const settlementMeta = collection === 'bills' && action !== 'delete'
     ? (document.metadata as Record<string, unknown> | undefined)?.consignmentSettlement
     : undefined;
-  const checkConsignmentSettlement = async (reader?: FirestoreTransaction) => {
+  const checkConsignmentSettlement = async (reader?: FirestoreTransaction, currentExisting = existing) => {
     const getQuery = (q: ReturnType<ReturnType<Firestore['collection']>['where']>) =>
       reader ? reader.get(q) : q.get();
+    if (collection === 'bills' && guardAction !== 'create') {
+      const nextStatus = action === 'delete' ? 'deleted' : String(sanitizedData.status ?? currentExisting?.status ?? '');
+      const unposting = action === 'delete' || UNPOSTED_DOCUMENT_STATUSES.has(nextStatus);
+      const changed = action === 'update' && currentExisting
+        ? changedJournalInputs({ ...currentExisting, ...sanitizedData }, currentExisting, (a, b) => postingFieldValue(a) === postingFieldValue(b))
+        : [];
+      if (unposting || changed.length > 0) {
+        const landed = await liveLandedCostsForBill(db, workspaceId, docId, reader);
+        if (landed.length > 0) {
+          const hit = landed[0];
+          const what = action === 'delete' ? 'deleting' : UNPOSTED_DOCUMENT_STATUSES.has(nextStatus) ? `moving to ${nextStatus}` : `changing ${changed.join(', ')} on`;
+          throw new BulkRefusal(
+            409,
+            { error: `This bill is used as a ${hit.role} bill in landed cost ${hit.id}. Undo the landed cost before ${what} this bill.` },
+          );
+        }
+      }
+    }
     if (settlementMeta && !['void', 'cancelled', 'rejected'].includes(String(document.status || ''))) {
       const [saleSnap, billSnap] = await Promise.all([
         getQuery(db.collection('transactions').where('workspaceId', '==', workspaceId)),
@@ -448,7 +467,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   const beforeWrite: BeforeWrite = async (t, state) => {
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
-    await checkConsignmentSettlement(t);
+    await checkConsignmentSettlement(t, state.existingEntity);
     // Preserve the same invariant when the parent changes, including unapplied issued credits.
     if (collection === 'invoices' && state.existingEntity) {
       const linked = await t.get(db.collection('creditNotes').where('workspaceId', '==', workspaceId).where('invoiceId', '==', docId));

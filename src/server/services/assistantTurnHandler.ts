@@ -401,7 +401,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     catch (error) {
       // A live-read turn has no draft to inspect, so its TURN_UNCERTAIN recovery is scope-aware: the
       // answer could not be confirmed, ask a new question. A sandbox turn may have drafted changes.
-      if (execution) return res.status(503).json({ status: 'error', code: 'TURN_UNCERTAIN', message: execution.scope === 'live'
+      if (execution) return res.status(503).json({ status: 'error', code: 'TURN_UNCERTAIN', scope: execution.scope, message: execution.scope === 'live'
         ? 'The answer could not be confirmed. Start a new question to get a fresh answer.'
         : 'The turn may have drafted changes. Review the draft before starting another turn.' });
       throw error;

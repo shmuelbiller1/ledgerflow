@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { formatTzDate } from '../../lib/calendarDate';
 import { workspaceRole } from '../../lib/periodLock';
@@ -60,10 +61,16 @@ export const defaultPrefix = (type: NumberedType, today: string, scope?: Numberi
   const clean = normalizeNumberingScope(scope);
   const code = clean.language === 'he' ? HE_PREFIX[type] : PREFIX[type];
   const year = today.slice(0, 4);
-  if (!clean.entityId) return `${code}-${year}-`;
+  if (!clean.entityId) return clean.language === 'en' ? `${code}-EN-${year}-` : `${code}-${year}-`;
   const slug = clean.entityId.replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 8);
   const candidate = slug ? `${code}-${slug}-${year}-` : `${code}-${year}-`;
-  return candidate.slice(0, 20);
+  if (slug && slug === clean.entityId && candidate.length <= 20) return candidate;
+  // Stripped, truncated, or overlong entityIds get a deterministic short hash so distinct entities
+  // never collapse onto the unscoped prefix or onto each other's truncated prefix.
+  const digest = crypto.createHash('sha256').update(clean.entityId).digest('hex').slice(0, 4).toUpperCase();
+  const maxSlug = Math.max(0, 20 - code.length - year.length - 8);
+  const shortSlug = slug.slice(0, maxSlug);
+  return shortSlug ? `${code}-${shortSlug}-${digest}-${year}-` : `${code}-${digest}-${year}-`;
 };
 
 export const formatDocumentNumber = (s: Series, n = s.nextNumber) => `${s.prefix}${String(n).padStart(s.padding, '0')}`;
@@ -124,8 +131,21 @@ export async function allocateInTransaction(
     tx.update(nsDocRef, { nextNumber: series.nextNumber + 1, updatedAt: now });
     return formatDocumentNumber(series);
   }
-  const wsSnap = await tx.get(db.collection('workspaces').doc(workspaceId));
-  const series = resolveSeries(type, undefined, wsSnap.exists ? wsSnap.data() || {} : {}, today, clean);
+  const [wsSnap, docsSnap, allSeriesSnap] = await Promise.all([
+    tx.get(db.collection('workspaces').doc(workspaceId)),
+    tx.get(db.collection(COLLECTION[type]).where('workspaceId', '==', workspaceId)),
+    tx.get(db.collection('numberingSeries').where('workspaceId', '==', workspaceId).where('type', '==', type)),
+  ]);
+  const baseSeries = resolveSeries(type, undefined, wsSnap.exists ? wsSnap.data() || {} : {}, today, clean);
+  const used = highestUsed(docsSnap.docs.map(d => d.data().number), baseSeries.prefix);
+  const peerNext = allSeriesSnap.docs.reduce((max, d) => {
+    const data = d.data() || {};
+    if (d.id !== nsDocRef.id && data.prefix === baseSeries.prefix && typeof data.nextNumber === 'number') {
+      return Math.max(max, data.nextNumber);
+    }
+    return max;
+  }, 0);
+  const series: Series = { ...baseSeries, nextNumber: Math.max(baseSeries.nextNumber, used + 1, peerNext) };
   tx.set(nsDocRef, {
     workspaceId,
     type,
