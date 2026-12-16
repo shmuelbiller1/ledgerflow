@@ -90,6 +90,7 @@ describe('Workspace restore', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, 
 
   test('OPEN-442: a balanced legacy backup marker is restored as an ordinary visible ledger row', async () => {
     await restoreWorkspaceBackup(db, ws, {
+      customers: [{ id: `${ws}_c1`, name: 'Acme' }],
       transactions: [{
         id: `${ws}_balanced_legacy_ghost`, date: '2026-03-01', status: 'completed', totalAmountCents: 1000,
         metadata: { isGhost: 'true', note: 'legacy marker' },
