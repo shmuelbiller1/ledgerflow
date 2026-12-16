@@ -166,9 +166,11 @@ describe('Slice 3: C-1, C-2, M-5, F-09c ledger door & RLS integrity guards', () 
     const sql = migrationsSql();
     assert.match(sql, /create or replace function public\.lf_validate_transaction_ghost_metadata\(\)/);
     assert.match(sql, /jsonb_typeof\(ghost\) not in \(\s*'boolean', 'null'\s*\)/);
-    for (const trigger of ['lf_transaction_ghost_metadata_guard', 'lf_journal_ghost_metadata_guard', 'lf_sandbox_transaction_ghost_metadata_guard', 'lf_sandbox_journal_ghost_metadata_guard']) {
+    for (const trigger of ['lf_transaction_ghost_metadata_guard', 'lf_journal_ghost_metadata_guard']) {
       assert.ok(sql.includes(`create trigger ${trigger}`), `${trigger} must protect its ledger table`);
     }
+    assert.match(sql, /create trigger lf_transaction_ghost_metadata_guard\s+before insert or update on sandbox\.transactions/);
+    assert.match(sql, /create trigger lf_journal_ghost_metadata_guard\s+before insert or update on sandbox\."journalEntries"/);
     assert.match(sql, /Transaction metadata\.isGhost must be a JSON boolean/);
   });
 
