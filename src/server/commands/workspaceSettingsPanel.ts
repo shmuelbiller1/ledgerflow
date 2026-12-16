@@ -1,5 +1,6 @@
 import { trimmedText, integer, optionalDict, z } from '../../lib/validation';
 import { parseDunningSchedule } from '../../lib/dunningLetters';
+import { normalizeTermDays } from '../../lib/paymentTerms';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -49,7 +50,7 @@ const settingsSchema = z.object({
   /** the same three modes the workspace model and the tax calculation know (#841) */
   taxRounding: z.enum(['half_up', 'half_even', 'down']).optional(),
   moneyDisplay: optionalDict,
-  paymentTermDays: integer.min(0).max(365).optional(),
+  paymentTermDays: z.array(integer.min(1).max(365)).max(100).transform(normalizeTermDays).optional(),
   customFields: z.array(z.unknown()).max(200).optional(),
   defaultAccountMappings: optionalDict,
   scheduledReports: z.array(z.unknown()).max(50).optional(),
@@ -208,10 +209,10 @@ export const workspaceSettingsCommand: CommandDefinition<typeof workspaceSetting
   inverse() { return null; },
   risk: 'normal',
   describe: {
-    sentence: 'Change the settings a person manages in Settings — time zone, fiscal year, money display, templates, reminders, schedules, report notes, custom fields, default accounts, AI matching, and (while the books are empty) the home currency; do not use it to change the label axes, which have their own command.',
-    example: { timezone: 'America/New_York', fiscalYearStartMonth: 1, paymentTermDays: 30 },
+    sentence: 'Change the settings a person manages in Settings — time zone, fiscal year, money display, payment-term day list, templates, reminders, schedules, report notes, custom fields, default accounts, AI matching, and (while the books are empty) the home currency; do not use it to change the label axes, which have their own command.',
+    example: { timezone: 'America/New_York', fiscalYearStartMonth: 1, paymentTermDays: [45, 90] },
     refusals: [
-      { code: 'INVALID_INPUT', when: 'A field is not one of the settings above, or a value is out of range (a fiscal month must be 1–12, a matching threshold 0–1).', next: 'Send only the settings named in the command definition, with values in range.' },
+      { code: 'INVALID_INPUT', when: 'A field is not one of the settings above, or a value is out of range (a fiscal month must be 1–12, a matching threshold 0–1, and paymentTermDays is a list of day counts from 1–365).', next: 'Send only the settings named in the command definition, with values in range.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or an accountant.', next: 'Ask a workspace owner or accountant to change these settings.' },
       { code: 'CONFLICT', when: 'The home currency is being changed in a workspace that already holds transactions, invoices, bills or journal entries.', next: 'Choose the currency while the books are empty; changing it later is a migration of every stored amount.' },
       { code: 'NOT_FOUND', when: 'The workspace no longer exists.', next: 'Choose an existing workspace.' },

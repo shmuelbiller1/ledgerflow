@@ -51,6 +51,19 @@ describe('Bill dialog', () => {
   // the Files panel (K-07) opens the database client: close it so the test process ends
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
+  test('Paid is not a bill editor status; payment status is changed through paying the bill', () => {
+    setup();
+    const status = screen.getByLabelText('Status') as HTMLSelectElement;
+    assert.equal(Array.from(status.options).some(option => option.value === 'paid' && !option.disabled), false);
+    assert.match(screen.getByText('Record a payment to mark this bill paid.').textContent || '', /Record a payment/);
+
+    cleanup();
+    setup({ id: 'paid-bill', number: 'B-PAID', vendorId: 'v1', status: 'paid', amountCents: 1000 });
+    const paidStatus = screen.getByLabelText('Status') as HTMLSelectElement;
+    assert.equal(paidStatus.disabled, true, 'a payment-derived status is not editable');
+    assert.equal(Array.from(paidStatus.options).find(option => option.value === 'paid')?.disabled, true);
+  });
+
   test('amounts as on the vendor\'s bill (tax included): owed 150.00, of which tax 13.64', async () => {
     const saved = setup();
     fillTwoLines();

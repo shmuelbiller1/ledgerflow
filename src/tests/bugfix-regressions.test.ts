@@ -14,6 +14,7 @@ import { MemoryDb, owner, runnerDependencies, seedWorkspace } from './helpers/co
 import { makeChartAccount, makeInvoice, makeTransaction } from './fixtures';
 import { landInTransaction, liveLandedCostsForBill, undoLandedCostInTransaction } from '../server/services/landedCostService';
 import { prepareDocumentPost } from '../server/services/documentPostService';
+import { createPaymentAtomic } from '../server/services/paymentService';
 import { backfillWorkspacePaymentAllocationsInTx } from '../server/services/allocationBackfillService';
 import { allocationId } from '../server/services/allocationLedger';
 import { buildLenderReadyPackage } from '../lib/lenderReadyPackage';
@@ -139,12 +140,16 @@ describe('OPEN-126 & OPEN-025: landed cost micro-cent precision and bill mutatio
       (err: unknown) => (err as { status?: number }).status === 409,
     );
 
-    // Paying the bill (status: 'paid', no journal input changes) is still allowed
-    const paid = await prepareDocumentPost(db as never, owner, {
-      workspaceId: ws, collection: 'bills', action: 'update', docId: `${ws}_chg1`,
-      data: { status: 'paid' },
+    // Paying through the real payment service remains allowed; a document save may not forge Paid.
+    const paid = await createPaymentAtomic(db as never, {
+      workspaceId: ws, uid: owner.uid, paymentDate: today, amountCents: 1,
+      vendorId: 'v2', entityName: 'Vendor 2', cashAccountId: `${ws}_cash`,
+      allocations: [{ documentId: `${ws}_chg1`, documentType: 'bill', amountCents: 1 }],
     });
-    assert.equal(paid.document.status, 'paid');
+    assert.equal(paid.payment.status, 'posted');
+    const paidBill = (await db.collection('bills').doc(`${ws}_chg1`).get()).data();
+    assert.equal(paidBill?.status, 'paid');
+    assert.equal(paidBill?.amountPaidCents, 1);
 
     // After undo, bill guard clears
     await db.runTransaction(t => undoLandedCostInTransaction(db as never, t as never, {
@@ -153,7 +158,7 @@ describe('OPEN-126 & OPEN-025: landed cost micro-cent precision and bill mutatio
     assert.deepEqual(await liveLandedCostsForBill(db as never, ws, `${ws}_chg1`), []);
     assert.deepEqual(await liveLandedCostsForBill(db as never, ws, `${ws}_rcpt1`), []);
     const afterUndoVoid = await prepareDocumentPost(db as never, owner, {
-      workspaceId: ws, collection: 'bills', action: 'update', docId: `${ws}_chg1`, data: { status: 'void' },
+      workspaceId: ws, collection: 'bills', action: 'update', docId: `${ws}_rcpt1`, data: { status: 'void' },
     });
     assert.equal(afterUndoVoid.document.status, 'void');
   });

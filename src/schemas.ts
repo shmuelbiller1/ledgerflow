@@ -226,7 +226,8 @@ export const InventoryEOQRequestSchema = /* @__PURE__ */ (() => z.object({
 }))();
 
 export const BankLineUpdateSchema = /* @__PURE__ */ (() => z.object({
-  status: z.enum(['matched', 'unmatched', 'excluded', 'pending', 'reconciled', 'ignored']).optional(),
+  // OPEN-148: 'reconciled' is set only by completing a reconciliation, never by a client update
+  status: z.enum(['matched', 'unmatched', 'excluded', 'pending', 'ignored']).optional(),
   matchedTransactionId: z.string().nullable().optional(),
   ruleId: z.string().nullable().optional(),
   category: optionalShortText,

@@ -12,6 +12,8 @@ export interface ReceiptReading {
   merchant: string;
   dateStr: string;
   totalCents: number;
+  /** the amount as printed, without a currency or an inferred unit */
+  totalText?: string;
   /** the currency the receipt states ($, €, £, ₪ or a code), when it states one */
   currency?: string;
   warnings: string[];
@@ -112,7 +114,7 @@ export function parseReceiptOCR(ocrLines: string[], existingMerchants: string[])
   }
   if (!currency) warnings.push('The receipt states no currency: check which it is in.');
 
-  return { merchant, dateStr, totalCents, ...(currency ? { currency } : {}), warnings };
+  return { merchant, dateStr, totalCents, ...(chosen ? { totalText: shown(chosen) } : {}), ...(currency ? { currency } : {}), warnings };
 }
 
 /** A sample receipt, shown only when no text was pasted, and labelled as an example. */
@@ -150,9 +152,10 @@ export const RECEIPT_CAPTURE_ALGO: AlgorithmDefinition = {
     const ms = performance.now() - start;
     // The total is named with the receipt's own currency code (a symbol alone is ambiguous when the
     // receipt is in another currency) and written in that currency's decimals: JPY 1000, KWD 1.250.
-    const currency = String(result.currency || ctx.reportingCurrency || '').toUpperCase();
-    const digits = currencyDigits(currency);
-    const money = `${currency} ${(result.totalCents / 10 ** digits).toFixed(digits)}`;
+    const currency = String(result.currency || '').toUpperCase();
+    const money = currency
+      ? `${currency} ${(result.totalCents / 10 ** currencyDigits(currency)).toFixed(currencyDigits(currency))}`
+      : result.totalText ? `${result.totalText} (currency not stated)` : 'Not found';
 
     return {
       metrics: [

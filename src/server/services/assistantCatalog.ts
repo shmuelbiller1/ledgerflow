@@ -48,8 +48,8 @@ function floDefinition(command: AnyCommandDefinition): AnyCommandDefinition {
     describe = { sentence: 'Append up to ten new informational label axes; include existing axes unchanged in their original order. Never remove, reorder or alter an existing axis. Built-in axis IDs are reserved; old entry tags can appear in reports. A workspace without a saved axis list must be configured in settings first.',
       example: { dimensions: [{ id: 'property', name: 'Property' }, { id: 'region', name: 'Region', role: 'informational' }] }, refusals: subsetRefusal };
   } else if (command.name === 'workspace.settings') {
-    describe = { sentence: 'Change only the workspace name, paymentTermDays, reportNotes or the complete moneyDisplay (locale and negativeStyle). Money display changes formatting, not the currency or stored amounts. Note deletion and other settings are unavailable through Flo.',
-      example: { name: 'Example company', paymentTermDays: 30 }, refusals: subsetRefusal };
+    describe = { sentence: 'Change only the workspace name, paymentTermDays list, reportNotes or the complete moneyDisplay (locale and negativeStyle). Payment terms are a list of day counts from 1 to 365; money display changes formatting, not the currency or stored amounts. Note deletion and other settings are unavailable through Flo.',
+      example: { name: 'Example company', paymentTermDays: [45, 90] }, refusals: subsetRefusal };
     input = safeSettings;
   } else if (command.name === 'workspace.openingbalances') {
     describe = { sentence: 'Propose posting up to 50 opening balances on their normal account sides; show the complete balanced entry and opening equity, then require two-step confirmation. Receivables and payables come from documents.', example: { date: '2026-01-01', balances: [{ accountId: 'account_cash', amountCents: 125000 }] }, refusals: subsetRefusal };
