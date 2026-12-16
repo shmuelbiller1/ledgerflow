@@ -33,6 +33,7 @@ describe('OPEN-148 bank line clears only a posted entry (PostgreSQL)', { skip: !
     deleted: { status: 'failed', deletedAt: '2026-10-19T00:00:00Z' },
     ghost: { metadata: { isGhost: true } },
   };
+  const REFUSAL = 'Only a posted entry can clear a bank line. This entry is void, a draft, deleted or a simulation: match the posted entry instead.';
   const run = (name: string, input: Record<string, unknown>) => commands.run(OWNER, WS, name, { workspaceId: WS, ...input });
 
   before(async () => {
@@ -73,7 +74,7 @@ describe('OPEN-148 bank line clears only a posted entry (PostgreSQL)', { skip: !
       const refused = await run('reconciliations.bankline', { id: LINE, data: { status: 'matched', matchedTransactionId: id } });
       assert.ok(!refused.ok, `${kind}: ${JSON.stringify(refused)}`);
       assert.equal(refused.status, 409, kind);
-      assert.match(String(refused.message), /Only a posted entry can clear a bank line/);
+      assert.equal(refused.message, REFUSAL);
       assert.deepEqual(await row('bankLines', LINE), lineBefore, `${kind}: saved line unchanged`);
       assert.deepEqual(await row('transactions', id), entryBefore, `${kind}: saved entry unchanged`);
     }
@@ -89,7 +90,7 @@ describe('OPEN-148 bank line clears only a posted entry (PostgreSQL)', { skip: !
     ] });
     assert.ok(!refused.ok, JSON.stringify(refused));
     assert.equal(refused.status, 409);
-    assert.match(String(refused.message), /Only a posted entry can clear a bank line/);
+    assert.equal(refused.message, REFUSAL);
     assert.deepEqual(await row('bankLines', LINE), lineBefore, 'line unchanged');
     assert.deepEqual(await row('transactions', `${WS}_posted`), postedBefore, 'the earlier valid operation was not saved');
     assert.equal((await row('transactions', `${WS}_draft`))?.status, 'draft', 'the draft was not revived');
@@ -112,6 +113,8 @@ describe('OPEN-148 bank line clears only a posted entry (PostgreSQL)', { skip: !
         accountId: BANK, statementDate: '2026-10-31', statementBalanceCents: WITHDRAWAL, reconciledTransactionIds: [id],
       });
       assert.ok(!refused.ok, `${kind}: ${JSON.stringify(refused)}`);
+      assert.equal(refused.status, 409, kind);
+      assert.equal(refused.message, `Transaction ${id} cannot clear account ${BANK}: ${REFUSAL}`, kind);
       assert.deepEqual(await row('transactions', id), entryBefore, `${kind}: entry not marked`);
       const records = await client.query('select count(*)::int as count from public.reconciliations where workspace_id = $1', [WS]);
       assert.equal(records.rows[0].count, 0, `${kind}: no reconciliation record`);
