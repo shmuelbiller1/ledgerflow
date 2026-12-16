@@ -82,12 +82,14 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
     // Amount extraction
     const amtMatch = firstAmountText(lower);
     if (amtMatch !== undefined) {
-      // review on #1070: firstAmountText keeps two decimals; a three-decimal currency keeps all of its own
-      // (KWD "1.234" is 1234 fils, not 1230). The first amount starts at the text's first digit.
+      // OPEN-157: the whole first number, thousands separators included ("$12,000" is 12,000, not 12.00;
+      // "1,234,567" is not 1). parseAmountToCents reads the grouping and a decimal comma ("12,50") in the
+      // books' currency. review on #1070: a three-decimal currency keeps all of its own decimals (KWD
+      // "1.234" is 1234 fils, not 1230). The first amount starts at the text's first digit.
       const places = Math.max(2, currencyDigits(currency));
-      const m = /^(\d+)(?:\.(\d+))?/.exec(lower.slice(lower.indexOf(amtMatch)));
-      const fraction = m?.[2] ? '.' + m[2].slice(0, places) : '';
-      const full = m ? m[1] + fraction : amtMatch;
+      const token = /^\d(?:[\d,.]*\d)?/.exec(lower.slice(lower.indexOf(amtMatch)))?.[0] ?? amtMatch;
+      const plain = /^(\d+)(?:\.(\d+))?$/.exec(token);
+      const full = plain ? plain[1] + (plain[2] ? '.' + plain[2].slice(0, places) : '') : token;
       amountCents = parseAmountToCents(full, { currency });
     }
 
@@ -109,7 +111,7 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
 
     // Description extraction
     const stopWords = ['paid', 'spent', 'bought', 'earned', 'received', 'got', 'sold', 'cash', 'card', 'chase', 'credit', 'check', 'yesterday', 'today', 'for', 'on', 'to', 'from', payee.toLowerCase()].filter(Boolean);
-    const words = trimmed.split(/\s+/).filter(w => !stopWords.includes(w.toLowerCase()) && !w.startsWith('$') && !/^\d+(?:\.\d+)?$/.test(w));
+    const words = trimmed.split(/\s+/).filter(w => !stopWords.includes(w.toLowerCase()) && !w.startsWith('$') && !/^\d[\d,.]*$/.test(w));
     const description = words.join(' ') || (action === 'revenue' ? 'Income Event' : 'Expense Event');
 
     const formattedAmount = formatCurrency(amountCents, currency);
