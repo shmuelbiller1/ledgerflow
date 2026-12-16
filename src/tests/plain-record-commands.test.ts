@@ -214,6 +214,13 @@ test('money fields stay with the commands that post them (#822)', async () => {
   const db = seeded();
   db.seed('assets/a-1', { id: 'a-1', workspaceId, name: 'Van', status: 'active', accumulatedDepreciationCents: 1_000, depreciatedThrough: '2026-09-30' });
   db.seed('assets/a-2', { id: 'a-2', workspaceId, name: 'Desk', status: 'active' });
+  db.seed('assets/a-3', {
+    id: 'a-3', workspaceId, name: 'Lathe', status: 'active', purchasePriceCents: 125_000,
+    salvageValueCents: 5_000, usefulLifeYears: 5, depreciationMethod: 'straight-line',
+    assetAccountId: 'asset-account-old', expenseAccountId: 'depreciation-expense-old',
+    accumulatedAccountId: 'accumulated-depreciation-old',
+    placedInService: { date: '2026-01-01', transactionId: 'tx-place', cipAccountId: 'cip', startedOn: '2025-09-01' },
+  });
   db.seed('inventory/i-1', { id: 'i-1', workspaceId, name: 'Bolt', quantityAtHand: 5, unitCostCents: 100 });
   db.seed('inventory/i-2', { id: 'i-2', workspaceId, name: 'Nut', quantityAtHand: 0, unitCostCents: 50 });
   db.seed('estimates/e-1', { id: 'e-1', workspaceId, status: 'accepted', totalCents: 9_000 });
@@ -224,7 +231,13 @@ test('money fields stay with the commands that post them (#822)', async () => {
     const r = await p; assert.equal(r.ok, false); if (!r.ok) assert.equal(r.code, 'CONFLICT');
   };
   await conflict(save(db, { collection: 'assets', id: 'a-1', data: { accumulatedDepreciationCents: 0 } }));
+  for (const data of [
+    { purchasePriceCents: 1 }, { salvageValueCents: 0 }, { usefulLifeYears: 20 },
+    { depreciationMethod: 'declining-balance' }, { assetAccountId: 'asset-account-new' },
+    { expenseAccountId: 'expense-account-new' }, { accumulatedAccountId: 'accumulated-account-new' },
+  ]) await conflict(save(db, { collection: 'assets', id: 'a-3', data }));
   await conflict(save(db, { collection: 'assets', id: 'a-2', data: { status: 'disposed' } }));
+  await conflict(save(db, { collection: 'assets', id: 'a-2', data: { purchasePriceCents: 42_000 } }));
   await conflict(save(db, { collection: 'assets', create: true, data: { name: 'X', disposalTransactionId: 't' } }));
   await conflict(save(db, { collection: 'inventory', id: 'i-1', data: { unitCostCents: 1 } }));
   await conflict(save(db, { collection: 'inventory', id: 'i-1', data: { quantityAtHand: 50 } }));

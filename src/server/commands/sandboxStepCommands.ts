@@ -480,7 +480,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   const oldNotes = object(settingsBefore?.reportNotes) ?? {};
   const settingsLines = settingsInput ? [
     ...(typeof settingsInput.name === 'string' ? [`Workspace name: ${String(settingsBefore?.name ?? '(not set)')} → ${settingsInput.name}`] : []),
-    ...(typeof settingsInput.paymentTermDays === 'number' ? [`Default payment term: ${String(settingsBefore?.paymentTermDays ?? '(not set)')} → ${settingsInput.paymentTermDays} days (future defaults)`] : []),
+    ...(Array.isArray(settingsInput.paymentTermDays) ? [`Custom payment terms (days): ${JSON.stringify(settingsBefore?.paymentTermDays ?? [])} → ${JSON.stringify(settingsInput.paymentTermDays)} (future invoices)`] : []),
     ...(settingsInput.moneyDisplay !== undefined ? [`Replace money display: before ${JSON.stringify({ locale: object(settingsBefore?.moneyDisplay)?.locale ?? '(browser default)', negativeStyle: object(settingsBefore?.moneyDisplay)?.negativeStyle ?? 'minus' })}; after ${JSON.stringify({ locale: object(settingsInput.moneyDisplay)?.locale, negativeStyle: object(settingsInput.moneyDisplay)?.negativeStyle })}. This changes display, not stored amounts or currency.`] : []),
     ...Object.entries(object(settingsInput.reportNotes) ?? {}).sort(([a], [b]) => byCodeUnit(a, b))
       .map(([key, value]) => `Report note ${key}: ${String(oldNotes[key] ?? '(not set)')} → ${String(value)}`),

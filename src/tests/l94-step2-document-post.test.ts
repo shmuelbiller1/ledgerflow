@@ -199,6 +199,35 @@ describe('L-94 step 2: invoices and bills posted by the server', { skip: !url &&
     } finally { await db.collection('workspaces').doc(ws).update({ lockDate: null }); }
   });
 
+  test('document saves cannot manufacture an invoice or bill payment state', async () => {
+    const invId = `${ws}_forged_paid_invoice`;
+    const forgedInvoice = { ...invoice(2, invId), amountPaidCents: 33_000 };
+    const created = await command(OWNER, 'document.post', {
+      collection: 'invoices', docId: invId, action: 'create', data: forgedInvoice,
+    });
+    assert.equal(created.status, 200, JSON.stringify(created.body));
+    const stored = await db.collection('invoices').doc(invId).get();
+    assert.equal(stored.data()?.amountPaidCents, undefined, 'caller-supplied paid amount is stripped');
+    assert.equal(stored.data()?.status, 'sent');
+
+    const paidStatus = await command(OWNER, 'document.post', {
+      collection: 'invoices', docId: invId, action: 'update', data: { status: 'paid', amountPaidCents: 33_000 },
+    });
+    assert.equal(paidStatus.status, 409, JSON.stringify(paidStatus.body));
+    assert.match(String(paidStatus.body.error), /Payment status changes only when a payment/);
+    assert.equal((await db.collection('invoices').doc(invId).get()).data()?.status, 'sent');
+    assert.equal((await entriesOf('invoiceId', invId)).length, 1, 'refused state changes post no second entry');
+
+    const billId = `${ws}_forged_paid_bill`;
+    const forgedBill = { ...bill(billId), status: 'paid', amountPaidCents: 118_000 };
+    const forgedBillResult = await command(OWNER, 'document.post', {
+      collection: 'bills', docId: billId, action: 'create', data: forgedBill,
+    });
+    assert.equal(forgedBillResult.status, 409, JSON.stringify(forgedBillResult.body));
+    assert.equal((await db.collection('bills').doc(billId).get()).exists, false, 'a paid bill needs a real payment operation');
+    assert.deepEqual(await entriesOf('billId', billId), []);
+  });
+
   test('INV-1 330.00: the server writes A/R +330.00, Sales −300.00, VAT −30.00 — the browser builder\'s very entry', async () => {
     const data = invoice(2, inv1);
     const expected = postingFingerprint(await browserBuild('invoices', data, 'create'));

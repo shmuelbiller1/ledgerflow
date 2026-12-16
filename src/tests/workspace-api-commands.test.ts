@@ -44,6 +44,34 @@ test('membership changes, refuses last owner and viewer, and replays without wri
   assert.equal(changedTarget.ok, false); if (!changedTarget.ok) assert.equal(changedTarget.status, 409);
 });
 
+test('removing the workspace creator transfers the authoritative owner identity to an existing co-owner', async () => {
+  const db = setup();
+  const coowner = 'coowner-user';
+  seedWorkspace(db, workspaceId, {
+    uid: owner.uid,
+    members: [owner.uid, coowner, 'staff'],
+    roles: { [coowner]: 'owner', staff: 'bookkeeper' },
+    approvalDelegates: [{ from: owner.uid, to: coowner, until: '2027-01-01' }],
+  });
+  const preview = await previewCommand(fakeRequest(owner, { memberUid: owner.uid }), {
+    definition: workspaceMemberRemoveCommand, workspaceId, input: { memberUid: owner.uid },
+  }, runnerDependencies(db));
+  assert.equal(preview.ok, true);
+  if (preview.ok) assert.match(JSON.stringify(preview.preview), /coowner-user/);
+
+  const { outcome, written } = await runAudited(db, workspaceMemberRemoveCommand, { memberUid: owner.uid });
+  assert.equal(outcome.ok, true);
+  const workspace = db.read(`workspaces/${workspaceId}`)!;
+  assert.equal(workspace.uid, coowner, 'uid is the authoritative creator-owner identity');
+  assert.deepEqual(workspace.members, [coowner, 'staff']);
+  assert.deepEqual(workspace.roles, { [coowner]: 'owner', staff: 'bookkeeper' });
+  assert.deepEqual(workspace.approvalDelegates, [], 'delegations involving the removed creator are dropped');
+  const { isWorkspaceMemberData } = await import('../server/db/firestore');
+  assert.equal(isWorkspaceMemberData(workspace, { uid: owner.uid }, workspaceId), false, 'removed creator is no longer implicitly a member/owner');
+  assert.equal(isWorkspaceMemberData(workspace, { uid: coowner }, workspaceId), true);
+  assert.equal(written[0]?.details.ownershipTransferredTo, coowner);
+});
+
 test('MB1: a new membership writes one MEMBER_ADDED audit row; retries and no-ops do not duplicate it', async () => {
   const db = setup();
   const added = await runAudited(db, workspaceMemberAddCommand, { memberUid: 'new-user' }, 'add-audit-1');

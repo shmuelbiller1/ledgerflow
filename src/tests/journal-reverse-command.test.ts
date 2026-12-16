@@ -31,6 +31,16 @@ test('reversal creates the opposite lines, links the original, audits and replay
   assert.equal(duplicate.ok, false); if (!duplicate.ok) assert.match(duplicate.message, /already been reversed/);
 });
 
+test('a draft journal entry cannot create a live reversal', async () => {
+  const db = setup();
+  db.seed('transactions/entry', { ...db.read('transactions/entry')!, status: 'draft' });
+  const result = await run(db);
+  assert.equal(result.ok, false);
+  if (!result.ok) { assert.equal(result.status, 409); assert.match(result.message, /not a live posted entry/); }
+  assert.equal(db.entries('transactions').length, 1, 'the draft remains the only transaction');
+  assert.equal(db.read('transactions/entry')?.reversalEventId, undefined);
+});
+
 test('documents, locked dates, different workspaces and viewers are refused without writes', async () => {
   const db = setup();
   db.seed('transactions/entry', { ...db.read('transactions/entry')!, metadata: { invoiceId: 'inv' } });
