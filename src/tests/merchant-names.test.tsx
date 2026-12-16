@@ -45,6 +45,9 @@ describe('Readable names', () => {
       ['Wix.com Ltd 800-123', 'Wix.com Ltd'],
       ['DEBIT CARD PURCHASE XXXX1234 BEST BUY 00012345', 'Best Buy'],
       ['ACME 2K4L91TQ0 SUPPLY', 'Acme Supply'],
+      // the digits of a reference code need not sit next to each other (Codex P3)
+      ['ACME 4X2 SUPPLY', 'Acme Supply'],
+      ['ACME 42X SUPPLY', 'Acme Supply'],
     ];
     assert.deepEqual(cases.map(([raw]) => cleanMerchantName(raw)), cases.map(([, name]) => name));
   });

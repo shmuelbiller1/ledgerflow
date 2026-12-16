@@ -42,8 +42,9 @@ const NOISE = [
   // (24 HOUR FITNESS, 7-ELEVEN) and stay.
   /\b\d{3,}\b/g,
   // MN1: mixed letter+digit reference codes (2K4L91TQ0, XXXX1234) go; short brands (3M, A1,
-  // 7UP, B2B, U2) stay. A 3-char token goes only with 2+ digits (4X2), a 4+ char token with 1+.
-  /\b(?=[A-Z0-9]*\d\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,}\b/g,
+  // 7UP, B2B, U2) stay. A 3-char token goes only with 2 digits anywhere in it (4X2, 42X),
+  // a 4+ char token with 1+.
+  /\b(?=[A-Z0-9]*\d[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,}\b/g,
   /\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{4,}\b/g,
   /\b(us|usa|ca|gb|uk|il)\b$/i,            // trailing country
 ];
