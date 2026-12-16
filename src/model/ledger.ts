@@ -12,6 +12,10 @@ export interface EntityMetadata extends Record<string, unknown> {
   cogsPending?: boolean;
   amountPaidCents?: number;
   lines?: { description?: string; quantity?: number; rateCents?: number; amountCents: number }[];
+  /** MA12: the account a rule/history suggested when this entry was posted from a suggestion */
+  suggestedAccountId?: string;
+  /** MA12: a person changed the entry away from that suggestion (practice no-touch / auto-post calibration) */
+  editedByHuman?: boolean;
 }
 
 export interface DimensionDefinition {
@@ -471,6 +475,13 @@ export interface BankStatementLine {
   importRow?: number;
   /** I-22: the bookkeeper's own note on the line (BankLineUpdateSchema `notes`, at most 1000 characters) */
   notes?: string;
+  /** B-3: when the line arrived (import/arrival time, stamped by the server); absent on lines imported
+   *  before this was recorded — those fall back to their statement date for waiting age (bankLineAge) */
+  createdAt?: string;
+  /** MA12: the suggestion was accepted with the account as the rules gave it (practice no-touch metrics) */
+  acceptedUnchanged?: boolean;
+  /** MA12: a person changed the suggested account before the line was matched (practice no-touch metrics) */
+  humanEdited?: boolean;
 }
 
 export interface FilterCriteria {

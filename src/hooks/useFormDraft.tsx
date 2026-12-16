@@ -1,16 +1,23 @@
 /**
  * EU-B3: never lose typed work. An open invoice, bill or journal-entry form is kept in this browser's storage
- * (per form and workspace, and per document when it already exists) while it has unsaved changes. Opening the
- * same form again offers "Continue your unsaved …?"; saving or discarding clears it. Storage that refuses
- * (private mode, full) only means nothing is kept — the form works as before.
+ * (per person, form and workspace, and per document when it already exists) while it has unsaved changes.
+ * Opening the same form again offers "Continue your unsaved …?"; saving or discarding clears it. Storage that
+ * refuses (private mode, full) only means nothing is kept — the form works as before.
+ *
+ * MA16: the key carries the signed-in person too. Two people share a browser; sign-out clears the whole
+ * `lf_form_draft` family, but a session replaced without a sign-out (token expiry, another account signing in
+ * on the same machine) must not be offered the previous person's typed work.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { useAuthStore } from '../stores/useAuthStore';
 
 export const DRAFT_PREFIX = 'lf_form_draft';
 /** a kept draft older than this is not offered (and is removed) */
 export const DRAFT_MAX_AGE_MS = 14 * 86_400_000;
 
-export const draftKey = (form: string, workspaceId: string, documentId?: string) => `${DRAFT_PREFIX}:${workspaceId}:${form}:${documentId || 'new'}`;
+/** `uid` is appended when known, so drafts are per person; without a signed-in user the key is the browser-wide one. */
+export const draftKey = (form: string, workspaceId: string, documentId?: string, uid?: string | null) =>
+  `${DRAFT_PREFIX}:${workspaceId}:${form}:${documentId || 'new'}${uid ? `:${uid}` : ''}`;
 
 interface Stored<T> { savedAt: number; value: T }
 
@@ -43,7 +50,8 @@ export function useFormDraft<T>(opts: { form: string; label: string; workspaceId
   /** a kept value this form can take back; one that is not (an older shape, a hand edit) is removed, never offered */
   valid: (value: unknown) => value is T }) {
   const { form, label, workspaceId, documentId, open, dirty, value, restore, valid } = opts;
-  const key = workspaceId ? draftKey(form, workspaceId, documentId) : '';
+  const uid = useAuthStore(state => state.user?.uid);
+  const key = workspaceId ? draftKey(form, workspaceId, documentId, uid) : '';
   const [offer, setOffer] = useState<Stored<T> | null>(null);
   // the offer is made once per opening (adjusting state during render), before anything typed now is kept over it
   const [offeredFor, setOfferedFor] = useState('');

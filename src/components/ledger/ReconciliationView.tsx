@@ -217,15 +217,15 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                     <option value="age">Age — oldest first</option>
                   </select>
                 </label>
-                {bankOrder === 'age' && <p className="text-xs text-[var(--muted)]">Age is based on the statement date, not the import date. Only loaded lines matching the current filters are shown.</p>}
+                {bankOrder === 'age' && <p className="text-xs text-[var(--muted)]">Age is based on when the line arrived, not its statement date; lines imported before that was recorded use their statement date. Only loaded lines matching the current filters are shown.</p>}
                 {visibleBankFeed.map((btx, index) => {
                   const matchedLedgerId = optimizedMatches.get(btx.id);
                   const isSelected = selectedBankId === btx.id;
 
                   return (
                     <div key={btx.id} data-bank-line-id={btx.id}>
-                    {bankOrder === 'age' && (index === 0 || bankLineAgeGroup(visibleBankFeed[index - 1].date, today) !== bankLineAgeGroup(btx.date, today)) && (
-                      <h3 className="mb-2 text-sm font-semibold text-[var(--text)]">{bankLineAgeLabels[bankLineAgeGroup(btx.date, today)]}</h3>
+                    {bankOrder === 'age' && (index === 0 || bankLineAgeGroup(visibleBankFeed[index - 1], today) !== bankLineAgeGroup(btx, today)) && (
+                      <h3 className="mb-2 text-sm font-semibold text-[var(--text)]">{bankLineAgeLabels[bankLineAgeGroup(btx, today)]}</h3>
                     )}
                     <motion.div role="presentation"
                       layout

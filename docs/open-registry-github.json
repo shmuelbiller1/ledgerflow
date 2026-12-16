@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T23:39:31.324Z",
+  "generatedAt": "2026-12-16T16:46:04.294Z",
   "issues": [
     {
       "number": 150,
@@ -326,8 +326,8 @@
         },
         {
           "id": "PR-052",
-          "checked": true,
-          "text": "[PR-052](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1008) · Export · `src/lib/ofx-exporter.ts:15` · The OFX export declares `CURDEF` as the account's currency, but writes the home-currency amount (`lineAmount`) divided by 100. ✅ fixed in PR #1094",
+          "checked": false,
+          "text": "[PR-052](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1008) · Export · `src/lib/ofx-exporter.ts:15` · The OFX export declares `CURDEF` as the account's currency, but writes the home-currency amount (`lineAmount`) divided by 100. ✅ fixed in PR #1094 — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: Fixed via WorkspaceExportDialog. DeveloperSettings calls generateOFX with no base-currency ",
           "grade": "P2"
         },
         {
@@ -368,8 +368,8 @@
         },
         {
           "id": "PR-023",
-          "checked": true,
-          "text": "[PR-023](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L324) · Reliability / money integrity · `src/server/utils/commandExecutor.ts:550-584` · These handlers open their own transaction while the command's outer transaction holds a pool connection. ✅ fixed in PR #1094",
+          "checked": false,
+          "text": "[PR-023](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L324) · Reliability / money integrity · `src/server/utils/commandExecutor.ts:550-584` · These handlers open their own transaction while the command's outer transaction holds a pool connection. ✅ fixed in PR #1094 — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: Payment services now take tx. account.merge, other housekeeping handlers a",
           "grade": "P3"
         },
         {
@@ -392,8 +392,8 @@
         },
         {
           "id": "PR-053",
-          "checked": true,
-          "text": "[PR-053](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1027) 💱 · Export / migration · `src/lib/cashForecast13Week.ts:254-255` · CSV exports and the migration acceptance check assume 2 decimals. ✅ fixed in PR #1094",
+          "checked": false,
+          "text": "[PR-053](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1027) 💱 · Export / migration · `src/lib/cashForecast13Week.ts:254-255` · CSV exports and the migration acceptance check assume 2 decimals. ✅ fixed in PR #1094 — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: The named libs are fixed (cashForecast13Week, consignment, duplicateBills, importAcceptance, workspaceExports, excelExport). T",
           "grade": "P3"
         },
         {
@@ -501,8 +501,8 @@
         },
         {
           "id": "PR-019",
-          "checked": true,
-          "text": "[PR-019](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L267) · Security (information) · `src/server/utils/legacyCommandRoute.ts:46` · Seven legacy response adapters, and four token-bearer public routes reachable without signing in, put the raw internal `error.message` back into 500 responses, which `errorOutcome` had replaced with a generic message. ✅ fixed in PR #1094",
+          "checked": false,
+          "text": "[PR-019](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L267) · Security (information) · `src/server/utils/legacyCommandRoute.ts:46` · Seven legacy response adapters, and four token-bearer public routes reachable without signing in, put the raw internal `error.message` back into 500 responses, which `errorOutcome` had replaced with a generic message. ✅ fixed in PR #1094 — re-opened 16 Dec (AI #1 code check): o",
           "grade": "P3"
         },
         {
@@ -514,8 +514,8 @@
         },
         {
           "id": "PR-021",
-          "checked": true,
-          "text": "[PR-021](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L296) · Billing / availability · `src/server/commands/billingCompute.ts:36-58` · `billing.recordcompute` is open to every role (viewer included), and the caller states its own `weightScore` (1–1000). ✅ fixed in PR #1094",
+          "checked": false,
+          "text": "[PR-021](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L296) · Billing / availability · `src/server/commands/billingCompute.ts:36-58` · `billing.recordcompute` is open to every role (viewer included), and the caller states its own `weightScore` (1–1000). ✅ fixed in PR #1094 — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: Still open to every role (COMMAND_ROLES, viewer included), and the ",
           "grade": "P3"
         },
         {
@@ -550,8 +550,8 @@
         },
         {
           "id": "PR-031",
-          "checked": true,
-          "text": "[PR-031](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L502) · Internal control · `src/server/commands/vendors.ts:109-142` · `vendor.update` (bookkeeper+, API keys included: not `peopleOnly`) can replace `bankDetails.accountNumber/routingCode` with no second approval, no owner notification and no before/after audit. ✅ fixed in PR #1094",
+          "checked": false,
+          "text": "[PR-031](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L502) · Internal control · `src/server/commands/vendors.ts:109-142` · `vendor.update` (bookkeeper+, API keys included: not `peopleOnly`) can replace `bankDetails.accountNumber/routingCode` with no second approval, no owner notification and no before/after audit. ✅ fixed in PR #1094 — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: Audi",
           "grade": "P3"
         },
         {
@@ -618,8 +618,8 @@
         },
         {
           "id": null,
-          "checked": true,
-          "text": "JPY and KWD test run, early. A test run with a JPY workspace and a KWD workspace, added before the fixes: it shows the real bugs now and proves each fix later. — completed in #1086, #1091"
+          "checked": false,
+          "text": "JPY and KWD test run, early. A test run with a JPY workspace and a KWD workspace, added before the fixes: it shows the real bugs now and proves each fix later. — completed in #1086, #1091 — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: JPY/KWD test run exists. The appended baseline programme is still in progress (834 places, not 0), as the item's own PARTIAL note says. (`package.json:43 (test:currency); currency-baseline.json totals 834`)"
         },
         {
           "id": null,
@@ -977,8 +977,8 @@
         },
         {
           "id": "W10",
-          "checked": true,
-          "text": "W10 · The customer tax-rate route answers 404 \"Workspace not found\" vs 403 based on the error text · #1133 (FLO-6 part 2) · _Read_ — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
+          "checked": false,
+          "text": "W10 · The customer tax-rate route answers 404 \"Workspace not found\" vs 403 based on the error text · #1133 (FLO-6 part 2) · _Read_ — fixed in #1358 (verified on main 10c6fe6 by AI #1) — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: Both cases now answer 403, but the body passes errorMessage(err) through, so \"Workspace not found.\" vs \"not a member\" still shows whether a workspace exists. (`src/server/routes/externalDataRoutes.ts:138-140; src/server/db/firestore.ts:67,71; 10c",
           "grade": "P3"
         },
         {
@@ -1045,14 +1045,14 @@
         },
         {
           "id": "RC2",
-          "checked": true,
-          "text": "RC2 · BR-05 \"one entry clears one bank line\" holds only within a single request: two requests (or the single-line path) match two bank lines to the same entry · #1013 (BR-05, 23 Nov) — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
+          "checked": false,
+          "text": "RC2 · BR-05 \"one entry clears one bank line\" holds only within a single request: two requests (or the single-line path) match two bank lines to the same entry · #1013 (BR-05, 23 Nov) — fixed in #1358 (verified on main 10c6fe6 by AI #1) — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: The batch `reconcile` path now checks lines stored by other requests. The single-line updateBankLine path still has no BR-05 check. (`src/server/services/reconciliationWriteService.ts:196-221,31",
           "grade": "P2"
         },
         {
           "id": "IT1",
-          "checked": true,
-          "text": "IT1 · A stocked item can be switched to `service` while units are on hand: its stock is then stranded (sales no longer move it or book COGS). Only the browser stops this · #774 (17 Nov), and `record.save` via #822/#870 — fixed in #1358 (verified on main 10c6fe6 by AI #1)",
+          "checked": false,
+          "text": "IT1 · A stocked item can be switched to `service` while units are on hand: its stock is then stranded (sales no longer move it or book COGS). Only the browser stops this · #774 (17 Nov), and `record.save` via #822/#870 — fixed in #1358 (verified on main 10c6fe6 by AI #1) — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: record.save now refuses an itemType change while stock is on hand. inventoryitem.save still accepts itemType and checks only cost and standard cost. (`src/ser",
           "grade": "P2"
         },
         {
@@ -1234,7 +1234,7 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1272 src/lib/documentTrends.ts:32 — #1272 moved `baseCurrency` to the 5th argument of `computeVendorBalanceSummary`. This caller still uses the old order `(…, period.endDate, undefined, undefined, baseCurrency)`, and it still compiles because every one of those arguments is a string. → So the report currency becomes the date string `'2026-03-31'`, which gets 2 decimals. Purchase trends for a JPY book then show bills that name JPY at 100× their value, and a KWD book's bills at 1/10. This feeds `",
           "grade": "P1"
         },
@@ -1427,8 +1427,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1170 src/lib/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the \"Tax withheld by month\" chart with no warning → set `incomplete` (or show a note) when rows in other currencies are dropped.",
+          "checked": true,
+          "text": "#1170 src/lib/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the \"Tax withheld by month\" chart with no warning → set `incomplete` (or show a note) when rows in other currencies are dropped. — ticked 16 Dec (AI #1 code check): not a bug. Withholding on a non-book-currency payment is already a report problem, which sets `incomplete`. The dropped rows always have 0 withhe",
           "grade": "P3"
         },
         {
@@ -1439,7 +1439,7 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1225 src/server/services/reconciliationWriteService.ts:338 — the merge `{ ...existingTxData, id: op.id, ...safeData }` puts the client's `op.data` after the stored id, and `op.data` is an open dict (`optionalDict`) that can carry an `id`. So the fix \"the rewritten entry keeps its own id\" does not hold → an `updateTransaction` op `{id:'A', data:{id:'B',…}}` makes the validator keep id 'B', and row A is rewritten carrying id 'B' → put `id: op.id` after `...safeData`, or `delete safeData.id` next ",
           "grade": "P3"
         },
@@ -1671,8 +1671,8 @@
         },
         {
           "id": "NL1",
-          "checked": false,
-          "text": "NL1 · Typed amounts lose everything after a comma: \"Received $12,000\" becomes $12.00, \"Paid 1,250 for rent\" becomes $1.00, \"Paid 12,50\" becomes 12.00 · the behaviour dates from 6c0dc012e (Jul); W5's Sonar rewrite 24c970b8d (9 Nov) moved it into `firstAmountText` and kept it, and 22e2e5b7f (29 Nov) only widened the decimals. Not in #1081 PR-061 (that one was the currency hand-off)",
+          "checked": true,
+          "text": "NL1 · Typed amounts lose everything after a comma: \"Received $12,000\" becomes $12.00, \"Paid 1,250 for rent\" becomes $1.00, \"Paid 12,50\" becomes 12.00 · the behaviour dates from 6c0dc012e (Jul); W5's Sonar rewrite 24c970b8d (9 Nov) moved it into `firstAmountText` and kept it, and 22e2e5b7f (29 Nov) only widened the decimals. Not in #1081 PR-061 (that one was the currency hand-off) — fixed in #1386 (0c3fcf266)",
           "grade": "P2"
         },
         {
@@ -2279,8 +2279,8 @@
       "checkboxes": [
         {
           "id": null,
-          "checked": false,
-          "text": "Apply `20261210100000` → `20261210130000` in order on `sbxxbbscuwmlkvcvkbxi`, then re-run: `select to_regclass('assistant.\"turnExecutions\"')` and check that the `scope` and `abandoned_at` columns exist."
+          "checked": true,
+          "text": "Apply `20261210100000` → `20261210130000` in order on `sbxxbbscuwmlkvcvkbxi`, then re-run: `select to_regclass('assistant.\"turnExecutions\"')` and check that the `scope` and `abandoned_at` columns exist. — done (verified live 16 Dec by AI #1: table exists with both columns; Flo answers again)"
         },
         {
           "id": null,
@@ -2312,8 +2312,8 @@
         },
         {
           "id": "G4",
-          "checked": false,
-          "text": "G4 · \"Credit note from invoice\" dates the draft in the browser's time zone, not the workspace's · #1237 · _read only_"
+          "checked": true,
+          "text": "G4 · \"Credit note from invoice\" dates the draft in the browser's time zone, not the workspace's · #1237 · _read only_ — ticked 16 Dec (AI #1 code check): not a bug. getLocalDateISO with no timezone falls back to the current workspace's timezone (registered from the auth store). It uses the browser zone only if the workspace has none. (`src/hooks/useDraftCreditNoteFromInvoice.ts:59; src/lib/calendarDate.ts:209-211; src/stores/useAuthStore.ts:213`)"
         },
         {
           "id": "G5",

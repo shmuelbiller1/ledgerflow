@@ -74,9 +74,20 @@ export function euCountry(value: unknown): string | null {
   return EU_MEMBER_STATE_CODES.includes(canonical) ? canonical : null;
 }
 
+function vatPrefixCountry(vatNumber: unknown): string | null {
+  if (typeof vatNumber !== 'string') return null;
+  const compact = vatNumber.trim().toUpperCase().replace(/[ .-]/g, '');
+  if (compact.length < 3) return null;
+  const prefix = compact.slice(0, 2);
+  if (!/^[A-Z]{2}$/.test(prefix)) return null;
+  return euCountry(prefix);
+}
+
 function partyCountry(party: EuReportParty | undefined): string | null {
   const place = party?.metadata?.taxPlace as { country?: unknown } | undefined;
-  return euCountry(place?.country);
+  const rawCountry = typeof place?.country === 'string' ? place.country.trim() : '';
+  if (rawCountry) return euCountry(rawCountry);
+  return vatPrefixCountry(party?.metadata?.vatNumber);
 }
 
 function booksProblem(booksCountry: unknown): EuBooksProblem | null {
@@ -102,9 +113,25 @@ function inPeriod(doc: TaxableDocument, counted: Set<string>, startDate: string,
   return counted.has(String(doc.status)) && day >= startDate && day <= endDate;
 }
 
+/** True when the document is in the books' currency or carries a positive finite exchange rate. */
+function hasValidRate(doc: TaxableDocument, booksCurrency: string): boolean {
+  const docCurrency = String(doc.currency || booksCurrency).trim().toUpperCase();
+  const baseCurrency = String(booksCurrency || '').trim().toUpperCase();
+  if (!docCurrency || docCurrency === baseCurrency) return true;
+  return typeof doc.exchangeRate === 'number' && Number.isFinite(doc.exchangeRate) && doc.exchangeRate > 0;
+}
+
 /** The document's net in the books' currency (a document without a currency is in the books' currency). */
 function netInBooks(doc: TaxableDocument, booksCurrency: string): number {
-  return convertMinorUnits(calculateDocumentNet(doc), doc.exchangeRate || 1, doc.currency || booksCurrency, booksCurrency);
+  return convertMinorUnits(calculateDocumentNet(doc), doc.exchangeRate!, doc.currency || booksCurrency, booksCurrency);
+}
+
+export interface EuMissingExchangeRate {
+  documentType: 'invoice' | 'creditNote' | 'bill';
+  documentId: string;
+  documentNumber: string;
+  currency: string;
+  amountCents: number;
 }
 
 /** Period bounds for "YYYY-Qn" or "YYYY-MM"; null when the text is neither. */
@@ -158,6 +185,8 @@ export type EcSalesListResult =
       rows: EcSalesListRow[];
       /** Sales that belong on the list but whose customer has no usable VAT number. */
       missingVatNumber: EcSalesListMissingVat[];
+      /** Foreign-currency documents left off the list because they have no valid exchange rate. */
+      missingExchangeRate: EuMissingExchangeRate[];
       totals: { goodsCents: number; servicesCents: number; triangularCents: number; unclassifiedCents: number; totalCents: number };
     };
 
@@ -179,9 +208,8 @@ function lineKind(line: EuReportLine, items: Map<string, EuReportItem>): 'goods'
   return item.itemType === 'service' ? 'services' : 'goods';
 }
 
-/** The invoice's net split into goods / services / triangular / unclassified (books' currency). */
-function invoiceShares(invoice: EuSaleDocument, items: Map<string, EuReportItem>, booksCurrency: string): Record<EslKind, number> {
-  const net = netInBooks(invoice, booksCurrency);
+/** Proportional weights for an invoice's goods / services / triangular / unclassified split (currency-independent). */
+function invoiceKindWeights(invoice: EuSaleDocument, items: Map<string, EuReportItem>): number[] {
   const triangular = (invoice.tags || []).some(t => String(t).trim().toLowerCase() === 'triangular');
   const kinds: EslKind[] = ['goods', 'services', 'triangular', 'unclassified'];
   const weights: Record<EslKind, number> = { goods: 0, services: 0, triangular: 0, unclassified: 0 };
@@ -190,7 +218,13 @@ function invoiceShares(invoice: EuSaleDocument, items: Map<string, EuReportItem>
     weights[kind === 'goods' && triangular ? 'triangular' : kind] += Number(line.amountCents) || 0;
   }
   if (kinds.every(k => weights[k] <= 0)) weights.unclassified = 1;
-  const parts = splitMinorUnits(net, kinds.map(k => weights[k]));
+  return kinds.map(k => weights[k]);
+}
+
+/** The invoice's net split into goods / services / triangular / unclassified (books' currency). */
+function invoiceShares(invoice: EuSaleDocument, items: Map<string, EuReportItem>, booksCurrency: string): Record<EslKind, number> {
+  const net = netInBooks(invoice, booksCurrency);
+  const parts = splitMinorUnits(net, invoiceKindWeights(invoice, items));
   return { goods: parts[0], services: parts[1], triangular: parts[2], unclassified: parts[3] };
 }
 
@@ -222,22 +256,30 @@ export function buildEcSalesList(input: {
     return Boolean(country && country !== booksCountry && NO_VAT_CHARGED.has(String(treatment)));
   };
 
+  const missingExchangeRate: EuMissingExchangeRate[] = [];
   for (const invoice of input.invoices) {
     if (!inPeriod(invoice, COUNTED_SALES, input.startDate, input.endDate)) continue;
     if (!qualifies(invoice.customerId, invoice.taxTreatment)) continue;
+    if (!hasValidRate(invoice, input.booksCurrency)) {
+      missingExchangeRate.push({ documentType: 'invoice', documentId: invoice.id, documentNumber: invoice.number || invoice.id, currency: String(invoice.currency || '').trim().toUpperCase(), amountCents: calculateDocumentNet(invoice) });
+      continue;
+    }
     add(invoice.customerId, invoiceShares(invoice, items, input.booksCurrency), 1);
   }
   for (const credit of input.creditNotes || []) {
     if (!inPeriod(credit, COUNTED_SALES, input.startDate, input.endDate)) continue;
     const invoice = credit.invoiceId ? invoicesById.get(credit.invoiceId) : undefined;
     if (!qualifies(credit.customerId, credit.taxTreatment || invoice?.taxTreatment)) continue;
+    if (!hasValidRate(credit, input.booksCurrency)) {
+      missingExchangeRate.push({ documentType: 'creditNote', documentId: credit.id, documentNumber: credit.number || credit.id, currency: String(credit.currency || '').trim().toUpperCase(), amountCents: calculateDocumentNet(credit) });
+      continue;
+    }
     const net = netInBooks(credit, input.booksCurrency);
     // A credit is split like the invoice it credits; with no invoice, goods or services is not known.
     const shares: Record<EslKind, number> = { goods: 0, services: 0, triangular: 0, unclassified: net };
     if (invoice) {
-      const of = invoiceShares(invoice, items, input.booksCurrency);
       const kinds: EslKind[] = ['goods', 'services', 'triangular', 'unclassified'];
-      const parts = splitMinorUnits(net, kinds.map(k => Math.abs(of[k])));
+      const parts = splitMinorUnits(net, invoiceKindWeights(invoice, items));
       if (parts.some(p => p !== 0)) kinds.forEach((k, i) => { shares[k] = parts[i]; });
     }
     add(credit.customerId, shares, -1);
@@ -278,7 +320,7 @@ export function buildEcSalesList(input: {
     unclassifiedCents: t.unclassifiedCents + r.unclassifiedCents,
     totalCents: t.totalCents + r.totalCents,
   }), { goodsCents: 0, servicesCents: 0, triangularCents: 0, unclassifiedCents: 0, totalCents: 0 });
-  return { status: 'ok', startDate: input.startDate, endDate: input.endDate, booksCountry, booksCurrency: input.booksCurrency, rows, missingVatNumber, totals };
+  return { status: 'ok', startDate: input.startDate, endDate: input.endDate, booksCountry, booksCurrency: input.booksCurrency, rows, missingVatNumber, missingExchangeRate, totals };
 }
 
 // ---------------------------------------------------------------- T-11 Intrastat
@@ -327,6 +369,8 @@ export type IntrastatResult =
       rows: IntrastatRow[];
       /** Goods-to-be lines that could not be placed; not counted in the rows. */
       incomplete: IntrastatIncompleteLine[];
+      /** Foreign-currency documents left off the report because they have no valid exchange rate. */
+      missingExchangeRate: EuMissingExchangeRate[];
       totals: Record<IntrastatFlow, { valueCents: number; netMassGrams: number }>;
     };
 
@@ -347,10 +391,16 @@ export function buildIntrastat(input: {
   const items = new Map(input.items.map(i => [i.id, i]));
   const rows = new Map<string, IntrastatRow>();
   const incomplete: IntrastatIncompleteLine[] = [];
+  const missingExchangeRate: EuMissingExchangeRate[] = [];
 
-  const take = (flow: IntrastatFlow, doc: TaxableDocument & { number?: string }, partner: EuReportParty | undefined, lines: EuReportLine[]) => {
+  const take = (flow: IntrastatFlow, docType: 'invoice' | 'bill', doc: TaxableDocument & { number?: string }, partner: EuReportParty | undefined, lines: EuReportLine[]) => {
     const partnerCountry = partyCountry(partner);
     if (!partnerCountry || partnerCountry === booksCountry || lines.length === 0) return;
+    if (!lines.some(l => items.get(l.itemId || '')?.itemType !== 'service')) return;
+    if (!hasValidRate(doc, input.booksCurrency)) {
+      missingExchangeRate.push({ documentType: docType, documentId: doc.id, documentNumber: doc.number || doc.id, currency: String(doc.currency || '').trim().toUpperCase(), amountCents: calculateDocumentNet(doc) });
+      return;
+    }
     const values = splitMinorUnits(netInBooks(doc, input.booksCurrency), lines.map(l => Number(l.amountCents) || 0));
     lines.forEach((line, i) => {
       const item = line.itemId ? items.get(line.itemId) : undefined;
@@ -374,10 +424,10 @@ export function buildIntrastat(input: {
   const customers = new Map(input.customers.map(c => [c.id, c]));
   const vendors = new Map(input.vendors.map(v => [v.id, v]));
   for (const invoice of input.invoices) {
-    if (inPeriod(invoice, COUNTED_SALES, input.startDate, input.endDate)) take('dispatch', invoice, customers.get(invoice.customerId), invoice.items || []);
+    if (inPeriod(invoice, COUNTED_SALES, input.startDate, input.endDate)) take('dispatch', 'invoice', invoice, customers.get(invoice.customerId), invoice.items || []);
   }
   for (const bill of input.bills) {
-    if (inPeriod(bill, COUNTED_PURCHASES, input.startDate, input.endDate)) take('arrival', bill, vendors.get(bill.vendorId), bill.splits || []);
+    if (inPeriod(bill, COUNTED_PURCHASES, input.startDate, input.endDate)) take('arrival', 'bill', bill, vendors.get(bill.vendorId), bill.splits || []);
   }
 
   const list = [...rows.values()]
@@ -391,7 +441,7 @@ export function buildIntrastat(input: {
     totals[r.flow].valueCents += r.valueCents;
     totals[r.flow].netMassGrams += r.netMassGrams;
   }
-  return { status: 'ok', startDate: input.startDate, endDate: input.endDate, booksCountry, booksCurrency: input.booksCurrency, rows: list, incomplete, totals };
+  return { status: 'ok', startDate: input.startDate, endDate: input.endDate, booksCountry, booksCurrency: input.booksCurrency, rows: list, incomplete, missingExchangeRate, totals };
 }
 
 // ---------------------------------------------------------------- CSV

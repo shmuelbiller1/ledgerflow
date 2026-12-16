@@ -72,11 +72,20 @@ export const BATCH_FIELDS = new Set([
   // Source ownership, reversal identity and system-run provenance are not batch
   // annotations. Replacing metadata can detach a posting or forge another one's
   // reversal; notes and review flags have their own fields below (PR-029).
+  // MA12: these two dotted keys are the trust stamps only — they merge into the
+  // entry's own metadata below, the rest of metadata is never written from a batch.
+  'metadata.suggestedAccountId', 'metadata.editedByHuman',
   'lines', 'description', 'status', 'tags', 'classId', 'locationId', 'projectId', 'dimensions',
   'dimensions.category', 'dimensions.project', 'category', 'isLocked', 'isFlagged', 'isReviewed', 'isCleared',
   'reconciled', 'isReconciled', 'reconciledAt', 'isTransfer', 'transferDetails', 'verification', 'notes', 'memo',
   'updatedAt',
 ]);
+
+/** The trust stamps a batch may merge into `metadata` (MA12), with the type each one must have. */
+const METADATA_STAMPS: Record<string, 'string' | 'boolean'> = {
+  'metadata.suggestedAccountId': 'string',
+  'metadata.editedByHuman': 'boolean',
+};
 
 export interface BatchUpdate {
   id: string;
@@ -105,6 +114,12 @@ export function batchProblem(updates: ReadonlyArray<Partial<BatchUpdate> & { id?
   for (const update of updates) {
     const refused = Object.keys(update.data || {}).filter(key => key !== 'expectedUpdatedAt' && !BATCH_FIELDS.has(key));
     if (refused.length) return `These fields cannot be changed in a batch: ${refused.join(', ')} (entry ${update.id})`;
+    for (const [key, kind] of Object.entries(METADATA_STAMPS)) {
+      const value = (update.data as Record<string, unknown> | undefined)?.[key];
+      if (value === undefined) continue;
+      const wrong = kind === 'string' ? typeof value !== 'string' || !value.trim() || value.length > 200 : typeof value !== 'boolean';
+      if (wrong) return `The value sent for ${key} is not valid (entry ${update.id})`;
+    }
   }
   return null;
 }
@@ -179,6 +194,15 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
         throw new BatchVersionConflict(id, { ...(entry || {}), id: doc.id });
       }
       const metadata = (entry?.metadata || {}) as Record<string, unknown>;
+      // MA12: pull the trust stamps out of the update — they merge into the entry's own metadata at
+      // write time below; `updateData` itself must stay clear of them (metadata is not batch-replaced).
+      const stamps: Record<string, unknown> = {};
+      for (const key of Object.keys(METADATA_STAMPS)) {
+        if (key in updateData) {
+          stamps[key.slice('metadata.'.length)] = updateData[key];
+          delete updateData[key];
+        }
+      }
       if (((updateData.lines !== undefined && !labelsOnly) || updateData.status !== undefined)
         && (metadata.invoiceId || metadata.billId || metadata.paymentId || metadata.creditNoteId || metadata.vendorCreditId)) {
         throw Object.assign(new Error(`Entry ${id} belongs to a source document; update or void the document instead.`), { status: 400 });
@@ -222,7 +246,15 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       if (updateData.lines !== undefined || updateData.status !== undefined) {
         changes.push({ id, before: auditSnapshot(entry as Partial<Transaction>), after: auditSnapshot({ ...entry, ...updateData } as Partial<Transaction>), ...(updateData.lines !== undefined ? { linesBefore: entry?.lines ?? null, linesAfter: updateData.lines } : {}) });
       }
-      writes.push({ ref: doc.ref, data: { ...updateData, updatedAt: FieldValue.serverTimestamp() } });
+      writes.push({
+        ref: doc.ref,
+        data: {
+          ...updateData,
+          // MA12: the trust stamps merge into the entry's metadata; the rest is never batch-written
+          ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}),
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+      });
     }
 
     for (const write of writes) t.update(write.ref, write.data);

@@ -117,6 +117,339 @@
     "GitHub #1081:CUR-1": {
       "severity": "P2",
       "evidence": "AI #1 code check 16 Dec on main 70721399: txFilters.ts:104-110 toHomeMinor still uses DOCUMENT_HOME_CURRENCY when no home currency is passed; lineAmount (:91) takes homeCurrency as optional, so callers that omit it convert JPY/KWD-home books with USD minor units."
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/assets/MaintenanceLog.tsx:60 — save": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. flagged catch only parses the message; the real error shows \"Not saved\", MaintenanceLog.tsx:56-61"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/collaboration/TimeTimer.tsx:30 — start": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional localStorage best-effort catch, TimeTimer.tsx:30"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/collaboration/TimeTimer.tsx:36 — stop": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional localStorage best-effort catch, TimeTimer.tsx:36"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage removeItem only, DashboardWidgets.tsx:111"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/finance/CreditNotesView.tsx:95 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. comment says save already reported the error; form stays open, CreditNotesView.tsx:97"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/finance/PettyCashView.tsx:69 — writePreference": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage preference only, PettyCashView.tsx:69"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/hr/DirectDepositDialog.tsx:18 — readCompany": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage JSON read with default, DirectDepositDialog.tsx:18"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/hr/DirectDepositDialog.tsx:63 — download": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage write only; the file still downloads, DirectDepositDialog.tsx:63"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional fallback to deterministic matching, AICustomBlueprint.tsx:60"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. False alarm: parent handler Ledger.tsx:131-157 shows an error toast and rethrows"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/ledger/StatementImporter.tsx:335 — saveColumnLayout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. convenience save; the import already succeeded, StatementImporter.tsx:335"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/platform/ToolsCatalog.tsx:139 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, ToolsCatalog.tsx:139"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/purchases/ExpenseClaims.tsx:29 — saveRates": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, ExpenseClaims.tsx:29"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. now shows a toast error and stops, EstimatesView.tsx:213-219"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. best-effort learning, warns, postingHelpers.ts:121"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/useCollaborators.ts:79 — updatePresence": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. best-effort presence, useCollaborators.ts:79"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/useEntityOperations.ts:161 — recordLearnedPattern": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. best-effort learning, useEntityOperations.ts:161"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/useLedgerData.ts:426 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. error shown in the data status bar with \"Try again\", useLedgerData.ts:426"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/useTransactionColumnLayout.ts:18 — persistLayout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:18"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:35"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/services/strategicEngine.ts:634 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. safe fallback for an advisory figure, strategicEngine.ts:634"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useRecentRecordsStore.ts:29 — remember": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useRecentRecordsStore.ts:29"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:166 — loadViewsFromStorage": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage read falls back to defaults, useSavedViewsStore.ts:166"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:213 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useSavedViewsStore.ts:213"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:236 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, same as :213, useSavedViewsStore.ts:236"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:248 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:248"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:262 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:262"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:274 — (anonymous)": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:274"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage removeItem only, useSavedViewsStore.ts:295"
+    },
+    "docs/BUG_PATTERNS.md:silent-catch src/stores/useUIStore.ts:460 — setDeveloperMode": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. UI preference only, useUIStore.ts:460"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/assets/ConstructionActions.tsx:34 — addCost": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, ConstructionActions.tsx:70-71"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/auth/AcceptInviteView.tsx:63 — handleAcceptInvite": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows toast errors, AcceptInviteView.tsx:93-97"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/AccountRegisterView.tsx:157 — handleToggleCleared": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, AccountRegisterView.tsx:170-171"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/IntercompanyManager.tsx:55 — handlePostIntercompany": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, IntercompanyManager.tsx:121-122"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:188 — saveLoan": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. sets a refusal message, LoansView.tsx:223-224"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:229 — recordMoneyArriving": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, LoansView.tsx:240-241"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/LoansView.tsx:246 — recordPayment": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, LoansView.tsx:264-265"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:177 — recordSpend": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a refusal message, PettyCashView.tsx:192-193"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:199 — recordTopUp": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a refusal message, PettyCashView.tsx:214-215"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/finance/PettyCashView.tsx:221 — recordCount": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. same refuse/notice pattern, PettyCashView.tsx:221-240"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:107 — handleFileUpload": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, Vault.tsx:161-162"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:199 — handleScanReceipt": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. handled; dismisses only when books were switched, Vault.tsx:228-229"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:240 — handleInjectTransaction": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: covered by another row. outer toast at Vault.tsx:328-329; see OPEN-178"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/forensics/Vault.tsx:337 — handleDelete": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, Vault.tsx:348-349"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/hr/DirectDepositDialog.tsx:47 — saveBank": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. shows a toast error, DirectDepositDialog.tsx:47-55"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/hr/PayrollView.tsx:167 — handleSaveEmployee": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. sets an error message, PayrollView.tsx:284"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/intelligence/AICustomBlueprint.tsx:44 — handleGenerate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional deterministic fallback, AICustomBlueprint.tsx:44-66"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:129 — handleUpdate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Inventory.tsx catch shows toast.error('Failed to update item'), so the user sees the failure"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:166 — recordOpeningStock": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Inventory.tsx shows a toast.warning saying \"added with no stock\" with the reason"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/inventory/Inventory.tsx:182 — handleAdd": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Inventory.tsx handleAdd catch shows an error toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/AskLoop.tsx:49 — handleResolve": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). AskLoop.tsx catch shows \"Failed to update transaction\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:72 — handleUpload": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BankFeedImport.tsx catch calls reportError (user is told); Plaid is paid-only anyway"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/BankFeedImport.tsx:122 — handleAutoMap": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BankFeedImport.tsx:~276 calls reportError(…'bank_auto_map')"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:134 — saveTemplate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). JournalEntryModal.tsx catch shows toast.error with the message"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:149 — removeTemplate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). JournalEntryModal.tsx catch shows toast.error"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/JournalEntryModal.tsx:253 — handleSubmit": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). JournalEntryModal.tsx:256+ checks lock, balance and FX first; failures shown as toasts and field errors"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/Ledger.tsx:185 — handleAddAccount": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Ledger.tsx handleAddAccount shows \"Parent account refused\" or \"Opening balance entry refused\" errors"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/ReconciliationWizard.tsx:171 — handleFinalize": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: covered by another row. Same as OPEN-182. The parent's onCompleteReconciliation (Ledger.tsx:131-157) toasts the error and rethrows, so the user does see it"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:158 — handleFileUpload": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). StatementImporter.tsx catch with toast.error tied to the loader"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:320 — saveColumnLayout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). StatementImporter.tsx:~338 is a best-effort preference; no money effect"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/StatementImporter.tsx:340 — handleParse": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). StatementImporter.tsx shows \"The statement could not be read\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:247 — handleAutoReconcile": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useReconciliationModel.ts shows \"Could not finish automatic matching\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/ledger/useReconciliationModel.ts:262 — handleUndoAlignment": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useReconciliationModel.ts shows \"Could not undo the match\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/migration/QBOMigrationWizard.tsx:426 — handleNext": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). QBOMigrationWizard.tsx handleNext shows preflight and failure toasts"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/planning/BudgetManager.tsx:78 — handleAddBudget": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BudgetManager.tsx catch shows a \"Could not save budget\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/AppearanceSettings.tsx:60 — handleTimezoneChange": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). AppearanceSettings.tsx shows \"time zone could not be saved\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/AppearanceSettings.tsx:82 — handleFiscalStartChange": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). AppearanceSettings.tsx shows \"fiscal year start could not be saved\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BackupExportSettings.tsx:206 — handleFileSelect": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BackupExportSettings.tsx:~217 calls setRestoreError with the reason"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BillingSettings.tsx:71 — handleCheckout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BillingSettings.tsx shows \"Checkout Error\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BillingSettings.tsx:91 — handleOpenPortal": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BillingSettings.tsx shows \"Portal Error\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BlueprintSettings.tsx:87 — handleSaveMappings": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BlueprintSettings.tsx shows \"Saving Failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/BlueprintSettings.tsx:140 — handleSaveCurrency": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BlueprintSettings.tsx shows \"Currency not changed\" and returns before changing anything locally"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:281 — handleSaveChanges": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). DimensionsSettings.tsx shows \"Save failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:315 — handleRunMigration": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). DimensionsSettings.tsx shows \"Migration failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/DimensionsSettings.tsx:384 — handleRunBackfillOnly": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). DimensionsSettings.tsx shows \"Backfill failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/RulesSettings.tsx:91 — handleToggleGroup": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). RulesSettings.tsx calls setGroupError with the message"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/RulesSettings.tsx:286 — handleGenerateAiRule": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). RulesSettings.tsx:~401 calls setAiError"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/SecuritySettings.tsx:233 — handleSystemPurge": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). SecuritySettings.tsx and workspaceActions both show the described error"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:110 — handleRemoveMember": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). TeamSettings.tsx:~141 calls setRemoveError(message); the user sees it"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:122 — handleRevokeInvite": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). TeamSettings.tsx shows \"Error revoking invite\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/settings/TeamSettings.tsx:137 — handleOpenMemberActivity": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). TeamSettings.tsx shows \"Failed to load member activity history\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/platform/useApiHubModel.ts:99 — handleCheckout": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useApiHubModel.ts shows \"Checkout Error\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:125 — handleAddProject": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Projects.tsx shows \"Failed to initialize project\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:148 — handleUpdateProject": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Projects.tsx shows \"Failed to update project\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/projects/Projects.tsx:162 — handleDeleteProject": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Projects.tsx shows \"Deletion failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/EstimatesView.tsx:101 — handleCreateEstimate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). EstimatesView.tsx shows \"Not saved: no estimate number\" or \"Failed to create estimate\""
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/EstimatesView.tsx:176 — handleConvertToInvoice": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). EstimatesView.tsx converts in one server request (#1333) and has a catch with toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/OrderDeliveryDialog.tsx:79 — recordReturn": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). OrderDeliveryDialog.tsx shows toast.error with the message"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/PublicInvoicePage.tsx:46 — handlePay": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). PublicInvoicePage.tsx shows \"Payment error\" toast; this is a Stripe flow"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/ReceivePaymentModal.tsx:198 — handleSubmit": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). ReceivePaymentModal.tsx handles refused, uncertain and dropped answers with clear toasts"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/sales/WriteOffModal.tsx:39 — handleWriteOff": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). WriteOffModal.tsx shows a \"Not written off: …\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/support/SupportView.tsx:119 — handleCreateTicket": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). SupportView.tsx shows alert('Failed to create ticket')"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/support/SupportView.tsx:159 — handleSendMessage": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). SupportView.tsx shows alert('Failed to send message')"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/importActions.ts:196 — handleParseReceipt": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). importActions.ts shows \"Extraction failed\" or \"not saved\" toasts"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/integrityActions.ts:18 — handleBulkRepair": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). integrityActions.ts shows \"Sync failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/postingHelpers.ts:18 — recordRulePattern": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). postingHelpers.ts is a best-effort background write"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:30 — handleReconcileMatch": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). reconcileActions.ts shows \"Could not save the match\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:45 — handleReconcileIgnore": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). reconcileActions.ts shows \"Action failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:62 — handleReconcileCreate": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). reconcileActions.ts shows \"Could not create the entry\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:127 — handleReconcileUndo": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). reconcileActions.ts shows \"Failed to undo match\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/reconcileActions.ts:149 — handleAutoReconcile": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). reconcileActions.ts:~263 shows an error toast. Separately, :157 has a `|| 'USD'` fallback (money rule)"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:24 — handleAddRule": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). ruleActions.ts shows \"Failed to save rule\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:51 — handleDeleteRule": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). ruleActions.ts shows \"Failed to delete rule\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:65 — handleUpdateRule": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). ruleActions.ts shows \"Failed to update rule\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/ruleActions.ts:86 — handleApplyRules": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). ruleActions.ts:~233 shows \"Rule execution aborted\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/workspaceActions.ts:39 — handleResetWorkspace": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). workspaceActions.ts:39-56 shows the described error toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/workspaceActions.ts:108 — handleDeleteAccount": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). workspaceActions.ts shows \"Decommissioning sequence failed\" toast"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useAIActions.ts:23 — handleAnalyzeTrends": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useAIActions.ts calls reportError"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useCollaborators.ts:69 — updatePresence": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useCollaborators.ts logs console.warn; cosmetic presence only"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/useEntityOperations.ts:149 — recordLearnedPattern": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useEntityOperations.ts logs 'Soft learning deferred'"
+    },
+    "docs/BUG_PATTERNS.md:write-in-loop src/components/migration/QBOMigrationWizard.tsx:501 — addEntity": {
+      "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. QBOMigrationWizard.tsx:~503 PREV-0 guard stops the import before any entry if an account fails"
     }
   },
   "mergeIds": {

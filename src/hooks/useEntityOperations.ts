@@ -55,6 +55,12 @@ interface SaveAttemptIdentity {
   operationId: string;
   timestamp: string;
   postingDay: string;
+  /** Preserved across retries so a "Save & Send" whose first attempt committed before dropping still emails. */
+  invoiceUpdateSnapshot?: {
+    finalData: Record<string, unknown>;
+    previousInvoice?: Invoice;
+    emailAfterSave: boolean;
+  };
 }
 
 function newSaveAttemptIdentity(id: string): SaveAttemptIdentity {
@@ -493,14 +499,19 @@ export function useEntityOperations() {
     const { attempt, seq } = beginAttempt(id, identity);
     try {
       const { forceSend, ...changes } = updates || {};
-      const finalData = {
-        ...changes,
-        updatedAt: attempt.timestamp,
-      };
-      assertCustomerHistoryServerManaged(path, finalData as Record<string, unknown>);
+      const snapshot = path === 'invoices' ? attempt.invoiceUpdateSnapshot : undefined;
+      const finalData: Record<string, unknown> = snapshot
+        ? snapshot.finalData
+        : {
+            ...changes,
+            updatedAt: attempt.timestamp,
+          };
+      assertCustomerHistoryServerManaged(path, finalData);
 
-      const previousInvoice = path === 'invoices' ? await readSavedDocumentRecord<Invoice>('invoices', id) : undefined;
-      if (path === 'invoices' && previousInvoice) {
+      const previousInvoice = path === 'invoices'
+        ? (snapshot ? snapshot.previousInvoice : await readSavedDocumentRecord<Invoice>('invoices', id))
+        : undefined;
+      if (path === 'invoices' && !snapshot && previousInvoice) {
         const stamped = approvalStamp(
           { ...previousInvoice, ...finalData } as Invoice,
           isIssuedForApproval(previousInvoice.status),
@@ -508,7 +519,12 @@ export function useEntityOperations() {
         );
         if (stamped.approval) Object.assign(finalData, stamped);
       }
-      const emailAfterSave = path === 'invoices' && finalData.status === 'sent' && (previousInvoice?.status !== 'sent' || Boolean(forceSend));
+      const emailAfterSave = snapshot
+        ? snapshot.emailAfterSave
+        : path === 'invoices' && finalData.status === 'sent' && (previousInvoice?.status !== 'sent' || Boolean(forceSend));
+      if (path === 'invoices' && !snapshot) {
+        attempt.invoiceUpdateSnapshot = { finalData, previousInvoice, emailAfterSave };
+      }
 
       if (path === 'invoices') {
         if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating an invoice.');
