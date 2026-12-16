@@ -75,9 +75,10 @@ export default function EntityFilingsCalendarView() {
   const live = useMemo(() => combinations.filter(c => !single.includes(c) && c.split('+').every(part => {
     const at = part.indexOf(':');
     if (at <= 0) return false;
-    let value = part.slice(at + 1);
-    try { value = decodeURIComponent(value); } catch { /* malformed values are not live */ }
-    return single.includes(`${part.slice(0, at)}:${value}`);
+    return single.some(candidate => {
+      const candidateAt = candidate.indexOf(':');
+      return candidateAt > 0 && `${candidate.slice(0, candidateAt)}:${encodeURIComponent(candidate.slice(candidateAt + 1))}` === part;
+    });
   })), [combinations, single]);
   const entities = useMemo(() => [...single, ...live], [single, live]);
 
