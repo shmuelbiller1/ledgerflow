@@ -16704,7 +16704,7 @@
         "src/tests/evt1-int1-postgres.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -16735,7 +16735,7 @@
         "src/tests/housekeeping-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -16767,7 +16767,7 @@
         "src/tests/assistant-model-eval.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -16798,7 +16798,7 @@
         "src/tests/assistant-model-eval.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -16830,7 +16830,7 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -16862,7 +16862,7 @@
         "src/tests/flo15-templates-branding-rates.test.ts"
       ],
       "assertions": "A owner listing/deleting B journal template is refused and B template intact; owner deleting own template succeeds. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -16895,7 +16895,7 @@
         "src/tests/flo15-templates-branding-rates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -16927,7 +16927,7 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -16959,7 +16959,7 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -16990,7 +16990,7 @@
         "src/tests/housekeeping-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -17021,7 +17021,7 @@
         "src/tests/housekeeping-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -17051,7 +17051,7 @@
         "src/tests/housekeeping-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -17081,7 +17081,7 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -17113,7 +17113,7 @@
         "src/tests/flo15-templates-branding-rates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
@@ -17145,7 +17145,7 @@
         "src/tests/flo15-templates-branding-rates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged. Merge review: the other parent changes only contact.merge preview wording; this merge retains that change and estimate.signlink’s transaction argument. The listed roles, scopes, risk metadata, and authorization gates are unchanged. The SEC-1 inventory and exhaustive SEC-13(j) command-matrix tests pass locally against the merged source; live database-backed checks remain CI-backed.",
-      "reviewedAtRevision": "d269d1ddbee20d664f7464a30efddb62af915a3c",
+      "reviewedAtRevision": "71c3036572dfc692707596168fa59e17f564faa9",
       "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
