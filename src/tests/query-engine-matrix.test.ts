@@ -3,7 +3,7 @@ import type { QueryEngineOptions } from '../lib/TransactionQueryEngine';
 type NormalizedTransaction = QueryEngineOptions['normalized'][number];
 import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
-import { TransactionQueryEngine, amountFilterValueFromMinorUnits } from '../lib/TransactionQueryEngine.js';
+import { TransactionQueryEngine, amountFilterValueFromMinorUnits, amountFilterValueToMinorUnits } from '../lib/TransactionQueryEngine.js';
 import { minorToMajor } from '../lib/currencyMinorUnits.js';
 import { parseAmountToCents } from '../lib/moneyFormat.js';
 import { normalizeTaxRate, SALES_TAX_LIABILITY_ALGO } from '../lib/algorithms/sales-tax-liability.js';
@@ -503,8 +503,10 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
       const maxFilter = amountFilterValueFromMinorUnits(maxMinor);
 
       // The grid stores normalized filter values, then converts back for the currency-aware input display.
-      assert.equal(minorToMajor(minFilter * 100, currency), Number(min));
-      assert.equal(minorToMajor(maxFilter * 100, currency), Number(max));
+      assert.equal(amountFilterValueToMinorUnits(minFilter), minMinor);
+      assert.equal(amountFilterValueToMinorUnits(maxFilter), maxMinor);
+      assert.equal(minorToMajor(amountFilterValueToMinorUnits(minFilter), currency), Number(min));
+      assert.equal(minorToMajor(amountFilterValueToMinorUnits(maxFilter), currency), Number(max));
 
       const amounts = [minMinor - 1, minMinor, maxMinor, maxMinor + 1];
       const normalized = amounts.map((minorUnits, index) => ({

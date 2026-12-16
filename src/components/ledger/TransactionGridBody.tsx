@@ -11,7 +11,7 @@ import { gridMinWidth } from '../../lib/transactionColumns';
 
 import { cn, formatCurrency, parseAmountToCents } from '../../lib/utils';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
-import { amountFilterValueFromMinorUnits } from '../../lib/TransactionQueryEngine';
+import { amountFilterValueFromMinorUnits, amountFilterValueToMinorUnits } from '../../lib/TransactionQueryEngine';
 
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
@@ -344,7 +344,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                                   type="number"
                                   placeholder="0"
                                   className="w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono focus:ring-1 focus:ring-indigo-600 outline-none"
-                                  value={filterCriteria?.minAmount !== undefined ? minorToMajor(filterCriteria.minAmount * 100, baseCurrency) : ''}
+                                  value={filterCriteria?.minAmount !== undefined ? minorToMajor(amountFilterValueToMinorUnits(filterCriteria.minAmount), baseCurrency) : ''}
                                   onChange={(e) => onFilterApplied({ ...filterCriteria, minAmount: e.target.value ? amountFilterValueFromMinorUnits(parseAmountToCents(e.target.value, { currency: baseCurrency }) ?? 0) : undefined })}
                                />
                              </div>
@@ -358,7 +358,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                                   type="number"
                                   placeholder="∞"
                                   className="w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono focus:ring-1 focus:ring-indigo-600 outline-none"
-                                  value={filterCriteria?.maxAmount !== undefined ? minorToMajor(filterCriteria.maxAmount * 100, baseCurrency) : ''}
+                                  value={filterCriteria?.maxAmount !== undefined ? minorToMajor(amountFilterValueToMinorUnits(filterCriteria.maxAmount), baseCurrency) : ''}
                                   onChange={(e) => onFilterApplied({ ...filterCriteria, maxAmount: e.target.value ? amountFilterValueFromMinorUnits(parseAmountToCents(e.target.value, { currency: baseCurrency }) ?? 0) : undefined })}
                                />
                              </div>

@@ -47,6 +47,11 @@ export function amountFilterValueFromMinorUnits(minorUnits: number): number {
   return minorUnits / 100;
 }
 
+/** Convert the normalized filter scale back to minor units for a currency-aware input field. */
+export function amountFilterValueToMinorUnits(filterValue: number): number {
+  return Number.isFinite(filterValue) ? Math.round(filterValue * 100) : 0; // currency-fixed: filter values are defined as minor units / 100
+}
+
 export interface QueryEngineOptions<T extends NormalizedTransaction = NormalizedTransaction> {
   normalized: T[];
   filterCriteria: FilterCriteria | null;

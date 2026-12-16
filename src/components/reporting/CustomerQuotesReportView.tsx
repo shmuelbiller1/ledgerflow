@@ -245,7 +245,7 @@ function CustomerQuotesContent() {
           disabled={!quoteRows.length || loading || partial || exportingCsv}
           className="min-h-11 px-3 py-1.5 rounded border text-sm disabled:opacity-50"
         >
-          {exportingCsv ? 'Preparing CSV…' : reportText('r.download-csv', 'Download CSV')}
+          {exportingCsv ? reportText('r.preparing-csv', 'Preparing CSV…') : reportText('r.download-csv', 'Download CSV')}
         </button>
       </div>
 
@@ -346,7 +346,7 @@ function CustomerQuotesContent() {
                   r.canAccept && canUseSignLink && workspaceId ? (
                     <EstimateSignLink workspaceId={workspaceId} estimate={{ id: r.estimateId, number: r.number }} />
                   ) : r.canAccept ? (
-                    <span className="text-[var(--muted)]">Only an owner, accountant or bookkeeper can create a signing link.</span>
+                    <span className="text-[var(--muted)]">{reportText('r.sign-link-writer-required', 'Only an owner, accountant or bookkeeper can create a signing link.')}</span>
                   ) : (
                     <span className="text-[var(--muted)]">{r.problem || reportText('r.send-estimate-to-generate-signing-link', 'Send estimate to generate signing link')}</span>
                   ),
