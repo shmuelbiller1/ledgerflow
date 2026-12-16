@@ -29,17 +29,17 @@ async function seedLegacySignLinkFixture(client: pg.Client): Promise<LegacySignL
   await client.query(
     `insert into public.workspaces (id, data)
      values ($1, jsonb_build_object(
-       'id', $1, 'uid', $2, 'name', 'Migration sign link test',
-       'roles', jsonb_build_object($3, 'accountant', $4, 'viewer')
+       'id', $1::text, 'uid', $2::text, 'name', 'Migration sign link test',
+       'roles', jsonb_build_object($3::text, 'accountant', $4::text, 'viewer')
      ))`,
     [fixture.workspaceId, fixture.ownerUid, fixture.accountantUid, fixture.viewerUid],
   );
   await client.query(
     `insert into public.estimates (id, data)
      values ($1, jsonb_build_object(
-       'id', $1, 'workspaceId', $2, 'uid', $3, 'number', 'MIGRATION-LEGACY',
+       'id', $1::text, 'workspaceId', $2::text, 'uid', $3::text, 'number', 'MIGRATION-LEGACY',
        'status', 'sent', 'date', '2026-01-01', 'expiryDate', '2099-12-31',
-       'signToken', $4, 'signTokenBy', $3, 'signTokenAt', '2026-01-01T00:00:00.000Z',
+       'signToken', $4::text, 'signTokenBy', $3::text, 'signTokenAt', '2026-01-01T00:00:00.000Z',
        'createdAt', '2026-01-01T00:00:00.000Z'
      ))`,
     [fixture.estimateId, fixture.workspaceId, fixture.ownerUid, fixture.token],
