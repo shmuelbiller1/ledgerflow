@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-16 · Rows scanned: 2712 · Open: 789 (source-stated P0–P2: 161, unrated: 527, backlog P3: 101) · Decided: 28 · Done: 439 · Duplicates merged: 363
+Generated: 2026-12-16 · Rows scanned: 2713 · Open: 790 (source-stated P0–P2: 162, unrated: 527, backlog P3: 101) · Decided: 28 · Done: 439 · Duplicates merged: 363
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-16 · Rows scanned: 2712 · Open: 789 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 397 | listed and unticked in the source file |
+| Still open in its source | 398 | listed and unticked in the source file |
 | In progress | 108 | started, not finished ([~]) |
 | Waiting for an owner | 168 | questions/decisions that need the owner first |
 | Needs re-verification | 78 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **789** | sum of the rows above |
+| **Total open** | **790** | sum of the rows above |
 
-Severity coverage of those 789: **527 carry no severity** (no source states a grade — the check pass assigns it), 161 are source-graded P0–P2, 101 are P3 backlog.
+Severity coverage of those 790: **527 carry no severity** (no source states a grade — the check pass assigns it), 162 are source-graded P0–P2, 101 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 100 of 100 open rows that cite code have been read (on 2026-12-14): 48 still open in the code, 39 fixed in code (close candidates), 13 unclear; 0 cited rows not yet read. The other 689 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 100 of 100 open rows that cite code have been read (on 2026-12-14): 48 still open in the code, 39 fixed in code (close candidates), 13 unclear; 0 cited rows not yet read. The other 690 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 48 code-verified-still-open rows are, judged from the code: 23 none · 7 P2 · 18 P3.
 
@@ -54,13 +54,13 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 |---|---|
 | P0 | 2 |
 | P1 | 53 |
-| P2 | 106 |
+| P2 | 107 |
 | P3 | 101 |
 | unrated | 527 |
 
 | Owner | Open |
 |---|---|
-| unassigned | 231 |
+| unassigned | 232 |
 | Owner | 170 |
 | AI #1 | 157 |
 | AI #4 | 123 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 108 |
 | needs-owner | 168 |
 | needs-verification | 78 |
-| open | 397 |
+| open | 398 |
 | parked | 38 |
 
 ## Code check — 100 open rows read against the code (48 still open · 39 fixed · 13 unclear)
@@ -185,7 +185,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-354 | fixed | none | P3 | src/components/sales/salesColumns.tsx:141 | salesColumns:141 and billColumns:158 now call formatCurrency(amountCents, row.original.currency) — foreign invoices/bills show their own currency. |
 | OPEN-356 | fixed | none | P3 | src/components/reporting/CashForecast13WeekView.tsx:21-27 | CashForecast13WeekView centsFromText now reads readAmountCents(value, { currency }) (MU-01 comment: the typed amount is read in the currency own minor units, not a fixed x100). |
 
-## Open — source-stated P0–P2 (161) — work these first
+## Open — source-stated P0–P2 (162) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -294,6 +294,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-146 | P2 | unassigned | open | MA23 · `record.save` changes a stocked item's `standardCostCents` while standard costing is on. The next delivery relieves Inventory at the new standard, and the GL Inventory account goes negative with no variance entry  | GitHub #1329 (MA23) | no code cited | GitHub #1329:0 · source ID MA23 · #1009 |
 | OPEN-147 | P2 | unassigned | open | MA8 · Vendor payout run: re-running a payout after its payment was voided sends the Stripe transfer anyway. The payment stays `void`, the bill is open, and nothing is booked for the money that left · replay branch from # | GitHub #1329 (MA8) | no code cited | GitHub #1329:0 · source ID MA8 · #640, #1094, #1325, #1094 |
 | OPEN-148 | P2 | unassigned | open | BL1 · A bank line can be matched to a void, draft, soft-deleted or ghost entry, on both the single-line and the batch path. The close checklist then counts it as matched while the money never reached the books · #891 51f | GitHub #1329 (BL1) | no code cited | GitHub #1329:0 · source ID BL1 · #891 |
+| OPEN-3148 | P2 | unassigned | open | BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec) | GitHub #1329 | no code cited | GitHub #1329:0 · #1395 |
 | OPEN-149 | P2 | unassigned | open | MA14 · "Set label" on a selection fails for any cleared, reconciled or document entry, and one such entry makes the whole selection fail · #675 8302b0787 (EU-E2), against #685's guards | GitHub #1329 (MA14) | no code cited | GitHub #1329:0 · source ID MA14 · #675, #685 |
 | OPEN-150 | P2 | unassigned | open | MA15 · "Always do this for …" saves a rule keyed on the first word of the bank text, so it catches PayPal, Zelle, Venmo, cheques, transfers and Google all at once, in both directions · #675 8302b0787 (EU-C3) | GitHub #1329 (MA15) | no code cited | GitHub #1329:0 · source ID MA15 · #675 |
 | OPEN-152 | P2 | unassigned | open | MA2 · The year-end archive silently drops earlier years' fixed assets, loans, employees, projects and tax rates · 7f80b7973 #623 (11 Nov) | GitHub #1329 (MA2) | no code cited | GitHub #1329:0 · source ID MA2 · #623 |
@@ -3056,7 +3057,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/TODO_2.md | 33 |
 | GitHub #1325 | 32 |
 | GitHub #1335 | 28 |
-| GitHub #1329 | 26 |
+| GitHub #1329 | 27 |
 | GitHub #1319 | 17 |
 | GitHub #1372 | 12 |
 | docs/coordination/AI-4.md | 12 |
@@ -3088,4 +3089,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-8.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-16T16:46:04.294Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-16T21:30:39.943Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

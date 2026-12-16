@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T16:46:04.294Z",
+  "generatedAt": "2026-12-16T21:30:39.943Z",
   "issues": [
     {
       "number": 150,
@@ -1545,6 +1545,12 @@
           "id": "BL1",
           "checked": false,
           "text": "BL1 · A bank line can be matched to a void, draft, soft-deleted or ghost entry, on both the single-line and the batch path. The close checklist then counts it as matched while the money never reached the books · #891 51f0d3735 (21 Nov) added `cashMovementRefusal` with no postable test",
+          "grade": "P2"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec)",
           "grade": "P2"
         },
         {

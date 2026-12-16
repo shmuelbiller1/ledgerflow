@@ -3145,5 +3145,6 @@
   "GitHub #1371:Apply `20261210100000` → `20261210130000` in order on `sbxxbbscuwmlkvcvkbxi`, then re-run: `select to_regclass('assistant.\"turnExecutions\"')` and check that the `scope` and `abandoned_at` columns exist. — done (verified ": "OPEN-3144",
   "docs/FOR_YOU.md:Done 16 Dec 2026 (owner's check): ~~Try sign-up on the live site.~~ The live site has 3 accounts and": "OPEN-3145",
   "docs/FOR_YOU.md:Done 16 Dec 2026 (owner): ~~Deployment protection (Vercel).~~ Turned off: no password, no Vercel": "OPEN-3146",
-  "docs/FOR_YOU.md:Default taken 16 Dec 2026 (owner): Email sender (Supabase) stays on the built-in sender until the": "OPEN-3147"
+  "docs/FOR_YOU.md:Default taken 16 Dec 2026 (owner): Email sender (Supabase) stays on the built-in sender until the": "OPEN-3147",
+  "GitHub #1329:BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec)": "OPEN-3148"
 }
