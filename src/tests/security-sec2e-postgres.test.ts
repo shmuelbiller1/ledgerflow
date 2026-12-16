@@ -129,13 +129,13 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
     const ctx = getCtx();
     const assetId = id('active-asset');
     await ctx.db.collection('assets').doc(assetId).set({
-      id: assetId, workspaceId: ctx.wsA, uid: ctx.uids.ownerA, name: 'Press', status: 'active',
+      id: assetId, workspaceId: ctx.wsA, uid: ctx.uids.ownerA, name: 'Press', status: 'active', purchaseDate: '2025-01-01',
       purchasePriceCents: 125_000, salvageValueCents: 5_000, usefulLifeYears: 5,
       depreciationMethod: 'straight-line', assetAccountId: id('ar-a'),
       expenseAccountId: id('expense-dep'), accumulatedAccountId: id('accum-dep'),
     });
     for (const data of [
-      { purchasePriceCents: 99_000 }, { salvageValueCents: 0 }, { usefulLifeYears: 10 },
+      { purchaseDate: '2026-01-01' }, { purchasePriceCents: 99_000 }, { salvageValueCents: 0 }, { usefulLifeYears: 10 },
       { depreciationMethod: 'declining-balance' }, { assetAccountId: id('cash-a') },
       { expenseAccountId: id('expense-other') }, { accumulatedAccountId: id('accum-other') },
     ]) {
@@ -152,7 +152,7 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
     assert.equal(foreignAttempt.status, 404, foreignAttempt.text);
     assert.equal((await ctx.db.collection('assets').doc(foreignAssetId).get()).data()?.workspaceId, ctx.wsB);
     const asset = (await ctx.db.collection('assets').doc(assetId).get()).data();
-    assert.deepEqual([asset?.purchasePriceCents, asset?.salvageValueCents, asset?.usefulLifeYears, asset?.assetAccountId], [125_000, 5_000, 5, id('ar-a')]);
+    assert.deepEqual([asset?.purchaseDate, asset?.purchasePriceCents, asset?.salvageValueCents, asset?.usefulLifeYears, asset?.assetAccountId], ['2025-01-01', 125_000, 5_000, 5, id('ar-a')]);
 
     const workspaceRef = ctx.db.collection('workspaces').doc(ctx.wsA);
     const originalWorkspace = (await workspaceRef.get()).data()!;

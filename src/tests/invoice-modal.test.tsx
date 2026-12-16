@@ -38,6 +38,19 @@ describe('Invoice dialog', () => {
   // the Files panel (K-07) opens the database client: close it so the test process ends
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
+  test('Paid is not an invoice editor status; payment status is changed through receiving payment', () => {
+    setup();
+    const status = screen.getByLabelText('Status') as HTMLSelectElement;
+    assert.equal(Array.from(status.options).some(option => option.value === 'paid' && !option.disabled), false);
+    assert.match(screen.getByText('Record a payment to mark this invoice paid.').textContent || '', /Record a payment/);
+
+    cleanup();
+    setup({ id: 'paid-inv', number: 'INV-PAID', customerId: 'c1', status: 'paid', amountCents: 1000 });
+    const paidStatus = screen.getByLabelText('Status') as HTMLSelectElement;
+    assert.equal(paidStatus.disabled, true, 'a payment-derived status is not editable');
+    assert.equal(Array.from(paidStatus.options).find(option => option.value === 'paid')?.disabled, true);
+  });
+
   test('two lines with 10% tax on top: the customer owes the lines plus the tax', async () => {
     const saved = setup();
     type(input('Customer'), 'Acme Ltd');

@@ -16,7 +16,7 @@ const ASSET_SERVER_KEYS = [
 // transfer and disposal postings. Edits then have to go through an explicit accounting command,
 // never the generic record door; an unposted in-progress registration remains editable before service.
 const ASSET_POSTING_INPUTS = [
-  'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'depreciationMethod',
+  'purchaseDate', 'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'depreciationMethod',
   'assetAccountId', 'expenseAccountId', 'accumulatedAccountId', 'costAdditions',
 ] as const;
 const LOCKED_ESTIMATE = new Set(['accepted', 'converted', 'invoiced']);

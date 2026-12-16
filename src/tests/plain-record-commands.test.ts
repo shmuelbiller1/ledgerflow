@@ -5,6 +5,7 @@ import { executeCommand } from '../server/utils/commandExecutor';
 import { recordDeleteCommand, recordDeleteInput, recordSaveCommand, recordSaveInput } from '../server/commands/plainRecords';
 import { createDefaultCommandRegistry } from '../server/commands/defaultRegistry';
 import { PLAIN_RECORD_COLLECTIONS } from '../lib/plainRecords';
+import { runDepreciation } from '../server/services/depreciationService';
 import {
   captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, type TestCounters, workspaceId,
 } from './helpers/commandTestUtils';
@@ -208,6 +209,27 @@ test('a field path cannot walk into the prototype chain', async () => {
   const outcome = await save(db, { collection: 'inventory', id: 'item-1', data: { 'binLocations.bin': 'A1' } });
   assert.equal(outcome.ok, true);
   assert.equal(({} as Record<string, unknown>).polluted, undefined, 'nothing leaked onto every object in the process');
+});
+
+test('record.save cannot change an asset purchase date after a real depreciation posting', async () => {
+  const db = seeded();
+  db.seed('chartAccounts/depexp', { id: 'depexp', workspaceId, name: 'Depreciation Expense', type: 'expense', category: 'Operating Expenses' });
+  db.seed('chartAccounts/accdep', { id: 'accdep', workspaceId, name: 'Accumulated Depreciation', type: 'asset', category: 'Fixed Assets' });
+  db.seed('assets/van', {
+    id: 'van', workspaceId, name: 'Delivery van', purchaseDate: '2025-01-01', purchasePriceCents: 1_200_000,
+    salvageValueCents: 0, usefulLifeYears: 5, depreciationMethod: 'straight-line', accumulatedDepreciationCents: 0,
+    status: 'active', expenseAccountId: 'depexp', accumulatedAccountId: 'accdep',
+  });
+
+  const posting = await runDepreciation(db as never, { workspaceId, uid: owner.uid, month: '2026-01' });
+  assert.equal(posting.assets, 1, 'the real depreciation service posted for the asset');
+  assert.ok(posting.transactionId, 'the service created a ledger transaction');
+  assert.ok((db.read('assets/van')?.accumulatedDepreciationCents as number) > 0, 'posted depreciation is persisted on the asset');
+
+  const outcome = await save(db, { collection: 'assets', id: 'van', data: { purchaseDate: '2026-01-01' } });
+  assert.equal(outcome.ok, false, 'generic record.save refuses to rewrite the purchase date');
+  if (!outcome.ok) assert.equal(outcome.code, 'CONFLICT');
+  assert.equal(db.read('assets/van')?.purchaseDate, '2025-01-01', 'the accounting basis remains unchanged');
 });
 
 test('money fields stay with the commands that post them (#822)', async () => {
