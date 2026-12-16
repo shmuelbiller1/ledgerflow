@@ -65,8 +65,10 @@ export default function IntrastatReportView() {
       ? reportText('r.eu-books-no-country', 'Set the books’ country in Settings → Taxes first: the list is only for books in an EU country.')
       : reportText('r.eu-books-not-eu', 'The books’ country (Settings → Taxes) is not an EU country, so there is no EC Sales List or Intrastat to make.')}</p>}
     {report?.status === 'ok' && <>
-      {report.rows.length > 0 && <button type="button" data-print-hide className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-semibold"
-        onClick={() => downloadCsv(`intrastat-${month}`, INTRASTAT_CSV_HEADERS, intrastatCsvRows(report))}>{reportText('r.export-csv', 'Export CSV')}</button>}
+      {report.rows.length > 0 && <button type="button" data-print-hide disabled={report.missingExchangeRate.length > 0}
+        className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+        onClick={() => { if (report.missingExchangeRate.length > 0) return; downloadCsv(`intrastat-${month}`, INTRASTAT_CSV_HEADERS, intrastatCsvRows(report)); }}>{reportText('r.export-csv', 'Export CSV')}</button>}
+      {report.missingExchangeRate.length > 0 && <p role="alert" className="text-sm text-amber-600">{reportText('r.eu-export-disabled-missing-rate', 'CSV export is disabled until every foreign-currency document listed below has an exchange rate.')}</p>}
       <ReportTableScroll><RowTable
         rowClassName="border-t border-[var(--line)] align-top"
         caption={fill(reportText('r.intrastat-caption', 'Intrastat, {start} to {end}'), { start: report.startDate, end: report.endDate })}
@@ -99,6 +101,18 @@ export default function IntrastatReportView() {
           { header: reportText('r.item', 'Item'), cell: row => <bdi>{row.itemName}</bdi> },
           { header: reportText('r.problem', 'Problem'), cell: row => problemName(row.problem) },
           { header: reportText('r.value', 'Value'), align: 'right', cell: row => money(row.valueCents) },
+        ]}
+      /></ReportTableScroll>}
+      {report.missingExchangeRate.length > 0 && <ReportTableScroll><RowTable
+        rowClassName="border-t border-[var(--line)] align-top"
+        caption={reportText('r.eu-missing-rate', 'Left off the list: foreign-currency documents with no exchange rate')}
+        rows={report.missingExchangeRate}
+        rowKey={row => `${row.documentType}|${row.documentId}`}
+        tableClassName="w-full text-sm"
+        columns={[
+          { header: reportText('r.document', 'Document'), cell: row => <bdi>{row.documentNumber}</bdi> },
+          { header: reportText('r.currency-2', 'Currency'), cell: row => row.currency },
+          { header: reportText('r.value', 'Value'), align: 'right', cell: row => formatCurrency(row.amountCents, row.currency) },
         ]}
       /></ReportTableScroll>}
     </>}

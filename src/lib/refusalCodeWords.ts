@@ -100,7 +100,14 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
     he: { title: 'הפעולה עדיין מתבצעת או שנקטעה', remedy: 'יש להתחיל פעולה חדשה; הפעולה הנוכחית לא dapat להתאמה מחדש.' } },
   TURN_UNCERTAIN: {
     en: { title: 'The answer could not be confirmed', remedy: 'Start a new turn to get a fresh answer.' },
-    he: { title: 'לא ניתן לאשר שהתשובה נשמרה', remedy: 'יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.' } },
+    he: { title: 'לא ניתן לאשר שהתשובה נשמרה', remedy: 'יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.' },
+    byScope: {
+      sandbox: {
+        en: { title: 'The turn could not be confirmed', remedy: 'The turn may have drafted changes. Review the draft before starting another turn.' },
+        he: { title: 'לא ניתן לאשר שהפעולה הושלמה', remedy: 'ייתכן שהפעולה יצרה טיוטות לשינויים. בדקו את הטיוטה לפני שתתחילו פעולה נוספת.' },
+      },
+    },
+  },
   TURN_EXPIRED: {
     en: { title: 'The saved answer has expired', remedy: 'Start a new turn to get a fresh answer.' },
     he: { title: 'פג תוקף התשובה השמורה', remedy: 'יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.' } },

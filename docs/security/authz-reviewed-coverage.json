@@ -13519,7 +13519,7 @@
         "src/tests/security-sec6-money-integrity.test.ts",
         "src/tests/qt1-journal-create-marker.test.ts"
       ],
-      "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one. SEC-6 (FIN-01): an UNBALANCED entry is refused with 400 INVALID_INPUT \u2014 the SEC-2b/SEC-6 masked-500 finding was closed at its root in SEC-0c: PostingInputError carries status 400 and its reason as the code, so every journal door answers the documented contract (the bulk door keeps its own mapping). QT1 (#1337, #1340): journal.create is one of the API quota's gated paths; the entry it saves now carries the server's metadata.entryClass='manual' marker (never the client's) and a document posting is still refused there. Roles, scope, risk and capacity are unchanged.",
+      "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one. SEC-6 (FIN-01): an UNBALANCED entry is refused with 400 INVALID_INPUT — the SEC-2b/SEC-6 masked-500 finding was closed at its root in SEC-0c: PostingInputError carries status 400 and its reason as the code, so every journal door answers the documented contract (the bulk door keeps its own mapping). QT1 (#1337, #1340): journal.create is one of the API quota's gated paths; the entry it saves now carries the server's metadata.entryClass='manual' marker (never the client's) and a document posting is still refused there. Roles, scope, risk and capacity are unchanged.",
       "reviewedAtRevision": "a3f235bbc9ae2a85a199178bd2a1fb81628b6db3",
       "reviewedFingerprint": "220aed111e679949d340f8f3cada2acc355331c418795d0198c6ec760523f6c0",
       "reviewedPolicy": "command-workspace"
@@ -14038,7 +14038,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.balancesrebuild#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14067,7 +14067,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.close#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14096,7 +14096,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.closesteps#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14126,7 +14126,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.depreciation#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14157,7 +14157,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluation#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14187,7 +14187,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluationundo#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14217,7 +14217,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.relock#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14246,7 +14246,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.reopen#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14275,7 +14275,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.signoff#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14306,7 +14306,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.unlock#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14335,7 +14335,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.yearclose#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16680,7 +16680,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:account.merge#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16711,7 +16711,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:account.mergepreview#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16742,7 +16742,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:contact.delete#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16774,7 +16774,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:contact.merge#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16805,7 +16805,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:estimate.signlink#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16837,7 +16837,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:journaltemplate.remove#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16869,7 +16869,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:journaltemplate.save#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16902,7 +16902,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:portal.linkcreate#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16934,7 +16934,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:portal.linkrevoke#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16966,7 +16966,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:reportschedule.preview#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16997,7 +16997,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:reportschedule.send#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17028,7 +17028,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:security.twoperson#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17058,7 +17058,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:security.twostep#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17088,7 +17088,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:workspace.branding#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17120,7 +17120,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:workspace.brandingprofiles#1",
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17390,7 +17390,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettingsPanel.ts:workspace.settings#1",
-      "fingerprint": "4bf2b8c3423a6322c7620cbbbc5350700c3890fa9ae3addca8b57f6185191320",
+      "fingerprint": "c2cd62ac454124d4fdbf5a94d7987b2979917a92edbf0793ccc43914c9f5a59b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17414,7 +17414,7 @@
         "src/tests/c86-send-day-db-shape.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "48bd936cbd6487136323ce7f73a9d69f1c4ac423",
       "reviewedFingerprint": "4bf2b8c3423a6322c7620cbbbc5350700c3890fa9ae3addca8b57f6185191320",
       "reviewedPolicy": "command-workspace"
     },
@@ -20812,7 +20812,7 @@
     },
     {
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.patch \"/api/v1/keys/:keyId\"#1",
-      "fingerprint": "7aff8cb38cdeb22c5251841da983469681582d6bffa7af756dc6caa62b3f16cf",
+      "fingerprint": "f5ea0f546f555a14e08dbf488ea14723c4f0d85ffb0bbaaadda28cb0780fc01f",
       "policy": "route-unreviewed",
       "details": {
         "method": "PATCH",
@@ -20831,7 +20831,7 @@
         "src/tests/aud09-app-routes.test.ts"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "48bd936cbd6487136323ce7f73a9d69f1c4ac423",
       "reviewedFingerprint": "7aff8cb38cdeb22c5251841da983469681582d6bffa7af756dc6caa62b3f16cf",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -21671,7 +21671,8 @@
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "679f6424049398070fd6f43c09d5becd46a0a5c2868f123b4c33de15f558ce8e", "reviewedPolicy": "route-unreviewed"
+      "reviewedFingerprint": "679f6424049398070fd6f43c09d5becd46a0a5c2868f123b4c33de15f558ce8e",
+      "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/verify-session\"#1",
@@ -23212,7 +23213,7 @@
     },
     {
       "id": "express-route:src/server/routes/labelingRoutes.ts:app.post \"/api/v1/forensics/anomaly-scan\"#1",
-      "fingerprint": "9acc7480e7a494c7fa3b8856ba3ad3738b72fb20e9e8d3d57532fecc70953a40",
+      "fingerprint": "19dc26723d5c12399469bc31e8584f6ab4b359b6d8ec861509fda8077455184c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -23231,7 +23232,7 @@
         "src/tests/security-sec13-forbidden-status.test.ts"
       ],
       "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution. SEC-13 follow-up: cross-workspace, nonexistent-workspace, and low-role refusals return 403 and unexpected faults return sanitized 500.",
-      "reviewedAtRevision": "362b8c82e628a8ce1842257e8998cb9d75d4d2aa"
+      "reviewedAtRevision": "635ebabc434cd53fb33f1d5f894fa4c70cc39b6f"
     },
     {
       "id": "express-route:src/server/routes/labelingRoutes.ts:app.post \"/api/v1/label-transactions\"#1",
@@ -25022,7 +25023,7 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/inventory-details\"#1",
-      "fingerprint": "f28ca5487fc3150d9a1327d58194c8a24f1debb4a8870d3cbe3b794aa8d4febe",
+      "fingerprint": "4c5208769dbcc3e17c4843d2e806059dc7d76efa2f961a9035316b13eb03f91a",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -25070,7 +25071,7 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/stock-aging\"#1",
-      "fingerprint": "79765e083a5ae5f0526bd5eb53815df00168fddc663a906a7ab2a57ece32c55f",
+      "fingerprint": "b4235a0585a9def92f68c4f4cecc1dc26bcd9cdf1f23e31108da72ec110d1182",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -29591,20 +29592,19 @@
     },
     {
       "id": "outbound-call-candidate:src/server/services/aiGateway.ts:inner.generateContent#2",
-      "fingerprint": "dc04477686c6dc7a35581b1551e0ec36b6f1389c3ec8ae558c8b23c55d20819f",
+      "fingerprint": "068102ec2fe0b1bc780a5588ea2c641ee18485379d45b5e7c333c1998077dd2b",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ ...req, config: { ...config, abortSignal: signal } }",
+        "targetExpression": "req",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "tests": [
-        "src/tests/f27-retry-backoff.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): the official Google GenAI SDK call remains behind the fixed provider client using server-managed configuration, outside transaction command stages; F-27 verifies retry deadlines abort in-flight provider requests and never retry writes.",
-      "reviewedAtRevision": "362b8c82e628a8ce1842257e8998cb9d75d4d2aa",
-      "reviewedFingerprint": "dc04477686c6dc7a35581b1551e0ec36b6f1389c3ec8ae558c8b23c55d20819f",
+      "assertions": "SEC-13(l): official vendor SDK call (inner.generateContent in src/server/services/aiGateway.ts) communicates exclusively with fixed provider API endpoints (Stripe, Plaid, or Google Gemini) outside transaction command stages using server-managed credentials; pinned in security-sec13l.",
+      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedFingerprint": "068102ec2fe0b1bc780a5588ea2c641ee18485379d45b5e7c333c1998077dd2b",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

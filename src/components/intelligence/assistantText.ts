@@ -198,6 +198,7 @@ const hebrew = {
   'The assistant model is not configured. Questions the books answer directly still work.': 'מודל העוזר אינו מוגדר. שאלות שהספרים עונים עליהן ישירות עדיין עובדות.',
   'This workspace has used its assistant allowance for this month. Questions the books answer directly (balances, totals, an invoice by number) still work. To ask the assistant more this month, upgrade the plan in Settings → Billing & Plan; the allowance resets on the 1st.': 'סביבת העבודה ניצלה החודש את מכסת העוזר הכלולה בתוכנית. שאלות שהספרים עונים עליהן ישירות (יתרות, סכומים, חשבונית לפי מספר) עדיין עובדות. כדי לשאול את העוזר עוד החודש, שדרגו את התוכנית בהגדרות ← חיוב ותוכנית; המכסה מתחדשת ב-1 לחודש.',
   'The answer could not be confirmed. Start a new turn to get a fresh answer.': 'לא ניתן לאשר שהתשובה נשמרה. יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.',
+  'The turn may have drafted changes. Review the draft before starting another turn.': 'ייתכן שהפעולה יצרה טיוטות לשינויים. בדקו את הטיוטה לפני שתתחילו פעולה נוספת.',
   'This turn is in progress or was interrupted. Start a new turn.': 'הפעולה עדיין מתבצעת או שנקטעה. יש להתחיל פעולה חדשה.',
   'This answer has expired. Start a new turn to get a fresh answer.': 'פג תוקף התשובה. יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.',
   'This turn ID was already used for a different request or draft.': 'מזהה הפעולה כבר שימש לבקשה או לטיוטה אחרת. יש לבדוק את הטיוטה לפני שממשיכים.',
@@ -254,11 +255,30 @@ const OWN_WORDS_IN_ENGLISH = new Set(['SANDBOX_NOT_FOUND']);
  * (they carry details such as the month); anything else as the error says it, or `fallback`.
  */
 export function assistantErrorText(err: unknown, t: AssistantText, language: UiLanguage, fallback: AssistantString): string {
-  const code = err instanceof ServerCommandError ? (err.body as { code?: unknown } | undefined)?.code : undefined;
+  const body = err instanceof ServerCommandError
+    ? err.body as { code?: unknown; scope?: unknown; message?: unknown; error?: unknown } | undefined
+    : undefined;
+  const code = body?.code;
+  if (code === 'TURN_UNCERTAIN') {
+    const scope = body?.scope === 'sandbox' || body?.scope === 'live'
+      ? body.scope
+      : typeof body?.message === 'string' && /drafted changes|review the draft/i.test(body.message)
+        ? 'sandbox'
+        : undefined;
+    if (scope === 'sandbox') {
+      const fallbackSandbox = 'The turn may have drafted changes. Review the draft before starting another turn.';
+      if (language === 'he') return t(fallbackSandbox);
+      return typeof body?.message === 'string' && body.message ? body.message : t(fallbackSandbox);
+    }
+    if (scope === 'live') {
+      const fallbackLive = 'The answer could not be confirmed. Start a new turn to get a fresh answer.';
+      if (language === 'he') return t(fallbackLive);
+      return typeof body?.message === 'string' && body.message ? body.message : t(fallbackLive);
+    }
+  }
   const known = typeof code === 'string' ? REFUSALS[code] : undefined;
   if (known && (language === 'he' || OWN_WORDS_IN_ENGLISH.has(String(code)))) return t(known);
   if (err instanceof ServerCommandError) {
-    const body = err.body as { message?: unknown; error?: unknown } | undefined;
     const said = typeof body?.message === 'string' ? body.message : typeof body?.error === 'string' ? body.error : '';
     return said || err.message || t(fallback);
   }

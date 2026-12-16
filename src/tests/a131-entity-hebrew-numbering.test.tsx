@@ -274,3 +274,43 @@ test('A-131: sample company guest numbering supports Hebrew and entity series vi
   assert.equal(allocated, 'חש/ראשי-0010');
   assert.match(defaultAllocated, /^SAMPLE-INVOICE-\d{4}$/);
 });
+
+test('OPEN-135: scoped numbering prefixes stay distinct and new series start above existing documents', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { members: [owner.uid] });
+  // Punctuation-only entityId never collapses onto the unscoped INV-2026- prefix
+  const unscoped = defaultPrefix('invoice', '2026-12-04');
+  const punct = defaultPrefix('invoice', '2026-12-04', { entityId: '!!!' });
+  const enOnly = defaultPrefix('invoice', '2026-12-04', { language: 'en' });
+  const north = defaultPrefix('invoice', '2026-12-04', { entityId: 'warehouse-north' });
+  const south = defaultPrefix('invoice', '2026-12-04', { entityId: 'warehouse-south' });
+  assert.equal(new Set([unscoped, punct, enOnly, north, south]).size, 5, 'all five prefixes must be distinct');
+  for (const p of [unscoped, punct, enOnly, north, south]) {
+    assert.ok(p.length <= 20, `${p} exceeds 20 chars`);
+    assert.ok(p.endsWith('-2026-'), `${p} should preserve year`);
+  }
+
+  // Pre-existing invoice with north's prefix: allocating north for the first time must skip past 0007
+  db.seed(`invoices/${workspaceId}_old7`, { workspaceId, number: `${north}0007` });
+  const firstNorth = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'warehouse-north' });
+  const firstSouth = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'warehouse-south' });
+  const firstUnscoped = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04');
+  const firstEnOnly = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { language: 'en' });
+  const firstEntityEn = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'EN' });
+  const secondEnOnly = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { language: 'en' });
+  const secondEntityEn = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'EN' });
+  assert.equal(firstNorth, `${north}0008`);
+  assert.equal(firstSouth, `${south}0001`);
+  assert.equal(firstUnscoped, 'INV-2026-0001');
+  assert.equal(firstEnOnly, 'EN-INV-2026-0001');
+  assert.equal(firstEntityEn, 'INV-EN-2026-0001');
+  assert.equal(secondEnOnly, 'EN-INV-2026-0002');
+  assert.equal(secondEntityEn, 'INV-EN-2026-0002');
+  assert.equal(new Set([firstNorth, firstSouth, firstUnscoped, firstEnOnly, firstEntityEn, secondEnOnly, secondEntityEn]).size, 7);
+
+  // Scopes that resolve to the same prefix still coordinate on every allocation without issuing duplicates.
+  const shared1 = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'FOO' });
+  const shared2 = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'FOO', language: 'en' });
+  const shared3 = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'FOO' });
+  assert.deepEqual([shared1, shared2, shared3], ['INV-FOO-2026-0001', 'INV-FOO-2026-0002', 'INV-FOO-2026-0003']);
+});

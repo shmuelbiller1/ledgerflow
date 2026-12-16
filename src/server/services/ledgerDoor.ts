@@ -82,7 +82,7 @@ interface Updatable { update(ref: unknown, data: Record<string, unknown>): unkno
  */
 export function ledgerRewrite(t: Updatable, ref: unknown, entry: Record<string, unknown>): void {
   checkLedgerEntry(entry);
-  t.update(ref, entry);
+  t.update(ref, canonicalEntryDimensions(entry));
 }
 
 /** Marks an existing entry (void, reversed by…) inside `t`; refuses any change to its amounts or lines. */

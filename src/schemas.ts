@@ -233,6 +233,9 @@ export const BankLineUpdateSchema = /* @__PURE__ */ (() => z.object({
   notes: optionalReason,
   isReviewed: optionalFlag,
   confidence: z.number().min(0).max(1).optional(),
+  // MA12: trust flags stamped when the line's suggestion is accepted — read by the practice no-touch rate
+  acceptedUnchanged: optionalFlag,
+  humanEdited: optionalFlag,
 }).strict())();
 
 /** A bank statement line sent with an import (POST /api/v1/transactions/bulk); the server adds workspace and user. */
