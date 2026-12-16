@@ -39,5 +39,6 @@ export async function notifyApproval(db: Firestore, input: { workspaceId: string
     eventKey: `approval:${input.invoiceId}:${event}:${when || ''}`,
     recordId: input.invoiceId,
     actorUid: input.actorUid,
+    propagateErrors: true,
   });
 }

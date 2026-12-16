@@ -12,6 +12,7 @@ import crypto from 'node:crypto';
 import { Firestore } from '../server/db/pgFirestore';
 import { commitLedgerBulk } from '../server/services/ledgerBulkCommit';
 import { postDocument } from '../server/services/documentPostService';
+import { applyCredit } from '../server/services/creditService';
 import { getDb } from '../server/db/firestore';
 import { isPostable } from '../lib/txFilters';
 import type { Transaction } from '../types';
@@ -71,8 +72,14 @@ describe('audit F1/F2: credit postings', { skip: !url }, () => {
       await postDocument(db, { uid: 'owner' } as never, credit(ws, id, 'open'));
       await update({ amountCents: 12000 });
       assert.equal((await stored())?.remainingCents, 12000, 'nothing applied, so the remaining balance follows the total');
-      await assert.rejects(update({ remainingCents: 15000 }), /above its unapplied amount/);
-      await update({ remainingCents: 4000 });
+      await assert.rejects(update({ remainingCents: 15000 }), /through an application or refund recorded in the credit workflow/);
+      const invoiceId = `${ws}_invoice`;
+      await db.collection('invoices').doc(invoiceId).set({
+        workspaceId: ws, customerId: 'customer', date: '2026-11-01', dueDate: '2026-12-01', status: 'sent',
+        currency: 'USD', exchangeRate: 1, amountCents: 12000, amountPaidCents: 0,
+      });
+      await applyCredit(db, { workspaceId: ws, uid: 'owner', kind: 'customer', creditId: id, documentId: invoiceId, amountCents: 8000, date: '2026-11-02' });
+      assert.equal((await stored())?.remainingCents, 4000, 'the credit workflow records the application');
       await assert.rejects(update({ amountCents: 9000 }), /already applied/);
       assert.equal((await stored())?.amountCents, 12000);
     });
@@ -81,7 +88,13 @@ describe('audit F1/F2: credit postings', { skip: !url }, () => {
   test('F1: an applied credit cannot go back to draft', async () => {
     await isolated(async (db, ws) => {
       const id = `${ws}_cn`;
+      const invoiceId = `${ws}_invoice`;
       await postDocument(db, { uid: 'owner' } as never, credit(ws, id, 'open'));
+      await db.collection('invoices').doc(invoiceId).set({
+        workspaceId: ws, customerId: 'customer', date: '2026-11-01', dueDate: '2026-12-01', status: 'sent',
+        currency: 'USD', exchangeRate: 1, amountCents: 10000, amountPaidCents: 0,
+      });
+      await applyCredit(db, { workspaceId: ws, uid: 'owner', kind: 'customer', creditId: id, documentId: invoiceId, amountCents: 6000, date: '2026-11-02' });
       await assert.rejects(postDocument(db, { uid: 'owner' } as never, { ...credit(ws, id, 'draft', { remainingCents: 4000 }), action: 'update' }), /go back to draft/);
       assert.equal(netOn(await entriesOf(db, ws), `${ws}_ar`), -10000);
     });

@@ -88,6 +88,7 @@ export class TransactionQueryEngine {
       userUid,
       currency
     } = options;
+    const hasCurrency = typeof currency === 'string' && currency.trim().length > 0;
     // MU-01: absAmount is the entry's size in base minor units over 100, so a typed amount is read in the
     // books' minor units and put on the same scale (for yen books "5000" is 5000 / 100; for dinars 5,000,000 / 100)
     const typedAmount = (text: string) => amountFilterValueFromMinorUnits(TruthEngine.parseAmountToCents(text, currency));
@@ -156,6 +157,11 @@ export class TransactionQueryEngine {
 
     const rangeMatch = queryText.match(PATTERNS.RANGE);
     if (rangeMatch) queryText = queryText.replace(PATTERNS.RANGE, ' ');
+
+    // Money filters have no meaning until the caller supplies the books' currency. Do not silently
+    // interpret typed bounds or saved-view bounds as USD while the workspace is still loading.
+    const hasSavedAmountBounds = activeView?.filter?.minAmountCents !== undefined || activeView?.filter?.maxAmountCents !== undefined;
+    if (!hasCurrency && (opMatch || textOpMatch || rangeMatch || keyValues.min || keyValues.max || hasSavedAmountBounds)) return [];
 
     const percentileMatch = queryText.match(PATTERNS.PERCENTILE);
     if (percentileMatch) queryText = queryText.replace(PATTERNS.PERCENTILE, ' ');
@@ -366,7 +372,7 @@ export class TransactionQueryEngine {
         // review on #1070: a view's bounds are in the books' currency, so they meet the entry's size in the books'
         // currency (totalAmountCents is in the entry's own currency)
         if (vFilter.minAmountCents !== undefined || vFilter.maxAmountCents !== undefined) {
-          const size = baseAbsoluteTotal(t as Transaction);
+          const size = baseAbsoluteTotal(t as Transaction, currency);
           if (vFilter.minAmountCents !== undefined && size < vFilter.minAmountCents) return false;
           if (vFilter.maxAmountCents !== undefined && size > vFilter.maxAmountCents) return false;
         }

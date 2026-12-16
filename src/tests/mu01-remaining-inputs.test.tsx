@@ -83,7 +83,7 @@ describe('MU-01: typed money in the currency\'s minor units', () => {
     assert.deepEqual(ids('> 5000', 'JPY'), ['large']);
     assert.deepEqual(ids('between 3000 and 5000', 'JPY'), ['small']);
     assert.deepEqual(ids('min:5000', 'JPY'), ['large']);
-    assert.deepEqual(ids('> 50'), ['large'], 'no currency: cents, as before');
+    assert.deepEqual(ids('> 50', 'USD'), ['large'], 'USD is explicit for this legacy cents example');
   });
 });
 

@@ -18,10 +18,12 @@ export interface RetryOptions {
   /** Which failures are worth another try (default: `isTransientError`). */
   retryable?: (error: unknown) => boolean;
   /**
-   * Time budget for the whole call, first try included: no retry starts when its wait would end past it, so a
-   * caller's own deadline (a request, a 60-second function) is never overrun by retries.
+   * Hard time budget for the whole operation, first try included. Every active attempt is aborted when it reaches
+   * the remaining budget, and no retry starts when its wait would end past the deadline.
    */
   budgetMs?: number;
+  /** Hard per-attempt deadline. A shorter remaining overall budget takes precedence. */
+  attemptTimeoutMs?: number;
   /** Called before each wait, for logs and traces. */
   onRetry?: (error: unknown, attempt: number, delayMs: number) => void;
   /** Tests replace the clock and the dice. */
@@ -73,7 +75,7 @@ export function backoffDelay(attempt: number, baseDelayMs: number, maxDelayMs: n
  * Runs `work` up to `attempts` times, waiting longer after each transient failure; the last error is thrown as it
  * was. A non-transient failure is thrown at once.
  */
-export async function retryWithBackoff<T>(work: (attempt: number) => Promise<T>, options: RetryOptions = {}): Promise<T> {
+export async function retryWithBackoff<T>(work: (attempt: number, signal?: AbortSignal) => Promise<T>, options: RetryOptions = {}): Promise<T> {
   const attempts = Math.max(1, Math.floor(options.attempts ?? 3));
   const baseDelayMs = Math.max(0, options.baseDelayMs ?? 250);
   const maxDelayMs = Math.max(baseDelayMs, options.maxDelayMs ?? 2_000);
@@ -82,14 +84,32 @@ export async function retryWithBackoff<T>(work: (attempt: number) => Promise<T>,
   const now = options.now ?? Date.now;
   const started = now();
   for (let attempt = 1; ; attempt++) {
+    const elapsed = now() - started;
+    const remainingBudget = options.budgetMs === undefined ? Infinity : Math.max(0, options.budgetMs - elapsed);
+    const timeoutMs = Math.min(options.attemptTimeoutMs ?? Infinity, remainingBudget);
+    if (timeoutMs <= 0) throw Object.assign(new Error('Retry time budget exhausted before attempt'), { name: 'TimeoutError' });
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      return await work(attempt);
+      const call = Promise.resolve().then(() => work(attempt, controller.signal));
+      if (Number.isFinite(timeoutMs)) {
+        const deadline = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            controller.abort();
+            reject(Object.assign(new Error(`Attempt timed out after ${timeoutMs} ms`), { name: 'TimeoutError', code: 'ETIMEDOUT' }));
+          }, timeoutMs);
+        });
+        return await Promise.race([call, deadline]);
+      }
+      return await call;
     } catch (error) {
       if (attempt >= attempts || !retryable(error)) throw error;
       const delayMs = backoffDelay(attempt, baseDelayMs, maxDelayMs, options.random);
       if (options.budgetMs !== undefined && now() - started + delayMs >= options.budgetMs) throw error;
       options.onRetry?.(error, attempt, delayMs);
       await sleep(delayMs);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
     }
   }
 }

@@ -51,6 +51,25 @@ describe('F-27: the retry helper', () => {
     assert.equal(calls, 1);
   });
 
+  test('each hung attempt is aborted and bounded by the remaining overall budget', async () => {
+    let calls = 0;
+    const started = Date.now();
+    await assert.rejects(retryWithBackoff((_attempt, signal) => new Promise((_resolve, reject) => {
+      calls++;
+      signal?.addEventListener('abort', () => reject(Object.assign(new Error('provider aborted'), { name: 'AbortError' })), { once: true });
+    }), { attempts: 3, budgetMs: 80, baseDelayMs: 0, maxDelayMs: 0 }));
+    assert.equal(calls, 1, 'the first attempt consumes the bounded budget and no retry begins');
+    assert.ok(Date.now() - started < 500, 'a promise that never settles cannot hang the request');
+  });
+
+  test('an attempt that ignores its abort signal still rejects at the configured deadline', async () => {
+    const started = Date.now();
+    await assert.rejects(retryWithBackoff(() => new Promise<never>(() => {}), {
+      attempts: 1, budgetMs: 60, baseDelayMs: 0, maxDelayMs: 0,
+    }), /timed out/i);
+    assert.ok(Date.now() - started < 500, 'an uncooperative promise cannot exceed the retry budget');
+  });
+
   test('no retry starts past the time budget', async () => {
     let clock = 0;
     let calls = 0;
@@ -134,6 +153,22 @@ describe('F-27: AI model calls', () => {
     const reply = await ai.models.generateContent({ model: 'gemini-2.5-flash', contents: 'hi' }) as { text: string };
     assert.equal(reply.text, 'ok');
     assert.deepEqual(traces.map(t => [t.ok, t.inputTokens, t.outputTokens]), [[false, 0, 0], [true, 10, 5]]);
+  });
+
+  test('the AI provider receives an abort signal for a hung attempt', async () => {
+    let calls = 0;
+    let aborted = false;
+    const client = { models: { async generateContent(request: unknown) {
+      calls++;
+      const config = (request as { config?: { abortSignal?: AbortSignal } }).config;
+      return new Promise((_resolve, reject) => config?.abortSignal?.addEventListener('abort', () => {
+        aborted = true;
+        reject(Object.assign(new Error('provider request aborted'), { name: 'AbortError' }));
+      }, { once: true }));
+    } } };
+    await assert.rejects(withModelRetry(client, { budgetMs: 30, baseDelayMs: 0, maxDelayMs: 0 })!.models.generateContent({ model: 'test' }));
+    assert.equal(calls, 1);
+    assert.equal(aborted, true);
   });
 
   test('a refused request (400) is not repeated', async () => {

@@ -51,10 +51,77 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
     for (const table of [
       'integrationInboxEvents', 'outboxEvents', 'webhookDeliveries', 'webhookSubscriptions',
       'externalEntityLinks', 'syncExceptions', 'integrationSyncRuns', 'integrationConnections',
-      'customers', 'transactions', 'payments', 'chartAccounts', 'idempotencyKeys', 'auditLogs', 'workspaces',
+      'customers', 'invoices', 'transactions', 'payments', 'chartAccounts', 'idempotencyKeys', 'auditLogs', 'workspaces',
     ]) {
       await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => {});
     }
+  });
+
+  test('PostgreSQL journal approval outbox retries a transient notification write failure', async () => {
+    const evtId = id('evt_journal_approval_retry');
+    const invoiceId = id('invoice_approval_retry');
+    const occurredAt = new Date().toISOString();
+    const envelope = {
+      id: evtId, type: 'journal.posted' as const, version: 1 as const, workspaceId: ws, actorUid: id('bookkeeper'),
+      commandName: 'journal.bulk', entityType: 'journal', entityId: id('journal_retry'), occurredAt,
+      payload: {
+        action: 'bulk',
+        approvalNotice: {
+          invoiceId, event: 'requested',
+          invoiceSnapshot: {
+            id: invoiceId, workspaceId: ws, number: 'INV-RETRY', amountCents: 12_000, currency: 'USD',
+            approval: { state: 'awaiting', requestedAt: occurredAt },
+          },
+        },
+      },
+    };
+    await db.runTransaction(async tx => { stageDomainEventsInTx(db as never, tx as never, [envelope]); });
+
+    let failOnce = true;
+    const failingDb = new Proxy(db, {
+      get(target, property) {
+        if (property === 'collection') return (name: string) => {
+          const collection = target.collection(name);
+          if (name !== 'notifications') return collection;
+          return new Proxy(collection, {
+            get(col, member) {
+              if (member !== 'doc') {
+                const value = Reflect.get(col, member, col);
+                return typeof value === 'function' ? value.bind(col) : value;
+              }
+              return (recordId: string) => {
+                const ref = collection.doc(recordId);
+                return new Proxy(ref, {
+                  get(record, operation) {
+                    if (operation === 'create') return async (data: Record<string, unknown>) => {
+                      if (failOnce) { failOnce = false; throw new Error('transient notification insert failure'); }
+                      return ref.create(data);
+                    };
+                    const value = Reflect.get(record, operation, record);
+                    return typeof value === 'function' ? value.bind(record) : value;
+                  },
+                });
+              };
+            },
+          });
+        };
+        const value = Reflect.get(target, property, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+
+    const first = await sweepPendingOutboxEvents(failingDb as never, { workspaceId: ws, limit: 10 });
+    assert.equal(first.retried, 1);
+    const retry = (await db.collection('outboxEvents').doc(evtId).get()).data()!;
+    assert.equal(retry.status, 'retry');
+    assert.match(String(retry.lastError), /transient notification insert failure/);
+
+    const second = await sweepPendingOutboxEvents(db as never, {
+      workspaceId: ws, limit: 10, now: () => new Date(new Date(retry.nextAttemptAt).getTime() + 1),
+    });
+    assert.equal(second.delivered, 1);
+    assert.equal((await db.collection('notifications').where('workspaceId', '==', ws).where('eventKey', '==', `approval:${invoiceId}:requested:${occurredAt}`).get()).size, 1);
+    assert.equal((await db.collection('outboxEvents').doc(evtId).get()).data()?.status, 'delivered');
   });
 
   test('PostgreSQL row-level CAS claims an outbox event once across 5 concurrent workers and fences stale leaseTokens', async () => {

@@ -55,6 +55,14 @@ describe('The cheque', () => {
     assert.equal(layoutCheque({ ...payment, currency: 'EUR' }, {}).unit, 'EUR');
   });
 
+  test('a legacy cheque inherits its books currency and refuses when neither payment nor books identify it', () => {
+    const legacy = { ...payment, currency: undefined };
+    const yen = layoutCheque(legacy, { name: 'Acme', currency: 'JPY' });
+    assert.equal(yen.figures, '**123,456');
+    assert.equal(yen.unit, 'JPY');
+    assert.throws(() => layoutCheque(legacy, { name: 'Acme' }), /Set the payment or workspace currency/);
+  });
+
   test('writes the amounts in the payment currency’s own minor units', () => {
     const layout = layoutCheque({ ...payment, currency: 'JPY' }, { name: 'Acme' });
     assert.equal(layout.figures, '**123,456');
