@@ -2,6 +2,7 @@ import { trimmedNonempty, optionalBool, trimmedId200, z } from '../../lib/valida
 
 import { HttpError } from '../auth/requestUser';
 import { guardPlainRecordDelete, guardPlainRecordSave } from './plainRecordGuards';
+import { deleteExternalEntityLinksByDocIdsInTx } from '../integrations/importerLinks';
 import { guardPurchaseOrderApproval } from './purchaseOrderApprovalGuard';
 import {
   PLAIN_RECORD_COLLECTIONS, PLAIN_RECORD_SERVER_KEYS, isPlainRecordCollection, type PlainRecordCollection,
@@ -130,7 +131,7 @@ export const recordSaveCommand: CommandDefinition<typeof recordSaveInput, Record
     const merged: RecordRow = create ? {} : { ...(existing ?? {}) };
     for (const [field, value] of Object.entries(data)) setAt(merged, field, value);
     for (const field of input.unset ?? []) unsetAt(merged, field);
-    guardPlainRecordSave(input.collection, existing, merged);
+    guardPlainRecordSave(input.collection, existing, merged, ctx.workspace);
     if (input.collection === 'purchaseOrders') guardPurchaseOrderApproval(existing, merged, { role: ctx.role, uid: ctx.user.uid, workspace: ctx.workspace, now });
     tx.set(ref, create
       ? { ...merged, id, uid: ctx.user.uid, workspaceId: ctx.workspaceId, createdAt: now, updatedAt: now }
@@ -183,6 +184,8 @@ export const recordDeleteCommand: CommandDefinition<typeof recordDeleteInput, Re
     }
     guardPlainRecordDelete(input.collection, record);
     tx.delete(ref);
+    const externalLinkId = record.externalLinkId;
+    if (typeof externalLinkId === 'string' && externalLinkId) deleteExternalEntityLinksByDocIdsInTx(ctx.db, tx, [externalLinkId]);
     return { collection: input.collection, id: input.id, deleted: true as const };
   },
   async preview(ctx: CommandContext, input: DeleteInput) {

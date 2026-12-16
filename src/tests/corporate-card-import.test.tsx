@@ -69,6 +69,13 @@ describe('A-134 corporate card CSV import + async file guard', () => {
     assert.equal(kwd.charges[0].amountText, '1.250', 'KWD has three minor units');
   });
 
+  test('quoted decimal-comma amount is read as a decimal, not a thousands separator', () => {
+    const csv = ['Date,Merchant,Amount,Currency', '2026-10-12,Hotel,"412,50",USD'].join('\n');
+    const result = parseCorporateCardCsv(csv, { claimCurrency: 'USD' });
+    assert.equal(result.charges[0].amountCents, 41_250, 'USD 412.50 is 41,250 cents');
+    assert.equal(result.charges[0].amountText, '412.50');
+  });
+
   test('refuses foreign-currency rows rather than guessing an exchange rate, and refuses malformed rows all-or-nothing', () => {
     const eurCsv = [
       'Date,Merchant,Amount,Currency',

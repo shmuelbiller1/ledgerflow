@@ -112,7 +112,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
       return {
         ...t,
         // For reconciliation, we care about the amount specifically for the selected account
-        relevantAmountCents: matchLine ? lineAmount(matchLine, t) : 0
+        relevantAmountCents: matchLine ? lineAmount(matchLine, t, reconCurrency) : 0
       };
     });
   }, [selectedAccount, account, statementDate, transactions]);

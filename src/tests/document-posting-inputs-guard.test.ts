@@ -55,5 +55,6 @@ test('the guard uses the shared list (a nested field compares by its own value)'
   assert.deepEqual(changedJournalInputs({ selfAssessedTaxCents: 5 }, existing, same), ['selfAssessedTaxCents']);
   assert.deepEqual(changedJournalInputs({ metadata: { rateUsed: 1.3, cogsPending: true } }, existing, same), [], 'bookkeeping metadata is not a journal input');
   assert.deepEqual(changedJournalInputs({ metadata: { rateUsed: 1.4 } }, existing, same), ['metadata.rateUsed']);
+  assert.deepEqual(changedJournalInputs({ metadata: { customTaxSource: 'new-source' } }, { metadata: { customTaxSource: 'old-source' } }, same), ['metadata.customTaxSource']);
   assert.deepEqual(changedJournalInputs({ dueDate: '2026-04-01', notes: 'x' }, existing, same), []);
 });

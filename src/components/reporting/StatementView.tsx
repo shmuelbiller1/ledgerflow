@@ -103,8 +103,8 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const scoped = useMemo(
     // a credit note carries no labels of its own: it belongs to the invoice or bill it credits
-    () => scopeStatementDocuments(contactDocuments, activeEntity, entityDimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency }),
-    [contactDocuments, activeEntity, entityDimensionId, homeCurrency],
+    () => scopeStatementDocuments(contactDocuments, activeEntity, entityDimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency, startDate: scopeStart || undefined, endDate: scopeEnd || undefined, direction: type === 'customer' ? 'received' : 'made' }),
+    [contactDocuments, activeEntity, entityDimensionId, homeCurrency, scopeStart, scopeEnd, type],
   );
 
   // C-78: the PDF, its preview and the e-mail carry the period and the entity on screen, so they show its figures

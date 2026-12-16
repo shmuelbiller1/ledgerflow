@@ -198,6 +198,12 @@ export default function BillingSettings() {
           </div>
         </div>
 
+        {billingStatus && <p role="note" className="mb-6 text-sm text-[var(--muted)]">
+          {billingStatus.hasSubscription
+            ? 'Stripe billing is separate from workspace access. An access grant does not cancel a subscription or stop its charges; use Manage Portal to review invoices and amounts, including tax.'
+            : 'No Stripe subscription is recorded for this workspace. An access grant changes access and does not itself create a Stripe charge.'}
+        </p>}
+
         {isVerifying ? (
           <div className="p-12 text-center text-[var(--muted)] font-medium animate-pulse">
             Verifying secure checkout payment session...

@@ -33,6 +33,24 @@ function homeDebits(tx: Transaction): number {
   }, 0);
 }
 
+
+function stableValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stableValue);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.keys(value as Record<string, unknown>).sort().map(key => [key, stableValue((value as Record<string, unknown>)[key])]));
+}
+
+function linesDifferOnlyByDimensions(before: unknown, after: unknown): boolean {
+  if (!Array.isArray(before) || !Array.isArray(after) || before.length !== after.length) return false;
+  return before.every((raw, i) => {
+    if (!raw || typeof raw !== 'object' || !after[i] || typeof after[i] !== 'object') return false;
+    const left = { ...(raw as Record<string, unknown>) };
+    const right = { ...(after[i] as Record<string, unknown>) };
+    delete left.dimensions; delete right.dimensions;
+    return JSON.stringify(stableValue(left)) === JSON.stringify(stableValue(right));
+  });
+}
+
 /** The most entries one batch may change. */
 export const RULE_MAX = 2000;
 
@@ -150,7 +168,8 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       const expectedUpdatedAt = updates[index].expectedUpdatedAt || updateData.expectedUpdatedAt;
       const settledFlag = entry?.isCleared === true || entry?.reconciled === true || entry?.isReconciled === true;
       const unsettles = ['isCleared', 'reconciled', 'isReconciled', 'reconciledAt'].some(key => key in updateData && updateData[key] !== entry?.[key]);
-      const touchesAmounts = updateData.lines !== undefined || updateData.status !== undefined || unsettles;
+      const labelsOnly = updateData.lines !== undefined && linesDifferOnlyByDimensions(entry?.lines, updateData.lines);
+      const touchesAmounts = (updateData.lines !== undefined && !labelsOnly) || updateData.status !== undefined || unsettles;
       // a locked or settled entry is one of the handler's 400s, message included — not a 403
       if (!actor.admin && ((entry?.status === 'certified' || entry?.status === 'void') || (settledFlag && touchesAmounts))) {
         throw Object.assign(new Error(`Forbidden: Transaction ${id} status is locked, cleared, or reconciled.`), { status: 400 });
@@ -160,7 +179,7 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
         throw new BatchVersionConflict(id, { ...(entry || {}), id: doc.id });
       }
       const metadata = (entry?.metadata || {}) as Record<string, unknown>;
-      if ((updateData.lines !== undefined || updateData.status !== undefined)
+      if (((updateData.lines !== undefined && !labelsOnly) || updateData.status !== undefined)
         && (metadata.invoiceId || metadata.billId || metadata.paymentId || metadata.creditNoteId || metadata.vendorCreditId)) {
         throw Object.assign(new Error(`Entry ${id} belongs to a source document; update or void the document instead.`), { status: 400 });
       }

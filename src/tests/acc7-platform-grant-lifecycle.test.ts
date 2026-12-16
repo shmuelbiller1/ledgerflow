@@ -32,6 +32,7 @@ import {
   workspaceBillingBypassed,
 } from '../server/services/platformGrantService';
 import {
+  aiSpendBypassed,
   platformGrantActive,
   resolveEffectiveEntitlement,
   type PlatformGrantRecord,
@@ -64,6 +65,12 @@ function grantRow(uid: string, over: Partial<PlatformGrantRecord> = {}): Platfor
 describe('ACC-7 resolver rules (pure)', () => {
   const now = new Date('2026-12-11T12:00:00.000Z');
   const uid = 'owner-1';
+
+  it('tester grants keep hard AI spend limits even when workspace billing is bypassed', () => {
+    assert.equal(aiSpendBypassed(true, true), false, 'tester access is not unlimited external AI spend');
+    assert.equal(aiSpendBypassed(true, false), true, 'ordinary complimentary access keeps its current bypass');
+    assert.equal(aiSpendBypassed(false, false), false, 'a paid or free non-bypassed workspace remains governed by AI limits');
+  });
 
   it('reports the tester label and strongest plan from ALL covering grants, and never Stripe with the grant plan', () => {
     const tester = grantRow(uid, { id: 'grant_tester', kind: 'tester', level: undefined, grantedAt: '2026-12-01T00:00:00.000Z' });
@@ -463,6 +470,24 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
     const usage = await assistantUsage(db, wsId);
     assert.ok(usage?.limits, 'a non-bypassed workspace reports its limits');
     assert.equal(usage!.limits!.modelTurns, 50, 'the Free allowance applies until the sweep releases the mirror');
+  });
+
+  it('A5 tester access does not remove assistant spend and turn ceilings', async () => {
+    const uid = `tester_ai_${tag}`;
+    const wsId = `ws_acc7_tester_ai_${tag}`;
+    grantUids.push(uid);
+    wsIds.push(wsId);
+    await db.collection('workspaces').doc(wsId).set({
+      currency: 'USD', uid, name: 'Acc7 Tester AI', plan: 'free', members: [uid], createdAt: new Date().toISOString(),
+    });
+    const { grant } = await createPlatformGrant(db, actor, {
+      uid, email: `tester-ai.${tag}@example.test`, kind: 'tester', reason: 'synthetic tester spend cap regression',
+    });
+    const ws = (await db.collection('workspaces').doc(wsId).get()).data()!;
+    const usage = await assistantUsage(db, wsId, ws);
+    assert.ok(usage?.limits, 'tester access retains plan-derived model-turn and cost limits');
+    assert.equal(usage?.credits?.unlimited, false, 'tester grant does not make AI credits unlimited');
+    await revokePlatformGrant(db, actor, grant.id, 'fixture done');
   });
 
   it('P1 multi-grant: revoking the full grant leaves the tester bypass but restores the plan meter', async () => {

@@ -55,7 +55,7 @@ export const ALTMAN_Z_SCORE_ALGO: AlgorithmDefinition = {
     transactions.forEach(t => {
       if (!isPostable(t)) return;
       t.lines.forEach(l => {
-        const amt = lineAmount(l, t);
+        const amt = lineAmount(l, t, ctx.reportingCurrency);
         if (accounting.isRevenue(l.accountId)) {
           ebit -= amt;
         } else if ((accounting.isExpense(l.accountId) || accounting.isCOGS(l.accountId)) && beforeInterestAndTax(l.accountId)) {

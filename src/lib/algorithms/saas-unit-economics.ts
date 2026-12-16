@@ -36,7 +36,7 @@ export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
              const type = (acc.type || '').toLowerCase();
              const cat = (acc.category || '').toLowerCase();
              // PR-054: signed amounts. Revenue/income lines are credits (negative); expenses/COGS are debits.
-            const amt = lineAmount(l, tx);
+            const amt = lineAmount(l, tx, ctx.reportingCurrency);
              
              // Require expense type or marketing category to count as marketing spend
              const isExpense = type === 'expense' || cat === 'expense' || cat === 'marketing';

@@ -17,7 +17,12 @@ export interface TaxComponent {
   level: 'country' | 'state' | 'county' | 'city' | 'district';
   name: string;
   rate: number;
+  /** Provider jurisdiction identifiers, when available; they are not inferred from names or rates. */
+  code?: string;
+  ids?: string[];
 }
+
+export type TaxJurisdictionPart = Pick<TaxComponent, 'name' | 'rate'> & Partial<Pick<TaxComponent, 'level' | 'code' | 'ids'>>;
 
 export type LineTaxReason =
   | 'taxed'
@@ -163,13 +168,26 @@ export function resolveLineTax(input: {
  * counts the sale as zero-rated or exempt as the law says; without such a code `missing` names the treatment
  * and no other 0% code is substituted (an exempt code would drop a zero-rated sale's input credit).
  */
-export function taxChoiceFor<C>(rate: number, codes: Array<{ id: string; treatment?: string; components: C }>, effective: (components: C) => number, treatment?: 'zero_rated' | 'exempt'): { taxCodeId?: string; taxRate: number; missing?: 'zero_rated' | 'exempt' } {
+export function taxChoiceFor<C>(rate: number, codes: Array<{ id: string; treatment?: string; components: C }>, effective: (components: C) => number, treatment?: 'zero_rated' | 'exempt', jurisdictionParts?: ReadonlyArray<TaxJurisdictionPart>): { taxCodeId?: string; taxRate: number; missing?: 'zero_rated' | 'exempt' } {
   if (rate === 0 && treatment) {
     const exact = codes.find(c => c.treatment === treatment);
     return exact ? { taxCodeId: exact.id, taxRate: 0 } : { taxCodeId: undefined, taxRate: 0, missing: treatment };
   }
   // a positive rate takes a taxing code only: an exempt or zero-rated code charges nothing whatever its parts say
   const taxing = (c: { treatment?: string }) => !c.treatment || c.treatment === 'standard';
-  const match = rate === 0 ? codes.find(c => c.treatment === 'exempt') || codes.find(c => effective(c.components) === 0) : codes.find(c => taxing(c) && Math.abs(effective(c.components) - rate) < 1e-6);
+  const sameJurisdictions = (components: C): boolean => {
+    if (!jurisdictionParts) return true;
+    if (!Array.isArray(components) || components.length !== jurisdictionParts.length) return false;
+    const key = (parts: ReadonlyArray<{ name: string; rate: number; code?: string; ids?: string[] }>) => JSON.stringify(parts.map(p => [
+      String(p.name).trim().toLocaleLowerCase(),
+      Math.round(Number(p.rate) * 1e6),
+      typeof p.code === 'string' ? p.code.trim().toLocaleLowerCase() : '',
+      Array.isArray(p.ids) ? [...p.ids].map(id => String(id).trim()).sort() : [],
+    ]).sort((a, b) => String(a[0]).localeCompare(String(b[0])) || Number(a[1]) - Number(b[1])));
+    return key(components as ReadonlyArray<{ name: string; rate: number; code?: string; ids?: string[] }>) === key(jurisdictionParts);
+  };
+  const match = rate === 0
+    ? codes.find(c => c.treatment === 'exempt' && sameJurisdictions(c.components)) || codes.find(c => effective(c.components) === 0 && sameJurisdictions(c.components))
+    : codes.find(c => taxing(c) && sameJurisdictions(c.components) && Math.abs(effective(c.components) - rate) < 1e-6);
   return match ? { taxCodeId: match.id, taxRate: 0 } : { taxCodeId: undefined, taxRate: Math.round(rate * 100000) / 1000 };
 }

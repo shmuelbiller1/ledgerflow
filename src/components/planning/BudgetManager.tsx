@@ -78,6 +78,12 @@ function BudgetManager() {
   // EU-E5: an optional label value on the budget (kept in metadata.label; budgets already allow metadata)
   const [budgetLabelId, setBudgetLabelId] = useState('');
   const [budgetLabelValue, setBudgetLabelValue] = useState('');
+  const resetBudgetDraft = () => {
+    setEditingBudget(null);
+    setBudgetLabelId('');
+    setBudgetLabelValue('');
+    setNewBudget({ targetId: '', targetType: 'account', amountCents: 0, period: 'monthly', startDate: getLocalDateISO() });
+  };
   const currentBudgetSignature = JSON.stringify([
     editingBudget,
     newBudget.targetId,
@@ -97,7 +103,7 @@ function BudgetManager() {
     setWasAdding(false);
   }
   const budgetDirty = isAdding && currentBudgetSignature !== openedBudgetSignature;
-  const closeBudgetModal = useGuardedClose(budgetDirty, 'budget', () => setIsAdding(false), isAdding);
+  const closeBudgetModal = useGuardedClose(budgetDirty, 'budget', () => { setIsAdding(false); resetBudgetDraft(); }, isAdding);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(closeBudgetModal, isAdding);
   const labelDefs = (useAuthStore(s => s.getCurrentWorkspace()?.dimensions) || []).filter(d => d.id !== 'category');
   const storedNodes = useLedgerStore(s => s.dimensionNodes);
@@ -201,7 +207,7 @@ function BudgetManager() {
 
         {canWriteBudget && (
           <button
-            onClick={() => setIsAdding(true)}
+            onClick={() => { resetBudgetDraft(); setIsAdding(true); }}
             className="flex items-center gap-3 px-8 py-4 bg-slate-900 text-white rounded-[32px] text-xs font-medium uppercase tracking-wider hover:bg-slate-900/90 transition-all shadow-2xl"
           >
             <Plus aria-hidden="true" size={18} />
@@ -361,7 +367,7 @@ function BudgetManager() {
                 title={budgetText('budgets.empty.title', 'No budgets yet')}
                 description={budgetText('budgets.empty.description', 'A budget sets what an account or a project may spend in a month; Budget vs Actual then compares it with what happened.')}
                 actionLabel={canWriteBudget ? budgetText('budgets.empty.action', 'Add your first budget') : undefined}
-                onAction={canWriteBudget ? () => setIsAdding(true) : undefined}
+                onAction={canWriteBudget ? () => { resetBudgetDraft(); setIsAdding(true); } : undefined}
               />
             )}
           </div>

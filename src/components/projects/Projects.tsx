@@ -48,6 +48,7 @@ const isProjectTx = (t: Transaction, p: Project) => {
 function useProjectsModel() {
   const formId = useId();
   const user = useAuthStore(workspaceActor);
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const projects = useLedgerStore(s => s.projects);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
@@ -229,7 +230,7 @@ function useProjectsModel() {
           const acc = accountsMap.get(l.accountId);
           const role = resolveAccountRole(acc);
           const accName = (l.accountName || acc?.name || '').toLowerCase();
-          const amt = lineAmount(l, t);
+          const amt = lineAmount(l, t, homeCurrency);
 
           if (role === 'revenue' || acc?.type === 'income' || acc?.type === 'revenue') {
             // Revenue in double-entry is negative (credit)
@@ -254,7 +255,7 @@ function useProjectsModel() {
     });
 
     return stats;
-  }, [projects, transactions, accounts]);
+  }, [projects, transactions, accounts, homeCurrency]);
 
   const selectedProject = useMemo(() =>
     projects.find(p => p.id === selectedProjectId),

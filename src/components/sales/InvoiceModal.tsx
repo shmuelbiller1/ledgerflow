@@ -21,7 +21,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, safeConfirm } from '../../lib/utils';
-import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor } from '../../lib/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../lib/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
+import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../lib/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../lib/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCodes';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -195,7 +195,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const total = items.reduce((sum, item) => sum + item.amountCents, 0);
   // Tax: a saved tax code (Settings → Tax), or a custom rate typed here (older invoices)
   const taxChoice = invoice.taxCodeId || (customTax || Number(invoice.taxRate) > 0 ? 'custom' : '');
-  const taxCode = taxChoice === 'custom' ? customRateCode(Number(invoice.taxRate) || 0, invoice.metadata?.customTaxParts as Array<{ name: string; rate: number }> | undefined) : salesCodes.find(c => c.id === taxChoice) || null;
+  const taxCode = taxChoice === 'custom' ? customRateCode(Number(invoice.taxRate) || 0, invoice.metadata?.customTaxParts as TaxJurisdictionPart[] | undefined) : salesCodes.find(c => c.id === taxChoice) || null;
   const pricesIncludeTax = invoice.pricesIncludeTax ?? (invoice.taxVersion === 2 ? false : Boolean(invoice.taxInclusive));
   const taxRounding = useAuthStore(s => s.getCurrentWorkspace()?.taxRounding) || 'half_up';
   const paymentTermDays = useAuthStore(s => s.getCurrentWorkspace()?.paymentTermDays); // CC-08
@@ -455,7 +455,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 <label htmlFor="inv-tax-code" className="micro-label">Tax</label>
                 <select id="inv-tax-code" aria-invalid={Boolean(fieldErrors["inv-tax-code"])} aria-describedby={fieldErrors["inv-tax-code"] ? 'inv-tax-code-error' : undefined}
                   value={taxChoice}
-                  onChange={(e) => { defaults.markTax(); setCustomTax(e.target.value === 'custom'); setInvoice({ ...invoice, taxCodeId: e.target.value === 'custom' || e.target.value === '' ? undefined : e.target.value, taxRate: e.target.value === 'custom' ? (invoice.taxRate || 0) : 0, metadata: { ...invoice.metadata, customTaxParts: undefined } }); }}
+                  onChange={(e) => { defaults.markTax(); setCustomTax(e.target.value === 'custom'); setInvoice({ ...invoice, taxCodeId: e.target.value === 'custom' || e.target.value === '' ? undefined : e.target.value, taxRate: e.target.value === 'custom' ? (invoice.taxRate || 0) : 0, metadata: { ...invoice.metadata, customTaxParts: undefined, customTaxSource: undefined } }); }}
                   className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
                 >
                   <option value="">No tax</option>
@@ -465,18 +465,18 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 {salesCodes.length === 0 && <p className="text-xs text-[var(--muted)]">No sales tax rates are set up yet. Add them in Settings → Tax, or choose “Other rate…” and type the rate.</p>}
                 {/* C-46: what the saved documents suggest for this customer and item — the person accepts. */}
                 <TaxCodeSuggestionPanel contactId={invoice.customerId} itemId={items[0]?.itemId} currentTaxCodeId={invoice.taxCodeId} codes={salesCodes}
-                  onAccept={id => { defaults.markTax(); setCustomTax(false); setInvoice({ ...invoice, taxCodeId: id, taxRate: 0, metadata: { ...invoice.metadata, customTaxParts: undefined } }); }} />
+                  onAccept={id => { defaults.markTax(); setCustomTax(false); setInvoice({ ...invoice, taxCodeId: id, taxRate: 0, metadata: { ...invoice.metadata, customTaxParts: undefined, customTaxSource: undefined } }); }} />
                 {taxChoice === 'custom' && (
                   <input id="inv-custom-tax-rate" aria-invalid={Boolean(fieldErrors['inv-custom-tax-rate'])} aria-describedby={fieldErrors['inv-custom-tax-rate'] ? 'inv-custom-tax-rate-error' : undefined}
                     aria-label="Tax rate (%)"
                     type="number" step="0.001" min="0" max="100" value={percentShown(invoice.taxRate)}
-                    onChange={(e) => setInvoice({ ...invoice, taxRate: percentStored(Number.parseFloat(e.target.value || '0')), metadata: { ...invoice.metadata, customTaxParts: undefined } })}
+                    onChange={(e) => setInvoice({ ...invoice, taxRate: percentStored(Number.parseFloat(e.target.value || '0')), metadata: { ...invoice.metadata, customTaxParts: undefined, customTaxSource: undefined } })}
                     className="w-full min-h-11 px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-mono"
                   />
                 )}
                 {fieldError('inv-custom-tax-rate')}
                 <ConsigneeInvoiceWarning customerId={invoice.customerId} lines={items} customers={safeCustomers} />
-                <TaxExemptionNotice customer={safeCustomers.find(c => c.id === invoice.customerId)} date={invoice.date || ''} charging={totals.taxCents > 0} onNoTax={() => { defaults.markTax(); setCustomTax(false); setInvoice({ ...invoice, taxCodeId: salesCodes.find(c => c.treatment === 'exempt')?.id, taxRate: 0 }); }} lineLabels={items[0]?.dimensions} lineCategories={items.filter(i => i.itemId || i.description.trim() || i.amountCents).map(i => lineTaxCategory(i, inventoryItems, !inventoryLoading && !inventoryCapped))} currentRate={taxCode ? effectiveRate(taxCode.components) : 0} currentTreatment={taxCode?.treatment} salesTreatments={salesCodes.map(c => c.treatment)} onUseRate={(rate, treatment, parts) => { defaults.markTax(); const choice = taxChoiceFor(rate, salesCodes, effectiveRate, treatment); const custom = !choice.taxCodeId && Number(choice.taxRate) > 0; setCustomTax(custom); setInvoice({ ...invoice, taxCodeId: choice.taxCodeId, taxRate: choice.taxRate, metadata: { ...invoice.metadata, customTaxParts: custom && parts?.length ? parts : undefined } }); }} allocation={{ netCents: totals.netCents, taxCents: totals.taxCents, currency, exchangeRate: invoice.exchangeRate, value: String(invoice.metadata?.ilAllocationNumber || ''), onChange: v => setInvoice({ ...invoice, metadata: { ...invoice.metadata, ilAllocationNumber: v || undefined } }) }} />
+                <TaxExemptionNotice customer={safeCustomers.find(c => c.id === invoice.customerId)} date={invoice.date || ''} charging={totals.taxCents > 0} onNoTax={() => { defaults.markTax(); setCustomTax(false); setInvoice({ ...invoice, taxCodeId: salesCodes.find(c => c.treatment === 'exempt')?.id, taxRate: 0, metadata: { ...invoice.metadata, customTaxParts: undefined, customTaxSource: undefined } }); }} lineLabels={items[0]?.dimensions} lineCategories={items.filter(i => i.itemId || i.description.trim() || i.amountCents).map(i => lineTaxCategory(i, inventoryItems, !inventoryLoading && !inventoryCapped))} currentRate={taxCode ? effectiveRate(taxCode.components) : 0} currentTreatment={taxCode?.treatment} salesTreatments={salesCodes.map(c => c.treatment)} onUseRate={(rate, treatment, parts, source) => { defaults.markTax(); const choice = taxChoiceFor(rate, salesCodes, effectiveRate, treatment, parts); const custom = !choice.taxCodeId && Number(choice.taxRate) > 0; setCustomTax(custom); setInvoice({ ...invoice, taxCodeId: choice.taxCodeId, taxRate: choice.taxRate, metadata: { ...invoice.metadata, customTaxParts: parts?.length ? parts : undefined, customTaxSource: source || undefined } }); }} allocation={{ netCents: totals.netCents, taxCents: totals.taxCents, currency, exchangeRate: invoice.exchangeRate, value: String(invoice.metadata?.ilAllocationNumber || ''), onChange: v => setInvoice({ ...invoice, metadata: { ...invoice.metadata, ilAllocationNumber: v || undefined } }) }} />
             </div>
             <div className="space-y-2 flex flex-col justify-end pb-3">
               <label htmlFor="inv-tax-inclusive" className="flex items-center gap-2 cursor-pointer">

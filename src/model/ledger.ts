@@ -83,7 +83,9 @@ export interface TransactionLine {
   /** EG-12: on an invoice's or bill's tax line, the tax the document used (postingCore taxLineStamp) */
   taxCodeId?: string;
   taxTreatment?: TaxTreatment;
-  taxBreakdown?: Array<{ name: string; rate: number; taxCents: number }>;
+  taxBreakdown?: Array<TaxComponent & { taxCents: number }>;
+  /** External or rule-pack evidence used when the tax rate was chosen (EG-12 / OPEN-3141). */
+  taxSource?: string;
   project?: string;
   department?: string;
   location?: string;

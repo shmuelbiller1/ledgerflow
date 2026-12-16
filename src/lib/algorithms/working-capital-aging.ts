@@ -94,7 +94,7 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
           const acc = accounts.find(a => a.id === l.accountId);
           if (acc) {
             const role = resolveAccountRole(acc);
-            const amt = lineAmount(l, tx);
+            const amt = lineAmount(l, tx, ctx.reportingCurrency);
             if (role === 'ar') {
               if (amt > 0) {
                 arIncreases.push({ amount: amt, dueDate });

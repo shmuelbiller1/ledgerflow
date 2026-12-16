@@ -128,14 +128,20 @@ async function accountsAndEntriesFrom(db: Firestore, workspaceId: string, from: 
   return { accounts: accountsSnap.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount), entries: entriesSnap.docs.map(entryOf) };
 }
 
+/** The base currency for legacy transaction-line conversion in report aggregations. */
+async function reportBookCurrency(db: Firestore, workspaceId: string): Promise<string> {
+  const snap = await db.collection('workspaces').doc(workspaceId).get();
+  return bookCurrency(snap.data() as { currency?: unknown } | undefined);
+}
+
 /**
  * L-123 step 4a: the largest single expense and income lines dated `from`…`to` over every postable entry (what
  * `computeTopExpensesAndIncome` gives over the full history). Only a reversal dated before `from` that reverses an
  * entry inside the range is not seen.
  */
 export async function topLinesOver(db: Firestore, workspaceId: string, from: string, to: string, limit: number): Promise<{ topExpenses: TopLineItem[]; topIncome: TopLineItem[]; entriesRead: number }> {
-  const { accounts, entries } = await accountsAndEntriesFrom(db, workspaceId, from, to);
-  return { ...computeTopExpensesAndIncome(accounts, entries, limit, from, to), entriesRead: entries.length };
+  const [{ accounts, entries }, currency] = await Promise.all([accountsAndEntriesFrom(db, workspaceId, from, to), reportBookCurrency(db, workspaceId)]);
+  return { ...computeTopExpensesAndIncome(accounts, entries, limit, from, to, currency), entriesRead: entries.length };
 }
 
 /**
@@ -222,8 +228,8 @@ export async function profitabilityOver(db: Firestore, workspaceId: string, by: 
  * give it.
  */
 export async function expenseByCategoryOver(db: Firestore, workspaceId: string, from: string, to: string): Promise<{ categories: CategoryExpenseBreakdown[]; entriesRead: number }> {
-  const { accounts, entries } = await accountsAndEntriesFrom(db, workspaceId, from, to);
-  return { categories: computeExpenseByCategory(accounts, entries, from, to), entriesRead: entries.length };
+  const [{ accounts, entries }, currency] = await Promise.all([accountsAndEntriesFrom(db, workspaceId, from, to), reportBookCurrency(db, workspaceId)]);
+  return { categories: computeExpenseByCategory(accounts, entries, from, to, currency), entriesRead: entries.length };
 }
 
 /**
@@ -232,8 +238,8 @@ export async function expenseByCategoryOver(db: Firestore, workspaceId: string, 
  * per-account sums cannot give it.
  */
 export async function incomeBySourceOver(db: Firestore, workspaceId: string, from: string, to: string): Promise<{ sources: IncomeBySourceBreakdown[]; entriesRead: number }> {
-  const { accounts, entries } = await accountsAndEntriesFrom(db, workspaceId, from, to);
-  return { sources: computeIncomeBySource(accounts, entries, from, to), entriesRead: entries.length };
+  const [{ accounts, entries }, currency] = await Promise.all([accountsAndEntriesFrom(db, workspaceId, from, to), reportBookCurrency(db, workspaceId)]);
+  return { sources: computeIncomeBySource(accounts, entries, from, to, currency), entriesRead: entries.length };
 }
 
 /**
@@ -243,8 +249,8 @@ export async function incomeBySourceOver(db: Firestore, workspaceId: string, fro
  */
 export async function monthlyAveragesOver(db: Firestore, workspaceId: string, from: string, to: string): Promise<{ summary: MonthlyAverageSummary; entriesRead: number }> {
   // the route's own YYYY-01-01 / YYYY-12-31 strings, so a year below 1000 keeps its four digits (CodeRabbit on #498)
-  const { accounts, entries } = await accountsAndEntriesFrom(db, workspaceId, from, to, true);
-  return { summary: computeMonthlyAverages(accounts, entries, Number(from.slice(0, 4))), entriesRead: entries.length };
+  const [{ accounts, entries }, currency] = await Promise.all([accountsAndEntriesFrom(db, workspaceId, from, to, true), reportBookCurrency(db, workspaceId)]);
+  return { summary: computeMonthlyAverages(accounts, entries, Number(from.slice(0, 4)), currency), entriesRead: entries.length };
 }
 
 /**
@@ -253,8 +259,8 @@ export async function monthlyAveragesOver(db: Firestore, workspaceId: string, fr
  * cannot give it; entries after the range are read so a later reversal still takes its pair out of the counts.
  */
 export async function tagReportOver(db: Firestore, workspaceId: string, from: string, to: string): Promise<{ tags: TagBreakdown[]; entriesRead: number }> {
-  const { accounts, entries } = await accountsAndEntriesFrom(db, workspaceId, from, to);
-  return { tags: computeTagReport(accounts, entries, from, to), entriesRead: entries.length };
+  const [{ accounts, entries }, currency] = await Promise.all([accountsAndEntriesFrom(db, workspaceId, from, to), reportBookCurrency(db, workspaceId)]);
+  return { tags: computeTagReport(accounts, entries, from, to, currency), entriesRead: entries.length };
 }
 
 /**

@@ -430,7 +430,10 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
     const v3 = await v();
     assert.notEqual(v3, v2, 'delete');
     await live.doc(`workspaces/${a.workspaceId}`).update({ currency: 'EUR' });
-    assert.notEqual(await v(), v3, 'the workspace’s own settings');
+    const settingsVersion = await v();
+    assert.notEqual(settingsVersion, v3, 'the workspace’s own settings');
+    await live.doc(`workspaces/${a.workspaceId}`).update({ ledgerHealth: { checkedAt: '2026-12-16T00:00:00.000Z', counts: { high: 0 } } });
+    assert.equal(await v(), settingsVersion, 'the scheduled health cache does not stale a pending Flo draft');
   });
 
   test('the check covers what the read can use: not the audit log; a search only its own collections', async t => {

@@ -149,7 +149,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
         }
         
         const isDebitNature = ['asset', 'expense', 'cost_of_goods'].includes(acc.type);
-        const amount = lineAmount(line, tx);
+        const amount = lineAmount(line, tx, baseCurrency);
         
         // In standard double-entry journal/tx lines:
         // Positive is debit, negative is credit (or vice versa depending on nature)

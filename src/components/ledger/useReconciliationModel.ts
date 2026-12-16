@@ -18,6 +18,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 
 export function useReconciliationModel() {
   const user = useAuthStore(s => s.user);
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   useAuthStore(s => s.currentWorkspaceId);
   const transactions = useLedgerStore(s => s.transactions);
   const bankLines = useLedgerStore(s => s.bankLines || []);
@@ -107,7 +108,7 @@ export function useReconciliationModel() {
     for (const ltx of unclearedLedgerTransactions) {
       // An entry that touches no recognised cash account cannot have produced a bank movement.
       if (!(ltx.lines || []).some(l => cashAccountIds.has(l.accountId))) continue;
-      const legs = cashLegsOf(ltx, cashAccountIds, l => lineAmount(l as Parameters<typeof lineAmount>[0], ltx));
+      const legs = cashLegsOf(ltx, cashAccountIds, l => lineAmount(l as Parameters<typeof lineAmount>[0], ltx, homeCurrency));
       const prepared: PreparedLedgerEntry = { ltx, legs, dateMs: parseLocalDate(ltx.date).getTime() };
       legs.byAccount.forEach((leg, accountId) => {
         if (leg === 0) return;
@@ -184,7 +185,7 @@ export function useReconciliationModel() {
     });
 
     return sourceItems;
-  }, [unmatchedBankLines, unclearedLedgerTransactions, user?.uid, matchToleranceCents, cashAccountIds]);
+  }, [unmatchedBankLines, unclearedLedgerTransactions, user?.uid, matchToleranceCents, cashAccountIds, homeCurrency]);
 
   const optimizedMatches = useMemo(() => {
      if (!aiSuggestionsMap || !Array.isArray(aiSuggestionsMap)) return new Map();
@@ -322,7 +323,7 @@ export function useReconciliationModel() {
       selectedLedgerTx,
       cashAccountIds,
       selectedBankLine,
-      l => lineAmount(l as Parameters<typeof lineAmount>[0], selectedLedgerTx),
+      l => lineAmount(l as Parameters<typeof lineAmount>[0], selectedLedgerTx, homeCurrency),
     );
     if (ledgerCashCents === null) {
       const cappedOverall = Math.min(40, Math.round(Math.max(0, 30 - (dateDiff * 8)) + (textScore * 0.1)));
@@ -354,7 +355,7 @@ export function useReconciliationModel() {
       ledgerCashCents,
       overall: Math.min(100, Math.round(overall))
     };
-  }, [selectedBankLine, selectedLedgerTx, user?.uid, cashAccountIds]);
+  }, [selectedBankLine, selectedLedgerTx, user?.uid, cashAccountIds, homeCurrency]);
 
   // Filter pending feeds
   const filteredBankFeed = useMemo(() => {

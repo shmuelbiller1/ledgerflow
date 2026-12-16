@@ -8,7 +8,7 @@
  */
 import { composeFacts, type Fact } from '../rules/facts';
 import { evaluateRules, type Rule } from '../rules/rules';
-import { allTaxRules, type RateEffect, type TaxEffect } from '../rules/packs';
+import { allTaxRules, type TaxEffect } from '../rules/packs';
 import { placeState, type TaxPlace } from './profile';
 import type { RateTable, TaxComponent } from './resolveLineTax';
 
@@ -31,10 +31,12 @@ export function ruleRateTable(rules: Array<Rule<TaxEffect>> = allTaxRules()): Ra
   return (place, date, category) => {
     const facts = composeFacts({ books: lineFacts(place, category) }, {}, [], date);
     const outcome = evaluateRules(rateRules, facts, { date, scope: 'line' });
-    const components: TaxComponent[] = outcome.applied
-      .map(a => a.rule.effect)
-      .filter((e): e is RateEffect => e.kind === 'rate')
-      .map(e => ({ level: e.level, name: e.name, rate: e.rate }));
+    const components: TaxComponent[] = outcome.applied.flatMap(applied => {
+      const effect = applied.rule.effect;
+      return effect.kind === 'rate'
+        ? [{ level: effect.level, name: effect.name, rate: effect.rate, code: applied.rule.id, ids: [applied.rule.id] }]
+        : [];
+    });
     // an exclusion that applied (an exempt category) means zero, which is an answer, not "no table"
     const excluded = outcome.applied.some(a => a.rule.combine === 'exclude');
     return components.length || excluded ? components : undefined;

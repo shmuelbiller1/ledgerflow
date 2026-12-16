@@ -71,7 +71,8 @@ export function computeExpenseByCategory(
   accounts: ChartAccount[],
   transactions: Transaction[],
   startDate?: string,
-  endDate?: string
+  endDate?: string,
+  homeCurrency = 'USD'
 ): CategoryExpenseBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by text from entries (a line's category): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
@@ -89,7 +90,7 @@ export function computeExpenseByCategory(
       const isExp = isExpenseAccount(acc);
 
       if (isExp) {
-        const amt = lineAmount(line, tx);
+        const amt = lineAmount(line, tx, homeCurrency);
         if (!amt) return;
         const cat = line.category || acc?.category || acc?.name || 'General Expense';
         if (!catTotals[cat]) catTotals[cat] = { total: 0, count: 0 };
@@ -116,7 +117,8 @@ export function computeIncomeBySource(
   accounts: ChartAccount[],
   transactions: Transaction[],
   startDate?: string,
-  endDate?: string
+  endDate?: string,
+  homeCurrency = 'USD'
 ): IncomeBySourceBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by text from entries (payee, line description): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
@@ -134,7 +136,7 @@ export function computeIncomeBySource(
       const isRev = isRevenueAccount(acc);
 
       if (isRev) {
-        const amt = -lineAmount(line, tx);
+        const amt = -lineAmount(line, tx, homeCurrency);
         if (!amt) return;
         const source = tx.payee || line.description || acc?.name || 'Direct Revenue';
         if (!sourceTotals[source]) sourceTotals[source] = { total: 0, count: 0 };
@@ -162,7 +164,8 @@ export function computeTopExpensesAndIncome(
   transactions: Transaction[],
   limit = 20,
   startDate?: string,
-  endDate?: string
+  endDate?: string,
+  homeCurrency = 'USD'
 ): { topExpenses: TopLineItem[]; topIncome: TopLineItem[] } {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   const expenses: TopLineItem[] = [];
@@ -176,7 +179,7 @@ export function computeTopExpensesAndIncome(
     tx.lines?.forEach(line => {
       if (line.isTransfer) return;
       const acc = accountMap.get(line.accountId);
-      const amt = lineAmount(line, tx);
+      const amt = lineAmount(line, tx, homeCurrency);
 
       if (isExpenseAccount(acc) && amt > 0) {
         expenses.push({
@@ -214,7 +217,8 @@ export function computeTopExpensesAndIncome(
 export function computeMonthlyAverages(
   accounts: ChartAccount[],
   transactions: Transaction[],
-  year: number
+  year: number,
+  homeCurrency = 'USD'
 ): MonthlyAverageSummary {
   const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const accountMap = new Map(accounts.map(a => [a.id, a]));
@@ -243,7 +247,7 @@ export function computeMonthlyAverages(
     tx.lines?.forEach(line => {
       if (line.isTransfer) return;
       const acc = accountMap.get(line.accountId);
-      const amt = lineAmount(line, tx);
+      const amt = lineAmount(line, tx, homeCurrency);
 
       if (isExpenseAccount(acc)) {
         targetMonth.expenseCents += amt;
@@ -286,7 +290,8 @@ export function computeTagReport(
   accounts: ChartAccount[],
   transactions: Transaction[],
   startDate?: string,
-  endDate?: string
+  endDate?: string,
+  homeCurrency = 'USD'
 ): TagBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by tags typed on entries and lines: no prototype, so "__proto__" is an ordinary tag (as for #496)
@@ -302,7 +307,7 @@ export function computeTagReport(
     tx.lines?.forEach(line => {
       if (line.isTransfer) return;
       const acc = accountMap.get(line.accountId);
-      const amt = lineAmount(line, tx);
+      const amt = lineAmount(line, tx, homeCurrency);
       const lineTags = Array.from(new Set([...txTags, ...(line.tags || [])]));
 
       if (lineTags.length === 0) return;

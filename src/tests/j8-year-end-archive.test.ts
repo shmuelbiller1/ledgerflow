@@ -28,6 +28,11 @@ const collections: Record<string, unknown[]> = {
   payments: [{ id: 'p1', createdAt: '2026-02-03T10:00:00.000Z', amountCents: 500 }],
   customers: [{ id: 'c1', name: 'Acme' }, { id: 'c2', name: 'Beta' }],
   chartAccounts: [{ id: 'a1', name: 'Checking', code: '1010' }],
+  assets: [{ id: 'fa1', name: 'Press', purchaseDate: '2024-02-01' }],
+  loans: [{ id: 'loan1', name: 'Term loan', createdAt: '2023-01-01' }],
+  employees: [{ id: 'emp1', name: 'Dana' }],
+  projects: [{ id: 'proj1', name: 'Harbor renovation' }],
+  taxRates: [{ id: 'tax1', name: 'Local tax' }],
   auditLogs: [{ id: 'l1', timestamp: '2026-01-01T00:00:00.000Z' }],
 };
 
@@ -40,6 +45,9 @@ describe('J-8 year-end archive', () => {
     assert.ok(paths.includes('collections/bills-2026.csv'));
     assert.ok(paths.includes('collections/customers-2026.csv'), 'company-wide lists are written whole');
     assert.ok(paths.includes('collections/chartAccounts-2026.csv'));
+    for (const collection of ['assets', 'loans', 'employees', 'projects', 'taxRates']) {
+      assert.ok(paths.includes(`collections/${collection}-2026.csv`), `${collection} is retained as company-wide archive context`);
+    }
     assert.ok(paths.some(path => path.startsWith('invoices/')), 'the invoice PDFs are planned');
     assert.ok(!paths.some(path => path.includes('auditLogs')), 'the audit trail is not in the server backup');
   });
@@ -94,7 +102,7 @@ describe('J-8 year-end archive', () => {
   test('a year with nothing in it plans no collection files but still says so', () => {
     const plan = planYearArchive(collections, { year: 2019 });
     assert.deepEqual(
-      plan.files.filter(file => file.kind === 'csv' && !['customers', 'vendors', 'inventory', 'chartAccounts'].includes(String(file.collection))).map(file => file.path),
+      plan.files.filter(file => file.kind === 'csv' && !['customers', 'vendors', 'inventory', 'chartAccounts', 'assets', 'loans', 'employees', 'projects', 'taxRates'].includes(String(file.collection))).map(file => file.path),
       [],
       'no dated collection has a 2019 row',
     );

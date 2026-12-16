@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Calculator } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { Labelled } from '../ui/Labelled';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
 
 interface FinancialCalculatorViewProps {
   type: 'breakeven' | 'compound' | 'rule72' | 'ltv' | 'npv' | 'cac' | 'wacc' | 'roas' | 'caprate' | 'ratios' | 'ebitda';
@@ -13,6 +15,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
   const transactions = useLedgerStore(state => state.transactions || []);
   const rawAccounts = useLedgerStore(state => state.accounts || []);
   const computedAccounts = useLedgerStore(state => state.computedAccounts || []);
+  const homeCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency) || 'USD';
   const accounts = computedAccounts.length > 0 ? computedAccounts : rawAccounts;
 
   // Compute live ledger base figures
@@ -21,12 +24,12 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
     t.lines?.forEach(l => {
       const acc = accounts.find(a => a.id === l.accountId);
       const role = resolveAccountRole(acc);
-      const amt = lineAmount(l, t);
+      const amt = lineAmount(l, t, homeCurrency);
       if (role === 'revenue' || acc?.type === 'income' || acc?.type === 'revenue') {
         inc += Math.abs(amt);
       }
     });
-    return sum + (inc / 100);
+    return sum + minorToMajor(inc, homeCurrency);
   }, 0);
 
   const totalExpense = transactions.filter(isPostable).reduce((sum, t) => {
@@ -34,15 +37,15 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
     t.lines?.forEach(l => {
       const acc = accounts.find(a => a.id === l.accountId);
       const role = resolveAccountRole(acc);
-      const amt = lineAmount(l, t);
+      const amt = lineAmount(l, t, homeCurrency);
       if (role === 'expense' || role === 'cogs' || acc?.type === 'expense' || acc?.type === 'cost_of_goods') {
         exp += Math.abs(amt);
       }
     });
-    return sum + (exp / 100);
+    return sum + minorToMajor(exp, homeCurrency);
   }, 0);
-  const totalAssets = accounts.filter(a => a.type === 'asset').reduce((s, a) => s + Math.abs(a.balanceCents / 100), 0);
-  const totalLiabilities = accounts.filter(a => a.type === 'liability').reduce((s, a) => s + Math.abs(a.balanceCents / 100), 0);
+  const totalAssets = accounts.filter(a => a.type === 'asset').reduce((s, a) => s + Math.abs(minorToMajor(a.balanceCents, homeCurrency)), 0);
+  const totalLiabilities = accounts.filter(a => a.type === 'liability').reduce((s, a) => s + Math.abs(minorToMajor(a.balanceCents, homeCurrency)), 0);
 
   // Dynamic state per calculator type
   const [fixedCosts, setFixedCosts] = useState<number>(totalExpense > 0 ? Math.round(totalExpense * 0.4) : 10000);

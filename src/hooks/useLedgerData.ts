@@ -15,6 +15,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import type { Transaction, ChartAccount, RecurringTransaction, Workspace, CustomTemplate, UserProfile, DimensionNode } from '../types';
 import { Scenario, useScenarioStore } from '../lib/scenarioStore';
 import { startGuestDatabase, subscribeGuestDatabase, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
+import { notifyGuestSetupError } from '../lib/guestSessionLifecycle';
 import { migrateWorkspaceDimensionNodesToCollection } from '../lib/migrations/dimensionNodesMigration';
 
 import { handleFirestoreError, OperationType } from '../lib/firebaseUtils';
@@ -64,7 +65,7 @@ export function useLedgerData() {
       if (closed) return;
       loadGuestCompany();
       stop = subscribeGuestDatabase(publishGuestCompany);
-    });
+    }).catch((error: unknown) => { if (!closed) notifyGuestSetupError(error); });
     return () => { closed = true; stop?.(); };
   }, [user, isGuest, currentWorkspaceId, setCurrentWorkspaceId]);
 

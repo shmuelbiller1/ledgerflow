@@ -1,5 +1,4 @@
 import { trimmedText, optionalBool, positiveNumber, recordId, nonnegativeSafeInteger, trimmedLabel120, z } from '../../lib/validation';
-
 import { HttpError } from '../auth/requestUser';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -10,6 +9,7 @@ import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
 import { invoiceCreateCommand, invoiceCreateInput } from './documents';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
 import type { Estimate, Invoice } from '../../types';
+import { estimateStatusTransitionProblem } from './estimateStatusRules';
 
 const quoteMissing = { code: 'NOT_FOUND', when: 'The quote is not in the selected workspace.', next: 'Reload the quotes and choose one in this workspace.' };
 
@@ -195,6 +195,9 @@ export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput
         409,
       ), { code: 'CONFLICT' });
     }
+    if (current === input.status) return { id: input.id, created: false, status: current };
+    const transitionProblem = estimateStatusTransitionProblem(current, input.status);
+    if (transitionProblem) throw Object.assign(new HttpError(transitionProblem, 409), { code: 'CONFLICT' });
     if (input.status === 'converted' && !input.convertedInvoiceId) {
       throw Object.assign(new HttpError('A converted quote names the invoice that took it over.', 400), { code: 'INVALID_INPUT' });
     }

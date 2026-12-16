@@ -227,6 +227,19 @@ test('A-72 review: a draft or void payment is neither included nor reported as m
   assert.equal(statement.endingBalanceCents, 85000);
 });
 
+
+test('OPEN-1511: missing-payment diagnostics exclude out-of-period and opposite-direction payments', () => {
+  const inScope = payment('PAY-IN', 50_000, '2026-04-10', []);
+  const outside = payment('PAY-OLD', 70_000, '2026-02-10', []);
+  const opposite = { ...payment('PAY-MADE', 90_000, '2026-04-12', []), direction: 'made' } as unknown as Payment;
+  const scoped = scopeStatementDocuments({ invoices, bills: [], payments: [inScope, outside, opposite], credits: [] }, 'Entity A', 'world', {
+    startDate: '2026-04-01', endDate: '2026-04-30', direction: 'received', homeCurrency: 'USD',
+  });
+  assert.equal(scoped.paymentsWithoutScope, 1);
+  assert.equal(scoped.unappliedCents, 50_000);
+  assert.deepEqual(scoped.payments.map(p => p.id), []);
+});
+
 test('A-72 review: a partly applied payment reports its unapplied remainder', () => {
   const inv = [invoice('INV-X', 10000, '2026-03-01', 'Entity A')];
   const pay = [payment('PAY-X', 15000, '2026-03-02', [{ documentId: 'INV-X', amountCents: 10000 }])];

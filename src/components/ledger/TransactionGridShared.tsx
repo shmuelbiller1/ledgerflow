@@ -46,17 +46,8 @@ export const GridEditor = ({
   }, [val, type, accounts]);
 
   const handleEvaluateAndSave = (input: string | number) => {
-    if (type === 'number') {
-      try {
-        const parsed = Number.parseFloat((input as string).replace(/[^0-9.-]/g, ''));
-        if (!Number.isNaN(parsed)) {
-          onSave(parsed);
-          return;
-        }
-      } catch {
-        // Fallback to saving raw input
-      }
-    }
+    // Keep the user's original number text. The amount-owning caller parses it with the
+    // workspace currency/locale helper; stripping separators here turns 1.234,56 into 1.23456.
     onSave(input);
   };
 

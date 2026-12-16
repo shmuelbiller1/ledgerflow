@@ -20,9 +20,12 @@ import { Users } from 'lucide-react';
 import { PartyReportLayout } from '../components/reporting/PartyReportLayout';
 import ReportEmptyState from '../components/reporting/ReportEmptyState';
 import DepreciationLedgerReportView from '../components/reporting/DepreciationLedgerReportView';
+import ItemRegisterReportView from '../components/reporting/ItemRegisterReportView';
+import CompareReportView from '../components/reporting/CompareReportView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 
 type Row = { id: string; name: string; balanceCents: number };
 
@@ -140,5 +143,55 @@ describe('a report with no data says which kind of nothing it is', () => {
     const empty = container.querySelector('[data-report-empty-state]');
     assert.ok(empty, 'the ledger shows the shared empty state when it has no assets');
     assert.match(empty!.textContent || '', /fixed asset/i);
+  });
+
+  test('Item-wise register does not describe a capped empty preview as a complete period', async () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('inventory', 'invoices', 'bills');
+    useLedgerStore.setState({
+      inventory: [{ id: 'widget', name: 'Widget' } as any],
+      invoices: [{ id: 'inv-1', number: 'INV-1', date: '2026-01-02', status: 'sent', currency: 'USD', items: [{ itemId: 'widget', quantity: 2, rateCents: 500, amountCents: 1000, description: 'Widget' }] } as any],
+      bills: [], truncatedCollections: { invoices: true },
+    });
+    const { container } = render(<ItemRegisterReportView />);
+    await act(async () => {});
+    assert.ok(container.querySelector('[data-testid="item-register-capped"]'));
+    assert.match(container.textContent || '', /loaded preview/i);
+    assert.match(container.textContent || '', /Loaded preview total/i);
+    assert.doesNotMatch(container.textContent || '', /No invoice lines with a stock item in this period/i);
+  });
+
+  test('Compare report names capped transactions and avoids a misleading empty state', async () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('transactions', 'accounts');
+    useLedgerStore.setState({ transactions: [], accounts: [], truncatedCollections: { transactions: true } });
+    const { container } = render(<CompareReportView />);
+    await act(async () => {});
+    assert.ok(container.querySelector('[data-testid="compare-report-capped"]'));
+    assert.match(container.textContent || '', /loaded preview/i);
+  });
+
+  test('capped report previews and rows stay hidden until the current workspace collections load', async () => {
+    setComponentWorkspace('owner');
+    useDataNeedsStore.setState({ loadedWorkspaceId: 'component-workspace', loaded: {}, failed: {} });
+    useLedgerStore.setState({ transactions: [{ id: 'stale', date: '2026-01-01', lines: [] }] as any, accounts: [], truncatedCollections: { transactions: true } });
+    const compare = render(<CompareReportView />);
+    await act(async () => {});
+    assert.match(compare.container.textContent || '', /Loading/i);
+    assert.equal(compare.container.querySelector('[data-testid="compare-report-capped"]'), null);
+    assert.doesNotMatch(compare.container.textContent || '', /stale/i);
+    compare.unmount();
+
+    useLedgerStore.setState({
+      inventory: [{ id: 'widget', name: 'Widget' } as any],
+      invoices: [{ id: 'inv-stale', number: 'STALE-1', date: '2026-01-02', status: 'sent', currency: 'USD', items: [{ itemId: 'widget', quantity: 1, rateCents: 100, amountCents: 100, description: 'Widget' }] } as any],
+      bills: [], truncatedCollections: { invoices: true },
+    });
+    const register = render(<ItemRegisterReportView />);
+    await act(async () => {});
+    assert.match(register.container.textContent || '', /Loading/i);
+    assert.equal(register.container.querySelector('[data-testid="item-register-capped"]'), null);
+    assert.equal(register.container.querySelector('[data-report-empty-state]'), null);
+    assert.doesNotMatch(register.container.textContent || '', /STALE-1|Loaded preview total/);
   });
 });

@@ -526,7 +526,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
               ) : (
                 filteredViews.map((view) => {
                   const IconComp = AVAILABLE_ICONS.find(i => i.name === view.icon)?.icon || Filter;
-                  const metrics = computeSavedViewMetrics(view, transactions, accounts, invoices, bills);
+                  const metrics = computeSavedViewMetrics(view, transactions, accounts, invoices, bills, bookCurrency);
                   const isActive = activeViewId === view.id;
 
                   return (

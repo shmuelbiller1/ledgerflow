@@ -257,3 +257,29 @@ test('money fields stay with the commands that post them (#822)', async () => {
   assert.equal((await remove(db, { collection: 'assets', id: 'a-2' })).ok, true);
   assert.equal((await remove(db, { collection: 'inventory', id: 'i-2' })).ok, true);
 });
+
+
+test('OPEN-146: plain record saves cannot change standard-cost basis with stock when the policy is on', async () => {
+  const db = seeded();
+  seedWorkspace(db, workspaceId, { standardCosting: { enabled: true } });
+  db.seed('inventory/widget', { id: 'widget', workspaceId, name: 'Widget', quantityAtHand: 4, standardCostCents: 1250, unitCostCents: 1100 });
+  const refused = await save(db, { collection: 'inventory', id: 'widget', data: { standardCostCents: 1400 } });
+  assert.equal(refused.ok, false);
+  if (!refused.ok) assert.equal(refused.code, 'CONFLICT');
+  assert.equal(db.read('inventory/widget')?.standardCostCents, 1250);
+
+  // Without the policy enabled this field retains its established behavior; stock quantity and actual cost stay guarded.
+  seedWorkspace(db, workspaceId, { standardCosting: { enabled: false } });
+  const updated = await save(db, { collection: 'inventory', id: 'widget', data: { standardCostCents: 1400 } });
+  assert.equal(updated.ok, true);
+});
+
+test('OPEN-1515: deleting an imported plain record removes its deterministic external link in the same transaction', async () => {
+  const db = seeded();
+  db.seed('taxRates/imported', { id: 'imported', workspaceId, name: 'Imported rate', externalLinkId: 'csv-import:link-1' });
+  db.seed('externalEntityLinks/csv-import:link-1', { id: 'csv-import:link-1', workspaceId, externalId: 'upstream-1' });
+  const result = await remove(db, { collection: 'taxRates', id: 'imported' });
+  assert.equal(result.ok, true);
+  assert.equal(db.read('externalEntityLinks/csv-import:link-1'), undefined);
+  assert.equal(db.read('taxRates/imported'), undefined);
+});

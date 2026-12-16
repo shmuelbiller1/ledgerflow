@@ -50,7 +50,7 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
           const acc = accountMap.get(l.accountId);
           const isExp = acc ? (accounting.isExpense(acc.id) || accounting.isCOGS(acc.id)) : false;
           if (isExp) {
-            const amt = lineAmount(l, tx);
+            const amt = lineAmount(l, tx, ctx.reportingCurrency);
             if (amt > 0) txExpenseCents += amt; // Debits to expense accounts are positive
           }
         });

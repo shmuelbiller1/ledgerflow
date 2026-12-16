@@ -5,7 +5,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { runCommand } from '../../lib/runCommand';
 import { Transaction } from '../../types';
 import { toast } from 'sonner';
-import { formatDate } from '../../lib/utils';
+import { formatDate, formatCurrency } from '../../lib/utils';
 import { describeError } from '../../lib/errorRemedies';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { safeConfirm, getLocalDateISO } from '../../lib/utils';
@@ -75,7 +75,8 @@ export function createWorkspaceActions(ctx: ActionContext) {
       const data = response.data;
       clearYearCloseOperationId(fingerprint, operationId);
       if (lockPeriod) useLedgerStore.getState().setLockDate(closingDate);
-      const net = `${(Math.abs(data.year.netIncome) / 100).toFixed(2)}`;
+      const closeCurrency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
+      const net = formatCurrency(Math.abs(data.year.netIncome), closeCurrency);
       toast.success(`Year ${data.yearStart} closed with a net ${data.year.netIncome >= 0 ? 'profit' : 'loss'} of ${net}${lockPeriod ? ' and is now locked' : ''}.`, { id: loader });
       return data;
     } catch (error) {
@@ -94,7 +95,7 @@ export function createWorkspaceActions(ctx: ActionContext) {
     const rows: string[][] = [];
     transactions.forEach(t => {
       t.lines.forEach(l => {
-        const amt = lineAmount(l, t);
+        const amt = lineAmount(l, t, useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD');
         const debit = amt > 0 ? money(amt) : '0.00';
         const credit = amt < 0 ? money(Math.abs(amt)) : '0.00';
         rows.push([t.date, t.id, t.description, l.accountId, l.accountName || '', debit, credit, t.status, t.project || '', lineLabel(l, 'department') || '']);

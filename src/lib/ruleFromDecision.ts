@@ -6,14 +6,19 @@
  */
 import type { AutoRule } from '../types';
 
-const NOISE = new Set(['pos', 'card', 'debit', 'credit', 'purchase', 'payment', 'pmt', 'ach', 'online', 'the', 'www', 'sq', 'tst']);
+const NOISE = new Set(['pos', 'card', 'debit', 'credit', 'purchase', 'payment', 'pmt', 'ach', 'online', 'the', 'www', 'sq', 'tst', 'paypal', 'zelle', 'venmo', 'cheque', 'check', 'transfer', 'google', 'googlepay']);
 
-/** "SHELL 0042" → "shell"; "POS PURCHASE Corner Cafe" → "corner"; nothing usable → "". */
+/** Keep the identifying merchant phrase, not its first token: `PayPal *NETFLIX` becomes `netflix`;
+ * generic payment rails alone produce no rule rather than a rule that catches every transfer. */
 export function merchantKey(payee?: string, description?: string): string {
-  const text = (payee || description || '').toLowerCase().replace(/\*/g, ' ');
-  // Hebrew vowel marks (niqqud) belong to the word they sit on: "שָׁלוֹם" is one word of four letters
-  const word = text.split(/[^\p{L}\p{M}]+/u).find(w => w.replace(/\p{M}/gu, '').length >= 3 && !NOISE.has(w));
-  return word || '';
+  const words = (value: string) => value.toLowerCase().replace(/\*/g, ' ').split(/[^\p{L}\p{M}]+/u)
+    .map(w => w.replace(/\p{M}/gu, '')).filter(w => w.length >= 3 && !NOISE.has(w) && !/^\d+$/.test(w));
+  const fromPayee = words(payee || '');
+  const fromDescription = words(description || '');
+  // Prefer a specific payee when it has an identifying phrase; otherwise use the detail that follows
+  // a generic processor/cheque descriptor. Keep at most four words to avoid amount/ref tails.
+  const chosen = fromPayee.length > 1 ? fromPayee : fromDescription.length ? fromDescription : fromPayee;
+  return chosen.slice(0, 4).join(' ');
 }
 
 /** The merchant as people read it: "shell" → "Shell". */

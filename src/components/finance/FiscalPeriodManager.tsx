@@ -30,6 +30,7 @@ function FiscalPeriodManager() {
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const setActiveTab = useUIStore(s => s.setActiveTab);
   const workspace = workspaces.find(w => w.id === currentWorkspaceId);
+  const homeCurrency = workspace?.currency;
   
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
@@ -100,7 +101,7 @@ function FiscalPeriodManager() {
     
     // Check for unbalanced JEs in this period
     const unbalanced = periodTxs.filter(t => {
-      const sum = (t.lines || []).reduce((s, l) => s + lineAmount(l, t), 0);
+      const sum = (t.lines || []).reduce((s, l) => s + lineAmount(l, t, homeCurrency), 0);
       return Math.abs(sum) > 0;
     });
 

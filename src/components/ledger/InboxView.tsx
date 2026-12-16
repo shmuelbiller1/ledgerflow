@@ -33,6 +33,7 @@ export default function InboxView() {
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const { runCommand } = useEntityOperations();
   // BG-05: who has each entry, and "Give to…" (a task about it)
   const hand = useHandOvers();
@@ -68,7 +69,7 @@ export default function InboxView() {
     const account = accounts.find(a => a.id === accountId);
     // the category line as it was filed (the same line the account went on, its labels kept), not a search for the
     // chosen account in the entry as it was: a changed account is not on it, and the bank line has no labels (Codex P2 on #1160)
-    const filed = account ? filedLines(t, account, accounts) : null;
+    const filed = account ? filedLines(t, account, accounts, homeCurrency) : null;
     const categoryLine = (filed || t.lines || []).find(l => l.accountId === accountId) || t.lines?.[0];
     const rule = account ? ruleFromDecision({ payee: t.payee, description: t.description, accountId: account.id, accountName: account.name, labels: { ...(t.dimensions || {}), ...(categoryLine?.dimensions || {}), ...(label ? { [label.axis]: label.value } : {}) } }) : null;
     if (!rule || !currentWorkspaceId || !uid) return;
@@ -172,7 +173,7 @@ export default function InboxView() {
       const tx = transactions.find(t => t.id === item.id);
       const account = accounts.find(a => a.id === item.accountId && !a.isArchived);
       if (!tx || !account) continue;
-      const filed = filedLines(tx, account, accounts);
+      const filed = filedLines(tx, account, accounts, homeCurrency);
       // EU-C2 (L): the label chosen on the row lands on every line with the account (already the node id
       // from resolveLabel — the same rule as Set label)
       const labelValue = item.label ? resolveLabel(item.label).value : '';
@@ -544,7 +545,7 @@ export default function InboxView() {
 const REASON_ORDER: Record<ReviewReason['kind'], number> = { rule: 0, history: 1, guess: 2, none: 3 };
 
 /** The entry's lines with the category line set to `account` (two lines against the bank when it has none). */
-function filedLines(tx: Transaction, account: ChartAccount, accounts: readonly ChartAccount[]): Transaction['lines'] | null {
+function filedLines(tx: Transaction, account: ChartAccount, accounts: readonly ChartAccount[], homeCurrency: string): Transaction['lines'] | null {
   const lines = tx.lines && tx.lines.length > 0 ? tx.lines.map(l => ({ ...l })) : [];
   if (lines.length === 0) {
     const cash = accounts.find(a => !a.isArchived && resolveAccountRole(a) === 'cash');
@@ -555,7 +556,7 @@ function filedLines(tx: Transaction, account: ChartAccount, accounts: readonly C
       { accountId: cash.id, accountName: cash.name, amountCents: -amt },
     ];
   }
-  const idx = lines.findIndex(l => !l.accountId || l.accountId === 'uncategorized' || l.accountId === 'unassigned' || lineAmount(l, tx) > 0);
+  const idx = lines.findIndex(l => !l.accountId || l.accountId === 'uncategorized' || l.accountId === 'unassigned' || lineAmount(l, tx, homeCurrency) > 0);
   const at = idx !== -1 ? idx : 0;
   lines[at] = { ...lines[at], accountId: account.id, accountName: account.name, category: account.name };
   return lines;

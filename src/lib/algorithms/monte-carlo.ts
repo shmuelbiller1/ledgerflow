@@ -56,7 +56,7 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
         const acc = accounts.find(a => a.id === l.accountId);
         if (acc && (resolveAccountRole(acc) === 'cash' || isCashAccount(acc))) {
           hasCashMovement = true;
-          netImpact += lineAmount(l, t); // Debits increase cash (positive), credits decrease cash (negative)
+          netImpact += lineAmount(l, t, ctx.reportingCurrency); // Debits increase cash (positive), credits decrease cash (negative)
         }
       });
       

@@ -322,7 +322,7 @@ export function isInflow(t: Transaction, accounts?: ChartAccount[] | Map<string,
  * This is the canonical way to determine the "value" of a transaction for reports.
  * Returns (Sum of Revenue credits) - (Sum of Expense/COGS debits).
  */
-export function calculateTransactionImpact(t: Transaction, accountMap?: Map<string, ChartAccount>): number {
+export function calculateTransactionImpact(t: Transaction, accountMap?: Map<string, ChartAccount>, homeCurrency?: string): number {
   if (!isPostable(t)) return 0;
   let impact = 0;
   const lines = t.lines || [];
@@ -330,7 +330,7 @@ export function calculateTransactionImpact(t: Transaction, accountMap?: Map<stri
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     const acc = accountMap?.get(l.accountId);
-    const amt = lineAmount(l, t);
+    const amt = lineAmount(l, t, homeCurrency);
     
     if (isRevenueAccount(acc)) {
       impact -= amt; // Revenue is credit (negative), so subtract to get positive impact

@@ -62,7 +62,7 @@ export const BUDGET_VS_ACTUAL_ALGO: AlgorithmDefinition = {
         tx.lines.forEach(e => {
           if (e.accountId === accountId) {
             const isDebitNormal = account ? (accounting.isAsset(account.id) || accounting.isExpense(account.id) || accounting.isCOGS(account.id)) : true;
-            const amt = lineAmount(e, tx);
+            const amt = lineAmount(e, tx, ctx.reportingCurrency);
             const debit = amt > 0 ? amt : 0;
             const credit = amt < 0 ? Math.abs(amt) : 0;
             

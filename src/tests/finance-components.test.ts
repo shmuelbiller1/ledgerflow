@@ -334,6 +334,20 @@ describe('Finance Components & Modules Suite (src/components/finance)', () => {
       assert.equal(kwd.effectiveTaxRate, 20);
     });
 
+    test('calculateSafeToSpend converts foreign lines and totals into the declared home minor unit', () => {
+      const eurIncome: Transaction = {
+        ...mockTransactions[0], id: 'eur-income', totalAmountCents: 10_000, currency: 'EUR', exchangeRate: 0.16,
+        lines: [
+          { accountId: 'acc_bank', accountName: 'Operating Bank', amountCents: 10_000 },
+          { accountId: 'acc_sales', accountName: 'Software Sales', amountCents: -10_000 },
+        ],
+      };
+      const result = calculateSafeToSpend([eurIncome], mockAccounts, { taxRatePercent: 100, homeCurrency: 'JPY' });
+      assert.equal(result.rawCashCents, 16, 'EUR 100.00 converts to JPY 16 in zero-decimal home minor units');
+      assert.equal(result.revenueCents, 16);
+      assert.equal(result.estimatedTaxCents, 16);
+    });
+
     test('calculateSafeToSpend pass_through tax rate calculates 25% blended tax', () => {
       const result = calculateSafeToSpend(mockTransactions, mockAccounts, { entityType: 'pass_through' });
       assert.equal(result.estimatedTaxCents, 1000000);

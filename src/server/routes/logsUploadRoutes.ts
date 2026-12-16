@@ -9,7 +9,7 @@ import { assertWorkspaceAccess, getDb } from "../db/firestore";
 import fs from "fs";
 import { parse as parseCsv } from 'csv-parse/sync';
 import crypto from "crypto";
-import { TruthEngine } from "../../modules/integrity/TruthEngine";
+import { parseImportedAmount } from '../../lib/importAmount';
 import { civilDateParts } from '../../lib/calendarDate';
 import { validateUploadedFile } from "../utils/fileValidation";
 
@@ -95,8 +95,18 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
       const categoryKey = findBestCol([/^category$/i, /^account[_\s]?category$/i, /^class$/i, /^label$/i, /category/i]);
 
       const uploadWorkspaceId = typeof req.body?.workspaceId === 'string' ? req.body.workspaceId : '';
-      // the caller must belong to the workspace named; dates are read as written, so its time zone is not needed
-      if (uploadWorkspaceId) await assertWorkspaceAccess(getDb(), uploadWorkspaceId, authReq.user);
+      // Amounts imported into a book must use that book's minor-unit scale (for example JPY has no
+      // fractional minor units, while KWD has three). Dates are read as written, so its time zone is
+      // not needed here. Keep the historical USD interpretation only for legacy callers that do not
+      // provide a workspace; those callers receive parsed data but cannot persist it to a book here.
+      let uploadCurrency = 'USD';
+      if (uploadWorkspaceId) {
+        const db = getDb();
+        await assertWorkspaceAccess(db, uploadWorkspaceId, authReq.user);
+        const workspace = await db.collection('workspaces').doc(uploadWorkspaceId).get();
+        const storedCurrency = workspace.data()?.currency;
+        if (typeof storedCurrency === 'string' && storedCurrency.trim()) uploadCurrency = storedCurrency.trim().toUpperCase();
+      }
 
       // PR-033: the date order for `d/m/yyyy`-style dates. `us` (month-first) is the default for
       // backward compatibility. `day` forces day-first. `auto` scans the whole file: a first part
@@ -153,7 +163,7 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
         return ymd;
       };
       // a filled-in debit or credit cell that is not a number is an error, not zero
-      const cellCents = (value: string | undefined): number => (value === undefined || value.trim() === '' ? 0 : TruthEngine.parseAmountToCents(value));
+      const cellCents = (value: string | undefined): number => (value === undefined || value.trim() === '' ? 0 : parseImportedAmount(value, uploadCurrency));
 
       const batchId = crypto.randomUUID().split('-')[0];
       const transactions: Array<{ id: string; date: string; description: string; amountCents: number; category?: string }> = [];
@@ -167,7 +177,7 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
             const cred = cellCents(r[creditKey]);
             amountCents = cred - deb;
           } else if (amountKey && r[amountKey] !== undefined) {
-            amountCents = TruthEngine.parseAmountToCents(r[amountKey]);
+            amountCents = parseImportedAmount(r[amountKey], uploadCurrency);
           } else {
             throw new Error("No amount column found for row");
           }

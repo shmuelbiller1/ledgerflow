@@ -159,6 +159,7 @@ describe('Mileage and per diem (BE-09, BE-10)', () => {
 });
 
 describe('G-18: a receipt snapped on the phone, before anyone says who paid', () => {
+  afterEach(() => cleanup());
   const draftOf = () => ({ ...receiptClaimDraft({ amountCents: 4_250, date: '2026-11-12', currency: 'USD', receiptDocId: 'doc-9', createdBy: 'u-dana', now: '2026-11-12T09:00:00Z' }), id: 'claim-draft', uid: 'u-dana', workspaceId: 'w' }) as unknown as Bill;
 
   test('the draft names no payee, no submitter and no payable: only the photo and the amount', () => {
@@ -181,12 +182,25 @@ describe('G-18: a receipt snapped on the phone, before anyone says who paid', ()
     assert.equal(receiptClaimProblem({ amountCents: 0, receiptDocId: 'doc-9' }), 'Say how much the receipt was for.');
   });
 
+  test('the snap receipt amount is prefilled from minor units for KWD without parsing display text', async () => {
+    const kwdDraft = { ...receiptClaimDraft({ amountCents: 12_345, date: '2026-11-12', currency: 'KWD', receiptDocId: 'doc-kwd', createdBy: 'u-dana', now: '2026-11-12T09:00:00Z' }), id: 'claim-kwd', uid: 'u-dana', workspaceId: 'w' } as unknown as Bill;
+    const submitted: NewClaim[] = [];
+    render(<ExpenseClaims bills={[kwdDraft]} vendors={[{ id: 'dana', name: 'Dana', type: 'employee', status: 'active' } as Vendor]}
+      accounts={accounts} userRole="owner" uid="u-dana" currency="KWD" onSubmit={c => { submitted.push(c); }} onDecide={() => {}} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Say who paid' })[0]);
+    assert.equal((screen.getByLabelText('Amount, line 1') as HTMLInputElement).value, '12.345');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Who paid' }), { target: { value: 'Dana' } });
+    fireEvent.change(screen.getByLabelText('Category, line 1'), { target: { value: 'travel' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Submit for approval/i })); });
+    assert.equal(submitted[0]?.lines[0].amountCents, 12_345);
+  });
+
   test('saying who paid submits the same draft instead of creating a second claim', async () => {
     const submitted: NewClaim[] = [];
     render(<ExpenseClaims bills={[draftOf()]} vendors={[{ id: 'dana', name: 'Dana', type: 'employee', status: 'active' } as Vendor]}
       accounts={accounts} userRole="owner" uid="u-dana" currency="USD"
       onSubmit={c => { submitted.push(c); }} onDecide={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Say who paid' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Say who paid' })[0]);
     assert.ok(screen.getByRole('heading', { name: 'Who paid for this receipt?' }));
     // the name field is a combo (it offers people already known); typing a new name is allowed
     fireEvent.change(screen.getByRole('combobox', { name: 'Who paid' }), { target: { value: 'Dana' } });

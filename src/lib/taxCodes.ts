@@ -32,6 +32,10 @@ export interface TaxComponent {
   name: string;
   /** Percent, e.g. 5 or 9.975. */
   rate: number;
+  /** Jurisdiction metadata when supplied by a rate provider (for example OpenTaxRate). */
+  level?: 'country' | 'state' | 'county' | 'city' | 'district';
+  code?: string;
+  ids?: string[];
   /** Charged on the amount plus the parts listed before it. */
   compound?: boolean;
 }
@@ -48,7 +52,7 @@ export interface TaxBreakdown {
   netCents: number;
   /** Tax charged on the document (0 for zero-rated, exempt, reverse charge, out of scope). */
   taxCents: number;
-  components: Array<{ name: string; rate: number; taxCents: number }>;
+  components: Array<TaxComponent & { taxCents: number }>;
   /** Reverse charge only: the tax the buyer must account for (due and reclaimable). */
   selfAssessedCents: number;
 }
@@ -108,7 +112,7 @@ export function computeTax(amountCents: number, code: TaxCode | null | undefined
 
   if (treatment === 'reverse_charge') {
     const taxes = componentTaxes(amount, components, rounding);
-    return { ...none, selfAssessedCents: taxes.reduce((s, t) => s + t, 0), components: components.map((c, i) => ({ name: c.name, rate: c.rate, taxCents: taxes[i] })) };
+    return { ...none, selfAssessedCents: taxes.reduce((s, t) => s + t, 0), components: components.map((c, i) => ({ ...c, taxCents: taxes[i] })) };
   }
 
   let net = amount;
@@ -134,7 +138,7 @@ export function computeTax(amountCents: number, code: TaxCode | null | undefined
   }
   return {
     treatment, netCents: net, taxCents: taxes.reduce((s, t) => s + t, 0), selfAssessedCents: 0,
-    components: components.map((c, i) => ({ name: c.name, rate: c.rate, taxCents: taxes[i] })),
+    components: components.map((c, i) => ({ ...c, taxCents: taxes[i] })),
   };
 }
 
@@ -155,12 +159,12 @@ export function taxCodeFromRate(rate: { id: string; name: string; rate?: number;
  * goes, so the saved breakdown and the US return by jurisdiction stay right; they are used only when they add
  * up to the rate, otherwise the rate is one "Tax" part as before.
  */
-export function customRateCode(percent: number, parts?: Array<{ name: string; rate: number }> | null): TaxCode | null {
+export function customRateCode(percent: number, parts?: Array<TaxComponent> | null): TaxCode | null {
   if (!(percent > 0)) return null;
   const rate = percent > 0 && percent <= 1 ? percent * 100 : percent;
   const clean = (parts || []).filter(p => p && typeof p.name === 'string' && p.name && Number.isFinite(p.rate) && p.rate >= 0);
   const sum = clean.reduce((s, p) => s + p.rate, 0);
-  const components = clean.length && Math.abs(sum - rate) < 1e-6 ? clean.map(p => ({ name: p.name, rate: p.rate })) : [{ name: 'Tax', rate }];
+  const components = clean.length && Math.abs(sum - rate) < 1e-6 ? clean.map(p => ({ ...p })) : [{ name: 'Tax', rate }];
   return { id: 'custom', name: `Tax ${percent}%`, treatment: 'standard', components };
 }
 

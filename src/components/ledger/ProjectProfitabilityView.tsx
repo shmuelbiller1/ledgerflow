@@ -28,7 +28,7 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency 
         const project = lineLabel(line, 'project') || tx.projectId || null;
         let row = groups.get(project);
         if (!row) { row = { project, income: 0, expense: 0, net: 0, lines: 0 }; groups.set(project, row); }
-        const amount = lineAmount(line, tx);
+        const amount = lineAmount(line, tx, currency);
         const account = (line.accountName || '').toLowerCase();
         const category = (typeof line.category === 'string' ? line.category : '').toLowerCase();
         if (/income|revenue/.test(account) || /income|revenue/.test(category)) {

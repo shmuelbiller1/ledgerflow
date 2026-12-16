@@ -102,11 +102,11 @@ NEWFILEUID:NONE
   // given (e.g. a caller that passes a period but no balanceCents).
   const asOfDate = period ? period.endDate : null;
   const ledgerSumCents = asOfDate
-    ? (account.balanceCents || transactions.filter(tx => tx.date && tx.date <= asOfDate).reduce((sum, tx) => {
+    ? (account.balanceCents ?? transactions.filter(tx => tx.date && tx.date <= asOfDate).reduce((sum, tx) => {
         const l = tx.lines.find(li => li.accountId === account.id);
         return sum + (l ? lineAmount(l, tx) : 0);
       }, 0))
-    : (account.balanceCents || 0);
+    : (account.balanceCents ?? 0);
   const balamt = major(ledgerSumCents);
   const dtAsOf = period ? period.endDate.replace(/-/g, '') + '235959' : timestamp;
 

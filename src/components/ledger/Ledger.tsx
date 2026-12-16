@@ -106,7 +106,7 @@ const Ledger = React.memo(() => {
     description: tx.description || '',
     reference: tx.reference || tx.id,
     lines: (tx.lines || []).map(l => {
-      const amt = lineAmount(l, tx);
+      const amt = lineAmount(l, tx, bookCurrency);
       return {
         accountId: l.accountId,
         accountName: l.accountName || '',

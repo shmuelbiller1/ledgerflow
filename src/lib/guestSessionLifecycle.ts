@@ -4,8 +4,10 @@ const listeners = new Set<() => void>();
 let generation = 0;
 let active = false;
 let ready = false;
+let setupError: string | null = null;
 export const guestSessionKey = () => active ? generation : 0;
 export const guestSessionReady = () => active && ready;
+export const guestSetupError = () => active ? setupError : null;
 export function subscribeGuestSession(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -15,6 +17,7 @@ export function notifyGuestSession(started: boolean): void {
   if (started) generation++;
   active = started;
   ready = false;
+  setupError = null;
   publish();
 }
 
@@ -22,6 +25,21 @@ export function notifyGuestSession(started: boolean): void {
 export function notifyGuestReady(): void {
   if (!active || ready) return;
   ready = true;
+  setupError = null;
+  publish();
+}
+
+
+/** A failed sample restore is visible to views instead of leaving them in a permanent loading state. */
+export function notifyGuestSetupError(error: unknown): void {
+  if (!active) return;
+  setupError = error instanceof Error ? error.message : String(error || 'Could not load the sample company.');
+  publish();
+}
+
+export function clearGuestSetupError(): void {
+  if (!active || setupError === null) return;
+  setupError = null;
   publish();
 }
 

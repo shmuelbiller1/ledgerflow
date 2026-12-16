@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { startGuestDatabase, endGuestDatabase, initializeGuestDatabase, guestSession, readGuestTable, writeGuestBatch } from '../lib/db/guestDatabase';
 import { getFirestore, collection, doc, query, where, orderBy, limit, setDoc, updateDoc, deleteDoc, getDoc, getDocs, writeBatch, onSnapshot, increment, arrayUnion, arrayRemove, deleteField } from '../lib/db/firestore';
 import { installGuestNetworkGuard } from '../lib/guestNetwork';
+import { guestSetupError, notifyGuestSetupError } from '../lib/guestSessionLifecycle';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 let serverCalls = 0;
@@ -12,6 +13,14 @@ const seed = () => {
   initializeGuestDatabase({ workspaces: { guest: { id: 'guest', uid: 'owner-sample' } }, customers: { a: { workspaceId: 'guest', name: 'Alpha', balanceCents: 100, tags: ['first'] }, b: { workspaceId: 'guest', name: 'Beta', balanceCents: 200 }, c: { workspaceId: 'guest', name: 'Other', balanceCents: 300 } } });
 };
 afterEach(() => { endGuestDatabase(); assert.equal(serverCalls, 0); });
+
+test('a failed sample restore is observable and successful initialization clears the retry error', () => {
+  startGuestDatabase();
+  notifyGuestSetupError(new Error('sample restore failed'));
+  assert.equal(guestSetupError(), 'sample restore failed');
+  initializeGuestDatabase({ workspaces: { guest: { id: 'guest', uid: 'owner-sample' } } });
+  assert.equal(guestSetupError(), null);
+});
 
 test('guest reads, filtered ordered lists and CRUD stay local, with detached snapshots', async () => {
   seed();

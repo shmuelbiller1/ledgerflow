@@ -236,6 +236,9 @@ export function scopeStatementDocuments<I, B, P, C>(
      * its own rate (the conversion computeStatement uses), never a yen and a dollar amount added as if one currency.
      */
     homeCurrency?: string;
+    startDate?: string;
+    endDate?: string;
+    direction?: 'received' | 'made';
   } = {},
 ): ScopedStatementDocuments<I, B, P, C> {
   const { invoices, bills, payments, credits } = documents;
@@ -288,6 +291,9 @@ export function scopeStatementDocuments<I, B, P, C>(
   let allocatedElsewhereCents = 0;
   let unappliedCents = 0;
   for (const payment of payments) {
+    const date = String(propertyOf(payment, 'date') || '').slice(0, 10);
+    if ((options.startDate && date < options.startDate) || (options.endDate && date > options.endDate)) continue;
+    if (options.direction && propertyOf(payment, 'direction') !== options.direction) continue;
     const all = allocationsOf(payment);
     const inScope = all.filter(a => documentIds.has(a.documentId));
     const posted = isPostedPayment(payment);

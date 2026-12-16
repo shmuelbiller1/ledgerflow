@@ -180,7 +180,7 @@ function useTransactionGridModel() {
     let sum = 0;
     for (const t of transactionsWithBalance) {
       if (!isPostable(t)) continue;
-      for (const l of t.lines || []) sum += lineAmount(l, t);
+      for (const l of t.lines || []) sum += lineAmount(l, t, baseCurrency);
     }
     return sum;
   }, [transactionsWithBalance]);

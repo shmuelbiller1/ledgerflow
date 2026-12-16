@@ -13,8 +13,22 @@ interface Meter {
   limit: number;
 }
 
+type UsageMeterRow = {
+  label: string;
+  used: number;
+  limit: number;
+  formatValue?: (n: number) => string;
+  refusalNoun: string;
+  refusal?: string;
+};
+
 interface Usage {
   plan: string;
+  planSource?: string;
+  grantExpiresAt?: string | null;
+  tester?: boolean;
+  hasSubscription?: boolean;
+  paymentStatus?: string | null;
   unlimited: boolean;
   entries?: { used: number; limit: number | null };
   entities?: Meter;
@@ -31,12 +45,37 @@ interface Usage {
 /** Near a limit from 80% on, so it is seen before anything is refused. */
 export const NEAR_LIMIT = 0.8;
 
+function MeterRows({ rows }: { rows: UsageMeterRow[] }) {
+  return <ul className="space-y-2 text-sm">
+    {rows.map(({ label, used, limit, formatValue, refusalNoun, refusal }) => {
+      const share = limit > 0 ? used / limit : 0;
+      const fmt = formatValue || ((n: number) => n.toLocaleString());
+      return <li key={label}>
+        <div className="flex justify-between gap-2">
+          <span>{label}</span>
+          <span className="font-mono">{fmt(used)} of {fmt(limit)}</span>
+        </div>
+        <div className="mt-1 h-1.5 rounded bg-[var(--line)]" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used}>
+          <div className={`h-1.5 rounded ${share >= 1 ? 'bg-rose-600' : share >= NEAR_LIMIT ? 'bg-amber-500' : 'bg-emerald-600'}`} style={percentWidthStyle(Math.round(share * 100))} />
+        </div>
+        {share >= 1 ? <p role="alert" className="text-xs text-rose-600">{refusal ?? `The limit is reached: new ${refusalNoun} are refused until the plan changes.`}</p>
+          : share >= NEAR_LIMIT ? <p className="text-xs text-amber-700 dark:text-amber-400">Near the limit.</p> : null}
+      </li>;
+    })}
+  </ul>;
+}
+
 function isUsage(value: unknown): value is Usage {
   if (!value || typeof value !== 'object') return false;
   const u = value as Record<string, unknown>;
   const number = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
   const meter = (v: unknown) => !!v && typeof v === 'object' && number((v as Meter).used) && number((v as Meter).limit);
   if (typeof u.plan !== 'string' || typeof u.unlimited !== 'boolean' || !meter(u.seats) || !meter(u.storageMb)) return false;
+  if (u.planSource !== undefined && typeof u.planSource !== 'string') return false;
+  if (u.grantExpiresAt !== undefined && !(u.grantExpiresAt === null || typeof u.grantExpiresAt === 'string')) return false;
+  if (u.tester !== undefined && typeof u.tester !== 'boolean') return false;
+  if (u.hasSubscription !== undefined && typeof u.hasSubscription !== 'boolean') return false;
+  if (u.paymentStatus !== undefined && !(u.paymentStatus === null || typeof u.paymentStatus === 'string')) return false;
   if (['entities', 'firmClients', 'rentalUnits', 'paymentVolumeCents'].some(k => u[k] !== undefined && !meter(u[k]))) return false;
   if (u.entries !== undefined) {
     if (!u.entries || typeof u.entries !== 'object') return false;
@@ -79,15 +118,9 @@ export default function UsagePanel() {
   if (current?.error) return <section aria-label="Usage"><p role="alert">Could not load usage: {current.error} <button type="button" onClick={() => setVersion(v => v + 1)} className="min-h-11 underline">Retry loading usage</button></p></section>;
   if (!current?.usage) return <section aria-label="Usage"><p role="status">Loading usage…</p></section>;
   const usage = current.usage;
+  const planSourceLabel = usage.planSource?.replaceAll('_', ' ');
 
-  const rows: Array<{
-    label: string;
-    used: number;
-    limit: number;
-    formatValue?: (n: number) => string;
-    refusalNoun: string;
-    refusal?: string;
-  }> = [];
+  const rows: UsageMeterRow[] = [];
 
   if (usage.entries && typeof usage.entries.limit === 'number') {
     // QT1: the quota meters manually written journal entries for the current month, not every ledger row
@@ -155,50 +188,26 @@ export default function UsagePanel() {
           </span>
         )}
       </div>
+      {(planSourceLabel || usage.hasSubscription !== undefined) && <div className="space-y-1 text-xs text-[var(--muted)]" aria-label="Plan and billing policy">
+        {planSourceLabel && <p>
+          Access policy: {planSourceLabel}{usage.tester ? ' (tester access)' : ''}
+          {usage.grantExpiresAt ? ` · through ${usage.grantExpiresAt.slice(0, 10)}` : ''}.
+        </p>}
+        {usage.hasSubscription !== undefined && <p role="note">
+          {usage.hasSubscription
+            ? `A Stripe subscription is recorded${usage.paymentStatus ? ` (${usage.paymentStatus})` : ''}. Access grants do not cancel it or stop its charges; review Settings → Billing & Plan for billing details.`
+            : 'No Stripe subscription is recorded for this workspace.'}
+        </p>}
+      </div>}
       {usage.unlimited ? (
-        <p className="text-xs text-[var(--muted)]">
-          Free access (given by {BRAND_NAME}): no limits apply to this workspace.
-        </p>
-      ) : (
-        <ul className="space-y-2 text-sm">
-          {rows.map(({ label, used, limit, formatValue, refusalNoun, refusal }) => {
-            const share = limit > 0 ? used / limit : 0;
-            const fmt = formatValue || ((n: number) => n.toLocaleString());
-            return (
-              <li key={label}>
-                <div className="flex justify-between gap-2">
-                  <span>{label}</span>
-                  <span className="font-mono">
-                    {fmt(used)} of {fmt(limit)}
-                  </span>
-                </div>
-                <div
-                  className="mt-1 h-1.5 rounded bg-[var(--line)]"
-                  role="progressbar"
-                  aria-label={label}
-                  aria-valuemin={0}
-                  aria-valuemax={limit}
-                  aria-valuenow={used}
-                >
-                  <div
-                    className={`h-1.5 rounded ${
-                      share >= 1 ? 'bg-rose-600' : share >= NEAR_LIMIT ? 'bg-amber-500' : 'bg-emerald-600'
-                    }`}
-                    style={percentWidthStyle(Math.round(share * 100))}
-                  />
-                </div>
-                {share >= 1 ? (
-                  <p role="alert" className="text-xs text-rose-600">
-                    {refusal ?? `The limit is reached: new ${refusalNoun} are refused until the plan changes.`}
-                  </p>
-                ) : share >= NEAR_LIMIT ? (
-                  <p className="text-xs text-amber-700 dark:text-amber-400">Near the limit.</p>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+        <div className="space-y-2">
+          <p className="text-xs text-[var(--muted)]">
+            Free access (given by {BRAND_NAME}): workspace plan capacity limits are waived.
+            {usage.assistant?.limits ? ' AI assistant safety limits still apply:' : ''}
+          </p>
+          {usage.assistant?.limits && <MeterRows rows={rows.filter(row => row.refusal !== undefined)} />}
+        </div>
+      ) : <MeterRows rows={rows} />}
       <RecentAssistantTurns />
     </section>
   );
