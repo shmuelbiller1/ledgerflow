@@ -286,6 +286,17 @@ test('LN1: a generic save cannot rewrite a loan\'s instalment list or re-price i
   await conflict(save(db, { collection: 'loans', id: 'l-1', data: { currency: 'EUR' } }));
   // a create cannot pre-fill the instalment list either
   await conflict(save(db, { collection: 'loans', create: true, data: { lender: 'X', principalCents: 1, payments: [payment] } }));
+  // a malformed value is refused outright (P2): it used to compare [] to [] on a loan without payments
+  // and be stored as the "list". These go through record.save itself — schema parse, command, guard.
+  const invalid = async (p: Promise<{ ok: boolean; code?: string }>) => {
+    const r = await p; assert.equal(r.ok, false); if (!r.ok) assert.equal(r.code, 'INVALID_INPUT');
+  };
+  await invalid(save(db, { collection: 'loans', id: 'l-2', data: { payments: 'bad' } }));
+  await invalid(save(db, { collection: 'loans', id: 'l-2', data: { payments: { installment: 1 } } }));
+  await invalid(save(db, { collection: 'loans', id: 'l-1', data: { payments: 'bad' } }));
+  await invalid(save(db, { collection: 'loans', create: true, data: { lender: 'X', principalCents: 1, payments: null } }));
+  assert.deepEqual(db.read('loans/l-2')?.payments, [], 'nothing malformed reaches the stored row');
+  assert.deepEqual(db.read('loans/l-1')?.payments, [payment]);
 
   // ordinary edits still go through, on a loan with payments and on one without
   assert.equal((await save(db, { collection: 'loans', id: 'l-1', data: { note: 'Call the bank' } })).ok, true);

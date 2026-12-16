@@ -81,6 +81,16 @@ export function guardPlainRecordSave(collection: string, existing: Row | undefin
   } else if (collection === 'loans') {
     // LN1: the instalment list belongs to `loan.payment`, which appends one entry per instalment and refuses a
     // duplicate; a generic save must never rewrite, drop or pre-fill it.
+    // A supplied value must be the list itself: 'bad' or {} normalises to [] for the comparison below and
+    // would slip past on a loan with no payments, then be stored as the "list" (P2). Unset leaves the key
+    // absent; a legacy non-array the caller did not touch stays as it is.
+    const suppliedMalformed = merged.payments !== undefined && !Array.isArray(merged.payments);
+    if (suppliedMalformed && !(existing !== undefined && same(existing.payments, merged.payments))) {
+      throw Object.assign(
+        new HttpError('A loan\'s payments must be an instalment list; only recording a payment changes it.', 400),
+        { code: 'INVALID_INPUT', field: 'payments' },
+      );
+    }
     const before = Array.isArray(existing?.payments) ? existing.payments : [];
     const after = Array.isArray(merged.payments) ? merged.payments : [];
     if (!same(before, after)) {
