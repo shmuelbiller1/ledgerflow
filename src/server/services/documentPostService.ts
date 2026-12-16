@@ -146,10 +146,43 @@ function assertClaimDecision(
   workspace: unknown,
   uid: string,
 ): void {
-  if (collection !== 'bills' || !existing) return;
-  const claim = claimOf(existing as never);
-  if (!claim || claim.state !== 'submitted') return;
+  if (collection !== 'bills') return;
+  const incomingClaim = claimOf({ metadata: incoming.metadata } as never);
+  const existingClaim = existing ? claimOf(existing as never) : undefined;
   const role = workspaceRole(workspace as never, uid);
+
+  // Expense claims are server-authorized workflow records, not ordinary bills with client-owned
+  // decision metadata. A create can be a submitted claim or an unsubmitted receipt draft, never an
+  // already-decided claim, and the submitter is the signed-in actor.
+  if (!existingClaim && incomingClaim) {
+    const state = incomingClaim.state;
+    const hasDecision = Boolean(incomingClaim.decidedBy || incomingClaim.decidedAt || incomingClaim.reason);
+    if (action !== 'create' || !['draft', 'submitted'].includes(state) || incoming.status !== 'draft' || hasDecision ||
+        (state === 'submitted' && incomingClaim.submittedBy !== uid) ||
+        (state === 'draft' && incomingClaim.createdBy !== undefined && incomingClaim.createdBy !== uid)) {
+      throw new BulkRefusal(403, { error: 'A new expense claim must be a draft or submitted by the signed-in person; only an authorized decision can approve or reject it.' });
+    }
+    return;
+  }
+  if (!existingClaim || !existing) return;
+  const claim = existingClaim;
+
+  // Once a claim has a decision, later ordinary bill edits cannot replace the decision stamp.
+  // A receipt draft may be submitted by the person who created it, but never approved at creation.
+  if (existingClaim.state !== 'submitted') {
+    const next = incomingClaim;
+    if (existingClaim.state === 'draft' && next?.state === 'submitted' && next.submittedBy === uid && incoming.status === 'draft' &&
+        !next.decidedBy && !next.decidedAt && !next.reason) return;
+    if (next && next.state !== existingClaim.state) throw new BulkRefusal(409, { error: 'Expense claim decisions must be made through the approval workflow.' });
+    if (next && (next.decidedBy !== existingClaim.decidedBy || next.decidedAt !== existingClaim.decidedAt)) {
+      throw new BulkRefusal(409, { error: 'The expense claim decision record is server-managed.' });
+    }
+    if (incoming.metadata && typeof incoming.metadata === 'object') {
+      incoming.metadata = { ...(incoming.metadata as Record<string, unknown>), expenseClaim: existingClaim };
+    }
+    return;
+  }
+
   if (action === 'delete') {
     if (claim.submittedBy === uid || role === 'owner' || role === 'accountant') return;
     throw new BulkRefusal(403, { error: 'Only the person who submitted this expense claim, or an owner or accountant, can delete it.' });
@@ -207,8 +240,8 @@ function assertDocumentMutationAllowed(
     const incomingAmount = typeof incoming.amountCents === 'number' ? incoming.amountCents : undefined;
     const incomingRemaining = typeof incoming.remainingCents === 'number' ? incoming.remainingCents : undefined;
     if (action === 'create') {
-      if (incomingAmount !== undefined && incomingRemaining !== undefined && incomingRemaining > incomingAmount) {
-        throw new BulkRefusal(400, { error: 'Credit remaining amount cannot exceed the credit total.' });
+      if (incomingAmount !== undefined && incomingRemaining !== undefined && incomingRemaining !== incomingAmount) {
+        throw new BulkRefusal(400, { error: 'A new credit must start with its full remaining balance; applications and refunds are recorded through the credit workflow.' });
       }
       return;
     }
@@ -243,8 +276,8 @@ function assertDocumentMutationAllowed(
         }
         if (incomingRemaining === undefined) {
           if (newAmount !== oldAmount) incoming.remainingCents = newAmount - applied;
-        } else if (incomingRemaining < 0 || incomingRemaining > newAmount - applied) {
-          throw new BulkRefusal(409, { error: 'Credit remaining balance cannot be increased above its unapplied amount.' });
+        } else if (incomingRemaining !== newAmount - applied) {
+          throw new BulkRefusal(409, { error: 'Credit remaining balance can change only through an application or refund recorded in the credit workflow.' });
         }
       }
     }

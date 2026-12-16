@@ -244,6 +244,7 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
 
     const baseOptions = {
       normalized: dataset,
+      currency: 'USD',
       filterCriteria: null,
       searchTerm: '',
       accounts,
@@ -256,6 +257,16 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
         percentiles: { top10: 1000, top25: 500, bottom10: 60 }
       }
     };
+
+    // Saved-view amount bounds are in the books' minor units. JPY 10 at 2 KWD/JPY is KWD 20.000
+    // (20,000 fils), so it must pass a 15,000-fils minimum; treating it as USD would not.
+    const foreignForView = { ...dataset[0], id: 'tx-jpy-view', currency: 'JPY', exchangeRate: 2, totalAmountCents: 10,
+      lines: [{ accountId: '501', amountCents: 10 }], _normalized: { ...dataset[0]._normalized!, absAmount: 0.1 } } as NormalizedTransaction;
+    const viewResult = TransactionQueryEngine.query({ ...baseOptions, normalized: [foreignForView], currency: 'KWD',
+      activeView: { filter: { minAmountCents: 15_000 } } as QueryEngineOptions['activeView'] });
+    assert.deepEqual(viewResult.map(t => t.id), ['tx-jpy-view']);
+    assert.deepEqual(TransactionQueryEngine.query({ ...baseOptions, normalized: [foreignForView], activeView: { filter: { minAmountCents: 15_000 } } as QueryEngineOptions['activeView'] }), [], 'an amount bound without books currency is not compared as USD');
+    assert.deepEqual(TransactionQueryEngine.query({ ...baseOptions, normalized: [foreignForView], searchTerm: '> 5', currency: undefined }), [], 'typed amount queries also fail closed before workspace currency loads');
 
     // 1. Ghost Isolation (#100)
     const allNormal = TransactionQueryEngine.query(baseOptions);

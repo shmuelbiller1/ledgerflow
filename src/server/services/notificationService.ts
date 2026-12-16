@@ -93,8 +93,11 @@ export async function notify(db: Firestore, input: NotifyInput): Promise<number>
 /** S-04: a customer payment was recorded (by a person, a bank line or an online payment). */
 export async function notifyPaymentReceived(db: Firestore, payment: DocumentData, actorUid?: string) {
   if (payment.direction !== 'received' || !payment.workspaceId) return 0;
-  // a payment always records its currency (the posting door refuses one that does not): no dollar guess
-  const amount = formatCurrency(Number(payment.amountCents) || 0, String(payment.currency || ''));
+  // Legacy payments may have no currency. Use the document's currency or the books' currency;
+  // if neither exists, notify about the payment without assigning its amount to a guessed currency.
+  const workspace = bookCurrencyFrom(payment) ? undefined : (await db.collection('workspaces').doc(String(payment.workspaceId)).get()).data();
+  const currency = bookCurrencyFrom(payment) ?? bookCurrencyFrom(workspace);
+  const amount = currency ? formatCurrency(Number(payment.amountCents) || 0, currency) : '';
   const who = String(payment.contactName || payment.entityName || '').trim();
   return notify(db, {
     workspaceId: String(payment.workspaceId),

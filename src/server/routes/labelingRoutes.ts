@@ -13,6 +13,7 @@ import { WorkspaceIdSchema } from "../../schemas";
 import { TruthEngine } from "../../modules/integrity/TruthEngine";
 import { assertWorkspaceAccess, getDb } from "../db/firestore";
 import { baseAbsoluteTotal, isPostable } from "../../lib/txFilters";
+import { bookCurrencyFrom } from "../../lib/bookCurrency";
 
 /** Anomaly scan (AUP-31): the newest posted entries are scanned; fewer than the minimum cannot be judged. */
 const ANOMALY_SAMPLE_LIMIT = 200;
@@ -35,10 +36,11 @@ export function registerLabelingRoutes(app: express.Express, _ctx: ServerContext
         db.collection("transactions").where("workspaceId", "==", workspaceId).orderBy("date", "desc").orderBy("__name__").limit(ANOMALY_FETCH_LIMIT).get(),
         db.collection("workspaces").doc(workspaceId).get(),
       ]);
-      const currency = String(workspaceDoc.data()?.currency || "USD");
+      const currency = bookCurrencyFrom(workspaceDoc.data());
+      if (!currency) return sendError(res, "Set the workspace currency before scanning amounts", 409);
       const posted = snapshot.docs.map(d => ({ id: d.id, ...d.data() }) as LedgerTransaction).filter(t => isPostable(t));
       const txs = posted.slice(0, ANOMALY_SAMPLE_LIMIT);
-      const sized = txs.map(t => ({ t, cents: baseAbsoluteTotal(t) })).filter(x => x.cents > 0);
+      const sized = txs.map(t => ({ t, cents: baseAbsoluteTotal(t, currency) })).filter(x => x.cents > 0);
       const amounts = sized.map(x => x.cents);
       let anomalies: Array<{ id: string; description: string; amountCents: number; reason: string }> = [];
       // a scan that cannot say anything must say so, not look clean

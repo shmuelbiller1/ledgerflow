@@ -41,10 +41,30 @@ describe('#857 submitted expense claims', { skip: !url && 'LF_TEST_DATABASE_URL 
   });
 
   after(async () => {
-    for (const table of ['transactions', 'bills', 'chartAccounts', 'auditLogs', 'workspaces']) {
+    for (const table of ['transactions', 'bills', 'creditNotes', 'chartAccounts', 'auditLogs', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => undefined);
     }
     await db.terminate();
+  });
+
+  test('credit remaining cannot be reduced by editing the document without an application', async () => {
+    const creditId = id('cn-no-app');
+    await db.collection('creditNotes').doc(creditId).set({
+      workspaceId: ws, customerId: id('customer'), customerName: 'Dana', number: 'CN-1', date: '2026-06-10',
+      status: 'open', currency: 'USD', amountCents: 12_000, remainingCents: 12_000,
+    });
+    await assert.rejects(prepareDocumentPost(db, user(book), {
+      collection: 'creditNotes', docId: creditId, workspaceId: ws, action: 'update', data: { remainingCents: 9_000 },
+    }), refused(409));
+  });
+
+  test('a bookkeeper cannot create an expense claim with an owner approval stamp', async () => {
+    await assert.rejects(prepareDocumentPost(db, user(book), {
+      collection: 'bills', docId: id('forged-create'), workspaceId: ws, action: 'create',
+      data: { ...claimBillDoc(book), status: 'approved', metadata: { expenseClaim: {
+        state: 'approved', submittedBy: book, submittedAt: '2026-06-10T00:00:00Z', decidedBy: owner, decidedAt: '2026-06-10T00:01:00Z',
+      } } },
+    }), refused(403));
   });
 
   test('an ordinary edit, a status flip or a forged claim value is refused', async () => {

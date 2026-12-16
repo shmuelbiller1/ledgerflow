@@ -7,6 +7,8 @@ import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { notificationRecipients, typesForRole, workspaceMemberIds } from '../lib/notifications';
+import { notifyPaymentReceived } from '../server/services/notificationService';
+import { MemoryDb, workspaceId as testWorkspaceId } from './helpers/commandTestUtils';
 import type { Firestore } from '../server/db/pgFirestore';
 
 const workspace = {
@@ -25,6 +27,26 @@ describe('Who is notified', () => {
     assert.deepEqual(notificationRecipients(workspace, 'member.invited', new Map()), ['owner']);
     const prefs = new Map([['acct', { 'payment.received': false }], ['owner', { 'payment.received': true }]]);
     assert.deepEqual(notificationRecipients(workspace, 'payment.received', prefs).sort(), ['book', 'late', 'owner']);
+  });
+
+  test('legacy payment notices use the books currency, and omit the amount when no currency is known', async () => {
+    const db = new MemoryDb();
+    await db.collection('workspaces').doc(testWorkspaceId).set({
+      uid: 'u-owner', name: 'Legacy Books', currency: 'JPY', members: ['u-owner', 'u-accountant'],
+      roles: { 'u-owner': 'owner', 'u-accountant': 'accountant' },
+    });
+    assert.equal(await notifyPaymentReceived(db as never, { id: 'p-jpy', workspaceId: testWorkspaceId, direction: 'received', amountCents: 1000, contactName: 'A', currency: '' }), 2);
+    const notice = db.entries('notifications').find(row => row.data.eventKey === 'payment.received:p-jpy');
+    assert.match(String(notice?.data.title), /¥1,000/);
+
+    const noCurrencyDb = new MemoryDb();
+    await noCurrencyDb.collection('workspaces').doc(testWorkspaceId).set({
+      uid: 'u-owner', name: 'Unconfigured Books', members: ['u-owner'], roles: {},
+    });
+    assert.equal(await notifyPaymentReceived(noCurrencyDb as never, { id: 'p-unknown', workspaceId: testWorkspaceId, direction: 'received', amountCents: 1000, contactName: 'A' }), 1);
+    const noCurrencyNotice = noCurrencyDb.entries('notifications')[0];
+    assert.equal(noCurrencyNotice.data.title, 'Payment received');
+    assert.doesNotMatch(String(noCurrencyNotice.data.message), /USD|US\$/);
   });
 
   test('viewers only hear that their own role changed (S-15), that they were given a task (BG-02) or mentioned (BG-01), or sign-in security alerts on their own account (S-13, SEC-12)', () => {

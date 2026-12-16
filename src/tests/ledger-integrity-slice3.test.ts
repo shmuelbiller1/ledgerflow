@@ -162,6 +162,16 @@ describe('Slice 3: C-1, C-2, M-5, F-09c ledger door & RLS integrity guards', () 
     assert.ok(ruleArrays('recurring', sql).immutable.includes('uid'), 'The recurring owner uid must be immutable');
   });
 
+  test('OPEN-442: a string isGhost value cannot bypass the live or sandbox ledger balance guard', () => {
+    const sql = migrationsSql();
+    assert.match(sql, /create or replace function public\.lf_validate_transaction_ghost_metadata\(\)/);
+    assert.match(sql, /jsonb_typeof\(ghost\) not in \(\s*'boolean', 'null'\s*\)/);
+    for (const trigger of ['lf_transaction_ghost_metadata_guard', 'lf_journal_ghost_metadata_guard', 'lf_sandbox_transaction_ghost_metadata_guard', 'lf_sandbox_journal_ghost_metadata_guard']) {
+      assert.ok(sql.includes(`create trigger ${trigger}`), `${trigger} must protect its ledger table`);
+    }
+    assert.match(sql, /Transaction metadata\.isGhost must be a JSON boolean/);
+  });
+
   test('F-09c: loginAudits exposes own_read RLS policy and SecuritySettings renders sign-in activity', () => {
     const sql = migrationsSql();
     assert.ok(sql.includes('create policy own_read on public."loginAudits" for select to authenticated'), 'loginAudits own_read policy missing');

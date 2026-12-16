@@ -20,7 +20,7 @@ export function useLedgerComputation(
   sortConfig?: { key: string, direction: 'asc' | 'desc' } | null
 ) {
   const user = useAuthStore(s => s.user);
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace())?.currency || 'USD';
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace())?.currency;
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   
   const scenarios = useScenarioStore(state => state.scenarios);
@@ -54,7 +54,7 @@ export function useLedgerComputation(
           date: format(date, 'yyyy-MM-dd'),
           description: `[GHOST] ${ghost.description}`,
           totalAmountCents: Math.abs(ghost.amountCents || 0),
-          currency: 'USD',
+          ...(bookCurrency ? { currency: bookCurrency } : {}),
           status: 'pending',
           type: 'forecast',
           isCleared: false,
@@ -92,7 +92,7 @@ export function useLedgerComputation(
     });
 
     return [...transactions, ...materializedGhosts];
-  }, [transactions, activeScenario, accounts]);
+  }, [transactions, activeScenario, accounts, bookCurrency]);
 
   // O(1) Lookup Maps for financial entities
   const accountMap = useMemo(() => new Set(accounts.map(a => a.id)), [accounts]);
@@ -114,8 +114,9 @@ export function useLedgerComputation(
             break;
           }
           case 'amount': // in the base currency, so a €100 entry doesn't sort as $100
-            valA = baseAbsoluteTotal(a, bookCurrency);
-            valB = baseAbsoluteTotal(b, bookCurrency);
+            // Until a workspace currency is loaded, leave amounts tied rather than sorting in guessed USD.
+            valA = bookCurrency ? baseAbsoluteTotal(a, bookCurrency) : 0;
+            valB = bookCurrency ? baseAbsoluteTotal(b, bookCurrency) : 0;
             break;
           case 'description':
             valA = (a.description || '').toLowerCase();

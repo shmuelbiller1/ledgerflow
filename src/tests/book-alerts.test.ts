@@ -14,6 +14,7 @@ import {
   alertSettingsProblem, budgetPeriodMonths, budgetsOver, cashLowAction, cashPosition, closeReminderMonth,
 } from '../lib/bookAlerts';
 import type { SavedBudget } from '../lib/budgetActual';
+import { alertSettingsAuditDescription } from '../server/services/bookAlertService';
 import { makeChartAccount, makeTransaction } from './fixtures';
 
 const budget = (fields: Partial<SavedBudget>): SavedBudget => ({ id: 'b1', uid: 'u', targetId: 'office', targetType: 'account', period: 'monthly', amountCents: 10000, createdAt: '2026-01-15T00:00:00Z', ...fields } as SavedBudget);
@@ -26,6 +27,12 @@ describe('Book alert rules', () => {
     assert.match(String(alertSettingsProblem({ cashLowCents: 1.5 })), /positive/);
     assert.match(String(alertSettingsProblem({ closeReminderDay: 29 })), /1 and 28/);
     assert.match(String(alertSettingsProblem({ budgetAlerts: 'yes' })), /on or off/);
+  });
+
+  test('settings audit summary never formats an amount without a known books currency', () => {
+    const summary = alertSettingsAuditDescription({ cashLowCents: 5000, closeReminderDay: 5, budgetAlerts: true }, '');
+    assert.match(summary, /cash alert configured/);
+    assert.doesNotMatch(summary, /USD|US\$/);
   });
 
   test('close reminder: from the day (the 5th unless chosen), for last month, until closed, once', () => {
