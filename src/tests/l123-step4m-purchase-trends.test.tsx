@@ -46,8 +46,8 @@ describe('L-123 step 4m: purchase trends (no database)', () => {
   afterEach(() => { cleanup(); useLedgerStore.setState({ truncatedCollections: {} }); useDataNeedsStore.setState({ failed: {} }); });
 
   test('every bill gives the hand-worked months; the loaded two do not', () => {
-    assert.deepEqual(brief(purchaseTrendsByVendor(vendors(ws), bills(ws), to)), TRUTH);
-    assert.deepEqual(brief(purchaseTrendsByVendor(vendors(ws), bills(ws).slice(3), to)), ['02 Alpha 200']);
+    assert.deepEqual(brief(purchaseTrendsByVendor(vendors(ws), bills(ws), to, 'USD')), TRUTH);
+    assert.deepEqual(brief(purchaseTrendsByVendor(vendors(ws), bills(ws).slice(3), to, 'USD')), ['02 Alpha 200']);
   });
 
   for (const [what, state] of [
@@ -63,7 +63,7 @@ describe('L-123 step 4m: purchase trends (no database)', () => {
       globalThis.fetch = (async (u: RequestInfo | URL) => {
         asked.push(String(u));
         const q = new URL(String(u), 'http://x').searchParams;
-        return Response.json({ status: 'success', rows: purchaseTrendsByVendor(vendors(ws), bills(ws), q.get('to')!) });
+        return Response.json({ status: 'success', rows: purchaseTrendsByVendor(vendors(ws), bills(ws), q.get('to')!, 'USD') });
       }) as typeof fetch;
       render(<PurchaseTrendsView endDate={to} compareEndDate={prevTo} />);
       await waitFor(() => assert.ok(document.body.textContent!.includes('Beta'), document.body.textContent!), { timeout: 5000 });
