@@ -550,13 +550,15 @@ drawn inside that entry's card).
    Environment Variables): `SESSION_SECRET`, `INVITE_SECRET`, `CRON_SECRET`, `SYSTEM_SALT`.
    Put in long random values of your own. **Do `SYSTEM_SALT` before any bank is connected
    with Plaid**: it encrypts the stored bank tokens, and changing it later disconnects banks.
-3. **Try sign-up on the live site** and tell Claude what happened (email arrived? could you log
-   in and create a workspace?).
-4. **Deployment protection (Vercel).** Right now only people logged in to your Vercel account
-   can open the site. Before customers: Vercel → Settings → Deployment Protection → turn off for
-   Production (or add your own domain). *Default meanwhile: leave it on.*
-5. **Email sender (Supabase).** The built-in sender only sends a few emails per hour. Before real
-   users: Authentication → Emails → SMTP Settings (e.g. Resend, Postmark, SendGrid).
+3. Done 16 Dec 2026 (owner's check): ~~**Try sign-up on the live site.**~~ The live site has 3 accounts and
+   all 3 confirmed their email (newest 10 Dec), so sign-up and the confirmation email work. Not proven:
+   that a workspace was created right after sign-up; the e2e first-hour journey covers that path.
+4. Done 16 Dec 2026 (owner): ~~**Deployment protection (Vercel).**~~ Turned off: no password, no Vercel
+   login and no IP list, so anyone with the link can open the site.
+5. Default taken 16 Dec 2026 (owner): **Email sender (Supabase)** stays on the built-in sender until the
+   product name is chosen and a domain bought; custom SMTP needs that domain. The built-in sender only
+   sends a few emails per hour, so invite testers a few at a time until then. Later: Authentication →
+   Emails → SMTP Settings (e.g. Resend, Postmark, SendGrid).
 6. ~~**Database certificate.**~~ **Done 2 Dec 2026:** `DATABASE_CA_CERT` is set in Vercel, so the server checks
    it is really talking to your database.
 7. **Email sending (needed for invoices and reminders by email).** Pick a provider (Resend is the
