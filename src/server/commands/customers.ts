@@ -165,7 +165,10 @@ export const customerUpdateCommand: CommandDefinition<typeof customerUpdateInput
     const snapshot = await tx.get(ref);
     const current = snapshot.data();
     if (!snapshot.exists || current?.workspaceId !== ctx.workspaceId) throw Object.assign(new HttpError('Customer not found in this workspace', 404), { code: 'NOT_FOUND' });
-    if (input.data.metadata && Object.prototype.hasOwnProperty.call(input.data.metadata, 'creditLimitCents') && !['owner', 'accountant'].includes(ctx.role)) {
+    const submittedCreditLimit = input.data.metadata?.creditLimitCents;
+    const currentCreditLimit = (current?.metadata as Record<string, unknown> | undefined)?.creditLimitCents;
+    if (input.data.metadata && Object.prototype.hasOwnProperty.call(input.data.metadata, 'creditLimitCents')
+      && submittedCreditLimit !== currentCreditLimit && !['owner', 'accountant'].includes(ctx.role)) {
       throw Object.assign(new HttpError('Only an owner or accountant can change a customer credit limit.', 403), { code: 'ROLE_REQUIRED' });
     }
     if (input.data.linkedVendorId !== undefined) await assertLinkedVendorAvailable(ctx, tx, input.data.linkedVendorId, input.id);

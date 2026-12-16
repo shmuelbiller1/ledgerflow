@@ -41,8 +41,12 @@ export default function EntityFilingsCalendarView() {
   const single = useMemo(() => {
     const labelKeys = [...Object.keys(profiles.labels || {}), ...Object.keys(directFacts?.labels || {})];
     // Also offer world/* dimension nodes as entities even if no profile yet
+    const encodeEntityKey = (key: string) => {
+      const at = key.indexOf(':');
+      return at > 0 ? `${key.slice(0, at)}:${encodeURIComponent(key.slice(at + 1))}` : key;
+    };
     const nodeKeys = dimensionNodes.map(n => `${n.dimensionId}:${n.id}`);
-    return [...new Set([...labelKeys, ...nodeKeys])];
+    return [...new Set([...labelKeys, ...nodeKeys].map(encodeEntityKey))];
   }, [profiles.labels, directFacts?.labels, dimensionNodes]);
 
   // ARCH-3 step 2: an entity can combine one value from several labels (a Texas LLC: `world:tx+entity:llc`). The
@@ -53,7 +57,9 @@ export default function EntityFilingsCalendarView() {
       const at = key.indexOf(':');
       if (at <= 0) continue;
       const label = key.slice(0, at);
-      const value = key.slice(at + 1);
+      const encodedValue = key.slice(at + 1);
+      let value = encodedValue;
+      try { value = decodeURIComponent(encodedValue); } catch { /* legacy malformed key stays literal */ }
       const node = dimensionNodes.find(n => n.dimensionId === label && n.id === value);
       const list = byLabel.get(label) || [];
       list.push({ value, text: node?.description ? `${value} — ${node.description}` : value });
@@ -75,10 +81,14 @@ export default function EntityFilingsCalendarView() {
   const live = useMemo(() => combinations.filter(c => !single.includes(c) && c.split('+').every(part => {
     const at = part.indexOf(':');
     if (at <= 0) return false;
-    return single.some(candidate => {
-      const candidateAt = candidate.indexOf(':');
-      return candidateAt > 0 && `${candidate.slice(0, candidateAt)}:${encodeURIComponent(candidate.slice(candidateAt + 1))}` === part;
-    });
+      return single.some(candidate => {
+        const candidateAt = candidate.indexOf(':');
+        if (candidateAt <= 0) return false;
+        const candidateValue = candidate.slice(candidateAt + 1);
+        let decodedValue = candidateValue;
+        try { decodedValue = decodeURIComponent(candidateValue); } catch { /* preserve legacy malformed key */ }
+        return `${candidate.slice(0, candidateAt)}:${encodeURIComponent(decodedValue)}` === part;
+      });
   })), [combinations, single]);
   const entities = useMemo(() => [...single, ...live], [single, live]);
 

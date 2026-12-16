@@ -276,6 +276,9 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
     exchangeRate: rule.template?.exchangeRate ?? 1,
     lines: rule.template?.lines?.map(l => ({ ...l })),
   } as Transaction;
+  // Match the eventual posting plan's home-currency settled line values before evaluating budgets.
+  settleHomeCurrency(plannedEntry, bookCurrencyOf(workspace));
+  plannedEntry.totalAmountCents = getAbsoluteTotal(plannedEntry);
   const plannedBudgetWarnings: BudgetWarning[] = await budgetWarningsFor(db, rule.workspaceId, workspace, [plannedEntry]);
   await db.runTransaction(async (tx) => {
     const wsNow = (await tx.get(db.collection('workspaces').doc(rule.workspaceId))).data() || {};

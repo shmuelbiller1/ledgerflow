@@ -229,9 +229,11 @@ export async function runWorkspaceSchedules(db: Firestore, workspaceId: string, 
     const pending = pendingRows.docs.map(d => d.data() as DeliveryRecord).filter(r =>
       r.kind === 'scheduled-report' && r.periodKey && (r.status === 'failed' || r.status === 'sending') && r.attempts < MAX_ATTEMPTS,
     ).sort((a, b) => a.periodKey.localeCompare(b.periodKey))[0];
-    const period = pending ? periodFromKey(pending.periodKey) : currentPeriod;
-    if (!period) continue;
-    if (!pending && !isSendDue(schedule, day)) continue;
+    const periods: ReportPeriod[] = [];
+    if (isSendDue(schedule, day) && ws.scheduledReportsSent?.[schedule.id] !== currentPeriod.key) periods.push(currentPeriod);
+    const retryPeriod = pending?.periodKey ? periodFromKey(pending.periodKey) : undefined;
+    if (retryPeriod && !periods.some(p => p.key === retryPeriod.key)) periods.push(retryPeriod);
+    for (const period of periods) {
     if (ws.scheduledReportsSent?.[schedule.id] === period.key) continue;
     const claim = await claimDelivery(db, workspaceId, schedule.id, period.key, now);
     if (!claim) continue;
@@ -249,6 +251,7 @@ export async function runWorkspaceSchedules(db: Firestore, workspaceId: string, 
     if (outcome.status === 'gave-up') logger.error('scheduled report given up', { workspaceId, scheduleId: schedule.id, period: period.key, failed: Object.keys(result.errors) });
     reports++;
     emails += result.delivered.length;
+    }
   }
   return { reports, emails };
 }
