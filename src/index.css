@@ -512,10 +512,15 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 
 /* Selected option state is deliberately unlayered: it must win over utility classes that provide
    resting colors, while selectors still remain opt-in to avoid double-styling custom widgets. */
+.option-state {
+  /* Reserve selected-rail width in every state so content never shifts when selection changes. */
+  border-inline-start: 3px double transparent;
+}
 .option-state:where([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"])) {
-  position: relative;
   background-color: var(--brass-soft);
   border-color: var(--brass);
+  border-inline-start-style: double;
+  border-inline-start-width: 3px;
   color: var(--text);
   font-weight: 700;
   text-decoration-line: underline;
