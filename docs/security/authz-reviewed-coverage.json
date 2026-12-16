@@ -9221,7 +9221,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:initializeGuestDatabase#1",
-      "fingerprint": "98a1de40445024bd53f3d9dfc3e3760001522f4ca00e8301b5596b7d011b8a97",
+      "fingerprint": "22e2a1dfe8736dcbda3055d7aaeabf305b3cdc4a531d277cdf410db6287620d1",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -9232,7 +9232,7 @@
         "src/tests/flo11-project-direct-lookup.test.tsx"
       ],
       "assertions": "SEC-13(k): browser-local guest store helper initializeGuestDatabase (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. AI #6 follow-up: after local tables are restored or seeded, notify session observers that the sample is ready; delayed initialization tests verify views wait, do not read live data, and then reload. Independent review of this change requested.",
-      "reviewedAtRevision": "91e0b5c916b220e3733db46358ed80c54a67b6bb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "98a1de40445024bd53f3d9dfc3e3760001522f4ca00e8301b5596b7d011b8a97",
       "reviewedPolicy": "browser-rls"
     },
@@ -11622,7 +11622,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.create#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11648,13 +11648,13 @@
         "src/tests/e50-receipt-email-inbox.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "ab6f2cb3248fbbe987af321c83e3572b9aa9e6e6",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.delete#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11679,13 +11679,13 @@
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.update#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11710,13 +11710,13 @@
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.create#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11741,13 +11741,13 @@
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.delete#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11772,13 +11772,13 @@
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.update#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11803,13 +11803,13 @@
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.create#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11834,13 +11834,13 @@
         "src/tests/a286-assistant-hebrew.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.delete#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11865,13 +11865,13 @@
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.update#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11896,13 +11896,13 @@
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.create#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11927,13 +11927,13 @@
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.delete#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11958,13 +11958,13 @@
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.update#1",
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11989,7 +11989,7 @@
         "src/tests/agent7-2026-11-16-vault-remediations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
       "reviewedPolicy": "command-workspace"
     },
@@ -12152,7 +12152,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.convert#1",
-      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
+      "fingerprint": "9aa9df96178e92d2cec42b04ace469c74e845e67e50c854d8b19e28d85499994",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12176,11 +12176,11 @@
         "src/tests/estimate-convert-command.test.ts"
       ],
       "assertions": "A clean quote draft converts once; concurrent requests and active retries return the same invoice without a second invoice or duplicate event. Screen stamps for id, uid, workspaceId, createdAt, and approval are accepted only when workspace/creator scope and timestamp are valid. A committed part replays before billability checks. A part invoice is replaced after its prior draft is voided, cancelled, or deleted under a distinct durable operation identity, while retries replay the live replacement and preserve the prior identity. The conversion emits invoice.created only for a newly created invoice. Customer, total, currency, line, document-field (including taxRate/taxAmountCents), paid-state, and authorization mismatches are refused with no write.",
-      "reviewedAtRevision": "32f1f2e688e8bd1c2e21eb7a1a7137cf35557acf"
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06"
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.dropship#1",
-      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
+      "fingerprint": "9aa9df96178e92d2cec42b04ace469c74e845e67e50c854d8b19e28d85499994",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12205,13 +12205,13 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "32f1f2e688e8bd1c2e21eb7a1a7137cf35557acf",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.save#1",
-      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
+      "fingerprint": "9aa9df96178e92d2cec42b04ace469c74e845e67e50c854d8b19e28d85499994",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12236,13 +12236,13 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "32f1f2e688e8bd1c2e21eb7a1a7137cf35557acf",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.status#1",
-      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
+      "fingerprint": "9aa9df96178e92d2cec42b04ace469c74e845e67e50c854d8b19e28d85499994",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12267,7 +12267,7 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "32f1f2e688e8bd1c2e21eb7a1a7137cf35557acf",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "c335dc14441254e5aa8e065b44c5cdb9f2cec1277b4f8ca31fe9874afe316ff1",
       "reviewedPolicy": "command-workspace"
     },
@@ -13464,7 +13464,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "4d0b774b4f41c1f575f3a184baa4a8a1bc14d82e49b86794fa0e4560833aa56e",
+      "fingerprint": "7693b34079acba33cc50bc40c363612aa13018f9f0d3375125e98172bddf3769",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13488,7 +13488,7 @@
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
       "assertions": "SEC-6 (FIN-03): a viewer is 403 at the role gate and a cross-tenant outsider 403 by guessed id, both with the books unchanged; the bookkeeper's reversal creates exactly one balanced `type: 'reversal'` entry, marks the original (reversalEventId), and a second reversal of the same entry is refused 400.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "4d0b774b4f41c1f575f3a184baa4a8a1bc14d82e49b86794fa0e4560833aa56e",
       "reviewedPolicy": "command-workspace"
     },
@@ -14364,7 +14364,7 @@
     },
     {
       "id": "command:src/server/commands/plainRecords.ts:record.delete#1",
-      "fingerprint": "f559742b72c807c23b1154a131958d42346d7a39c1e731990b713de216823ca0",
+      "fingerprint": "159d43be44fed719bbd78fbaa79ec8c1ac10a202a45aa09595170559d786b8d9",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14389,13 +14389,13 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "f559742b72c807c23b1154a131958d42346d7a39c1e731990b713de216823ca0",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/plainRecords.ts:record.save#1",
-      "fingerprint": "f559742b72c807c23b1154a131958d42346d7a39c1e731990b713de216823ca0",
+      "fingerprint": "159d43be44fed719bbd78fbaa79ec8c1ac10a202a45aa09595170559d786b8d9",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14420,7 +14420,7 @@
         "src/tests/asset-metadata-persistence.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "f559742b72c807c23b1154a131958d42346d7a39c1e731990b713de216823ca0",
       "reviewedPolicy": "command-workspace"
     },
@@ -20644,7 +20644,7 @@
     },
     {
       "id": "express-route:src/server/routes/aiRoutes.ts:aiRouter.post \"/process\"#1",
-      "fingerprint": "373197aa2b075821cfdeb76b83261206bafc783dbdd51f93d49e874cbc2f37fd",
+      "fingerprint": "2f056b1d73ea8a4d572beeb8146e16b6c1bc3812fe02ef5680fefd5679611109",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -20664,7 +20664,7 @@
         "src/tests/cmd1-protocol-boundaries.test.ts"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06",
       "reviewedFingerprint": "157637f69371528ecc8a7dd79ab4adda212047adac51fc645fee36896ebcc2e0",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -23236,7 +23236,7 @@
     },
     {
       "id": "express-route:src/server/routes/labelingRoutes.ts:app.post \"/api/v1/label-transactions\"#1",
-      "fingerprint": "5b2991fd500499e6a4adbcc7625bff2a71d725b03606209b3fdbec6e6fc3e266",
+      "fingerprint": "f6a735fdffdb281f1953435ef4bbd3c23e3628d01c21a15d46718f3093eb85ef",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -23255,7 +23255,7 @@
         "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
       ],
       "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06"
     },
     {
       "id": "express-route:src/server/routes/landedCostRoutes.ts:landedCostRouter.post '/'#1",
@@ -23416,7 +23416,7 @@
     },
     {
       "id": "express-route:src/server/routes/logsUploadRoutes.ts:app.post \"/api/upload-bank-csv\"#1",
-      "fingerprint": "5b77fc7940ebb579585b43dc4b650d231f9c2069431b2c974eaa8596d8ff86fe",
+      "fingerprint": "f34846d801cc3721864bbe1e9aecaaf8f50854d773a2d558e998d5585aca05ed",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -23437,7 +23437,7 @@
         "src/tests/aup30-bank-csv-fail-closed.test.ts"
       ],
       "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution. Re-reviewed for #1328 (#1316 M2): only the dateOrder=auto branch changed (a DATE_ORDER_AMBIGUOUS code on its 422, month-first evidence); it runs after authenticate and assertWorkspaceAccess, which are unchanged.",
-      "reviewedAtRevision": "1f16c4fb05f7d59add54abe3af37499f28637c2a"
+      "reviewedAtRevision": "1b77bd95cfa06886d8f78d980e9264afa4bbab06"
     },
     {
       "id": "express-route:src/server/routes/mathRoutes.ts:mathRouter.post \"/amortization\"#1",
