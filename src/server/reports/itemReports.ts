@@ -212,8 +212,14 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
           const qty = Number.isFinite(g.quantity) ? g.quantity : 0;
           row.quantity -= qty;
           if (allocated.length > 0) row.salesCents -= allocated[idx];
-          const restoredCost = returnedCostByCreditLine.get(`${cn.id}/${g.invoiceLineId}`);
-          if (restoredCost !== undefined) row.costCents -= restoredCost;
+          // returnedCostByCreditLine already aggregates all posted COGS credits for (cn.id, invoiceLineId),
+          // so consume each key at most once when a credit note repeats the same invoice line.
+          const costKey = `${cn.id}/${g.invoiceLineId}`;
+          const restoredCost = returnedCostByCreditLine.get(costKey);
+          if (restoredCost !== undefined) {
+            row.costCents -= restoredCost;
+            returnedCostByCreditLine.delete(costKey);
+          }
         });
         if (allocated.length === 0 && netBase !== 0) {
           ensureRow(undefined).salesCents -= netBase;

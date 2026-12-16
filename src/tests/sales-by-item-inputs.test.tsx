@@ -13,7 +13,7 @@ import { computeSalesByItem } from '../server/reports/itemReports';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 
 const needs = () => useDataNeedsStore.getState();
-const keys = ['invoices', 'inventory', 'accounts', 'transactions'] as const;
+const keys = ['invoices', 'creditNotes', 'inventory', 'accounts', 'transactions'] as const;
 const empty = 'No invoice lines found for the selected period.';
 
 describe('Sales by Item: unknown is not zero', () => {
@@ -21,7 +21,7 @@ describe('Sales by Item: unknown is not zero', () => {
     const ws = setComponentWorkspace();
     needs().resetLoaded(ws.id);
     for (const key of keys) needs().markLoaded(key);
-    useLedgerStore.setState({ transactions: [], accounts: [], invoices: [], inventory: [], truncatedCollections: {}, isDataTruncated: false });
+    useLedgerStore.setState({ transactions: [], accounts: [], invoices: [], creditNotes: [], inventory: [], truncatedCollections: {}, isDataTruncated: false });
     stubFetch(503);
   });
   afterEach(cleanup);

@@ -246,4 +246,40 @@ describe('OPEN-071: computeSalesByItem subtracts issued credit notes and returne
     // Net 1000 JPY * 0.007 USD/JPY = $7.00 = 700 cents; 2000 - 700 = 1300 cents
     assert.equal(report.totals.salesCents, 1300);
   });
+
+  test('subtracts aggregated returned COGS only once when a credit note repeats the same invoice line', () => {
+    const inv = makeInvoice({
+      id: 'inv-dup', date: '2026-03-01', status: 'sent', currency: 'USD',
+      items: [line({ id: 'l1', itemId: 'item-w', quantity: 2, rateCents: 1000, amountCents: 2000 })],
+    });
+    const txs: Transaction[] = [
+      makeTransaction({
+        id: 'cogs-dup', date: '2026-03-01',
+        metadata: { type: 'invoice-cogs-auto', cogsForInvoiceId: 'inv-dup', cogsForLineId: 'l1' },
+        lines: [{ accountId: 'cogs', amountCents: 800 }, { accountId: 'inv', amountCents: -800 }],
+      }),
+      makeTransaction({
+        id: 'ret-dup-1', date: '2026-03-10',
+        metadata: { type: 'credit-return-auto', creditNoteId: 'cn-dup', invoiceId: 'inv-dup', returnForLineId: 'l1' },
+        lines: [{ accountId: 'inv', amountCents: 400 }, { accountId: 'cogs', amountCents: -400 }],
+      }),
+      makeTransaction({
+        id: 'ret-dup-2', date: '2026-03-10',
+        metadata: { type: 'credit-return-auto', creditNoteId: 'cn-dup', invoiceId: 'inv-dup', returnForLineId: 'l1' },
+        lines: [{ accountId: 'inv', amountCents: 400 }, { accountId: 'cogs', amountCents: -400 }],
+      }),
+    ];
+    const cn = {
+      id: 'cn-dup', uid: 'u', workspaceId: 'w', customerId: 'c1', invoiceId: 'inv-dup',
+      amountCents: 2000, taxAmountCents: 0, taxVersion: 2, remainingCents: 2000,
+      date: '2026-03-10', status: 'open' as const, currency: 'USD', createdAt: '2026-03-10',
+      returnedGoods: [
+        { invoiceLineId: 'l1', itemId: 'item-w', quantity: 1 },
+        { invoiceLineId: 'l1', itemId: 'item-w', quantity: 1 },
+      ],
+    };
+    const report = computeSalesByItem({ invoices: [inv], creditNotes: [cn], items, transactions: txs, accounts, baseCurrency: 'USD', startDate: '2026-03-01', endDate: '2026-03-31' });
+    const widget = report.rows.find(r => r.key === 'item-w')!;
+    assert.deepEqual([widget.quantity, widget.salesCents, widget.costCents, widget.marginCents], [0, 0, 0, 0]);
+  });
 });

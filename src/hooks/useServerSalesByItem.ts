@@ -10,9 +10,9 @@ import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useScreenDataHealth } from './useScreenDataHealth';
 import { useLedgerCollections } from './useLedgerCollections';
 
-const inputs = ['invoices', 'inventory', 'transactions', 'accounts'] as const;
+const inputs = ['invoices', 'creditNotes', 'inventory', 'transactions', 'accounts'] as const;
 
-/** Read the full period for a cap, otherwise wait for all four local inputs in this book.
+/** Read the full period for a cap, otherwise wait for all five local inputs in this book.
  * No local result means no totals, not zero. An authoritative period read stands on its own. */
 export function useServerSalesByItem(from: string | undefined, to: string | undefined) {
   useLedgerCollections('inventory', 'invoices', 'creditNotes');
@@ -21,7 +21,7 @@ export function useServerSalesByItem(from: string | undefined, to: string | unde
   const items = useLedgerStore(s => s.inventory);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
-  const capped = useLedgerStore(s => anyCollectionCapped(s.truncatedCollections, [...inputs, 'creditNotes']));
+  const capped = useLedgerStore(s => anyCollectionCapped(s.truncatedCollections, inputs));
   const health = useScreenDataHealth(inputs);
   const loadedBook = useDataNeedsStore(s => s.loadedWorkspaceId);
   const uid = useAuthStore(s => s.user?.uid);

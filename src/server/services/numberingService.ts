@@ -61,7 +61,7 @@ export const defaultPrefix = (type: NumberedType, today: string, scope?: Numberi
   const clean = normalizeNumberingScope(scope);
   const code = clean.language === 'he' ? HE_PREFIX[type] : PREFIX[type];
   const year = today.slice(0, 4);
-  if (!clean.entityId) return clean.language === 'en' ? `${code}-EN-${year}-` : `${code}-${year}-`;
+  if (!clean.entityId) return clean.language === 'en' ? `EN-${code}-${year}-` : `${code}-${year}-`;
   const slug = clean.entityId.replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 8);
   const candidate = slug ? `${code}-${slug}-${year}-` : `${code}-${year}-`;
   if (slug && slug === clean.entityId && candidate.length <= 20) return candidate;
@@ -124,28 +124,32 @@ export async function allocateInTransaction(
 ): Promise<string> {
   const clean = normalizeNumberingScope(scope);
   const nsDocRef = db.collection('numberingSeries').doc(numberingDocId(workspaceId, type, clean));
-  const nsSnap = await tx.get(nsDocRef);
-  const now = new Date().toISOString();
-  if (nsSnap.exists) {
-    const series = resolveSeries(type, nsSnap.data() || {}, undefined, today, clean);
-    tx.update(nsDocRef, { nextNumber: series.nextNumber + 1, updatedAt: now });
-    return formatDocumentNumber(series);
-  }
-  const [wsSnap, docsSnap, allSeriesSnap] = await Promise.all([
-    tx.get(db.collection('workspaces').doc(workspaceId)),
-    tx.get(db.collection(COLLECTION[type]).where('workspaceId', '==', workspaceId)),
-    tx.get(db.collection('numberingSeries').where('workspaceId', '==', workspaceId).where('type', '==', type)),
+  // Single where() filter keeps lightweight transactional test stubs compatible while still scoping to the workspace.
+  const [nsSnap, allSeriesSnap] = await Promise.all([
+    tx.get(nsDocRef),
+    tx.get(db.collection('numberingSeries').where('workspaceId', '==', workspaceId)),
   ]);
-  const baseSeries = resolveSeries(type, undefined, wsSnap.exists ? wsSnap.data() || {} : {}, today, clean);
-  const used = highestUsed(docsSnap.docs.map(d => d.data().number), baseSeries.prefix);
-  const peerNext = allSeriesSnap.docs.reduce((max, d) => {
+  const peerNextFor = (prefix: string) => allSeriesSnap.docs.reduce((max, d) => {
     const data = d.data() || {};
-    if (d.id !== nsDocRef.id && data.prefix === baseSeries.prefix && typeof data.nextNumber === 'number') {
+    if (d.id !== nsDocRef.id && data.type === type && data.prefix === prefix && typeof data.nextNumber === 'number') {
       return Math.max(max, data.nextNumber);
     }
     return max;
   }, 0);
-  const series: Series = { ...baseSeries, nextNumber: Math.max(baseSeries.nextNumber, used + 1, peerNext) };
+  const now = new Date().toISOString();
+  if (nsSnap.exists) {
+    const baseSeries = resolveSeries(type, nsSnap.data() || {}, undefined, today, clean);
+    const series: Series = { ...baseSeries, nextNumber: Math.max(baseSeries.nextNumber, peerNextFor(baseSeries.prefix)) };
+    tx.update(nsDocRef, { nextNumber: series.nextNumber + 1, updatedAt: now });
+    return formatDocumentNumber(series);
+  }
+  const [wsSnap, docsSnap] = await Promise.all([
+    tx.get(db.collection('workspaces').doc(workspaceId)),
+    tx.get(db.collection(COLLECTION[type]).where('workspaceId', '==', workspaceId)),
+  ]);
+  const baseSeries = resolveSeries(type, undefined, wsSnap.exists ? wsSnap.data() || {} : {}, today, clean);
+  const used = highestUsed(docsSnap.docs.map(d => d.data().number), baseSeries.prefix);
+  const series: Series = { ...baseSeries, nextNumber: Math.max(baseSeries.nextNumber, used + 1, peerNextFor(baseSeries.prefix)) };
   tx.set(nsDocRef, {
     workspaceId,
     type,

@@ -296,9 +296,21 @@ test('OPEN-135: scoped numbering prefixes stay distinct and new series start abo
   const firstSouth = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'warehouse-south' });
   const firstUnscoped = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04');
   const firstEnOnly = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { language: 'en' });
+  const firstEntityEn = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'EN' });
+  const secondEnOnly = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { language: 'en' });
+  const secondEntityEn = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'EN' });
   assert.equal(firstNorth, `${north}0008`);
   assert.equal(firstSouth, `${south}0001`);
   assert.equal(firstUnscoped, 'INV-2026-0001');
-  assert.equal(firstEnOnly, 'INV-EN-2026-0001');
-  assert.equal(new Set([firstNorth, firstSouth, firstUnscoped, firstEnOnly]).size, 4);
+  assert.equal(firstEnOnly, 'EN-INV-2026-0001');
+  assert.equal(firstEntityEn, 'INV-EN-2026-0001');
+  assert.equal(secondEnOnly, 'EN-INV-2026-0002');
+  assert.equal(secondEntityEn, 'INV-EN-2026-0002');
+  assert.equal(new Set([firstNorth, firstSouth, firstUnscoped, firstEnOnly, firstEntityEn, secondEnOnly, secondEntityEn]).size, 7);
+
+  // Scopes that resolve to the same prefix still coordinate on every allocation without issuing duplicates.
+  const shared1 = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'FOO' });
+  const shared2 = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'FOO', language: 'en' });
+  const shared3 = await allocateNextNumber(db as never, workspaceId, 'invoice', '2026-12-04', { entityId: 'FOO' });
+  assert.deepEqual([shared1, shared2, shared3], ['INV-FOO-2026-0001', 'INV-FOO-2026-0002', 'INV-FOO-2026-0003']);
 });

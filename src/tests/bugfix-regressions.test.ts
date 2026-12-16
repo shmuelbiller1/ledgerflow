@@ -23,7 +23,7 @@ import { reportRouter } from '../server/routes/reportRoutes';
 import { buildClosing } from '../server/services/periodClosingService';
 import { snapshotFromEntries } from '../server/services/balanceSnapshots';
 import { contactMergeCommand } from '../server/commands/workspaceHousekeeping';
-import { generalLedgerOver } from '../server/services/balanceService';
+import { generalLedgerOver, salesByItemOver } from '../server/services/balanceService';
 import { ledgerRewrite } from '../server/services/ledgerDoor';
 import { VirtualRow } from '../components/ledger/TransactionGridShared';
 import { useEntityOperations } from '../hooks/useEntityOperations';
@@ -386,6 +386,31 @@ describe('OPEN-130: generalLedgerOver passes workspace homeCurrency to computeGe
     assert.equal(cash.openingBalanceCents, 1500);
     assert.equal(cash.periodDebitsCents, 300, 'period debit must be 300 JPY, not 30000');
     assert.equal(cash.endingBalanceCents, 1800);
+  });
+});
+
+describe('OPEN-071 server loader: salesByItemOver loads credited invoices outside the reporting period', () => {
+  test('March credit note against a February Widget invoice attributes to Widget without recognizing February sales', async () => {
+    const db = new MemoryDb();
+    seedWorkspace(db, 'ws_cn_ctx', { currency: 'USD', members: [owner.uid] });
+    db.seed('chartAccounts/cogs', { workspaceId: 'ws_cn_ctx', code: '5000', name: 'COGS', type: 'expense', category: 'Cost of Goods Sold', role: 'cogs' });
+    db.seed('inventory/item-w', { workspaceId: 'ws_cn_ctx', name: 'Widget', sku: 'W-1', unitCostCents: 400 });
+    db.seed('invoices/inv-feb', {
+      workspaceId: 'ws_cn_ctx', customerId: 'c1', date: '2026-02-15', status: 'sent', currency: 'USD',
+      amountCents: 1000, totalCents: 1000,
+      items: [{ id: 'l1', itemId: 'item-w', description: 'Widget', quantity: 1, rateCents: 1000, amountCents: 1000 }],
+    });
+    db.seed('creditNotes/cn-mar', {
+      workspaceId: 'ws_cn_ctx', customerId: 'c1', invoiceId: 'inv-feb', date: '2026-03-10', status: 'open', currency: 'USD',
+      amountCents: 300, taxAmountCents: 0, taxVersion: 2, remainingCents: 300,
+    });
+    const report = await salesByItemOver(db as never, 'ws_cn_ctx', '2026-03-01', '2026-03-31');
+    assert.equal(report.invoicesRead, 0, 'out-of-period context invoice must not inflate invoicesRead');
+    const widget = report.rows.find(r => r.key === 'item-w');
+    assert.ok(widget, 'March credit must be attributed to Widget rather than No item');
+    assert.equal(widget.salesCents, -300);
+    assert.equal(report.rows.find(r => r.key === '__no_item__'), undefined);
+    assert.equal(report.totals.salesCents, -300);
   });
 });
 

@@ -106,7 +106,7 @@ export default function EcSalesListReportView() {
         tableClassName="w-full text-sm"
         columns={[
           { header: reportText('r.document', 'Document'), cell: row => <bdi>{row.documentNumber}</bdi> },
-          { header: reportText('r.currency', 'Currency'), cell: row => row.currency },
+          { header: reportText('r.currency-2', 'Currency'), cell: row => row.currency },
           { header: reportText('r.total', 'Total'), align: 'right', cell: row => formatCurrency(row.amountCents, row.currency) },
         ]}
       /></ReportTableScroll>}

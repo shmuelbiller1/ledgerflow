@@ -173,14 +173,37 @@ async function invoiceSalesInputs(db: Firestore, workspaceId: string, from: stri
   for (const ids of chunks(cogs.map(t => t.id))) {
     reversals.push(...(await tx().where('metadata.reversesTxId', 'in', ids).get()).docs.map(entryOf));
   }
+  // Fetch invoices referenced by in-period credit notes even when dated outside [from, to], so credit
+  // attribution and return weights see the original lines while date filters keep out-of-period sales out.
+  const loadedInvoiceIds = new Set(invoices.map(i => i.id));
+  const missingCreditedInvoiceIds = [...new Set(
+    creditNotes
+      .map(c => c.invoiceId)
+      .filter((id): id is string => typeof id === 'string' && id !== '' && !loadedInvoiceIds.has(id)),
+  )];
+  const contextInvoices: Invoice[] = [];
+  for (const ids of chunks(missingCreditedInvoiceIds)) {
+    contextInvoices.push(
+      ...(await db.collection('invoices').where('workspaceId', '==', workspaceId).where('__name__', 'in', ids).get()).docs
+        .map(d => ({ ...d.data(), id: d.id }) as Invoice),
+    );
+  }
   // CUR-1b: the amounts are the books' own; without a currency there is nothing to name them in
   const baseCurrency = bookCurrency(workspaceSnap.data() as { currency?: unknown } | undefined);
-  return { accounts, items, invoices, creditNotes, transactions: [...cogs, ...reversals], baseCurrency };
+  return {
+    accounts,
+    items,
+    invoices: contextInvoices.length > 0 ? [...invoices, ...contextInvoices] : invoices,
+    invoicesRead: invoices.length,
+    creditNotes,
+    transactions: [...cogs, ...reversals],
+    baseCurrency,
+  };
 }
 
 export async function salesByItemOver(db: Firestore, workspaceId: string, from: string, to: string): Promise<SalesByItemReport & { invoicesRead: number }> {
-  const { accounts, items, invoices, creditNotes, transactions, baseCurrency } = await invoiceSalesInputs(db, workspaceId, from, to);
-  return { ...computeSalesByItem({ invoices, creditNotes, items, transactions, accounts, baseCurrency, startDate: from, endDate: to }), invoicesRead: invoices.length };
+  const { accounts, items, invoices, invoicesRead, creditNotes, transactions, baseCurrency } = await invoiceSalesInputs(db, workspaceId, from, to);
+  return { ...computeSalesByItem({ invoices, creditNotes, items, transactions, accounts, baseCurrency, startDate: from, endDate: to }), invoicesRead };
 }
 
 /**
@@ -218,7 +241,7 @@ export async function profitabilityOver(db: Firestore, workspaceId: string, by: 
     dimensionNodes,
     startDate: from, endDate: to,
   });
-  return { lines, invoicesRead: sales.invoices.length };
+  return { lines, invoicesRead: sales.invoicesRead };
 }
 
 /**
@@ -269,7 +292,7 @@ export async function tagReportOver(db: Firestore, workspaceId: string, from: st
 export async function customerGrossProfitOver(db: Firestore, workspaceId: string, from: string, to: string): Promise<{ rows: ReturnType<typeof customerGrossProfit>; invoicesRead: number }> {
   const sales = await invoiceSalesInputs(db, workspaceId, from, to);
   const customers = (await db.collection('customers').where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as Customer);
-  return { rows: customerGrossProfit({ ...sales, customers, startDate: from, endDate: to }), invoicesRead: sales.invoices.length };
+  return { rows: customerGrossProfit({ ...sales, customers, startDate: from, endDate: to }), invoicesRead: sales.invoicesRead };
 }
 
 /**
@@ -278,7 +301,7 @@ export async function customerGrossProfitOver(db: Firestore, workspaceId: string
  */
 export async function itemGroupMarginOver(db: Firestore, workspaceId: string, from: string, to: string): Promise<ReturnType<typeof grossMarginByItemGroup> & { invoicesRead: number }> {
   const sales = await invoiceSalesInputs(db, workspaceId, from, to);
-  return { ...grossMarginByItemGroup({ ...sales, months: monthsBetween(from.slice(0, 7), to.slice(0, 7)) }), invoicesRead: sales.invoices.length };
+  return { ...grossMarginByItemGroup({ ...sales, months: monthsBetween(from.slice(0, 7), to.slice(0, 7)) }), invoicesRead: sales.invoicesRead };
 }
 
 /**
@@ -288,7 +311,7 @@ export async function itemGroupMarginOver(db: Firestore, workspaceId: string, fr
 export async function salesTrendsOver(db: Firestore, workspaceId: string, group: 'customer' | 'item', from: string, to: string): Promise<{ rows: TrendRow[]; invoicesRead: number }> {
   const sales = await invoiceSalesInputs(db, workspaceId, from, to);
   const customers = (await db.collection('customers').where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as Customer);
-  return { rows: salesTrends({ ...sales, customers }, to, group), invoicesRead: sales.invoices.length };
+  return { rows: salesTrends({ ...sales, customers }, to, group), invoicesRead: sales.invoicesRead };
 }
 
 /**
@@ -394,7 +417,7 @@ export async function customerLifetimeValueOver(db: Firestore, workspaceId: stri
   const report = customerLifetimeValue({
     ...sales, customers, creditNotes, asOfDate: asOf, from: from === ALL_HISTORY_FROM ? undefined : from, lifespanYears,
   });
-  return { report, invoicesRead: sales.invoices.length, creditNotesRead: creditNotes.length };
+  return { report, invoicesRead: sales.invoicesRead, creditNotesRead: creditNotes.length };
 }
 
 /**
