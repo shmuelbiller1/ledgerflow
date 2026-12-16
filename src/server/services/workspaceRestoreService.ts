@@ -243,14 +243,23 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
   for (const r of records.values()) {
     if (r.coll !== 'transactions' && r.coll !== 'journalEntries') continue;
     const metadata = isRecord(r.data.metadata) ? r.data.metadata : undefined;
-    if (metadata && Object.hasOwn(metadata, 'isGhost') && metadata.isGhost !== null && typeof metadata.isGhost !== 'boolean') {
-      throw new RestoreError(400, `Backup entry ${r.coll}/${r.id} has a malformed metadata.isGhost marker; reviewed accounting recovery is required before restore; nothing was restored`);
+    const malformedGhost = Boolean(metadata && Object.hasOwn(metadata, 'isGhost') && metadata.isGhost !== null && typeof metadata.isGhost !== 'boolean');
+    if (r.coll === 'journalEntries' && malformedGhost) {
+      throw new RestoreError(400, `Backup entry journalEntries/${r.id} has a malformed metadata.isGhost marker; reviewed accounting recovery is required before restore; nothing was restored`);
     }
     if (r.coll !== 'transactions') continue;
     try {
+      // Legacy transaction backups may carry a non-boolean marker. Restore it as an ordinary entry
+      // only when its full ledger data independently passes balance validation; never coerce it to
+      // true, which could suppress it from projections. Unbalanced entries remain rejected.
       checkLedgerEntry(r.data);
     } catch (err) {
       throw new RestoreError(400, `Backup entry transactions/${r.id} is not a valid ledger entry (${err instanceof Error ? err.message : 'invalid'}); nothing was restored`);
+    }
+    if (malformedGhost && metadata) {
+      const cleanMetadata = { ...metadata };
+      delete cleanMetadata.isGhost;
+      r.data.metadata = cleanMetadata;
     }
   }
 

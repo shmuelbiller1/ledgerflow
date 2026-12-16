@@ -88,7 +88,20 @@ describe('Workspace restore', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, 
     }
   });
 
-  test('OPEN-442: refuses malformed ghost markers in backed-up ledger rows before deleting or writing records', async () => {
+  test('OPEN-442: a balanced legacy backup marker is restored as an ordinary visible ledger row', async () => {
+    await restoreWorkspaceBackup(db, ws, {
+      transactions: [{
+        id: `${ws}_balanced_legacy_ghost`, date: '2026-03-01', status: 'completed', totalAmountCents: 1000,
+        metadata: { isGhost: 'true', note: 'legacy marker' },
+        lines: [{ accountId: 'a', amountCents: 1000 }, { accountId: 'b', amountCents: -1000 }],
+      }],
+    });
+    const restored = (await db.collection('transactions').doc(`${ws}_balanced_legacy_ghost`).get()).data()!;
+    assert.equal((restored.metadata as Record<string, unknown>).isGhost, undefined, 'malformed marker is not coerced to true');
+    assert.equal((restored.metadata as Record<string, unknown>).note, 'legacy marker');
+  });
+
+  test('OPEN-442: refuses malformed unbalanced ghost markers before deleting or writing records', async () => {
     await assert.rejects(restoreWorkspaceBackup(db, ws, {
       workspace: { id: ws, name: 'Must not replace' },
       customers: [{ id: `${ws}_ghost_customer`, name: 'Must not be written' }],
@@ -97,7 +110,7 @@ describe('Workspace restore', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, 
         metadata: { isGhost: 'true' },
         lines: [{ accountId: 'a', amountCents: 10000 }, { accountId: 'b', amountCents: -9000 }],
       }],
-    }), (err: unknown) => err instanceof RestoreError && err.status === 400 && /malformed metadata\.isGhost marker/.test(err.message));
+    }), (err: unknown) => err instanceof RestoreError && err.status === 400 && /not a valid ledger entry/.test(err.message));
     assert.equal((await db.collection('customers').doc(`${ws}_ghost_customer`).get()).exists, false);
     assert.equal((await db.collection('transactions').doc(`${ws}_malformed_ghost`).get()).exists, false);
     assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.name, 'Restored name');
