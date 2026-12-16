@@ -1,4 +1,4 @@
-import type {Customer,Vendor,Invoice,Bill,InventoryItem,Transaction,ChartAccount} from '../types';
+import type {Customer,Vendor,Invoice,Bill,CreditNote,InventoryItem,Transaction,ChartAccount} from '../types';
 import {computeSalesByItem} from '../server/reports/itemReports';
 import {computeVendorBalanceSummary} from '../server/reports/partyReports';
 import {customerGrossProfit} from './customerGrossProfit';
@@ -17,7 +17,7 @@ function trendMonths(asOfDate:string){
 }
 /** L-123 step 4l: the first day of the twelve-month trend window that ends on `asOfDate`. */
 export function trendWindowStart(asOfDate:string):string{return trendMonths(asOfDate)[0].startDate;}
-export interface SalesTrendInput {customers:Customer[];invoices:Invoice[];items:InventoryItem[];transactions:Transaction[];accounts:ChartAccount[];baseCurrency?:string}
+export interface SalesTrendInput {customers:Customer[];invoices:Invoice[];creditNotes?:CreditNote[];items:InventoryItem[];transactions:Transaction[];accounts:ChartAccount[];baseCurrency?:string}
 export function salesTrends(input:SalesTrendInput,asOfDate:string,group:'customer'|'item'):TrendRow[]{
  return trendMonths(asOfDate).flatMap(period=>{
   const report=group==='customer'?customerGrossProfit({...input,...period}).map(row=>({id:row.id,name:row.name,cents:row.salesCents})):computeSalesByItem({...input,...period}).rows.map(row=>({id:row.key,name:row.name,cents:row.salesCents}));

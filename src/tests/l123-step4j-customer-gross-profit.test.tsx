@@ -16,12 +16,13 @@ import { inputMoney } from './helpers/currencyExpectations';
 import test, { after, afterEach, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers/componentFixtures';
 import { balanceRouteHarness } from './helpers/balanceRouteHarness';
 import { Y, from, to, chart, stock, invoices, entries, clients } from './helpers/l123SalesLedger';
 import CustomerGrossProfitView from '../components/reporting/CustomerGrossProfitView';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useServerCustomerGrossProfit } from '../hooks/useServerProfitability';
 import { customerGrossProfit } from '../lib/customerGrossProfit';
 
 type Row = ReturnType<typeof customerGrossProfit>[number];
@@ -37,6 +38,40 @@ describe('L-123 step 4j: customer gross profit (no database)', () => {
   const ws = 'component-workspace';
   afterEach(() => { cleanup(); useLedgerStore.setState({ truncatedCollections: {} }); });
 
+  test('browser path waits while creditNotes is still loading instead of publishing inflated sales', () => {
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({
+      customers: [{ id: `${ws}_acme`, workspaceId: ws, uid: 'u', name: 'Acme', category: '' }],
+      invoices: [{ id: 'inv-1', workspaceId: ws, uid: 'u', customerId: `${ws}_acme`, date: from, status: 'sent', amountCents: 1000, totalCents: 1000, items: [{ id: 'l1', description: 'Svc', quantity: 1, rateCents: 1000, amountCents: 1000 }] }],
+      creditNotes: [],
+      inventory: [], transactions: [], accounts: [], projects: [], dimensionNodes: [], truncatedCollections: {},
+    } as never);
+    markComponentCollectionsLoaded('customers', 'invoices', 'inventory', 'transactions', 'accounts');
+    const { result } = renderHook(() => useServerCustomerGrossProfit(from, to, true));
+    assert.equal(result.current.source, 'loaded-incomplete');
+    assert.deepEqual(result.current.rows, []);
+  });
+
+  test('browser loaded path subtracts credit notes without needing a capped collection', () => {
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({
+      customers: [{ id: `${ws}_acme`, workspaceId: ws, uid: 'u', name: 'Acme', category: '' }],
+      invoices: [{ id: 'inv-1', workspaceId: ws, uid: 'u', customerId: `${ws}_acme`, date: from, status: 'sent', amountCents: 1000, totalCents: 1000, items: [{ id: 'l1', description: 'Svc', quantity: 1, rateCents: 1000, amountCents: 1000 }] }],
+      creditNotes: [{ id: 'cn-1', workspaceId: ws, uid: 'u', customerId: `${ws}_acme`, invoiceId: 'inv-1', date: from, status: 'open', amountCents: 1000, taxAmountCents: 0, taxVersion: 2, remainingCents: 1000 }],
+      inventory: [], transactions: [], accounts: [], projects: [], dimensionNodes: [], truncatedCollections: {},
+    } as never);
+    markComponentCollectionsLoaded('customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts');
+    try {
+      const { result } = renderHook(() => useServerCustomerGrossProfit(from, to, true));
+      assert.equal(result.current.source, 'loaded');
+      assert.equal(result.current.rows.length, 1);
+      assert.equal(result.current.rows[0].salesCents, 0);
+      assert.equal(result.current.rows[0].marginCents, 0);
+    } finally {
+      useLedgerStore.setState({ creditNotes: [] } as never);
+    }
+  });
+
   test('every invoice gives the hand-worked rows; the loaded two do not', () => {
     assert.deepEqual(brief(customerGrossProfit(input(ws))), TRUTH);
     assert.deepEqual(brief(customerGrossProfit(input(ws, true))), ['Acme 1000/300/700']);
@@ -47,7 +82,7 @@ describe('L-123 step 4j: customer gross profit (no database)', () => {
     const own = input(ws, true);
     useLedgerStore.setState({ customers: own.customers, invoices: own.invoices, inventory: own.items, transactions: own.transactions,
       accounts: own.accounts, truncatedCollections: { invoices: true } } as never);
-    markComponentCollectionsLoaded('customers', 'invoices', 'inventory', 'transactions', 'accounts');
+    markComponentCollectionsLoaded('customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts');
     const asked: string[] = [];
     globalThis.fetch = (async (u: RequestInfo | URL) => {
       asked.push(String(u));

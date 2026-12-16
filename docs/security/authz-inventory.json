@@ -25709,7 +25709,7 @@
       "operation": "period.balancesrebuild",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25743,7 +25743,7 @@
       "operation": "period.close",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25784,7 +25784,7 @@
       "operation": "period.closesteps",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25819,7 +25819,7 @@
       "operation": "period.depreciation",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25857,7 +25857,7 @@
       "operation": "period.fxrevaluation",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25894,7 +25894,7 @@
       "operation": "period.fxrevaluationundo",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25929,7 +25929,7 @@
       "operation": "period.relock",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25969,7 +25969,7 @@
       "operation": "period.reopen",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26007,7 +26007,7 @@
       "operation": "period.signoff",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26043,7 +26043,7 @@
       "operation": "period.unlock",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26083,7 +26083,7 @@
       "operation": "period.yearclose",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28947,7 +28947,7 @@
       "operation": "account.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28967,6 +28967,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/evt1-int1-postgres.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
@@ -28981,7 +28982,7 @@
       "operation": "account.mergepreview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29001,6 +29002,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
@@ -29013,7 +29015,7 @@
       "operation": "contact.delete",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29035,6 +29037,7 @@
       },
       "relatedTests": [
         "src/tests/assistant-model-eval.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/housekeeping-commands.test.ts",
@@ -29050,7 +29053,7 @@
       "operation": "contact.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29071,6 +29074,7 @@
       },
       "relatedTests": [
         "src/tests/assistant-model-eval.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/housekeeping-commands.test.ts",
@@ -29086,7 +29090,7 @@
       "operation": "estimate.signlink",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29107,6 +29111,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
@@ -29122,7 +29127,7 @@
       "operation": "journaltemplate.remove",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29143,6 +29148,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
@@ -29156,7 +29162,7 @@
       "operation": "journaltemplate.save",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29177,6 +29183,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
@@ -29190,7 +29197,7 @@
       "operation": "portal.linkcreate",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29211,6 +29218,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
@@ -29225,7 +29233,7 @@
       "operation": "portal.linkrevoke",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29246,6 +29254,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/housekeeping-commands.test.ts",
@@ -29260,7 +29269,7 @@
       "operation": "reportschedule.preview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29280,6 +29289,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
@@ -29292,7 +29302,7 @@
       "operation": "reportschedule.send",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29312,6 +29322,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
@@ -29325,7 +29336,7 @@
       "operation": "security.twoperson",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29344,6 +29355,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
@@ -29356,7 +29368,7 @@
       "operation": "security.twostep",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29375,6 +29387,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
@@ -29390,7 +29403,7 @@
       "operation": "workspace.branding",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29410,6 +29423,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/housekeeping-commands.test.ts",
@@ -29425,7 +29439,7 @@
       "operation": "workspace.brandingprofiles",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "2a2ca28c7fe7dd960da317f029e21703c305cb3aa877b9120a895b868072aee6",
+      "fingerprint": "3c095465869dc9929936bbd2b3214e9570307db744ead577e687b38c9589c63c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29445,6 +29459,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/flo15-templates-branding-rates.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/housekeeping-commands.test.ts",
@@ -32371,6 +32386,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -32397,6 +32413,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -32589,7 +32606,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#1",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 107,
+      "line": 108,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "bde62ec2933c61073ce516acbe7aa9ad3d0cfd236dd511d0f05eb8abab6aa763",
       "policy": "route-unreviewed",
@@ -32618,6 +32635,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -32652,7 +32670,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 108,
+      "line": 109,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "437ed06e6036a796685d584e9a5738a82f55bc30f3da89b687cdff57743d97de",
       "policy": "route-unreviewed",
@@ -32679,6 +32697,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -32713,7 +32732,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#3",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 113,
+      "line": 114,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "3dadacfbcff128065007b44223f447e17571608ce704a9510fcc4cce8e8ccdf0",
       "policy": "route-unreviewed",
@@ -32742,6 +32761,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -32776,7 +32796,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#4",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 132,
+      "line": 133,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "cc6ae2ec396e628046a9fc65f0622192bdb58a6d9e64e025271fabce45a0a669",
       "policy": "route-unreviewed",
@@ -32805,6 +32825,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -38861,6 +38882,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -38889,6 +38911,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -38917,6 +38940,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -38945,6 +38969,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -38973,6 +38998,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -39001,6 +39027,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -39029,6 +39056,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -39057,6 +39085,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -39085,6 +39114,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -39113,6 +39143,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -39141,6 +39172,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -39169,6 +39201,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -39197,6 +39230,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -39225,6 +39259,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -39253,6 +39288,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/l123-step3-balances.test.tsx",
         "src/tests/l123-step3e-activity.test.tsx",
         "src/tests/rcc1-report-consumer-contract.test.tsx",
@@ -43418,7 +43454,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/aging\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 294,
+      "line": 295,
       "operation": "reportRouter.get \"/aging\"",
       "fingerprint": "263dfa86fd23f7ece5639167286fdae396cd4d1a8ffa24739fb5bbeb1472914c",
       "policy": "route-unreviewed",
@@ -43447,6 +43483,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -43481,7 +43518,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/balance-sheet\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 237,
+      "line": 238,
       "operation": "reportRouter.get \"/balance-sheet\"",
       "fingerprint": "7a62c026de5a9e7a57e7d2ac6b8399fd127929661bd98eae8e1d9c4fa52c2c04",
       "policy": "route-unreviewed",
@@ -43512,6 +43549,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -43546,7 +43584,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/balance-sheet-by-label\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 446,
+      "line": 447,
       "operation": "reportRouter.get \"/balance-sheet-by-label\"",
       "fingerprint": "10756b5d7c72c07b68e6d2803e3f7e2da0cc434a53439a57a5d1d45c8b85a745",
       "policy": "route-unreviewed",
@@ -43573,6 +43611,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -43607,7 +43646,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/budget-vs-actual\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 633,
+      "line": 634,
       "operation": "reportRouter.get \"/budget-vs-actual\"",
       "fingerprint": "9dfa22be9467c7636e7e3131aaa8441a98510e411ad78983a26296ef0f82e21f",
       "policy": "route-unreviewed",
@@ -43636,6 +43675,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -43670,7 +43710,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/by-label\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 431,
+      "line": 432,
       "operation": "reportRouter.get \"/by-label\"",
       "fingerprint": "a6d24002bd2a9ab620b5aa162677f1396b8fd1d885aa3fbec4b1e9c4d2576e35",
       "policy": "route-unreviewed",
@@ -43697,6 +43737,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -43731,7 +43772,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/cash-flow\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 569,
+      "line": 570,
       "operation": "reportRouter.get \"/cash-flow\"",
       "fingerprint": "de60dea187e02e9abc1d5009bfe341490dd90e51b8595a6e568d44142f6d6aee",
       "policy": "route-unreviewed",
@@ -43762,6 +43803,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -43796,7 +43838,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/explain\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 417,
+      "line": 418,
       "operation": "reportRouter.get \"/explain\"",
       "fingerprint": "eaed471834cef67f855d897b6ab7dbe575d854c27dff0ece488451fcfe63969a",
       "policy": "route-unreviewed",
@@ -43823,6 +43865,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -43857,7 +43900,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/general-ledger\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 710,
+      "line": 711,
       "operation": "reportRouter.get \"/general-ledger\"",
       "fingerprint": "46afe918b105a1c306e218f0c85f86fb3eba88cb4239141e7542a126d7e7bbb9",
       "policy": "route-unreviewed",
@@ -43886,6 +43929,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -43920,7 +43964,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/group-summary\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 464,
+      "line": 465,
       "operation": "reportRouter.get \"/group-summary\"",
       "fingerprint": "390b7e9fdea159d63ce72d445f7da1095e0dc2514140e807176325f0839fefbf",
       "policy": "route-unreviewed",
@@ -43947,6 +43991,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -43981,9 +44026,9 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/inventory-details\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 349,
+      "line": 350,
       "operation": "reportRouter.get \"/inventory-details\"",
-      "fingerprint": "f28ca5487fc3150d9a1327d58194c8a24f1debb4a8870d3cbe3b794aa8d4febe",
+      "fingerprint": "4c5208769dbcc3e17c4843d2e806059dc7d76efa2f961a9035316b13eb03f91a",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -44011,6 +44056,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -44045,7 +44091,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/statement\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 742,
+      "line": 743,
       "operation": "reportRouter.get \"/statement\"",
       "fingerprint": "910735ffb05930b84cdc8bcb32c23fe5d78140e196a8c9dd52724ee78b0edb84",
       "policy": "route-unreviewed",
@@ -44074,6 +44120,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -44108,9 +44155,9 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/stock-aging\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 368,
+      "line": 369,
       "operation": "reportRouter.get \"/stock-aging\"",
-      "fingerprint": "79765e083a5ae5f0526bd5eb53815df00168fddc663a906a7ab2a57ece32c55f",
+      "fingerprint": "b4235a0585a9def92f68c4f4cecc1dc26bcd9cdf1f23e31108da72ec110d1182",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -44138,6 +44185,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -44172,7 +44220,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/trial-balance\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 491,
+      "line": 492,
       "operation": "reportRouter.get \"/trial-balance\"",
       "fingerprint": "7671348037de8c8424e9da7b0274504398a453dfa18eedf48018fbb292b8efe7",
       "policy": "route-unreviewed",
@@ -44201,6 +44249,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -44235,7 +44284,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get [\"/profit-and-loss\", \"/pl\"]#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 196,
+      "line": 197,
       "operation": "reportRouter.get [\"/profit-and-loss\", \"/pl\"]",
       "fingerprint": "022c36e0ecabc8bba327c97a92e672679a6045b4c3211078a4bd73dad337fd73",
       "policy": "route-unreviewed",
@@ -44266,6 +44315,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -44300,7 +44350,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.post \"/explain\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 424,
+      "line": 425,
       "operation": "reportRouter.post \"/explain\"",
       "fingerprint": "1b3e6dc4915850e3e76c90534d82dc42df63c8d296f481f276b4cdaa89fb9f9d",
       "policy": "route-unreviewed",
@@ -44327,6 +44377,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
@@ -49814,7 +49865,7 @@
       "id": "outbound-call-candidate:src/hooks/useEntityOperations.ts:transport.execute#1",
       "kind": "outbound-call-candidate",
       "source": "src/hooks/useEntityOperations.ts",
-      "line": 122,
+      "line": 128,
       "operation": "transport.execute",
       "fingerprint": "5c304b052ae18111c4077f7ea88027a3c22bcca662ff7bc77142387fefb86e5c",
       "policy": "outbound-unreviewed",
@@ -49823,6 +49874,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/bugfix-regressions.test.ts",
         "src/tests/guest-review-regressions.test.tsx",
         "src/tests/rule-account-actions.test.tsx"
       ],

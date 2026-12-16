@@ -14,7 +14,7 @@
 import { getIdToken } from '../firebase';
 
 /** A refusal or a failure, with the status and the server's own words where it gave any. */
-import { describeRefusalCode, refusalCodeOf, refusalEntry } from './refusalCodes';
+import { describeRefusalCode, refusalCodeOf, refusalEntry, refusalScopeOf } from './refusalCodes';
 
 export class ServerCommandError extends Error {
   /**
@@ -329,7 +329,7 @@ export function commandErrorMessage(error: unknown, language: 'en' | 'he' = 'en'
       return SERVER_403_IS_MORE_SPECIFIC.test(error.message) ? error.message : words.role;
     }
     // N-3: a coded refusal says what happened and what to do
-    const coded = describeRefusalCode(refusalCodeOf(error), error.message, language);
+    const coded = describeRefusalCode(refusalCodeOf(error), error.message, language, refusalScopeOf(error));
     const base = coded
       ? (refusalEntry(refusalCodeOf(error))?.keepsServerWords && error.message ? coded.remedy : `${coded.title}. ${coded.remedy}`)
       : (error.message || words.didNotWork);

@@ -256,9 +256,19 @@ export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) =
                 label="Transaction project"
                 value={tx.project || ''}
                 onSave={(v) => {
+                  const next = String(v ?? '').trim();
                   data.onUpdate?.(tx.id, {
-                    project: v as string,
-                    lines: (tx.lines || []).map(l => ({ ...l, project: v as string }))
+                    project: next,
+                    lines: (tx.lines || []).map(l => {
+                      const dims = { ...(l.dimensions || {}) };
+                      if (next) dims.project = next;
+                      else delete dims.project;
+                      return {
+                        ...l,
+                        project: next,
+                        ...(Object.keys(dims).length > 0 || l.dimensions ? { dimensions: dims } : {}),
+                      };
+                    }),
                   });
                   data.setEditingCell(null);
                 }}
