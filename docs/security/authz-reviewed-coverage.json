@@ -170,7 +170,7 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo15-period-steps.test.ts"
       ],
-      "assertions": "FLO-12: batch shape is limited to 1–50, forbidden and invalid entries leave no partial draft, read-only and cross-workspace/low-role calls cannot use it, and live records do not change during a successful model draft. Batch service tests exercise atomic rollback and separate partial acceptance; the period suite separately checks the existing high-risk and two-step acceptance gates. AI #6 checked this change; independent agent #1 audit remains requested.",
+      "assertions": "FLO-12: batch shape is limited to 1\u201350, forbidden and invalid entries leave no partial draft, read-only and cross-workspace/low-role calls cannot use it, and live records do not change during a successful model draft. Batch service tests exercise atomic rollback and separate partial acceptance; the period suite separately checks the existing high-risk and two-step acceptance gates. AI #6 checked this change; independent agent #1 audit remains requested.",
       "reviewedAtRevision": "8306e83f9c6695ca4b505b0fbdaf1067a305e671",
       "reviewer": "AI #6; agent #1 audit requested"
     },
@@ -1360,9 +1360,7 @@
       "details": {
         "command": "budget.delete",
         "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
+          "owner"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -1381,8 +1379,8 @@
         "src/tests/assistant-speed-sbx2.test.ts"
       ],
       "assertions": "SEC-13(j): [declaration parity + shared sandbox behavior] propose_budget_delete maps 1-to-1 to budget.delete with real input schema; draftableCommands enforces live/issued roles ([owner, accountant, bookkeeper]) and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), highRiskGate requires standalone confirmation, and live books stay unchanged until person acceptance.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "0f3f78da05a963c7e50dccf0982f5ee5c7d1bd384681cfcd045dd66e81452e9a",
       "reviewedPolicy": "assistant-proposal"
     },
     {
@@ -1392,9 +1390,7 @@
       "details": {
         "command": "budget.save",
         "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
+          "owner"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -1413,8 +1409,8 @@
         "src/tests/assistant-speed-sbx2.test.ts"
       ],
       "assertions": "SEC-13(j): [declaration parity + shared sandbox behavior] propose_budget_save maps 1-to-1 to budget.save with real input schema; draftableCommands enforces live/issued roles ([owner, accountant, bookkeeper]) and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), highRiskGate requires standalone confirmation, and live books stay unchanged until person acceptance.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "ebf3be753e8de5b84cb901f1d6ad822876249b6a125904ffe3e1193937466ae8",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "0f3f78da05a963c7e50dccf0982f5ee5c7d1bd384681cfcd045dd66e81452e9a",
       "reviewedPolicy": "assistant-proposal"
     },
     {
@@ -9570,7 +9566,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "26a72575bd5fc43a3dee22689a2d519a548b61b3038c90cb8bccec247dc5794b",
       "reviewedPolicy": "browser-rls"
@@ -9584,7 +9580,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "3f36dc64337e4088187b8e8756ecfa689726e4f1b565b9b910906c3992af65b2",
       "reviewedPolicy": "browser-rls"
@@ -9598,7 +9594,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "fb65d5702e5a91b41e7e01d8a7f5b99efc8b3078101e75625888d93fa101301b",
       "reviewedPolicy": "browser-rls"
@@ -9612,7 +9608,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "e9104f07ab7de488e306f8dc3707a120da8c1a409de5283cfc3aa711d6984eef",
       "reviewedPolicy": "browser-rls"
@@ -9626,7 +9622,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "21caa4cc03f7a81d4d3849adc325beedeca6641b3259a15ad6184bbaf18c9a96",
       "reviewedPolicy": "browser-rls"
@@ -9640,7 +9636,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a123-sales-rep-group-rates.test.tsx"
       ],
-      "assertions": "SEC-13(j): browser write wrapper verified at two layers — (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
+      "assertions": "SEC-13(j): browser write wrapper verified at two layers \u2014 (1) client call-site test invokes all 6 RPC sites (setDoc, setDoc+deleteField batch, updateDoc, deleteDoc, WriteBatch.commit -> db.client().rpc) with publishable/anon config (never service_role), blocks guest writes, and maps PostgREST 42501 to FirestoreError(permission-denied) with zero listener notifications; (2) live PostgreSQL ROLE authenticated test proves lf_set, lf_update, lf_delete, and lf_batch are SECURITY INVOKER and reject unauthorized/direct browser writes with SQLSTATE 42501 while SELECT enforces lf_is_member.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "a04906fe9c55e4070545d2450687e62cdbf1586dae1ec384270e5b221c6bf9c8",
       "reviewedPolicy": "browser-rls"
@@ -10570,13 +10566,11 @@
     },
     {
       "id": "command:src/server/commands/budgets.ts:budget.delete#1",
-      "fingerprint": "deee4ff557d187a1bb1b2cff0d6696b53c991adea11905d2a1702fb27ac8329c",
+      "fingerprint": "a03ba582ecb2191e4b73e0b076bc41b5fcc13d0cd6306f98ff914d14c139ad5d",
       "policy": "command-workspace",
       "details": {
         "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
+          "owner"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -10595,19 +10589,17 @@
         "src/tests/budget-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:ledger, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "deee4ff557d187a1bb1b2cff0d6696b53c991adea11905d2a1702fb27ac8329c",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "a03ba582ecb2191e4b73e0b076bc41b5fcc13d0cd6306f98ff914d14c139ad5d",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/budgets.ts:budget.save#1",
-      "fingerprint": "deee4ff557d187a1bb1b2cff0d6696b53c991adea11905d2a1702fb27ac8329c",
+      "fingerprint": "a03ba582ecb2191e4b73e0b076bc41b5fcc13d0cd6306f98ff914d14c139ad5d",
       "policy": "command-workspace",
       "details": {
         "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
+          "owner"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -10626,8 +10618,8 @@
         "src/tests/budget-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:ledger, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "deee4ff557d187a1bb1b2cff0d6696b53c991adea11905d2a1702fb27ac8329c",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "a03ba582ecb2191e4b73e0b076bc41b5fcc13d0cd6306f98ff914d14c139ad5d",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -10947,7 +10939,7 @@
     },
     {
       "id": "command:src/server/commands/customers.ts:customer.create#1",
-      "fingerprint": "1d4065190b70191b00880da1c05201a06dee0caa5a47856396c6ca0cfff46f6d",
+      "fingerprint": "f2378147131f0661df19230dc6eef1d6ea22c558711c5d147d8734f331b6c3b4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10972,13 +10964,13 @@
         "src/tests/assistant-speed-sbx2.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:customers, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "1d4065190b70191b00880da1c05201a06dee0caa5a47856396c6ca0cfff46f6d",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "f2378147131f0661df19230dc6eef1d6ea22c558711c5d147d8734f331b6c3b4",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/customers.ts:customer.update#1",
-      "fingerprint": "1d4065190b70191b00880da1c05201a06dee0caa5a47856396c6ca0cfff46f6d",
+      "fingerprint": "f2378147131f0661df19230dc6eef1d6ea22c558711c5d147d8734f331b6c3b4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11002,13 +10994,13 @@
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
       "assertions": "SEC-3: A owner updating B's customer id under an A envelope is 404 with B's row byte-identical; A renaming its own customer succeeds (positive control).",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "1d4065190b70191b00880da1c05201a06dee0caa5a47856396c6ca0cfff46f6d",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "f2378147131f0661df19230dc6eef1d6ea22c558711c5d147d8734f331b6c3b4",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/customers.ts:warranty.update#1",
-      "fingerprint": "1d4065190b70191b00880da1c05201a06dee0caa5a47856396c6ca0cfff46f6d",
+      "fingerprint": "f2378147131f0661df19230dc6eef1d6ea22c558711c5d147d8734f331b6c3b4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11033,8 +11025,8 @@
         "src/tests/commands-generated.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:customers, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "1d4065190b70191b00880da1c05201a06dee0caa5a47856396c6ca0cfff46f6d",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "f2378147131f0661df19230dc6eef1d6ea22c558711c5d147d8734f331b6c3b4",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -11408,7 +11400,7 @@
     },
     {
       "id": "command:src/server/commands/documentAdjustments.ts:bill.spread#1",
-      "fingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "fingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11433,13 +11425,13 @@
         "src/tests/evt1-commands-and-int1-foundation.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documentAdjustments.ts:bill.spreadundo#1",
-      "fingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "fingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11464,13 +11456,13 @@
         "src/tests/lifecycle-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documentAdjustments.ts:invoice.spread#1",
-      "fingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "fingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11495,13 +11487,13 @@
         "src/tests/lifecycle-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documentAdjustments.ts:invoice.spreadundo#1",
-      "fingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "fingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11526,13 +11518,13 @@
         "src/tests/lifecycle-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documentAdjustments.ts:invoice.writeoff#1",
-      "fingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "fingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11555,13 +11547,13 @@
         "src/tests/security-sec2-cross-workspace.test.ts"
       ],
       "assertions": "A owner writing off B invoice via legacy route and command is refused with zero transaction/audit/outbox change in B; bookkeeper write-off is 403; owner writing off own invoice posts and settles it.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documentAdjustments.ts:invoice.writeoffreverse#1",
-      "fingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "fingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11585,8 +11577,8 @@
         "src/tests/lifecycle-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "42fe727f167608a82b616d440ac7cf91ffa53f13f5395ab6216d7efd588a0b20",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "8a505dfd2a2d52902c89767f70b3aa9701d2eb1a63d305bcb429be1b4be7d371",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -12889,7 +12881,7 @@
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.consignmentmove#1",
-      "fingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "fingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12914,13 +12906,13 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "assertions": "BF-05 Phase 2 & SEC-13(j): inventory.consignmentmove refuses unauthenticated (401), viewer (403 ROLE_REQUIRED), and cross-workspace callers (403 NOT_A_MEMBER), enforces consignor-location validation, and allows owner/accountant/bookkeeper.",
-      "reviewedAtRevision": "ab6f2cb3248fbbe987af321c83e3572b9aa9e6e6",
-      "reviewedFingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.deliver#1",
-      "fingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "fingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12944,13 +12936,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.landedcost#1",
-      "fingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "fingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12973,13 +12965,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.landedcostundo#1",
-      "fingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "fingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13002,13 +12994,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.return#1",
-      "fingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "fingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13032,13 +13024,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.stockclosing#1",
-      "fingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "fingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13060,13 +13052,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper/accountant refused 403; owner-only contract verified.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.stockpolicy#1",
-      "fingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "fingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13089,13 +13081,13 @@
         "src/tests/security-s42-assistant-scopes.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.transfer#1",
-      "fingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "fingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13119,13 +13111,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.undodelivery#1",
-      "fingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "fingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13149,8 +13141,8 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "938d5a8085a5458755274b33583f6991a5006598038d89bc5e134e06806c24dc",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "9e115eb3ae02e7cf6b795716bca54c16de960c50d9c347821f3a735ac215a7f2",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -13830,7 +13822,7 @@
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.approval#1",
-      "fingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13853,13 +13845,13 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.approve#1",
-      "fingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13883,13 +13875,13 @@
         "src/tests/evt1-commands-and-int1-foundation.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.import#1",
-      "fingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13913,13 +13905,13 @@
         "src/tests/audit-idempotency-body-limits.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.posting#1",
-      "fingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13942,13 +13934,13 @@
         "src/tests/evt1-commands-and-int1-foundation.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.reject#1",
-      "fingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13972,13 +13964,13 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.run#1",
-      "fingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14002,13 +13994,13 @@
         "src/tests/audit-idempotency-body-limits.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.undo#1",
-      "fingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14032,13 +14024,13 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "d0cabffa188f318121eb2e77bd49161812cb74c07c2fd6058c3aca90e3bc6165",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.balancesrebuild#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14061,13 +14053,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.close#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14090,13 +14082,13 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: owner hard-close sets lockDate and a closed period doc; postings into the month are 400 PERIOD_LOCKED and smuggled bypass flags (input-level and envelope-level) change nothing; the next month posts; soft close stops bookkeepers while owners AND accountants are separately controlled to post inside it; bookkeeper/viewer close is 403 with no lock/period write; A closing B is 403/404 with B untouched; B owner closes own books.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.closesteps#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14120,13 +14112,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.depreciation#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14151,13 +14143,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluation#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14181,13 +14173,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluationundo#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14211,13 +14203,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.relock#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14240,13 +14232,13 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: owner re-lock clears the lockException with hard and soft lock dates compared equal across the re-lock, and the in-window date is PERIOD_LOCKED again.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.reopen#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14269,13 +14261,13 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: accountant reopening a hard-closed month is 403 (owner-only) with lock date unchanged; the owner's reopen succeeds, the lock falls back to the prior month-end and the period doc reads open.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.signoff#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14300,13 +14292,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.unlock#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14329,13 +14321,13 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: owner partial unlock writes the workspace lockException window with byUid; postings inside the window succeed, before/after it stay 400 PERIOD_LOCKED; A unlocking B is 403/404 with no B exception written; accountant unlocking hard-closed dates is 403.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.yearclose#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14358,8 +14350,8 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "bffe98627d59a7d0e542afa2425d67a54a6d6cf98e12acf7a80b6cd4f063529a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -14583,7 +14575,7 @@
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.bankline#1",
-      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
+      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14609,13 +14601,13 @@
         "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
-      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
-      "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinepay#1",
-      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
+      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14641,13 +14633,13 @@
         "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
-      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
-      "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinesplit#1",
-      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
+      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14673,13 +14665,13 @@
         "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
-      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
-      "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.bankrules#1",
-      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
+      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14704,13 +14696,13 @@
         "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
-      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
-      "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.clear#1",
-      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
+      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14736,13 +14728,13 @@
         "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
-      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
-      "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.complete#1",
-      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
+      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14768,13 +14760,13 @@
         "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
-      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
-      "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.reconcile#1",
-      "fingerprint": "8ff229785a6d12f75ca5bb7dc9ef196e3c14f3fd8c8fe2aee0cb6ffe0359ad50",
+      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14800,8 +14792,8 @@
         "src/tests/security-sec2i-bankline-commit-postgres.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail).",
-      "reviewedAtRevision": "d2ceb63ea1febad3b87cee38340bb313e02ab90d",
-      "reviewedFingerprint": "2b4ec8acb0acd63d5eb5323cfd66ab5db497b635d93a45f6b0e6d16b08a46c59",
+      "reviewedAtRevision": "ddd5c429aed5caaa52b9f1ef4afb77f65e0f3bdd",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -16204,7 +16196,7 @@
         "src/tests/security-sec5-keys-stepup-outbound.test.ts",
         "src/tests/security-sec0-keyring-rotation.test.ts"
       ],
-      "assertions": "SEC-5 (AUTH-11): http and ftp targets 400 HTTPS_REQUIRED, credential-embedded URLs 400 INVALID_INPUT, https loopback/IPv6/metadata targets 400 UNSAFE_WEBHOOK_TARGET, a hostname resolving into a private range via the test resolver seam is refused the same way — with a recording mock proving ZERO external effect; a public-routable target creates the subscription (positive control). SEC-0d (keyring): the stored signing secret is field-encrypted through the versioned AES keyring (enc:v<N>); legacy enc:iv:tag blobs stay decryptable across adoption and scripts/reencrypt-fields.ts migrates them dry-run-first; forensic hashes are independent of the field key.",
+      "assertions": "SEC-5 (AUTH-11): http and ftp targets 400 HTTPS_REQUIRED, credential-embedded URLs 400 INVALID_INPUT, https loopback/IPv6/metadata targets 400 UNSAFE_WEBHOOK_TARGET, a hostname resolving into a private range via the test resolver seam is refused the same way \u2014 with a recording mock proving ZERO external effect; a public-routable target creates the subscription (positive control). SEC-0d (keyring): the stored signing secret is field-encrypted through the versioned AES keyring (enc:v<N>); legacy enc:iv:tag blobs stay decryptable across adoption and scripts/reencrypt-fields.ts migrates them dry-run-first; forensic hashes are independent of the field key.",
       "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
       "reviewedFingerprint": "0ccb735af7ca1219f296328de094acfacabaf47c02efe4e1b8261d30baaecc24",
       "reviewedPolicy": "command-workspace"
@@ -18312,7 +18304,7 @@
         "method": "USE",
         "pathExpression": "(pathless middleware)",
         "middleware": [
-          "helmet({ contentSecurityPolicy: process.env.NODE_ENV === 'production' ? { // S-23 stage three: once the report-only summary is empty, CSP_TIGHTEN=enforce makes the // tightened policy the one the browser obeys (no 'unsafe-inline' script, form-action 'self'). // It keeps reporting, so a directive that turns out to block something still says so. directives: rollout === 'enforce' ? helmetDirectives(tightenedCspDirectives({ ...tightened, reportUri: CSP_REPORT_PATH })) : { defaultSrc: [\"'self'\"], scriptSrc: [\"'self'\", \"'unsafe-inline'\", \"https://cdn.plaid.com\"], styleSrc: [\"'self'\", \"'unsafe-inline'\", \"https://fonts.googleapis.com\"], imgSrc: [\"'self'\", \"data:\", \"blob:\", \"https:\"], // The configured Supabase project(s): data/auth (https) and live updates (wss) — AUD-12 connectSrc: connectSources(configuredSupabaseConnectSources(process.env, supabaseUrl())), fontSrc: [\"'self'\", \"data:\", \"https://fonts.gstatic.com\"], frameSrc: [\"'self'\", \"https://*.stripe.com\", \"https://cdn.plaid.com\"], frameAncestors: aiStudioProxy ? [\"*\"] : [\"'self'\"] } } : false, crossOriginEmbedderPolicy: false, frameguard: aiStudioProxy ? false : { action: 'sameorigin' }, hsts: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false, referrerPolicy: { policy: 'strict-origin-when-cross-origin' }, })"
+          "helmet({ contentSecurityPolicy: process.env.NODE_ENV === 'production' ? { // S-23 stage three: once the report-only summary is empty, CSP_TIGHTEN=enforce makes the // tightened policy the one the browser obeys (no 'unsafe-inline' script, form-action 'self'). // It keeps reporting, so a directive that turns out to block something still says so. directives: rollout === 'enforce' ? helmetDirectives(tightenedCspDirectives({ ...tightened, reportUri: CSP_REPORT_PATH })) : { defaultSrc: [\"'self'\"], scriptSrc: [\"'self'\", \"'unsafe-inline'\", \"https://cdn.plaid.com\"], styleSrc: [\"'self'\", \"'unsafe-inline'\", \"https://fonts.googleapis.com\"], imgSrc: [\"'self'\", \"data:\", \"blob:\", \"https:\"], // The configured Supabase project(s): data/auth (https) and live updates (wss) \u2014 AUD-12 connectSrc: connectSources(configuredSupabaseConnectSources(process.env, supabaseUrl())), fontSrc: [\"'self'\", \"data:\", \"https://fonts.gstatic.com\"], frameSrc: [\"'self'\", \"https://*.stripe.com\", \"https://cdn.plaid.com\"], frameAncestors: aiStudioProxy ? [\"*\"] : [\"'self'\"] } } : false, crossOriginEmbedderPolicy: false, frameguard: aiStudioProxy ? false : { action: 'sameorigin' }, hsts: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false, referrerPolicy: { policy: 'strict-origin-when-cross-origin' }, })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "pathless",
@@ -20856,7 +20848,7 @@
       "tests": [
         "src/tests/security-s11-session-hardening.test.ts"
       ],
-      "assertions": "SEC-5 context (AUTH-07): this legacy provision door keeps its route — the stale-aal1 refusal here is proven by the S-11 suite (separate file, listed in tests).",
+      "assertions": "SEC-5 context (AUTH-07): this legacy provision door keeps its route \u2014 the stale-aal1 refusal here is proven by the S-11 suite (separate file, listed in tests).",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     },
     {
@@ -21671,7 +21663,8 @@
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "679f6424049398070fd6f43c09d5becd46a0a5c2868f123b4c33de15f558ce8e", "reviewedPolicy": "route-unreviewed"
+      "reviewedFingerprint": "679f6424049398070fd6f43c09d5becd46a0a5c2868f123b4c33de15f558ce8e",
+      "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/verify-session\"#1",
@@ -22677,7 +22670,7 @@
       "tests": [
         "src/tests/security-sec5-keys-stepup-outbound.test.ts"
       ],
-      "assertions": "SEC-5 (P1.1): the tax/FX surface takes NO caller URL — hosts are server-built from fixed allowlists; without CURRENCY_API_KEY the non-live endpoints answer 503 and the outbound cache gains nothing.",
+      "assertions": "SEC-5 (P1.1): the tax/FX surface takes NO caller URL \u2014 hosts are server-built from fixed allowlists; without CURRENCY_API_KEY the non-live endpoints answer 503 and the outbound cache gains nothing.",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     },
     {
@@ -24510,7 +24503,7 @@
       "tests": [
         "src/tests/security-sec0-keyring-rotation.test.ts"
       ],
-      "assertions": "SEC-0d (keyring): banks.access_token is field-encrypted under the versioned AES keyring — the re-encryption job migrates a stored legacy token blob to enc:v<N> byte-safe (dry-run writes nothing, apply is idempotent, plaintext and key material never appear in the report). Suite: security-sec0-keyring-rotation.",
+      "assertions": "SEC-0d (keyring): banks.access_token is field-encrypted under the versioned AES keyring \u2014 the re-encryption job migrates a stored legacy token blob to enc:v<N> byte-safe (dry-run writes nothing, apply is idempotent, plaintext and key material never appear in the report). Suite: security-sec0-keyring-rotation.",
       "reviewedAtRevision": "103770e6161fc65912496eaf78e0c08aad5d1bef"
     },
     {
@@ -25734,7 +25727,7 @@
       "tests": [
         "src/tests/security-sec4-sandbox-agents.test.ts"
       ],
-      "assertions": "SEC-4 (DEF-135/DEF-134): this shared draftRoutes handler serves two doors — on the assistant door (/api/v1/sandboxes behind assistantAuthenticate) S1's token drafting in S2 is 403 ASSISTANT_SANDBOX_MISMATCH and the bookkeeper token drafting savedlist.customergroup is 403 ROLE_REQUIRED, while on the person door an assistant token is refused 403 ASSISTANT_CANNOT_COMMIT at the router guard; either way a draft applies to the overlay only (live rows unchanged).",
+      "assertions": "SEC-4 (DEF-135/DEF-134): this shared draftRoutes handler serves two doors \u2014 on the assistant door (/api/v1/sandboxes behind assistantAuthenticate) S1's token drafting in S2 is 403 ASSISTANT_SANDBOX_MISMATCH and the bookkeeper token drafting savedlist.customergroup is 403 ROLE_REQUIRED, while on the person door an assistant token is refused 403 ASSISTANT_CANNOT_COMMIT at the router guard; either way a draft applies to the overlay only (live rows unchanged).",
       "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
     },
     {
@@ -28406,7 +28399,7 @@
       "tests": [
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (decodeJwt in src/core/auth/twoStepSetup.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (decodeJwt in src/core/auth/twoStepSetup.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "6f5b6fdaa7c7bd9b0d9244f64cc93f162ecc39d7719bd395db0518a10b90c9a9",
       "reviewedPolicy": "outbound-unreviewed"
@@ -28422,7 +28415,7 @@
       "tests": [
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (transport.execute in src/hooks/useEntityOperations.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (transport.execute in src/hooks/useEntityOperations.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "5c304b052ae18111c4077f7ea88027a3c22bcca662ff7bc77142387fefb86e5c",
       "reviewedPolicy": "outbound-unreviewed"
@@ -28904,7 +28897,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (decodeProtectedHeader in src/server/auth/supabaseAuth.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (decodeProtectedHeader in src/server/auth/supabaseAuth.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "0c5499ac800261bda5cfa452a31c4ca061a4e26da077bb5d4d3b0f0d90a5968c",
       "reviewedPolicy": "outbound-unreviewed"
@@ -28921,7 +28914,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (jwtVerify in src/server/auth/supabaseAuth.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (jwtVerify in src/server/auth/supabaseAuth.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "2ee5f4fddfd27ba782bd5ca723a522124ca63e50cb9053899475677dfcc5e126",
       "reviewedPolicy": "outbound-unreviewed"
@@ -28955,7 +28948,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (stripe.split in src/server/integrations/inboundWebhookGateway.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (stripe.split in src/server/integrations/inboundWebhookGateway.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "2f5218d3822c243dc3293042b293f1b5b0474dd8313a5081d7b48959f0dac436",
       "reviewedPolicy": "outbound-unreviewed"
@@ -29142,7 +29135,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (stripe.docs.map in src/server/routes/incomingEventRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (stripe.docs.map in src/server/routes/incomingEventRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "4fbfe7c979e8322f9d2709ab96afc09b9645f9a494237dfa6be720daf0eb316a",
       "reviewedPolicy": "outbound-unreviewed"
@@ -29244,7 +29237,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (plaidClient.transactionsSync.bind in src/server/routes/plaidRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (plaidClient.transactionsSync.bind in src/server/routes/plaidRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "faa55f36e2c7c1f7294c0dd1a1563309e2f1421ef7227723b0509a5a1c8f1393",
       "reviewedPolicy": "outbound-unreviewed"
@@ -29278,7 +29271,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (decodeProtectedHeader in src/server/routes/plaidWebhookRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (decodeProtectedHeader in src/server/routes/plaidWebhookRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "0c5499ac800261bda5cfa452a31c4ca061a4e26da077bb5d4d3b0f0d90a5968c",
       "reviewedPolicy": "outbound-unreviewed"
@@ -29295,7 +29288,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (importJWK in src/server/routes/plaidWebhookRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (importJWK in src/server/routes/plaidWebhookRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "ccf89e23a313455aef6b3f0629076cfaa4e49f17bf0bdc55b741bcdb79ec1dc4",
       "reviewedPolicy": "outbound-unreviewed"
@@ -29312,7 +29305,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (jwtVerify in src/server/routes/plaidWebhookRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (jwtVerify in src/server/routes/plaidWebhookRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "d563ae9f9f7b4910584cb26d20eff301f37368e0ac79757d1e2f50e4082cd0ca",
       "reviewedPolicy": "outbound-unreviewed"
@@ -29346,7 +29339,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): local non-network AST false positive (stripe.webhooks.constructEvent in src/server/routes/stripeWebhookRoutes.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
+      "assertions": "SEC-13(l): local non-network AST false positive (stripe.webhooks.constructEvent in src/server/routes/stripeWebhookRoutes.ts) \u2014 performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "4a2e3d888e00a42cb52c22f8c70e59a2216d81f37eef28855a2badc6846da289",
       "reviewedPolicy": "outbound-unreviewed"
@@ -30271,7 +30264,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_guard (supabase/migrations/20260924190000_init.sql:185), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_guard (supabase/migrations/20260924190000_init.sql:185), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "71e4a553030047e901627bf002f43117f21d913268572f1367d9eb4e2535ecaa",
       "reviewedPolicy": "sql-unreviewed",
@@ -30289,7 +30282,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_guard_special (supabase/migrations/20260924190000_init.sql:271), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_guard_special (supabase/migrations/20260924190000_init.sql:271), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "3775423bc83cd6959f8c42b6e50d5dd9844e9409dfe9d7d0241842ff5697d29d",
       "reviewedPolicy": "sql-unreviewed",
@@ -30469,7 +30462,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard (supabase/migrations/20260924210000_server_ids.sql:16); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard (supabase/migrations/20260924210000_server_ids.sql:16); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "3d54266b0a983221acf6b4db03bb65b93a10d01b30cf192840d08224a38a0c59",
       "reviewedPolicy": "sql-unreviewed",
@@ -30505,7 +30498,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_special (supabase/migrations/20260925000000_workspace_fields.sql:24); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_special (supabase/migrations/20260925000000_workspace_fields.sql:24); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "b45e4c66770a80ba857f192eb7ca04586c408dac53214e7551c64a8c05e2e4c2",
       "reviewedPolicy": "sql-unreviewed",
@@ -30541,7 +30534,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_invoice_approval (supabase/migrations/20261008000000_invoice_approval_guard.sql:4); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_invoice_approval (supabase/migrations/20261008000000_invoice_approval_guard.sql:4); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "6e76153dacd4e8f3b4f1d6ffc8eb407b00f95771cd8b16bf27ceee2af7f6ffb1",
       "reviewedPolicy": "sql-unreviewed",
@@ -30757,7 +30750,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261020120000_inventory_cost_server_only.sql:7), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261020120000_inventory_cost_server_only.sql:7), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "ed326c32514f41b4b55d4c44bec72f2704d563d78c11a02c5a96bdd86332b5dc",
       "reviewedPolicy": "sql-unreviewed",
@@ -30775,7 +30768,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261021010000_inventory_cost_editable_at_zero.sql:9), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261021010000_inventory_cost_editable_at_zero.sql:9), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "1011fcdd51d1b2d7147a2bb9e19f2c76f1b4f073d12ab2bb2640bd4e5a554645",
       "reviewedPolicy": "sql-unreviewed",
@@ -30793,7 +30786,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_rma_guard (supabase/migrations/20261022000000_rma_server_only.sql:9); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_rma_guard (supabase/migrations/20261022000000_rma_server_only.sql:9); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "1a4a0250c74fe8b2bd677a8ccb9df2c2c90769ec1ffbbf75e7ade90d80d4805e",
       "reviewedPolicy": "sql-unreviewed",
@@ -30811,7 +30804,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_period_balances_stale (supabase/migrations/20261023000000_period_balances.sql:39); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_period_balances_stale (supabase/migrations/20261023000000_period_balances.sql:39); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "9399f668164e001d1abd48c7bd41a22dbfc7d622d8e2fd7be1eb1cff08932c3b",
       "reviewedPolicy": "sql-unreviewed",
@@ -30829,7 +30822,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_repost_mark (supabase/migrations/20261023010000_repost_queue.sql:39), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_repost_mark (supabase/migrations/20261023010000_repost_queue.sql:39), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "b7dfa4ed93019c1e03434b4f92c083c449f7f956df734618c2cd72482a559889",
       "reviewedPolicy": "sql-unreviewed",
@@ -30847,7 +30840,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_stock_move_db_seq (supabase/migrations/20261023010000_repost_queue.sql:87), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_stock_move_db_seq (supabase/migrations/20261023010000_repost_queue.sql:87), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "6ad37035307bf05ada046971b824606d0fadb655a764150d8f765413a977cf9d",
       "reviewedPolicy": "sql-unreviewed",
@@ -30901,7 +30894,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_chart_account_client_guard (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:129); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_chart_account_client_guard (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:129); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "42c180d098f206360de4c79f00458f4b13eff1f2d5fd42f6f93788b5b65e85d9",
       "reviewedPolicy": "sql-unreviewed",
@@ -30919,7 +30912,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_document_settlement_guard (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:47), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_document_settlement_guard (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:47), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "3fd62a3ad601acc0b9b960ce2ebe96f9b4c1423542647576510faaf284dfba77",
       "reviewedPolicy": "sql-unreviewed",
@@ -30937,7 +30930,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:161), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:161), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "db7db400ae67526be2887cd7ddbcff6de438b2b2bf8ce328f7e46f3d98f1b2df",
       "reviewedPolicy": "sql-unreviewed",
@@ -30955,7 +30948,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:79), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:79), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "c52504c32b129634507b13255fe4654d88905400bd84d743ebf17c593772e88e",
       "reviewedPolicy": "sql-unreviewed",
@@ -30973,7 +30966,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_document_settlement (supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:30); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_guard_document_settlement (supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:30); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "473afafeb3c3770bdf3adc434788cc28911cabb6adc538d8f57ced8e8b105ac1",
       "reviewedPolicy": "sql-unreviewed",
@@ -31009,7 +31002,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_document_settlement_guard (supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:173); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_document_settlement_guard (supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:173); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "bf8c2707f2eb43d1014ca072a557fa638a46eccc861b065ec1fd6c7f516e1b0f",
       "reviewedPolicy": "sql-unreviewed",
@@ -31027,7 +31020,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:9), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:9), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "678439223f4e39a5e77b94799d19167017c11b117811413d860aa434af498c39",
       "reviewedPolicy": "sql-unreviewed",
@@ -31045,7 +31038,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_warranty_guard (supabase/migrations/20261115000000_document_commands_server_only.sql:30); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_warranty_guard (supabase/migrations/20261115000000_document_commands_server_only.sql:30); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "c3dd52ceecf37cb88071c61346473f9d94d54527b539be5d71f9c4ef4d9f1bb4",
       "reviewedPolicy": "sql-unreviewed",
@@ -31063,7 +31056,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_asset_accounting_guard (supabase/migrations/20261116000000_rls_mfa_and_asset_hardening.sql:85), superseded by a later migration in the chain; SECURITY INVOKER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_asset_accounting_guard (supabase/migrations/20261116000000_rls_mfa_and_asset_hardening.sql:85), superseded by a later migration in the chain; SECURITY INVOKER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "f07e303b7e6c2cf7923f4ab536a357c96750d6a90f2c7c6d59e088daa26746fd",
       "reviewedPolicy": "sql-unreviewed",
@@ -31081,7 +31074,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_documents_kind_guard (supabase/migrations/20261116000000_rls_mfa_and_asset_hardening.sql:44); SECURITY INVOKER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_documents_kind_guard (supabase/migrations/20261116000000_rls_mfa_and_asset_hardening.sql:44); SECURITY INVOKER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "09135b5f8b71be1f197ef4aa773f286f511ef86bd844edc5deffceaf67728493",
       "reviewedPolicy": "sql-unreviewed",
@@ -31099,7 +31092,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261117210000_assistant_sandbox_overlay.sql:220), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261117210000_assistant_sandbox_overlay.sql:220), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "ea3988a4c0e542857b269d4c7865fdcdbaa1bf5362083762636b62e516ced22a",
       "reviewedPolicy": "sql-unreviewed",
@@ -31171,7 +31164,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261118130000_sandbox_live_read_boundary.sql:136), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261118130000_sandbox_live_read_boundary.sql:136), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "da61d6c716559ac018fc305dfb082861bb648fc26d628c7e54a567dff6832659",
       "reviewedPolicy": "sql-unreviewed",
@@ -31189,7 +31182,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261118130000_sandbox_live_read_boundary.sql:300); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_transactions_ledger_integrity (supabase/migrations/20261118130000_sandbox_live_read_boundary.sql:300); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "3cbf00e7258164504e9e31b59ef05fe116ed0ccf1cabbcd474dd2eec9687d6d1",
       "reviewedPolicy": "sql-unreviewed",
@@ -31243,7 +31236,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_repost_mark (supabase/migrations/20261122060000_restore_preserves_stock_move_order.sql:43); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_repost_mark (supabase/migrations/20261122060000_restore_preserves_stock_move_order.sql:43); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "493505cb5a7df01c322cbf45a413f3f45d5b1e07338ba55aff0e62f0bdadffc9",
       "reviewedPolicy": "sql-unreviewed",
@@ -31261,7 +31254,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_stock_move_db_seq (supabase/migrations/20261122060000_restore_preserves_stock_move_order.sql:14); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_stock_move_db_seq (supabase/migrations/20261122060000_restore_preserves_stock_move_order.sql:14); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "705c958250ee3441872eee1ed4038f3d962467fa3cdfd85a9da5001347bbdb20",
       "reviewedPolicy": "sql-unreviewed",
@@ -31297,7 +31290,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261130010000_transactions_minor_unit_balance_and_inbox.sql:32); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_enforce_balanced_ledger (supabase/migrations/20261130010000_transactions_minor_unit_balance_and_inbox.sql:32); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "7adb506df88a09a43c7460f2614044b868def2b1b5613ecb30625acbc76ebd60",
       "reviewedPolicy": "sql-unreviewed",
@@ -31351,7 +31344,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): historical SQL declaration public.lf_sync_transaction_lines (supabase/migrations/20261130020000_db1_projections_and_extension_records.sql:351), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): historical SQL declaration public.lf_sync_transaction_lines (supabase/migrations/20261130020000_db1_projections_and_extension_records.sql:351), superseded by a later migration in the chain; SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "062e07f363ff081fb3cbc5fa310820df7d796bef02daaf4400babc9b3fe5e9c7",
       "reviewedPolicy": "sql-unreviewed",
@@ -31387,7 +31380,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:20); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_inventory_cost_guard (supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:20); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "1011fcdd51d1b2d7147a2bb9e19f2c76f1b4f073d12ab2bb2640bd4e5a554645",
       "reviewedPolicy": "sql-unreviewed",
@@ -31459,7 +31452,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_sync_transaction_lines (supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:186); SECURITY DEFINER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_sync_transaction_lines (supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:186); SECURITY DEFINER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "db7ae372681157e857d046a9b39eb2d39155ce1244a5c36b19b96a5a04fd197e",
       "reviewedPolicy": "sql-unreviewed",
@@ -31495,7 +31488,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(l): active final SQL declaration public.lf_asset_accounting_guard (supabase/migrations/20261203050000_asset_guard_server_delete.sql:8); SECURITY INVOKER trigger function (RETURNS trigger — PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_asset_accounting_guard (supabase/migrations/20261203050000_asset_guard_server_delete.sql:8); SECURITY INVOKER trigger function (RETURNS trigger \u2014 PostgreSQL forbids direct SQL invocation, with EXECUTE revoked from PUBLIC/anon/authenticated on definers and pinned search_path). Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "5e31ddbf1552bb09f3832b993028a84e559bca7e1cefffdfed6ddeb8c3e30a5d",
       "reviewedPolicy": "sql-unreviewed",
