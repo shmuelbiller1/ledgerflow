@@ -11,6 +11,7 @@ import type { ChartAccount, Transaction } from '../../types';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import {
   cashMovementRefusal,
+  unpostedEntryRefusal,
   ClearEntriesError,
   UpdateBankLineError,
   CompleteReconciliationError,
@@ -159,6 +160,8 @@ export async function updateBankLineInTransaction(
       throw new UpdateBankLineError(404, `Entry ${finalMatch} not found in workspace`);
     }
     if (finalStatus === 'matched') {
+      const unposted = unpostedEntryRefusal(matched.data() || {});
+      if (unposted) throw new UpdateBankLineError(409, unposted);
       const entryLines = matched.data()?.lines;
       const ids = [...new Set((Array.isArray(entryLines) ? entryLines as Array<{ accountId?: unknown }> : []).map(l => l?.accountId).filter((id): id is string => typeof id === 'string' && !!id))];
       const accounts = new Map<string, DocumentData>();
@@ -275,6 +278,10 @@ export async function completeReconciliationInTransaction(
     const txDate = String(txData.date || '').slice(0, 10);
     if (txDate > statementDate.slice(0, 10)) {
       throw new CompleteReconciliationError(400, `Transaction ${uniqueTxIds[i]} is dated ${txDate}, after the statement date ${statementDate}: it cannot clear this statement`);
+    }
+    const unposted = unpostedEntryRefusal(txData as never);
+    if (unposted) {
+      throw new CompleteReconciliationError(409, `Transaction ${uniqueTxIds[i]} cannot clear account ${accountId}: ${unposted}`);
     }
     const refusal = cashMovementRefusal({ accountId, amountCents: 0 }, txData.lines, accMap, txData);
     if (refusal) {
