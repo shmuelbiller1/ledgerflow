@@ -179,6 +179,7 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
       collection: 'invoices', docId: invId, action: 'update', data: { amountPaidCents: 12_000 },
     });
     assert.equal(amountOnly.status, 200, amountOnly.text);
+    await flushScheduledOutboxDrains();
     const persisted = (await ctx.db.collection('invoices').doc(invId).get()).data();
     assert.notEqual(persisted?.amountPaidCents, 12_000, 'caller-supplied payment amount is stripped');
     assert.equal(persisted?.status, 'draft');
