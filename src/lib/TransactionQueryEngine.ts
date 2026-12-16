@@ -42,6 +42,16 @@ type NormalizedTransaction = Pick<Transaction, 'id' | 'date' | 'description' | '
 };
 type QuerySavedView = Pick<SavedView, 'filter'> & Partial<Omit<SavedView, 'filter'>> & { filter: SavedView['filter'] & { includeSimulations?: boolean } };
 
+/** FilterCriteria amount bounds use the ledger's normalized base-minor-units / 100 scale. */
+export function amountFilterValueFromMinorUnits(minorUnits: number): number {
+  return minorUnits / 100;
+}
+
+/** Convert the normalized filter scale back to minor units for a currency-aware input field. */
+export function amountFilterValueToMinorUnits(filterValue: number): number {
+  return Number.isFinite(filterValue) ? Math.round(filterValue * 100) : 0; // currency-fixed: filter values are defined as minor units / 100
+}
+
 export interface QueryEngineOptions<T extends NormalizedTransaction = NormalizedTransaction> {
   normalized: T[];
   filterCriteria: FilterCriteria | null;
@@ -81,7 +91,7 @@ export class TransactionQueryEngine {
     const hasCurrency = typeof currency === 'string' && currency.trim().length > 0;
     // MU-01: absAmount is the entry's size in base minor units over 100, so a typed amount is read in the
     // books' minor units and put on the same scale (for yen books "5000" is 5000 / 100; for dinars 5,000,000 / 100)
-    const typedAmount = (text: string) => TruthEngine.parseAmountToCents(text, currency) / 100;
+    const typedAmount = (text: string) => amountFilterValueFromMinorUnits(TruthEngine.parseAmountToCents(text, currency));
     const typedNumber = (text: string) => Number.parseFloat(text) * 10 ** currencyDigits(currency) / 100;
     // review on #1070: a bound with more decimals than the currency is never rounded to the nearest unit (that
     // could let in or drop an entry on the wrong side); it moves to the whole minor unit inside the bound:
@@ -95,7 +105,7 @@ export class TransactionQueryEngine {
       const fraction = rawFraction.slice(0, end);
       if (!m || fraction.length <= digits) return typedAmount(text);
       const kept = Number(m[1]) * 10 ** digits + Number(fraction.slice(0, digits) || 0);
-      return (direction === 'up' ? kept + 1 : kept) / 100;
+      return amountFilterValueFromMinorUnits(direction === 'up' ? kept + 1 : kept);
     };
     // the side a bound is pulled to: ">" and "<=" keep the whole units below it, ">=" and "<" the ones above
     const boundFor = (op: string, text: string) => {

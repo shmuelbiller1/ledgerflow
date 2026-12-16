@@ -29,7 +29,7 @@ test('the schedule copies the customer and lines, never the number, dates or sig
   const template = schedule.estimateTemplate as Record<string, unknown>;
   assert.equal(template.number, undefined);
   assert.equal(template.status, undefined);
-  assert.equal(template.signToken, undefined);
+  assert.equal('signToken' in template, false);
   assert.equal(template.convertedInvoiceId, undefined);
   assert.equal(template.validityDays, 30, '31 Jan to 2 Mar is 30 days');
   assert.equal((template.lines as unknown[]).length, 1);
@@ -60,7 +60,7 @@ test('each copy is a new draft with the next number and date, and nothing that c
   assert.equal(draft.date, '2026-02-28');
   assert.equal(draft.expiryDate, '2026-03-14');
   assert.equal(draft.status, 'draft');
-  assert.equal(draft.signToken, undefined);
+  assert.equal('signToken' in draft, false);
   assert.equal(draft.signature, undefined);
   assert.equal(draft.convertedInvoiceId, undefined);
   assert.equal(draft.orderedAt, undefined);

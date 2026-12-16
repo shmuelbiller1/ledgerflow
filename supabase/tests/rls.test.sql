@@ -1262,7 +1262,7 @@ begin
   perform set_config('lf.sandbox_id', draft::text, true);
   foreach t in array array[
     'admins', 'apiKeys', 'banks', 'billingLedgerTraces', 'customTemplates', 'deepAuditJobs', 'deletedProjects',
-    'emailEvents', 'errorLogs', 'external_api_cache', 'idempotencyKeys', 'invites', 'jobRuns', 'learnedDeltas',
+    'emailEvents', 'errorLogs', 'estimateSignLinks', 'external_api_cache', 'idempotencyKeys', 'invites', 'jobRuns', 'learnedDeltas',
     'loginAudits', 'members', 'notifications', 'platformGrants', 'presence', 'rateLimitEntries', 'recoveryCodes', 'sbx_future_private',
     'stripeProcessedEvents', 'supportMessages', 'supportTickets', 'users', 'workspaceGroups', 'workspaceShards'
   ] loop
@@ -1443,7 +1443,7 @@ declare
 begin
   foreach t in array array['outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
     'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions',
-    'integrationInboxEvents', 'extensionRecords', 'transaction_lines'] loop
+    'integrationInboxEvents', 'extensionRecords', 'estimateSignLinks', 'transaction_lines'] loop
     if not exists (
       select 1 from pg_tables where schemaname = 'public' and tablename = t and rowsecurity = true
     ) then
@@ -1456,6 +1456,12 @@ begin
       end if;
     end loop;
   end loop;
+  if not has_table_privilege('service_role', 'public."estimateSignLinks"', 'SELECT')
+    or not has_table_privilege('service_role', 'public."estimateSignLinks"', 'INSERT')
+    or not has_table_privilege('service_role', 'public."estimateSignLinks"', 'UPDATE')
+    or not has_table_privilege('service_role', 'public."estimateSignLinks"', 'DELETE') then
+    raise exception 'FAIL OPEN-333: service_role cannot read and manage estimate signing links';
+  end if;
 
   -- #1073 §1A: postable row with deletedAt:"" cannot bypass lf_enforce_balanced_ledger, and CUR-1
   -- minor-unit scaling settles foreign JPY (0 digits) into USD (2 digits) accurately.

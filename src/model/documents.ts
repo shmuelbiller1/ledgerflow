@@ -292,9 +292,7 @@ export interface Estimate {
   orderedBy?: string;
   /** the customer's own reference for the order (their purchase order number) */
   customerReference?: string;
-  /** Y-20: the private signing link (server only) and the customer's signature (src/lib/estimateSignature.ts) */
-  signToken?: string;
-  signTokenAt?: string;
+  /** Y-20: the customer's signature; signing-link credentials live in the server-only estimateSignLinks collection. */
   signature?: EstimateSignature;
   /** V-09: the order's milestone schedule (src/lib/milestones.ts) */
   milestones?: Milestone[];

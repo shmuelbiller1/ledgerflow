@@ -149,6 +149,8 @@ export function useEntityOperations() {
       );
     } catch (e) {
       console.warn(`[useEntityOperations] balanceCents sync deferred for ${entityType}/${entityId}`, e);
+      const label = entityType === 'customers' ? 'customer' : 'vendor';
+      toast.warning(`The document was saved, but the ${label} balance could not be refreshed. Confirm the displayed balance before relying on it.`);
     }
   };
 

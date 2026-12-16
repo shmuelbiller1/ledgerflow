@@ -271,6 +271,8 @@ export const EVEN_MORE_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: 'r.open-estimates-and-one-page-proposals-by-custome', en: 'Open estimates and one-page proposals by customer with their portal signing link (', he: 'הצעות מחיר פתוחות והצעות בעמוד אחד לפי לקוח, עם קישור החתימה בפורטל (' },
   { key: 'r.optional-proposal-items-and-recurring-estimate-s', en: '), optional proposal items, and recurring estimate schedules.', he: '), פריטי הצעה אופציונליים ולוחות זמנים להצעות מחיר חוזרות.' },
   { key: 'r.download-csv', en: 'Download CSV', he: 'הורדת CSV' },
+  { key: 'r.preparing-csv', en: 'Preparing CSV…', he: 'מכין CSV…' },
+  { key: 'r.sign-link-writer-required', en: 'Only an owner, accountant or bookkeeper can create a signing link.', he: 'רק בעלים, רואה חשבון או מנהל חשבונות יכולים ליצור קישור חתימה.' },
   { key: 'r.loading-estimates-and-customers', en: 'Loading estimates and customers…', he: 'טוען הצעות מחיר ולקוחות…' },
   { key: 'r.estimates-or-customers-are-only-partly-loaded-qu', en: 'Estimates or customers are only partly loaded; quotes outside the loaded list are not shown.', he: 'הצעות המחיר או הלקוחות נטענו רק בחלקם; הצעות מחוץ לרשימה שנטענה אינן מוצגות.' },
   { key: 'r.quote-state', en: 'Quote state', he: 'מצב ההצעה' },

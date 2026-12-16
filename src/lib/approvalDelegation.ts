@@ -21,10 +21,30 @@ export function workspaceToday(workspace: { timezone?: unknown } | null | undefi
   return formatTzDate(new Date(nowIso), typeof workspace?.timezone === 'string' && workspace.timezone ? workspace.timezone : 'UTC');
 }
 
-/** Whether this person approves today, for someone away. */
-export function approvesInPlace(workspace: { approvalDelegates?: unknown } | null | undefined, uid: string | null | undefined, today: string): ApprovalDelegate | undefined {
+/** Whether this person approves today, for someone away. Grants are live only while the delegator remains an approver. */
+export function approvesInPlace(
+  workspace: { uid?: unknown; members?: unknown; roles?: unknown; approvalDelegates?: unknown } | null | undefined,
+  uid: string | null | undefined,
+  today: string,
+): ApprovalDelegate | undefined {
   if (!uid || !Array.isArray(workspace?.approvalDelegates)) return undefined;
-  return (workspace.approvalDelegates as ApprovalDelegate[]).find(d => d && d.to === uid && typeof d.until === 'string' && d.until >= today);
+  const currentMembers = new Set<string>(Array.isArray(workspace.members)
+    ? workspace.members.filter((member): member is string => typeof member === 'string')
+    : []);
+  if (typeof workspace.uid === 'string') currentMembers.add(workspace.uid);
+  if (workspace.roles && typeof workspace.roles === 'object' && !Array.isArray(workspace.roles)) {
+    Object.keys(workspace.roles).forEach(member => currentMembers.add(member));
+  }
+
+  for (const candidate of workspace.approvalDelegates) {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue;
+    const delegate = candidate as Partial<ApprovalDelegate>;
+    if (delegate.to !== uid || typeof delegate.from !== 'string' || typeof delegate.until !== 'string' || delegate.until < today) continue;
+    if (!currentMembers.has(delegate.from)) continue;
+    const delegatorRole = workspaceRole(workspace, delegate.from);
+    if (delegatorRole === 'owner' || delegatorRole === 'accountant') return delegate as ApprovalDelegate;
+  }
+  return undefined;
 }
 
 /** What a delegation needs; null when it is fine. */
