@@ -449,7 +449,6 @@
  "usd-fallback|src/lib/currencyMinorUnits.ts|openBooksCurrency": 1,
  "usd-fallback|src/lib/customerCohortReport.ts|customerCohortReport": 1,
  "usd-fallback|src/lib/customerLifetimeValue.ts|customerLifetimeValue": 1,
- "usd-fallback|src/lib/documentTrends.ts|purchaseTrendsByVendor": 1,
  "usd-fallback|src/lib/excelExport.ts|currentReportExportContext": 1,
  "usd-fallback|src/lib/fxRevaluation.ts|planFxRevaluation": 1,
  "usd-fallback|src/lib/historicExposure.ts|scanHistoricExposure": 1,

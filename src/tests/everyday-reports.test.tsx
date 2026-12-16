@@ -96,7 +96,7 @@ test('sales and vendor trends keep twelve-month boundaries, partial end months, 
  const input={customers:[makeCustomer({name:'לקוח A'})],invoices:[makeInvoice({id:'outside',date:'2023-03-31',items:[item]}),makeInvoice({id:'first',date:'2023-04-01',items:[item]}),makeInvoice({id:'current',date:'2024-03-15',items:[item],exchangeRate:2}),makeInvoice({id:'later',date:'2024-03-16',items:[item]})],items:[],transactions:[],accounts:[]};
  const rows=salesTrends(input,'2024-03-15','customer');assert.deepEqual(rows.map(row=>[row.month,row.cents]),[['2023-04',100],['2024-03',200]]);
  assert.equal(salesTrends(input,'2024-03-15','item')[1].cents,200);
- const purchases=purchaseTrendsByVendor([makeVendor()], [makeBill({id:'a',date:'2023-04-01',amountCents:500}),makeBill({id:'b',date:'2024-03-15',vendorId:'missing',amountCents:500,exchangeRate:2}),makeBill({id:'c',date:'2024-03-16',amountCents:500}),makeBill({id:'open',date:'2024-03-01',amountCents:8000,metadata:{type:'opening-balance'}})],'2024-03-15');
+ const purchases=purchaseTrendsByVendor([makeVendor()], [makeBill({id:'a',date:'2023-04-01',amountCents:500}),makeBill({id:'b',date:'2024-03-15',vendorId:'missing',amountCents:500,exchangeRate:2}),makeBill({id:'c',date:'2024-03-16',amountCents:500}),makeBill({id:'open',date:'2024-03-01',amountCents:8000,metadata:{type:'opening-balance'}})],'2024-03-15','USD');
  assert.deepEqual(purchases.map(row=>row.cents),[500,1000]);assert.match(purchases[1].name,/Unknown vendor/);
 });
 test('party trial balance uses linked posted entries, excludes other parties, future/drafts and global opening balances',()=>{
