@@ -243,10 +243,10 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
 
                       <div className="flex flex-col gap-1 overflow-hidden min-w-0">
                       <button type="button" aria-pressed={isSelected} className="option-state min-h-11 text-start flex flex-col gap-1 overflow-hidden ps-1 focus-ring-inset">
-                        <span className={cn("text-xs font-bold uppercase tracking-wider font-mono", isSelected ? "text-[var(--brass)]" : "text-[var(--muted)]")}>
+                        <span className={cn("text-xs font-bold uppercase tracking-wider font-mono", isSelected ? "text-[var(--text)]" : "text-[var(--muted)]")}>
                           {formatDate(btx.date)}
                         </span>
-                        <BankLineName text={btx.description} className="text-sm font-bold tracking-tight max-w-[220px] md:max-w-xs" />
+                        <BankLineName text={btx.description} className="text-sm font-bold tracking-tight max-w-[220px] md:max-w-xs" secondaryClassName={isSelected ? "!text-[var(--text)]" : undefined} />
                         {matchedLedgerId && !isSelected && (
                           <div className="flex items-center gap-1.5 mt-2 text-xs font-bold uppercase tracking-wider text-[var(--pos)] bg-[var(--pos)]/10 px-2 py-1 rounded border border-[var(--pos)]/20 w-fit">
                             <Zap aria-hidden="true" size={9} fill="currentColor" />
