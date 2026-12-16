@@ -23216,7 +23216,7 @@
     },
     {
       "id": "express-route:src/server/routes/labelingRoutes.ts:app.post \"/api/v1/forensics/anomaly-scan\"#1",
-      "fingerprint": "19dc26723d5c12399469bc31e8584f6ab4b359b6d8ec861509fda8077455184c",
+      "fingerprint": "9acc7480e7a494c7fa3b8856ba3ad3738b72fb20e9e8d3d57532fecc70953a40",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -23235,7 +23235,7 @@
         "src/tests/security-sec13-forbidden-status.test.ts"
       ],
       "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution. SEC-13 follow-up: cross-workspace, nonexistent-workspace, and low-role refusals return 403 and unexpected faults return sanitized 500.",
-      "reviewedAtRevision": "635ebabc434cd53fb33f1d5f894fa4c70cc39b6f"
+      "reviewedAtRevision": "362b8c82e628a8ce1842257e8998cb9d75d4d2aa"
     },
     {
       "id": "express-route:src/server/routes/labelingRoutes.ts:app.post \"/api/v1/label-transactions\"#1",
@@ -29595,19 +29595,20 @@
     },
     {
       "id": "outbound-call-candidate:src/server/services/aiGateway.ts:inner.generateContent#2",
-      "fingerprint": "068102ec2fe0b1bc780a5588ea2c641ee18485379d45b5e7c333c1998077dd2b",
+      "fingerprint": "dc04477686c6dc7a35581b1551e0ec36b6f1389c3ec8ae558c8b23c55d20819f",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "req",
+        "targetExpression": "{ ...req, config: { ...config, abortSignal: signal } }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+        "src/tests/f27-retry-backoff.test.ts",
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): official vendor SDK call (inner.generateContent in src/server/services/aiGateway.ts) communicates exclusively with fixed provider API endpoints (Stripe, Plaid, or Google Gemini) outside transaction command stages using server-managed credentials; pinned in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "068102ec2fe0b1bc780a5588ea2c641ee18485379d45b5e7c333c1998077dd2b",
+      "assertions": "SEC-13(l): the official Google GenAI SDK call remains behind the fixed provider client using server-managed configuration, outside transaction command stages; F-27 verifies retry deadlines abort in-flight provider requests and never retry writes.",
+      "reviewedAtRevision": "362b8c82e628a8ce1842257e8998cb9d75d4d2aa",
+      "reviewedFingerprint": "dc04477686c6dc7a35581b1551e0ec36b6f1389c3ec8ae558c8b23c55d20819f",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

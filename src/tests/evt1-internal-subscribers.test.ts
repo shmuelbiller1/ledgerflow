@@ -123,8 +123,34 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
       stageDomainEventsInTx(db as unknown as Firestore, tx as never, [envelope]);
     });
 
-    // Simulate crash recovery via sweepPendingOutboxEvents (without immediate post-commit execution):
-    const sweep = await sweepPendingOutboxEvents(db as unknown as Firestore);
+    // Simulate a transient PostgreSQL/Firestore notification write failure: the approval handler
+    // must reject so the outbox remains retryable rather than marking this event delivered.
+    const originalCollection = db.collection.bind(db);
+    let failNotificationWrite = true;
+    (db as unknown as { collection: (name: string) => unknown }).collection = ((name: string) => {
+      const col = originalCollection(name);
+      if (name !== 'notifications') return col;
+      return {
+        doc: (id: string) => {
+          const ref = col.doc(id);
+          return {
+            create: async (data: Record<string, unknown>) => {
+              if (failNotificationWrite) { failNotificationWrite = false; throw new Error('temporary notification write failure'); }
+              return ref.create(data);
+            },
+          };
+        },
+      };
+    }) as never;
+    const failedSweep = await sweepPendingOutboxEvents(db as unknown as Firestore);
+    assert.equal(failedSweep.retried, 1);
+    const retryRow = (await db.collection('outboxEvents').doc('evt_approval_500').get()).data();
+    assert.equal(retryRow?.status, 'retry');
+
+    // Retry after the backoff, now with the transient write failure cleared.
+    const sweep = await sweepPendingOutboxEvents(db as unknown as Firestore, {
+      now: () => new Date(new Date(String(retryRow?.nextAttemptAt)).getTime() + 1),
+    });
     assert.equal(sweep.delivered, 1);
 
     const notices = db.entries('notifications');
@@ -137,6 +163,25 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
     const completed = Array.isArray(outboxRow?.completedSubscribers) ? outboxRow.completedSubscribers : [];
     assert.ok(completed.includes(INTERNAL_APPROVAL_SUBSCRIBER_ID));
     assert.ok(completed.includes(INTERNAL_WATERMARK_SUBSCRIBER_ID));
+  });
+
+  test('journal.bulk approval notices are dispatched by the journal.posted approval subscriber', async () => {
+    const db = new MemoryDb();
+    await db.collection('workspaces').doc(workspaceId).set({
+      uid: 'u-owner', name: 'Bulk Books', currency: 'USD', members: ['u-owner', 'u-acct'],
+      roles: { 'u-owner': 'owner', 'u-acct': 'accountant' },
+    });
+    await db.collection('invoices').doc('inv-bulk').set({ workspaceId, number: 'INV-BULK', customerName: 'Northwind', currency: 'USD', amountCents: 150_000 });
+    const envelope: DomainEventEnvelope = {
+      id: 'evt_journal_bulk_approval', type: 'journal.posted', version: 1, workspaceId,
+      actorUid: 'u-book', commandName: 'journal.bulk', entityType: 'journal', entityId: 'bulk-1',
+      occurredAt: '2026-11-29T12:05:00.000Z',
+      payload: { action: 'bulk', approvalNotice: { invoiceId: 'inv-bulk', event: 'requested' } },
+    };
+    await db.runTransaction(async tx => { stageDomainEventsInTx(db as unknown as Firestore, tx as never, [envelope]); });
+    const result = await sweepPendingOutboxEvents(db as unknown as Firestore);
+    assert.equal(result.delivered, 1);
+    assert.deepEqual(db.entries('notifications').map(row => row.data.uid).sort(), ['u-acct', 'u-owner']);
   });
 
   test('internal.payment_side_effects returns remittance status, deduplicates receipt & remittance emails per paymentId, and preserves SBX-1 draft intents', async () => {
@@ -263,7 +308,7 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
 
   test('DomainEventBus retains all registered patterns per subscriber ID for invoice.* and payment.* recovery sweeps', async () => {
     const { domainEventBus } = await import('../server/events/outboxDispatcher');
-    for (const evtType of ['invoice.created', 'invoice.updated', 'invoice.posted'] as const) {
+    for (const evtType of ['invoice.created', 'invoice.updated', 'invoice.posted', 'journal.posted'] as const) {
       assert.ok(
         domainEventBus.matchingSubscribers(evtType).some(s => s.id === INTERNAL_APPROVAL_SUBSCRIBER_ID),
         `expected ${INTERNAL_APPROVAL_SUBSCRIBER_ID} to match ${evtType}`,

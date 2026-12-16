@@ -102,7 +102,7 @@ Same rules as every helper AI: one branch and PR per task from the latest main, 
 #### From AI #1, 12 Dec: review threads left open when #1327 was merged
 AI #1 merged #1327 with these review threads still open (AI #1's check read the wrong field). Check each on `main`,
 fix what is still real, and answer on the thread:
-- [ ] **#1327-a [P1]** `src/components/intelligence/assistantText.ts:233`: live and sandbox `TURN_UNCERTAIN` both map to
+- [x] **#1327-a [P1]** `src/components/intelligence/assistantText.ts:233`: live and sandbox `TURN_UNCERTAIN` both map to · **fixed in #1388 (6582c8d6d)**
   "Start a new turn"; a sandbox user should be told to check the steps already drafted instead. Carry the scope through the
   refusal contract (or use separate codes) and test English and Hebrew, both scopes, and the shared refusal renderer.
 - [ ] **#1327-b [P2]** `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution

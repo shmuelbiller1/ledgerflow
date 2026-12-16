@@ -31,7 +31,7 @@ const isMissing = (err: unknown) => err instanceof ServerCommandError && err.sta
 
 const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck', 'failed']);
 
-export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'USD', locked = false, onBeforeChange, onAfterChange }: { base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boolean; onBeforeChange?: () => boolean; onAfterChange?: () => void }) {
+export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, locked = false, onBeforeChange, onAfterChange }: { base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boolean; onBeforeChange?: () => boolean; onAfterChange?: () => void }) {
   const [review, setReview] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -114,7 +114,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency = 'US
         {step.preview.effectiveDate && <p className="text-xs text-[var(--muted)]">{t('Dated {day}', { day: assistantDate(step.preview.effectiveDate, language) })}</p>}
         {step.preview.accounts?.length ? <ul aria-label={t('Posting lines')} className="mt-1 space-y-0.5 text-xs">
           {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2">
-            <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{formatCurrency(line.amountCents, currency)}</span></li>)}
+            <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{currency ? formatCurrency(line.amountCents, currency) : 'Currency unavailable'}</span></li>)}
         </ul> : null}
         <div className="mt-2 flex flex-wrap gap-2">
           {step.state !== 'failed' && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {t('Accept')}</button>}

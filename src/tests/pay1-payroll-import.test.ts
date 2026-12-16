@@ -49,6 +49,14 @@ const ACCOUNTS: PayrollAccounts = {
 };
 const sumBy = (lines: Array<{ accountId: string; amountCents: number }>, id: string) => lines.filter(l => l.accountId === id).reduce((s, l) => s + l.amountCents, 0);
 
+test('PAY-1 refuses to prepare journals until the workspace currency is set', async () => {
+  const { preparePayrollJournals } = await import('../server/services/payrollImportService');
+  await assert.rejects(preparePayrollJournals({} as never, {
+    workspaceId: 'ws-no-currency', uid: 'u', provider: 'gusto', csv: '', accounts: ACCOUNTS,
+  }, { payDates: [], byId: new Map(), labels: undefined }, {} as never),
+  (error: unknown) => error instanceof Error && (error as { status?: number }).status === 409 && /workspace currency/.test(error.message));
+});
+
 test('PAY-1: amounts and dates are read exactly, never guessed', () => {
   assert.deepEqual(['4,000.00', '$1,234.5', '(12.00)', '-0.01', '', '12.345', 'abc', '1.2.3'].map(payrollCents), [400_000, 123_450, -1_200, -1, 0, null, null, null]);
   assert.deepEqual(['05/15/2026', '2026-05-29', '02/30/2026', '15/05/2026', 'May 15'].map(payrollDate), ['2026-05-15', '2026-05-29', null, null, null]);

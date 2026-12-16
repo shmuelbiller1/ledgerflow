@@ -6,6 +6,7 @@
 import type { Firestore } from '../db/firestore';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { addDaysYMD } from '../../lib/calendarDate';
+import { requireBookCurrency } from '../../lib/bookCurrency';
 
 const LIMIT = 10;
 const DONE_BANK_LINE = new Set(['matched', 'reconciled', 'completed', 'posted', 'excluded', 'ignored']);
@@ -38,7 +39,8 @@ async function rows(books: Firestore, collection: string, workspaceId: string, .
 }
 
 /** Callers can omit bank lines; the assistant route permits only established ledger-writer roles. */
-export async function planMyDay(books: Firestore, workspaceId: string, today: string, homeCurrency = 'USD', options: { bankLines?: boolean } = {}): Promise<DayPlan> {
+export async function planMyDay(books: Firestore, workspaceId: string, today: string, homeCurrency: string, options: { bankLines?: boolean } = {}): Promise<DayPlan> {
+  homeCurrency = requireBookCurrency({ currency: homeCurrency });
   const withBank = options.bankLines !== false;
   const weekEnd = addDaysYMD(today, 7);
   // a bank line with no status is unmatched, and a query cannot ask for "no status", so bank lines are still read whole
