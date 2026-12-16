@@ -14,7 +14,7 @@ import type { AnyCommandDefinition, CommandDefinition } from './types';
 
 const memberAddInput = z.object({ memberUid: optionalNonempty, email: optionalNonempty }).strict()
   .refine(v => v.memberUid || v.email, 'Either memberUid or email must be provided');
-type MembersResult = { workspaceId: string; memberUid: string; members: string[]; changed: boolean };
+type MembersResult = { workspaceId: string; memberUid: string; members: string[]; changed: boolean; ownershipTransferredTo?: string };
 
 export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput, MembersResult, string> = {
   name: 'workspace.addmember', apiKeyScope: 'write:workspaces', input: memberAddInput, roles: OWNERS, capacity: 'seats',
@@ -73,19 +73,41 @@ export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemove
     if (!data) throw new HttpError('Workspace not found', 404);
     const { count, ownerUids } = countWorkspaceOwners(data);
     if (ownerUids.includes(input.memberUid) && count <= 1) throw new HttpError('Cannot demote or remove the last owner of the workspace.', 400);
+    // The creator is an implicit owner because workspace.uid resolves to owner everywhere. Removing
+    // only their members/roles entries would therefore report success while preserving full access.
+    // Hand that authoritative owner identity to an existing co-owner in the same transaction.
+    const ownershipTransferredTo = data.uid === input.memberUid
+      ? ownerUids.find(uid => uid !== input.memberUid)
+      : undefined;
+    if (data.uid === input.memberUid && !ownershipTransferredTo) {
+      throw new HttpError('Cannot remove the workspace creator until another owner can receive ownership.', 400);
+    }
     const members: string[] = (Array.isArray(data.members) ? data.members as string[] : []).filter(m => m !== input.memberUid);
     const roles = { ...(data.roles || {}) }; delete roles[input.memberUid];
     // PR-037: a delegation must not outlive its delegator or its delegate, so drop every grant that
     // names the removed member on either side before the workspace row is written.
     const delegates = Array.isArray(data.approvalDelegates) ? data.approvalDelegates as Array<{ from: string; to: string; until: string }> : [];
     const keptDelegates = delegates.filter(d => d.from !== input.memberUid && d.to !== input.memberUid);
-    tx.update(ref, { members, roles, approvalDelegates: keptDelegates, updatedAt: new Date().toISOString() });
-    return { workspaceId: ctx.workspaceId, memberUid: input.memberUid, members, changed: true };
+    tx.update(ref, {
+      members, roles, approvalDelegates: keptDelegates,
+      ...(ownershipTransferredTo ? { uid: ownershipTransferredTo } : {}),
+      updatedAt: new Date().toISOString(),
+    });
+    return { workspaceId: ctx.workspaceId, memberUid: input.memberUid, members, changed: true, ...(ownershipTransferredTo ? { ownershipTransferredTo } : {}) };
   },
-  async preview(_ctx, input) { return { title: 'Remove a workspace member', lines: [input.memberUid, 'Their workspace role is removed too; the last owner cannot be removed'] }; },
-  audit(_input, result) { return { action: 'MEMBER_REMOVED', entityType: 'workspace', entityId: result.workspaceId, description: `Member ${result.memberUid} removed from workspace`, details: { removedUid: result.memberUid, description: `Member ${result.memberUid} removed from workspace` } }; },
+  async preview(ctx, input) {
+    const workspace = (await ctx.db.collection('workspaces').doc(ctx.workspaceId).get()).data();
+    const transfer = workspace?.uid === input.memberUid
+      ? countWorkspaceOwners(workspace).ownerUids.find(uid => uid !== input.memberUid)
+      : undefined;
+    return { title: 'Remove a workspace member', lines: [input.memberUid, ...(transfer ? [`Workspace ownership transfers to ${transfer}`] : []), 'Their workspace role is removed too; the last owner cannot be removed'] };
+  },
+  audit(_input, result) {
+    const details = { removedUid: result.memberUid, description: `Member ${result.memberUid} removed from workspace`, ...(result.ownershipTransferredTo ? { ownershipTransferredTo: result.ownershipTransferredTo } : {}) };
+    return { action: 'MEMBER_REMOVED', entityType: 'workspace', entityId: result.workspaceId, description: details.description, details };
+  },
   inverse() { return null; }, risk: 'normal',
-  describe: { sentence: 'Remove a member and their workspace role; do not use it to remove the last owner.', example: { memberUid: 'user_123' }, refusals: [
+  describe: { sentence: 'Remove a member and their workspace role; removing the creator transfers workspace ownership to an existing co-owner, and the last owner cannot be removed.', example: { memberUid: 'user_123' }, refusals: [
     ownerRoleRequired,
     { code: 'CONFLICT', when: 'The member is the last owner.', next: 'Add another owner first.' },
   ] },

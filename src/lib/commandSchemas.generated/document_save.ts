@@ -23,7 +23,26 @@ export const COMMAND_INPUT_SCHEMA = {
       "items": COMMAND_SCHEMA_PARTS.part59
     },
     "source": COMMAND_SCHEMA_PARTS.part59,
-    "linkedCollection": COMMAND_SCHEMA_PARTS.part59,
+    "linkedCollection": {
+      "type": "string",
+      "enum": [
+        "invoices",
+        "bills",
+        "customers",
+        "vendors",
+        "creditNotes",
+        "vendorCredits",
+        "estimates",
+        "purchaseOrders",
+        "supportTickets",
+        "chartAccounts",
+        "assets",
+        "inventory",
+        "transactions",
+        "journalEntries",
+        "payments"
+      ]
+    },
     "linkedId": COMMAND_SCHEMA_PARTS.part64,
     "linkedLabel": COMMAND_SCHEMA_PARTS.part63,
     "linkedTransactionId": COMMAND_SCHEMA_PARTS.part64,

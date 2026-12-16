@@ -22,7 +22,8 @@ test('only individually named reviewed variants enter; broad dimension operation
   const safeSettings = commands.find(command => command.name === 'workspace.settings')!;
   assert.equal(safeSettings.input.safeParse({ name: 'Name', invoiceApproval: {} }).success, false);
   assert.equal(safeSettings.input.safeParse({ reportNotes: { pl: null } }).success, false);
-  assert.equal(safeSettings.input.safeParse({ name: 'Name', paymentTermDays: 30 }).success, true);
+  assert.equal(safeSettings.input.safeParse({ name: 'Name', paymentTermDays: [30, 45] }).success, true);
+  assert.equal(safeSettings.input.safeParse({ name: 'Name', paymentTermDays: 30 }).success, false);
   assert.equal(safeSettings.input.safeParse({ moneyDisplay: { locale: 'he-IL', negativeStyle: 'accounting' } }).success, true);
   assert.equal(safeSettings.input.safeParse({ moneyDisplay: { locale: 'he-IL' } }).success, false);
   assert.equal(safeSettings.input.safeParse({ moneyDisplay: { locale: 'invalid_locale', negativeStyle: 'minus' } }).success, false);

@@ -1,6 +1,6 @@
 import { trimmedText, integer, nonempty, recordId, z } from '../../lib/validation';
 
-import { mayRemoveAttachment } from '../../lib/attachments';
+import { ATTACHMENT_COLLECTIONS, mayRemoveAttachment } from '../../lib/attachments';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
@@ -39,7 +39,7 @@ export const documentSaveInput = z.object({
   /** what filed it (a vault upload, a snapped receipt, an attachment), kept for the list's own grouping */
   source: text(60).optional(),
   /** the record this file belongs to: both halves, or neither */
-  linkedCollection: text(60).optional(),
+  linkedCollection: z.enum(ATTACHMENT_COLLECTIONS).optional(),
   linkedId: text(200).optional(),
   linkedLabel: text(120).optional(),
   /** the entry a vault document was posted to, once the person injects it into the ledger */
@@ -89,12 +89,12 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     const linkedCollection = typeof fields.linkedCollection === 'string' ? fields.linkedCollection.trim() : '';
     const linkedId = typeof fields.linkedId === 'string' ? fields.linkedId.trim() : '';
     if (linkedCollection && linkedId) {
-      if (linkedCollection === 'workspaces' && linkedId !== ctx.workspaceId) {
-        throw Object.assign(new HttpError('That linked record is not in this workspace.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
-      }
+      // The collection is a runtime enum above, not a caller-selected table name. A link must
+      // resolve to an existing, explicitly workspace-owned row; missing workspace_id is not proof
+      // that a record belongs to these books.
       const linkedSnap = await tx.get(ctx.db.collection(linkedCollection).doc(linkedId));
       const linkedWorkspaceId = (linkedSnap.data() as Record<string, unknown> | undefined)?.workspaceId;
-      if (linkedSnap.exists && typeof linkedWorkspaceId === 'string' && linkedWorkspaceId !== ctx.workspaceId) {
+      if (!linkedSnap.exists || linkedWorkspaceId !== ctx.workspaceId) {
         throw Object.assign(new HttpError('That linked record is not in this workspace.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
       }
     }

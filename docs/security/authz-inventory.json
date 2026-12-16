@@ -1774,7 +1774,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "71c3036572dfc692707596168fa59e17f564faa9",
+  "sourceRevision": "7b4ac58b71b65463a0d9a8895d410a15b7915809",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -12529,6 +12529,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -12774,6 +12775,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -12900,6 +12902,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -13145,6 +13148,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -13271,6 +13275,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -13516,6 +13521,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -13642,6 +13648,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -13887,6 +13894,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -14013,6 +14021,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -14258,6 +14267,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -14384,6 +14394,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -14629,6 +14640,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -14755,6 +14767,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -15000,6 +15013,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -15126,6 +15140,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -15371,6 +15386,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -15497,6 +15513,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -15742,6 +15759,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -15868,6 +15886,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -16113,6 +16132,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -17147,6 +17167,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -17392,6 +17413,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -17518,6 +17540,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -17763,6 +17786,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -17889,6 +17913,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -18134,6 +18159,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -18260,6 +18286,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -18505,6 +18532,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -18631,6 +18659,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -18876,6 +18905,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -19002,6 +19032,7 @@
         "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
+        "src/tests/document-payment-state-guard.test.ts",
         "src/tests/document-pdf-route.test.ts",
         "src/tests/document-pdf.test.ts",
         "src/tests/e3-suspension-db-boundary.test.ts",
@@ -19247,6 +19278,7 @@
         "src/tests/warehouse-metadata-persistence.test.ts",
         "src/tests/watches.test.tsx",
         "src/tests/withholding-at-source.test.ts",
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/workspace-csv-export-962.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/workspace-purge-db.test.ts",
@@ -19909,7 +19941,7 @@
       "operation": "document.remove",
       "source": "src/server/commands/attachments.ts",
       "line": 1,
-      "fingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
+      "fingerprint": "495f15e486008beda5e6be3d4886326a92d03b0bcb63ed42e29ae2c47c16b8ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19937,6 +19969,7 @@
         "src/tests/attachments.test.ts",
         "src/tests/b6-receipt-follow-up-ui.test.tsx",
         "src/tests/commands.test.ts",
+        "src/tests/document-attachment-command.test.ts",
         "src/tests/document-link-912.test.ts",
         "src/tests/dr1-document-remove-files-only.test.ts",
         "src/tests/e50-receipt-email-inbox.test.tsx",
@@ -19955,7 +19988,7 @@
       "operation": "document.save",
       "source": "src/server/commands/attachments.ts",
       "line": 1,
-      "fingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
+      "fingerprint": "495f15e486008beda5e6be3d4886326a92d03b0bcb63ed42e29ae2c47c16b8ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19982,6 +20015,7 @@
         "src/tests/attachments-ui.test.tsx",
         "src/tests/attachments.test.ts",
         "src/tests/b6-receipt-follow-up-ui.test.tsx",
+        "src/tests/document-attachment-command.test.ts",
         "src/tests/document-link-912.test.ts",
         "src/tests/dr1-document-remove-files-only.test.ts",
         "src/tests/e50-receipt-email-inbox.test.tsx",
@@ -21687,7 +21721,8 @@
         "src/tests/commands.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
         "src/tests/l94-step2-document-post.test.ts",
-        "src/tests/outbox-and-webhooks.test.ts"
+        "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24745,7 +24780,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "4d0b774b4f41c1f575f3a184baa4a8a1bc14d82e49b86794fa0e4560833aa56e",
+      "fingerprint": "1bca36a738c87aa3e72ef45c2500d66c4aa8dc815a3316ca87630353a4eb26b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26185,6 +26220,7 @@
         "src/tests/purchase-orders-inline.test.tsx",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/warehouse-metadata-persistence.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26394,6 +26430,8 @@
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
+        "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
+        "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -26432,6 +26470,7 @@
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
+        "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -26470,6 +26509,7 @@
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
+        "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -26505,6 +26545,7 @@
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
+        "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -26541,6 +26582,7 @@
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
+        "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -26577,6 +26619,8 @@
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
+        "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
+        "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
@@ -26615,6 +26659,8 @@
         "src/tests/flo12-bank-match-batch.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
+        "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
+        "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
         "src/tests/sandbox-review-flo15.test.tsx",
@@ -28809,7 +28855,7 @@
       "operation": "workspace.addmember",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28848,7 +28894,7 @@
       "operation": "workspace.apicreate",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -28880,7 +28926,7 @@
       "operation": "workspace.removemember",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28901,6 +28947,7 @@
       "relatedTests": [
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/pq4-addmember-no-invented-id.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -28911,7 +28958,7 @@
       "operation": "workspace.restorebackup",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29762,7 +29809,7 @@
       "operation": "workspace.settings",
       "source": "src/server/commands/workspaceSettingsPanel.ts",
       "line": 1,
-      "fingerprint": "c2cd62ac454124d4fdbf5a94d7987b2979917a92edbf0793ccc43914c9f5a59b",
+      "fingerprint": "0bd18c112a49a0fc443e5302fa2dffa1113361c8f85b32041e1eadde4c52c35a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29790,6 +29837,7 @@
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-review-flo15.test.tsx",
+        "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/setup-wizard-workspace-save.test.ts",
         "src/tests/workspace-settings-command.test.ts"
       ],

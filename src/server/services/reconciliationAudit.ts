@@ -4,7 +4,8 @@
  */
 import type { DocumentData } from '../db/firestore';
 import type { ReconcileInput } from './reconciliationWriteService';
-import { lineAmount } from '../../lib/txFilters';
+import { isPostable, lineAmount } from '../../lib/txFilters';
+import type { Transaction } from '../../types';
 import type { ChartAccount } from '../../types';
 import { resolveAccountRole } from '../../lib/accountUtils';
 
@@ -46,6 +47,17 @@ export function cashMovementRefusal(
     return 'This entry\'s bank movement is not the bank line\'s amount, so it cannot clear it. Match the entry that moved this amount, or correct the entry first.';
   }
   return null;
+}
+
+/**
+ * OPEN-148 (BL1): only a posted entry clears a bank line. A void, draft, failed, deleted or ghost
+ * (simulation) entry never reached the books, so a bank line matched to it would count as done at
+ * month-end while the money is in no postable entry. Returns the refusal, or null.
+ */
+export function unpostedEntryRefusal(entry: DocumentData): string | null {
+  return isPostable(entry as Transaction)
+    ? null
+    : 'Only a posted entry can clear a bank line. This entry is void, a draft, deleted or a simulation: match the posted entry instead.';
 }
 
 export function reconcileAudit(input: ReconcileInput, actor: { uid: string; email?: string }) {

@@ -17,6 +17,19 @@ const run = (input: unknown, db: MemoryDb, user = owner) =>
   executeCommand(fakeRequest(user, { workspaceId, input }), captureResponse().response,
     { definition: workspaceSettingsCommand, workspaceId, input }, runnerDependencies(db));
 
+test('payment terms save as a canonical list; invalid or scalar values are refused', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { paymentTermDays: [7, 90] });
+  const parsed = workspaceSettingsInput.parse({ paymentTermDays: [90, 10] });
+  assert.deepEqual(parsed.paymentTermDays, [10, 90]);
+  const outcome = await run(parsed, db);
+  assert.equal(outcome.ok, true);
+  assert.deepEqual(db.read(`workspaces/${workspaceId}`)?.paymentTermDays, [10, 90]);
+  assert.equal(workspaceSettingsInput.safeParse({ paymentTermDays: 30 }).success, false);
+  assert.equal(workspaceSettingsInput.safeParse({ paymentTermDays: [0, 366] }).success, false);
+  assert.deepEqual(workspaceSettingsInput.parse({ paymentTermDays: [60, 15, 60] }).paymentTermDays, [15, 60]);
+});
+
 test('a changed setting is written, and the workspace says when', async () => {
   const db = new MemoryDb();
   seedWorkspace(db, workspaceId, { timezone: 'UTC', fiscalYearStartMonth: 1 });
@@ -62,6 +75,9 @@ test('a value out of range is refused before anything is written', async () => {
   assert.equal(workspaceSettingsInput.safeParse({ fiscalYearStartMonth: 13 }).success, false);
   assert.equal(workspaceSettingsInput.safeParse({ matchingThreshold: 1.5 }).success, false);
   assert.equal(workspaceSettingsInput.safeParse({ paymentTermDays: -1 }).success, false);
+  assert.equal(workspaceSettingsInput.safeParse({ paymentTermDays: 366 }).success, false);
+  assert.deepEqual(workspaceSettingsInput.parse({ paymentTermDays: [7, 7] }).paymentTermDays, [7]);
+  assert.deepEqual(workspaceSettingsInput.parse({ paymentTermDays: [30] }).paymentTermDays, [30]);
   assert.equal(db.read(`workspaces/${workspaceId}`)?.currency, 'USD', 'nothing was written');
 });
 
