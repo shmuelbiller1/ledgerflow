@@ -92,3 +92,31 @@ These are leads for the dedicated reviewer to reproduce, not an assertion that t
   the tester a reference (`feedbackReference`: the ticket's first 8 characters). Reports appear on Settings → Support:
   for a platform admin, every workspace's tickets; for a tester, their own. *Still to check on the live site:* send one
   and find it there.
+
+## Stage A evidence status (AI #1, 16 Dec 2026)
+
+**Stage A is not yet certified.** No gate below is `Passed`, because each one still needs a check on the deployed site,
+and "A passed static unit test cannot substitute for a user-flow or production-config check" (above). This table says
+what has actually been shown, where, and the one thing still missing for each gate.
+
+**Pinned evidence run:** the full browser suite (5 shards, the smoke suite and the cross-engine security run) passed on
+commit `4eec28793`. That commit was merged as `0c3fcf266` and is the base of all later main commits. Run:
+<https://github.com/shmuelbiller1/ledgerflow/actions/runs/49847530971>. These are local fixture builds, not the
+deployed site. **Live checks by the owner, 16 Dec:** the site opens with Vercel deployment protection off. Three sign-ups
+completed with confirmed email (newest 10 Dec). Email still comes from the built-in sender until a domain is bought
+(`docs/FOR_YOU.md`, section A, items 3–5).
+
+| Gate | Status | Shown so far | Still missing (who) |
+|---|---|---|---|
+| G-01 setup saved, return after refresh | Unverified (partly shown) | Live sign-up + email confirmation (owner, 16 Dec). Fixture browser: `e2e/first-hour-setup-journey.spec.ts`, `e2e/setup-wizard.spec.ts` (run above) | On the live site: create books with a fresh test account, refresh, sign out and in, and see the same books (owner, about 5 min) |
+| G-02 one first hour, no dead ends | Unverified (partly shown) | `e2e/first-hour-journey.spec.ts`, `e2e/journeys-w1.spec.ts`, `e2e/journeys-w2-w9.spec.ts`, `e2e/w4-bank-csv-import-reconcile.spec.ts` (run above); `docs/verification/ai4-d97-first-hour.md` (navigation and wording, not certified) | The same first hour on the live site, by a person (owner or first tester) |
+| G-03 every change persists or is visibly refused | Unverified (partly shown) | `e2e/payment-refusal.spec.ts`, `e2e/stability-batch-f9-f22-timeouts.spec.ts`, `src/tests/save-retry.test.tsx` | A forced failed or slow save on the live site |
+| G-04 two workspaces stay apart | Unverified (partly shown) | `src/tests/security-sec2-cross-workspace.test.ts`, `security-sec2e-postgres.test.ts`, `security-rls-gate-once.test.ts` (real Postgres in CI), `e2e/w14-roles-access.spec.ts`, `e2e/cross-engine-security.spec.ts` (run above) | The full SEC-2 matrix, OPEN-1387 (AI #20, in progress); a run against the live database's roles |
+| G-05 test records can't be confused with real ones | Unverified (code done) | Banner in the production bundle (`src/components/support/TestEnvironmentBanner.tsx`, `src/tests/test-environment-banner.test.tsx`) | See the banner on the live site, and confirm no real-payment or filing action is offered (owner, 2 min) |
+| G-06 tester can report a problem | Unverified (code done) | Feedback form with reference (`e2e/feedback-screenshot.spec.ts`) | Send one report on the live site and find it under Settings → Support (owner, 2 min) |
+| G-07 screens work on desktop, phone, keyboard, Hebrew | Unverified (partly shown) | `e2e/phone-main-screens.spec.ts`, `e2e/keyboard.spec.ts`, `e2e/onboarding-hebrew.spec.ts`, `e2e/report-layout-rtl.spec.ts`, `e2e/visual-regression.spec.ts` (run above) | A reviewer approves the screenshots; open the live site on a phone |
+| G-08 invited use matches the license | Unverified | — | The owner's written beta permission for invited testers (owner's decision) |
+
+**Shortest path to a synthetic invited preview:** the owner's four live checks (G-01, G-05, G-06, and the phone part of
+G-07, about 15 minutes in all), the G-08 permission text, and the SEC-2 matrix (OPEN-1387) merged. G-02 and G-03 then
+need one person's first hour on the live site. Re-check any gate whose files change after the pinned run (rule 7 above).
