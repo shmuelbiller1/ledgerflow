@@ -76,6 +76,23 @@ test('MA12: changing the account before accepting stamps the change too', async 
   assert.ok(data.lines.some(l => l.accountId === 'office'), 'filed to the chosen account');
 });
 
+test('MA12: existing entry metadata never travels as dotted batch keys (Codex P1)', async () => {
+  useLedgerStore.setState({ transactions: [{ ...guess('jrnl', 'Manual journal'), metadata: { entryClass: 'manual' } }] });
+  render(<InboxView />);
+  const [row] = reviewRows();
+  await act(async () => { fireEvent.keyDown(row, { key: 'a' }); });
+  const data = savedData();
+  const dotted = Object.keys(data).filter(key => key.startsWith('metadata.'));
+  assert.deepEqual(dotted.sort(), ['metadata.suggestedAccountId'], 'only the two allowed stamps, and only when they apply');
+  assert.equal('metadata' in data, false, 'the metadata object itself is never sent');
+  // the command's own gate accepts exactly this payload — an entryClass key would be a 400
+  const updates = sent.find(s => s.url.includes('/transactions/batch'))!.body.updates!;
+  assert.equal(batchProblem(updates as never), null);
+  // and the local mirror merges rather than replaces
+  const local = useLedgerStore.getState().transactions.find(t => t.id === 'jrnl');
+  assert.deepEqual(local?.metadata, { entryClass: 'manual', suggestedAccountId: 'meals' });
+});
+
 test('MA12: a batch accepts exactly the two trust stamps, with their types', () => {
   assert.equal(
     batchProblem([{ id: 'tx1', data: { 'metadata.suggestedAccountId': 'office', 'metadata.editedByHuman': true } }]),

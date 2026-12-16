@@ -189,7 +189,10 @@ export default function InboxView() {
       if (lines) {
         const data: Partial<Transaction> & { isReviewed: boolean } = { lines, status: 'completed', isReviewed: true };
         // MA12: the trust stamps — what was suggested when this entry is filed from a suggestion,
-        // and whether the person changed the account away from it (the practice metrics read these)
+        // and whether the person changed the account away from it (the practice metrics read these).
+        // The wire carries only those two dotted keys: `batchProblem` allows exactly them, so an
+        // existing key like `metadata.entryClass` must never travel as `metadata.entryClass` (P1).
+        const wire: Record<string, unknown> = { lines, status: 'completed', isReviewed: true };
         if (item.suggestedAccountId) {
           const editedByHuman = item.accountId !== item.suggestedAccountId;
           data.metadata = {
@@ -197,12 +200,8 @@ export default function InboxView() {
             suggestedAccountId: item.suggestedAccountId,
             ...(editedByHuman ? { editedByHuman: true } : {}),
           };
-        }
-        // the wire form merges into `metadata` on the server; a batch may not replace it (PR-029)
-        const wire: Record<string, unknown> = { ...data };
-        if (data.metadata) {
-          delete wire.metadata;
-          for (const [key, value] of Object.entries(data.metadata)) wire[`metadata.${key}`] = value;
+          wire['metadata.suggestedAccountId'] = item.suggestedAccountId;
+          if (editedByHuman) wire['metadata.editedByHuman'] = true;
         }
         updates.push({ id: tx.id, ...(version ? { expectedUpdatedAt: version } : {}), data: wire });
         patches.set(tx.id, data);
