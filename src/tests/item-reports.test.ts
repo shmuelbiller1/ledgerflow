@@ -282,4 +282,38 @@ describe('OPEN-071: computeSalesByItem subtracts issued credit notes and returne
     const widget = report.rows.find(r => r.key === 'item-w')!;
     assert.deepEqual([widget.quantity, widget.salesCents, widget.costCents, widget.marginCents], [0, 0, 0, 0]);
   });
+
+  test('includes live repost-cogs-adjust corrections for returned COGS and ignores reversed ones', () => {
+    const txs: Transaction[] = [
+      makeTransaction({
+        id: 'ret-orig', date: '2026-03-10',
+        metadata: { type: 'credit-return-auto', creditNoteId: 'cn-ret-corr', invoiceId: 'inv-feb', returnForLineId: 'l1' },
+        lines: [{ accountId: 'inv', amountCents: 400 }, { accountId: 'cogs', amountCents: -400 }],
+      }),
+      makeTransaction({
+        id: 'repost-live', date: '2026-03-12',
+        metadata: { type: 'repost-cogs-adjust', correctsTxId: 'ret-orig', correctsKind: 'return', creditNoteId: 'cn-ret-corr' },
+        lines: [{ accountId: 'inv', amountCents: 100 }, { accountId: 'cogs', amountCents: -100 }],
+      }),
+      makeTransaction({
+        id: 'repost-rev-target', date: '2026-03-13',
+        metadata: { type: 'repost-cogs-adjust', correctsTxId: 'ret-orig', correctsKind: 'return', creditNoteId: 'cn-ret-corr' },
+        lines: [{ accountId: 'inv', amountCents: 250 }, { accountId: 'cogs', amountCents: -250 }],
+      }),
+      makeTransaction({
+        id: 'repost-rev', date: '2026-03-14',
+        metadata: { reversesTxId: 'repost-rev-target' },
+        lines: [{ accountId: 'inv', amountCents: -250 }, { accountId: 'cogs', amountCents: 250 }],
+      }),
+    ];
+    const cn = {
+      id: 'cn-ret-corr', uid: 'u', workspaceId: 'w', customerId: 'c1', invoiceId: 'inv-feb',
+      amountCents: 1000, taxAmountCents: 0, taxVersion: 2, remainingCents: 1000,
+      date: '2026-03-10', status: 'open' as const, currency: 'USD', createdAt: '2026-03-10',
+      returnedGoods: [{ invoiceLineId: 'l1', itemId: 'item-w', quantity: 1 }],
+    };
+    const report = computeSalesByItem({ invoices: [], creditNotes: [cn], items, transactions: txs, accounts, baseCurrency: 'USD', startDate: '2026-03-01', endDate: '2026-03-31' });
+    const widget = report.rows.find(r => r.key === 'item-w')!;
+    assert.deepEqual([widget.quantity, widget.salesCents, widget.costCents, widget.marginCents], [-1, -1000, -500, -500]);
+  });
 });

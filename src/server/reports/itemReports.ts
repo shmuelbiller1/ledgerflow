@@ -45,6 +45,8 @@ export interface SalesByItemInput {
 }
 
 const CREDIT_NOTE_IS_ISSUED = new Set<string>(['open', 'applied', 'partially_applied']);
+// Kept local to avoid importing server db types from repostMarker.ts into the browser bundle.
+const REPOST_COGS_TYPE = 'repost-cogs-adjust';
 
 function marginPct(salesCents: number, marginCents: number): number | null {
   return salesCents > 0 ? (marginCents / salesCents) * 100 : null;
@@ -167,18 +169,29 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
       if (typeof target === 'string' && isPostable(tx)) reversedTxIds.add(target);
     }
     const returnedCostByCreditLine = new Map<string, number>();
+    const returnKeyByTxId = new Map<string, string>();
+    const restoredCogs = (tx: Transaction) => (tx.lines || [])
+      // Sales-return entries (and their repost corrections) credit COGS when restoring stock, so negate lineAmount.
+      .filter(l => resolveAccountRole(accountById.get(l.accountId)) === 'cogs')
+      .reduce((sum, l) => sum - lineAmount(l, tx, baseCurrency), 0);
     for (const tx of transactions) {
       if (!isPostable(tx) || reversedTxIds.has(tx.id) || tx.metadata?.reversesTxId) continue;
       if (tx.metadata?.type !== SALES_RETURN_TYPE) continue;
       const cnId = tx.metadata?.creditNoteId;
       const lineId = tx.metadata?.returnForLineId;
       if (typeof cnId !== 'string' || typeof lineId !== 'string') continue;
-      // Sales-return entries credit COGS (negative lineAmount), so negate to get positive cost restored to stock.
-      const restored = (tx.lines || [])
-        .filter(l => resolveAccountRole(accountById.get(l.accountId)) === 'cogs')
-        .reduce((sum, l) => sum - lineAmount(l, tx, baseCurrency), 0);
       const key = `${cnId}/${lineId}`;
-      returnedCostByCreditLine.set(key, (returnedCostByCreditLine.get(key) || 0) + restored);
+      returnKeyByTxId.set(tx.id, key);
+      returnedCostByCreditLine.set(key, (returnedCostByCreditLine.get(key) || 0) + restoredCogs(tx));
+    }
+    // Fold live repost cost corrections for returns into their original return's credit-note line total.
+    for (const tx of transactions) {
+      if (!isPostable(tx) || reversedTxIds.has(tx.id) || tx.metadata?.reversesTxId) continue;
+      if (tx.metadata?.type !== REPOST_COGS_TYPE || tx.metadata?.correctsKind !== 'return') continue;
+      const target = tx.metadata?.correctsTxId;
+      const key = typeof target === 'string' ? returnKeyByTxId.get(target) : undefined;
+      if (!key) continue;
+      returnedCostByCreditLine.set(key, (returnedCostByCreditLine.get(key) || 0) + restoredCogs(tx));
     }
 
     for (const cn of creditNotes) {

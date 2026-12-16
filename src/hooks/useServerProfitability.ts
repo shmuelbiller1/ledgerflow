@@ -19,11 +19,12 @@ import { useServerRangeReport, type RangeReportRead, type RangeReportSource } fr
  * range and the small, fully loaded lists (names, unit costs, account classes, budgets) are all report inputs.
  */
 function useInvoiceReportInputs(from: string | undefined) {
-  useLedgerCollections('customers', 'inventory', 'invoices');
+  useLedgerCollections('customers', 'inventory', 'invoices', 'creditNotes');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const baseCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const customers = useLedgerStore(s => s.customers);
   const invoices = useLedgerStore(s => s.invoices);
+  const creditNotes = useLedgerStore(s => s.creditNotes);
   const items = useLedgerStore(s => s.inventory);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
@@ -31,14 +32,15 @@ function useInvoiceReportInputs(from: string | undefined) {
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   // A capped entry list can leave out cost of goods sold posted before the range (it is read at any date), and a list
   // that failed to load is as incomplete as a capped one: either way the report is asked of the server.
-  const truncatedInput = useLedgerStore(s => anyCollectionCapped(s.truncatedCollections, ['invoices', 'inventory', 'accounts', 'customers', 'projects', 'transactions']) || Boolean(s.truncatedCollections?.['dimensionNodes']));
-  const failedInput = useDataNeedsStore(s => Boolean((['invoices', 'inventory', 'accounts', 'customers', 'projects', 'transactions'] as const).some(k => s.failed[k])));
+  const truncatedInput = useLedgerStore(s => anyCollectionCapped(s.truncatedCollections, ['invoices', 'creditNotes', 'inventory', 'accounts', 'customers', 'projects', 'transactions']) || Boolean(s.truncatedCollections?.['dimensionNodes']));
+  const failedInput = useDataNeedsStore(s => Boolean((['invoices', 'creditNotes', 'inventory', 'accounts', 'customers', 'projects', 'transactions'] as const).some(k => s.failed[k])));
   const listsCapped = truncatedInput || failedInput;
   const input = useMemo(() => {
     const own = <T extends { workspaceId?: string }>(rows: T[] | undefined) => (rows || []).filter(r => !workspaceId || !r.workspaceId || r.workspaceId === workspaceId);
     return {
       customers: own(customers),
       invoices: own(invoices),
+      creditNotes: own(creditNotes),
       items: own(items),
       transactions: own(transactions),
       accounts: own(accounts),
@@ -46,8 +48,8 @@ function useInvoiceReportInputs(from: string | undefined) {
       dimensionNodes: own(dimensionNodes as Array<(typeof dimensionNodes)[number] & { workspaceId?: string }>),
       baseCurrency,
     };
-  }, [workspaceId, baseCurrency, customers, invoices, items, transactions, accounts, projects, dimensionNodes]);
-  const extraKey = useMemo(() => JSON.stringify([rangeRevision(input.transactions, ''), input.invoices.filter(i => !from || (i.date || '') >= from), input.items, input.accounts, input.customers, input.projects, input.dimensionNodes]),
+  }, [workspaceId, baseCurrency, customers, invoices, creditNotes, items, transactions, accounts, projects, dimensionNodes]);
+  const extraKey = useMemo(() => JSON.stringify([rangeRevision(input.transactions, ''), input.invoices.filter(i => !from || (i.date || '') >= from), input.creditNotes.filter(c => !from || (c.date || '') >= from), input.items, input.accounts, input.customers, input.projects, input.dimensionNodes]),
     [input, from]);
   return { input: input as Omit<ProfitabilityInput, 'startDate' | 'endDate'>, listsCapped, extraKey };
 }
@@ -95,7 +97,7 @@ export type ItemGroupMargin = ReturnType<typeof grossMarginByItemGroup>;
 export function useServerItemGroupMargin(year: number): { report: ItemGroupMargin } & RangeReportRead {
   const from = `${year}-01-01`, to = `${year}-12-31`;
   const { input, listsCapped, extraKey } = useInvoiceReportInputs(from);
-  const partial = usePartialReportInputs(['invoices', 'inventory', 'transactions', 'accounts']);
+  const partial = usePartialReportInputs(['invoices', 'creditNotes', 'inventory', 'transactions', 'accounts']);
   const months = useMemo(() => monthsBetween(`${year}-01`, `${year}-12`), [year]);
   const workspace = useAuthStore(s => s.currentWorkspaceId) || '';
   const loaded = useMemo(() => grossMarginByItemGroup({ ...input, months }), [input, months]);
