@@ -9,7 +9,7 @@ import { API_KEY_SCOPE_IDS } from '../lib/apiScopes';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { domainEventBus, flushScheduledOutboxDrains } from '../server/events/outboxDispatcher';
 
-const tables = ['customers', 'vendors', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'payments', 'bankLines', 'transactions', 'documents', 'clientQueries'];
+const tables = ['customers', 'vendors', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'payments', 'bankLines', 'transactions', 'documents', 'assets', 'clientQueries'];
 
 describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refusals', 'sec2epg', [], [...tables, 'apiKeys', 'paymentAllocations', 'allocationOperations'], getCtx => {
   const id = (key: string) => `${getCtx().wsA}_${key}`;
@@ -106,6 +106,99 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
       }
       assert.deepEqual(await snapshot(), before, `${name}: neither book, audit, outbox nor numbering may change`);
     }
+  });
+
+  it('document.save refuses arbitrary collections and missing link targets at the persisted command boundary', async () => {
+    const ctx = getCtx();
+    const before = await snapshot();
+    const invalidCollection = await command(ctx, 'document.save', {
+      name: 'unknown-table.pdf', fileUrl: 'data:application/pdf;base64,JVBERi0xLjcKJSVFT0Y=', mimeType: 'application/pdf',
+      linkedCollection: 'apiKeys', linkedId: id('full'),
+    });
+    assert.equal(invalidCollection.status, 400, invalidCollection.text);
+    const missingTarget = await command(ctx, 'document.save', {
+      name: 'orphan.pdf', fileUrl: 'data:application/pdf;base64,JVBERi0xLjcKJSVFT0Y=', mimeType: 'application/pdf',
+      linkedCollection: 'bills', linkedId: id('missing-parent'),
+    });
+    assert.equal(missingTarget.status, 409, missingTarget.text);
+    assert.equal((missingTarget.json as { code?: string }).code, 'LINK_TARGET_NOT_FOUND');
+    assert.deepEqual(await snapshot(), before, 'invalid collections and missing parents leave persisted documents and audit rows unchanged');
+  });
+
+  it('asset posting inputs are immutable through record.save once active, and a removed creator loses effective access', async () => {
+    const ctx = getCtx();
+    const assetId = id('active-asset');
+    await ctx.db.collection('assets').doc(assetId).set({
+      id: assetId, workspaceId: ctx.wsA, uid: ctx.uids.ownerA, name: 'Press', status: 'active', purchaseDate: '2025-01-01',
+      purchasePriceCents: 125_000, salvageValueCents: 5_000, usefulLifeYears: 5,
+      depreciationMethod: 'straight-line', assetAccountId: id('ar-a'),
+      expenseAccountId: id('expense-dep'), accumulatedAccountId: id('accum-dep'),
+    });
+    for (const data of [
+      { purchaseDate: '2026-01-01' }, { purchasePriceCents: 99_000 }, { salvageValueCents: 0 }, { usefulLifeYears: 10 },
+      { depreciationMethod: 'declining-balance' }, { assetAccountId: id('cash-a') },
+      { expenseAccountId: id('expense-other') }, { accumulatedAccountId: id('accum-other') },
+    ]) {
+      const before = await snapshot();
+      const result = await command(ctx, 'record.save', { collection: 'assets', id: assetId, data });
+      assert.equal(result.status, 409, result.text);
+      assert.deepEqual(await snapshot(), before, `blocked accounting change persisted: ${JSON.stringify(data)}`);
+    }
+    const viewerAttempt = await command(ctx, 'record.save', { collection: 'assets', id: assetId, data: { purchasePriceCents: 1 } }, ctx.tokens.viewerA);
+    assert.equal(viewerAttempt.status, 403, viewerAttempt.text);
+    const foreignAssetId = id('foreign-asset');
+    await ctx.db.collection('assets').doc(foreignAssetId).set({ id: foreignAssetId, workspaceId: ctx.wsB, name: 'Foreign', status: 'active' });
+    const foreignAttempt = await command(ctx, 'record.save', { collection: 'assets', id: foreignAssetId, data: { purchasePriceCents: 1 } });
+    assert.equal(foreignAttempt.status, 404, foreignAttempt.text);
+    assert.equal((await ctx.db.collection('assets').doc(foreignAssetId).get()).data()?.workspaceId, ctx.wsB);
+    const asset = (await ctx.db.collection('assets').doc(assetId).get()).data();
+    assert.deepEqual([asset?.purchaseDate, asset?.purchasePriceCents, asset?.salvageValueCents, asset?.usefulLifeYears, asset?.assetAccountId], ['2025-01-01', 125_000, 5_000, 5, id('ar-a')]);
+
+    const workspaceRef = ctx.db.collection('workspaces').doc(ctx.wsA);
+    const originalWorkspace = (await workspaceRef.get()).data()!;
+    const owners = { ...(originalWorkspace.roles as Record<string, string>), [ctx.uids.accountantA]: 'owner' };
+    await workspaceRef.update({ roles: owners, members: [...new Set([...(originalWorkspace.members as string[]), ctx.uids.accountantA])] });
+    try {
+      const removed = await command(ctx, 'workspace.removemember', { memberUid: ctx.uids.ownerA });
+      assert.equal(removed.status, 200, removed.text);
+      const updated = (await workspaceRef.get()).data()!;
+      assert.equal(updated.uid, ctx.uids.accountantA, 'the workspace creator identity transfers to the existing co-owner');
+      assert.equal((updated.members as string[]).includes(ctx.uids.ownerA), false);
+      assert.equal((updated.roles as Record<string, string>)[ctx.uids.ownerA], undefined);
+      const formerCreator = await command(ctx, 'workspace.settings', { timezone: 'UTC' }, ctx.tokens.ownerA);
+      assert.equal(formerCreator.status, 403, 'the removed creator no longer passes workspace membership/owner checks');
+    } finally {
+      await workspaceRef.update({ uid: originalWorkspace.uid, members: originalWorkspace.members, roles: originalWorkspace.roles });
+    }
+  });
+
+  it('document posting strips direct amountPaidCents writes and refuses caller-created paid states', async () => {
+    const ctx = getCtx();
+    const invId = id('inv-a');
+    const amountOnly = await command(ctx, 'document.post', {
+      collection: 'invoices', docId: invId, action: 'update', data: { amountPaidCents: 12_000 },
+    });
+    assert.equal(amountOnly.status, 200, amountOnly.text);
+    await flushScheduledOutboxDrains();
+    const persisted = (await ctx.db.collection('invoices').doc(invId).get()).data();
+    assert.notEqual(persisted?.amountPaidCents, 12_000, 'caller-supplied payment amount is stripped');
+    assert.equal(persisted?.status, 'draft');
+
+    const beforePaidTransition = await snapshot();
+    const paid = await command(ctx, 'document.post', {
+      collection: 'invoices', docId: invId, action: 'update', data: { status: 'paid', amountPaidCents: 15_000 },
+    });
+    assert.equal(paid.status, 409, paid.text);
+    assert.deepEqual(await snapshot(), beforePaidTransition, 'paid status changes only from an actual settlement operation');
+
+    const newPaidBill = await command(ctx, 'document.post', {
+      collection: 'bills', docId: id('forged-paid-bill'), action: 'create', data: {
+        number: 'FORGED-PAID', date: '2026-11-20', status: 'paid', currency: TEST_CURRENCY,
+        amountCents: 15_000, amountPaidCents: 15_000,
+      },
+    });
+    assert.equal(newPaidBill.status, 409, newPaidBill.text);
+    assert.equal((await ctx.db.collection('bills').doc(id('forged-paid-bill')).get()).exists, false);
   });
 
   it('does not let a permitted local child acquire a foreign customer, vendor, transaction or attachment parent', async () => {

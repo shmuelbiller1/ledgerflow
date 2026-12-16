@@ -542,16 +542,17 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                   aria-invalid={Boolean(fieldErrors['bill-status'])}
                   aria-describedby={fieldErrors['bill-status'] ? 'bill-status-error' : undefined}
                   value={statusLockedToPending ? 'pending' : bill.status}
-                  disabled={statusLockedToPending}
+                  disabled={statusLockedToPending || bill.status === 'paid'}
                   title={statusLockedToPending ? 'Held for approval: an owner or accountant decides it' : undefined}
                   onChange={(e) => setBill({ ...bill, status: e.target.value as Bill['status'] })}
                   className="w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
                 >
                   <option value="pending">Pending</option>
                   <option value="unpaid">Unpaid</option>
-                  <option value="paid">Paid</option>
+                  {bill.status === 'paid' && <option value="paid" disabled>Paid (recorded payment)</option>}
                   <option value="overdue">Overdue</option>
                 </select>{fieldError('bill-status')}
+                {bill.status !== 'paid' && <p className="text-xs text-[var(--muted)]">Record a payment to mark this bill paid.</p>}
               </div>
             </div>
 

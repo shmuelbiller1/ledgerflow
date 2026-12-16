@@ -10166,7 +10166,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.remove#1",
-      "fingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
+      "fingerprint": "495f15e486008beda5e6be3d4886326a92d03b0bcb63ed42e29ae2c47c16b8ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10189,16 +10189,17 @@
       },
       "tests": [
         "src/tests/security-sec2-cross-workspace.test.ts",
-        "src/tests/dr1-document-remove-files-only.test.ts"
+        "src/tests/dr1-document-remove-files-only.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "A owner deleting B document via legacy route, command and API key is refused; viewer deleting another member file is 403; owner deleting own file succeeds; B row intact by independent read. DR1: a kind-marked documents row (time entry, rate table, journal template, stage) is refused NOT_A_FILE by handler and preview with nothing deleted; a plain file is still removed.",
-      "reviewedAtRevision": "7f38c8feddd2387424bfb60c3f48b05bfa6ff6d6",
-      "reviewedFingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
+      "assertions": "Re-reviewed after adjacent attachment command changes: authorization remains owner/accountant/bookkeeper/viewer with viewer own-file restriction; command tests and SEC-13(j) preserve signed-out, role, scope and workspace refusals. DR1 verifies non-file documents are refused without deletion; ordinary in-workspace file removal succeeds.",
+      "reviewedAtRevision": "cb853f36afca66e7c5be3ce0f208c0d8bbd93f74",
+      "reviewedFingerprint": "495f15e486008beda5e6be3d4886326a92d03b0bcb63ed42e29ae2c47c16b8ca",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.save#1",
-      "fingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
+      "fingerprint": "495f15e486008beda5e6be3d4886326a92d03b0bcb63ed42e29ae2c47c16b8ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10219,13 +10220,14 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/agent7-2026-11-16-vault-remediations.test.tsx",
-        "src/tests/security-sec2e-sec10-completion.test.ts"
+        "src/tests/document-attachment-command.test.ts",
+        "src/tests/document-link-912.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "7f38c8feddd2387424bfb60c3f48b05bfa6ff6d6",
-      "reviewedFingerprint": "fc246d27f569fb6038808784ae75848fbd3a11177b88bf0cb6b01d4f41fb0cfc",
+      "assertions": "SEC-13(j) retains owner/accountant/bookkeeper-only authorization and API/workspace scope refusals. OPEN-3126: linkedCollection is an explicit enum allowlist; command tests refuse unknown collections, missing targets, and foreign/missing workspace ownership without writes; DB-enabled SEC-2e exercises invalid collection and missing parent at the persisted command boundary.",
+      "reviewedAtRevision": "cb853f36afca66e7c5be3ce0f208c0d8bbd93f74",
+      "reviewedFingerprint": "495f15e486008beda5e6be3d4886326a92d03b0bcb63ed42e29ae2c47c16b8ca",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -13456,7 +13458,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "4d0b774b4f41c1f575f3a184baa4a8a1bc14d82e49b86794fa0e4560833aa56e",
+      "fingerprint": "1bca36a738c87aa3e72ef45c2500d66c4aa8dc815a3316ca87630353a4eb26b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13477,11 +13479,12 @@
         "capacity": null
       },
       "tests": [
+        "src/tests/journal-reverse-command.test.ts",
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
-      "assertions": "SEC-6 (FIN-03): a viewer is 403 at the role gate and a cross-tenant outsider 403 by guessed id, both with the books unchanged; the bookkeeper's reversal creates exactly one balanced `type: 'reversal'` entry, marks the original (reversalEventId), and a second reversal of the same entry is refused 400.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "4d0b774b4f41c1f575f3a184baa4a8a1bc14d82e49b86794fa0e4560833aa56e",
+      "assertions": "SEC-6: viewer and cross-workspace reversal attempts are refused; a postable source reverses once to one balanced reversal and the original is marked. OPEN-555 adds an isPostable gate: draft sources are refused before transaction writes; the focused reversal regression verifies no reversal or source mutation.",
+      "reviewedAtRevision": "cb853f36afca66e7c5be3ce0f208c0d8bbd93f74",
+      "reviewedFingerprint": "1bca36a738c87aa3e72ef45c2500d66c4aa8dc815a3316ca87630353a4eb26b6",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -16556,7 +16559,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.addmember#1",
-      "fingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16579,14 +16582,14 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/workspace-api-commands.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. MB1 (#1337, #1340): the grant's audit summary now returns MEMBER_ADDED when the handler reports a real change (null on a no-op or an idempotent replay), with the added uid, member count and the email lookup when used. Roles, scope, apiKeyScope, capacity ('seats') and the owner-only gate are unchanged.",
-      "reviewedAtRevision": "a3f235bbc9ae2a85a199178bd2a1fb81628b6db3",
-      "reviewedFingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "assertions": "Re-reviewed alongside workspaceApi.ts ownership removal: addmember behavior is unchanged. Still owner-only, write:workspaces scoped, seat-capacity checked, and no-op/idempotent adds avoid a false MEMBER_ADDED audit; command and SEC-13(j) tests cover role, workspace and API-key boundaries.",
+      "reviewedAtRevision": "cb853f36afca66e7c5be3ce0f208c0d8bbd93f74",
+      "reviewedFingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.apicreate#1",
-      "fingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16606,16 +16609,17 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/flo-tool-boundary.test.ts"
+        "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/person-commands-api-key.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (person scope, apiKeyScope: write:workspaces, risk: normal); refuses signed-out (401) on run and preview, isolates execution to person:<uid>, and refuses workspace and mismatched-scope API keys with 403 on run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged. MB1 (#1337, #1340) touched only workspace.addmember's audit summary in this file; AI #3 re-read this command's authorization and it is unchanged (policy, roles, apiKeyScope, risk, capacity and the runner's gates are the same), so its evidence fingerprint is refreshed with no change to what it asserts.",
-      "reviewedAtRevision": "a3f235bbc9ae2a85a199178bd2a1fb81628b6db3",
-      "reviewedFingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "assertions": "Re-reviewed because workspaceApi.ts changed: apicreate's person scope, workspace API-key denial, own-person isolation, and run/preview checks are unchanged. SEC-13(j), person-commands-api-key and Flo boundary tests cover the gate; the OPEN-032 ownership transfer is confined to workspace.removemember.",
+      "reviewedAtRevision": "cb853f36afca66e7c5be3ce0f208c0d8bbd93f74",
+      "reviewedFingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "reviewedPolicy": "command-person"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.removemember#1",
-      "fingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16634,17 +16638,18 @@
         "capacity": null
       },
       "tests": [
+        "src/tests/workspace-api-commands.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/flo-tool-boundary.test.ts"
+        "src/tests/security-sec2e-postgres.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. MB1 (#1337, #1340) touched only workspace.addmember's audit summary in this file; AI #3 re-read this command's authorization and it is unchanged (policy, roles, apiKeyScope, risk, capacity and the runner's gates are the same), so its evidence fingerprint is refreshed with no change to what it asserts.",
-      "reviewedAtRevision": "a3f235bbc9ae2a85a199178bd2a1fb81628b6db3",
-      "reviewedFingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "assertions": "OPEN-032: owner-only command remains write:workspaces scoped; workspace creator removal atomically transfers authoritative uid to an existing owner, removes the old creator from members/roles/delegations, and causes subsequent membership-gated access to fail. Unit tests verify owner counts/last-owner refusal and access; DB-enabled SEC-2e exercises persisted transfer and former-creator denial.",
+      "reviewedAtRevision": "cb853f36afca66e7c5be3ce0f208c0d8bbd93f74",
+      "reviewedFingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.restorebackup#1",
-      "fingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16663,11 +16668,13 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec5-keys-stepup-outbound.test.ts"
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
-      "assertions": "SEC-5 (AUTH-06): a read-only key is 403 scope-refused; even a write:workspaces key is 403 TWO_STEP_REQUIRED 'API keys cannot confirm this step' (the risk-high person gate) with no audit row; SEC-2a pins the cross-workspace refusals on this route. MB1 (#1337, #1340) touched only workspace.addmember's audit summary in this file; AI #3 re-read this command's authorization and it is unchanged (policy, roles, apiKeyScope, risk, capacity and the runner's gates are the same), so its evidence fingerprint is refreshed with no change to what it asserts.",
-      "reviewedAtRevision": "a3f235bbc9ae2a85a199178bd2a1fb81628b6db3",
-      "reviewedFingerprint": "0e78bd2ef52a5801dff04b1abfc070eb368e8ee4d51ffb2ccc4ec2624e495cb6",
+      "assertions": "Re-reviewed because workspaceApi.ts changed: restorebackup's high-risk, owner-only, write:workspaces policy and two-step/person gate remain unchanged. Existing security SEC-5 proves API keys cannot satisfy step-up; SEC-11 and workspace command tests cover restore proof and workspace scope.",
+      "reviewedAtRevision": "cb853f36afca66e7c5be3ce0f208c0d8bbd93f74",
+      "reviewedFingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -17382,7 +17389,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettingsPanel.ts:workspace.settings#1",
-      "fingerprint": "c2cd62ac454124d4fdbf5a94d7987b2979917a92edbf0793ccc43914c9f5a59b",
+      "fingerprint": "0bd18c112a49a0fc443e5302fa2dffa1113361c8f85b32041e1eadde4c52c35a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17403,11 +17410,14 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/c86-send-day-db-shape.test.ts"
+        "src/tests/c86-send-day-db-shape.test.ts",
+        "src/tests/workspace-settings-command.test.ts",
+        "src/tests/payment-terms-settings-view.test.tsx",
+        "src/tests/flo15-workspace-steps.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "48bd936cbd6487136323ce7f73a9d69f1c4ac423",
-      "reviewedFingerprint": "4bf2b8c3423a6322c7620cbbbc5350700c3890fa9ae3addca8b57f6185191320",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. OPEN-035 changes only paymentTermDays input shape: the owner/accountant workspace authorization and API-key/workspace boundaries remain intact. The settings command and UI tests prove the screen's 1–365 day-count list is validated, normalized and saved; Flo sandbox tests prove it previews/stages as a list and does not expose unrelated settings. FX2 regression assertions in workspace-settings-command.test.ts also cover refusing currency changes when legacy assets, employee rates, project budgets or document amounts exist. Combined source and assertion associations were statically inspected; runtime execution is pending CI.",
+      "reviewedAtRevision": "7b4ac58b71b65463a0d9a8895d410a15b7915809",
+      "reviewedFingerprint": "0bd18c112a49a0fc443e5302fa2dffa1113361c8f85b32041e1eadde4c52c35a",
       "reviewedPolicy": "command-workspace"
     },
     {
