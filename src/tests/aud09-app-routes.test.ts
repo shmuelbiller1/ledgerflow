@@ -75,4 +75,20 @@ describe('AUD-09 step 3: API keys (routes on the app)', { skip: !url && 'needs L
     assert.equal(await call(platformAdmin, 'DELETE', `/api/v1/keys/revoke/${key}`), 200);
     assert.equal((await db.collection('apiKeys').doc(key).get()).exists, false);
   });
+
+  // K1 (OPEN-3121): the rename answer must not depend on a key the caller may not know about
+  it('PATCH answers a stranger the same as a missing id, and still renames for the owner', async () => {
+    const key = `lf_id_${ws}_rename`;
+    await seedKey(key);
+    const missing = await call(stranger, 'PATCH', '/api/v1/keys/lf_id_nothing_0000', { name: 'Anything' });
+    assert.equal(missing, 404, 'an unknown id is not found');
+    assert.equal(await call(stranger, 'PATCH', `/api/v1/keys/${key}`, { name: 'Anything' }), missing,
+      'a key of this workspace is indistinguishable from a missing one for a stranger');
+    assert.equal((await db.collection('apiKeys').doc(key).get()).exists, true, 'the key is untouched');
+    assert.equal(await call(viewer, 'PATCH', `/api/v1/keys/${key}`, { name: 'Anything' }), 403,
+      'a member who is not an owner is refused by the role check, not by the lookup');
+    assert.equal(await call(owner, 'PATCH', `/api/v1/keys/${key}`, { name: 'Renamed by owner' }), 200);
+    const after = (await db.collection('apiKeys').doc(key).get()) as { exists: boolean; data(): { name?: string } };
+    assert.equal(after.data().name, 'Renamed by owner');
+  });
 });

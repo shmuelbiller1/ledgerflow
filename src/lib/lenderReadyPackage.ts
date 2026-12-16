@@ -109,7 +109,7 @@ function classifyStatementSection(
   if (role === 'expense') return 'expense';
   if (role === 'liability' || role === 'ap') return 'liability';
   if (role === 'equity') return 'equity';
-  if (role === 'asset' || role === 'cash' || role === 'ar' || role === 'inventory' || role === 'fx_rounding') {
+  if (role === 'asset' || role === 'cash' || role === 'ar' || role === 'inventory') {
     return 'asset';
   }
   const rawType = String(acc.type || '').toLowerCase();
@@ -117,6 +117,8 @@ function classifyStatementSection(
   if (rawType === 'expense') return 'expense';
   if (rawType === 'liability') return 'liability';
   if (rawType === 'equity') return 'equity';
+  if (rawType === 'asset') return 'asset';
+  if (role === 'fx_rounding') return 'expense';
   return 'asset';
 }
 

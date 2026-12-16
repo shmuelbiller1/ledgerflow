@@ -132,7 +132,7 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
       if (withClosing) {
         closingVersion = writeClosing(ctx.db, tx, stored, {
           workspaceId: ctx.workspaceId, yearStart, yearEnd: input.closingDate, accounts, entries: transactions,
-          snapshot, uid: ctx.actor, email: ctx.email, at: now,
+          snapshot, uid: ctx.actor, email: ctx.email, at: now, homeCurrency: currency,
         }).version;
       }
     }

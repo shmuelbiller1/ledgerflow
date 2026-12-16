@@ -22,7 +22,7 @@ export default function ChartKindPicker({
           type="button"
           aria-pressed={kind === value}
           onClick={() => onChange(value)}
-          className="min-h-11 min-w-11 px-3 border border-[var(--line)] rounded-lg text-[var(--text)] bg-[var(--panel)] aria-pressed:bg-[var(--ink)] aria-pressed:font-semibold"
+          className="option-state min-h-11 min-w-11 px-3 border border-[var(--line)] rounded-lg text-[var(--text)] bg-[var(--panel)]"
         >
           {value === "bar" ? "Bar" : value === "line" ? "Line" : "Area"}
         </button>

@@ -24,7 +24,7 @@ const pctText = (value: number | null) => (value === null ? '—' : `${value.toF
 export default function GrossMarginByItemGroupReportView() {
   const reportText = useReportText();
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
-  const { loading } = useLedgerCollections('invoices', 'inventory', 'transactions', 'accounts');
+  const { loading } = useLedgerCollections('invoices', 'creditNotes', 'inventory', 'transactions', 'accounts');
   const currentBook = useDataNeedsStore(s => s.loadedWorkspaceId === workspace?.id);
   const guest = useAuthStore(s => s.isGuest && !s.user);
   const { locale } = useReportDates();

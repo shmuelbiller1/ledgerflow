@@ -87,9 +87,15 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
       }
       const balancedLines = balanceTransactionLines(rawLines as never, -bankLine.amountCents);
       const ruleIds = bankLine.suggestion?.ruleIds;
+      // MA12: the trust flags the practice metrics read are stamped at the moment of posting from a
+      // suggestion — what the rules suggested, and whether the person kept it
+      const suggestedAccountId = bankLine.suggestion?.accountId;
+      const accountOverridden = Boolean(suggestedAccountId) && suggestedAccountId !== chosen.accountId;
       const metadata = {
         ...(chosen.contactId ? { contactId: chosen.contactId, ...(chosen.contactKind ? { contactKind: chosen.contactKind } : {}) } : {}),
         ...(ruleIds?.length ? { suggestedByRules: ruleIds } : {}),
+        ...(suggestedAccountId ? { suggestedAccountId } : {}),
+        ...(accountOverridden ? { editedByHuman: true } : {}),
       };
 
       const txData = {
@@ -113,7 +119,14 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
 
       await postReconcile([
         { type: 'createTransaction', id: txId, data: txData },
-        { type: 'updateBankLine', id: bankLine.id, data: { status: 'matched', matchedTransactionId: txId } },
+        {
+          type: 'updateBankLine', id: bankLine.id,
+          // MA12: the line records how its suggestion was taken — accepted as given, or changed by hand
+          data: {
+            status: 'matched', matchedTransactionId: txId,
+            ...(suggestedAccountId ? (accountOverridden ? { humanEdited: true } : { acceptedUnchanged: true }) : {}),
+          },
+        },
       ]);
       toast.success('Entry created and matched.');
     } catch (error) {

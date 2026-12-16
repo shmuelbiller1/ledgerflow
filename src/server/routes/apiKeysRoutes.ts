@@ -2,7 +2,7 @@ import { handleApiError, authenticate } from "../http/serverKit";
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import { requireWorkspaceRole } from "./workspaceRoutes";
 import express from "express";
-import { getDb } from "../db/firestore";
+import { getDb, isWorkspaceMemberData } from "../db/firestore";
 import { openApiDocument } from "../openapi";
 import { executeCommand } from "../utils/commandExecutor";
 import { apiKeyProvisionCommand, apiKeyRenameCommand, apiKeyRevokeCommand, apiKeyRevokePersonalCommand, userAiKeyRemoveCommand, userAiKeySetCommand } from "../commands/apiKeys";
@@ -11,6 +11,35 @@ import { listWebhookDeliveries, listWebhookSubscriptions } from "../events/webho
 import { listIntegrationConnections, type IntegrationProvider } from "../integrations/connectionVault";
 import { resolveInternalIdForExternalEntity, type ExternalLinkEntityType } from "../integrations/externalLinks";
 import { listIntegrationSyncRuns, listSyncExceptions, redactSyncExceptionForClient } from "../integrations/syncQuarantine";
+
+/** The db surface `renameKeyLookup` needs, so a test can pass a fake. */
+type KeyLookupDb = {
+  collection(name: string): { doc(id: string): { get(): Promise<{ exists: boolean; data(): unknown }> } };
+};
+
+/**
+ * K1 (OPEN-3121): whether this caller may learn the key exists at all. The route used to read the key first
+ * and only then let the command runner check membership, so an id that existed in someone else's workspace
+ * answered 403 while an unknown id answered 404 — an existence oracle across workspaces. Outside the key's
+ * workspace (or a workspace that is gone) the answer is the same 404 as a missing id; members proceed to the
+ * command, which keeps the owner-role check and its own 404 for a key that moved between the read and the write.
+ */
+export async function renameKeyLookup(
+  db: KeyLookupDb,
+  user: { uid: string; admin?: boolean; developerWorkspaceId?: string },
+  keyId: string,
+): Promise<{ status: 404 } | { status: 'run'; workspaceId: string }> {
+  const keyDoc = await db.collection('apiKeys').doc(keyId).get();
+  // a key made before keys belonged to a workspace has no owner role to check: it keeps its name — as far as
+  // this route answers, it is not found
+  const workspaceId = keyDoc.exists ? (keyDoc.data() as { workspaceId?: unknown } | null | undefined)?.workspaceId : undefined;
+  if (!workspaceId) return { status: 404 };
+  const wsDoc = await db.collection('workspaces').doc(String(workspaceId)).get();
+  if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data() as Record<string, unknown> | null | undefined, user, String(workspaceId))) {
+    return { status: 404 };
+  }
+  return { status: 'run', workspaceId: String(workspaceId) };
+}
 
 /** Routes moved out of server.ts (F-01), registered in the same place and order. */
 export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext): void {
@@ -77,14 +106,14 @@ export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext)
   // I-22: rename a workspace key in place; the key's workspace is read from the key, the command checks the caller
   app.patch("/api/v1/keys/:keyId", authenticate, async (req: express.Request, res: express.Response) => {
     const keyId = String((req.params as Record<string, string>).keyId || '');
-    const keyDoc = await getDb().collection("apiKeys").doc(keyId).get();
-    const workspaceId = keyDoc.exists ? (keyDoc.data() || {}).workspaceId : undefined;
-    // a key made before keys belonged to a workspace has no owner role to check: it keeps its name
-    if (!workspaceId) return res.status(404).json({ status: "error", message: "API key not found." });
+    const lookup = await renameKeyLookup(getDb(), (req as AuthenticatedRequest).user, keyId);
+    // K1 (OPEN-3121): outside the key's workspace the id is unknown — the same 404 as a missing id, never a
+    // 403 that would confirm the key exists in some workspace
+    if (lookup.status === 404) return res.status(404).json({ status: "error", message: "API key not found." });
     await executeCommand(req, res, {
       definition: apiKeyRenameCommand,
-      workspaceId: String(workspaceId),
-      input: { workspaceId: String(workspaceId), keyId, name: (req.body as { name?: unknown } | undefined)?.name },
+      workspaceId: lookup.workspaceId,
+      input: { workspaceId: lookup.workspaceId, keyId, name: (req.body as { name?: unknown } | undefined)?.name },
       formatResponse: (outcome) => {
         if (outcome.ok) {
           const data = outcome.data as { keyId: string; name: string };

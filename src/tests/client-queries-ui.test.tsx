@@ -50,8 +50,9 @@ describe('Questions about entries', () => {
     await waitFor(() => assert.equal(screen.getAllByRole('article').length, 2));
     assert.ok(screen.getByRole('heading', { level: 1, name: /Questions about entries/ }));
     assert.deepEqual(screen.getAllByRole('article').map(a => a.getAttribute('aria-label')), ['Question about Fuel', 'Question about Amazon']);
-    assert.ok(screen.getByRole('button', { name: 'Waiting (2)', pressed: true }));
-    assert.ok(screen.getByRole('button', { name: 'Closed (1)' }));
+    const waitingFilter = screen.getByRole('button', { name: 'Waiting (2)', pressed: true });
+    assert.match(waitingFilter.className, /option-state/);
+    assert.ok(screen.getByRole('button', { name: 'Closed (1)' }), 'the other filter remains available alongside the selected one');
     const amazon = screen.getByRole('article', { name: 'Question about Amazon' });
     assert.ok(within(amazon).getByText('$340.00'));
     fireEvent.change(within(amazon).getByLabelText('Your answer'), { target: { value: 'Office chairs' } });

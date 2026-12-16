@@ -43,6 +43,25 @@ export async function practiceRows(db: Firestore, uid: string, today: string): P
                and t.id = b.data->>'matchedTransactionId'
                and coalesce(t.data->>'status', 'completed') not in ('draft', 'void', 'cancelled', 'reversed')
                and coalesce(t.data->'metadata'->>'editedByHuman', 'false') <> 'true'
+               -- MA12: untouched also means the entry still sits on the suggested account — the same
+               -- test computeNoTouchRate does: no suggestion, no lines, any line on it, or no line elsewhere
+               and (
+                 nullif(b.data->'suggestion'->>'accountId', '') is null
+                 or coalesce(jsonb_array_length(case when jsonb_typeof(t.data->'lines') = 'array' then t.data->'lines' end), 0) = 0
+                 or exists (
+                   select 1 from jsonb_array_elements(
+                     case when jsonb_typeof(t.data->'lines') = 'array' then t.data->'lines' else '[]'::jsonb end
+                   ) el
+                   where nullif(el->>'accountId', '') = nullif(b.data->'suggestion'->>'accountId', '')
+                 )
+                 or not exists (
+                   select 1 from jsonb_array_elements(
+                     case when jsonb_typeof(t.data->'lines') = 'array' then t.data->'lines' else '[]'::jsonb end
+                   ) el
+                   where nullif(el->>'accountId', '') is not null
+                     and nullif(el->>'accountId', '') is distinct from nullif(b.data->'suggestion'->>'accountId', '')
+                 )
+               )
           )
         group by 1`,
       [ids],

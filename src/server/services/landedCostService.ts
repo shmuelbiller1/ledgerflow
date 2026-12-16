@@ -40,7 +40,7 @@ import { isStandardizing } from '../../lib/standardCostSettings';
 import { calculateDocumentTax } from '../../lib/documentMath';
 import { allocateCents } from '../../lib/Allocation';
 import type { ChartAccount } from '../../types';
-import { movingAverageCents } from './cogsStockService';
+import { movingAverageCents, unitCostMicroCentsOf } from './cogsStockService';
 import { ledgerWrite } from './ledgerDoor';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
@@ -333,10 +333,14 @@ export async function landInTransaction(db: Firestore, t: DbTransaction, input: 
   if (lastMove > date) throw new LandedCostError(400, `The stock of these items changed on ${lastMove}, after ${date}: date the landed cost on or after that day`);
 
   const lines: LandedCostLinePlan[] = [];
+  const afterMicroByItem = new Map<string, number>();
+  const beforeMicroByItem = new Map<string, number>();
   for (const itemId of itemIds) {
     const item = items.get(itemId) || {};
     const onHand = Number(item.quantityAtHand) || 0;
+    const beforeMicro = unitCostMicroCentsOf(item);
     const before = Math.round(Number(item.unitCostCents) || 0);
+    beforeMicroByItem.set(itemId, beforeMicro);
     const mine = recv.map((r, i) => ({ r, cents: allocated[i] })).filter(x => x.r.itemId === itemId);
     const plans = mine.map(({ r, cents }): LandedCostLinePlan => {
       // EG-6 review: the sold share comes from the history (the pool each later sale took its part of), so stock
@@ -345,7 +349,11 @@ export async function landInTransaction(db: Firestore, t: DbTransaction, input: 
       return { key: r.key, billId: r.billId, line: r.line, itemId, quantity: r.quantity, goodsCents: r.goodsCents, ...(r.dimensions ? { dimensions: r.dimensions } : {}), itemName: String(item.name || itemId), allocatedCents: cents, inventoryCents, cogsCents: cents - inventoryCents, unitCostBeforeCents: before, unitCostAfterCents: before };
     });
     const into = plans.reduce((s, p) => s + p.inventoryCents, 0);
-    const after = onHand > 0 ? movingAverageCents(onHand, before, into, onHand) : before;
+    // OPEN-126: average in micro-cents (matching cogsStockService / repostService) so small landed
+    // costs on large quantities never round to zero or wipe out the exact micro-cent average.
+    const afterMicro = onHand > 0 ? movingAverageCents(onHand, beforeMicro, into * 1_000_000, onHand) : beforeMicro;
+    const after = Math.round(afterMicro / 1_000_000);
+    afterMicroByItem.set(itemId, afterMicro);
     for (const p of plans) lines.push({ ...p, unitCostAfterCents: after });
   }
   lines.sort((a, b) => recv.findIndex(r => r.key === a.key) - recv.findIndex(r => r.key === b.key));
@@ -362,7 +370,7 @@ export async function landInTransaction(db: Firestore, t: DbTransaction, input: 
     entryId, date, movedToOpenDay: Boolean(lock), chargeCents: charge.cents, chargeAccountId: charge.account.id, inventoryAccountId: inventoryAcc.id,
     cogsAccountId: cogsAcc?.id || null, lines, entryLines, posted: false, replayed: false, dryRun: Boolean(input.dryRun), planHash: '',
   };
-  result.planHash = hash(JSON.stringify({ entryId, date, entryLines, lines: lines.map(l => [l.key, l.allocatedCents, l.inventoryCents, l.cogsCents, l.unitCostBeforeCents, l.unitCostAfterCents]) })).slice(0, 32);
+  result.planHash = hash(JSON.stringify({ entryId, date, entryLines, lines: lines.map(l => [l.key, l.allocatedCents, l.inventoryCents, l.cogsCents, l.unitCostBeforeCents, l.unitCostAfterCents, afterMicroByItem.get(l.itemId) ?? 0]) })).slice(0, 32);
   if (input.dryRun) return result;
   // EG-6 review: post only what was reviewed
   if (input.expectedPlanHash && input.expectedPlanHash !== result.planHash) throw new LandedCostError(409, 'What would post has changed since it was reviewed (stock, costs or the date moved): review it again', { ...result, dryRun: true });
@@ -377,6 +385,7 @@ export async function landInTransaction(db: Firestore, t: DbTransaction, input: 
       inventoryAccountId: inventoryAcc.id, cogsAccountId: cogsAcc?.id || null, movedToOpenDay: Boolean(lock), requestedDate: input.date || null,
       itemIds, allocation: lines, planHash: result.planHash, seqMark,
       costBefore: Object.fromEntries(itemIds.map(id => [id, Math.round(Number(items.get(id)?.unitCostCents) || 0)])),
+      costMicroBefore: Object.fromEntries(itemIds.map(id => [id, beforeMicroByItem.get(id) ?? unitCostMicroCentsOf(items.get(id))])),
     },
     lines: entryLines.map((l, i) => ({ id: `line-${i + 1}`, ...l })),
   }, { workspaceId, user: { uid: user.uid, admin: user.admin }, wsData: ws as never }, undefined, t);
@@ -396,8 +405,12 @@ export async function landInTransaction(db: Firestore, t: DbTransaction, input: 
     };
   }).filter(m => m.valueCents !== 0));
   for (const itemId of itemIds) {
+    const afterMicro = afterMicroByItem.get(itemId);
+    const beforeMicro = beforeMicroByItem.get(itemId);
     const after = lines.find(l => l.itemId === itemId)?.unitCostAfterCents;
-    if (after !== undefined && after !== Math.round(Number(items.get(itemId)?.unitCostCents) || 0)) t.update(db.collection('inventory').doc(itemId), { unitCostCents: after, unitCostMicroCents: Math.round(after * 1_000_000), updatedAt: FieldValue.serverTimestamp() });
+    if (after !== undefined && afterMicro !== undefined && (afterMicro !== beforeMicro || after !== Math.round(Number(items.get(itemId)?.unitCostCents) || 0))) {
+      t.update(db.collection('inventory').doc(itemId), { unitCostCents: after, unitCostMicroCents: afterMicro, updatedAt: FieldValue.serverTimestamp() });
+    }
   }
   await writeServerAuditLog({
     workspaceId, uid: user.uid, email: user.email, action: 'landed-cost', entityType: 'transaction', entityId: entryId,
@@ -434,6 +447,41 @@ export interface LandedCostUndoInput { workspaceId: string; user: LandedCostInpu
 export async function undoLandedCost(db: Firestore, input: LandedCostUndoInput): Promise<LandedCostUndoResult> {
   await stockMovesReady(db);
   return db.runTransaction(t => undoLandedCostInTransaction(db, t, input));
+}
+
+/**
+ * Live (not undone) landed-cost entries that reference `billId` either as the charge bill
+ * (`metadata.chargeBillId`) or as one of the receipt bills (`metadata.receiptBillIds`).
+ * Used by bill mutation guards so a bill already landed cannot be voided, deleted, or repriced.
+ */
+export async function liveLandedCostsForBill(
+  db: Firestore,
+  workspaceId: string,
+  billId: string,
+  reader?: Pick<DbTransaction, 'get'>,
+): Promise<Array<{ id: string; role: 'charge' | 'receipt' }>> {
+  const getQuery = (q: ReturnType<ReturnType<Firestore['collection']>['where']>) =>
+    reader ? reader.get(q) : q.get();
+  const [landedSnap, undoSnap] = await Promise.all([
+    getQuery(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.type', '==', LANDED_COST_TYPE)),
+    getQuery(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.type', '==', LANDED_COST_UNDO_TYPE)),
+  ]);
+  const undone = new Set<string>();
+  for (const d of undoSnap.docs) {
+    const meta = (d.data()?.metadata || {}) as Record<string, unknown>;
+    if (typeof meta.undoesLandedCost === 'string') undone.add(meta.undoesLandedCost);
+    if (typeof meta.reversesTxId === 'string') undone.add(meta.reversesTxId);
+  }
+  const hits: Array<{ id: string; role: 'charge' | 'receipt' }> = [];
+  for (const d of landedSnap.docs) {
+    if (undone.has(d.id)) continue;
+    const data = d.data() || {};
+    if (data.reversalEventId) continue;
+    const meta = (data.metadata || {}) as Record<string, unknown>;
+    if (meta.chargeBillId === billId) hits.push({ id: d.id, role: 'charge' });
+    else if (Array.isArray(meta.receiptBillIds) && meta.receiptBillIds.includes(billId)) hits.push({ id: d.id, role: 'receipt' });
+  }
+  return hits;
 }
 
 /** The write, inside a transaction the caller owns. */
@@ -496,11 +544,17 @@ export async function undoLandedCostInTransaction(db: Firestore, t: DbTransactio
     }));
     // EG-6 review: nothing has moved since, so the cost goes back exactly to what it was before (not a rounded inverse)
     const costBefore = (meta.costBefore || {}) as Record<string, number>;
+    const costMicroBefore = (meta.costMicroBefore || {}) as Record<string, number>;
     for (const itemId of itemIds) {
       const item = items.get(itemId) || {};
-      const was = Number.isSafeInteger(costBefore[itemId]) ? costBefore[itemId]
-        : movingAverageCents(Number(item.quantityAtHand) || 0, Math.round(Number(item.unitCostCents) || 0), -(back.get(itemId) || 0), Number(item.quantityAtHand) || 1);
-      if (was !== Math.round(Number(item.unitCostCents) || 0)) t.update(db.collection('inventory').doc(itemId), { unitCostCents: was, unitCostMicroCents: Math.round(was * 1_000_000), updatedAt: FieldValue.serverTimestamp() });
+      const currentMicro = unitCostMicroCentsOf(item);
+      const wasMicro = Number.isSafeInteger(costMicroBefore[itemId]) ? costMicroBefore[itemId]
+        : Number.isSafeInteger(costBefore[itemId]) ? costBefore[itemId] * 1_000_000
+          : movingAverageCents(Number(item.quantityAtHand) || 0, currentMicro, -(back.get(itemId) || 0) * 1_000_000, Number(item.quantityAtHand) || 1);
+      const was = Math.round(wasMicro / 1_000_000);
+      if (wasMicro !== currentMicro || was !== Math.round(Number(item.unitCostCents) || 0)) {
+        t.update(db.collection('inventory').doc(itemId), { unitCostCents: was, unitCostMicroCents: wasMicro, updatedAt: FieldValue.serverTimestamp() });
+      }
     }
     await writeServerAuditLog({
       workspaceId, uid: user.uid, email: user.email, action: 'landed-cost-undo', entityType: 'transaction', entityId: entryId,

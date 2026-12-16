@@ -50,7 +50,7 @@ describe('L-123 step 4l: sales trends (no database)', () => {
     const own = input(ws, true);
     useLedgerStore.setState({ customers: own.customers, vendors: [], bills: [], invoices: own.invoices, inventory: own.items,
       transactions: own.transactions, accounts: own.accounts, truncatedCollections: { invoices: true } } as never);
-    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills', 'inventory', 'transactions', 'accounts');
+    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'creditNotes', 'bills', 'inventory', 'transactions', 'accounts');
     const asked: string[] = [];
     globalThis.fetch = (async (u: RequestInfo | URL) => {
       asked.push(String(u));
@@ -72,7 +72,7 @@ describe('L-123 step 4l: sales trends (no database)', () => {
     const own = input(ws, true);
     useLedgerStore.setState({ customers: own.customers, vendors: [], bills: [], invoices: own.invoices, inventory: own.items,
       transactions: own.transactions, accounts: own.accounts } as never);
-    markComponentCollectionsLoaded('customers', 'invoices', 'inventory', 'transactions', 'accounts');
+    markComponentCollectionsLoaded('customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts');
     // vendors and bills never loaded (a failed first read leaves them unloaded); invoices loaded, then failed on a later read
     useDataNeedsStore.setState(s => ({ loaded: { ...s.loaded, vendors: false, bills: false }, failed: { vendors: 'offline', bills: 'offline', invoices: 'offline' } }));
     let asked = 0;

@@ -331,8 +331,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                         aria-pressed={reconciledIds.includes(t.id)}
                         onClick={() => handleToggle(t.id)}
                         className={cn(
-                          "w-full text-start p-6 flex items-center justify-between hover:bg-[var(--ink)]/40 transition-all cursor-pointer group",
-                          reconciledIds.includes(t.id) && "bg-indigo-600/[0.03]"
+                          "option-state w-full min-h-11 text-start p-6 flex items-center justify-between hover:bg-[var(--ink)]/40 transition-all cursor-pointer group"
                         )}
                       >
                         <div className="flex items-center gap-6">

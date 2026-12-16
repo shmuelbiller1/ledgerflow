@@ -21,7 +21,7 @@ export default function SalesSubTabs({ active, estimatesModuleOn, labels, onSele
       onClick={() => onSelect(id)}
       aria-pressed={active === id}
       className={cn(
-        'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+        'option-state min-h-11 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
         active === id
           ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
           : 'text-[var(--muted)] hover:text-[var(--text)]',
