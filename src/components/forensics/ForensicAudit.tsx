@@ -89,7 +89,7 @@ const ForensicAudit = React.memo(() => {
   // 2. Z-SCORE ANOMALY DETECTION
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const [scanResult, setScanResult] = useState<Scan | null>(null);
   const canScan = !isGuest && transactions.length >= 5 && Boolean(currentWorkspaceId);
   const scan = canScan && scanResult?.scope === currentWorkspaceId ? scanResult : null;

@@ -183,7 +183,7 @@ function useTransactionGridModel() {
       for (const l of t.lines || []) sum += lineAmount(l, t, baseCurrency);
     }
     return sum;
-  }, [transactionsWithBalance]);
+  }, [transactionsWithBalance, baseCurrency]);
 
   const selectedMetricsResult = useMemo(() => {
     if (selectedIds.size === 0) return { sum: 0, mean: 0 };

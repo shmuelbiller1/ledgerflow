@@ -15,7 +15,7 @@ const parseSummary = (body: Record<string, unknown>): MonthlyAverageSummary | nu
  * (GET /api/v1/balances/monthly-averages) when the loaded lists may be short; transfers are left out, as on screen.
  */
 export function useServerMonthlyAverages(year: number): { summary: MonthlyAverageSummary } & RangeReportRead {
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const compute = useCallback((accounts: ChartAccount[], transactions: Transaction[]) => computeMonthlyAverages(accounts, transactions, year, homeCurrency), [year, homeCurrency]);
   const { report, ...read } = useServerAccountReport('monthly-averages', `${year}-01-01`, `${year}-12-31`, compute, parseSummary);
   return { summary: report, ...read };

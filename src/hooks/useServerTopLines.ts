@@ -16,7 +16,7 @@ const parseTopLines = (body: Record<string, unknown>): TopLines | null => (Array
  * comes from the server (GET /api/v1/balances/top-lines, through useServerRangeReport). `source` says which.
  */
 export function useServerTopLines(from: string | undefined, to: string | undefined, limit: number): TopLines & RangeReportRead {
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const compute = useCallback((accounts: ChartAccount[], transactions: Transaction[]) =>
     computeTopExpensesAndIncome(accounts, transactions, limit, from, to, homeCurrency), [limit, from, to, homeCurrency]);
   const { report, ...read } = useServerAccountReport('top-lines', from, to, compute, parseTopLines, { limit: String(limit) });

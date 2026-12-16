@@ -33,7 +33,9 @@ export default function InboxView() {
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const ledgerBaseCurrency = useLedgerStore(s => s.baseCurrency);
+  const homeCurrency = workspaceCurrency || ledgerBaseCurrency;
   const { runCommand } = useEntityOperations();
   // BG-05: who has each entry, and "Give to…" (a task about it)
   const hand = useHandOvers();

@@ -96,7 +96,7 @@ interface DrillDownModalProps {
 }
 
 export default function DrillDownModal({ isOpen, onClose, accountName, transactions, formatCurrency, from, explain }: DrillDownModalProps) {
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const [displayLimit, setDisplayLimit] = React.useState(50);
   // the server could not explain it (offline, a guest workspace): the list this screen loaded, said to be partial
   const [explainFailed, setExplainFailed] = React.useState(false);

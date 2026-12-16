@@ -116,7 +116,7 @@ const Ledger = React.memo(() => {
       };
     }),
     createdAt: tx.createdAt || new Date().toISOString()
-  })), [transactions]);
+  })), [transactions, bookCurrency]);
   useLedgerStore(s => s.reconciliations);
   useLedgerStore(s => s.bankLines || []);
   useLedgerStore(s => s.partners);

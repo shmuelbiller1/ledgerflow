@@ -15,7 +15,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
   const transactions = useLedgerStore(state => state.transactions || []);
   const rawAccounts = useLedgerStore(state => state.accounts || []);
   const computedAccounts = useLedgerStore(state => state.computedAccounts || []);
-  const homeCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
   const accounts = computedAccounts.length > 0 ? computedAccounts : rawAccounts;
 
   // Compute live ledger base figures

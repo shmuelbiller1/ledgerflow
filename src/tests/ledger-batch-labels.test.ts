@@ -28,6 +28,8 @@ test('OPEN-149: settled source-document entries allow a dimensions-only bulk lab
   const live = db as unknown as Firestore;
   assert.deepEqual(await batchWrites(live, { workspaceId, uid: owner.uid }, [{ id, data: { lines } }]), { updated: 1 });
   assert.deepEqual(db.read(`transactions/${id}`)?.lines, lines, 'the changed labels are persisted on the same entry');
+  await assert.rejects(batchWrites(live, { workspaceId, uid: owner.uid }, [{ id, data: { lines } }]), /source document|locked|cleared|reconciled/i,
+    'replaying identical lines is not a dimensions change and stays refused');
 
   const financial = [{ accountId: 'expense', amountCents: 501 }, { accountId: 'cash', amountCents: -501 }];
   await assert.rejects(batchWrites(live, { workspaceId, uid: owner.uid }, [{ id, data: { lines: financial } }]), /source document|locked|cleared|reconciled/i);

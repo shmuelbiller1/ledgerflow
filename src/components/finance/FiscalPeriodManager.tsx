@@ -1,6 +1,6 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { runCommand } from '../../lib/runCommand';
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { 
@@ -40,7 +40,7 @@ function FiscalPeriodManager() {
   const [selectedPeriod, setSelectedPeriod] = useState<string | null>(null);
 
   // Derive periods for the last 12 months + current
-  const periods = useMemo(() => {
+  const periods = (() => {
     const list = [];
     let curr = startOfMonth(new Date());
     for (let i = 0; i < 18; i++) {
@@ -57,7 +57,7 @@ function FiscalPeriodManager() {
       curr = subMonths(curr, 1);
     }
     return list;
-  }, [workspace]);
+  })();
 
   // Closing goes through the server (role check, drafts check, audit log): periodCloseService.ts
   const closeMonth = async (month: string) => {

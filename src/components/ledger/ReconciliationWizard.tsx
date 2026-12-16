@@ -115,7 +115,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
         relevantAmountCents: matchLine ? lineAmount(matchLine, t, reconCurrency) : 0
       };
     });
-  }, [selectedAccount, account, statementDate, transactions]);
+  }, [selectedAccount, account, statementDate, transactions, reconCurrency]);
 
   const filteredTransactions = useMemo(() => {
     if (!searchTerm.trim()) return eligibleTransactions;

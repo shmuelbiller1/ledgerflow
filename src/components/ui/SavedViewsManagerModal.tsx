@@ -68,7 +68,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
   const [baselineJson, setBaselineJson] = useState('');
 
   // MU-01: the bounds are compared with an entry's size in the books' currency, so they are typed in its minor units
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const [formData, setFormData] = useState<{
     name: string;
     description: string;

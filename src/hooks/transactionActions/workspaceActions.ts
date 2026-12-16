@@ -75,7 +75,7 @@ export function createWorkspaceActions(ctx: ActionContext) {
       const data = response.data;
       clearYearCloseOperationId(fingerprint, operationId);
       if (lockPeriod) useLedgerStore.getState().setLockDate(closingDate);
-      const closeCurrency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
+      const closeCurrency = useAuthStore.getState().getCurrentWorkspace()?.currency;
       const net = formatCurrency(Math.abs(data.year.netIncome), closeCurrency);
       toast.success(`Year ${data.yearStart} closed with a net ${data.year.netIncome >= 0 ? 'profit' : 'loss'} of ${net}${lockPeriod ? ' and is now locked' : ''}.`, { id: loader });
       return data;
@@ -95,7 +95,7 @@ export function createWorkspaceActions(ctx: ActionContext) {
     const rows: string[][] = [];
     transactions.forEach(t => {
       t.lines.forEach(l => {
-        const amt = lineAmount(l, t, useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD');
+        const amt = lineAmount(l, t, useAuthStore.getState().getCurrentWorkspace()?.currency);
         const debit = amt > 0 ? money(amt) : '0.00';
         const credit = amt < 0 ? money(Math.abs(amt)) : '0.00';
         rows.push([t.date, t.id, t.description, l.accountId, l.accountName || '', debit, credit, t.status, t.project || '', lineLabel(l, 'department') || '']);

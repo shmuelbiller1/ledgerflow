@@ -48,7 +48,7 @@ const isProjectTx = (t: Transaction, p: Project) => {
 function useProjectsModel() {
   const formId = useId();
   const user = useAuthStore(workspaceActor);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const projects = useLedgerStore(s => s.projects);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);

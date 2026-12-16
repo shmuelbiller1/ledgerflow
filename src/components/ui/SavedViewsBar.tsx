@@ -45,7 +45,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
   const accounts = useLedgerStore(s => s.accounts);
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   useLedgerCollections('bills', 'invoices');
 
   const [isManagerOpen, setIsManagerOpen] = useState(false);

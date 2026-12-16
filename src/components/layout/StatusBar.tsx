@@ -12,7 +12,7 @@ export default function StatusBar() {
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspaces = useAuthStore(s => s.workspaces);
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
-  const homeCurrency = currentWorkspace?.currency || 'USD';
+  const homeCurrency = currentWorkspace?.currency || '—';
 
   const isBalanced = useMemo(() => {
     let imbalance = 0;
@@ -45,7 +45,7 @@ export default function StatusBar() {
       </div>
 
       <div className="flex items-center gap-4 text-[var(--faint)]">
-        <span>Base Currency: {currentWorkspace?.currency || 'USD'}</span>
+        <span>Base Currency: {currentWorkspace?.currency || '—'}</span>
         <span className="text-[var(--brass)]">·</span>
         {isBalanced ? (
           <span className="text-emerald-700 dark:text-emerald-300 font-medium">Double-Entry Balanced</span>

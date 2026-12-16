@@ -42,13 +42,18 @@ function stableValue(value: unknown): unknown {
 
 function linesDifferOnlyByDimensions(before: unknown, after: unknown): boolean {
   if (!Array.isArray(before) || !Array.isArray(after) || before.length !== after.length) return false;
-  return before.every((raw, i) => {
+  let dimensionsChanged = false;
+  const onlyDimensionsChanged = before.every((raw, i) => {
     if (!raw || typeof raw !== 'object' || !after[i] || typeof after[i] !== 'object') return false;
     const left = { ...(raw as Record<string, unknown>) };
     const right = { ...(after[i] as Record<string, unknown>) };
+    if (JSON.stringify(stableValue(left.dimensions)) !== JSON.stringify(stableValue(right.dimensions))) dimensionsChanged = true;
     delete left.dimensions; delete right.dimensions;
     return JSON.stringify(stableValue(left)) === JSON.stringify(stableValue(right));
   });
+  // A byte-for-byte replay of the same lines is not a labelling action: source-linked entries
+  // must still refuse line rewrites, even when no amount would change.
+  return onlyDimensionsChanged && dimensionsChanged;
 }
 
 /** The most entries one batch may change. */

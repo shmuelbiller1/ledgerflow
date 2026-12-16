@@ -23,7 +23,7 @@ export interface ChartsData {
  * loaded entries with the server's balances folded in (src/lib/serverBalances.ts balanceEntries); the monthly figures
  * and the expense mix always read `transactions`.
  */
-export function computeChartsData(transactions: Transaction[], accounts: ChartAccount[], monthCount: 6 | 12, balanceTransactions?: Transaction[], homeCurrency = 'USD'): ChartsData {
+export function computeChartsData(transactions: Transaction[], accounts: ChartAccount[], monthCount: 6 | 12, balanceTransactions?: Transaction[], homeCurrency?: string): ChartsData {
   const byId = new Map(accounts.map(a => [a.id, a]));
   const months = new Map<string, ChartsMonth>();
   const balance = new Map<string, number>();

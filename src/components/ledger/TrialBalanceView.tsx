@@ -242,7 +242,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
     const isBalanced = totalDebits === totalCredits;
 
     return { lines, totalDebits, totalCredits, isBalanced };
-  }, [accounts, balanceTx, journalEntries, asOfDate, sortField, sortDir]);
+  }, [accounts, balanceTx, journalEntries, asOfDate, sortField, sortDir, baseCurrency]);
 
   const trialBalance = useMemo(() => {
     if (isServerAuthoritative && serverData) {

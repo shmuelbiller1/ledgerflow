@@ -243,7 +243,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
       isBalanced: totalAssets === totalClaims,
       orphanedLines
     };
-  }, [transactions, accounts, serverOpening]);
+  }, [transactions, accounts, serverOpening, baseCurrency]);
 
   const localCalculation = useMemo(() => {
     const current = getPeriodBalances(asOfDate);

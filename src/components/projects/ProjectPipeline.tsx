@@ -30,7 +30,7 @@ const STAGES: { id: PipelineStage; label: string; icon: React.ElementType; color
 
 export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPipelineProps) {
   const transactions = useLedgerStore(state => state.transactions || []);
-  const homeCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
   const dimensionNodes = useLedgerStore(state => state.dimensionNodes);
   
   const [draggedProjectId, setDraggedProjectId] = useState<string | null>(null);

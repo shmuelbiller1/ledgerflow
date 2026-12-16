@@ -72,7 +72,7 @@ export function computeExpenseByCategory(
   transactions: Transaction[],
   startDate?: string,
   endDate?: string,
-  homeCurrency = 'USD'
+  homeCurrency?: string
 ): CategoryExpenseBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by text from entries (a line's category): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
@@ -118,7 +118,7 @@ export function computeIncomeBySource(
   transactions: Transaction[],
   startDate?: string,
   endDate?: string,
-  homeCurrency = 'USD'
+  homeCurrency?: string
 ): IncomeBySourceBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by text from entries (payee, line description): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
@@ -165,7 +165,7 @@ export function computeTopExpensesAndIncome(
   limit = 20,
   startDate?: string,
   endDate?: string,
-  homeCurrency = 'USD'
+  homeCurrency?: string
 ): { topExpenses: TopLineItem[]; topIncome: TopLineItem[] } {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   const expenses: TopLineItem[] = [];
@@ -218,7 +218,7 @@ export function computeMonthlyAverages(
   accounts: ChartAccount[],
   transactions: Transaction[],
   year: number,
-  homeCurrency = 'USD'
+  homeCurrency?: string
 ): MonthlyAverageSummary {
   const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const accountMap = new Map(accounts.map(a => [a.id, a]));
@@ -291,7 +291,7 @@ export function computeTagReport(
   transactions: Transaction[],
   startDate?: string,
   endDate?: string,
-  homeCurrency = 'USD'
+  homeCurrency?: string
 ): TagBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by tags typed on entries and lines: no prototype, so "__proto__" is an ordinary tag (as for #496)

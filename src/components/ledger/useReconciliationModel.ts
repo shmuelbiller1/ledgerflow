@@ -18,7 +18,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 
 export function useReconciliationModel() {
   const user = useAuthStore(s => s.user);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   useAuthStore(s => s.currentWorkspaceId);
   const transactions = useLedgerStore(s => s.transactions);
   const bankLines = useLedgerStore(s => s.bankLines || []);

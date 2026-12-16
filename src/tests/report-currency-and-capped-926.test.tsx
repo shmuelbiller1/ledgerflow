@@ -26,6 +26,9 @@ import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
+import type { Invoice } from '../model/documents';
+import type { InventoryItem } from '../model/operations';
+import type { Transaction } from '../types';
 
 type Row = { id: string; name: string; balanceCents: number };
 
@@ -149,8 +152,8 @@ describe('a report with no data says which kind of nothing it is', () => {
     setComponentWorkspace('owner');
     markComponentCollectionsLoaded('inventory', 'invoices', 'bills');
     useLedgerStore.setState({
-      inventory: [{ id: 'widget', name: 'Widget' } as any],
-      invoices: [{ id: 'inv-1', number: 'INV-1', date: '2026-01-02', status: 'sent', currency: 'USD', items: [{ itemId: 'widget', quantity: 2, rateCents: 500, amountCents: 1000, description: 'Widget' }] } as any],
+      inventory: [{ id: 'widget', name: 'Widget' } as unknown as InventoryItem],
+      invoices: [{ id: 'inv-1', number: 'INV-1', date: '2026-01-02', status: 'sent', currency: 'USD', items: [{ itemId: 'widget', quantity: 2, rateCents: 500, amountCents: 1000, description: 'Widget' }] } as unknown as Invoice],
       bills: [], truncatedCollections: { invoices: true },
     });
     const { container } = render(<ItemRegisterReportView />);
@@ -174,7 +177,7 @@ describe('a report with no data says which kind of nothing it is', () => {
   test('capped report previews and rows stay hidden until the current workspace collections load', async () => {
     setComponentWorkspace('owner');
     useDataNeedsStore.setState({ loadedWorkspaceId: 'component-workspace', loaded: {}, failed: {} });
-    useLedgerStore.setState({ transactions: [{ id: 'stale', date: '2026-01-01', lines: [] }] as any, accounts: [], truncatedCollections: { transactions: true } });
+    useLedgerStore.setState({ transactions: [{ id: 'stale', date: '2026-01-01', lines: [] }] as unknown as Transaction[], accounts: [], truncatedCollections: { transactions: true } });
     const compare = render(<CompareReportView />);
     await act(async () => {});
     assert.match(compare.container.textContent || '', /Loading/i);
@@ -183,8 +186,8 @@ describe('a report with no data says which kind of nothing it is', () => {
     compare.unmount();
 
     useLedgerStore.setState({
-      inventory: [{ id: 'widget', name: 'Widget' } as any],
-      invoices: [{ id: 'inv-stale', number: 'STALE-1', date: '2026-01-02', status: 'sent', currency: 'USD', items: [{ itemId: 'widget', quantity: 1, rateCents: 100, amountCents: 100, description: 'Widget' }] } as any],
+      inventory: [{ id: 'widget', name: 'Widget' } as unknown as InventoryItem],
+      invoices: [{ id: 'inv-stale', number: 'STALE-1', date: '2026-01-02', status: 'sent', currency: 'USD', items: [{ itemId: 'widget', quantity: 1, rateCents: 100, amountCents: 100, description: 'Widget' }] } as unknown as Invoice],
       bills: [], truncatedCollections: { invoices: true },
     });
     const register = render(<ItemRegisterReportView />);

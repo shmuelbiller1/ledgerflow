@@ -320,7 +320,7 @@ export function computeSavedViewMetrics(
   accounts: ChartAccount[] = [],
   _invoices: unknown[] = [],
   _bills: unknown[] = [],
-  homeCurrency = 'USD'
+  homeCurrency?: string
 ): ViewMetrics {
   const filter = view.filter || {};
   const searchLower = (filter.searchTerm || '').toLowerCase();
