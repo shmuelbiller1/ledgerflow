@@ -213,6 +213,31 @@ describe('F-8: retry on the forms', () => {
     assert.equal(new Set(createdAts).size, 1, `the retry reuses the original createdAt: ${JSON.stringify(createdAts)}`);
   });
 
+  test('#194: a failed follow-up customer balance refresh is visible after the invoice save succeeds', async () => {
+    markComponentCollectionsLoaded('creditNotes', 'customers', 'invoices', 'payments');
+    const server = stubServer(serverScenarios.ok(), {
+      isSave: call => call.url.includes('/commands/invoice.create'),
+      respond: call => call.url.includes('/commands/customer.balance')
+        ? { status: 500, body: { status: 'error', message: 'Database unavailable' } }
+        : undefined,
+    });
+    seedSales();
+    render(<Sales />);
+    fireEvent.click(await screen.findByText('Add Invoice'));
+    type('Customer', 'Acme Ltd');
+    type('Item / Description', DRAFT);
+    type(/^Rate/, '150');
+
+    await act(async () => { fireEvent.click(screen.getByText('Save & Close')); });
+    await settle(20);
+
+    assert.ok(server.calls.some(call => call.url.includes('/commands/invoice.create')), 'the invoice save was sent');
+    assert.ok(server.calls.some(call => call.url.includes('/commands/customer.balance')), 'the derived balance refresh was attempted');
+    assert.equal(screen.queryByText('Save & Close'), null, 'the committed invoice remains a successful save');
+    assert.ok(toasts.of('warning').some(message => /document was saved.*customer balance could not be refreshed/i.test(message)),
+      `the stale balance is disclosed without misreporting the save: ${JSON.stringify(toasts.calls)}`);
+  });
+
   test('a bill save that never reaches the server keeps the form and retries', async () => {
     markComponentCollectionsLoaded('bills', 'vendors', 'recurring');
     const server = stubServer(serverScenarios.network());

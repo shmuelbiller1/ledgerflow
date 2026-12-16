@@ -23,6 +23,8 @@ interface PortalInvoice {
   payPath: string;
 }
 
+type PublicPortalEstimate = Estimate & { signToken?: string };
+
 interface PortalData {
   business: string;
   customer: string;
@@ -30,7 +32,7 @@ interface PortalData {
   currency: string;
   owedCents: number;
   invoices: PortalInvoice[];
-  estimates?: Estimate[];
+  estimates?: PublicPortalEstimate[];
   quotes?: Array<CustomerQuoteItem & { signToken?: string }>;
   /** EU-I2: the business left "Sent with …" on (the default) */
   poweredBy?: boolean;

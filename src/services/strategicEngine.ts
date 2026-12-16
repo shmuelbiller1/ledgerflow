@@ -27,6 +27,9 @@ export class StrategicEngine {
       return [];
     }
     const insights: Insight[] = [];
+    // Some callers intentionally provide KPI-only snapshots. Treat a missing series as no historical
+    // window rather than crashing the console or inventing data for series-based analysis.
+    const timeSeries = Array.isArray(data.metrics.timeSeries) ? data.metrics.timeSeries : [];
     const accountMap = new Map(accounts.map(a => [a.id, a]));
     
     // 1. Burn Rate Analysis (Deterministic)
@@ -238,7 +241,7 @@ export class StrategicEngine {
     }
 
     // 9. Monte Carlo Simulation for Runway Confidence
-    const simulation = this.runMonteCarlo(data.metrics, transactions);
+    const simulation = this.runMonteCarlo({ ...data.metrics, timeSeries }, transactions);
     if (simulation) {
       data.metrics.kpis.monteCarloRunway = simulation;
       if (simulation.failureProbability > 0.05) {
@@ -298,7 +301,7 @@ export class StrategicEngine {
     }
 
     // 13. Revenue Acceleration Analysis
-    const revs = data.metrics.timeSeries.map((d) => d.inflow);
+    const revs = timeSeries.map((d) => d.inflow);
     if (revs.length > 30) {
        const firstHalf = revs.slice(0, Math.floor(revs.length / 2)).reduce((a: number, b: number) => a + b, 0);
        const secondHalf = revs.slice(Math.floor(revs.length / 2)).reduce((a: number, b: number) => a + b, 0);

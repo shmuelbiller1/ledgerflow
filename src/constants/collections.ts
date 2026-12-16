@@ -83,6 +83,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'integrationInboxEvents', // INT-1 inbound provider webhook deduplication & claim rows: server-only
   'extensionRecords', // EXT-1 capability-scoped vertical extension state: server-only
   'vendorPortalLinks', // G-17 vendor bill-upload links (token hash only): server-only
+  'estimateSignLinks', // PR-020 estimate signing tokens: server-only, absent from member-readable estimates
   'vendorUploads', // G-17 vendor bill-upload inbox: server-only, never posted on its own
   'quotaMeters', // QT1 monthly API-quota counters: server-written, goes with the workspace it meters
 ] as const;

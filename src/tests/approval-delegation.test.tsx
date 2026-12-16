@@ -44,6 +44,22 @@ describe('The rules', () => {
     assert.throws(() => serverApproval(waiting, decision, ws, 'book', '2026-10-15T09:00:00.000Z'), ApprovalRefused);
   });
 
+  test('a delegation stops immediately when its accountant is demoted or removed', () => {
+    const handed = { ...ws, approvalDelegates: [{ from: 'acc', to: 'book', until: '2026-10-20' }] };
+    const decision = { approval: { state: 'approved', thresholdCents: 100000 } };
+    assert.ok(approvesInPlace(handed, 'book', '2026-10-15'));
+
+    const demoted = { ...handed, roles: { ...ws.roles, acc: 'viewer' } };
+    assert.equal(approvesInPlace(demoted, 'book', '2026-10-15'), undefined);
+    assert.throws(() => serverApproval(waiting, decision, demoted, 'book', '2026-10-15T09:00:00.000Z'), ApprovalRefused);
+
+    const roles: Record<string, string> = { ...ws.roles };
+    delete roles.acc;
+    const removed = { ...handed, members: ws.members.filter(member => member !== 'acc'), roles };
+    assert.equal(approvesInPlace(removed, 'book', '2026-10-15'), undefined);
+    assert.throws(() => serverApproval(waiting, decision, removed, 'book', '2026-10-15T09:00:00.000Z'), ApprovalRefused);
+  });
+
   // AI #2's note (2 Dec): the invoice guard and the invoice email read the UTC date, while the delegation's last
   // day is in the workspace's own time zone (as bills already did). Around midnight that was a day off.
   test("on the server: the last day is the workspace's own day, not the UTC date", () => {

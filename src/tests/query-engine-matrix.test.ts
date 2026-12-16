@@ -3,7 +3,9 @@ import type { QueryEngineOptions } from '../lib/TransactionQueryEngine';
 type NormalizedTransaction = QueryEngineOptions['normalized'][number];
 import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
-import { TransactionQueryEngine } from '../lib/TransactionQueryEngine.js';
+import { TransactionQueryEngine, amountFilterValueFromMinorUnits } from '../lib/TransactionQueryEngine.js';
+import { minorToMajor } from '../lib/currencyMinorUnits.js';
+import { parseAmountToCents } from '../lib/moneyFormat.js';
 import { normalizeTaxRate, SALES_TAX_LIABILITY_ALGO } from '../lib/algorithms/sales-tax-liability.js';
 import { assetAmortizer } from '../lib/algorithms/asset-amortizer.js';
 import { BankLineUpdateSchema } from '../schemas.js';
@@ -485,5 +487,46 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
     });
     assert.equal(resultsMatch.length, 1);
     assert.equal(resultsMatch[0].id, 'tx-1');
+  });
+
+  test('register Min/Max inputs use the query scale for JPY, KWD and USD', () => {
+    const fixtures = [
+      { currency: 'JPY', min: '5000', max: '250000' },
+      { currency: 'KWD', min: '5.000', max: '250.000' },
+      { currency: 'USD', min: '50.00', max: '2500.00' },
+    ];
+
+    for (const { currency, min, max } of fixtures) {
+      const minMinor = parseAmountToCents(min, { currency });
+      const maxMinor = parseAmountToCents(max, { currency });
+      const minFilter = amountFilterValueFromMinorUnits(minMinor);
+      const maxFilter = amountFilterValueFromMinorUnits(maxMinor);
+
+      // The grid stores normalized filter values, then converts back for the currency-aware input display.
+      assert.equal(minorToMajor(minFilter * 100, currency), Number(min));
+      assert.equal(minorToMajor(maxFilter * 100, currency), Number(max));
+
+      const amounts = [minMinor - 1, minMinor, maxMinor, maxMinor + 1];
+      const normalized = amounts.map((minorUnits, index) => ({
+        id: `${currency}-${index}`,
+        date: '2026-01-01',
+        description: `amount ${index}`,
+        totalAmountCents: minorUnits,
+        status: 'completed',
+        lines: [],
+        _normalized: { absAmount: minorUnits / 100, sanitizedDescription: `amount ${index}` },
+      } as unknown as NormalizedTransaction));
+      const matches = TransactionQueryEngine.query({
+        normalized,
+        filterCriteria: { minAmount: minFilter, maxAmount: maxFilter } as FilterCriteria,
+        searchTerm: '',
+        accounts: [],
+        activeView: null,
+        dimensionNodes: [],
+        reverseDimensionIndex: new Map(),
+        thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
+      });
+      assert.deepEqual(matches.map(tx => tx.id), [`${currency}-1`, `${currency}-2`], `${currency} bounds select both inclusive endpoints`);
+    }
   });
 });

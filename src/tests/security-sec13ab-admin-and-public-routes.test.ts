@@ -34,8 +34,8 @@ import {
 } from '../server/integrations/inboundWebhookGateway';
 import { upsertIntegrationConnection } from '../server/integrations/connectionVault';
 import { createPortalLink, portalView, revokePortalLink } from '../server/services/customerPortalService';
-import { createSignLink, signEstimate, signView } from '../server/services/estimateSignService';
-import type { Firestore } from '../server/db/firestore';
+import { createSignLink, estimateSignLinkId, hashSigningToken, signEstimate, signView } from '../server/services/estimateSignService';
+import type { Firestore, Transaction } from '../server/db/firestore';
 import type { ServerContext } from '../server/http/serverKit';
 import { MockTransactionalDb } from './helpers/mockTransactionalDb';
 import {
@@ -351,6 +351,30 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
     await revokePortalLink(db, { workspaceId: 'ws_a', uid: 'u_owner_a', customerId: 'cust_a' });
     assert.equal(await portalView(db, portalTok, '2026-12-04'), null, 'revoked portal token stops working immediately');
 
+    mockDb.data.set('estimates/est_a_tx_open', {
+      id: 'est_a_tx_open', workspaceId: 'ws_a', number: 'EST-A-TX', status: 'sent',
+      date: '2026-11-15', expiryDate: '2026-12-31', customerName: 'Alpha Client', currency: 'USD',
+      amountCents: 10000, taxAmountCents: 0, lines: [],
+    });
+    const auditCountBeforeRollback = [...mockDb.data.keys()].filter(key => key.startsWith('auditLogs/')).length;
+    await assert.rejects(
+      () => mockDb.runTransaction(async tx => {
+        await createSignLink(db, { workspaceId: 'ws_a', estimateId: 'est_a_tx_open', uid: 'u_owner_a' }, '2026-12-04', tx as unknown as Transaction);
+        throw new Error('rollback command transaction');
+      }),
+      /rollback command transaction/,
+    );
+    assert.equal(
+      mockDb.getDocData('estimateSignLinks', estimateSignLinkId('ws_a', 'est_a_tx_open')),
+      undefined,
+      'the signing link does not commit when the surrounding command transaction rolls back',
+    );
+    assert.equal(
+      [...mockDb.data.keys()].filter(key => key.startsWith('auditLogs/')).length,
+      auditCountBeforeRollback,
+      'the creation audit row rolls back with the link',
+    );
+
     mockDb.data.set('estimates/est_a_open', {
       id: 'est_a_open', workspaceId: 'ws_a', number: 'EST-A-1', status: 'sent',
       date: '2026-11-15', expiryDate: '2026-12-31', customerName: 'Alpha Client', currency: 'USD',
@@ -359,7 +383,17 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
     mockDb.data.set('estimates/est_a_expired', {
       id: 'est_a_expired', workspaceId: 'ws_a', number: 'EST-A-EXP', status: 'sent',
       date: '2026-01-01', expiryDate: '2026-02-01', customerName: 'Alpha Client', currency: 'USD',
-      amountCents: 15000, taxAmountCents: 0, lines: [], signToken: `es_${'a'.repeat(48)}`, signTokenBy: 'u_owner_a',
+      amountCents: 15000, taxAmountCents: 0, lines: [],
+    });
+    const expiredToken = `es_${'a'.repeat(48)}`;
+    mockDb.data.set('estimateSignLinks/legacy-expired-link', {
+      workspaceId: 'ws_a', estimateId: 'est_a_expired', token: expiredToken,
+      tokenHash: hashSigningToken(expiredToken), createdBy: 'u_owner_a', createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    mockDb.data.set('estimates/est_a_role_change', {
+      id: 'est_a_role_change', workspaceId: 'ws_a', number: 'EST-A-ROLE', status: 'sent',
+      date: '2026-11-15', expiryDate: '2026-12-31', customerName: 'Alpha Client', currency: 'USD',
+      amountCents: 30000, taxAmountCents: 0, lines: [],
     });
     mockDb.data.set('estimates/est_b_open', {
       id: 'est_b_open', workspaceId: 'ws_b', number: 'EST-B-SECRET', status: 'sent',
@@ -378,10 +412,26 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
 
     const { token: signTok } = await createSignLink(db, { workspaceId: 'ws_a', estimateId: 'est_a_open', uid: 'u_owner_a' }, '2026-12-04');
     assert.match(signTok, /^es_[a-f0-9]{48}$/);
+    assert.equal(mockDb.getDocData('estimates', 'est_a_open')?.signToken, undefined, 'the bearer token is absent from the member-readable estimate');
+    assert.equal(mockDb.getDocData('estimateSignLinks', estimateSignLinkId('ws_a', 'est_a_open'))?.token, signTok, 'the token is held in the private link record');
     assert.equal(await signView(db, `es_${'f'.repeat(48)}`, '2026-12-04'), null);
 
+    const { token: bookkeeperToken } = await createSignLink(db, { workspaceId: 'ws_a', estimateId: 'est_a_role_change', uid: 'u_bk_a' }, '2026-12-04');
+    assert.ok(await signView(db, bookkeeperToken, '2026-12-04'));
+    const workspace = mockDb.getDocData('workspaces', 'ws_a')!;
+    mockDb.data.set('workspaces/ws_a', { ...workspace, roles: { ...(workspace.roles as Record<string, string>), u_bk_a: 'viewer' } });
+    assert.equal(await signView(db, bookkeeperToken, '2026-12-04'), null, 'losing writer access hides the estimate from the old link');
     await assert.rejects(
-      () => signEstimate(db, `es_${'a'.repeat(48)}`, { name: 'Alpha Signer', agree: true }, {}, '2026-12-04'),
+      () => signEstimate(db, bookkeeperToken, { name: 'Alpha Signer', agree: true }, {}, '2026-12-04'),
+      /no longer valid/i,
+    );
+    const { token: rotatedToken } = await createSignLink(db, { workspaceId: 'ws_a', estimateId: 'est_a_role_change', uid: 'u_owner_a' }, '2026-12-04');
+    assert.notEqual(rotatedToken, bookkeeperToken, 'a remaining writer rotates a link whose creator was demoted');
+    assert.equal(await signView(db, bookkeeperToken, '2026-12-04'), null);
+    assert.ok(await signView(db, rotatedToken, '2026-12-04'));
+
+    await assert.rejects(
+      () => signEstimate(db, expiredToken, { name: 'Alpha Signer', agree: true }, {}, '2026-12-04'),
       /expired|no longer/i,
     );
 

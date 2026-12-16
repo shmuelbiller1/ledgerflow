@@ -9,7 +9,7 @@ import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CustomerQuotesReportView from '../components/reporting/CustomerQuotesReportView';
 import CustomerPortalPage from '../components/sales/CustomerPortalPage';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
@@ -35,7 +35,6 @@ const openEst: Estimate = {
   expiryDate: '2026-11-01',
   status: 'sent',
   amountCents: 150000,
-  signToken: 'est_tok_101',
   createdAt: '2026-08-01',
   lines: [
     { description: 'Core implementation', quantity: 1, unitPriceCents: 100000, amountCents: 100000 },
@@ -48,7 +47,7 @@ describe('Customer quotes, proposals and recurring estimates screen (A-49 / A-17
 
   beforeEach(() => {
     setComponentWorkspace('owner', 'USD');
-    markComponentCollectionsLoaded('estimates', 'customers');
+    markComponentCollectionsLoaded('estimates', 'customers', 'recurring');
     useDataNeedsStore.setState({ failed: {} as never });
     useLedgerStore.setState({
       estimates: [openEst],
@@ -80,14 +79,44 @@ describe('Customer quotes, proposals and recurring estimates screen (A-49 / A-17
     assert.equal(useLedgerStore.getState().estimates, original);
   });
 
-  test('lists open quotes with the /e/<signToken> link, separates optional proposal items, and starts a recurring schedule at its next date', async () => {
+  test('creates quote signing links through the server, separates optional proposal items, and starts a recurring schedule at its next date', async () => {
+    const token = `es_${'d'.repeat(48)}`;
+    const calls: Array<{ url: string; method: string }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), method: init?.method || 'GET' });
+      return new Response(JSON.stringify({ status: 'success', token }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+
     render(<CustomerQuotesReportView />);
     await act(async () => {
       fireEvent.change(screen.getByLabelText('Assessment date'), { target: { value: '2026-10-15' } });
     });
 
-    const link = screen.getByRole('link', { name: '/e/est_tok_101' });
-    assert.equal(link.getAttribute('href'), '/e/est_tok_101');
+    assert.equal(screen.queryByLabelText('Signing link'), null, 'reading the estimate list does not expose its signing token');
+    fireEvent.click(screen.getByRole('button', { name: 'Ask the customer to sign estimate EST-101' }));
+    await waitFor(() => assert.match((screen.getByLabelText('Signing link') as HTMLInputElement).value, new RegExp(`/e/${token}$`)));
+
+    let exported: Blob | undefined;
+    const createObjectURL = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const revokeObjectURL = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const anchorClick = Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'click');
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: (blob: Blob) => { exported = blob; return 'blob:customer-quotes'; } });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => {} });
+    Object.defineProperty(HTMLAnchorElement.prototype, 'click', { configurable: true, value: () => {} });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: /download csv/i }));
+      await waitFor(() => assert.ok(exported, 'the CSV is downloaded after its server-issued signing link is fetched'));
+      assert.ok((await exported!.text()).includes(`/e/${token}`));
+      assert.equal(calls.length, 2, 'the row action and CSV export both use the server endpoint');
+      assert.ok(calls.every(call => call.method === 'POST' && call.url.includes('/estimates/est-open/sign-link')));
+    } finally {
+      if (createObjectURL) Object.defineProperty(URL, 'createObjectURL', createObjectURL);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (revokeObjectURL) Object.defineProperty(URL, 'revokeObjectURL', revokeObjectURL);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+      if (anchorClick) Object.defineProperty(HTMLAnchorElement.prototype, 'click', anchorClick);
+      else Reflect.deleteProperty(HTMLAnchorElement.prototype, 'click');
+    }
 
     // Mark the second line item as optional in the one-page proposal builder (A-35)
     await act(async () => {
@@ -116,14 +145,14 @@ describe('Customer quotes, proposals and recurring estimates screen (A-49 / A-17
           owedCents: 0,
           invoices: [],
           // the portal uses the real date, so this quote must never expire (the fixture's 2026-11-01 did)
-          estimates: [{ ...openEst, expiryDate: '2999-12-31' }],
+          estimates: [{ ...openEst, expiryDate: '2999-12-31', signToken: 'es_northwind_portal_fixture' }],
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       )) as typeof fetch;
 
     render(<CustomerPortalPage />);
     const acceptLink = await screen.findByRole('link', { name: 'Review and accept quote EST-101' });
-    assert.equal(acceptLink.getAttribute('href'), '/e/est_tok_101');
+    assert.equal(acceptLink.getAttribute('href'), '/e/es_northwind_portal_fixture');
   });
 });
 
@@ -131,7 +160,7 @@ describe('Customer quotes, proposals and recurring estimates screen (A-49 / A-17
 // Additional books coverage; the historical USD worked examples above remain unchanged.
 for (const { currency, input } of currencyBookCases) {
   test(`${currency} quote proposal retains its currency and amount after optional-item selection`, () => {
-    setComponentWorkspace('owner', currency); markComponentCollectionsLoaded('estimates', 'customers');
+    setComponentWorkspace('owner', currency); markComponentCollectionsLoaded('estimates', 'customers', 'recurring');
     useDataNeedsStore.setState({ failed: {} as never });
     useLedgerStore.setState({ estimates: [{ ...openEst, amountCents: 12345,
       lines: [{ description: 'Matrix service', quantity: 1, unitPriceCents: 12345, amountCents: 12345 }] }], customers: [customer], truncatedCollections: {} });
@@ -139,7 +168,7 @@ for (const { currency, input } of currencyBookCases) {
       render(<CustomerQuotesReportView />);
       fireEvent.change(screen.getByLabelText('Assessment date'), { target: { value: '2026-10-15' } });
       assert.ok(screen.getByLabelText('One-page proposal text').textContent?.includes(`Total: ${input} ${currency}`));
-      assert.ok(screen.getByRole('link', { name: '/e/est_tok_101' }));
+      assert.ok(screen.getByRole('button', { name: 'Ask the customer to sign estimate EST-101' }));
     } finally { cleanup(); }
   });
 }
