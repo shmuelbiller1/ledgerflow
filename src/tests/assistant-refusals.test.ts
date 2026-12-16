@@ -6,7 +6,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assistantErrorText, assistantTextIn } from '../components/intelligence/assistantText';
-import { ServerCommandError } from '../lib/runCommand';
+import { describeRefusalCode, loadRefusalWords, refusalScopeOf } from '../lib/refusalCodes';
+import { describeError } from '../lib/errorRemedies';
+import { commandErrorMessage, ServerCommandError } from '../lib/runCommand';
 
 const en = assistantTextIn('en');
 const he = assistantTextIn('he');
@@ -78,4 +80,54 @@ test('turn-recovery refusals give a clear Hebrew next step that never leaks the 
     assert.match(shown, /טיוטה/, code);
     assert.doesNotMatch(shown, /internal/, code);
   }
+});
+
+test('OPEN-068: TURN_UNCERTAIN distinguishes live and sandbox scopes in English, Hebrew, and the shared refusal renderer', async () => {
+  await loadRefusalWords();
+  const liveErr = new ServerCommandError(503, 'fallback', {
+    status: 'error', code: 'TURN_UNCERTAIN', scope: 'live',
+    message: 'The answer could not be confirmed. Start a new question to get a fresh answer.',
+  });
+  const sandboxErr = new ServerCommandError(503, 'fallback', {
+    status: 'error', code: 'TURN_UNCERTAIN', scope: 'sandbox',
+    message: 'The turn may have drafted changes. Review the draft before starting another turn.',
+  });
+
+  assert.equal(refusalScopeOf(liveErr), 'live');
+  assert.equal(refusalScopeOf(sandboxErr), 'sandbox');
+
+  // assistantErrorText: EN + HE, both scopes
+  const liveEn = assistantErrorText(liveErr, en, 'en', 'The assistant could not answer.');
+  assert.match(liveEn, /new question|new turn/i);
+  assert.doesNotMatch(liveEn, /draft/i);
+  const liveHe = assistantErrorText(liveErr, he, 'he', 'The assistant could not answer.');
+  assert.match(liveHe, /פעולה חדשה/);
+  assert.doesNotMatch(liveHe, /טיוט/);
+
+  const sandboxEn = assistantErrorText(sandboxErr, en, 'en', 'The assistant could not answer.');
+  assert.match(sandboxEn, /review the draft|drafted changes/i);
+  const sandboxHe = assistantErrorText(sandboxErr, he, 'he', 'The assistant could not answer.');
+  assert.match(sandboxHe, /טיוט/);
+
+  // Older sandbox payload without explicit scope field still routes to sandbox Hebrew guidance via message
+  const legacySandboxErr = new ServerCommandError(503, 'fallback', {
+    status: 'error', code: 'TURN_UNCERTAIN',
+    message: 'The turn may have drafted changes. Review the draft before starting another turn.',
+  });
+  assert.match(assistantErrorText(legacySandboxErr, he, 'he', 'The assistant could not answer.'), /טיוט/);
+
+  // Shared refusal renderer: describeRefusalCode, describeError, commandErrorMessage
+  assert.match(describeRefusalCode('TURN_UNCERTAIN', '', 'en', 'live')!.remedy, /new turn/i);
+  assert.doesNotMatch(describeRefusalCode('TURN_UNCERTAIN', '', 'en', 'live')!.remedy, /draft/i);
+  assert.match(describeRefusalCode('TURN_UNCERTAIN', '', 'en', 'sandbox')!.remedy, /draft/i);
+  assert.match(describeRefusalCode('TURN_UNCERTAIN', '', 'he', 'live')!.remedy, /פעולה חדשה/);
+  assert.doesNotMatch(describeRefusalCode('TURN_UNCERTAIN', '', 'he', 'live')!.remedy, /טיוט/);
+  assert.match(describeRefusalCode('TURN_UNCERTAIN', '', 'he', 'sandbox')!.remedy, /טיוט/);
+
+  assert.match(describeError(sandboxErr, 'save', 'en').remedy, /draft/i);
+  assert.match(describeError(sandboxErr, 'save', 'he').remedy, /טיוט/);
+  assert.doesNotMatch(describeError(liveErr, 'save', 'he').remedy, /טיוט/);
+  assert.match(commandErrorMessage(sandboxErr, 'en'), /draft/i);
+  assert.match(commandErrorMessage(sandboxErr, 'he'), /טיוט/);
+  assert.doesNotMatch(commandErrorMessage(liveErr, 'he'), /טיוט/);
 });

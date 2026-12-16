@@ -241,7 +241,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
                 type="button"
                 aria-pressed={lang === code}
                 onClick={() => setLang(code)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${lang === code ? 'border-[var(--brass)] bg-[var(--brass-soft)] text-[var(--text)]' : 'border-[var(--line)] text-[var(--muted)]'}`}
+                className={`option-state min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold border ${lang === code ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}
               >
                 {TEMPLATE_LANGUAGE_LABELS[code]}
               </button>
@@ -252,7 +252,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
         <div className="flex gap-2 flex-wrap" role="tablist" aria-label="Email templates">
           {EMAIL_TEMPLATE_KEYS.map(k => (
             <button key={k} type="button" role="tab" aria-selected={key === k} onClick={() => setKey(k)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${key === k ? 'border-[var(--brass)] bg-[var(--brass-soft)] text-[var(--text)]' : 'border-[var(--line)] text-[var(--muted)]'}`}>
+              className={`option-state min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold border ${key === k ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}>
               {TEMPLATE_LABELS[k]}{hasCustomVariant(k) ? ' ·' : ''}
             </button>
           ))}

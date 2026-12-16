@@ -21,6 +21,7 @@ import type { Bill, Budget, ChartAccount, Invoice, Transaction as LedgerTransact
 import { agingBucket, daysOverdue, outstandingBaseCents } from '../../lib/aging';
 import { GroupReportError, groupSummary } from '../reports/groupReport';
 import { loadStatement, StatementScopeError } from '../services/statementService';
+import { isWorkspaceNotFoundError } from '../reports/readScope';
 import { balanceSheetByLabel, profitByLabel } from '../reports/byLabel';
 import { cashBasisBalanceSheet, cashBasisEntries, type CashBasisPayment } from '../reports/cashBasis';
 import { explainFigure } from '../reports/explain';
@@ -73,7 +74,7 @@ function reportError(res: express.Response, error: unknown, fallbackMessage = "I
   const msg = errorMessage(error);
   if (msg === BOOK_CURRENCY_MISSING || isBookCurrencyMissing(error)) return sendError(res, BOOK_CURRENCY_MISSING, 409);
   if (/not a member|Unauthorized|FORBIDDEN/i.test(msg)) return sendError(res, "Forbidden", 403);
-  if (msg === "NOT_FOUND" || msg.includes("NOT_FOUND") || /not.found/i.test(msg)) return sendError(res, "Workspace not found", 404);
+  if (isWorkspaceNotFoundError(msg)) return sendError(res, "Workspace not found", 404);
   sendError(res, fallbackMessage, 500, msg);
 }
 
@@ -359,7 +360,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       res.json({ startDate: q.startDate, endDate: q.endDate, items: itemDetails(moves, q.startDate, q.endDate) });
     } catch (error) {
       if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
-      if (/not found/i.test(errorMessage(error))) return sendError(res, "Workspace not found", 404);
+      if (isWorkspaceNotFoundError(errorMessage(error))) return sendError(res, "Workspace not found", 404);
       sendError(res, "Could not read the stock history", 500, errorMessage(error));
     }
   });
@@ -377,7 +378,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       res.json({ asOf: q.asOf, items: stockAging(moves, q.asOf) });
     } catch (error) {
       if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
-      if (/not.found/i.test(errorMessage(error))) return sendError(res, "Workspace not found", 404);
+      if (isWorkspaceNotFoundError(errorMessage(error))) return sendError(res, "Workspace not found", 404);
       sendError(res, "Could not read the stock history", 500, errorMessage(error));
     }
   });

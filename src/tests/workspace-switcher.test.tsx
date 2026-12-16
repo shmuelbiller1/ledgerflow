@@ -54,7 +54,7 @@ describe('On screen', () => {
     assert.equal(document.activeElement, box);
     assert.equal(screen.getAllByRole('option').length, 3);
     fireEvent.change(box, { target: { value: 'a' } });
-    assert.deepEqual(screen.getAllByRole('option').map(o => o.textContent), ['Acme Ltdowner · USD', 'Zeta Holdingsviewer']);
+    assert.deepEqual(screen.getAllByRole('option').map(o => o.textContent), ['Acme LtdCurrent ·owner · USD', 'Zeta Holdingsviewer']);
     fireEvent.keyDown(box, { key: 'ArrowDown' });
     assert.equal(screen.getAllByRole('option')[1].getAttribute('aria-selected'), 'true');
     await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });

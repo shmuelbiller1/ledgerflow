@@ -14038,7 +14038,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.balancesrebuild#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14067,7 +14067,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.close#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14096,7 +14096,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.closesteps#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14126,7 +14126,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.depreciation#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14157,7 +14157,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluation#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14187,7 +14187,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluationundo#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14217,7 +14217,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.relock#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14246,7 +14246,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.reopen#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14275,7 +14275,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.signoff#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14306,7 +14306,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.unlock#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14335,7 +14335,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.yearclose#1",
-      "fingerprint": "f2742625ddb7d5bb2bfa93b6556bd6dd866e379b486acbe5683de2bef646d338",
+      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16680,7 +16680,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:account.merge#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16703,15 +16703,15 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/evt1-int1-postgres.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:account.mergepreview#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16734,15 +16734,15 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/housekeeping-commands.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:contact.delete#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16766,15 +16766,15 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/assistant-model-eval.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:contact.merge#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16797,15 +16797,15 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/assistant-model-eval.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:estimate.signlink#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16829,15 +16829,15 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/commands.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:journaltemplate.remove#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16861,15 +16861,15 @@
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/flo15-templates-branding-rates.test.ts"
       ],
-      "assertions": "A owner listing/deleting B journal template is refused and B template intact; owner deleting own template succeeds. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "A owner listing/deleting B journal template is refused and B template intact; owner deleting own template succeeds. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:journaltemplate.save#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16894,15 +16894,15 @@
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/flo15-templates-branding-rates.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:portal.linkcreate#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16926,15 +16926,15 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/commands.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:portal.linkrevoke#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16958,15 +16958,15 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/commands.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:reportschedule.preview#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16989,15 +16989,15 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/housekeeping-commands.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:reportschedule.send#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17020,15 +17020,15 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/housekeeping-commands.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:security.twoperson#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17050,15 +17050,15 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/housekeeping-commands.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:security.twostep#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17080,15 +17080,15 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/commands.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:workspace.branding#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17112,15 +17112,15 @@
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/flo15-templates-branding-rates.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:workspace.brandingprofiles#1",
-      "fingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17144,9 +17144,9 @@
         "src/tests/housekeeping-commands.test.ts",
         "src/tests/flo15-templates-branding-rates.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed at dcbd62a: the shared-file change is limited to estimate.signlink passing the command executor transaction to createSignLink; roles, scopes, risk settings, and authorization gates are unchanged.",
-      "reviewedAtRevision": "dcbd62a40f399b7b8413bc3b99a942dabfdd82f4",
-      "reviewedFingerprint": "c441d19ecb51f4b81744d3f85423c9232d9a267a1128a509ae9e306fce5959f8",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Flo-specific PostgreSQL tests additionally exercise transaction-local draft/accept, role refusals and stale review; they are not a complete direct-command authorization or concurrency audit. Re-reviewed during the origin/main merge: estimate.signlink still passes the command-executor transaction to createSignLink; the upstream-only contact.merge change adjusts preview wording to require verification when confirmSameBusiness is set. Neither change alters the listed command roles, scopes, risk settings, or authorization gates.",
+      "reviewedAtRevision": "d88f71e3e2ffe1bd0443cf2f4bdacffe3fe751a7",
+      "reviewedFingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
       "reviewedPolicy": "command-workspace",
       "reviewer": "AI #6 (author re-check; independent AI #1 review remains required)"
     },
@@ -17390,7 +17390,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettingsPanel.ts:workspace.settings#1",
-      "fingerprint": "4bf2b8c3423a6322c7620cbbbc5350700c3890fa9ae3addca8b57f6185191320",
+      "fingerprint": "c2cd62ac454124d4fdbf5a94d7987b2979917a92edbf0793ccc43914c9f5a59b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17414,7 +17414,7 @@
         "src/tests/c86-send-day-db-shape.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "48bd936cbd6487136323ce7f73a9d69f1c4ac423",
       "reviewedFingerprint": "4bf2b8c3423a6322c7620cbbbc5350700c3890fa9ae3addca8b57f6185191320",
       "reviewedPolicy": "command-workspace"
     },
@@ -20812,7 +20812,7 @@
     },
     {
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.patch \"/api/v1/keys/:keyId\"#1",
-      "fingerprint": "7aff8cb38cdeb22c5251841da983469681582d6bffa7af756dc6caa62b3f16cf",
+      "fingerprint": "f5ea0f546f555a14e08dbf488ea14723c4f0d85ffb0bbaaadda28cb0780fc01f",
       "policy": "route-unreviewed",
       "details": {
         "method": "PATCH",
@@ -20831,7 +20831,7 @@
         "src/tests/aud09-app-routes.test.ts"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "48bd936cbd6487136323ce7f73a9d69f1c4ac423",
       "reviewedFingerprint": "7aff8cb38cdeb22c5251841da983469681582d6bffa7af756dc6caa62b3f16cf",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -25023,7 +25023,7 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/inventory-details\"#1",
-      "fingerprint": "f28ca5487fc3150d9a1327d58194c8a24f1debb4a8870d3cbe3b794aa8d4febe",
+      "fingerprint": "4c5208769dbcc3e17c4843d2e806059dc7d76efa2f961a9035316b13eb03f91a",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -25071,7 +25071,7 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/stock-aging\"#1",
-      "fingerprint": "79765e083a5ae5f0526bd5eb53815df00168fddc663a906a7ab2a57ece32c55f",
+      "fingerprint": "b4235a0585a9def92f68c4f4cecc1dc26bcd9cdf1f23e31108da72ec110d1182",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

@@ -10,7 +10,7 @@ export default function HelpLanguagePicker({ language, onChange }: {
       className="inline-flex overflow-hidden rounded border border-[var(--line)]">
       {(['en', 'he'] as const).map(code => (
         <button key={code} type="button" lang={code} aria-pressed={language === code} onClick={() => onChange(code)}
-          className="min-h-11 px-3 text-xs font-medium bg-[var(--surface)] text-[var(--text)] aria-pressed:bg-[var(--text)] aria-pressed:text-[var(--panel)]">
+          className="option-state min-h-11 px-3 text-xs font-medium bg-[var(--surface)] text-[var(--text)]">
           {code === 'he' ? 'עברית' : 'English'}
         </button>
       ))}

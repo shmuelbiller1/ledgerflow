@@ -27,7 +27,9 @@ export type TransactionUpdates = Partial<Transaction> & {
 };
 export type TransactionConflictError = Error & { isConflict?: boolean; currentTransaction?: Transaction };
 export type ReconcileOperation =
-  | { type: 'updateBankLine'; id: string; data: { status: 'pending' | 'matched'; matchedTransactionId: string | null } }
+  | { type: 'updateBankLine'; id: string; data: { status: 'pending' | 'matched'; matchedTransactionId: string | null }
+      /** MA12: stamped when the line's suggestion is accepted (or changed) with the entry created from it */
+      & Partial<Pick<BankStatementLine, 'acceptedUnchanged' | 'humanEdited'>> }
   | { type: 'updateTransaction'; id: string; data: Pick<Transaction, 'status'> };
 
 export function errorMessage(error: unknown): string | undefined {
