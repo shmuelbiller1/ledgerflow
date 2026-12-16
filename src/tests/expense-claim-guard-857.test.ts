@@ -58,6 +58,28 @@ describe('#857 submitted expense claims', { skip: !url && 'LF_TEST_DATABASE_URL 
     }), refused(409));
   });
 
+  test('valid submitted claims and receipt drafts can be created through prepareDocumentPost', async () => {
+    const submittedId = id('valid-submitted');
+    const submitted = await prepareDocumentPost(db, user(book), {
+      collection: 'bills', docId: submittedId, workspaceId: ws, action: 'create',
+      data: claimBillDoc(book),
+    });
+    await commitPreparedDocumentPost(db, user(book), submitted);
+    const savedSubmitted = (await db.collection('bills').doc(submittedId).get()).data()!;
+    assert.equal((savedSubmitted.metadata as { expenseClaim: { state: string; submittedBy: string } }).expenseClaim.state, 'submitted');
+    assert.equal((savedSubmitted.metadata as { expenseClaim: { state: string; submittedBy: string } }).expenseClaim.submittedBy, book);
+
+    const draftId = id('valid-receipt-draft');
+    const draft = await prepareDocumentPost(db, user(book), {
+      collection: 'bills', docId: draftId, workspaceId: ws, action: 'create',
+      data: { ...claimBillDoc(book), metadata: { expenseClaim: { state: 'draft', createdBy: book } } },
+    });
+    await commitPreparedDocumentPost(db, user(book), draft);
+    const savedDraft = (await db.collection('bills').doc(draftId).get()).data()!;
+    assert.equal((savedDraft.metadata as { expenseClaim: { state: string; createdBy: string } }).expenseClaim.state, 'draft');
+    assert.equal((savedDraft.metadata as { expenseClaim: { state: string; createdBy: string } }).expenseClaim.createdBy, book);
+  });
+
   test('a bookkeeper cannot create an expense claim with an owner approval stamp', async () => {
     await assert.rejects(prepareDocumentPost(db, user(book), {
       collection: 'bills', docId: id('forged-create'), workspaceId: ws, action: 'create',

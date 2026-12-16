@@ -47,6 +47,34 @@ describe('Who is notified', () => {
     const noCurrencyNotice = noCurrencyDb.entries('notifications')[0];
     assert.equal(noCurrencyNotice.data.title, 'Payment received');
     assert.doesNotMatch(String(noCurrencyNotice.data.message), /USD|US\$/);
+
+    const lookupFailureDb = new MemoryDb();
+    await lookupFailureDb.collection('workspaces').doc(testWorkspaceId).set({
+      uid: 'u-owner', name: 'Lookup Failure Books', members: ['u-owner'], roles: {},
+    });
+    const collection = lookupFailureDb.collection.bind(lookupFailureDb);
+    let failCurrencyLookup = true;
+    (lookupFailureDb as unknown as { collection: (name: string) => unknown }).collection = ((name: string) => {
+      const col = collection(name);
+      if (name !== 'workspaces') return col;
+      return {
+        doc: (id: string) => {
+          const ref = col.doc(id);
+          return {
+            get: async () => {
+              if (failCurrencyLookup) { failCurrencyLookup = false; throw new Error('temporary workspace read failure'); }
+              return ref.get();
+            },
+          };
+        },
+      };
+    }) as never;
+    assert.equal(await notifyPaymentReceived(lookupFailureDb as never, {
+      id: 'p-lookup-failure', workspaceId: testWorkspaceId, direction: 'received', amountCents: 1000, contactName: 'A',
+    }), 1);
+    const fallbackNotice = lookupFailureDb.entries('notifications')[0];
+    assert.equal(fallbackNotice.data.title, 'Payment received');
+    assert.doesNotMatch(String(fallbackNotice.data.message), /USD|US\$/);
   });
 
   test('viewers only hear that their own role changed (S-15), that they were given a task (BG-02) or mentioned (BG-01), or sign-in security alerts on their own account (S-13, SEC-12)', () => {

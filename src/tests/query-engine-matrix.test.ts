@@ -265,7 +265,7 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
     const viewResult = TransactionQueryEngine.query({ ...baseOptions, normalized: [foreignForView], currency: 'KWD',
       activeView: { filter: { minAmountCents: 15_000 } } as QueryEngineOptions['activeView'] });
     assert.deepEqual(viewResult.map(t => t.id), ['tx-jpy-view']);
-    assert.deepEqual(TransactionQueryEngine.query({ ...baseOptions, normalized: [foreignForView], activeView: { filter: { minAmountCents: 15_000 } } as QueryEngineOptions['activeView'] }), [], 'an amount bound without books currency is not compared as USD');
+    assert.deepEqual(TransactionQueryEngine.query({ ...baseOptions, normalized: [foreignForView], currency: undefined, activeView: { filter: { minAmountCents: 1_500 } } as QueryEngineOptions['activeView'] }), [], 'an amount bound without books currency is not compared as USD');
     assert.deepEqual(TransactionQueryEngine.query({ ...baseOptions, normalized: [foreignForView], searchTerm: '> 5', currency: undefined }), [], 'typed amount queries also fail closed before workspace currency loads');
 
     // 1. Ghost Isolation (#100)

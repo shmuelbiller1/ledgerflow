@@ -88,6 +88,21 @@ describe('Workspace restore', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, 
     }
   });
 
+  test('OPEN-442: refuses malformed ghost markers in backed-up ledger rows before deleting or writing records', async () => {
+    await assert.rejects(restoreWorkspaceBackup(db, ws, {
+      workspace: { id: ws, name: 'Must not replace' },
+      customers: [{ id: `${ws}_ghost_customer`, name: 'Must not be written' }],
+      transactions: [{
+        id: `${ws}_malformed_ghost`, date: '2026-03-01', status: 'completed', totalAmountCents: 10000,
+        metadata: { isGhost: 'true' },
+        lines: [{ accountId: 'a', amountCents: 10000 }, { accountId: 'b', amountCents: -9000 }],
+      }],
+    }), (err: unknown) => err instanceof RestoreError && err.status === 400 && /malformed metadata\.isGhost marker/.test(err.message));
+    assert.equal((await db.collection('customers').doc(`${ws}_ghost_customer`).get()).exists, false);
+    assert.equal((await db.collection('transactions').doc(`${ws}_malformed_ghost`).get()).exists, false);
+    assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.name, 'Restored name');
+  });
+
   test('AUD-02: refuses an unbalanced ledger entry in the backup, and changes nothing', async () => {
     await assert.rejects(restoreWorkspaceBackup(db, ws, {
       workspace: { id: ws, name: 'Broken' },

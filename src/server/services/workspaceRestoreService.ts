@@ -241,6 +241,11 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
   // whole cents, debits = credits, total = lines) — checked before anything is read or written, so a
   // tampered or broken backup restores nothing.
   for (const r of records.values()) {
+    if (r.coll !== 'transactions' && r.coll !== 'journalEntries') continue;
+    const metadata = isRecord(r.data.metadata) ? r.data.metadata : undefined;
+    if (metadata && Object.hasOwn(metadata, 'isGhost') && metadata.isGhost !== null && typeof metadata.isGhost !== 'boolean') {
+      throw new RestoreError(400, `Backup entry ${r.coll}/${r.id} has a malformed metadata.isGhost marker; reviewed accounting recovery is required before restore; nothing was restored`);
+    }
     if (r.coll !== 'transactions') continue;
     try {
       checkLedgerEntry(r.data);

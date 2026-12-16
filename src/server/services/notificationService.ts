@@ -35,6 +35,8 @@ export interface NotifyInput {
   onlyUids?: string[];
   /** BG-04: the screen the notice opens, when it is not the kind's own (a watched record's screen) */
   linkTab?: string;
+  /** Outbox-backed notices must surface write failures so the event remains retryable. */
+  propagateErrors?: boolean;
 }
 
 export function notificationId(workspaceId: string, eventKey: string, uid: string): string {
@@ -86,6 +88,7 @@ export async function notify(db: Firestore, input: NotifyInput): Promise<number>
     return sent;
   } catch (err) {
     logger.warn('notification failed', { workspaceId: input.workspaceId, kind: input.kind, error: err instanceof Error ? err.message : String(err) });
+    if (input.propagateErrors) throw err;
     return 0;
   }
 }
@@ -95,7 +98,18 @@ export async function notifyPaymentReceived(db: Firestore, payment: DocumentData
   if (payment.direction !== 'received' || !payment.workspaceId) return 0;
   // Legacy payments may have no currency. Use the document's currency or the books' currency;
   // if neither exists, notify about the payment without assigning its amount to a guessed currency.
-  const workspace = bookCurrencyFrom(payment) ? undefined : (await db.collection('workspaces').doc(String(payment.workspaceId)).get()).data();
+  let workspace: DocumentData | undefined;
+  if (!bookCurrencyFrom(payment)) {
+    try {
+      workspace = (await db.collection('workspaces').doc(String(payment.workspaceId)).get()).data();
+    } catch (err) {
+      logger.warn('payment notification currency lookup failed; omitting amount', {
+        workspaceId: payment.workspaceId,
+        paymentId: payment.id,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
   const currency = bookCurrencyFrom(payment) ?? bookCurrencyFrom(workspace);
   const amount = currency ? formatCurrency(Number(payment.amountCents) || 0, currency) : '';
   const who = String(payment.contactName || payment.entityName || '').trim();

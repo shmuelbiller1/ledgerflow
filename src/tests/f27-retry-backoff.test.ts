@@ -62,6 +62,14 @@ describe('F-27: the retry helper', () => {
     assert.ok(Date.now() - started < 500, 'a promise that never settles cannot hang the request');
   });
 
+  test('an attempt that ignores its abort signal still rejects at the configured deadline', async () => {
+    const started = Date.now();
+    await assert.rejects(retryWithBackoff(() => new Promise<never>(() => {}), {
+      attempts: 1, budgetMs: 60, baseDelayMs: 0, maxDelayMs: 0,
+    }), /timed out/i);
+    assert.ok(Date.now() - started < 500, 'an uncooperative promise cannot exceed the retry budget');
+  });
+
   test('no retry starts past the time budget', async () => {
     let clock = 0;
     let calls = 0;

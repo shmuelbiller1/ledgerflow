@@ -123,8 +123,34 @@ describe('#1073 §2 (EVT-1): Decoupled internal domain-event subscribers', () =>
       stageDomainEventsInTx(db as unknown as Firestore, tx as never, [envelope]);
     });
 
-    // Simulate crash recovery via sweepPendingOutboxEvents (without immediate post-commit execution):
-    const sweep = await sweepPendingOutboxEvents(db as unknown as Firestore);
+    // Simulate a transient PostgreSQL/Firestore notification write failure: the approval handler
+    // must reject so the outbox remains retryable rather than marking this event delivered.
+    const originalCollection = db.collection.bind(db);
+    let failNotificationWrite = true;
+    (db as unknown as { collection: (name: string) => unknown }).collection = ((name: string) => {
+      const col = originalCollection(name);
+      if (name !== 'notifications') return col;
+      return {
+        doc: (id: string) => {
+          const ref = col.doc(id);
+          return {
+            create: async (data: Record<string, unknown>) => {
+              if (failNotificationWrite) { failNotificationWrite = false; throw new Error('temporary notification write failure'); }
+              return ref.create(data);
+            },
+          };
+        },
+      };
+    }) as never;
+    const failedSweep = await sweepPendingOutboxEvents(db as unknown as Firestore);
+    assert.equal(failedSweep.retried, 1);
+    const retryRow = (await db.collection('outboxEvents').doc('evt_approval_500').get()).data();
+    assert.equal(retryRow?.status, 'retry');
+
+    // Retry after the backoff, now with the transient write failure cleared.
+    const sweep = await sweepPendingOutboxEvents(db as unknown as Firestore, {
+      now: () => new Date(new Date(String(retryRow?.nextAttemptAt)).getTime() + 1),
+    });
     assert.equal(sweep.delivered, 1);
 
     const notices = db.entries('notifications');
