@@ -60,6 +60,21 @@ export function unpostedEntryRefusal(entry: DocumentData): string | null {
     : 'Only a posted entry can clear a bank line. This entry is void, a draft, deleted or a simulation: match the posted entry instead.';
 }
 
+/** The flags that say an entry is settled against the bank. */
+export const SETTLE_FLAGS = ['isCleared', 'reconciled', 'isReconciled'] as const;
+
+/**
+ * BL1b: the refusal for a write that turns on a cleared or reconciled flag for an entry that, as it will be
+ * after the write, is not posted; or null. `before` is the stored entry (null for a new one). A flag that was
+ * already on stays allowed, so voiding or deleting an entry cleared earlier is not refused here.
+ */
+export function settlesUnpostedRefusal(id: string, before: DocumentData | null | undefined, after: DocumentData): string | null {
+  // read the way the readers do (truthy), so a sent 'true' string counts as turning the flag on
+  const turnsOn = SETTLE_FLAGS.some(key => Boolean(after[key]) && !before?.[key]);
+  const refusal = turnsOn ? unpostedEntryRefusal(after) : null;
+  return refusal ? `Transaction ${id} cannot be cleared or reconciled: ${refusal}` : null;
+}
+
 export function reconcileAudit(input: ReconcileInput, actor: { uid: string; email?: string }) {
   return {
     action: 'reconcile',

@@ -81,7 +81,9 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
           date: tx.date,
           description: tx.description,
           amountCents: tx.amountCents || 0,
-          status: isResolvedCategory ? 'matched' : 'pending',
+          // OPEN-148 (BL1b): an AI categorisation is saved as a draft, which cannot clear the bank yet: the line
+          // stays pending with the draft as its suggestion until a person reconciles it (the server enforces this too)
+          status: isResolvedCategory && !tx.isAI ? 'matched' : 'pending',
           matchedTransactionId: null as string | null,
           // EG-9: the statement's fingerprint; the server keeps one bank line per fingerprint
           ...(tx.importIdentity ? { importIdentity: tx.importIdentity } : {}),

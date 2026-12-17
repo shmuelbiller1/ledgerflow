@@ -11,6 +11,7 @@ import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarn
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { HttpError } from '../auth/requestUser';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
+import { settlesUnpostedRefusal } from '../services/reconciliationAudit';
 import { asManualJournal } from '../journalEntryClass';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -44,6 +45,9 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
     user: { uid: ctx.actor, admin: ctx.user.admin },
     wsData: ctx.workspace,
   });
+  // OPEN-148 (BL1b): a new entry that is not posted cannot arrive cleared or reconciled
+  const unposted = settlesUnpostedRefusal(validated.id, null, validated as unknown as Record<string, unknown>);
+  if (unposted) throw new HttpError(unposted, 409);
   const dimensions = Array.isArray(ctx.workspace.dimensions) ? ctx.workspace.dimensions as DimensionDefinition[] : undefined;
   const missing = refusedLabels(validated, dimensions);
   if (missing.length > 0) throw new HttpError(refusedLabelsMessage(missing), 400);

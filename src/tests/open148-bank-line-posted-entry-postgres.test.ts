@@ -37,6 +37,8 @@ describe('OPEN-148 bank line clears only a posted entry (PostgreSQL)', { skip: !
   const run = (name: string, input: Record<string, unknown>) => commands.run(OWNER, WS, name, { workspaceId: WS, ...input });
 
   before(async () => {
+    // journal.bulk reaches the shared database handle, as the app does
+    process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
     client = new pg.Client({ connectionString: process.env.LF_TEST_DATABASE_URL });
     await client.connect();
     commands = pgWorkspaceCommands();
@@ -103,6 +105,107 @@ describe('OPEN-148 bank line clears only a posted entry (PostgreSQL)', { skip: !
     assert.equal((await row('bankLines', LINE))?.status, 'matched');
     assert.equal((await row('bankLines', LINE))?.matchedTransactionId, `${WS}_posted`);
     assert.equal((await row('transactions', `${WS}_posted`))?.status, 'reconciled');
+  });
+
+  test('BL1b: a statement import stores a line matched to a draft entry as pending, with the draft as its suggestion', async () => {
+    const line = (name: string, matched: string) => ({
+      id: `${WS}_${name}`, importIdentity: `${WS}-${name}`, date: '2026-10-21', amountCents: WITHDRAWAL, status: 'matched', matchedTransactionId: matched,
+    });
+    const journal = (name: string, status: string) => ({
+      id: `${WS}_${name}`, workspaceId: WS, date: '2026-10-21', description: name, currency: 'USD', type: 'actual', status,
+      lines: [{ accountId: SUPPLIES, amountCents: 5000 }, { accountId: BANK, amountCents: WITHDRAWAL }],
+    });
+    const imported = await run('journal.bulk', {
+      transactions: [journal('ai_draft', 'draft'), journal('reviewed', 'pending')],
+      bankLines: [line('line_ai', `${WS}_ai_draft`), line('line_reviewed', `${WS}_reviewed`)],
+    });
+    assert.ok(imported.ok, JSON.stringify(imported));
+    const aiLine = await row('bankLines', `${WS}_line_ai`);
+    assert.equal(aiLine?.status, 'pending', 'a line whose entry is a draft does not count as matched');
+    assert.equal(aiLine?.matchedTransactionId, `${WS}_ai_draft`, 'the draft stays attached as the suggestion');
+    assert.equal((await row('transactions', `${WS}_ai_draft`))?.status, 'draft');
+    const reviewedLine = await row('bankLines', `${WS}_line_reviewed`);
+    assert.equal(reviewedLine?.status, 'matched', 'a line whose entry was reviewed is still matched');
+    assert.equal(reviewedLine?.matchedTransactionId, `${WS}_reviewed`);
+  });
+
+  test('BL1b: clearing a draft or ghost entry against the bank is refused and writes nothing; undoing the mark still works', async () => {
+    for (const kind of ['draft', 'ghost', 'deleted', 'void'] as const) {
+      const id = `${WS}_${kind}`;
+      const before = await row('transactions', id);
+      const refused = await run('reconciliations.clear', { transactionIds: [`${WS}_posted`, id], clearanceDate: '2026-10-31' });
+      assert.ok(!refused.ok, `${kind}: ${JSON.stringify(refused)}`);
+      if (kind === 'void') {
+        // refused before this change too: void and failed are locked statuses
+        assert.equal(refused.status, 400, `${kind}: ${JSON.stringify(refused)}`);
+        assert.match(String(refused.message), /locked/i, `${kind}: ${refused.message}`);
+      } else {
+        assert.equal(refused.status, 409, `${kind}: ${JSON.stringify(refused)}`);
+        assert.equal(refused.message, `Transaction ${id} cannot be cleared: ${REFUSAL}`, kind);
+      }
+      assert.deepEqual(await row('transactions', id), before, `${kind}: entry unchanged`);
+      assert.notEqual((await row('transactions', `${WS}_posted`))?.isCleared, true, `${kind}: the posted entry in the same batch was not cleared either`);
+    }
+    // clearing the mark again is always allowed, also on an unposted entry
+    const undoDraft = await run('reconciliations.clear', { transactionIds: [`${WS}_draft`], cleared: false });
+    assert.ok(undoDraft.ok, JSON.stringify(undoDraft));
+    assert.equal((await row('transactions', `${WS}_draft`))?.isCleared, false);
+    const ok = await run('reconciliations.clear', { transactionIds: [`${WS}_posted`], clearanceDate: '2026-10-31' });
+    assert.ok(ok.ok, JSON.stringify(ok));
+    assert.equal((await row('transactions', `${WS}_posted`))?.isCleared, true);
+    const undo = await run('reconciliations.clear', { transactionIds: [`${WS}_posted`], cleared: false });
+    assert.ok(undo.ok, JSON.stringify(undo));
+    assert.equal((await row('transactions', `${WS}_posted`))?.isCleared, false);
+  });
+
+  test('BL1b: a batch edit cannot mark a draft or ghost entry cleared or reconciled; a posted entry can be', async () => {
+    for (const kind of ['draft', 'ghost'] as const) {
+      const id = `${WS}_${kind}`;
+      for (const flags of [{ isCleared: true }, { isReconciled: true }, { reconciled: true }]) {
+        const before = await row('transactions', id);
+        const refused = await run('journal.batchupdate', { updates: [{ id: `${WS}_posted`, data: { notes: 'first row' } }, { id, data: flags }] });
+        assert.ok(!refused.ok, `${kind} ${JSON.stringify(flags)}: ${JSON.stringify(refused)}`);
+        assert.equal(refused.status, 409, `${kind}: ${JSON.stringify(refused)}`);
+        assert.equal(refused.message, `Transaction ${id} cannot be cleared or reconciled: ${REFUSAL}`);
+        assert.deepEqual(await row('transactions', id), before, `${kind}: entry unchanged`);
+        assert.notEqual((await row('transactions', `${WS}_posted`))?.notes, 'first row', 'the earlier row in the batch was not written');
+      }
+    }
+    const reviewed = await run('journal.batchupdate', { updates: [{ id: `${WS}_draft`, data: { isReviewed: true } }] });
+    assert.ok(reviewed.ok, `a flag that does not clear the bank still works on a draft: ${JSON.stringify(reviewed)}`);
+  });
+
+  test('BL1b: no other write can turn on the cleared or reconciled flag of a draft or ghost entry', async () => {
+    // journal.* commands take the workspace from the command; their input has no workspaceId
+    const runJournal = (name: string, input: Record<string, unknown>) => commands.run(OWNER, WS, name, input);
+    const message = (id: string) => `Transaction ${id} cannot be cleared or reconciled: ${REFUSAL}`;
+    const refusedAndUnchanged = async (label: string, id: string, result: { ok: boolean; status?: number; message?: string }) => {
+      assert.ok(!result.ok, `${label}: ${JSON.stringify(result)}`);
+      assert.equal(result.status, 409, `${label}: ${JSON.stringify(result)}`);
+      assert.equal(result.message, message(id), label);
+    };
+    for (const kind of ['draft', 'ghost'] as const) {
+      const id = `${WS}_${kind}`;
+      const stored = await row('transactions', id);
+      assert.ok(stored);
+      await refusedAndUnchanged(`${kind} journal.edit partial`, id, await runJournal('journal.edit', { id, partialUpdate: { isCleared: true } }));
+      await refusedAndUnchanged(`${kind} journal.edit partial reconciled`, id, await runJournal('journal.edit', { id, partialUpdate: { reconciled: true, isReconciled: true } }));
+      await refusedAndUnchanged(`${kind} journal.edit rewrite`, id, await runJournal('journal.edit', { id, transaction: { ...stored, id, isCleared: true } }));
+      await refusedAndUnchanged(`${kind} reconcile updateTransaction`, id, await run('reconciliations.reconcile', { operations: [{ type: 'updateTransaction', id, data: { isCleared: true } }] }));
+      assert.deepEqual(await row('transactions', id), stored, `${kind}: entry unchanged`);
+
+      const newId = `${WS}_new_${kind}`;
+      const fresh = entry(newId, { ...UNPOSTED[kind], id: newId, isCleared: true, reconciled: true });
+      await refusedAndUnchanged(`${kind} journal.create`, newId, await runJournal('journal.create', { transaction: fresh }));
+      await refusedAndUnchanged(`${kind} journal.bulk`, newId, await run('journal.bulk', { transactions: [fresh] }).then(r => (r.ok ? r : { ...r, message: (r as { error?: { error?: string } }).error?.error ?? r.message })));
+      await refusedAndUnchanged(`${kind} reconcile createTransaction`, newId, await run('reconciliations.reconcile', { operations: [{ type: 'createTransaction', id: newId, data: fresh }] }));
+      assert.equal(await row('transactions', newId), undefined, `${kind}: no new entry written`);
+    }
+    // a posted entry can still be created cleared, and a flag that was already on stays allowed
+    const postedId = `${WS}_new_posted`;
+    const created = await runJournal('journal.create', { transaction: entry(postedId, { id: postedId, isCleared: true }) });
+    assert.ok(created.ok, JSON.stringify(created));
+    assert.equal((await row('transactions', postedId))?.isCleared, true);
   });
 
   test('completing a reconciliation with a deleted or ghost entry is refused and leaves no record', async () => {
