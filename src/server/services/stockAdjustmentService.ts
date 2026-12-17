@@ -122,7 +122,7 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
   if (input.locationId) {
     const locNodes = (
       await t.get(db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).where('dimensionId', '==', 'location'))
-    ).docs.map(d => d.data() as unknown as DimensionNode);
+    ).docs.map(d => ({ ...d.data(), id: d.id }) as unknown as DimensionNode);
     const resolved = resolveLocationNode(input.locationId, locNodes);
     if (isConsignorLocationNode(resolved)) {
       throw new StockAdjustmentError(
