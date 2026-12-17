@@ -8644,15 +8644,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithEmailAndPassword#1",
-      "fingerprint": "a404784630ebf54136898903753608aa98e0bfd870786a7dbd22d5be576c464b",
+      "fingerprint": "b8e4adb25a8e85ce21c7188d90eb2451da15f26259d8c2ca832af38f78fa6d71",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser auth helper signInWithEmailAndPassword (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "assertions": "SEC-13(k): browser auth helper signInWithEmailAndPassword (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Review on #1428: sign-in no longer falls back to the provider when the attempt cap cannot be checked (stricter); the 503 carries a code; journal.intercompany reads intercompany entries of the two workspaces it already authorized, and tags a legacy account only on matching history. No authorization change.",
+      "reviewedAtRevision": "ad2791b3031da1d0a78ce2672aee22365221479d",
       "reviewedFingerprint": "a404784630ebf54136898903753608aa98e0bfd870786a7dbd22d5be576c464b",
       "reviewedPolicy": "browser-rls"
     },
@@ -13450,7 +13450,7 @@
     },
     {
       "id": "command:src/server/commands/journalIntercompany.ts:journal.intercompany#1",
-      "fingerprint": "46b68910081413ebb28051d0e2236a18e76c3b55712c4050e3e87679482d5acb",
+      "fingerprint": "8e4cd86616c29f5e2bcc4ce658b1d0866197aee25eb0c75f7eafd153741d44e3",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13473,8 +13473,8 @@
       "tests": [
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
-      "assertions": "SEC-6 (FIN-02 + the queued implicit-key audit): a headerless retry of the same intercompany transfer REPLAYS the stored result (same transaction ids, one posting per book, `replayed: true`); the same content from another writer is 409 'already used by another user' (actor-scoped); a concurrent double-fire posts exactly one pair; distinct content posts normally (no false dedupe). SEC-6 (FIN-03): an actor who is a writer of the source but a stranger to the TARGET is 403 before any reservation, with neither book touched. IC1 (#1322): the clearing account is chosen per partner workspace and side; roles, target authorization and the in-transaction chart check are unchanged. IC1b: same caller and both-workspace writer checks; the commit now also tags a reused legacy clearing account in the two workspaces already authorised IC1b: same caller and both-workspace writer checks; the commit also tags a reused legacy clearing account in the two workspaces already authorised",
-      "reviewedAtRevision": "aa96a6162558860d59eaa211e3442fc47ca34a1e",
+      "assertions": "SEC-6 (FIN-02 + the queued implicit-key audit): a headerless retry of the same intercompany transfer REPLAYS the stored result (same transaction ids, one posting per book, `replayed: true`); the same content from another writer is 409 'already used by another user' (actor-scoped); a concurrent double-fire posts exactly one pair; distinct content posts normally (no false dedupe). SEC-6 (FIN-03): an actor who is a writer of the source but a stranger to the TARGET is 403 before any reservation, with neither book touched. IC1 (#1322): the clearing account is chosen per partner workspace and side; roles, target authorization and the in-transaction chart check are unchanged. IC1b: same caller and both-workspace writer checks; the commit now also tags a reused legacy clearing account in the two workspaces already authorised IC1b: same caller and both-workspace writer checks; the commit also tags a reused legacy clearing account in the two workspaces already authorised Review on #1428: sign-in no longer falls back to the provider when the attempt cap cannot be checked (stricter); the 503 carries a code; journal.intercompany reads intercompany entries of the two workspaces it already authorized, and tags a legacy account only on matching history. No authorization change.",
+      "reviewedAtRevision": "ad2791b3031da1d0a78ce2672aee22365221479d",
       "reviewedFingerprint": "a2fb3c14d8338bb156769cea110ffac8db63f1e9be9857a72d8ad7dacd98df41",
       "reviewedPolicy": "command-workspace"
     },
@@ -21165,7 +21165,7 @@
     },
     {
       "id": "express-route:src/server/routes/authRoutes.ts:app.post \"/api/v1/auth/password-sign-in\"#1",
-      "fingerprint": "54b26e8e5ea336ecd8780795110799fbabc225759e5f836c05e29719ccd76392",
+      "fingerprint": "5154724269e4739dc70e2d2737700791792b70904ea477cb9e899e7f26668ac9",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21186,8 +21186,8 @@
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/batch6-pr1097-review-fixes.test.tsx"
       ],
-      "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB. M3 (#1372): per-account cap moved to the shared Postgres limiter; slot taken before the provider call and refunded unless 401; 503 when the count cannot be read (s22-account-sign-in-limit, shared-rate-limiter-postgres). M3 audit: refund before the response is sent (serverless-safe).",
-      "reviewedAtRevision": "b25710ce77776b650f660cad87e98bdfc2776433",
+      "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB. M3 (#1372): per-account cap moved to the shared Postgres limiter; slot taken before the provider call and refunded unless 401; 503 when the count cannot be read (s22-account-sign-in-limit, shared-rate-limiter-postgres). M3 audit: refund before the response is sent (serverless-safe). Review on #1428: sign-in no longer falls back to the provider when the attempt cap cannot be checked (stricter); the 503 carries a code; journal.intercompany reads intercompany entries of the two workspaces it already authorized, and tags a legacy account only on matching history. No authorization change.",
+      "reviewedAtRevision": "ad2791b3031da1d0a78ce2672aee22365221479d",
       "reviewedFingerprint": "f989203bec3ef9ef6adbe29cd5bd06cef0cd5c0601cf2012b3835c3f31a7dbd7",
       "reviewedPolicy": "route-unreviewed"
     },
