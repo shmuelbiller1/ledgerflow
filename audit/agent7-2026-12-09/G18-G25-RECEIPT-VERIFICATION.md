@@ -21,7 +21,7 @@
 
 - A save-in-progress ref prevents a second save even if another click reaches the handler; the controls and file picker are disabled while saving.
 - A new attempt creates one stable bill ID, operation ID, timestamp and posting day. The bill command is given that identity through `addEntity`, whose command path already accepts a `SaveAttemptIdentity` for retry/replay.
-- The document-create call now receives that operation ID through `saveDocument` → `runNamedCommand` (`Idempotency-Key`). Its exact payload is retained for retry. The bill retry likewise reuses the same identity and the same input. After a failed write, fields that could change that payload are frozen; selecting a replacement image starts a new attempt.
+- The document-create call now receives that operation ID through `saveDocument` → `runNamedCommand` (`Idempotency-Key`). Its exact payload is retained for retry. The bill retry likewise reuses the same identity and the same input. After a failed write, fields that could change that payload are frozen; the photo picker stays disabled during retry.
 - Refusal tests verify: a failed document save stops before bill creation and reuses its idempotency key on retry; a failed bill save keeps the dialog open and retries with the same photo and bill identity/payload; and duplicate clicks make one bill request. A refused write is not reported as a success. Link failure remains a warning after the bill is saved, so the UI does not invite creating another bill.
 
 These retry/duplicate assertions use injected write stubs. They prove UI request identity/reuse, not server idempotency against a database.
@@ -52,3 +52,9 @@ These retry/duplicate assertions use injected write stubs. They prove UI request
 - PR #1323 CI run `48589352040` completed successfully, including SonarCloud Code Analysis, lint/typecheck/database rules, all four unit shards, the production build, and the coverage gate. The browser suite was skipped because this was classified as a unit-test-only change; it is not device evidence.
 - A Playwright attempt in the local environment still could not execute because the Chromium binary is absent. Its server also reported that no database was configured. The application is configured for Supabase project `sbxxbbscuwmlkvcvkbxi`; the user identified the other project, `aadunxvpxdbsymtvwptx` (`ledger flow`), as the empty database rather than the one in use. A read-only table-list query to that secondary project timed out, and its database health check reported `UNHEALTHY`. No test writes were made to either project. A local PostgreSQL/docker service is also unavailable in this workspace.
 - The user cannot currently perform witnessed native-camera checks on iOS or Android. G-18/G-25 remains partial and is still the active AI #7 queue item; do not proceed to G-19/H-15 until the remaining acceptance evidence is supplied or an explicit scope decision is made.
+
+## 17 December update — #1410 supersedes #1323
+
+OPEN-1542 and OPEN-1575 remain in progress. The dialog tests exercise two mounted dialogs sharing a simulated Web Lock, plus reopening after a lost response. The scoped checkpoint contains only the draft ID. A checkbox cannot clear it without a matching bill in the ledger store and an available lock. If no draft committed and the original tab is gone, there is no self-service reset. The lock does not coordinate different browsers or devices.
+
+Local checks: 18 dialog tests, 13 browser/database security tests and TypeScript passed. Still needed: isolated Postgres readback of the draft and linked document with no ledger posting, and witnessed native camera capture on iOS and Android. OPEN-1512 concerns currency parsing, not retry behavior, and is unchanged.
