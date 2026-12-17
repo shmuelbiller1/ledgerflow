@@ -17,6 +17,7 @@ import {
   type StripeConnectClientLike,
 } from '../server/integrations/stripeConnectService';
 import { registerIntegrationSyncAdapter, retryQuarantinedSyncException, runIntegrationConnectionSync } from '../server/integrations/syncEngine';
+import { resolveSyncException } from '../server/integrations/syncQuarantine';
 import type { PublicIntegrationConnection } from '../server/integrations/connectionVault';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
@@ -239,5 +240,106 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
       unregister();
     }
     assert.equal((await postedTransactions(db)).length, 0, 'money that never arrived is not booked');
+  });
+  test('audit B1: a charge refused for currency is booked by a retry once the workspace currency is set', async () => {
+    const db = new StripeTestDb();
+    const stripe = fakeStripe([charge('txn_a', 1764400000), charge('txn_b', 1764490000)]);
+    const connectionId = await connect(db, stripe, 'USD');
+    await db.collection('workspaces').doc(workspaceId).update({ currency: '' });
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter({ stripe }));
+    try {
+      const first = await sync(db, connectionId);
+      assert.equal(first.quarantinedCount, 2);
+      assert.equal((await postedTransactions(db)).length, 0);
+      await db.collection('workspaces').doc(workspaceId).update({ currency: 'USD' });
+      const excA = (await openExceptions(db)).find(e => e.externalId === 'txn_a');
+      assert.ok(excA, 'txn_a is waiting');
+      const retried = await retryQuarantinedSyncException(db as unknown as Firestore, { workspaceId, exceptionId: excA.id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      assert.equal(retried.ok, true, JSON.stringify(retried));
+      assert.equal((await postedTransactions(db)).length, 1);
+    } finally {
+      unregister();
+    }
+  });
+
+  test('audit B2: a row already booked before the fix is not sent to be recorded again by hand', async () => {
+    const db = new StripeTestDb();
+    const stripe = fakeStripe([charge('txn_old_eur', 1764400000, 'eur')]);
+    const connectionId = await connect(db, stripe, 'USD');
+    // As main booked it: a 1:1 entry linked to the Stripe id.
+    const unregisterOld = registerIntegrationSyncAdapter('stripe', {
+      async pullPage(params) {
+        const page = await createStripeConnectSyncAdapter({ stripe }).pullPage({ ...params, bookCurrency: 'EUR' });
+        return page;
+      },
+    });
+    try {
+      assert.equal((await sync(db, connectionId)).importedCount, 1);
+    } finally {
+      unregisterOld();
+    }
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter({ stripe }));
+    try {
+      const run = await sync(db, connectionId);
+      assert.equal(run.importedCount, 0);
+      assert.equal((await postedTransactions(db)).length, 1, 'nothing booked twice');
+      const [exc] = await openExceptions(db);
+      assert.equal(exc?.reasonCode, 'CURRENCY_MISMATCH');
+      assert.match(exc.message, /already booked earlier/);
+      assert.doesNotMatch(exc.message, /record it by hand at the rate used, then mark this item ignored\.$/);
+    } finally {
+      unregister();
+    }
+  });
+
+  test('audit B3: an ignored currency exception stays ignored on later syncs', async () => {
+    const db = new StripeTestDb();
+    const stripe = fakeStripe([charge('txn_eur_only', 1764400000, 'eur')]);
+    const connectionId = await connect(db, stripe, 'USD');
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter({ stripe }));
+    try {
+      await sync(db, connectionId);
+      const [exc] = await openExceptions(db);
+      await resolveSyncException(db as unknown as Firestore, { workspaceId, exceptionId: exc.id, actorUid: owner.uid, status: 'ignored', resolutionNote: 'recorded by hand' });
+      const again = await sync(db, connectionId);
+      assert.equal(again.quarantinedCount, 0);
+      assert.equal((await openExceptions(db)).length, 0, 'the ignored item is not reopened');
+    } finally {
+      unregister();
+    }
+  });
+
+  test('a payout parked for its currency is closed when Stripe later reports it failed', async () => {
+    const db = new StripeTestDb();
+    const stripe = fakeStripe([]);
+    const connectionId = await connect(db, stripe, 'USD');
+    const current = (await db.collection('integrationConnections').doc(connectionId).get()).data() as { metadata?: Record<string, unknown> };
+    await db.collection('integrationConnections').doc(connectionId).set({ ...current, metadata: { ...(current.metadata ?? {}), payoutBankAccountId: 'acc_bank' } });
+    const connection = (await db.collection('integrationConnections').doc(connectionId).get()).data() as PublicIntegrationConnection;
+    const processor = createStripeConnectWebhookProcessor();
+    const event = (id: string, eventType: string, object: Record<string, unknown>) => ({
+      db: db as unknown as Firestore,
+      connection,
+      provider: 'stripe' as const,
+      externalEventId: id,
+      eventType,
+      payload: { livemode: (connection.metadata as { livemode?: boolean }).livemode ?? true, account: connection.externalAccountId, data: { object } },
+      rawBody: Buffer.from('{}'),
+    });
+    await processor(event('evt_paid', 'payout.paid', { id: 'po_x', amount: 5000, currency: 'eur', arrival_date: 1764400000 }));
+    await processor(event('evt_failed', 'payout.failed', { id: 'po_x', amount: 5000, currency: 'eur', failure_code: 'account_closed' }));
+    await db.collection('workspaces').doc(workspaceId).update({ currency: 'EUR' });
+    const parked = (await db.collection('syncExceptions').where('workspaceId', '==', workspaceId).get()).docs
+      .map(d => d.data() as { id: string; reasonCode: string; status: string })
+      .find(e => e.reasonCode === 'CURRENCY_MISMATCH');
+    assert.equal(parked?.status, 'ignored');
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter({ stripe }));
+    try {
+      const retried = await retryQuarantinedSyncException(db as unknown as Firestore, { workspaceId, exceptionId: parked!.id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      assert.equal(retried.ok, false);
+    } finally {
+      unregister();
+    }
+    assert.equal((await postedTransactions(db)).length, 0);
   });
 });

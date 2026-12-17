@@ -14,11 +14,12 @@ import {
   type IntegrationProvider,
   type PublicIntegrationConnection,
 } from './connectionVault';
-import type { ExternalEntityLinkRecord, ExternalLinkEntityType } from './externalLinks';
+import { findExternalEntityLink, type ExternalEntityLinkRecord, type ExternalLinkEntityType } from './externalLinks';
 import {
   completeIntegrationSyncRun,
   quarantineSyncException,
   startIntegrationSyncRun,
+  syncExceptionDocId,
   type IntegrationSyncRunRecord,
   type SyncExceptionReasonCode,
   type SyncExceptionRecord,
@@ -38,7 +39,7 @@ export interface ExternalSyncItem {
   /**
    * The adapter already knows this record cannot be booked as it is (H2: a Stripe balance in another
    * currency than the books', with no rate to convert it): it is quarantined with this reason and its
-   * command never runs. A retry asks the adapter again (`fetchEntity`).
+   * command never runs. A retry asks the adapter again (`fetchEntity`), which rebuilds it from the saved diagnostic payload.
    */
   refusal?: { reasonCode: SyncExceptionReasonCode; message: string };
 }
@@ -159,7 +160,13 @@ async function releaseConnectionSyncLease(db: Firestore, wsId: string, connId: s
   });
 }
 
-/** An item its adapter refused: quarantined with the adapter's reason, its command never run. */
+/**
+ * An item its adapter refused: quarantined with the adapter's reason, its command never run.
+ * - An exception for it that a person already ignored or resolved stays closed (the item is listed
+ *   again on later syncs; reopening it would undo their decision).
+ * - An item already booked earlier (it has a link) is not booked again; the exception says so, so
+ *   nobody records it a second time by hand.
+ */
 async function quarantineRefusedItem(
   db: Firestore,
   wsId: string,
@@ -169,6 +176,15 @@ async function quarantineRefusedItem(
   refusal: NonNullable<ExternalSyncItem['refusal']>,
   now: () => Date,
 ) {
+  const exceptionId = syncExceptionDocId({ workspaceId: wsId, connectionId: connId, entityType: item.entityType, externalId: item.externalId, reasonCode: refusal.reasonCode });
+  const prior = (await db.collection('syncExceptions').doc(exceptionId).get()).data() as SyncExceptionRecord | undefined;
+  if (prior && prior.workspaceId === wsId && prior.status !== 'open') {
+    return { status: 'skipped_closed' as const, exception: prior };
+  }
+  const link = await findExternalEntityLink(db, { workspaceId: wsId, provider, connectionId: connId, entityType: item.entityType, externalId: item.externalId });
+  const message = link
+    ? `${refusal.message} It was already booked earlier, without conversion, as entry ${link.internalId}: correct that entry instead of recording it again, then mark this item resolved.`
+    : refusal.message;
   const exception = await quarantineSyncException(db, {
     workspaceId: wsId,
     connectionId: connId,
@@ -176,7 +192,7 @@ async function quarantineRefusedItem(
     entityType: item.entityType,
     externalId: item.externalId,
     reasonCode: refusal.reasonCode,
-    message: refusal.message,
+    message,
     payload: item.diagnosticPayload,
     retryTarget: null,
     now,
@@ -184,7 +200,7 @@ async function quarantineRefusedItem(
   return {
     status: 'quarantined' as const,
     exception,
-    refusal: { ok: false as const, status: 422, command: item.commandName, code: refusal.reasonCode, message: refusal.message },
+    refusal: { ok: false as const, status: 422, command: item.commandName, code: refusal.reasonCode, message },
   };
 }
 
@@ -324,7 +340,7 @@ export async function runIntegrationConnectionSync(
           );
           if (res.status === 'imported') importedCount++;
           else if (res.status === 'updated') updatedCount++;
-          else if (res.status === 'skipped_unchanged') skippedCount++;
+          else if (res.status === 'skipped_unchanged' || res.status === 'skipped_closed') skippedCount++;
           else if (res.status === 'quarantined') quarantinedCount++;
         }
         if (page.nextCursor !== null) cursor = page.nextCursor;
@@ -477,9 +493,9 @@ export async function retryQuarantinedSyncException(
       input.runnerDependencies,
       nowFn,
     );
-    return res.status === 'quarantined'
-      ? { ok: false, status: 422, code: res.exception.reasonCode, message: res.refusal.message }
-      : { ok: true, internalId: res.internalId, ingestStatus: res.status };
+    if (res.status === 'quarantined') return { ok: false, status: 422, code: res.exception.reasonCode, message: res.refusal.message };
+    if (res.status === 'skipped_closed') return { ok: false, status: 409, code: 'ALREADY_RESOLVED', message: `Sync exception ${res.exception.id} is already ${res.exception.status}.` };
+    return { ok: true, internalId: res.internalId, ingestStatus: res.status };
   } finally {
     await releaseConnectionSyncLease(db, input.workspaceId, exc.connectionId, lease, nowFn());
   }

@@ -25,7 +25,7 @@ import {
   type ExternalSyncItem,
   type IntegrationSyncAdapter,
 } from './syncEngine';
-import { quarantineSyncException } from './syncQuarantine';
+import { quarantineSyncException, resolveSyncException, syncExceptionDocId } from './syncQuarantine';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 
 export interface StripeConnectClientLike {
@@ -319,6 +319,9 @@ export async function refreshStripeConnectStatus(
  */
 interface StripeSyncCursor { v: 2; floor: number; top: number; after: string | null }
 
+/** A row Stripe makes visible a little after its `created` time is still listed by the next run. */
+const FLOOR_LOOKBACK_SECONDS = 3600;
+
 export function parseStripeSyncCursor(cursor: string | null): StripeSyncCursor {
   if (cursor && cursor.startsWith('{')) {
     try {
@@ -333,7 +336,6 @@ export function parseStripeSyncCursor(cursor: string | null): StripeSyncCursor {
 
 /** H2 (#1372): why a Stripe amount in `currency` cannot be booked in these books, or null when it can. */
 function currencyRefusal(currency: string, bookCurrency: string | undefined, what: string): ExternalSyncItem['refusal'] | null {
-  if (bookCurrency === undefined) return null; // a caller that does not know the books' currency (older engines)
   if (!bookCurrency) {
     return { reasonCode: 'CURRENCY_MISMATCH', message: `Set the workspace currency before syncing Stripe: ${what} is in ${currency || 'no currency'}.` };
   }
@@ -347,6 +349,102 @@ function currencyRefusal(currency: string, bookCurrency: string | undefined, wha
     };
   }
   return null;
+}
+
+interface StripeBalanceRow {
+  id: string;
+  amount: number;
+  fee: number;
+  net: number;
+  currency: string;
+  created: number;
+  type: string;
+  status?: string | null;
+  description?: string | null;
+}
+
+/**
+ * The journal entry for one Stripe balance transaction. The diagnostic payload keeps every field the
+ * entry is built from (`kind: 'stripe_balance_transaction'`), so a row quarantined for its currency
+ * can be rebuilt on retry once the books can take it (#1372 H2, audit B1).
+ */
+function buildBalanceTransactionItem(
+  workspaceId: string,
+  btxn: StripeBalanceRow,
+  accounts: { cashAccountId: string; revenueAccountId: string; feeAccountId: string },
+  bookCurrency: string | undefined,
+): ExternalSyncItem {
+  const { cashAccountId, revenueAccountId, feeAccountId } = accounts;
+  const dateIso = new Date(btxn.created * 1000).toISOString().slice(0, 10);
+  const currency = btxn.currency.toUpperCase();
+  const description = btxn.description?.trim() || `Stripe ${btxn.type} ${btxn.id}`;
+  const refusal = currencyRefusal(currency, bookCurrency, `Stripe ${btxn.type} ${btxn.id}`);
+  const lines =
+    btxn.fee !== 0 && feeAccountId
+      ? [
+          { accountId: cashAccountId, amountCents: btxn.net, description },
+          { accountId: feeAccountId, amountCents: btxn.fee, description: `Stripe fee (${btxn.id})` },
+          { accountId: revenueAccountId, amountCents: -btxn.amount, description },
+        ]
+      : [
+          { accountId: cashAccountId, amountCents: btxn.net, description },
+          { accountId: revenueAccountId, amountCents: -btxn.net, description },
+        ];
+  return {
+    entityType: 'transaction',
+    externalId: btxn.id,
+    externalVersion: btxn.status ?? 'available',
+    commandName: 'journal.create',
+    input: {
+      transaction: {
+        workspaceId,
+        date: dateIso,
+        description,
+        currency,
+        totalAmountCents: Math.abs(btxn.amount),
+        status: 'completed',
+        type: 'actual',
+        lines,
+      },
+    },
+    diagnosticPayload: {
+      kind: 'stripe_balance_transaction',
+      id: btxn.id,
+      type: btxn.type,
+      currency,
+      amount: btxn.amount,
+      fee: btxn.fee,
+      net: btxn.net,
+      created: btxn.created,
+      status: btxn.status ?? null,
+      description: btxn.description ?? null,
+    },
+    ...(refusal ? { refusal } : {}),
+  };
+}
+
+/** A saved balance-transaction payload as the row it came from, or null when it is not one. */
+function balanceRowFromSaved(saved: Record<string, unknown>, externalId: string): StripeBalanceRow | null {
+  const int = (v: unknown) => (typeof v === 'number' && Number.isSafeInteger(v) ? v : null);
+  const amount = int(saved.amount);
+  const fee = int(saved.fee);
+  const net = int(saved.net);
+  const created = int(saved.created);
+  const type = typeof saved.type === 'string' ? saved.type : '';
+  const currency = typeof saved.currency === 'string' ? saved.currency.trim() : '';
+  if (saved.id !== externalId || amount === null || fee === null || net === null || created === null) return null;
+  if ((type !== 'charge' && type !== 'payment') || amount === 0 || net !== amount - fee) return null;
+  return {
+    id: externalId,
+    amount,
+    fee,
+    net,
+    currency,
+    created,
+    type,
+    status: typeof saved.status === 'string' ? saved.status : null,
+    description: typeof saved.description === 'string' ? saved.description : null,
+  };
 }
 
 export function createStripeConnectSyncAdapter(
@@ -385,47 +483,12 @@ export function createStripeConnectSyncAdapter(
       const last = page.data.at(-1)?.id;
       const nextPosition: StripeSyncCursor = page.has_more && last
         ? { v: 2, floor: position.floor, top, after: last }
-        : { v: 2, floor: Math.max(position.floor, top), top, after: null };
+        : { v: 2, floor: Math.max(position.floor, top - FLOOR_LOOKBACK_SECONDS, 0), top, after: null };
 
       const records: ExternalSyncItem[] = [];
       for (const btxn of page.data) {
         if ((btxn.type !== 'charge' && btxn.type !== 'payment') || btxn.amount === 0) continue;
-        const dateIso = new Date(btxn.created * 1000).toISOString().slice(0, 10);
-        const currency = btxn.currency.toUpperCase();
-        const description = btxn.description?.trim() || `Stripe ${btxn.type} ${btxn.id}`;
-        const refusal = currencyRefusal(currency, bookCurrency, `Stripe ${btxn.type} ${btxn.id}`);
-        const lines =
-          btxn.fee !== 0 && feeAccountId
-            ? [
-                { accountId: cashAccountId, amountCents: btxn.net, description },
-                { accountId: feeAccountId, amountCents: btxn.fee, description: `Stripe fee (${btxn.id})` },
-                { accountId: revenueAccountId, amountCents: -btxn.amount, description },
-              ]
-            : [
-                { accountId: cashAccountId, amountCents: btxn.net, description },
-                { accountId: revenueAccountId, amountCents: -btxn.net, description },
-              ];
-
-        records.push({
-          entityType: 'transaction',
-          externalId: btxn.id,
-          externalVersion: btxn.status ?? 'available',
-          commandName: 'journal.create',
-          input: {
-            transaction: {
-              workspaceId: connection.workspaceId,
-              date: dateIso,
-              description,
-              currency,
-              totalAmountCents: Math.abs(btxn.amount),
-              status: 'completed',
-              type: 'actual',
-              lines,
-            },
-          },
-          diagnosticPayload: { id: btxn.id, type: btxn.type, currency, amount: btxn.amount, fee: btxn.fee, net: btxn.net },
-          ...(refusal ? { refusal } : {}),
-        });
+        records.push(buildBalanceTransactionItem(connection.workspaceId, btxn, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency));
       }
 
       return { records, nextCursor: JSON.stringify(nextPosition), hasMore: page.has_more };
@@ -433,10 +496,18 @@ export function createStripeConnectSyncAdapter(
     async fetchEntity({ connection, entityType, externalId, exception, bookCurrency }) {
       if (entityType !== 'transaction') return null;
       const saved = asObj(exception?.sanitizedPayload);
-      // OPEN-028 (#1097): only a paid payout parked for its account mapping is booked on retry. A failed
-      // payout's record also carries a payoutId; booking it would post money that never arrived.
-      if (saved.kind !== 'stripe_payout') return null;
       const meta = asObj(connection.metadata);
+      if (saved.kind === 'stripe_balance_transaction') {
+        const row = balanceRowFromSaved(saved, externalId);
+        const cashAccountId = typeof meta.cashAccountId === 'string' ? meta.cashAccountId : '';
+        const revenueAccountId = typeof meta.revenueAccountId === 'string' ? meta.revenueAccountId : '';
+        const feeAccountId = typeof meta.feeAccountId === 'string' ? meta.feeAccountId : '';
+        if (!row || !cashAccountId || !revenueAccountId) return null;
+        return buildBalanceTransactionItem(connection.workspaceId, row, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency);
+      }
+      // OPEN-028 (#1097): only a paid payout parked for its account mapping or currency is booked on
+      // retry. A failed payout's record also carries a payoutId; booking it would post money that never arrived.
+      if (saved.kind !== 'stripe_payout') return null;
       const clearingAccountId = typeof meta.cashAccountId === 'string' ? meta.cashAccountId.trim() : '';
       const payoutBankAccountId = typeof meta.payoutBankAccountId === 'string' ? meta.payoutBankAccountId.trim() : '';
       if (!clearingAccountId || !payoutBankAccountId) {
@@ -619,6 +690,22 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
             },
           });
           return;
+        }
+      }
+
+      // A paid payout parked for its mapping or currency must not be booked by a later retry once
+      // Stripe says the payout failed: the money never arrived (#1325 #1097 audit).
+      for (const reasonCode of ['UNMAPPED_ACCOUNT', 'CURRENCY_MISMATCH'] as const) {
+        const exceptionId = syncExceptionDocId({ workspaceId: connection.workspaceId, connectionId: connection.id, entityType: 'transaction', externalId: payoutId, reasonCode });
+        const parked = (await db.collection('syncExceptions').doc(exceptionId).get()).data() as { workspaceId?: string; status?: string } | undefined;
+        if (parked?.workspaceId === connection.workspaceId && parked.status === 'open') {
+          await resolveSyncException(db, {
+            workspaceId: connection.workspaceId,
+            exceptionId,
+            actorUid: 'system',
+            status: 'ignored',
+            resolutionNote: `Stripe reported payout ${payoutId} as failed (${failureCode}); it is not booked.`,
+          });
         }
       }
 
