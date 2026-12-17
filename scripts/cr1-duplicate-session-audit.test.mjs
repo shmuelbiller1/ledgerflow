@@ -53,3 +53,15 @@ test('scoped PostgreSQL exports isolate another workspace and preserve candidate
   assert.doesNotMatch(JSON.stringify(report), /other-pay/);
   assert.equal((await client.query('select count(*)::int as n from public."stripeProcessedEvents" where workspace_id = $1', [workspace])).rows[0].n, 2);
 });
+
+
+test('CLI reads a scoped stdin export and does not log sensitive session or payment IDs', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const input = JSON.stringify({ workspaceId: 'w', events: [event('event-secret-1', 'session-secret', 'payment-secret-1'), event('event-secret-2', 'session-secret', 'payment-secret-2')] });
+  const run = (...args) => spawnSync(process.execPath, ['scripts/cr1-duplicate-session-audit.mjs', ...args], { input, encoding: 'utf8' });
+  const output = run();
+  assert.equal(output.status, 0, output.stderr);
+  assert.equal(JSON.parse(output.stdout).candidateSessions, 1);
+  assert.doesNotMatch(output.stdout, /session-secret|payment-secret|event-secret/);
+  assert.notEqual(run('../secret', 'w').status, 0, 'file paths are not accepted');
+});

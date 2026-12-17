@@ -20,6 +20,7 @@ async function main() {
   const db = getDb();
   const workspaceId = `cr10_tax_${randomUUID().replaceAll('-', '')}`, uid = `${workspaceId}_owner`;
   const app = express();
+  app.disable('x-powered-by');
   app.use((req, _res, next) => { (req as express.Request & { user: unknown }).user = { uid }; next(); });
   app.use('/workspaces', workspaceRouter);
   let server: ReturnType<typeof app.listen> | undefined;

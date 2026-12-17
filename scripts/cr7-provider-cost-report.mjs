@@ -1,6 +1,7 @@
 /** Summarize already-exported ASSISTANT_TURN rows for offline reconciliation; no DB or provider access.
- * Usage: node scripts/cr7-provider-cost-report.mjs metrics.json [invoice.json --confirm-aligned]
- * Input is a JSON array of billingLedgerTraces data objects, prefiltered to a chosen UTC period and
+ * Usage: node scripts/cr7-provider-cost-report.mjs [--confirm-aligned] < input.json
+ * Input is { "metrics": [...], "invoice": [...] }; omit invoice for summary only. Metrics are
+ * billingLedgerTraces data objects, prefiltered to a chosen UTC period and
  * provider/account. The report has no workspace IDs, prompts, answers or invoice-derived assumptions.
  * Partial reported costs are NOT invoices or complete totals. Preserve unknown calls and old rows.
  */
@@ -51,12 +52,17 @@ export function summarizeProviderCosts(rows) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  if (process.argv.length !== 3 && !(process.argv.length === 5 && process.argv[4] === '--confirm-aligned')) {
-    throw new Error('Supply metrics.json, optionally invoice.json --confirm-aligned after independently checking account, period and scope');
+  if (process.argv.length !== 2 && !(process.argv.length === 3 && process.argv[2] === '--confirm-aligned')) {
+    throw new Error('Supply scoped JSON on stdin and optionally --confirm-aligned after checking account, period and scope');
   }
-  const report = summarizeProviderCosts(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')));
-  const output = process.argv.length === 5
-    ? { report, reconciliation: reconcileProviderInvoice(report, JSON.parse(fs.readFileSync(process.argv[3], 'utf8')), true) }
+  const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Expected a metrics object');
+  const confirmed = process.argv.length === 3;
+  if (input.invoice !== undefined && !confirmed) throw new Error('Invoice comparison requires --confirm-aligned');
+  if (confirmed && input.invoice === undefined) throw new Error('No invoice supplied for comparison');
+  const report = summarizeProviderCosts(input.metrics);
+  const output = confirmed
+    ? { report, reconciliation: reconcileProviderInvoice(report, input.invoice, true) }
     : report;
   console.log(JSON.stringify(output, null, 2));
 }

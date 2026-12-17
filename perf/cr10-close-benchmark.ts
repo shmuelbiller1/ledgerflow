@@ -24,6 +24,7 @@ async function main() {
   const workspaceId = `cr10_close_${randomUUID().replaceAll('-', '')}`, uid = `${workspaceId}_owner`;
   const cash = `${workspaceId}_cash`, income = `${workspaceId}_income`;
   const app = express();
+  app.disable('x-powered-by');
   app.use(express.json());
   app.use((req, _res, next) => { (req as express.Request & { user: unknown }).user = { uid, email: 'benchmark@example.test' }; next(); });
   app.use('/commands', createCommandRouter(undefined, { getDb: () => db }));

@@ -86,22 +86,18 @@ test('invoice reconciliation refuses false variance on unmatched, partial, unali
 });
 
 
-test('CLI requires explicit scope confirmation before comparing supplied invoice totals', async () => {
-  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
-  const { join } = await import('node:path');
+test('CLI reads stdin and requires explicit scope confirmation before comparing invoices', async () => {
   const { spawnSync } = await import('node:child_process');
-  const dir = mkdtempSync(join(tmpdir(), 'cr7-invoice-'));
-  try {
-    const metrics = join(dir, 'metrics.json'), invoice = join(dir, 'invoice.json');
-    writeFileSync(metrics, JSON.stringify([row({ modelCalls: 1, costRoute: 'sandbox', providerCostByModel: [{ model: 'luna', calls: 1, reportedCalls: 1, reportedCostCents: 25 }] })]));
-    writeFileSync(invoice, JSON.stringify([{ model: 'luna', costCents: 30 }]));
-    const run = (...args) => spawnSync(process.execPath, ['scripts/cr7-provider-cost-report.mjs', ...args], { encoding: 'utf8' });
-    assert.notEqual(run(metrics, invoice).status, 0);
-    const ok = run(metrics, invoice, '--confirm-aligned');
-    assert.equal(ok.status, 0, ok.stderr);
-    assert.equal(JSON.parse(ok.stdout).reconciliation[0].varianceCents, -5);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const metrics = [row({ modelCalls: 1, costRoute: 'sandbox', providerCostByModel: [{ model: 'luna', calls: 1, reportedCalls: 1, reportedCostCents: 25 }] })];
+  const invoice = [{ model: 'luna', costCents: 30 }];
+  const run = (input, ...args) => spawnSync(process.execPath, ['scripts/cr7-provider-cost-report.mjs', ...args], { input: JSON.stringify(input), encoding: 'utf8' });
+  assert.notEqual(run({ metrics, invoice }).status, 0);
+  assert.notEqual(run({ metrics }, '--confirm-aligned').status, 0);
+  const ok = run({ metrics, invoice }, '--confirm-aligned');
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(JSON.parse(ok.stdout).reconciliation[0].varianceCents, -5);
+  assert.equal(run({ metrics }).status, 0);
+  assert.notEqual(run({ metrics }, '../secret').status, 0, 'file paths are not accepted');
 });
 
 

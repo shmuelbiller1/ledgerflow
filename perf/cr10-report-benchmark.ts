@@ -52,6 +52,7 @@ async function main() {
   const cash = `${workspaceId}_cash`;
   const income = `${workspaceId}_income`;
   const app = express();
+  app.disable('x-powered-by');
   app.use((req, _res, next) => { (req as express.Request & { user: unknown }).user = { uid: owner, email: 'benchmark@example.test' }; next(); });
   app.use('/api/v1/reports', createReportRouter(db));
   let server: ReturnType<typeof app.listen> | undefined;

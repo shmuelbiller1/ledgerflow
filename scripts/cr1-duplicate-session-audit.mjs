@@ -1,9 +1,9 @@
 /** Offline aid for reviewing possible historical duplicate invoice payments. Not a reconciliation,
  * refund instruction, or database repair. Supply an authorized, complete export for ONE workspace:
- *   node scripts/cr1-duplicate-session-audit.mjs events.json WORKSPACE_ID
- * Input: an array of stripeProcessedEvents data objects including id and workspaceId. The output
- * contains session, event and payment IDs and must be treated as sensitive. Nothing calls Stripe or
- * modifies data. Verify candidate payments and actual Stripe settlement before any corrective action.
+ *   node scripts/cr1-duplicate-session-audit.mjs < scoped-export.json
+ * Input: { "workspaceId": "...", "events": [...] }, from an authorized single-workspace export.
+ * The CLI emits counts only, not identifiers; the exported function returns sensitive identifiers
+ * for an authorized local investigation. Nothing calls Stripe or changes data.
  */
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -43,6 +43,10 @@ export function findDuplicateSessionCandidates(rows, workspaceId) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  if (process.argv.length !== 4) throw new Error('Supply events.json and the workspace ID');
-  console.log(JSON.stringify(findDuplicateSessionCandidates(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), process.argv[3]), null, 2));
+  if (process.argv.length !== 2) throw new Error('Supply an authorized scoped JSON export on stdin');
+  const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+  const report = findDuplicateSessionCandidates(input.events, input.workspaceId);
+  // Identifiers can be sensitive: stdout is often collected by CI or command history.
+  const { candidates, ...summary } = report;
+  console.log(JSON.stringify({ ...summary, candidateSessions: candidates.length }, null, 2));
 }

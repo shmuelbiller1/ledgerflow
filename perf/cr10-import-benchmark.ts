@@ -27,6 +27,7 @@ async function main() {
   const db = getDb();
   const workspaceId = `cr10_import_${randomUUID().replaceAll('-', '')}`, uid = `${workspaceId}_owner`;
   const app = express();
+  app.disable('x-powered-by');
   app.use(express.json());
   app.use((req, _res, next) => { (req as express.Request & { user: unknown }).user = { uid, email: 'benchmark@example.test' }; next(); });
   app.use('/api/v1/workspaces', workspaceRouter);
